@@ -27,6 +27,13 @@ const SHOP_CATALOG: Dictionary = {
 			"desc": "Restores 60 HP to a party member.",
 		},
 		{
+			"id": "hyper_potion",
+			"name": "Hyper Potion",
+			"price": 1200,
+			"min_trials": 2,
+			"desc": "Restores 120 HP to a party member.",
+		},
+		{
 			"id": "full_heal",
 			"name": "Full Heal",
 			"price": 400,
@@ -39,10 +46,30 @@ const SHOP_CATALOG: Dictionary = {
 			"desc": "Revives a fainted creature to 50% HP.",
 		},
 		{
+			"id": "escape_rope",
+			"name": "Escape Rope",
+			"price": 550,
+			"desc": "Sturdy expedition rope to return safely from caves, ruins, or dungeons.",
+		},
+		{
 			"id": "repel",
 			"name": "Repel",
 			"price": 350,
 			"desc": "Keeps lower-level wild creatures away for 100 steps.",
+		},
+		{
+			"id": "super_repel",
+			"name": "Super Repel",
+			"price": 500,
+			"min_trials": 1,
+			"desc": "Keeps lower-level wild creatures away for 200 steps.",
+		},
+		{
+			"id": "max_repel",
+			"name": "Max Repel",
+			"price": 700,
+			"min_trials": 2,
+			"desc": "Keeps lower-level wild creatures away for 250 steps.",
 		},
 	],
 	"Catch Orbs": [
@@ -347,6 +374,7 @@ const BG_ROW := Color("#15161B")
 func _ready() -> void:
 	layer = 85
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 
 	if not GameState.wallet_changed.is_connected(_on_wallet_changed):
@@ -359,6 +387,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 	if GameState.wallet_changed.is_connected(_on_wallet_changed):
 		GameState.wallet_changed.disconnect(_on_wallet_changed)
 	if GameState.battle_points_changed.is_connected(_on_battle_points_changed):
@@ -430,7 +459,7 @@ func _build_ui() -> void:
 	_style_label(_wallet_label, 7, Color(0.55, 0.96, 0.68))
 	header_hbox.add_child(_wallet_label)
 
-	var close_btn := _make_button("CLOSE", Color(0.28, 0.13, 0.14), Color(0.88, 0.36, 0.36))
+	var close_btn := _make_button("CLOSE", Color(0.28, 0.13, 0.14), Color(0.88, 0.36, 0.36), false, true)
 	close_btn.custom_minimum_size = Vector2(36.0, 14.0)
 	close_btn.pressed.connect(close)
 	header_hbox.add_child(close_btn)
@@ -442,9 +471,18 @@ func _build_ui() -> void:
 	root_vbox.add_child(_tabs_hbox)
 
 	var tab_controls: Array[Control] = []
+	const TAB_SHORT_LABELS: Dictionary = {
+		"Healing": "HEALING",
+		"Catch Orbs": "BALLS",
+		"Nature Mints": "MINTS",
+		"Vitamins": "VITAMINS",
+		"EV Berries": "BERRIES",
+		"Held Items": "RELICS",
+		"BP Exchange": "BP SHOP",
+	}
 	for category_name in SHOP_CATALOG.keys():
 		var cat: String = str(category_name)
-		var display_cat: String = "POKÉBALLS" if cat == "Catch Orbs" else cat.to_upper()
+		var display_cat: String = str(TAB_SHORT_LABELS.get(cat, cat.to_upper()))
 		var tab_btn := _make_button(display_cat, MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_BORDER)
 		if cat == "Catch Orbs":
 			tab_btn.icon = PokeBallDatabase.get_ball_icon("poke_ball", 9, false)
@@ -508,15 +546,7 @@ func _select_category(category_name: String) -> void:
 	for cat_key in _tab_buttons.keys():
 		var btn: Button = _tab_buttons[cat_key]
 		var active := (str(cat_key) == _active_category)
-		btn.add_theme_stylebox_override(
-			"normal",
-			_make_box_style(
-				Color(0.28, 0.22, 0.10) if active else Color(0.14, 0.17, 0.24),
-				Color(0.98, 0.78, 0.24) if active else Color(0.42, 0.50, 0.64),
-				1,
-				3
-			)
-		)
+		MesozoicUIStyle.style_bronze_button(btn, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 5, active, false)
 	_refresh_items()
 
 
@@ -575,7 +605,15 @@ func _refresh_items() -> void:
 
 		var row_panel := PanelContainer.new()
 		row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_panel.add_theme_stylebox_override("panel", _make_box_style(BG_ROW, Color(0.28, 0.34, 0.44), 1, 4))
+		row_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row_panel.add_theme_stylebox_override(
+			"panel",
+			MesozoicUIStyle.make_chamfered_card_9slice(
+				BG_ROW,
+				MesozoicUIStyle.COL_BRONZE_BORDER if unlocked else MesozoicUIStyle.COL_BRONZE_DIM,
+				5, 3, 2, true
+			)
+		)
 		_items_list.add_child(row_panel)
 
 		var row_hbox := HBoxContainer.new()
@@ -585,25 +623,37 @@ func _refresh_items() -> void:
 		if PokeBallDatabase.is_ball_item(item_id):
 			var ball_ic := TextureRect.new()
 			ball_ic.name = "ShopBallIcon_%s" % PokeBallDatabase.normalize_ball_id(item_id)
-			ball_ic.texture = PokeBallDatabase.get_ball_texture(item_id, not unlocked, false)
-			ball_ic.custom_minimum_size = Vector2(14.0, 14.0)
-			ball_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			ball_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ball_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ball_ic.custom_minimum_size = Vector2(14.0, 14.0)
+			ball_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			ball_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ball_ic.texture = PokeBallDatabase.get_ball_texture(item_id, not unlocked, false)
 			row_hbox.add_child(ball_ic)
 		elif RelicManager.has_relic_def(item_id):
 			var rel_ic := TextureRect.new()
 			rel_ic.name = "ShopRelicIcon_%s" % RelicManager.normalize_id(item_id)
-			rel_ic.texture = RelicManager.get_relic_icon_texture(item_id)
-			rel_ic.custom_minimum_size = Vector2(14.0, 14.0)
-			rel_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			rel_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			rel_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rel_ic.custom_minimum_size = Vector2(14.0, 14.0)
+			rel_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			rel_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			rel_ic.texture = RelicManager.get_relic_icon_texture(item_id)
 			if not unlocked:
 				rel_ic.modulate = Color(0.45, 0.45, 0.50, 0.75)
 			row_hbox.add_child(rel_ic)
+		else:
+			var item_ic := TextureRect.new()
+			item_ic.name = "ShopItemIcon_%s" % item_id
+			item_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			item_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			item_ic.custom_minimum_size = Vector2(14.0, 14.0)
+			item_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			item_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			item_ic.texture = HD2DMenuIcons.get_item_preview_icon(item_id, _active_category.to_upper(), MesozoicUIStyle.COL_AMBER_GOLD)
+			if not unlocked:
+				item_ic.modulate = Color(0.45, 0.45, 0.50, 0.75)
+			row_hbox.add_child(item_ic)
 
 		var info_vbox := VBoxContainer.new()
 		info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -637,8 +687,9 @@ func _refresh_items() -> void:
 		_style_label(price_lbl, 8, (Color(0.76, 0.58, 1.0) if is_bp else Color(1.0, 0.84, 0.32)) if can_afford else Color(0.85, 0.42, 0.42))
 		right_vbox.add_child(price_lbl)
 
-		var buy_btn := _make_button("EXCHANGE" if is_bp else "BUY", Color(0.20, 0.14, 0.30) if is_bp else Color(0.14, 0.28, 0.20), Color(0.76, 0.56, 1.0) if is_bp else Color(0.45, 0.88, 0.62))
+		var buy_btn := _make_button("EXCHANGE" if is_bp else "BUY", Color(0.20, 0.14, 0.30) if is_bp else Color(0.14, 0.28, 0.20), Color(0.76, 0.56, 1.0) if is_bp else Color(0.45, 0.88, 0.62), can_afford, false)
 		buy_btn.name = "ShopBuyBtn_%s" % item_id
+		buy_btn.custom_minimum_size = Vector2(54.0 if is_bp else 44.0, 15.0)
 		buy_btn.disabled = not can_afford
 		buy_btn.pressed.connect(func() -> void: _open_quantity_picker(item_id, item_name, price, is_bp))
 		right_vbox.add_child(buy_btn)
@@ -693,31 +744,10 @@ func _style_label(lbl: Label, font_size: int, color: Color) -> void:
 		lbl.add_theme_font_override("font", pixel_font)
 
 
-func _make_button(label_text: String, bg: Color, border: Color) -> Button:
+func _make_button(label_text: String, _bg: Color, _border: Color, is_primary: bool = false, is_danger: bool = false) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
-	btn.add_theme_font_size_override("font_size", 7)
-	if pixel_font != null:
-		btn.add_theme_font_override("font", pixel_font)
-	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 1, 3))
-	btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.15), border.lightened(0.15), 1, 3))
-	btn.add_theme_stylebox_override("focus", _make_box_style(bg.lightened(0.15), Color(0.0, 0.90, 1.0), 1, 3))
-	btn.add_theme_stylebox_override("pressed", _make_box_style(bg.darkened(0.15), border, 1, 3))
-	btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.10, 0.11, 0.14), Color(0.26, 0.28, 0.32), 1, 3))
-	btn.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
-	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.47, 0.52))
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var fnt: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.style_bronze_button(btn, fnt, 5, is_primary, is_danger)
 	return btn
-
-
-func _make_box_style(bg: Color, border: Color, border_width: int, pad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(border_width)
-	sb.set_corner_radius_all(0)
-	sb.content_margin_left = pad
-	sb.content_margin_right = pad
-	sb.content_margin_top = maxi(2, pad - 1)
-	sb.content_margin_bottom = maxi(2, pad - 1)
-	return sb

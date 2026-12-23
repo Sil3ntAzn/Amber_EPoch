@@ -1856,14 +1856,16 @@ func open_wallpaper_picker_modal() -> void:
 		wbtn.custom_minimum_size = Vector2(122.0, 22.0)
 		wbtn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var preview_tr := TextureRect.new()
-		preview_tr.texture = get_wallpaper_texture(wi)
-		preview_tr.position = Vector2(4.0, 3.0)
-		preview_tr.size = Vector2(26.0, 16.0)
-		preview_tr.clip_contents = true
+		preview_tr.name = "WallpaperSwatch_%d" % wi
 		preview_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		preview_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		preview_tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		preview_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		preview_tr.clip_contents = true
+		preview_tr.position = Vector2(4.0, 3.0)
+		preview_tr.size = Vector2(26.0, 16.0)
+		preview_tr.custom_minimum_size = Vector2(26.0, 16.0)
+		preview_tr.texture = get_wallpaper_texture(wi)
 		wbtn.add_child(preview_tr)
 
 	_add_sub_row_btn(vb, "CANCEL", _close_sub_overlay)

@@ -363,14 +363,14 @@ func _build_ui() -> void:
 		# Golden ▸ selection pointer positioned cleanly just outside the left bevel of the selected row!
 		var ptr := TextureRect.new()
 		ptr.name = "DrinkPointer"
-		ptr.texture = arrow_tex
-		ptr.position = Vector2(-11.0, 10.0)
-		ptr.size = Vector2(9.0, 9.0)
-		ptr.custom_minimum_size = Vector2(9.0, 9.0)
 		ptr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ptr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		ptr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ptr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ptr.position = Vector2(-11.0, 10.0)
+		ptr.size = Vector2(9.0, 9.0)
+		ptr.custom_minimum_size = Vector2(9.0, 9.0)
+		ptr.texture = arrow_tex
 		ptr.modulate.a = 0.0
 		btn.add_child(ptr)
 		_row_arrows.append(ptr)

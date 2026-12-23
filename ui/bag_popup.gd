@@ -1757,21 +1757,34 @@ func _refresh_selected_preview() -> void:
 			elif kind == "challenger_beacon":
 				var p_cb := get_tree().get_first_node_in_group("player") if get_tree() != null else null
 				if p_cb is OverworldPlayer and is_instance_valid(p_cb) and not (p_cb as OverworldPlayer).is_in_indoor_scene():
+					if not ChallengerBeacon.is_charged():
+						if AudioManager != null:
+							AudioManager.play_ui_sfx("cancel")
+						var steps_left := ChallengerBeacon.CHARGE_STEPS_REQUIRED - ChallengerBeacon.get_charge_steps()
+						_feedback_lbl.text = "Needs %d more steps to charge (%d/%d)!" % [steps_left, ChallengerBeacon.get_charge_steps(), ChallengerBeacon.CHARGE_STEPS_REQUIRED]
+						return
+					var bz_cb := (p_cb as OverworldPlayer)._find_parent_overworld_zone()
+					if bz_cb == null:
+						_feedback_lbl.text = "Step outdoors onto a route to ping trainers!"
+						return
 					var par_cb := get_parent()
 					while par_cb != null:
 						if par_cb.has_method("close_menu"):
 							par_cb.call("close_menu")
 							break
 						par_cb = par_cb.get_parent()
-					var bz_cb := (p_cb as OverworldPlayer)._find_parent_overworld_zone()
 					close_popup()
-					if bz_cb != null:
-						ChallengerBeacon.activate_in_zone(bz_cb, p_cb as OverworldPlayer)
+					ChallengerBeacon.activate_in_zone(bz_cb, p_cb as OverworldPlayer)
 				else:
 					_feedback_lbl.text = "Step outdoors onto a route to ping trainers!"
 			elif kind == "mount_whistle":
 				var p_mw := get_tree().get_first_node_in_group("player") if get_tree() != null else null
 				if p_mw is OverworldPlayer and is_instance_valid(p_mw) and not (p_mw as OverworldPlayer).is_in_indoor_scene():
+					if MountSystem.get_unlocked_mounts().is_empty():
+						if AudioManager != null:
+							AudioManager.play_ui_sfx("cancel")
+						_feedback_lbl.text = "Clear Apex Trials to unlock Prehistoric Mounts first!"
+						return
 					var par_mw := get_parent()
 					while par_mw != null:
 						if par_mw.has_method("close_menu"):
@@ -1779,7 +1792,10 @@ func _refresh_selected_preview() -> void:
 							break
 						par_mw = par_mw.get_parent()
 					close_popup()
-					MountSystem.cycle_mount(p_mw as OverworldPlayer, false)
+					var m_res := MountSystem.cycle_mount(p_mw as OverworldPlayer, false)
+					if bool(m_res.get("ok", false)) and is_instance_valid(p_mw):
+						var m_nm := str(m_res.get("display_name", ""))
+						(p_mw as OverworldPlayer)._show_indoor_bike_toast(("Summoned %s!" % m_nm) if not m_nm.is_empty() else "Dismounted Prehistoric Mount.")
 				else:
 					_feedback_lbl.text = "Step outdoors to summon a Prehistoric Mount!"
 			elif kind == "escape_rope":

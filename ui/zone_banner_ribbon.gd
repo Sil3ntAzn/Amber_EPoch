@@ -545,39 +545,39 @@ func setup_banner(
 		# Indoor Gym Mode: Hide outdoor Sun/Raindrop weather icons completely & display Trial Elemental Crest!
 		var crest_icon := TextureRect.new()
 		crest_icon.name = "GymElementalCrestIcon"
-		crest_icon.texture = get_elemental_crest_texture(clean_gym_el)
-		crest_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		crest_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		crest_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		crest_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		crest_icon.position = Vector2(9.0, icon_y)
 		crest_icon.size = Vector2(9.0, 9.0)
 		crest_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		crest_icon.texture = get_elemental_crest_texture(clean_gym_el)
 		add_child(crest_icon)
 	else:
 		# Amber Sun/Dawn/Dusk/Moon location phase glyph cleanly framed left of the zone title
 		var active_phase := TimeOfDayManager.current_phase if TimeOfDayManager != null else "day"
 		var phase_icon := TextureRect.new()
 		phase_icon.name = "TimeOfDayPhaseIcon"
-		phase_icon.texture = get_phase_icon_texture(active_phase)
-		phase_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		phase_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		phase_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		phase_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		phase_icon.position = Vector2(9.0, icon_y)
 		phase_icon.size = Vector2(9.0, 9.0)
 		phase_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		phase_icon.texture = get_phase_icon_texture(active_phase)
 		add_child(phase_icon)
 
 		# Optional crisp pixel-art Weather icon beside the Time-of-Day glyph (Ashfall / Rain / Amber Storm)
 		if has_weather_icon:
 			var weather_icon := TextureRect.new()
 			weather_icon.name = "WeatherConditionIcon"
-			weather_icon.texture = weather_tex
-			weather_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			weather_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			weather_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			weather_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			weather_icon.position = Vector2(20.0, icon_y)
 			weather_icon.size = Vector2(9.0, 9.0)
 			weather_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			weather_icon.texture = weather_tex
 			add_child(weather_icon)
 
 	# 3. Bold warm gold-ivory pixel display title with crisp 1px drop shadow

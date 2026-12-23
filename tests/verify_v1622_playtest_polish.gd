@@ -1403,6 +1403,95 @@ func _run_all() -> void:
 	TrainerSettings.set_auto_run_enabled(prev_ar, false)
 	await _wait_frames(2)
 
+	# ------------------------------------------------------------------
+	# 14. BUG FIXES & POLISH VERIFICATION (v1.6.34)
+	# ------------------------------------------------------------------
+	# 14a. PC Box Wallpaper Picker Modal — swatches stay strictly <= 28x18px (never blow up to 218x124!)
+	var pc_wp := StorageBoxPopup.new()
+	pc_wp.initial_mode = "quick"
+	add_child(pc_wp)
+	await _wait_frames(5)
+	pc_wp.open_wallpaper_picker_modal()
+	await _wait_frames(6)
+	var sw_count := 0
+	var sw_max_w := 0.0
+	var sw_max_h := 0.0
+	for sw_i in range(StorageBoxPopup.WALLPAPERS.size()):
+		var sw_tr := pc_wp.find_child("WallpaperSwatch_%d" % sw_i, true, false) as TextureRect
+		if is_instance_valid(sw_tr):
+			sw_count += 1
+			sw_max_w = maxf(sw_max_w, sw_tr.size.x)
+			sw_max_h = maxf(sw_max_h, sw_tr.size.y)
+	_check(sw_count == StorageBoxPopup.WALLPAPERS.size() and sw_max_w <= 28.0 and sw_max_h <= 18.0, "PC Box Wallpaper Picker renders all %d swatches cleanly within 26x16px (max=%.1fx%.1f)" % [sw_count, sw_max_w, sw_max_h])
+	await _capture_png("v1634_01_pc_box_wallpaper_picker.png")
+	pc_wp.close()
+	await _wait_frames(4)
+
+	# 14b. Med-Bay / Tech-Mart Clerk ShopPopup — carved-bronze 0 StyleBoxFlat, item icons, Escape Rope & Repels
+	GameState.wallet = 9500
+	GameState.crest_count = 3
+	var mart_v34 := ShopPopup.new()
+	mart_v34.shop_title = "BASALT HAVEN TECH-MART"
+	add_child(mart_v34)
+	await _wait_frames(6)
+	var m_rope_btn := mart_v34.find_child("ShopBuyBtn_escape_rope", true, false) as Button
+	var m_srep_btn := mart_v34.find_child("ShopBuyBtn_super_repel", true, false) as Button
+	var m_mrep_btn := mart_v34.find_child("ShopBuyBtn_max_repel", true, false) as Button
+	var m_pot_ico := mart_v34.find_child("ShopItemIcon_potion", true, false) as TextureRect
+	var m_rope_ico := mart_v34.find_child("ShopItemIcon_escape_rope", true, false) as TextureRect
+	_check(is_instance_valid(m_rope_btn) and is_instance_valid(m_srep_btn) and is_instance_valid(m_mrep_btn), "Med-Bay Tech-Mart ShopPopup stocks Escape Rope, Super Repel & Max Repel")
+	_check(is_instance_valid(m_pot_ico) and is_instance_valid(m_rope_ico) and maxf(m_pot_ico.size.x, m_pot_ico.size.y) <= 16.0, "Med-Bay Tech-Mart renders crisp 14x14 pixel-art icons on Medicine/Field rows")
+	var mart_flat := 0
+	var mart_stk: Array[Node] = [mart_v34]
+	while not mart_stk.is_empty():
+		var mn: Node = mart_stk.pop_back()
+		if (mn is PanelContainer or mn is Button) and not (mn is ProgressBar):
+			for st in ["panel", "normal", "hover", "pressed", "focus", "disabled"]:
+				if (mn as Control).has_theme_stylebox_override(st) and ((mn as Control).get_theme_stylebox(st) is StyleBoxFlat):
+					mart_flat += 1
+		for mc in mn.get_children():
+			mart_stk.append(mc)
+	_check(mart_flat == 0 and MesozoicUIStyle.get_active_modal_count() > 0, "Med-Bay Tech-Mart ShopPopup uses ZERO StyleBoxFlat (found %d) and registers on modal stack" % mart_flat)
+	await _capture_png("v1634_02_medbay_techmart_carved_bronze.png")
+	mart_v34.close()
+	await _wait_frames(4)
+
+	# 14c. Pause Menu 6-Action Party Popover (non-lead slot 1 holding item -> all 6 buttons fit cleanly above footer)
+	var pm_v34 := OverworldPauseMenu.new()
+	add_child(pm_v34)
+	pm_v34.open_menu(false)
+	await _wait_frames(5)
+	if pm_v34._party_card_buttons.size() >= 2:
+		pm_v34._open_party_popover(1, pm_v34._party_card_buttons[1])
+	await _wait_frames(4)
+	var pop_btn_cnt := pm_v34._popover_panel.find_children("*", "Button", true, false).size() if is_instance_valid(pm_v34._popover_panel) else 0
+	var pop_bottom := (pm_v34._popover_panel.position.y + pm_v34._popover_panel.size.y) if is_instance_valid(pm_v34._popover_panel) else 999.0
+	_check(pop_btn_cnt == 6 and pm_v34._popover_panel.size.y >= 120.0 and pop_bottom <= 215.0, "Pause Menu 6-action Party Popover dynamically fits all 6 buttons cleanly above footer (btns=%d, h=%.1f, bottom=%.1f)" % [pop_btn_cnt, pm_v34._popover_panel.size.y, pop_bottom])
+	await _capture_png("v1634_03_pause_menu_6action_popover.png")
+	pm_v34.close_menu()
+	pm_v34.queue_free()
+	await _wait_frames(4)
+
+	# 14d. Escape Rope stale/indoor exit guard (never self-loops or drops into a Med-Bay!)
+	GameState.bag["escape_rope"] = 1
+	GameState.current_zone_id = "obsidian_cavern_depths"
+	GameState.last_building_exit = { "scene_path": "res://scenes/world/buildings/MedBay.tscn", "spawn_pos": Vector2(40, 40), "zone_id": "basalt_haven_medbay" }
+	GameState.last_heal_scene_path = "res://scenes/overworld/basalt_haven.tscn"
+	var rope_safe := GameState.can_use_escape_rope(null)
+	_check(bool(rope_safe.get("ok", false)) and not bool(rope_safe.get("uses_building_exit", true)) and str(rope_safe.get("target_scene", "")) == "res://scenes/overworld/basalt_haven.tscn", "Escape Rope rejects stale indoor exit and falls back cleanly to safe overworld town")
+
+	# 14e. [Y] Registered Key Item honest status & feedback for uncharged Challenger Beacon / locked Mount Whistle
+	var z_v34 := (load("res://scenes/overworld/route_1.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(z_v34)
+	await _wait_frames(6)
+	GameState.set_flag(StoryFlags.HAS_CHALLENGER_BEACON, true, false)
+	GameState.challenger_beacon_steps = 25
+	GameState.set_registered_key_item("challenger_beacon", false)
+	var cb_res := z_v34.player.use_registered_key_item()
+	_check((not bool(cb_res.get("ok", true))) and str(cb_res.get("reason", "")) == "not_charged", "[Y] Challenger Beacon reports exact not_charged state & feedback when under 100 steps")
+	z_v34.queue_free()
+	await _wait_frames(4)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:

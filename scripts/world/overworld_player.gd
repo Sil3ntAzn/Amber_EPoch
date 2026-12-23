@@ -1535,15 +1535,30 @@ func use_registered_key_item() -> Dictionary:
 			elif ChallengerBeacon.has_beacon():
 				var bz := _find_parent_overworld_zone()
 				if bz != null:
-					ChallengerBeacon.activate_in_zone(bz, self)
-					result = { "ok": true, "reason": "activated" }
+					result = ChallengerBeacon.activate_in_zone(bz, self)
+					if not bool(result.get("ok", false)):
+						if AudioManager != null:
+							AudioManager.play_ui_sfx("cancel")
+						_show_indoor_bike_toast(str(result.get("message", "Challenger Beacon is still charging!")))
+				else:
+					_show_indoor_bike_toast("Step outdoors onto a route to use the Challenger Beacon!")
+					result = { "ok": false, "reason": "no_zone" }
 		"mount_whistle":
 			if is_in_indoor_scene():
 				_show_indoor_bike_toast("You can't summon a Prehistoric Mount indoors!")
 				result = { "ok": false, "reason": "indoors" }
 			elif MountSystem.has_mount_whistle():
-				MountSystem.cycle_mount(self, false)
-				result = { "ok": true, "reason": "cycled" }
+				result = MountSystem.cycle_mount(self, false)
+				if bool(result.get("ok", false)):
+					var m_disp := str(result.get("display_name", ""))
+					if not m_disp.is_empty():
+						_show_indoor_bike_toast("Summoned %s!" % m_disp)
+					else:
+						_show_indoor_bike_toast("Dismounted Prehistoric Mount.")
+				else:
+					if AudioManager != null:
+						AudioManager.play_ui_sfx("cancel")
+					_show_indoor_bike_toast("Unlock a Prehistoric Mount by clearing Apex Trials first!")
 		"cosmic_meteorite":
 			if GameState != null and GameState.has_cosmic_meteorite() and GameState.find_party_deoxys_index() >= 0:
 				var modal_ps := load("res://ui/DeoxysFormModal.tscn") as PackedScene

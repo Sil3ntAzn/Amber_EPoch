@@ -92,6 +92,9 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 
 	if perform_scene_change and not chamber_scene_path.is_empty():
 		await GameState.transition_to_scene(chamber_scene_path, "", fade_duration)
+	else:
+		if is_instance_valid(player):
+			player.set_movement_locked(false)
 	_is_entering = false
 	return { "ok": true, "sanctuary_id": sanctuary_id, "chamber_scene_path": chamber_scene_path }
 

@@ -12948,10 +12948,21 @@ func can_use_escape_rope(scene_node: Node = null) -> Dictionary:
 			"message": "Prof. Von Valencius's words echoed... You can only use an Escape Rope inside caves, ruins, or dungeons!",
 		}
 	var target_scene: String = str(last_building_exit.get("scene_path", ""))
+	var target_l := target_scene.to_lower()
+	# Guard against self-looping back into the same cave or an indoor building!
+	if not target_scene.is_empty():
+		var bad_exit := (not sp.is_empty() and target_l == sp)
+		if not bad_exit:
+			for bad_kw in ["medbay", "med_bay", "bedroom", "house", "lab", "museum", "nursery", "gym", "council", "hall_of_epochs", "grotto", "sanctuary", "shrine", "cavern", "cave"]:
+				if target_l.contains(bad_kw):
+					bad_exit = true
+					break
+		if bad_exit:
+			target_scene = ""
 	var uses_building_exit := not target_scene.is_empty()
 	if target_scene.is_empty():
 		target_scene = last_heal_scene_path
-	if target_scene.is_empty():
+	if target_scene.is_empty() or target_scene.to_lower() == sp:
 		target_scene = "res://scenes/overworld/basalt_haven.tscn"
 	return {
 		"ok": true,

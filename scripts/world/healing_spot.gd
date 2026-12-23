@@ -40,6 +40,14 @@ func _ready() -> void:
 		_ensure_healer()
 
 
+func _exit_tree() -> void:
+	_close_nurse_modal()
+	if is_instance_valid(_active_player):
+		_active_player.set_movement_locked(false)
+		_active_player = null
+	_nurse_busy = false
+
+
 func _ensure_healer() -> MedBayHealer:
 	if not is_instance_valid(_medbay_healer):
 		_medbay_healer = MedBayHealer.new()

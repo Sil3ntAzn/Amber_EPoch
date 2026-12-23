@@ -1307,9 +1307,10 @@ func _open_party_popover(slot_idx: int, anchor_btn: Button) -> void:
 	UIFocusHelper.ensure_focus_mode_all(pop_btns)
 	UIFocusHelper.wire_vertical_list(pop_btns, true)
 
+	var pop_h := clampf(28.0 + float(actions.size()) * 16.5, 92.0, 134.0)
 	var anchor_y := anchor_btn.global_position.y if is_instance_valid(anchor_btn) else (32.0 + float(slot_idx) * 28.0)
-	_popover_panel.position = Vector2(184.0, clampf(anchor_y, 10.0, 96.0))
-	_popover_panel.size = Vector2(86.0, 118.0)
+	_popover_panel.position = Vector2(184.0, clampf(anchor_y, 10.0, 214.0 - pop_h))
+	_popover_panel.size = Vector2(86.0, pop_h)
 	_popover_panel.visible = true
 	if not pop_btns.is_empty():
 		(pop_btns[0] as Button).grab_focus()
