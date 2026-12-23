@@ -139,6 +139,9 @@ func _run() -> void:
 	var box_u_mod: Color = box_ui._insp_sprite.modulate if is_instance_valid(box_ui._insp_sprite) else Color.WHITE
 	_check(box_u_mod.r < 0.08 and box_u_mod.g < 0.08 and box_u_mod.b < 0.08, "AmberBox Matrix silhouettes UNCAUGHT Giratina (modulate=%s)" % str(box_u_mod))
 	await _capture("v169_04_amberbox_matrix_silhouette.png")
+	# Release Quick-Move held Giratina back onto slot 0 before inspecting slot 1 (Mewtwo)
+	box_ui._on_slot_clicked("box", 0)
+	await get_tree().process_frame
 	box_ui._on_slot_clicked("box", 1)
 	await get_tree().process_frame
 	var box_c_mod: Color = box_ui._insp_sprite.modulate if is_instance_valid(box_ui._insp_sprite) else Color.BLACK

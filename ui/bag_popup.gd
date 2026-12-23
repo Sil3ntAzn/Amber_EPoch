@@ -1997,6 +1997,11 @@ func _rebuild_item_details_panel(item: Dictionary, holders: Array[String]) -> vo
 
 	var eff_val := str(item.get("effect_short", "—")) if not item.is_empty() else "—"
 	var cat_val := str(item.get("category", "—")) if not item.is_empty() else "—"
+	if eff_val.to_upper() == "REVIVE AT LAB":
+		eff_val = "LAB REVIVE"
+	var paren_idx := cat_val.find(" (")
+	if paren_idx > 0 and cat_val.length() > 11:
+		cat_val = cat_val.substr(0, paren_idx).strip_edges()
 	var pr := int(item.get("price", 0)) if not item.is_empty() else 0
 	var val_str := GameState.format_pokedollars(pr) if pr > 0 else ("EQUIPPED" if not holders.is_empty() else "PRICELESS")
 
@@ -2011,7 +2016,7 @@ func _rebuild_item_details_panel(item: Dictionary, holders: Array[String]) -> vo
 func _make_detail_stat_box(title_txt: String, val_txt: String, accent: Color) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", _make_micro_pill_style(Color("#111218"), accent.darkened(0.25)))
+	p.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 1.5, 4.0, 1.5))
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 1)
 	p.add_child(vb)
@@ -2021,7 +2026,7 @@ func _make_detail_stat_box(title_txt: String, val_txt: String, accent: Color) ->
 	_style_label(tl, 4, MesozoicUIStyle.COL_MUTED_SAND)
 	vb.add_child(tl)
 	var vl := Label.new()
-	vl.text = val_txt.left(11)
+	vl.text = val_txt.left(12)
 	vl.clip_text = true
 	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(vl, 4, accent.lightened(0.36))

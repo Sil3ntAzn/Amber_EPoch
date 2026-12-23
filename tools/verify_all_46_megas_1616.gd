@@ -84,6 +84,8 @@ func _wait_guard_clear(arena_node: Node) -> void:
 
 
 func _save_vp(fname: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await _tick(5)
 	var img := get_viewport().get_texture().get_image()
 	if img != null:
