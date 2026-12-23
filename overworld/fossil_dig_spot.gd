@@ -87,10 +87,16 @@ func interact(_player: OverworldPlayer = null) -> void:
 		return
 
 	if use_underground_minigame and is_inside_tree():
+		if is_instance_valid(_player):
+			_player.set_movement_locked(true)
 		var dig_scene: PackedScene = load("res://ui/fossil_dig.tscn") as PackedScene
 		var dig_ui: FossilDigMiniGame = (dig_scene.instantiate() as FossilDigMiniGame) if dig_scene != null else FossilDigMiniGame.new()
 		dig_ui.generate_wall(dig_wall_site_id if not dig_wall_site_id.is_empty() else "amber_spine_pass")
 		get_tree().root.add_child(dig_ui)
+		dig_ui.closed.connect(func() -> void:
+			if is_instance_valid(_player):
+				_player.set_movement_locked(false)
+		, CONNECT_ONE_SHOT)
 		dig_ui.dig_completed.connect(func(_outcome: String, loot: Array[String]) -> void:
 			_excavated_this_visit = true
 			if not is_preserve_vein and not dig_spot_id.strip_edges().is_empty():

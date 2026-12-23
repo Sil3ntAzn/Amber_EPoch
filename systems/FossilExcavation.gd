@@ -2124,7 +2124,21 @@ func _build_haul_modal() -> void:
 	btn_bar.add_child(done_btn)
 
 
+static func is_kindle_museum_unlocked() -> bool:
+	if GameState == null:
+		return false
+	if GameState.is_zone_visited("kindle_museum"):
+		return true
+	return bool(GameState.get_flag("map_discovered_kindle_museum", false))
+
+
 func _on_visit_museum_pressed() -> void:
+	if not is_kindle_museum_unlocked():
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
+		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+			HUDToastManager.call("show_toast", "KINDLE MUSEUM LOCKED", "Discover Kindle Museum in Amberlink Hub first!", Color("#F4B860"))
+		return
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
 	if GameState != null:
@@ -2132,6 +2146,14 @@ func _on_visit_museum_pressed() -> void:
 	museum_visit_requested.emit(excavated_loot.duplicate())
 	var museum_scene := "res://scenes/pois/KindleMuseum.tscn"
 	var tree := get_tree()
+	if GameState != null and tree != null and tree.current_scene != null:
+		var cur_sc := str(tree.current_scene.scene_file_path)
+		if not cur_sc.is_empty() and cur_sc != museum_scene and ResourceLoader.exists(cur_sc):
+			var ret_pos := Vector2.ZERO
+			var players := tree.get_nodes_in_group("player")
+			if not players.is_empty() and players[0] is Node2D:
+				ret_pos = (players[0] as Node2D).global_position
+			GameState.set_last_building_exit(cur_sc, ret_pos, Vector2.DOWN, "kindle_museum", false)
 	close_minigame()
 	if tree != null and ResourceLoader.exists(museum_scene) and DisplayServer.get_name() != "headless":
 		if GameState != null and GameState.has_method("transition_to_scene"):
@@ -2226,12 +2248,33 @@ func _show_haul_summary_modal() -> void:
 		items_vb.alignment = BoxContainer.ALIGNMENT_BEGIN
 		items_vb.custom_minimum_size = Vector2(0.0, 0.0)
 
+	var museum_unlocked := is_kindle_museum_unlocked()
+	var museum_btn := _haul_modal.find_child("HaulMuseumBtn", true, false) as Button
+	var done_btn := _haul_modal.find_child("HaulReturnBtn", true, false) as Button
+	if is_instance_valid(museum_btn):
+		museum_btn.visible = museum_unlocked
+		museum_btn.disabled = not museum_unlocked
+	if is_instance_valid(done_btn):
+		if museum_unlocked:
+			done_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+			done_btn.custom_minimum_size = Vector2(78.0, 18.0)
+			_apply_btn_style(done_btn, false, true, 5, 3)
+		else:
+			done_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			done_btn.custom_minimum_size = Vector2(0.0, 18.0)
+			_apply_btn_style(done_btn, true, false, 5, 3)
+
 	var museum_lbl := _haul_modal.find_child("NaturalHistoryHallLinkLabel", true, false) as Label
 	if is_instance_valid(museum_lbl):
-		if excavated_loot.is_empty():
+		if not museum_unlocked:
+			museum_lbl.text = "◆ DISCOVER KINDLE MUSEUM IN AMBERLINK HUB TO TRAVEL"
+			museum_lbl.add_theme_color_override("font_color", Color("#C4BCA8"))
+		elif excavated_loot.is_empty():
 			museum_lbl.text = "◆ KINDLE NATURAL HISTORY HALL — DIG FOSSILS TO EXPAND EXHIBITS"
+			museum_lbl.add_theme_color_override("font_color", Color("#F4D484"))
 		else:
 			museum_lbl.text = "◆ KINDLE NATURAL HISTORY HALL — %d SPECIMEN(S) READY FOR CURATION!" % excavated_loot.size()
+			museum_lbl.add_theme_color_override("font_color", Color("#F4D484"))
 
 	_haul_modal.visible = true
 	if is_instance_valid(_haul_card):

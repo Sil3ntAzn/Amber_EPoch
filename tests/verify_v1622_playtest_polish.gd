@@ -841,6 +841,112 @@ func _run_all() -> void:
 	cr_ui.queue_free()
 	await _wait_frames(4)
 
+	# ------------------------------------------------------------------
+	# 11. FOSSIL MUSEUM FAST-TRAVEL GATE & KINDLE MUSEUM FREE MOVEMENT (v1.6.30)
+	# ------------------------------------------------------------------
+	# 11a. Fossil Excavation Haul Modal hides & blocks Museum fast-travel before Kindle Museum is unlocked
+	GameState.visited_zones.erase("kindle_museum")
+	GameState.set_flag("map_discovered_kindle_museum", false, false)
+	_check(not FossilExcavation.is_kindle_museum_unlocked(), "Kindle Museum starts locked before discovery/visit")
+	var dig_ui := (load("res://ui/fossil_dig.tscn") as PackedScene).instantiate() as FossilDigMiniGame
+	dig_ui.generate_wall("route_1_basalt_wall")
+	add_child(dig_ui)
+	await _wait_frames(4)
+	if not dig_ui.hidden_treasures.is_empty():
+		dig_ui.hidden_treasures[0]["excavated"] = true
+		dig_ui.excavated_loot = [str(dig_ui.hidden_treasures[0].get("item_id", "amber_claw_fossil"))]
+	else:
+		dig_ui.excavated_loot = ["amber_claw_fossil"]
+	dig_ui.is_finished = true
+	dig_ui.outcome = "all_excavated"
+	dig_ui._show_haul_summary_modal()
+	await _wait_frames(4)
+	var haul_mus_btn := dig_ui._haul_modal.find_child("HaulMuseumBtn", true, false) as Button
+	var haul_ret_btn := dig_ui._haul_modal.find_child("HaulReturnBtn", true, false) as Button
+	_check(is_instance_valid(haul_mus_btn) and not haul_mus_btn.visible and haul_mus_btn.disabled, "Fossil haul modal hides & disables Natural History Hall fast-travel before Kindle Museum is unlocked")
+	_check(is_instance_valid(haul_ret_btn) and haul_ret_btn.visible and not haul_ret_btn.disabled, "Fossil haul modal promotes RETURN [ESC] button when Kindle Museum is locked")
+	var visit_probe := { "emitted": false }
+	dig_ui.museum_visit_requested.connect(func(_loot: Array[String]) -> void: visit_probe["emitted"] = true)
+	dig_ui._on_visit_museum_pressed()
+	var ev_m := InputEventKey.new()
+	ev_m.keycode = KEY_M
+	ev_m.pressed = true
+	dig_ui._unhandled_input(ev_m)
+	await _wait_frames(2)
+	_check(not bool(visit_probe["emitted"]) and is_instance_valid(dig_ui) and dig_ui.is_inside_tree(), "Pressing [M] or clicking Museum button does NOT teleport before Kindle Museum is unlocked")
+	await _capture_png("v1630_01_fossil_haul_museum_locked.png")
+
+	GameState.mark_zone_visited("kindle_museum", false, false)
+	dig_ui._show_haul_summary_modal()
+	await _wait_frames(2)
+	_check(FossilExcavation.is_kindle_museum_unlocked() and haul_mus_btn.visible and not haul_mus_btn.disabled, "Natural History Hall fast-travel unlocks & displays cleanly once Kindle Museum is visited")
+	dig_ui.queue_free()
+	await _wait_frames(4)
+
+	# 11b. Kindle Museum Free WASD/Arrow Walking, Collision, Floating [E] Prompt & Orin Unlock
+	if HUDToastManager != null and HUDToastManager.has_method("clear_toasts"):
+		HUDToastManager.call("clear_toasts")
+	elif HUDToastManager != null:
+		for ch in HUDToastManager.get_children():
+			if ch is CanvasLayer:
+				for sub in ch.get_children():
+					sub.queue_free()
+	GameState.fossil_walls_excavated = 3
+	var km := (load("res://scenes/pois/KindleMuseum.tscn") as PackedScene).instantiate() as KindleMuseum
+	add_child(km)
+	await _wait_frames(8)
+	_check(not km.is_input_locked() and not km.is_museum_movement_blocked(), "KindleMuseum starts with movement cleanly unlocked")
+	var start_pos := km.player_sprite.position
+	for _wl in range(14):
+		km.move_player_step(Vector2(-1.0, 0.0), 0.035, false)
+	await _wait_frames(2)
+	var sh_node := km.player_sprite.get_meta("contact_shadow_node") as Node3D
+	var sh_synced := is_instance_valid(sh_node) and Vector2(sh_node.position.x - km.player_sprite.position.x, sh_node.position.z - km.player_sprite.position.z).length() < 0.05
+	_check(km.player_sprite.position.x < start_pos.x - 1.0 and km.player_sprite.frame_coords.y == 1, "KindleMuseum player walks freely Left toward Prof. Ginkgo (x=%.2f -> %.2f)" % [start_pos.x, km.player_sprite.position.x])
+	_check(sh_synced, "KindleMuseum player contact shadow tracks live walking position")
+	_check(str(km.get_nearest_interactable().get("kind", "")) == "prof_ginkgo", "Walking near Prof. Ginkgo targets Prof. Ginkgo for [E] interact")
+
+	km.interact_prof_ginkgo()
+	await _wait_frames(2)
+	_check(km.is_museum_movement_blocked(), "Prof. Ginkgo curator dialogue pauses movement while open")
+	km.close_dialogue()
+	await _wait_frames(2)
+	_check(not km.is_museum_movement_blocked(), "Closing Prof. Ginkgo dialogue immediately restores museum walking")
+
+	for _wr in range(28):
+		km.move_player_step(Vector2(1.0, 0.0), 0.035, false)
+	await _wait_frames(10)
+	_check(km.player_sprite.position.x > 1.0 and km.player_sprite.frame_coords.y == 2, "KindleMuseum player walks freely Right across hall toward Archivist Orin (x=%.2f)" % km.player_sprite.position.x)
+	_check(str(km.get_nearest_interactable().get("kind", "")) == "orin" and is_instance_valid(km._e_keycap_3d) and km._e_keycap_3d.visible, "Floating 3D [E] keycap appears above Archivist Orin when walking near him")
+	await _capture_png("v1630_02_kindle_museum_walking_orin.png")
+
+	# Verify pressing [E] on Orin's greeting advances to shop & closing shop restores walking (no stuck lock!)
+	km.interact_archivist_orin(false)
+	await _wait_frames(2)
+	km._dialogue_opened_msec = Time.get_ticks_msec() - 250
+	var ev_e := InputEventKey.new()
+	ev_e.keycode = KEY_E
+	ev_e.pressed = true
+	km._unhandled_input(ev_e)
+	await _wait_frames(4)
+	_check(is_instance_valid(km.antiquarian_ui), "Pressing [E] on Archivist Orin greeting opens RelicAntiquarianUI cleanly")
+	if is_instance_valid(km.antiquarian_ui):
+		km.antiquarian_ui.close_shop()
+		await _wait_frames(4)
+	_check(not km.is_input_locked() and not km.is_museum_movement_blocked(), "Closing Archivist Orin shop fully restores KindleMuseum player movement")
+
+	# Verify Grand Accord Pedestal collision stops player cleanly without trapping them
+	km.player_sprite.position = Vector3(0.0, 0.0, 1.1)
+	for _wu in range(24):
+		km.move_player_step(Vector2(0.0, -1.0), 0.035, false)
+	var blocked_z := km.player_sprite.position.z
+	for _ws in range(10):
+		km.move_player_step(Vector2(1.0, 0.0), 0.035, false)
+	_check(blocked_z >= 0.45 and km.player_sprite.position.x > 0.8, "Grand Accord Pedestal blocks clipping (z=%.2f) while letting player slide around freely (x=%.2f)" % [blocked_z, km.player_sprite.position.x])
+
+	km.queue_free()
+	await _wait_frames(4)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:

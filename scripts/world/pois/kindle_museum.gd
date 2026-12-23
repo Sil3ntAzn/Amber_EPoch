@@ -29,6 +29,14 @@ const ANTIQUARIAN_UI_SCENE_PATH: String = "res://ui/RelicAntiquarianUI.tscn"
 const TROPHY_PLAQUE_PROP_PATH: String = "res://scenes/pois/TrophyPlaqueProp.tscn"
 const TROPHY_PLAQUE_MODAL_PATH: String = "res://ui/TrophyPlaqueModal.tscn"
 
+const PLAYER_WALK_SPEED: float = 3.85
+const PLAYER_RUN_SPEED: float = 5.45
+const PLAYER_COLLIDER_RADIUS: float = 0.26
+const ROOM_MIN_X: float = -5.75
+const ROOM_MAX_X: float = 5.75
+const ROOM_MIN_Z: float = -4.25
+const ROOM_MAX_Z: float = 4.62
+
 const FOSSIL_DISPLAY_SPECS: Array[Dictionary] = [
 	{ "id": "exhibit_tyrantrum", "title": "Tyrantrum Apex Skull", "min_excavations": 0, "species": "tyrantrum", "pos": Vector3(-4.7, 0.0, 0.9) },
 	{ "id": "exhibit_ankylith", "title": "Ankylith Armored Carapace", "min_excavations": 1, "species": "ankylith", "pos": Vector3(4.9, 0.0, -2.5) },
@@ -79,6 +87,17 @@ var _flame_t: float = 0.0
 
 var _exhibit_mounts: Array[Node3D] = []
 var _critter_nodes: Array[Sprite3D] = []
+var prof_ginkgo_sprite: Sprite3D = null
+
+# Free-Roam Museum Movement, Proximity Prompt & Exit State
+var _walk_anim_t: float = 0.0
+var _player_facing_row: int = 3
+var _entry_exit_grace_t: float = 0.55
+var _is_exiting_museum: bool = false
+var _e_keycap_3d: Sprite3D = null
+var _nearest_interactable: Dictionary = {}
+var _camera_base_pos: Vector3 = Vector3(0.0, 6.2, 10.2)
+var _suppress_orin_dialogue_advance: bool = false
 
 # East Wing Arceus Plates Exhibit & Ancient Lore Superboss Volo
 var arceus_plates_exhibit: Node3D = null
@@ -100,12 +119,15 @@ func _ready() -> void:
 	landmark_subtitle = "ACCORD PLAQUE GALLERY & FOSSIL HALL"
 	_load_found_critters()
 	super._ready()
+	_camera_base_pos = (_get_default_camera_pose()["pos"] as Vector3)
+	if not landmark_dialogue_closed.is_connected(_on_museum_dialogue_closed):
+		landmark_dialogue_closed.connect(_on_museum_dialogue_closed)
 	_build_trophy_wing_counter_hud()
 	refresh_trophy_gallery()
 	if QuestManager != null and not QuestManager.is_quest_completed("side_kindle_museum_critters"):
 		if not QuestManager.is_quest_active("side_kindle_museum_critters"):
 			QuestManager.start_quest("side_kindle_museum_critters", false)
-	add_action_hint_bar("[E] ORIN · [Q/R] PLAQUES · [T/Y/U] CHRONICLES · [F] CRITTERS · [V] VOLO · [ESC] EXIT")
+	add_action_hint_bar("[WASD] MOVE · [E] INTERACT · [Q/R] PLAQUES · [F] CRITTERS · [V] VOLO · [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -151,10 +173,15 @@ func _build_landmark_geometry() -> void:
 	var carpet_mat := make_px_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#5C2026"), Vector3(2.0, 4.0, 1.0), 0.88)
 	var bone_mat := make_px_mat("res://assets/tiles/fossil_bone_bw2.png", Color("#E8DCC2"), Vector3(2.0, 2.0, 1.0), 0.78)
 
-	# 1. Marble Floor & Royal Trophy Runner Carpet leading to the Grand Accord Pedestal
+	# 1. Marble Floor, Royal Trophy Runner Carpet & South Walk-Out Exit Mat
 	add_plane(stage_root, Vector2(22.0, 18.0), Vector3(0.0, 0.0, -1.2), marble_mat)
-	add_box(stage_root, Vector3(2.4, 0.03, 7.6), Vector3(0.0, 0.02, 0.6), carpet_mat, Vector3.ZERO, false)
-	add_box(stage_root, Vector3(2.58, 0.025, 7.72), Vector3(0.0, 0.012, 0.6), bronze_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(2.4, 0.03, 8.2), Vector3(0.0, 0.02, 0.90), carpet_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(2.58, 0.025, 8.32), Vector3(0.0, 0.012, 0.90), bronze_mat, Vector3.ZERO, false)
+	var exit_glow_mat := make_px_mat("", Color("#FFE278"), Vector3.ONE, 0.35, Color("#FFBE3B"), 0.85)
+	exit_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	add_box(stage_root, Vector3(2.26, 0.036, 0.56), Vector3(0.0, 0.024, 4.52), bronze_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(1.94, 0.040, 0.34), Vector3(0.0, 0.026, 4.52), carpet_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(0.72, 0.044, 0.08), Vector3(0.0, 0.028, 4.58), exit_glow_mat, Vector3.ZERO, false)
 
 	# 2. North Trophy Wing Gallery Wall (z = -5.65) with Bronze Dado & Crown Molding
 	add_box(stage_root, Vector3(17.4, 5.2, 0.6), Vector3(0.8, 2.6, -5.65), wall_mat)
@@ -225,7 +252,10 @@ func _build_landmark_geometry() -> void:
 
 	# 8. Player, Prof. Ginkgo, and East Wing Archivist Orin
 	spawn_player_at(Vector3(0.0, 0.0, 2.45), 3)
-	spawn_character_3d("prof_ginkgo", Vector3(-2.15, 0.0, 2.15), 0, 1.48)
+	_player_facing_row = 3
+	prof_ginkgo_sprite = spawn_character_3d("prof_ginkgo", Vector3(-2.15, 0.0, 2.15), 0, 1.48)
+	if is_instance_valid(prof_ginkgo_sprite):
+		prof_ginkgo_sprite.name = "ProfGinkgoSprite"
 
 	antiquarian_npc = RelicAntiquarianNPC.new()
 	stage_root.add_child(antiquarian_npc)
@@ -236,6 +266,14 @@ func _build_landmark_geometry() -> void:
 
 	# 9. East Wing Arceus Plates Exhibit & Ancient Lore Superboss Volo
 	_build_arceus_plates_exhibit_and_volo(dark_basalt, bronze_mat)
+
+	# 10. Crisp Floating 3D [E] Proximity Interact Indicator
+	_e_keycap_3d = HD2DEnvironment.make_floating_e_keycap_indicator()
+	if is_instance_valid(_e_keycap_3d):
+		_e_keycap_3d.pixel_size = 0.024
+		_e_keycap_3d.render_priority = 22
+		_e_keycap_3d.visible = false
+		stage_root.add_child(_e_keycap_3d)
 
 
 func _build_arceus_plates_exhibit_and_volo(dark_basalt: Material, bronze_mat: Material) -> void:
@@ -312,6 +350,15 @@ func interact_volo(auto_choice: String = "", do_scene_change: bool = false) -> D
 
 	if is_instance_valid(_volo_choice_modal):
 		_volo_choice_modal.queue_free()
+	set_input_locked(true)
+	var on_volo_accept := func() -> void:
+		_volo_choice_modal = null
+		set_input_locked(false)
+		accept_fn.call()
+	var on_volo_decline := func() -> void:
+		_volo_choice_modal = null
+		set_input_locked(false)
+		decline_fn.call()
 	_volo_choice_modal = ClassicHomagePayloads.show_choice_modal(
 		self,
 		"WIELDER VOLO",
@@ -319,9 +366,16 @@ func interact_volo(auto_choice: String = "", do_scene_change: bool = false) -> D
 		dlg,
 		"BATTLE",
 		"STEP BACK",
-		func() -> void: accept_fn.call(),
-		func() -> void: decline_fn.call()
+		on_volo_accept,
+		on_volo_decline
 	)
+	if is_instance_valid(_volo_choice_modal):
+		var modal_ref := _volo_choice_modal
+		modal_ref.tree_exited.connect(func() -> void:
+			if _volo_choice_modal == modal_ref:
+				_volo_choice_modal = null
+			set_input_locked(false)
+		, CONNECT_ONE_SHOT)
 	return { "ok": true, "choice": "prompted", "bgm": _volo_last_bgm }
 
 
@@ -562,7 +616,7 @@ func _build_trophy_wing_counter_hud() -> void:
 	_gallery_hud_status_label = Label.new()
 	_gallery_hud_status_label.name = "AccordPedestalStatusLabel"
 	_gallery_hud_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_gallery_hud_status_label.text = "[Q/R] PLAQUE · [E] INSPECT · [V] VOLO · [ESC] EXIT"
+	_gallery_hud_status_label.text = "[WASD] WALK · [E] INTERACT · [Q/R] PLAQUE · [ESC] EXIT"
 	_gallery_hud_status_label.add_theme_font_override("font", fnt)
 	_gallery_hud_status_label.add_theme_font_size_override("font_size", 4)
 	_gallery_hud_status_label.add_theme_color_override("font_color", Color("#D8C9AA"))
@@ -618,7 +672,7 @@ func refresh_trophy_gallery() -> void:
 			_gallery_hud_status_label.text = "✦ ETERNAL AMBER FLAME LIT! ✦"
 			_gallery_hud_status_label.add_theme_color_override("font_color", Color("#FFE876"))
 		else:
-			_gallery_hud_status_label.text = "[Q/R] PLAQUE · [E] INSPECT · [V] VOLO · [ESC] EXIT"
+			_gallery_hud_status_label.text = "[WASD] WALK · [E] INTERACT · [Q/R] PLAQUE · [ESC] EXIT"
 			_gallery_hud_status_label.add_theme_color_override("font_color", Color("#D8C9AA"))
 
 	_refresh_fractured_sky_plaque_stand()
@@ -813,7 +867,315 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 	return { "ok": true, "cleared": true, "story_id": sk, "record": rec, "modal": panel }
 
 
+func is_museum_movement_blocked() -> bool:
+	if _is_exiting_museum or input_locked:
+		return true
+	if is_instance_valid(_dialogue_layer) or is_instance_valid(_side_story_plaque_layer):
+		return true
+	if is_instance_valid(antiquarian_ui) or is_instance_valid(active_plaque_modal):
+		return true
+	if is_instance_valid(_volo_choice_modal) or is_instance_valid(_modal_layer):
+		return true
+	if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
+		return true
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return true
+	return false
+
+
+func _read_movement_vector() -> Vector2:
+	var v := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or (InputMap.has_action("move_left") and Input.is_action_pressed("move_left")):
+		v.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or (InputMap.has_action("move_right") and Input.is_action_pressed("move_right")):
+		v.x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or (InputMap.has_action("move_up") and Input.is_action_pressed("move_up")):
+		v.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or (InputMap.has_action("move_down") and Input.is_action_pressed("move_down")):
+		v.y += 1.0
+	if v.length_squared() <= 0.001:
+		var jx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+		var jy := Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+		if absf(jx) > 0.24:
+			v.x = jx
+		if absf(jy) > 0.24:
+			v.y = jy
+	return v
+
+
+func _is_player_pos_blocked(pos: Vector3) -> bool:
+	if pos.x < ROOM_MIN_X or pos.x > ROOM_MAX_X or pos.z < ROOM_MIN_Z or pos.z > ROOM_MAX_Z:
+		return true
+	# Angled West Trophy Wing Wall at (-5.15, -3.75), Y-rot 36 deg
+	var rel_w := Vector2(pos.x - (-5.15), pos.z - (-3.75))
+	var wall_n := Vector2(0.587785, 0.809017)
+	var wall_t := Vector2(0.809017, -0.587785)
+	if absf(rel_w.dot(wall_t)) < 2.65 and rel_w.dot(wall_n) < (0.34 + PLAYER_COLLIDER_RADIUS):
+		return true
+
+	# Circular obstacles: Grand Accord Pedestal + NPCs
+	var r := PLAYER_COLLIDER_RADIUS
+	var ped_dx := pos.x - 0.0
+	var ped_dz := pos.z - (-1.25)
+	if ped_dx * ped_dx + ped_dz * ped_dz < (1.50 + r) * (1.50 + r):
+		return true
+	if is_instance_valid(prof_ginkgo_sprite) and prof_ginkgo_sprite.visible:
+		var gx := pos.x - prof_ginkgo_sprite.position.x
+		var gz := pos.z - prof_ginkgo_sprite.position.z
+		if gx * gx + gz * gz < (0.48 + r) * (0.48 + r):
+			return true
+	if is_instance_valid(relic_antiquarian_sprite) and relic_antiquarian_sprite.visible:
+		var ox := pos.x - relic_antiquarian_sprite.position.x
+		var oz := pos.z - relic_antiquarian_sprite.position.z
+		if ox * ox + oz * oz < (0.48 + r) * (0.48 + r):
+			return true
+	if is_instance_valid(volo_sprite) and volo_sprite.visible:
+		var vx := pos.x - volo_sprite.position.x
+		var vz := pos.z - volo_sprite.position.z
+		if vx * vx + vz * vz < (0.48 + r) * (0.48 + r):
+			return true
+
+	# Rectangular exhibit stands, display cases & fossil plinths (cx, cz, hx, hz)
+	var boxes: Array[Array] = [
+		[2.95, -1.65, 0.56, 0.36],
+		[-2.95, -1.65, 0.56, 0.36],
+		[4.35, -0.75, 0.94, 0.50],
+		[3.35, 1.95, 0.64, 0.50],
+	]
+	for spec in FOSSIL_DISPLAY_SPECS:
+		var fp: Vector3 = spec["pos"] as Vector3
+		boxes.append([fp.x, fp.z, 0.96, 0.74])
+	for b in boxes:
+		if absf(pos.x - float(b[0])) < (float(b[2]) + r) and absf(pos.z - float(b[1])) < (float(b[3]) + r):
+			return true
+	return false
+
+
+func move_player_step(dir_xz: Vector2, delta: float, sprinting: bool = false) -> Vector3:
+	if not is_instance_valid(player_sprite):
+		return Vector3.ZERO
+	if dir_xz.length_squared() <= 0.0001 or delta <= 0.0:
+		_walk_anim_t = 0.0
+		player_sprite.frame_coords = Vector2i(0, _player_facing_row)
+		return player_sprite.position
+
+	var norm := dir_xz.normalized()
+	if absf(norm.x) > absf(norm.y):
+		_player_facing_row = 2 if norm.x > 0.0 else 1
+	else:
+		_player_facing_row = 0 if norm.y > 0.0 else 3
+
+	var spd := PLAYER_RUN_SPEED if sprinting else PLAYER_WALK_SPEED
+	var step := norm * spd * delta
+	var cur := player_sprite.position
+	var try_x := Vector3(cur.x + step.x, cur.y, cur.z)
+	if not _is_player_pos_blocked(try_x):
+		cur = try_x
+	var try_z := Vector3(cur.x, cur.y, cur.z + step.y)
+	if not _is_player_pos_blocked(try_z):
+		cur = try_z
+	player_sprite.position = cur
+
+	if player_sprite.has_meta("contact_shadow_node"):
+		var sh := player_sprite.get_meta("contact_shadow_node") as Node3D
+		if is_instance_valid(sh):
+			sh.position = Vector3(cur.x, cur.y + 0.02, cur.z)
+
+	_walk_anim_t += delta * (10.5 if sprinting else 7.8)
+	var col_idx := int(floorf(_walk_anim_t)) % 4
+	player_sprite.frame_coords = Vector2i(col_idx, _player_facing_row)
+	return cur
+
+
+func get_nearest_interactable() -> Dictionary:
+	return _nearest_interactable.duplicate(true)
+
+
+func _update_proximity_interactable() -> void:
+	_nearest_interactable.clear()
+	if not is_instance_valid(player_sprite):
+		if is_instance_valid(_e_keycap_3d):
+			_e_keycap_3d.visible = false
+		return
+
+	var ppos := player_sprite.position
+	var state := { "best_d": 9999.0, "best": {} }
+
+	var consider := func(kind: String, id_val: Variant, target_pos: Vector3, max_dist: float, keycap_pos: Vector3) -> void:
+		var d := Vector2(ppos.x - target_pos.x, ppos.z - target_pos.z).length()
+		if d <= max_dist and d < float(state["best_d"]):
+			state["best_d"] = d
+			state["best"] = {
+				"kind": kind,
+				"id": id_val,
+				"pos": target_pos,
+				"keycap_pos": keycap_pos,
+				"dist": d,
+			}
+
+	if is_instance_valid(prof_ginkgo_sprite) and prof_ginkgo_sprite.visible:
+		var gp := prof_ginkgo_sprite.position
+		consider.call("prof_ginkgo", "prof_ginkgo", gp, 1.85, gp + Vector3(0.0, 1.86, 0.06))
+	if is_instance_valid(relic_antiquarian_sprite) and relic_antiquarian_sprite.visible:
+		var op := relic_antiquarian_sprite.position
+		consider.call("orin", "orin", op, 2.00, op + Vector3(0.0, 1.90, 0.06))
+	if is_instance_valid(volo_sprite) and volo_sprite.visible:
+		var vp := volo_sprite.position
+		consider.call("volo", "volo", vp, 1.95, vp + Vector3(0.0, 1.94, 0.06))
+	if is_instance_valid(grand_accord_pedestal):
+		var pp := grand_accord_pedestal.position
+		consider.call("pedestal", "grand_accord", pp, 2.35, pp + Vector3(0.0, 2.35, 0.55))
+	if is_instance_valid(fractured_sky_plaque_stand):
+		var fsp := fractured_sky_plaque_stand.position
+		consider.call("side_story", "fractured_sky", fsp, 1.85, fsp + Vector3(0.0, 2.55, 0.15))
+	if is_instance_valid(echoes_accord_plaque_stand):
+		var eap := echoes_accord_plaque_stand.position
+		consider.call("side_story", "echoes_of_the_accord", eap, 1.85, eap + Vector3(0.0, 2.55, 0.15))
+
+	for i in range(trophy_plaques.size()):
+		var pl := trophy_plaques[i]
+		if is_instance_valid(pl):
+			var wp := pl.global_position
+			consider.call("plaque", i, Vector3(wp.x, 0.0, wp.z), 2.15, Vector3(wp.x, 3.65, wp.z + 0.20))
+
+	for ci in range(_critter_nodes.size()):
+		var cn := _critter_nodes[ci]
+		if is_instance_valid(cn) and cn.visible:
+			var cp := cn.position
+			consider.call("critter", ci, cp, 1.65, cp + Vector3(0.0, 0.82, 0.06))
+
+	for fi in range(FOSSIL_DISPLAY_SPECS.size()):
+		var fpos: Vector3 = FOSSIL_DISPLAY_SPECS[fi]["pos"] as Vector3
+		consider.call("fossil_exhibit", fi, fpos, 1.95, fpos + Vector3(0.0, 1.85, 0.0))
+
+	var best: Dictionary = state["best"] as Dictionary
+	_nearest_interactable = best
+	if is_instance_valid(_e_keycap_3d):
+		var show_kc := (not best.is_empty()) and (not is_museum_movement_blocked())
+		_e_keycap_3d.visible = show_kc
+		if show_kc:
+			var kpos: Vector3 = best["keycap_pos"] as Vector3
+			_e_keycap_3d.position = Vector3(kpos.x, kpos.y + sin(_anim_t * 4.6) * 0.06, kpos.z)
+
+
+func interact_prof_ginkgo() -> Dictionary:
+	var exc_cnt := (GameState.fossil_walls_excavated + GameState.fossils_revived_count) if GameState != null else 0
+	var crit_cnt := found_critter_indices.size()
+	var msg := "Welcome to the Kindle Natural History Hall! We have %d of %d prehistoric fossil mounts unveiled (%d excavations logged), and %d/%d shy museum critters catalogued. Stroll freely around the Trophy Wing, or step onto the south carpet anytime to exit!" % [
+		mounted_skeleton_count, FOSSIL_DISPLAY_SPECS.size(), exc_cnt, crit_cnt, TOTAL_HIDDEN_CRITTERS
+	]
+	var port := BW2CharacterSprite.load_portrait("prof_ginkgo")
+	show_bronze_dialogue("PROF. GINKGO", "MUSEUM CURATOR", msg, port, false)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+	return { "ok": true, "speaker": "prof_ginkgo", "dialogue": msg }
+
+
+func interact_fossil_exhibit(spec_index: int) -> Dictionary:
+	var idx := clampi(spec_index, 0, FOSSIL_DISPLAY_SPECS.size() - 1)
+	var spec: Dictionary = FOSSIL_DISPLAY_SPECS[idx]
+	var exc_cnt := (GameState.fossil_walls_excavated + GameState.fossils_revived_count) if GameState != null else 0
+	var req := int(spec.get("min_excavations", 0))
+	var title := str(spec.get("title", "Fossil Exhibit"))
+	var unlocked := exc_cnt >= req
+	var msg := "MOUNTED SPECIMEN: %s — Excavated from the Kindle Isles volcanic strata and preserved in our Natural History Hall!" % title if unlocked else "RESERVED PLINTH: %s — Excavate or revive %d fossil(s) across the Kindle Isles (%d/%d logged) to unveil this mount!" % [title, req, exc_cnt, req]
+	show_bronze_dialogue(title.to_upper(), "FOSSIL HALL EXHIBIT" if unlocked else "RESERVED PLINTH", msg, null, false)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm" if unlocked else "ui_cancel", 0.0, -3.5)
+	return { "ok": true, "unlocked": unlocked, "exhibit_id": str(spec.get("id", "")) }
+
+
+func _interact_with_target(target: Dictionary) -> void:
+	var kind := str(target.get("kind", ""))
+	match kind:
+		"prof_ginkgo":
+			interact_prof_ginkgo()
+		"orin":
+			if SideStoryManager != null and SideStoryManager.can_trigger_orin_museum_dispatch():
+				var dres := SideStoryManager.trigger_orin_museum_dispatch(true, false)
+				var orin_p := SideStoryManager.get_portrait_texture(SideStoryManager.STORY_ECHOES_ACCORD, "orin")
+				var dlgs: Array = dres.get("dialogue", []) as Array
+				if not dlgs.is_empty() and dlgs[0] is Dictionary:
+					var first_d: Dictionary = dlgs[0] as Dictionary
+					show_bronze_dialogue(str(first_d.get("speaker", "ARCHIVIST ORIN")), str(first_d.get("title_tag", "ECHOES OF THE ACCORD")), str(first_d.get("text", "Meet me at Obsidian Ossuary—the Chrono-Rift Archway is open!")), orin_p)
+					return
+			if is_instance_valid(antiquarian_npc):
+				antiquarian_npc.interact(self, false)
+			else:
+				open_relic_antiquarian_shop()
+		"volo":
+			interact_volo("", perform_scene_change or is_live_standalone_scene())
+		"pedestal":
+			interact_grand_accord_pedestal(true)
+		"side_story":
+			inspect_side_story_plaque(str(target.get("id", "fractured_sky")))
+		"plaque":
+			inspect_plaque(int(target.get("id", 0)))
+		"critter":
+			var ci := int(target.get("id", 0))
+			find_hidden_critter(ci)
+			show_bronze_dialogue("CAMOUFLAGED CRITTER", "[%d / %d FOUND]" % [found_critter_indices.size(), TOTAL_HIDDEN_CRITTERS], "Spotted a shy prehistoric critter hiding beside the fossil exhibit! (%d/%d found)" % [found_critter_indices.size(), TOTAL_HIDDEN_CRITTERS])
+		"fossil_exhibit":
+			interact_fossil_exhibit(int(target.get("id", 0)))
+
+
+func _on_museum_dialogue_closed() -> void:
+	if _suppress_orin_dialogue_advance:
+		return
+	if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_waiting_greeting():
+		call_deferred("_advance_orin_after_dialogue")
+
+
+func _advance_orin_after_dialogue() -> void:
+	if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_waiting_greeting():
+		_suppress_orin_dialogue_advance = true
+		antiquarian_npc.confirm_greeting_and_open_shop()
+		_suppress_orin_dialogue_advance = false
+
+
+func _exit_museum_to_overworld() -> void:
+	if _is_exiting_museum:
+		return
+	if not is_inside_tree() or get_tree() == null:
+		return
+	if not perform_scene_change and not is_live_standalone_scene():
+		return
+	_is_exiting_museum = true
+	if GameState != null and GameState.has_last_building_exit():
+		var exit_sc := str(GameState.last_building_exit.get("scene_path", "")).strip_edges()
+		if not exit_sc.is_empty() and exit_sc != "res://scenes/pois/KindleMuseum.tscn" and ResourceLoader.exists(exit_sc):
+			if AudioManager != null:
+				AudioManager.play_sfx("door_slide", 0.02, -1.0)
+			GameState.exit_current_building("res://scenes/overworld/amberlink_hub.tscn", 0.22)
+			return
+	return_to_overworld_zone("res://scenes/overworld/amberlink_hub.tscn")
+
+
 func _on_landmark_process(delta: float) -> void:
+	if _entry_exit_grace_t > 0.0:
+		_entry_exit_grace_t = maxf(0.0, _entry_exit_grace_t - delta)
+
+	if not is_museum_movement_blocked():
+		var dir_xz := _read_movement_vector()
+		var sprinting := Input.is_key_pressed(KEY_SHIFT) or (InputMap.has_action("sprint") and Input.is_action_pressed("sprint"))
+		move_player_step(dir_xz, delta, sprinting)
+		if _entry_exit_grace_t <= 0.0 and dir_xz.y > 0.35 and is_instance_valid(player_sprite):
+			if player_sprite.position.z >= 4.44 and absf(player_sprite.position.x) <= 1.45:
+				_exit_museum_to_overworld()
+	elif is_instance_valid(player_sprite):
+		_walk_anim_t = 0.0
+		player_sprite.frame_coords = Vector2i(0, _player_facing_row)
+
+	if is_instance_valid(camera) and is_instance_valid(player_sprite):
+		var target_cam := Vector3(
+			clampf(player_sprite.position.x * 0.42, -2.4, 2.4),
+			_camera_base_pos.y,
+			clampf(_camera_base_pos.z + (player_sprite.position.z - 2.45) * 0.40, 7.6, 11.2)
+		)
+		camera.position = camera.position.lerp(target_cam, minf(1.0, delta * 6.5))
+
+	_update_proximity_interactable()
+
 	if not grand_accord_flame_lit:
 		return
 	_flame_t += delta
@@ -946,6 +1308,31 @@ func interact_grand_accord_pedestal(show_dialogue: bool = true) -> Dictionary:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_dialogue_layer):
+		if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_waiting_greeting():
+			var cancel_orin := event.is_action_pressed("ui_cancel")
+			if not cancel_orin and event is InputEventKey:
+				var ck := event as InputEventKey
+				if ck.pressed and not ck.echo and ck.keycode == KEY_ESCAPE:
+					cancel_orin = true
+			if cancel_orin:
+				get_viewport().set_input_as_handled()
+				_suppress_orin_dialogue_advance = true
+				close_dialogue()
+				_suppress_orin_dialogue_advance = false
+				antiquarian_npc._on_shop_closed()
+				return
+			var ack_orin := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+			if not ack_orin and event is InputEventKey:
+				var ok := event as InputEventKey
+				if ok.pressed and not ok.echo and ok.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]:
+					ack_orin = true
+			if ack_orin:
+				get_viewport().set_input_as_handled()
+				if Time.get_ticks_msec() - _dialogue_opened_msec >= 140:
+					_suppress_orin_dialogue_advance = true
+					antiquarian_npc.confirm_greeting_and_open_shop()
+					_suppress_orin_dialogue_advance = false
+				return
 		super._unhandled_input(event)
 		return
 	if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
@@ -957,18 +1344,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				close_side_story_plaque_modal()
 				get_viewport().set_input_as_handled()
 		return
-	if is_instance_valid(antiquarian_ui) or is_instance_valid(active_plaque_modal):
+	if is_instance_valid(antiquarian_ui) or is_instance_valid(active_plaque_modal) or is_instance_valid(_volo_choice_modal):
 		return
 	var is_accept := event.is_action_pressed("ui_accept")
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc: int = (event as InputEventKey).keycode
-		if kc == KEY_Q or kc == KEY_LEFT:
+		if kc == KEY_Q:
 			select_plaque((selected_plaque_index - 1) if selected_plaque_index >= 0 else 0)
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_cursor", 0.0, -4.0)
 			get_viewport().set_input_as_handled()
 			return
-		elif kc == KEY_R or kc == KEY_RIGHT:
+		elif kc == KEY_R:
 			select_plaque(selected_plaque_index + 1)
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_cursor", 0.0, -4.0)
@@ -1022,14 +1409,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_waiting_greeting():
 					antiquarian_npc._on_shop_closed()
 			else:
-				return_to_overworld_zone("res://scenes/overworld/sparkcrag_city.tscn")
+				_exit_museum_to_overworld()
 			get_viewport().set_input_as_handled()
 			return
 	if is_accept:
 		if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_waiting_greeting():
+			_suppress_orin_dialogue_advance = true
 			antiquarian_npc.confirm_greeting_and_open_shop()
+			_suppress_orin_dialogue_advance = false
 		elif is_instance_valid(_dialogue_layer):
 			close_dialogue()
+		elif not _nearest_interactable.is_empty():
+			_interact_with_target(_nearest_interactable)
 		elif selected_plaque_index >= 0 and selected_plaque_index < trophy_plaques.size():
 			inspect_plaque(selected_plaque_index)
 		elif is_instance_valid(antiquarian_npc):
