@@ -40,6 +40,8 @@ var _reward_overlay: Control = null
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 88
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if date_key.is_empty():
@@ -322,6 +324,10 @@ func close_grid() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_grid()
+		return
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
@@ -341,7 +347,57 @@ func _unhandled_input(event: InputEvent) -> void:
 				KEY_DOWN, KEY_S:
 					get_viewport().set_input_as_handled()
 					select_cell(posmod(selected_cell.y + 1, 3), selected_cell.x)
-				KEY_E, KEY_ENTER, KEY_SPACE:
+				KEY_Q:
+					if not _candidate_ids.is_empty():
+						get_viewport().set_input_as_handled()
+						selected_candidate_idx = posmod(selected_candidate_idx - 1, _candidate_ids.size())
+						_refresh_all()
+				KEY_TAB:
+					if not _candidate_ids.is_empty():
+						get_viewport().set_input_as_handled()
+						selected_candidate_idx = posmod(selected_candidate_idx + 1, _candidate_ids.size())
+						_refresh_all()
+				KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+					if is_instance_valid(_reward_overlay) and _reward_overlay.visible:
+						get_viewport().set_input_as_handled()
+						close_grid()
+					elif selected_candidate_idx >= 0 and selected_candidate_idx < _candidate_ids.size():
+						get_viewport().set_input_as_handled()
+						try_place_species(_candidate_ids[selected_candidate_idx])
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			match jb.button_index:
+				JOY_BUTTON_B:
+					get_viewport().set_input_as_handled()
+					close_grid()
+				JOY_BUTTON_DPAD_LEFT:
+					get_viewport().set_input_as_handled()
+					select_cell(selected_cell.y, posmod(selected_cell.x - 1, 3))
+				JOY_BUTTON_DPAD_RIGHT:
+					get_viewport().set_input_as_handled()
+					select_cell(selected_cell.y, posmod(selected_cell.x + 1, 3))
+				JOY_BUTTON_DPAD_UP:
+					get_viewport().set_input_as_handled()
+					select_cell(posmod(selected_cell.y - 1, 3), selected_cell.x)
+				JOY_BUTTON_DPAD_DOWN:
+					get_viewport().set_input_as_handled()
+					select_cell(posmod(selected_cell.y + 1, 3), selected_cell.x)
+				JOY_BUTTON_LEFT_SHOULDER:
+					if not _candidate_ids.is_empty():
+						get_viewport().set_input_as_handled()
+						selected_candidate_idx = posmod(selected_candidate_idx - 1, _candidate_ids.size())
+						if AudioManager != null:
+							AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+						_refresh_all()
+				JOY_BUTTON_RIGHT_SHOULDER:
+					if not _candidate_ids.is_empty():
+						get_viewport().set_input_as_handled()
+						selected_candidate_idx = posmod(selected_candidate_idx + 1, _candidate_ids.size())
+						if AudioManager != null:
+							AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+						_refresh_all()
+				JOY_BUTTON_A:
 					if is_instance_valid(_reward_overlay) and _reward_overlay.visible:
 						get_viewport().set_input_as_handled()
 						close_grid()

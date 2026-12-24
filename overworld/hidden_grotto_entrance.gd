@@ -212,21 +212,24 @@ func _open_entry_prompt() -> void:
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	panel.offset_left = 24.0
 	panel.offset_right = -24.0
-	panel.offset_top = -84.0
+	panel.offset_top = -80.0
 	panel.offset_bottom = -12.0
-	var border_col := Color(1.0, 0.78, 0.26) if is_occupied() else Color(0.24, 0.88, 0.98)
-	panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.08, 0.13, 0.97), border_col, 2, 8))
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
 	root.add_child(panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 6)
 	panel.add_child(vbox)
 
+	var fnt: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
 	var prompt_lbl := Label.new()
 	var clue_suffix := " (A faint amber shimmer drifts from inside!)" if is_occupied() else ""
 	prompt_lbl.text = "There's a narrow fissure between the rocks... Squeeze through?%s" % clue_suffix
 	prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(prompt_lbl, 8, Color(0.97, 0.95, 0.88))
+	prompt_lbl.add_theme_font_override("font", fnt)
+	prompt_lbl.add_theme_font_size_override("font_size", 7)
+	prompt_lbl.add_theme_color_override("font_color", Color("#FFF6E0"))
 	vbox.add_child(prompt_lbl)
 
 	var btn_row := HBoxContainer.new()
@@ -236,15 +239,19 @@ func _open_entry_prompt() -> void:
 
 	var yes_btn := Button.new()
 	yes_btn.name = "YesButton"
-	yes_btn.text = "YES"
-	_style_button(yes_btn, Color(0.16, 0.26, 0.20), Color(0.98, 0.78, 0.26))
+	yes_btn.text = "YES [E / A]"
+	yes_btn.custom_minimum_size = Vector2(72.0, 18.0)
+	yes_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(yes_btn, fnt, 6, true, false)
 	yes_btn.pressed.connect(func() -> void: confirm_enter_grotto(_active_player))
 	btn_row.add_child(yes_btn)
 
 	var no_btn := Button.new()
 	no_btn.name = "NoButton"
-	no_btn.text = "NO"
-	_style_button(no_btn, Color(0.22, 0.12, 0.14), Color(0.75, 0.42, 0.45))
+	no_btn.text = "NO [ESC / B]"
+	no_btn.custom_minimum_size = Vector2(76.0, 18.0)
+	no_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(no_btn, fnt, 6, false, true)
 	no_btn.pressed.connect(cancel_prompt)
 	btn_row.add_child(no_btn)
 
@@ -322,7 +329,8 @@ func _show_locked_toast(msg: String) -> void:
 	panel.offset_right = -36.0
 	panel.offset_top = -54.0
 	panel.offset_bottom = -16.0
-	panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.08, 0.12, 0.95), Color(0.88, 0.44, 0.42), 2, 6))
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 6.0, 10.0, 6.0))
 	layer.add_child(panel)
 
 	var lbl := Label.new()

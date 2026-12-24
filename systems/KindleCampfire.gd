@@ -278,6 +278,8 @@ static func check_party_friendship_evolution(party_index: int, auto_save: bool =
 # ==============================================================================
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 74
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if MesozoicUIStyle != null:

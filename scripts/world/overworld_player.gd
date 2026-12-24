@@ -1374,7 +1374,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if bool(bike_res_pad.get("ok", false)) or str(bike_res_pad.get("reason", "")) == "indoors":
 					get_viewport().set_input_as_handled()
 					return
-			elif jb.button_index == JOY_BUTTON_BACK:
+			elif jb.button_index == JOY_BUTTON_X:
+				# Use Registered Key Item on Gamepad [X] so [BACK / View / Select] stays dedicated to World Map!
 				use_registered_key_item()
 				get_viewport().set_input_as_handled()
 				return

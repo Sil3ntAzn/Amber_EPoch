@@ -129,6 +129,8 @@ var _updating_selection: bool = false
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 78
 	if process_mode == Node.PROCESS_MODE_INHERIT:
 		process_mode = Node.PROCESS_MODE_WHEN_PAUSED if in_battle_mode else Node.PROCESS_MODE_ALWAYS

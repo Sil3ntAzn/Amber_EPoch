@@ -415,8 +415,13 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Time.get_ticks_msec() - _opened_msec < 90:
-		return
+	# Only debounce confirm keys during the opening 90ms so LB/RB box switches, D-Pad & [B] work immediately!
+	var in_open_grace: bool = (Time.get_ticks_msec() - _opened_msec) < 90
+	if in_open_grace:
+		if event is InputEventKey and (event as InputEventKey).keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			return
+		if event is InputEventJoypadButton and (event as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+			return
 
 	# Route input cleanly when a sub-menu / popup is active
 	if is_instance_valid(_sub_overlay):
@@ -2001,7 +2006,7 @@ func _refresh_all() -> void:
 	if is_instance_valid(_box_title_lbl):
 		var bname := GameState.get_pc_box_name(current_box_page) if GameState != null else ("BOX %d" % (current_box_page + 1))
 		var bcnt := GameState.get_pc_box_count(current_box_page) if GameState != null else 0
-		_box_title_lbl.text = "%s · %s (%d/%d)" % [bname.to_upper(), str(wp["name"]).left(14), bcnt, SLOTS_PER_BOX]
+		_box_title_lbl.text = "%s · %s (%d/%d)" % [bname.to_upper(), str(wp["name"]).left(18), bcnt, SLOTS_PER_BOX]
 
 	if is_instance_valid(_mode_btn):
 		_mode_btn.icon = _get_mode_gem_tex(int(hand_mode))

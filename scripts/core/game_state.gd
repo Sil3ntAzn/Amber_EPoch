@@ -1894,6 +1894,8 @@ const EVOLUTION_RELICS: Dictionary = {
 	"hard_stone":      { "display_name": "Hard Stone",      "species_id": "ambree", "into": "lithobreon", "price": 2100, "bp_cost": 12, "desc": "Dense basalt evolution stone. Evolves Ambree into Lithobreon." },
 	"amber_fossil":    { "display_name": "Amber Fossil",    "species_id": "ambree", "into": "lithobreon", "price": 2400, "bp_cost": 14, "desc": "Crystallized resin fossil. Evolves Ambree into Lithobreon." },
 	"amber_core":      { "display_name": "Amber Core",      "species_id": "ambree", "into": "primebreon", "price": 0,    "bp_cost": 0,  "desc": "Primordial Worldhearth core. Awakens Ambree into Primebreon without being consumed." },
+	"moon_stone":      { "display_name": "Moon Stone",      "species_id": "*",      "into": "",           "price": 2100, "bp_cost": 12, "desc": "Lunar mineral stone. Evolves Clefairy, Jigglypuff, and Nidorino." },
+	"sun_stone":       { "display_name": "Sun Stone",       "species_id": "*",      "into": "",           "price": 2100, "bp_cost": 12, "desc": "Radiant solar stone. Evolves Gloom into Bellossom and Sunkern into Sunflora." },
 	# --- Operation Synapse Tyranid Bio-Form Evolution Catalysts ---
 	"sky_stone":       { "display_name": "Sky Stone",       "species_id": "*", "into": "", "price": 2400, "bp_cost": 14, "desc": "Aerodynamic Hive catalyst. Evolves Hormite into Gargoyl or Lv.45+ Warriarch into Winged Hive Tyrant." },
 	"dusk_stone":      { "display_name": "Dusk Stone",      "species_id": "*", "into": "", "price": 2600, "bp_cost": 16, "desc": "Shadow-resonant Swarm stone. Evolves Genestealth into Broodlord." },

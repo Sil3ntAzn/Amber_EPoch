@@ -273,6 +273,8 @@ var _cursor_cell: Vector2i = Vector2i(6, 5)
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 92
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_shine_shader = Shader.new()

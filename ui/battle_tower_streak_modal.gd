@@ -19,6 +19,8 @@ func _init() -> void:
 
 
 func show_streak_reward(payload: Dictionary) -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	_payload = payload.duplicate(true)
 	_build_ui()
 	if AudioManager != null:
@@ -218,7 +220,7 @@ func _build_ui() -> void:
 
 	var next_btn := Button.new()
 	next_btn.name = "TowerNextFloorBtn"
-	next_btn.text = "ASCEND TO FLOOR %d [E]" % (floor_num + 1)
+	next_btn.text = "ASCEND TO FLOOR %d [E / A]" % (floor_num + 1)
 	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_btn.custom_minimum_size = Vector2(0.0, 18.0)
 	next_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -232,8 +234,8 @@ func _build_ui() -> void:
 
 	var ret_btn := Button.new()
 	ret_btn.name = "TowerRetireBtn"
-	ret_btn.text = "RETIRE & CASH OUT [ESC]"
-	ret_btn.custom_minimum_size = Vector2(108.0, 18.0)
+	ret_btn.text = "RETIRE & CASH OUT [ESC / B]"
+	ret_btn.custom_minimum_size = Vector2(118.0, 18.0)
 	ret_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	MesozoicUIStyle.style_bronze_button(ret_btn, fnt, 6, false, true)
 	ret_btn.pressed.connect(func() -> void:
@@ -242,18 +244,38 @@ func _build_ui() -> void:
 		queue_free()
 	)
 	btn_row.add_child(ret_btn)
+	next_btn.call_deferred("grab_focus")
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		retire_requested.emit()
+		closed.emit()
+		queue_free()
+		return
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
-			if k.keycode in [KEY_E, KEY_ENTER, KEY_SPACE]:
+			if k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 				get_viewport().set_input_as_handled()
 				next_floor_requested.emit()
 				closed.emit()
 				queue_free()
 			elif k.keycode == KEY_ESCAPE:
+				get_viewport().set_input_as_handled()
+				retire_requested.emit()
+				closed.emit()
+				queue_free()
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			if jb.button_index == JOY_BUTTON_A:
+				get_viewport().set_input_as_handled()
+				next_floor_requested.emit()
+				closed.emit()
+				queue_free()
+			elif jb.button_index == JOY_BUTTON_B:
 				get_viewport().set_input_as_handled()
 				retire_requested.emit()
 				closed.emit()

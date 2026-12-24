@@ -199,7 +199,8 @@ func _build_sanctuary_hud(table: Dictionary) -> void:
 
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_bar.offset_left = -168.0
+	top_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	top_bar.offset_left = -124.0
 	top_bar.offset_right = -8.0
 	top_bar.offset_top = 8.0
 	top_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -207,11 +208,12 @@ func _build_sanctuary_hud(table: Dictionary) -> void:
 	_hud_layer.add_child(top_bar)
 
 	_header_lbl = Label.new()
-	_header_lbl.text = "%s  [%s ERA]" % [str(table.get("display_name", "AMBER HOLLOW")).to_upper(), resolved_era.to_upper()]
+	_header_lbl.text = "✦ %s ERA" % resolved_era.to_upper()
+	_header_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if pixel_font != null:
 		_header_lbl.add_theme_font_override("font", pixel_font)
-	_header_lbl.add_theme_font_size_override("font_size", 7)
-	_header_lbl.add_theme_color_override("font_color", Color(0.98, 0.94, 0.82))
+	_header_lbl.add_theme_font_size_override("font_size", 6)
+	_header_lbl.add_theme_color_override("font_color", Color("#FFE082"))
 	top_bar.add_child(_header_lbl)
 
 	_ambient_note_lbl = Label.new()

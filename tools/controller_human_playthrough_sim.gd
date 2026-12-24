@@ -161,6 +161,7 @@ func _run_full_simulation() -> void:
 	var saved_settings_dict: Dictionary = TrainerSettings.to_dict() if TrainerSettings != null else {}
 	if TrainerSettings != null:
 		TrainerSettings.reset_controls_to_default(false)
+		TrainerSettings.set_auto_run_enabled(false, false)
 
 	await _g01_boot_title_options_intro()
 	await _g02_bedroom_overworld_stick_sprint_sneak_dialogue()

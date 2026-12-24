@@ -224,6 +224,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	_close_cry_dialogue()
 	if is_instance_valid(_hud_layer):
 		_hud_layer.queue_free()

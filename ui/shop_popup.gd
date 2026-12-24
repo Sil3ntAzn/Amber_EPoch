@@ -65,6 +65,16 @@ const BUY_CATALOG: Array[Dictionary] = [
 	{ "id": "helix_reverser",   "cat": "RELICS",   "price": 250,  "min_trials": 0, "desc": "Reverses a fused creature's Head & Body halves without losing progress." },
 	{ "id": "prime_splicer",    "cat": "RELICS",   "price": 600,  "min_trials": 1, "desc": "Upgraded Super Splicer — preserves the higher level when fusing two creatures." },
 
+	# Classic Pokémon & Ambree Evolution Stones (Celadon/Veilstone Mart style — 100% Dex obtainability!)
+	{ "id": "fire_stone",       "cat": "RELICS",   "price": 2100, "min_trials": 2, "desc": "Evolves Ambree (Pyrobreon), Eevee, Vulpix, Growlithe & Termite." },
+	{ "id": "water_stone",      "cat": "RELICS",   "price": 2100, "min_trials": 2, "desc": "Evolves Ambree (Maribreon), Eevee, Staryu & Shellder." },
+	{ "id": "thunder_stone",    "cat": "RELICS",   "price": 2100, "min_trials": 2, "desc": "Evolves Ambree (Voltabreon), Pikachu, Eevee & Magneton." },
+	{ "id": "leaf_stone",       "cat": "RELICS",   "price": 2100, "min_trials": 2, "desc": "Evolves Ambree (Florabreon), Eevee, Gloom & Exeggcute." },
+	{ "id": "ice_stone",        "cat": "RELICS",   "price": 2100, "min_trials": 3, "desc": "Evolves Ambree into Cryobreon and frost-attuned species." },
+	{ "id": "moon_stone",       "cat": "RELICS",   "price": 2100, "min_trials": 3, "desc": "Evolves Clefairy, Jigglypuff & Nidorino." },
+	{ "id": "sun_stone",        "cat": "RELICS",   "price": 2100, "min_trials": 3, "desc": "Evolves Gloom into Bellossom and Sunkern into Sunflora." },
+	{ "id": "dusk_stone",       "cat": "RELICS",   "price": 2400, "min_trials": 4, "desc": "Evolves Murkrow, Misdreavus, Lampent & Genestealth." },
+
 	# Evolution Relics (Held Relics are dynamically sourced from res://data/held_relics_distribution.json!)
 	{ "id": "ember_relic",      "cat": "RELICS",   "price": 2500, "min_trials": 2, "desc": "Evolution Relic for Kindlony." },
 	{ "id": "tidal_relic",      "cat": "RELICS",   "price": 2500, "min_trials": 2, "desc": "Evolution Relic for Finnyx." },
@@ -109,6 +119,8 @@ var _qty_modal: ShopQuantityModal = null
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 78
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:

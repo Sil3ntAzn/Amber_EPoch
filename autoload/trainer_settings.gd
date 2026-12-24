@@ -1418,10 +1418,12 @@ func _deserialize_input_event(spec: Variant) -> InputEvent:
 		return k
 	if ev_type == "joy_button":
 		var jb := InputEventJoypadButton.new()
+		jb.device = -1
 		jb.button_index = int(d.get("button_index", 0)) as JoyButton
 		return jb
 	if ev_type == "joy_axis":
 		var jm := InputEventJoypadMotion.new()
+		jm.device = -1
 		jm.axis = int(d.get("axis", 0)) as JoyAxis
 		jm.axis_value = float(d.get("axis_value", 1.0))
 		return jm
