@@ -1168,8 +1168,8 @@ func play_bgm(track_or_stream: Variant, fade_duration_or_loop: Variant = DEFAULT
 
 	# Stop any anomaly boss BGM layer when transitioning to a standard/overworld/title/camp track
 	if AnomalyAudioManager != null and not _is_battle_bgm_id(key):
-		if AnomalyAudioManager.has_method("stop_boss_bgm"):
-			AnomalyAudioManager.stop_boss_bgm()
+		if AnomalyAudioManager.has_method("stop_anomaly_boss_bgm"):
+			AnomalyAudioManager.stop_anomaly_boss_bgm()
 
 	# Cleanly stop battle/minigame overlays when returning to non-battle scenes
 	if not _is_battle_bgm_id(key):

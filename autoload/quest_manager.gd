@@ -493,6 +493,30 @@ func is_quest_active(quest_id: String) -> bool:
 	return GameState.active_quests.has(quest_id.strip_edges().to_lower())
 
 
+func get_active_quests() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if GameState == null:
+		return out
+	for raw_k in GameState.active_quests.keys():
+		var key := str(raw_k).strip_edges().to_lower()
+		var raw_entry: Variant = GameState.active_quests[raw_k]
+		if not (raw_entry is Dictionary):
+			continue
+		var entry: Dictionary = (raw_entry as Dictionary).duplicate(true)
+		var qd := get_quest_data(key)
+		entry["quest_id"] = key
+		if not entry.has("title"):
+			entry["title"] = qd.title if qd != null else key.replace("_", " ").capitalize()
+		var obj_txt := str(entry.get("objective", ""))
+		if obj_txt.is_empty() and qd != null:
+			obj_txt = qd.get_objective_text(int(entry.get("stage", 0)))
+		entry["current_objective"] = obj_txt
+		if not entry.has("summary"):
+			entry["summary"] = qd.summary if qd != null else obj_txt
+		out.append(entry)
+	return out
+
+
 func is_quest_completed(quest_id: String) -> bool:
 	if GameState == null:
 		return false

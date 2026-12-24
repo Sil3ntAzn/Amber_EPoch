@@ -3135,7 +3135,7 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 				or GameState.has_amber_flute
 				or (MissionManager != null and (
 					bool(MissionManager.is_mission_active(MissionManager.MISSION_WAKE_CHONK))
-					or bool(MissionManager.is_mission_ready_to_turn_in(MissionManager.MISSION_WAKE_CHONK))
+					or bool(MissionManager.is_mission_ready(MissionManager.MISSION_WAKE_CHONK))
 				))
 			)
 			if chonk_triggered:
@@ -3198,7 +3198,7 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 				or GameState.has_odd_keystone
 				or (MissionManager != null and (
 					bool(MissionManager.is_mission_active(MissionManager.MISSION_SPIRITOMB_CAIRN))
-					or bool(MissionManager.is_mission_ready_to_turn_in(MissionManager.MISSION_SPIRITOMB_CAIRN))
+					or bool(MissionManager.is_mission_ready(MissionManager.MISSION_SPIRITOMB_CAIRN))
 				))
 			)
 			if cairn_triggered:

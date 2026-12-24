@@ -357,8 +357,8 @@ func play_anomaly_boss_bgm(variant_id: String) -> bool:
 	if not dropin_path.is_empty():
 		var stream := _load_dropin_stream(dropin_path)
 		if stream != null:
-			if AudioManager != null and AudioManager.has_method("stop_bgm"):
-				AudioManager.stop_bgm(0.25)
+			if AudioManager != null and AudioManager.has_method("fade_out_bgm"):
+				AudioManager.fade_out_bgm(0.25)
 			_boss_bgm_player.bus = &"BGM"
 			_boss_bgm_player.stream = stream
 			_boss_bgm_player.volume_db = -3.0

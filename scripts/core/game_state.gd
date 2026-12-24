@@ -11907,6 +11907,13 @@ func buy_item(item_id: String, unit_price: int, quantity: int = 1, auto_save: bo
 	return true
 
 
+func is_orb_item(item_id: String) -> bool:
+	var key := item_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	return CATCH_ORBS_CATALOG.has(key) or key in ["poke_ball", "great_ball", "ultra_ball", "master_ball", "master_amber_orb", "premier_ball", "dusk_ball", "quick_ball", "timer_ball", "net_ball", "repeat_ball", "luxury_ball", "heavy_ball", "fast_ball", "level_ball", "lure_ball", "moon_ball", "friend_ball", "love_ball", "dream_ball", "beast_ball"]
+
+
 func get_item_sell_price(item_id: String) -> int:
 	var key := item_id.strip_edges().to_lower()
 	if key.is_empty() or key == "shiny_charm" or key.begins_with("tm_"):

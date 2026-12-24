@@ -161,9 +161,9 @@ func _on_interact_containment(_actor: OverworldPlayer = null) -> void:
 
 func _on_interact_med_pod(_actor: OverworldPlayer = null) -> void:
 	if GameState != null:
-		GameState.heal_all_party()
+		GameState.heal_full_party(false)
 	if AudioManager != null:
-		AudioManager.play_ui_confirm()
+		AudioManager.play_jingle("heal_party")
 	show_dialogue("SYNDICATE RECOVERY MED-POD", PackedStringArray([
 		"Warm emerald-amber energy sweeps across your Poké Balls—your entire party has been fully restored to peak condition!",
 	]))
@@ -188,7 +188,7 @@ func _on_interact_vault_chest(_actor: OverworldPlayer = null) -> void:
 		GameState.add_item("ultra_ball", 3)
 		GameState.set_flag("syndicate_hq_vault_claimed", true, false)
 	if AudioManager != null:
-		AudioManager.play_ui_confirm()
+		AudioManager.play_sfx("item_pickup", 0.0, -2.0)
 	hq_vault_claimed.emit("1x Amber Bottle Cap + 3x Ultra Balls")
 	show_dialogue("SYNDICATE VAULT CACHE", PackedStringArray([
 		"You cracked open the Syndicate R&D supply locker!",

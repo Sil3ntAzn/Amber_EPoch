@@ -397,8 +397,7 @@ func _finish_dialogue_and_launch_battle() -> void:
 	if GameState != null:
 		GameState.pending_battle_context = ctx.duplicate(true)
 		if is_instance_valid(_active_player):
-			GameState.return_scene_path = "res://scenes/overworld/fernhollow.tscn"
-			GameState.return_player_position = _active_player.global_position
+			GameState.snapshot_overworld_return_state("res://scenes/overworld/fernhollow.tscn", _active_player.global_position, Vector2.DOWN)
 	battle_launched.emit(ctx)
 	if auto_launch_battle and is_inside_tree() and get_tree() != null:
 		var overlay := BattleTransitionOverlay.new()
