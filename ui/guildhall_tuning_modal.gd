@@ -13,6 +13,10 @@ var _wallet_lbl: Label = null
 var _party_box: VBoxContainer = null
 var _items_box: VBoxContainer = null
 var _status_lbl: Label = null
+var _close_btn: Button = null
+var _party_btns: Array[Button] = []
+var _item_btns: Array[Button] = []
+var _focus_items_next: bool = false
 
 
 func _init() -> void:
@@ -21,12 +25,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	_build_ui()
 	_refresh_view()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_modal()
 
@@ -88,11 +95,11 @@ func _build_ui() -> void:
 	_wallet_lbl.add_theme_color_override("font_color", Color("#63E2FF"))
 	hhb.add_child(_wallet_lbl)
 
-	var close_btn := Button.new()
-	close_btn.text = "ESC"
-	MesozoicUIStyle.style_bronze_button(close_btn, fnt, 5, false, true)
-	close_btn.pressed.connect(close_modal)
-	hhb.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.text = "ESC"
+	MesozoicUIStyle.style_bronze_button(_close_btn, fnt, 5, false, true)
+	_close_btn.pressed.connect(close_modal)
+	hhb.add_child(_close_btn)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -149,6 +156,8 @@ func _refresh_view() -> void:
 		ch.queue_free()
 	for ch in _items_box.get_children():
 		ch.queue_free()
+	_party_btns.clear()
+	_item_btns.clear()
 
 	if GameState == null or GameState.party.is_empty():
 		var emp := Label.new()
@@ -156,6 +165,8 @@ func _refresh_view() -> void:
 		emp.add_theme_font_override("font", fnt)
 		emp.add_theme_font_size_override("font_size", 5)
 		_party_box.add_child(emp)
+		if is_instance_valid(_close_btn):
+			_close_btn.call_deferred("grab_focus")
 		return
 
 	selected_party_idx = clampi(selected_party_idx, 0, GameState.party.size() - 1)
@@ -169,9 +180,11 @@ func _refresh_view() -> void:
 		var idx_copy := i
 		btn.pressed.connect(func() -> void:
 			selected_party_idx = idx_copy
+			_focus_items_next = true
 			_refresh_view()
 		)
 		_party_box.add_child(btn)
+		_party_btns.append(btn)
 
 	for raw_id in GuildhallTuningShop.SHOP_CATALOG.keys():
 		var iid := str(raw_id)
@@ -194,8 +207,35 @@ func _refresh_view() -> void:
 		btn.text = cost_lbl
 		MesozoicUIStyle.style_bronze_button(btn, fnt, 5, GuildhallTuningShop.can_afford(iid))
 		var iid_copy := iid
-		btn.pressed.connect(func() -> void: _on_buy_and_apply(iid_copy))
+		btn.pressed.connect(func() -> void:
+			_focus_items_next = true
+			_on_buy_and_apply(iid_copy)
+		)
 		row.add_child(btn)
+		_item_btns.append(btn)
+
+	UIFocusHelper.ensure_focus_mode_all(_party_btns)
+	UIFocusHelper.ensure_focus_mode_all(_item_btns)
+	UIFocusHelper.wire_vertical_list(_party_btns, true)
+	UIFocusHelper.wire_vertical_list(_item_btns, true)
+	if not _party_btns.is_empty() and not _item_btns.is_empty():
+		var sel_party_btn := _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+		for pb in _party_btns:
+			pb.focus_neighbor_right = _item_btns[0].get_path()
+		for ib in _item_btns:
+			ib.focus_neighbor_left = sel_party_btn.get_path()
+	if is_instance_valid(_close_btn) and not _party_btns.is_empty():
+		_close_btn.focus_neighbor_bottom = _party_btns[0].get_path()
+	var focus_target: Control = null
+	if _focus_items_next and not _item_btns.is_empty():
+		focus_target = _item_btns[0]
+	elif not _party_btns.is_empty():
+		focus_target = _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+	elif is_instance_valid(_close_btn):
+		focus_target = _close_btn
+	_focus_items_next = false
+	if is_instance_valid(focus_target):
+		focus_target.call_deferred("grab_focus")
 
 
 func _on_buy_and_apply(item_id: String) -> void:

@@ -14,6 +14,11 @@ var _party_box: VBoxContainer = null
 var _moves_box: VBoxContainer = null
 var _replace_box: HBoxContainer = null
 var _status_lbl: Label = null
+var _close_btn: Button = null
+var _party_btns: Array[Button] = []
+var _move_btns: Array[Button] = []
+var _replace_btns: Array[Button] = []
+var _focus_moves_next: bool = false
 
 
 func _init() -> void:
@@ -22,13 +27,25 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	_build_ui()
 	_refresh_lists()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
+		if is_instance_valid(_replace_box) and _replace_box.visible:
+			_replace_box.visible = false
+			_pending_move_id = ""
+			_replace_btns.clear()
+			if not _move_btns.is_empty():
+				_move_btns[0].call_deferred("grab_focus")
+			elif not _party_btns.is_empty():
+				_party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)].call_deferred("grab_focus")
+			return
 		close_modal()
 
 
@@ -82,11 +99,11 @@ func _build_ui() -> void:
 	title.add_theme_color_override("font_color", Color("#FFE28A"))
 	hhb.add_child(title)
 
-	var close_btn := Button.new()
-	close_btn.text = "ESC"
-	MesozoicUIStyle.style_bronze_button(close_btn, fnt, 5, false, true)
-	close_btn.pressed.connect(close_modal)
-	hhb.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.text = "ESC"
+	MesozoicUIStyle.style_bronze_button(_close_btn, fnt, 5, false, true)
+	_close_btn.pressed.connect(close_modal)
+	hhb.add_child(_close_btn)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -145,6 +162,9 @@ func _refresh_lists() -> void:
 		ch.queue_free()
 	for ch in _moves_box.get_children():
 		ch.queue_free()
+	_party_btns.clear()
+	_move_btns.clear()
+	_replace_btns.clear()
 	_replace_box.visible = false
 	_pending_move_id = ""
 
@@ -154,6 +174,8 @@ func _refresh_lists() -> void:
 		emp.add_theme_font_override("font", fnt)
 		emp.add_theme_font_size_override("font_size", 5)
 		_party_box.add_child(emp)
+		if is_instance_valid(_close_btn):
+			_close_btn.call_deferred("grab_focus")
 		return
 
 	selected_party_idx = clampi(selected_party_idx, 0, GameState.party.size() - 1)
@@ -168,9 +190,11 @@ func _refresh_lists() -> void:
 		var idx_copy := i
 		btn.pressed.connect(func() -> void:
 			selected_party_idx = idx_copy
+			_focus_moves_next = true
 			_refresh_lists()
 		)
 		_party_box.add_child(btn)
+		_party_btns.append(btn)
 
 	var relearnable: Array[String] = GameState.get_relearnable_moves(selected_party_idx)
 	if relearnable.is_empty():
@@ -181,32 +205,55 @@ func _refresh_lists() -> void:
 		none_lbl.add_theme_font_size_override("font_size", 5)
 		none_lbl.add_theme_color_override("font_color", Color("#C8BEA8"))
 		_moves_box.add_child(none_lbl)
-		return
+	else:
+		for mid in relearnable:
+			var mv := MoveDatabase.get_move(mid)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			_moves_box.add_child(row)
 
-	for mid in relearnable:
-		var mv := MoveDatabase.get_move(mid)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		_moves_box.add_child(row)
+			var lbl := Label.new()
+			var m_name := mv.display_name if mv != null else mid.replace("_", " ").capitalize()
+			var m_type := mv.element_type.to_upper() if mv != null else "NORMAL"
+			var m_pow := str(mv.power) if (mv != null and mv.power > 0) else "--"
+			lbl.text = "%s [%s] PWR:%s" % [m_name, m_type, m_pow]
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl.add_theme_font_override("font", fnt)
+			lbl.add_theme_font_size_override("font_size", 5)
+			var t_col: Color = MoveDatabase.TYPE_COLORS.get(mv.element_type if mv != null else "Normal", Color("#FFE28A")) as Color
+			lbl.add_theme_color_override("font_color", t_col.lightened(0.32))
+			row.add_child(lbl)
 
-		var lbl := Label.new()
-		var m_name := mv.display_name if mv != null else mid.replace("_", " ").capitalize()
-		var m_type := mv.element_type.to_upper() if mv != null else "NORMAL"
-		var m_pow := str(mv.power) if (mv != null and mv.power > 0) else "--"
-		lbl.text = "%s [%s] PWR:%s" % [m_name, m_type, m_pow]
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_override("font", fnt)
-		lbl.add_theme_font_size_override("font_size", 5)
-		var t_col: Color = MoveDatabase.TYPE_COLORS.get(mv.element_type if mv != null else "Normal", Color("#FFE28A")) as Color
-		lbl.add_theme_color_override("font_color", t_col.lightened(0.32))
-		row.add_child(lbl)
+			var learn_btn := Button.new()
+			learn_btn.text = "LEARN"
+			MesozoicUIStyle.style_bronze_button(learn_btn, fnt, 5, true)
+			var mid_copy := mid
+			learn_btn.pressed.connect(func() -> void: _request_relearn(mid_copy))
+			row.add_child(learn_btn)
+			_move_btns.append(learn_btn)
 
-		var learn_btn := Button.new()
-		learn_btn.text = "LEARN"
-		MesozoicUIStyle.style_bronze_button(learn_btn, fnt, 5, true)
-		var mid_copy := mid
-		learn_btn.pressed.connect(func() -> void: _request_relearn(mid_copy))
-		row.add_child(learn_btn)
+	UIFocusHelper.ensure_focus_mode_all(_party_btns)
+	UIFocusHelper.ensure_focus_mode_all(_move_btns)
+	UIFocusHelper.wire_vertical_list(_party_btns, true)
+	UIFocusHelper.wire_vertical_list(_move_btns, true)
+	if not _party_btns.is_empty() and not _move_btns.is_empty():
+		var sel_party_btn := _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+		for pb in _party_btns:
+			pb.focus_neighbor_right = _move_btns[0].get_path()
+		for mb in _move_btns:
+			mb.focus_neighbor_left = sel_party_btn.get_path()
+	if is_instance_valid(_close_btn) and not _party_btns.is_empty():
+		_close_btn.focus_neighbor_bottom = _party_btns[0].get_path()
+	var focus_target: Control = null
+	if _focus_moves_next and not _move_btns.is_empty():
+		focus_target = _move_btns[0]
+	elif not _party_btns.is_empty():
+		focus_target = _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+	elif is_instance_valid(_close_btn):
+		focus_target = _close_btn
+	_focus_moves_next = false
+	if is_instance_valid(focus_target):
+		focus_target.call_deferred("grab_focus")
 
 
 func _request_relearn(move_id: String) -> void:
@@ -236,6 +283,7 @@ func _request_relearn(move_id: String) -> void:
 	prompt.add_theme_font_size_override("font_size", 5)
 	prompt.add_theme_color_override("font_color", Color("#FFBE3B"))
 	_replace_box.add_child(prompt)
+	_replace_btns.clear()
 	for slot in range(moves.size()):
 		var old_id := str(moves[slot])
 		var slot_btn := Button.new()
@@ -244,7 +292,12 @@ func _request_relearn(move_id: String) -> void:
 		var slot_copy := slot
 		slot_btn.pressed.connect(func() -> void: _commit_replace(slot_copy))
 		_replace_box.add_child(slot_btn)
+		_replace_btns.append(slot_btn)
 	_replace_box.visible = true
+	UIFocusHelper.ensure_focus_mode_all(_replace_btns)
+	UIFocusHelper.wire_horizontal_row(_replace_btns, true)
+	if not _replace_btns.is_empty():
+		_replace_btns[0].call_deferred("grab_focus")
 	_status_lbl.text = "Pick which move slot to replace with %s." % move_id.replace("_", " ").capitalize()
 
 

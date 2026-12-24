@@ -18,6 +18,8 @@ var tower_manager: BattleTowerManager = null
 
 var _status_lbl: Label = null
 var _fmt_btn: Button = null
+var _close_btn: Button = null
+var _action_btns: Array[Button] = []
 var _bracket_box: VBoxContainer = null
 
 
@@ -28,13 +30,16 @@ func _init(p_mode: String = "tower") -> void:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	tower_manager = BattleTowerManager.new()
 	add_child(tower_manager)
 	_build_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_modal()
 
@@ -91,11 +96,11 @@ func _build_ui() -> void:
 	title.add_theme_color_override("font_color", Color("#FFE28A"))
 	hhb.add_child(title)
 
-	var close_btn := Button.new()
-	close_btn.text = "ESC"
-	MesozoicUIStyle.style_bronze_button(close_btn, fnt, 5, false, true)
-	close_btn.pressed.connect(close_modal)
-	hhb.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.text = "ESC"
+	MesozoicUIStyle.style_bronze_button(_close_btn, fnt, 5, false, true)
+	_close_btn.pressed.connect(close_modal)
+	hhb.add_child(_close_btn)
 
 	# Info & Leaderboard Tray
 	var tray := PanelContainer.new()
@@ -162,11 +167,13 @@ func _build_ui() -> void:
 	btn_row.add_theme_constant_override("separation", 6)
 	vb.add_child(btn_row)
 
+	_action_btns.clear()
 	_fmt_btn = Button.new()
 	_fmt_btn.text = "FORMAT: SINGLES 1V1"
 	MesozoicUIStyle.style_bronze_button(_fmt_btn, fnt, 5, false)
 	_fmt_btn.pressed.connect(_toggle_format)
 	btn_row.add_child(_fmt_btn)
+	_action_btns.append(_fmt_btn)
 
 	if mode == "tower":
 		var go_btn := Button.new()
@@ -175,6 +182,7 @@ func _build_ui() -> void:
 		MesozoicUIStyle.style_bronze_button(go_btn, tfnt, 6, true)
 		go_btn.pressed.connect(_on_start_tower)
 		btn_row.add_child(go_btn)
+		_action_btns.append(go_btn)
 
 		var shop_btn := Button.new()
 		shop_btn.text = "BP SHOP"
@@ -184,6 +192,7 @@ func _build_ui() -> void:
 			close_modal()
 		)
 		btn_row.add_child(shop_btn)
+		_action_btns.append(shop_btn)
 	else:
 		var ce_btn := Button.new()
 		ce_btn.text = "CATCH & EVOLVE CUP"
@@ -191,12 +200,26 @@ func _build_ui() -> void:
 		MesozoicUIStyle.style_bronze_button(ce_btn, tfnt, 6, true)
 		ce_btn.pressed.connect(_on_start_catch_and_evolve)
 		btn_row.add_child(ce_btn)
+		_action_btns.append(ce_btn)
 
 		var wt_btn := Button.new()
 		wt_btn.text = "WARDEN CUP"
 		MesozoicUIStyle.style_bronze_button(wt_btn, fnt, 5, false)
 		wt_btn.pressed.connect(_on_start_warden_cup)
 		btn_row.add_child(wt_btn)
+		_action_btns.append(wt_btn)
+
+	UIFocusHelper.ensure_focus_mode_all(_action_btns)
+	UIFocusHelper.wire_horizontal_row(_action_btns, true)
+	if is_instance_valid(_close_btn):
+		_close_btn.focus_mode = Control.FOCUS_ALL
+		var primary_btn: Button = _action_btns[1] if _action_btns.size() > 1 else _action_btns[0]
+		_close_btn.focus_neighbor_bottom = primary_btn.get_path()
+		for b in _action_btns:
+			b.focus_neighbor_top = _close_btn.get_path()
+		primary_btn.call_deferred("grab_focus")
+	elif not _action_btns.is_empty():
+		_action_btns[0].call_deferred("grab_focus")
 
 	_status_lbl = Label.new()
 	_status_lbl.text = "Select a format and register your squad at the desk."

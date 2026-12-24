@@ -38,6 +38,8 @@ const CATALOG: Dictionary = {
 
 var active_tab: int = ShopTab.MINTS
 var _tab_btns: Array[Button] = []
+var _buy_btns: Array[Button] = []
+var _close_btn: Button = null
 var _list_box: VBoxContainer = null
 var _wallet_lbl: Label = null
 var _status_lbl: Label = null
@@ -45,6 +47,8 @@ var _qty_modal: ShopQuantityModal = null
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 91
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
@@ -54,9 +58,19 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_qty_modal):
 		return
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_shop()
+		return
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var jb := (event as InputEventJoypadButton).button_index
+		if jb == JOY_BUTTON_LEFT_SHOULDER:
+			select_tab((active_tab - 1 + TAB_LABELS.size()) % TAB_LABELS.size(), true)
+			get_viewport().set_input_as_handled()
+		elif jb == JOY_BUTTON_RIGHT_SHOULDER:
+			select_tab((active_tab + 1) % TAB_LABELS.size(), true)
+			get_viewport().set_input_as_handled()
 
 
 func close_shop() -> void:
@@ -259,13 +273,15 @@ func _build_ui() -> void:
 	_status_lbl.add_theme_color_override("font_color", Color("#C9B99B"))
 	foot.add_child(_status_lbl)
 
-	var close_btn := Button.new()
-	close_btn.text = "CLOSE [ESC]"
-	close_btn.add_theme_font_override("font", title_font)
-	close_btn.add_theme_font_size_override("font_size", 7)
-	close_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.16, 0.12, 0.14), Color("#C89B4B"), 1, 3, 6, 2))
-	close_btn.pressed.connect(close_shop)
-	foot.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.text = "CLOSE [ESC]"
+	_close_btn.add_theme_font_override("font", title_font)
+	_close_btn.add_theme_font_size_override("font_size", 7)
+	_close_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.16, 0.12, 0.14), Color("#C89B4B"), 1, 3, 6, 2))
+	_close_btn.add_theme_stylebox_override("hover", _make_sb(Color(0.26, 0.18, 0.18), Color("#FFD278"), 1, 3, 6, 2))
+	_close_btn.add_theme_stylebox_override("focus", _make_sb(Color(0.26, 0.18, 0.18), Color("#FFD278"), 1, 3, 6, 2))
+	_close_btn.pressed.connect(close_shop)
+	foot.add_child(_close_btn)
 
 
 func _refresh_tab_styles() -> void:
@@ -274,6 +290,14 @@ func _refresh_tab_styles() -> void:
 		_tab_btns[i].add_theme_stylebox_override(
 			"normal",
 			_make_sb(Color(0.24, 0.18, 0.08) if act else Color(0.11, 0.12, 0.16), Color("#FFB84D") if act else Color("#7B6032"), 1, 3, 5, 2)
+		)
+		_tab_btns[i].add_theme_stylebox_override(
+			"hover",
+			_make_sb(Color(0.28, 0.21, 0.10), Color("#FFD278"), 1, 3, 5, 2)
+		)
+		_tab_btns[i].add_theme_stylebox_override(
+			"focus",
+			_make_sb(Color(0.28, 0.21, 0.10), Color("#FFD278"), 1, 3, 5, 2)
 		)
 		_tab_btns[i].add_theme_color_override("font_color", Color("#FFD278") if act else Color("#D2C8B8"))
 
@@ -285,6 +309,7 @@ func _refresh_wallet_and_list() -> void:
 		return
 	for ch in _list_box.get_children():
 		ch.queue_free()
+	_buy_btns.clear()
 
 	var title_font := ZoneBannerRibbon.get_title_font()
 	var body_font := ZoneBannerRibbon.get_subtitle_font()
@@ -334,9 +359,12 @@ func _refresh_wallet_and_list() -> void:
 		buy_btn.add_theme_font_override("font", title_font)
 		buy_btn.add_theme_font_size_override("font_size", 7)
 		buy_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.20, 0.15, 0.07), Color("#FFB84D"), 1, 3, 4, 2))
+		buy_btn.add_theme_stylebox_override("hover", _make_sb(Color(0.30, 0.22, 0.10), Color("#FFE28A"), 1, 3, 4, 2))
+		buy_btn.add_theme_stylebox_override("focus", _make_sb(Color(0.30, 0.22, 0.10), Color("#FFE28A"), 1, 3, 4, 2))
 		var cap_id := iid
 		var cap_name := str(e["name"])
 		var cap_price := price
+		var cap_btn := buy_btn
 		buy_btn.pressed.connect(func() -> void:
 			if is_instance_valid(_qty_modal):
 				return
@@ -354,6 +382,22 @@ func _refresh_wallet_and_list() -> void:
 				"owned": int(GameState.bag.get(cap_id, 0)) if GameState != null else 0,
 				"on_confirm": on_ok,
 			})
-			_qty_modal.cancelled.connect(func() -> void: _qty_modal = null)
+			_qty_modal.cancelled.connect(func() -> void:
+				_qty_modal = null
+				if is_instance_valid(cap_btn):
+					cap_btn.call_deferred("grab_focus")
+			)
 		)
 		hb.add_child(buy_btn)
+		_buy_btns.append(buy_btn)
+
+	var footer_btns: Array = []
+	if is_instance_valid(_close_btn):
+		footer_btns.append(_close_btn)
+	UIFocusHelper.ensure_focus_mode_all(_tab_btns)
+	UIFocusHelper.ensure_focus_mode_all(_buy_btns)
+	UIFocusHelper.ensure_focus_mode_all(footer_btns)
+	UIFocusHelper.wire_tab_bar_to_list(_tab_btns, _buy_btns, footer_btns, true, false)
+	var focus_target: Control = _buy_btns[0] if not _buy_btns.is_empty() else (_tab_btns[active_tab] if active_tab < _tab_btns.size() else _close_btn)
+	if is_instance_valid(focus_target):
+		focus_target.call_deferred("grab_focus")

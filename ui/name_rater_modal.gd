@@ -12,6 +12,10 @@ var _party_box: VBoxContainer = null
 var _name_input: LineEdit = null
 var _current_lbl: Label = null
 var _status_lbl: Label = null
+var _close_btn: Button = null
+var _apply_btn: Button = null
+var _reset_btn: Button = null
+var _party_btns: Array[Button] = []
 
 
 func _init() -> void:
@@ -20,12 +24,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	_build_ui()
 	_refresh_party()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+func _input(event: InputEvent) -> void:
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_modal()
 
@@ -80,11 +87,11 @@ func _build_ui() -> void:
 	title.add_theme_color_override("font_color", Color("#FFE28A"))
 	hhb.add_child(title)
 
-	var close_btn := Button.new()
-	close_btn.text = "ESC"
-	MesozoicUIStyle.style_bronze_button(close_btn, fnt, 5, false, true)
-	close_btn.pressed.connect(close_modal)
-	hhb.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.text = "ESC"
+	MesozoicUIStyle.style_bronze_button(_close_btn, fnt, 5, false, true)
+	_close_btn.pressed.connect(close_modal)
+	hhb.add_child(_close_btn)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -129,24 +136,25 @@ func _build_ui() -> void:
 	_name_input.placeholder_text = "Enter new nickname..."
 	_name_input.add_theme_font_override("font", fnt)
 	_name_input.add_theme_font_size_override("font_size", 6)
+	_name_input.text_submitted.connect(func(_t: String) -> void: _on_apply_rename())
 	rvb.add_child(_name_input)
 
 	var act_row := HBoxContainer.new()
 	act_row.add_theme_constant_override("separation", 5)
 	rvb.add_child(act_row)
 
-	var apply_btn := Button.new()
-	apply_btn.text = "RENAME"
-	apply_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	MesozoicUIStyle.style_bronze_button(apply_btn, tfnt, 6, true)
-	apply_btn.pressed.connect(_on_apply_rename)
-	act_row.add_child(apply_btn)
+	_apply_btn = Button.new()
+	_apply_btn.text = "RENAME"
+	_apply_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MesozoicUIStyle.style_bronze_button(_apply_btn, tfnt, 6, true)
+	_apply_btn.pressed.connect(_on_apply_rename)
+	act_row.add_child(_apply_btn)
 
-	var reset_btn := Button.new()
-	reset_btn.text = "RESET"
-	MesozoicUIStyle.style_bronze_button(reset_btn, fnt, 5, false)
-	reset_btn.pressed.connect(_on_reset_name)
-	act_row.add_child(reset_btn)
+	_reset_btn = Button.new()
+	_reset_btn.text = "RESET"
+	MesozoicUIStyle.style_bronze_button(_reset_btn, fnt, 5, false)
+	_reset_btn.pressed.connect(_on_reset_name)
+	act_row.add_child(_reset_btn)
 
 	_status_lbl = Label.new()
 	_status_lbl.text = "Pick a partner to bestow a fitting name!"
@@ -161,9 +169,12 @@ func _refresh_party() -> void:
 	var fnt := MesozoicUIStyle.get_pixel_font()
 	for ch in _party_box.get_children():
 		ch.queue_free()
+	_party_btns.clear()
 
 	if GameState == null or GameState.party.is_empty():
 		_current_lbl.text = "No party members."
+		if is_instance_valid(_close_btn):
+			_close_btn.call_deferred("grab_focus")
 		return
 
 	selected_party_idx = clampi(selected_party_idx, 0, GameState.party.size() - 1)
@@ -180,12 +191,39 @@ func _refresh_party() -> void:
 			_refresh_party()
 		)
 		_party_box.add_child(btn)
+		_party_btns.append(btn)
 
 	var cur: Dictionary = GameState.party[selected_party_idx]
 	var cur_name := str(cur.get("display_name", str(cur.get("species_id", "")).capitalize()))
 	var sp_name := GameState.get_species_default_display_name(cur)
 	_current_lbl.text = "%s (%s)" % [cur_name, sp_name]
 	_name_input.text = cur_name
+
+	UIFocusHelper.ensure_focus_mode_all(_party_btns)
+	UIFocusHelper.wire_vertical_list(_party_btns, true)
+	var act_btns: Array = []
+	if is_instance_valid(_apply_btn):
+		act_btns.append(_apply_btn)
+	if is_instance_valid(_reset_btn):
+		act_btns.append(_reset_btn)
+	UIFocusHelper.ensure_focus_mode_all(act_btns)
+	UIFocusHelper.wire_horizontal_row(act_btns, true)
+
+	var sel_btn := _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+	if is_instance_valid(_apply_btn):
+		for pb in _party_btns:
+			pb.focus_neighbor_right = _apply_btn.get_path()
+		_apply_btn.focus_neighbor_left = sel_btn.get_path()
+		if is_instance_valid(_name_input):
+			_apply_btn.focus_neighbor_top = _name_input.get_path()
+			_name_input.focus_neighbor_bottom = _apply_btn.get_path()
+			_name_input.focus_neighbor_left = sel_btn.get_path()
+	if is_instance_valid(_reset_btn) and is_instance_valid(_name_input):
+		_reset_btn.focus_neighbor_top = _name_input.get_path()
+	if is_instance_valid(_close_btn) and is_instance_valid(_name_input):
+		_name_input.focus_neighbor_top = _close_btn.get_path()
+		_close_btn.focus_neighbor_bottom = _name_input.get_path()
+	sel_btn.call_deferred("grab_focus")
 
 
 func _on_apply_rename() -> void:

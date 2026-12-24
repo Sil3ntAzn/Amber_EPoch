@@ -31,6 +31,9 @@ var selected_plate_id: String = "flame_plate"
 var _wallet_lbl: Label = null
 var _tab_plates_btn: Button = null
 var _tab_relics_btn: Button = null
+var _close_btn: Button = null
+var _sel_btns: Array[Button] = []
+var _buy_btns: Array[Button] = []
 var _list_box: VBoxContainer = null
 var _preview_title_lbl: Label = null
 var _preview_type_lbl: Label = null
@@ -45,14 +48,26 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	_build_ui()
 	_refresh_view()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_modal()
+		return
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var jb := (event as InputEventJoypadButton).button_index
+		if jb == JOY_BUTTON_LEFT_SHOULDER or jb == JOY_BUTTON_RIGHT_SHOULDER:
+			active_tab = 1 - active_tab
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_tab_switch", 0.0, -3.0)
+			_refresh_view()
+			get_viewport().set_input_as_handled()
 
 
 func close_modal() -> void:
@@ -113,11 +128,11 @@ func _build_ui() -> void:
 	_wallet_lbl.add_theme_color_override("font_color", Color("#63E2FF"))
 	hhb.add_child(_wallet_lbl)
 
-	var close_btn := Button.new()
-	close_btn.text = "ESC"
-	MesozoicUIStyle.style_bronze_button(close_btn, fnt, 5, false, true)
-	close_btn.pressed.connect(close_modal)
-	hhb.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.text = "ESC"
+	MesozoicUIStyle.style_bronze_button(_close_btn, fnt, 5, false, true)
+	_close_btn.pressed.connect(close_modal)
+	hhb.add_child(_close_btn)
 
 	# Tabs
 	var tab_row := HBoxContainer.new()
@@ -227,8 +242,12 @@ func _refresh_view() -> void:
 
 	for ch in _list_box.get_children():
 		ch.queue_free()
+	_sel_btns.clear()
+	_buy_btns.clear()
 
+	var focus_sel_idx: int = 0
 	if active_tab == 0:
+		var p_idx: int = 0
 		for raw_pid in MultitypeHelper.PLATE_TABLE.keys():
 			var pid := str(raw_pid)
 			var disp_type := MultitypeHelper.resolve_arceus_display_type(pid)
@@ -255,13 +274,22 @@ func _refresh_view() -> void:
 				selected_plate_id = pid_copy
 				_update_plate_preview(pid_copy)
 			)
+			sel_btn.focus_entered.connect(func() -> void:
+				selected_plate_id = pid_copy
+				_update_plate_preview(pid_copy)
+			)
 			row.add_child(sel_btn)
+			_sel_btns.append(sel_btn)
+			if pid == selected_plate_id:
+				focus_sel_idx = p_idx
 
 			var buy_btn := Button.new()
 			buy_btn.text = "₽%d" % PLATE_PRICE
 			MesozoicUIStyle.style_bronze_button(buy_btn, fnt, 5, true)
 			buy_btn.pressed.connect(func() -> void: _buy_item(pid_copy, PLATE_PRICE))
 			row.add_child(buy_btn)
+			_buy_btns.append(buy_btn)
+			p_idx += 1
 		_update_plate_preview(selected_plate_id)
 	else:
 		for entry in CURATED_HELD_RELICS:
@@ -281,7 +309,9 @@ func _refresh_view() -> void:
 			MesozoicUIStyle.style_bronze_button(sel_btn, fnt, 5, false)
 			var entry_copy := entry
 			sel_btn.pressed.connect(func() -> void: _update_relic_preview(entry_copy))
+			sel_btn.focus_entered.connect(func() -> void: _update_relic_preview(entry_copy))
 			row.add_child(sel_btn)
+			_sel_btns.append(sel_btn)
 
 			var buy_btn := Button.new()
 			buy_btn.text = "₽%d" % price
@@ -289,7 +319,37 @@ func _refresh_view() -> void:
 			var rid_copy := rid
 			buy_btn.pressed.connect(func() -> void: _buy_item(rid_copy, price))
 			row.add_child(buy_btn)
+			_buy_btns.append(buy_btn)
 		_update_relic_preview(CURATED_HELD_RELICS[0])
+
+	var top_tabs: Array = []
+	if is_instance_valid(_tab_plates_btn):
+		top_tabs.append(_tab_plates_btn)
+	if is_instance_valid(_tab_relics_btn):
+		top_tabs.append(_tab_relics_btn)
+	if is_instance_valid(_close_btn):
+		top_tabs.append(_close_btn)
+	UIFocusHelper.ensure_focus_mode_all(top_tabs)
+	UIFocusHelper.wire_horizontal_row(top_tabs, true)
+	UIFocusHelper.ensure_focus_mode_all(_sel_btns)
+	UIFocusHelper.ensure_focus_mode_all(_buy_btns)
+	UIFocusHelper.wire_vertical_list(_sel_btns, false)
+	UIFocusHelper.wire_vertical_list(_buy_btns, false)
+	for i in range(mini(_sel_btns.size(), _buy_btns.size())):
+		_sel_btns[i].focus_neighbor_right = _buy_btns[i].get_path()
+		_buy_btns[i].focus_neighbor_left = _sel_btns[i].get_path()
+	var active_tab_btn: Control = _tab_plates_btn if active_tab == 0 else _tab_relics_btn
+	if not _sel_btns.is_empty():
+		for tb in top_tabs:
+			if tb is Control:
+				(tb as Control).focus_neighbor_bottom = _sel_btns[0].get_path()
+		if is_instance_valid(active_tab_btn):
+			_sel_btns[0].focus_neighbor_top = active_tab_btn.get_path()
+			if not _buy_btns.is_empty():
+				_buy_btns[0].focus_neighbor_top = active_tab_btn.get_path()
+		_sel_btns[clampi(focus_sel_idx, 0, _sel_btns.size() - 1)].call_deferred("grab_focus")
+	elif is_instance_valid(active_tab_btn):
+		active_tab_btn.call_deferred("grab_focus")
 
 
 func _update_plate_preview(plate_id: String) -> void:

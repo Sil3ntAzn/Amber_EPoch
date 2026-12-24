@@ -16,9 +16,14 @@ var _grid_canvas: _SecretBaseGridCanvas = null
 var _palette_list: VBoxContainer = null
 var _status_lbl: Label = null
 var _title_lbl: Label = null
+var _bed_btn: Button = null
+var _done_btn: Button = null
+var _palette_btns: Array[Button] = []
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 72
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
@@ -30,7 +35,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_editor()
 
@@ -73,17 +79,17 @@ func _build_ui() -> void:
 	_style_label(_title_lbl, 7, Color("#F4A236"))
 	hdr.add_child(_title_lbl)
 
-	var bed_btn := Button.new()
-	bed_btn.text = "REST IN BED (HEAL)"
-	MesozoicUIStyle.style_bronze_button(bed_btn, pixel_font, 6, false)
-	bed_btn.pressed.connect(_on_rest_in_bed)
-	hdr.add_child(bed_btn)
+	_bed_btn = Button.new()
+	_bed_btn.text = "REST IN BED (HEAL)"
+	MesozoicUIStyle.style_bronze_button(_bed_btn, pixel_font, 6, false)
+	_bed_btn.pressed.connect(_on_rest_in_bed)
+	hdr.add_child(_bed_btn)
 
-	var done_btn := Button.new()
-	done_btn.text = "DONE"
-	MesozoicUIStyle.style_bronze_button(done_btn, pixel_font, 6, true)
-	done_btn.pressed.connect(close_editor)
-	hdr.add_child(done_btn)
+	_done_btn = Button.new()
+	_done_btn.text = "DONE"
+	MesozoicUIStyle.style_bronze_button(_done_btn, pixel_font, 6, true)
+	_done_btn.pressed.connect(close_editor)
+	hdr.add_child(_done_btn)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -97,6 +103,7 @@ func _build_ui() -> void:
 
 	_grid_canvas = _SecretBaseGridCanvas.new()
 	_grid_canvas.owner_editor = self
+	_grid_canvas.focus_mode = Control.FOCUS_ALL
 	_grid_canvas.custom_minimum_size = Vector2(SecretBaseManager.GRID_W * TILE_PX, SecretBaseManager.GRID_H * TILE_PX)
 	_grid_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	grid_panel.add_child(_grid_canvas)
@@ -125,13 +132,16 @@ func _build_ui() -> void:
 	vb.add_child(_status_lbl)
 
 
-func _refresh_palette() -> void:
+func _refresh_palette(keep_grid_focus: bool = false) -> void:
 	if not is_instance_valid(_palette_list):
 		return
 	for ch in _palette_list.get_children():
 		ch.queue_free()
+	_palette_btns.clear()
 	var data: Dictionary = GameState.secret_base_data
 	var owned: Dictionary = data.get("owned_decorations", {}) as Dictionary
+	var sel_idx: int = 0
+	var b_idx: int = 0
 	for item_id in SecretBaseManager.DECORATION_CATALOG.keys():
 		var total_owned: int = int(owned.get(item_id, 0))
 		if total_owned <= 0:
@@ -146,24 +156,60 @@ func _refresh_palette() -> void:
 		btn.pressed.connect(func() -> void:
 			_selected_item_id = captured_id
 			_status_lbl.text = str(meta.get("description", ""))
-			_refresh_palette()
+			_refresh_palette(false)
 		)
 		_palette_list.add_child(btn)
+		_palette_btns.append(btn)
+		if captured_id == _selected_item_id:
+			sel_idx = b_idx
+		b_idx += 1
+
+	var hdr_btns: Array = []
+	if is_instance_valid(_bed_btn):
+		hdr_btns.append(_bed_btn)
+	if is_instance_valid(_done_btn):
+		hdr_btns.append(_done_btn)
+	UIFocusHelper.ensure_focus_mode_all(hdr_btns)
+	UIFocusHelper.wire_horizontal_row(hdr_btns, true)
+	UIFocusHelper.ensure_focus_mode_all(_palette_btns)
+	UIFocusHelper.wire_vertical_list(_palette_btns, false)
+
 	if is_instance_valid(_grid_canvas):
+		if is_instance_valid(_bed_btn):
+			_grid_canvas.focus_neighbor_top = _bed_btn.get_path()
+		if not _palette_btns.is_empty():
+			_grid_canvas.focus_neighbor_right = _palette_btns[clampi(sel_idx, 0, _palette_btns.size() - 1)].get_path()
+			for pb in _palette_btns:
+				pb.focus_neighbor_left = _grid_canvas.get_path()
+			_palette_btns[0].focus_neighbor_top = _done_btn.get_path() if is_instance_valid(_done_btn) else _bed_btn.get_path()
+			for hb in hdr_btns:
+				if hb is Control:
+					(hb as Control).focus_neighbor_bottom = _palette_btns[0].get_path()
+		else:
+			for hb in hdr_btns:
+				if hb is Control:
+					(hb as Control).focus_neighbor_bottom = _grid_canvas.get_path()
 		_grid_canvas.queue_redraw()
 
+	if keep_grid_focus and is_instance_valid(_grid_canvas):
+		_grid_canvas.call_deferred("grab_focus")
+	elif not _palette_btns.is_empty():
+		_palette_btns[clampi(sel_idx, 0, _palette_btns.size() - 1)].call_deferred("grab_focus")
+	elif is_instance_valid(_bed_btn):
+		_bed_btn.call_deferred("grab_focus")
 
-func _on_grid_clicked(tile: Vector2i, right_click: bool) -> void:
+
+func _on_grid_clicked(tile: Vector2i, right_click: bool, from_gamepad: bool = false) -> void:
 	if right_click:
 		var rem := SecretBaseManager.remove_decoration(tile, false)
 		if bool(rem.get("ok", false)):
 			_status_lbl.text = "Picked up %s." % str(rem.get("removed_item_id", "")).replace("_", " ").capitalize()
-			_refresh_palette()
+			_refresh_palette(from_gamepad)
 	else:
 		var res := SecretBaseManager.place_decoration(_selected_item_id, tile, false)
 		if bool(res.get("ok", false)):
 			_status_lbl.text = "Placed %s at (%d, %d)!" % [_selected_item_id.replace("_", " ").capitalize(), tile.x, tile.y]
-			_refresh_palette()
+			_refresh_palette(from_gamepad)
 		else:
 			_status_lbl.text = "Cannot place here (%s)." % str(res.get("reason", "blocked"))
 
@@ -183,6 +229,11 @@ func _style_label(lbl: Label, px_size: int, col: Color) -> void:
 
 class _SecretBaseGridCanvas extends Control:
 	var owner_editor: SecretBaseEditor = null
+	var cursor_tile: Vector2i = Vector2i(3, 2)
+
+	func _ready() -> void:
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
 
 	func _gui_input(event: InputEvent) -> void:
 		if owner_editor == null:
@@ -193,7 +244,33 @@ class _SecretBaseGridCanvas extends Control:
 				var tx: int = int(floor(mb.position.x / float(SecretBaseEditor.TILE_PX)))
 				var ty: int = int(floor(mb.position.y / float(SecretBaseEditor.TILE_PX)))
 				if tx >= 0 and tx < SecretBaseManager.GRID_W and ty >= 0 and ty < SecretBaseManager.GRID_H:
-					owner_editor._on_grid_clicked(Vector2i(tx, ty), mb.button_index == MOUSE_BUTTON_RIGHT)
+					cursor_tile = Vector2i(tx, ty)
+					owner_editor._on_grid_clicked(cursor_tile, mb.button_index == MOUSE_BUTTON_RIGHT, false)
+			return
+		if event.is_action_pressed("ui_left"):
+			cursor_tile.x = maxi(0, cursor_tile.x - 1)
+			queue_redraw()
+			accept_event()
+		elif event.is_action_pressed("ui_right"):
+			if cursor_tile.x < SecretBaseManager.GRID_W - 1:
+				cursor_tile.x += 1
+				queue_redraw()
+				accept_event()
+		elif event.is_action_pressed("ui_up"):
+			if cursor_tile.y > 0:
+				cursor_tile.y -= 1
+				queue_redraw()
+				accept_event()
+		elif event.is_action_pressed("ui_down"):
+			cursor_tile.y = mini(SecretBaseManager.GRID_H - 1, cursor_tile.y + 1)
+			queue_redraw()
+			accept_event()
+		elif event.is_action_pressed("ui_accept"):
+			owner_editor._on_grid_clicked(cursor_tile, false, true)
+			accept_event()
+		elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_X:
+			owner_editor._on_grid_clicked(cursor_tile, true, true)
+			accept_event()
 
 	func _draw() -> void:
 		var site_id := SecretBaseManager.get_claimed_site_id()
@@ -229,3 +306,7 @@ class _SecretBaseGridCanvas extends Control:
 			draw_rect(rect, acc, false, 1.0)
 			if item_id == "amber_lamp":
 				draw_circle(rect.get_center(), 5.0, Color(1.0, 0.85, 0.35, 0.35))
+
+		if has_focus():
+			var cur_rect := Rect2(float(cursor_tile.x) * tile, float(cursor_tile.y) * tile, tile - 1.0, tile - 1.0)
+			draw_rect(cur_rect, Color("#FFD86B"), false, 2.0)

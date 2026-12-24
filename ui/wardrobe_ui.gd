@@ -43,6 +43,10 @@ var _status_lbl: Label = null
 var _wallet_lbl: Label = null
 var _items_box: VBoxContainer = null
 var _active_slot: String = "hat"
+var _tab_btns: Array[Button] = []
+var _item_btns: Array[Button] = []
+var _close_btn: Button = null
+var _focused_item_idx: int = 0
 
 
 static func make_default_wardrobe() -> Dictionary:
@@ -204,6 +208,8 @@ static func apply_to_battle_stage(stage: HD2DBattleStage) -> Dictionary:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 84
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
@@ -214,9 +220,30 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_wardrobe()
+		return
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var jb := (event as InputEventJoypadButton).button_index
+		if jb == JOY_BUTTON_LEFT_SHOULDER or jb == JOY_BUTTON_RIGHT_SHOULDER:
+			var slots: Array[String] = ["hat", "jacket", "palette"]
+			var cur_idx := maxi(0, slots.find(_active_slot))
+			var delta := -1 if jb == JOY_BUTTON_LEFT_SHOULDER else 1
+			_select_slot(slots[(cur_idx + delta + slots.size()) % slots.size()])
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_tab_switch", 0.0, -3.0)
+			get_viewport().set_input_as_handled()
+
+
+func _select_slot(slot_name: String) -> void:
+	_active_slot = slot_name
+	_focused_item_idx = 0
+	for tb in _tab_btns:
+		if is_instance_valid(tb):
+			MesozoicUIStyle.style_bronze_button(tb, pixel_font, 5, tb.name == "Tab_" + _active_slot)
+	_refresh_items()
 
 
 func close_wardrobe() -> void:
@@ -264,6 +291,7 @@ func _build_ui() -> void:
 	tabs.name = "WardrobeTabs"
 	tabs.add_theme_constant_override("separation", 4)
 	vb.add_child(tabs)
+	_tab_btns.clear()
 	for slot_spec in [["hat", "HATS"], ["jacket", "JACKETS / CLOAKS"], ["palette", "COLOR PALETTES"]]:
 		var tb := Button.new()
 		tb.name = "Tab_%s" % str(slot_spec[0])
@@ -271,14 +299,9 @@ func _build_ui() -> void:
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		MesozoicUIStyle.style_bronze_button(tb, pixel_font, 5, str(slot_spec[0]) == _active_slot)
 		var cap_s: String = str(slot_spec[0])
-		tb.pressed.connect(func() -> void:
-			_active_slot = cap_s
-			for tab_child in tabs.get_children():
-				if tab_child is Button:
-					MesozoicUIStyle.style_bronze_button(tab_child as Button, pixel_font, 5, tab_child.name == "Tab_" + _active_slot)
-			_refresh_items()
-		)
+		tb.pressed.connect(func() -> void: _select_slot(cap_s))
 		tabs.add_child(tb)
+		_tab_btns.append(tb)
 
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -300,12 +323,11 @@ func _build_ui() -> void:
 	_style_lbl(_status_lbl, 5, HD2DMenuIcons.COL_MUTED_TEXT)
 	foot.add_child(_status_lbl)
 
-	var close_b := Button.new()
-	close_b.text = "DONE [ESC]"
-	close_b.add_theme_font_override("font", pixel_font)
-	close_b.add_theme_font_size_override("font_size", 5)
-	close_b.pressed.connect(close_wardrobe)
-	foot.add_child(close_b)
+	_close_btn = Button.new()
+	_close_btn.text = "DONE [ESC]"
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 5, false, true)
+	_close_btn.pressed.connect(close_wardrobe)
+	foot.add_child(_close_btn)
 
 
 func _refresh_items() -> void:
@@ -315,12 +337,14 @@ func _refresh_items() -> void:
 		return
 	for ch in _items_box.get_children():
 		ch.queue_free()
+	_item_btns.clear()
 
 	var w := ensure_wardrobe()
 	var cat := _get_slot_catalog(_active_slot)
 	var owned: Array = w.get(_get_owned_key(_active_slot), []) as Array
 	var cur_eq: String = str(w.get(_active_slot, ""))
 
+	var row_i: int = 0
 	for raw_id in cat.keys():
 		var item_id := str(raw_id)
 		var meta: Dictionary = cat[item_id] as Dictionary
@@ -330,8 +354,7 @@ func _refresh_items() -> void:
 		var price := int(meta.get("price", 0))
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_override("font", pixel_font)
-		btn.add_theme_font_size_override("font_size", 5)
+		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, is_eq, false)
 		if is_eq:
 			btn.text = "★ %s  [EQUIPPED]" % str(meta["name"])
 			btn.add_theme_color_override("font_color", HD2DMenuIcons.COL_AMBER_FOCUS)
@@ -343,7 +366,9 @@ func _refresh_items() -> void:
 		else:
 			btn.text = "  %s  —  %s" % [str(meta["name"]), GameState.format_pokedollars(price)]
 		var cap_id := item_id
+		var cap_idx := row_i
 		btn.pressed.connect(func() -> void:
+			_focused_item_idx = cap_idx
 			if owned.has(cap_id):
 				equip_cosmetic(_active_slot, cap_id, target_player, target_battle_stage, false)
 				_status_lbl.text = "Equipped %s!" % str(meta["name"])
@@ -361,6 +386,26 @@ func _refresh_items() -> void:
 			_refresh_items()
 		)
 		_items_box.add_child(btn)
+		_item_btns.append(btn)
+		row_i += 1
+
+	var footer_btns: Array = []
+	if is_instance_valid(_close_btn):
+		footer_btns.append(_close_btn)
+	UIFocusHelper.ensure_focus_mode_all(_tab_btns)
+	UIFocusHelper.ensure_focus_mode_all(_item_btns)
+	UIFocusHelper.ensure_focus_mode_all(footer_btns)
+	UIFocusHelper.wire_tab_bar_to_list(_tab_btns, _item_btns, footer_btns, true, false)
+	var valid_items := UIFocusHelper.get_focusable_controls(_item_btns)
+	var focus_target: Control = null
+	if not valid_items.is_empty():
+		focus_target = valid_items[clampi(_focused_item_idx, 0, valid_items.size() - 1)]
+	elif not _tab_btns.is_empty():
+		focus_target = _tab_btns[0]
+	elif is_instance_valid(_close_btn):
+		focus_target = _close_btn
+	if is_instance_valid(focus_target):
+		focus_target.call_deferred("grab_focus")
 
 
 func _style_lbl(lbl: Label, px_size: int, col: Color) -> void:

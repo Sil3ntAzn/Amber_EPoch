@@ -20,6 +20,10 @@ var pixel_font: Font = null
 var title_font: Font = null
 
 var _tab_btns: Array[Button] = []
+var _close_btn: Button = null
+var _prev_party_btn: Button = null
+var _next_party_btn: Button = null
+var _action_btns: Array[Button] = []
 var _shard_lbl: Label = null
 var _mon_name_lbl: Label = null
 var _mon_type_lbl: Label = null
@@ -41,6 +45,8 @@ func setup(p_party_idx: int = 0, start_tab: int = 0) -> void:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 84
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	pixel_font = MesozoicUIStyle.get_pixel_font()
@@ -50,10 +56,21 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_modal()
 		return
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var jb := (event as InputEventJoypadButton).button_index
+		if jb == JOY_BUTTON_LEFT_SHOULDER:
+			set_active_tab((active_tab - 1 + TAB_LABELS.size()) % TAB_LABELS.size())
+			get_viewport().set_input_as_handled()
+			return
+		elif jb == JOY_BUTTON_RIGHT_SHOULDER:
+			set_active_tab((active_tab + 1) % TAB_LABELS.size())
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
 		if kc == KEY_Q:
@@ -152,13 +169,13 @@ func _build_ui() -> void:
 	_style_lbl(_shard_lbl, 6, Color("#8CEEFF"))
 	hdr.add_child(_shard_lbl)
 
-	var close_btn := Button.new()
-	close_btn.name = "AspectForgeCloseBtn"
-	close_btn.text = "CLOSE [ESC]"
-	close_btn.custom_minimum_size = Vector2(56.0, 14.0)
-	MesozoicUIStyle.style_bronze_button(close_btn, pixel_font, 5, false, true)
-	close_btn.pressed.connect(close_modal)
-	hdr.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.name = "AspectForgeCloseBtn"
+	_close_btn.text = "CLOSE [ESC]"
+	_close_btn.custom_minimum_size = Vector2(56.0, 14.0)
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 5, false, true)
+	_close_btn.pressed.connect(close_modal)
+	hdr.add_child(_close_btn)
 
 	# 2. Tab Row ([Q] / [E])
 	var tab_row := HBoxContainer.new()
@@ -203,12 +220,12 @@ func _build_ui() -> void:
 	sel_row.add_theme_constant_override("separation", 2)
 	lvb.add_child(sel_row)
 
-	var prev_b := Button.new()
-	prev_b.text = "<"
-	prev_b.custom_minimum_size = Vector2(21.0, 14.0)
-	MesozoicUIStyle.style_bronze_button(prev_b, pixel_font, 5, false, false)
-	prev_b.pressed.connect(func() -> void: _cycle_party(-1))
-	sel_row.add_child(prev_b)
+	_prev_party_btn = Button.new()
+	_prev_party_btn.text = "<"
+	_prev_party_btn.custom_minimum_size = Vector2(21.0, 14.0)
+	MesozoicUIStyle.style_bronze_button(_prev_party_btn, pixel_font, 5, false, false)
+	_prev_party_btn.pressed.connect(func() -> void: _cycle_party(-1))
+	sel_row.add_child(_prev_party_btn)
 
 	_mon_name_lbl = Label.new()
 	_mon_name_lbl.text = "KINDLONY"
@@ -219,12 +236,12 @@ func _build_ui() -> void:
 	_style_lbl(_mon_name_lbl, 6, Color("#FFF0C4"), true)
 	sel_row.add_child(_mon_name_lbl)
 
-	var next_b := Button.new()
-	next_b.text = ">"
-	next_b.custom_minimum_size = Vector2(21.0, 14.0)
-	MesozoicUIStyle.style_bronze_button(next_b, pixel_font, 5, false, false)
-	next_b.pressed.connect(func() -> void: _cycle_party(1))
-	sel_row.add_child(next_b)
+	_next_party_btn = Button.new()
+	_next_party_btn.text = ">"
+	_next_party_btn.custom_minimum_size = Vector2(21.0, 14.0)
+	MesozoicUIStyle.style_bronze_button(_next_party_btn, pixel_font, 5, false, false)
+	_next_party_btn.pressed.connect(func() -> void: _cycle_party(1))
+	sel_row.add_child(_next_party_btn)
 
 	# Sprite Display Box
 	var sp_box := PanelContainer.new()
@@ -362,6 +379,7 @@ func _rebuild_right_tab() -> void:
 		return
 	for ch in _right_content.get_children():
 		ch.queue_free()
+	_action_btns.clear()
 
 	match active_tab:
 		0:
@@ -370,6 +388,80 @@ func _rebuild_right_tab() -> void:
 			_build_move_splice_tab()
 		_:
 			_build_relic_fusion_tab()
+	_wire_gamepad_focus()
+
+
+func _wire_gamepad_focus() -> void:
+	var top_bar: Array = []
+	for tb in _tab_btns:
+		top_bar.append(tb)
+	if is_instance_valid(_close_btn):
+		top_bar.append(_close_btn)
+	UIFocusHelper.ensure_focus_mode_all(top_bar)
+	UIFocusHelper.wire_horizontal_row(top_bar, true)
+
+	var party_btns: Array = []
+	if is_instance_valid(_prev_party_btn):
+		party_btns.append(_prev_party_btn)
+	if is_instance_valid(_next_party_btn):
+		party_btns.append(_next_party_btn)
+	UIFocusHelper.ensure_focus_mode_all(party_btns)
+	UIFocusHelper.wire_horizontal_row(party_btns, false)
+
+	UIFocusHelper.ensure_focus_mode_all(_action_btns)
+	var valid_actions := UIFocusHelper.get_focusable_controls(_action_btns)
+	var active_tab_btn: Control = _tab_btns[active_tab] if (active_tab >= 0 and active_tab < _tab_btns.size()) else null
+
+	if not valid_actions.is_empty():
+		if active_tab == 0 or active_tab == 1:
+			var grid_btns: Array[Control] = []
+			var extra_btn: Control = null
+			for b in valid_actions:
+				if b.name == "ClearAttunementBtn":
+					extra_btn = b
+				else:
+					grid_btns.append(b)
+			UIFocusHelper.wire_grid(grid_btns, 2, false)
+			for i in range(mini(2, grid_btns.size())):
+				if active_tab_btn != null:
+					grid_btns[i].focus_neighbor_top = active_tab_btn.get_path()
+			for i in range(0, grid_btns.size(), 2):
+				if is_instance_valid(_next_party_btn):
+					grid_btns[i].focus_neighbor_left = _next_party_btn.get_path()
+			if extra_btn != null and not grid_btns.is_empty():
+				extra_btn.focus_neighbor_top = grid_btns[grid_btns.size() - 1].get_path()
+				if is_instance_valid(_next_party_btn):
+					extra_btn.focus_neighbor_left = _next_party_btn.get_path()
+				for i in range(maxi(0, grid_btns.size() - 2), grid_btns.size()):
+					grid_btns[i].focus_neighbor_bottom = extra_btn.get_path()
+		else:
+			UIFocusHelper.wire_vertical_list(valid_actions, false)
+			if active_tab_btn != null:
+				valid_actions[0].focus_neighbor_top = active_tab_btn.get_path()
+			for b in valid_actions:
+				if is_instance_valid(_next_party_btn):
+					b.focus_neighbor_left = _next_party_btn.get_path()
+
+		for tb in top_bar:
+			if tb is Control:
+				(tb as Control).focus_neighbor_bottom = valid_actions[0].get_path()
+		if is_instance_valid(_next_party_btn):
+			_next_party_btn.focus_neighbor_right = valid_actions[0].get_path()
+	else:
+		if is_instance_valid(_prev_party_btn):
+			for tb in top_bar:
+				if tb is Control:
+					(tb as Control).focus_neighbor_bottom = _prev_party_btn.get_path()
+
+	if active_tab_btn != null:
+		if is_instance_valid(_prev_party_btn):
+			_prev_party_btn.focus_neighbor_top = active_tab_btn.get_path()
+		if is_instance_valid(_next_party_btn):
+			_next_party_btn.focus_neighbor_top = active_tab_btn.get_path()
+
+	var focus_target: Control = valid_actions[0] if not valid_actions.is_empty() else active_tab_btn
+	if is_instance_valid(focus_target):
+		focus_target.call_deferred("grab_focus")
 
 
 func _build_aspect_attune_tab() -> void:
@@ -410,9 +502,11 @@ func _build_aspect_attune_tab() -> void:
 				_refresh_all()
 		)
 		grid.add_child(btn)
+		_action_btns.append(btn)
 
 	if not cur_aspect.is_empty():
 		var clr_btn := Button.new()
+		clr_btn.name = "ClearAttunementBtn"
 		clr_btn.text = "CLEAR ATTUNEMENT (RESTORE PURE NATIVE TYPING)"
 		clr_btn.custom_minimum_size = Vector2(0.0, 15.0)
 		MesozoicUIStyle.style_bronze_button(clr_btn, pixel_font, 5, false, true)
@@ -422,6 +516,7 @@ func _build_aspect_attune_tab() -> void:
 			_refresh_all()
 		)
 		_right_content.add_child(clr_btn)
+		_action_btns.append(clr_btn)
 
 
 func _build_move_splice_tab() -> void:
@@ -459,6 +554,7 @@ func _build_move_splice_tab() -> void:
 				_refresh_all()
 		)
 		grid.add_child(btn)
+		_action_btns.append(btn)
 
 
 func _build_relic_fusion_tab() -> void:
@@ -511,6 +607,7 @@ func _build_relic_fusion_tab() -> void:
 				_refresh_all()
 		)
 		row.add_child(fbtn)
+		_action_btns.append(fbtn)
 
 
 func _set_feedback(msg: String, ok: bool) -> void:

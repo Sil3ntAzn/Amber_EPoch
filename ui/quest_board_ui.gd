@@ -17,12 +17,16 @@ var _title_lbl: Label = null
 var _subtitle_lbl: Label = null
 var _tab_local_btn: Button = null
 var _tab_all_btn: Button = null
+var _close_btn: Button = null
+var _action_btns: Array[Button] = []
 var _list_box: VBoxContainer = null
 var _toast_lbl: Label = null
 var _status_lbl: Label = null
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 88
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	MesozoicUIStyle.push_modal_overlay(self)
@@ -38,9 +42,18 @@ func setup_for_town(target_town_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_board()
+	elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var jb := (event as InputEventJoypadButton).button_index
+		if jb == JOY_BUTTON_LEFT_SHOULDER or jb == JOY_BUTTON_RIGHT_SHOULDER:
+			show_all_towns = not show_all_towns
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_tab_switch", 0.0, -3.0)
+			refresh_board()
+			get_viewport().set_input_as_handled()
 	elif event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
 		if kc == KEY_ESCAPE or kc == KEY_E:
@@ -160,11 +173,11 @@ func _build_ui() -> void:
 	)
 	header.add_child(_tab_all_btn)
 
-	var close_btn := _make_small_btn("CLOSE", title_font)
-	close_btn.custom_minimum_size = Vector2(36.0, 16.0)
-	close_btn.add_theme_stylebox_override("normal", _make_panel_sb(Color("#361B1D"), Color("#A84E4E"), 1, 2))
-	close_btn.pressed.connect(close_board)
-	header.add_child(close_btn)
+	_close_btn = _make_small_btn("CLOSE", title_font)
+	_close_btn.custom_minimum_size = Vector2(36.0, 16.0)
+	_close_btn.add_theme_stylebox_override("normal", _make_panel_sb(Color("#361B1D"), Color("#A84E4E"), 1, 2))
+	_close_btn.pressed.connect(close_board)
+	header.add_child(_close_btn)
 
 	# Thin golden hairline divider
 	var div := ColorRect.new()
@@ -227,6 +240,7 @@ func refresh_board() -> void:
 		return
 	for ch in _list_box.get_children():
 		ch.queue_free()
+	_action_btns.clear()
 
 	var town_info := WorldProgression.get_town(town_id)
 	var town_name := str(town_info.get("name", town_id.capitalize()))
@@ -359,6 +373,23 @@ func refresh_board() -> void:
 			_on_quest_action(cap_qid, cap_st, cap_ready)
 		)
 		row.add_child(act_btn)
+		_action_btns.append(act_btn)
+
+	var top_tabs: Array = []
+	if is_instance_valid(_tab_local_btn):
+		top_tabs.append(_tab_local_btn)
+	if is_instance_valid(_tab_all_btn):
+		top_tabs.append(_tab_all_btn)
+	if is_instance_valid(_close_btn):
+		top_tabs.append(_close_btn)
+	UIFocusHelper.ensure_focus_mode_all(top_tabs)
+	UIFocusHelper.ensure_focus_mode_all(_action_btns)
+	UIFocusHelper.wire_tab_bar_to_list(top_tabs, _action_btns, [], true, false)
+	var valid_actions := UIFocusHelper.get_focusable_controls(_action_btns)
+	var fallback_tab: Control = _tab_all_btn if show_all_towns else _tab_local_btn
+	var focus_target: Control = valid_actions[0] if not valid_actions.is_empty() else fallback_tab
+	if is_instance_valid(focus_target):
+		focus_target.call_deferred("grab_focus")
 
 
 func _on_quest_action(qid: String, current_state: String, is_ready: bool) -> void:
