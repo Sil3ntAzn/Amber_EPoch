@@ -111,6 +111,8 @@ signal party_egg_ready_to_hatch(party_index: int, egg: Dictionary)
 const SAVE_SCHEMA_VERSION: int = 1
 const SAVE_SLOT_COUNT: int = 4
 const SAVE_PATH: String = "user://save_slot_0.json"
+const AUTOSAVE_PATH: String = "user://autosave.json"
+const AUTOSAVE_SLOT_INDEX: int = -2
 const ACTIVE_SAVE_SLOT_PATH: String = "user://active_save_slot.txt"
 const LEGACY_SAVE_PATH: String = "user://amber_epoch_game_state.json"
 const CITADEL_COUNCILOR_IDS: Array[String] = ["kaelen", "lyra", "vance", "petra"]
@@ -443,9 +445,9 @@ const HIDDEN_GROTTO_TABLES: Dictionary = {
 		"habitat_id": "basalt_caldera",
 		"level_range": Vector2i(14, 22),
 		"rare_creatures": [
-			{ "species_id": "kindlony", "weight": 55, "guaranteed_hidden_ability": true, "hidden_ability": "drought", "bonus_egg_or_tutor_move": "dragon_dance" },
-			{ "species_id": "pyrodon",  "weight": 30, "guaranteed_hidden_ability": true, "hidden_ability": "magic_guard", "bonus_egg_or_tutor_move": "extreme_speed" },
-			{ "species_id": "cycylo",   "weight": 15, "guaranteed_hidden_ability": true, "hidden_ability": "grassy_surge", "bonus_egg_or_tutor_move": "spore" },
+			{ "species_id": "velorix",  "weight": 45, "guaranteed_hidden_ability": true, "hidden_ability": "infiltrator", "bonus_egg_or_tutor_move": "dragon_dance" },
+			{ "species_id": "ankylith", "weight": 35, "guaranteed_hidden_ability": true, "hidden_ability": "sand_rush",   "bonus_egg_or_tutor_move": "stealth_rock" },
+			{ "species_id": "trilobug", "weight": 20, "guaranteed_hidden_ability": true, "hidden_ability": "skill_link",  "bonus_egg_or_tutor_move": "rock_blast" },
 		],
 		"visible_items": [
 			{ "item_id": "primal_fang",       "weight": 25, "kind": "relic" },
@@ -3294,6 +3296,7 @@ var collected_pickups: Dictionary = {} # pickup_id -> true
 var cleared_apex_trials: Array[String] = []
 var trial_emblems: Array[String] = []
 var active_trial_id: String = ""
+var current_gym_trial_id: String = ""
 var pending_completed_trial_id: String = ""
 var legendary_states: Dictionary = {
 	"ignition_fossil": "unencountered",
@@ -4170,6 +4173,7 @@ func to_save_dict() -> Dictionary:
 		"player_starter_id": player_starter_id,
 		"rival_starter_id": rival_starter_id,
 		"last_saved_scene_path": last_saved_scene_path,
+		"saved_timestamp": Time.get_datetime_string_from_system(false, true),
 
 		# Party & Storage
 		"party": _serialize_creature_array(party),
@@ -4228,6 +4232,7 @@ func to_save_dict() -> Dictionary:
 		"visited_zones": Array(visited_zones),
 		"ptero_taxi_unlocked": ptero_taxi_unlocked,
 		"cleared_apex_trials": cleared_apex_trials.duplicate(),
+		"current_gym_trial_id": current_gym_trial_id,
 		"trial_emblems": trial_emblems.duplicate(),
 		"badges": badges.duplicate(),
 		"story_flags": story_flags.duplicate(true),
@@ -4545,6 +4550,8 @@ func from_save_dict(raw_data: Dictionary) -> void:
 			var tr_id := str(tr).strip_edges().to_lower()
 			if not tr_id.is_empty() and not cleared_apex_trials.has(tr_id):
 				cleared_apex_trials.append(tr_id)
+
+	current_gym_trial_id = str(data.get("current_gym_trial_id", "")).strip_edges().to_lower()
 
 	trial_emblems.clear()
 	var raw_emblems: Variant = data.get("trial_emblems", [])
@@ -5090,6 +5097,28 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	_deserialize_persistent_overworld_shinies(data.get("persistent_overworld_shinies", {}))
 	recent_fled_shiny_uid = ""
 
+	# Recover true scene path if a legacy or mid-battle save left last_saved_scene_path stale at Basalt Haven
+	# while current_zone_id recorded a different zone (prevents loading straight back into the starting town!).
+	var norm_zone := current_zone_id.strip_edges().to_lower()
+	if not norm_zone.is_empty() and norm_zone != "basalt_haven":
+		var is_default_start := last_saved_scene_path.is_empty() or last_saved_scene_path == "res://scenes/overworld/basalt_haven.tscn"
+		if is_default_start or not ResourceLoader.exists(last_saved_scene_path):
+			var rec_scene := resolve_scene_path_for_zone(norm_zone)
+			if not rec_scene.is_empty():
+				last_saved_scene_path = rec_scene
+		# If saved inside a shared interior (Med-Bay / Tech-Mart) without last_building_exit, restore exit to that zone!
+		if last_saved_scene_path.contains("/interiors/") and last_building_exit.is_empty():
+			var exit_sc := resolve_scene_path_for_zone(norm_zone)
+			if not exit_sc.is_empty():
+				last_building_exit = {
+					"scene_path": exit_sc,
+					"exit_pos": Vector2.ZERO,
+					"facing_dir": Vector2.DOWN,
+					"building_id": norm_zone + "_return",
+				}
+	elif not last_saved_scene_path.is_empty() and not ResourceLoader.exists(last_saved_scene_path):
+		last_saved_scene_path = "res://scenes/overworld/basalt_haven.tscn"
+
 	# Citadel gauntlet, Amber Preserve & Blackout overlay state are strictly transient across saves/loads
 	citadel_run_active = false
 	citadel_cleared_councilors.clear()
@@ -5148,7 +5177,26 @@ func _try_read_valid_save_dict(path: String) -> Dictionary:
 	return {}
 
 
+func resolve_scene_path_for_zone(zone_id_hint: String) -> String:
+	var z := zone_id_hint.strip_edges().to_lower()
+	if z.is_empty():
+		return ""
+	for node_entry: Dictionary in WORLD_MAP_NODES:
+		var nid := str(node_entry.get("zone_id", "")).strip_edges().to_lower()
+		if nid == z:
+			var sp := str(node_entry.get("scene_path", "")).strip_edges()
+			if not sp.is_empty() and ResourceLoader.exists(sp):
+				return sp
+	for dir_prefix in ["res://scenes/overworld/", "res://overworld/"]:
+		var cand: String = dir_prefix + z + ".tscn"
+		if ResourceLoader.exists(cand):
+			return cand
+	return ""
+
+
 func get_save_slot_path(slot_idx: int) -> String:
+	if slot_idx == AUTOSAVE_SLOT_INDEX:
+		return AUTOSAVE_PATH
 	return "user://save_slot_%d.json" % clampi(slot_idx, 0, SAVE_SLOT_COUNT - 1)
 
 
@@ -5177,6 +5225,99 @@ func set_active_save_slot(slot_idx: int, persist: bool = true) -> void:
 		_atomic_write_text(ACTIVE_SAVE_SLOT_PATH, str(active_save_slot))
 
 
+func has_autosave() -> bool:
+	return has_save_file(AUTOSAVE_PATH)
+
+
+func get_autosave_preview() -> Dictionary:
+	var prev := get_save_preview(AUTOSAVE_PATH)
+	prev["slot_index"] = AUTOSAVE_SLOT_INDEX
+	prev["slot_label"] = "AUTO-SAVE"
+	prev["save_path"] = AUTOSAVE_PATH
+	prev["is_autosave"] = true
+	prev["is_active_slot"] = false
+	return prev
+
+
+func delete_autosave() -> bool:
+	var removed := false
+	for rm_p in [AUTOSAVE_PATH, get_backup_save_path(AUTOSAVE_PATH), AUTOSAVE_PATH + ".bak"]:
+		if FileAccess.file_exists(rm_p):
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(rm_p)) == OK:
+				removed = true
+	return removed
+
+
+func _capture_live_scene_location_for_save() -> void:
+	if not is_inside_tree() or get_tree() == null:
+		return
+	var cur_scene := get_tree().current_scene
+	if cur_scene != null and not cur_scene.scene_file_path.is_empty():
+		var cur_path := cur_scene.scene_file_path
+		if cur_path.contains("arena_battle"):
+			# Preserve the exact overworld/interior location bookmarked before entering battle!
+			if not return_overworld_state.is_empty():
+				var ret_sc := str(return_overworld_state.get("scene_path", "")).strip_edges()
+				if not ret_sc.is_empty() and ret_sc.begins_with("res://") and not ret_sc.contains("/tools/"):
+					last_saved_scene_path = ret_sc
+				var ret_pos: Variant = return_overworld_state.get("position", null)
+				if ret_pos is Vector2 and not (ret_pos as Vector2).is_zero_approx():
+					last_saved_position = ret_pos as Vector2
+				var ret_dir: Variant = return_overworld_state.get("facing_dir", null)
+				if ret_dir is Vector2 and (ret_dir as Vector2).length_squared() > 0.01:
+					player_facing = (ret_dir as Vector2).normalized()
+			return
+		if (
+			cur_path.begins_with("res://")
+			and not cur_path.contains("title_screen")
+			and not cur_path.contains("cinematic_intro")
+			and not cur_path.contains("title_intro")
+			and not cur_path.contains("professor_intro")
+			and not cur_path.contains("/tools/")
+		):
+			if cur_path.contains("amber_preserve_dome"):
+				last_saved_scene_path = "res://overworld/amber_preserve_lobby.tscn"
+			else:
+				last_saved_scene_path = cur_path
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl is Node2D:
+		last_saved_position = (pl as Node2D).global_position
+		if "facing_dir" in pl:
+			var f_val: Variant = pl.get("facing_dir")
+			if f_val is Vector2 and (f_val as Vector2).length_squared() > 0.01:
+				player_facing = (f_val as Vector2).normalized()
+	elif pl is Node3D:
+		var p3 := (pl as Node3D).global_position
+		last_saved_position = Vector2(p3.x, p3.z)
+
+
+func save_autosave(reason: String = "auto") -> bool:
+	## Dedicated crash-recovery Auto-Save written strictly to user://autosave.json (NEVER overwrites manual Slots 1-4!).
+	if DisplayServer.get_name() == "headless":
+		return false
+	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
+		var cp := get_tree().current_scene.scene_file_path
+		if cp.contains("/tools/") or cp.contains("title_screen") or cp.contains("cinematic_intro") or cp.contains("professor_intro"):
+			return false
+	if party.is_empty() and not bool(get_flag("mom_intro_seen", false)):
+		return false
+	_capture_live_scene_location_for_save()
+	sync_live_overworld_shiny_positions()
+	var payload: Dictionary = to_save_dict()
+	payload["is_autosave"] = true
+	payload["autosave_reason"] = reason
+	var json_str: String = JSON.stringify(payload, "\t")
+	if not _atomic_write_text(AUTOSAVE_PATH, json_str):
+		return false
+	_atomic_write_text(get_backup_save_path(AUTOSAVE_PATH), json_str)
+	return true
+
+
+func load_autosave() -> bool:
+	## Loads the dedicated crash-recovery Auto-Save WITHOUT altering which manual slot is active.
+	return load_game(AUTOSAVE_PATH)
+
+
 func save_game(path: String = "") -> bool:
 	var target_path := path.strip_edges()
 	if target_path.is_empty():
@@ -5185,32 +5326,7 @@ func save_game(path: String = "") -> bool:
 		var matched_slot := _slot_index_from_path(target_path)
 		if matched_slot >= 0:
 			set_active_save_slot(matched_slot, true)
-	if is_inside_tree() and get_tree() != null:
-		if get_tree().current_scene != null and not get_tree().current_scene.scene_file_path.is_empty():
-			var cur_path := get_tree().current_scene.scene_file_path
-			if (
-				cur_path.begins_with("res://")
-				and not cur_path.contains("title_screen")
-				and not cur_path.contains("cinematic_intro")
-				and not cur_path.contains("title_intro")
-				and not cur_path.contains("professor_intro")
-				and not cur_path.contains("arena_battle")
-				and not cur_path.contains("/tools/")
-			):
-				if cur_path.contains("amber_preserve_dome"):
-					last_saved_scene_path = "res://overworld/amber_preserve_lobby.tscn"
-				else:
-					last_saved_scene_path = cur_path
-		var pl := get_tree().get_first_node_in_group("player")
-		if pl is Node2D:
-			last_saved_position = (pl as Node2D).global_position
-			if "facing_dir" in pl:
-				var f_val: Variant = pl.get("facing_dir")
-				if f_val is Vector2 and (f_val as Vector2).length_squared() > 0.01:
-					player_facing = (f_val as Vector2).normalized()
-		elif pl is Node3D:
-			var p3 := (pl as Node3D).global_position
-			last_saved_position = Vector2(p3.x, p3.z)
+	_capture_live_scene_location_for_save()
 
 	sync_live_overworld_shiny_positions()
 	var payload: Dictionary = to_save_dict()
@@ -5682,10 +5798,14 @@ func get_save_preview(path: String = "") -> Dictionary:
 	if resolved_zone_id.is_empty():
 		resolved_zone_id = scene_p.get_file().get_basename().strip_edges().to_lower()
 	var resolved_location_name := _resolve_save_location_display_name(resolved_zone_id, scene_p)
+	var saved_ts := str(data.get("saved_timestamp", "")).strip_edges()
 
 	return {
 		"exists": true,
 		"schema_version": int(data.get("schema_version", SAVE_SCHEMA_VERSION)),
+		"saved_timestamp": saved_ts,
+		"is_autosave": bool(data.get("is_autosave", false)),
+		"autosave_reason": str(data.get("autosave_reason", "")),
 		"trainer_name": t_name,
 		"rival_name": str(data.get("rival_name", "Vex")).strip_edges(),
 		"trainer_style": str(data.get("trainer_style", "scout_a")),
@@ -5870,6 +5990,8 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 		"full_heal": 1,
 		"revive": 1,
 		"amber_orb": 5,
+		"dna_splicer": 3,
+		"helix_reverser": 2,
 	}
 	badges.clear()
 	flags.clear()
@@ -5886,6 +6008,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 	cleared_apex_trials.clear()
 	trial_emblems.clear()
 	active_trial_id = ""
+	current_gym_trial_id = ""
 	pending_completed_trial_id = ""
 	pending_post_battle_dialogue.clear()
 	pending_superboss_victory.clear()
@@ -6280,6 +6403,7 @@ func heal_full_party(auto_save: bool = true) -> void:
 	party_healed.emit()
 	if auto_save:
 		save_game()
+	save_autosave("party_healed")
 
 
 # ==============================================================================
@@ -7379,12 +7503,69 @@ func spend_currency(amount: int, auto_save: bool = false) -> bool:
 	return true
 
 
+var _suppress_item_obtained_banner: bool = false
+
+
+func _should_show_item_obtained_banner() -> bool:
+	if _suppress_item_obtained_banner or DisplayServer.get_name() == "headless":
+		return false
+	if HUDToastManager == null or not HUDToastManager.has_method("show_item_obtained"):
+		return false
+	if get_tree() == null or get_tree().current_scene == null:
+		return false
+	var sp := str(get_tree().current_scene.scene_file_path).to_lower()
+	if sp.is_empty() or sp.contains("/tools/") or sp.contains("title_screen") or sp.contains("cinematic_intro"):
+		return false
+	return true
+
+
+func get_item_display_name(item_id: String) -> String:
+	var key := item_id.strip_edges().to_lower()
+	if key.is_empty():
+		return ""
+	if PokeBallDatabase.is_ball_item(key):
+		return PokeBallDatabase.get_display_name(key)
+	if RECOVERY_ITEMS.has(key):
+		return str((RECOVERY_ITEMS[key] as Dictionary).get("display_name", key.replace("_", " ").capitalize()))
+	if HELD_RELIC_CATALOG.has(key):
+		return str((HELD_RELIC_CATALOG[key] as Dictionary).get("display_name", key.replace("_", " ").capitalize()))
+	if EVOLUTION_RELICS.has(key):
+		return str((EVOLUTION_RELICS[key] as Dictionary).get("display_name", key.replace("_", " ").capitalize()))
+	if FOSSIL_CATALOG.has(key):
+		return str((FOSSIL_CATALOG[key] as Dictionary).get("display_name", key.replace("_", " ").capitalize()))
+	if BERRIES.has(key):
+		return str((BERRIES[key] as Dictionary).get("display_name", key.replace("_", " ").capitalize()))
+	if BOTANY_ITEMS.has(key):
+		return str((BOTANY_ITEMS[key] as Dictionary).get("display_name", key.replace("_", " ").capitalize()))
+	if KEY_ITEMS_CATALOG.has(key):
+		return str((KEY_ITEMS_CATALOG[key] as Dictionary).get("display_name", key.replace("_", " ").capitalize()))
+	if FISHING_RODS.has(key):
+		return str((FISHING_RODS[key] as Dictionary).get("display_name", key.replace("_", " ").capitalize()))
+	if TM_CATALOG.has(key):
+		var ts: Dictionary = TM_CATALOG[key] as Dictionary
+		var mid := str(ts.get("move_id", key.trim_prefix("tm_")))
+		var mv := MoveDatabase.get_move(mid)
+		var mnm := mv.display_name if mv != null else mid.replace("_", " ").capitalize()
+		return "%s %s" % [str(ts.get("code", "TM")), mnm]
+	match key:
+		"dna_splicer": return "DNA Splicer"
+		"amber_splicer": return "Amber Splicer"
+		"prime_splicer": return "Super Splicer"
+		"helix_reverser", "dna_reverser", "amber_reverser": return "DNA Reverser"
+		"infinite_resonance_splicers": return "Infinite Splicers"
+		"running_shoes": return "Running Shoes"
+		"slightly_warm_rock": return "Slightly Warm Rock"
+	return key.replace("_", " ").capitalize()
+
+
 func add_item(item_id: String, qty: int = 1, auto_save: bool = false) -> int:
 	var key := item_id.strip_edges().to_lower()
 	var add_q := maxi(0, qty)
 	if key.is_empty() or add_q <= 0:
 		return 0
 	bag[key] = int(bag.get(key, 0)) + add_q
+	if _should_show_item_obtained_banner():
+		HUDToastManager.show_item_obtained(key, add_q, "obtained", true)
 	if auto_save:
 		save_game()
 	return int(bag[key])
@@ -8230,6 +8411,8 @@ func grant_tm(tm_id: String, source_tag: String = "overworld_capsule", capsule_i
 
 	if not already_owned:
 		tm_obtained.emit(key, code, mv_name, source_tag)
+		if source_tag.strip_edges().to_lower() != "shop" and _should_show_item_obtained_banner():
+			HUDToastManager.show_item_obtained(key, 1, "obtained", true, "%s %s" % [code, mv_name])
 	if auto_save:
 		save_game()
 	return {
@@ -8320,6 +8503,8 @@ func grant_held_relic(relic_id: String, source_tag: String = "overworld_chest", 
 		poi_state_flags["relic_chest_%s" % clean_cid] = true
 
 	relic_obtained.emit(key, display_name, source_tag)
+	if source_tag.strip_edges().to_lower() != "shop" and _should_show_item_obtained_banner():
+		HUDToastManager.show_item_obtained(key, 1, "obtained", true, display_name)
 	if auto_save:
 		save_game()
 	return {
@@ -12473,6 +12658,8 @@ func grant_fishing_rod(rod_id: String, save_now: bool = false) -> bool:
 		set_flag(flag_k, true, false)
 	if clean != "old_paleo_rod" and not bool(get_flag(StoryFlags.HAS_OLD_ROD, false)):
 		set_flag(StoryFlags.HAS_OLD_ROD, true, false)
+	if _should_show_item_obtained_banner():
+		HUDToastManager.show_item_obtained(clean, 1, "received", true, str(meta.get("display_name", clean)))
 	if save_now:
 		save_game()
 	return true
@@ -12805,6 +12992,8 @@ func grant_bicycle(save_now: bool = false) -> bool:
 		registered_key_item = "bicycle"
 	if not already:
 		bicycle_obtained.emit()
+		if _should_show_item_obtained_banner():
+			HUDToastManager.show_item_obtained("bicycle", 1, "received", true, "Paleo-Bike")
 	if save_now:
 		save_game()
 	return not already
@@ -12941,7 +13130,7 @@ func get_item_bag_pocket_name(item_id: String) -> String:
 		return "HELD RELICS"
 	if RECOVERY_ITEMS.has(key) or VITAMINS.has(key) or FIELD_HUNTING_ITEMS.has(key) or key.ends_with("_mint") or key in ["amber_nectar", "ability_capsule", "ability_patch", "rare_candy", "escape_rope"]:
 		return "MEDICINE"
-	if KEY_ITEMS_CATALOG.has(key) or key in ["running_shoes", "bicycle", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod", "bone_flute", "cosmic_meteorite", "challenger_beacon", "mount_whistle", "shiny_charm", "oval_charm", "starlight_tablet"]:
+	if KEY_ITEMS_CATALOG.has(key) or key in ["running_shoes", "bicycle", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod", "bone_flute", "cosmic_meteorite", "challenger_beacon", "mount_whistle", "shiny_charm", "oval_charm", "starlight_tablet", "dna_splicer", "amber_splicer", "prime_splicer", "super_splicer", "helix_reverser", "dna_reverser", "amber_reverser", "infinite_resonance_splicers"]:
 		return "KEY ITEMS"
 	if key == "fossilized_sap_chunk" or key.contains("nugget") or key.contains("pearl") or key.contains("scale") or key.contains("shard"):
 		return "TREASURES"
@@ -15151,18 +15340,26 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 	# 1. Extinction Mode Permadeath Hook (non-simulated battles only)
 	var archived_fallen: Array[Dictionary] = commit_extinction_permadeath_on_exit(battle_context, false)
 
-	# 2. Apex Trial / Epoch Council / Champion Vex handoff
+	# 2. Apex Trial / Epoch Council / Champion Vex handoff — STRICTLY only for real Boss/Warden battles!
+	var is_boss_trial_battle: bool = (
+		bool(battle_context.get("is_apex_trial", false))
+		or bool(battle_context.get("is_epoch_council", false))
+		or bool(battle_context.get("is_council_battle", false))
+		or bool(battle_context.get("is_champion_battle", false))
+		or str(battle_context.get("battle_type", "")).strip_edges().to_lower() in ["trial", "council", "champion"]
+	)
 	if not active_trial_id.is_empty():
 		var tid := active_trial_id
-		if did_win:
-			if tid.begins_with("council_"):
-				var cid := tid.trim_prefix("council_").strip_edges().to_lower()
-				mark_councilor_cleared(cid)
-			pending_completed_trial_id = tid
-		elif clean_outcome in ["blackout", "loss", "defeat"]:
-			if tid.begins_with("council_") or tid == "champion_vex":
-				reset_citadel_run()
-		active_trial_id = ""
+		if is_boss_trial_battle:
+			if did_win:
+				if tid.begins_with("council_"):
+					var cid := tid.trim_prefix("council_").strip_edges().to_lower()
+					mark_councilor_cleared(cid)
+				pending_completed_trial_id = tid
+			elif clean_outcome in ["blackout", "loss", "defeat"]:
+				if tid.begins_with("council_") or tid == "champion_vex":
+					reset_citadel_run()
+			active_trial_id = ""
 	elif clean_outcome == "blackout" and citadel_run_active:
 		reset_citadel_run()
 
@@ -15507,6 +15704,8 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 	battle_completed_detail.emit(clean_outcome, battle_context)
 	if auto_save and TrainerSettings.auto_save_enabled and (did_win or not archived_fallen.is_empty()):
 		save_game()
+	if did_win or clean_outcome == "blackout" or not archived_fallen.is_empty():
+		save_autosave("post_battle_%s" % clean_outcome)
 
 
 # ==============================================================================
@@ -16844,6 +17043,7 @@ func execute_blackout_respawn(details: Dictionary = {}, perform_scene_change: bo
 	if preserve_active:
 		end_preserve_expedition("blackout", false)
 	active_trial_id = ""
+	current_gym_trial_id = ""
 	pending_completed_trial_id = ""
 	pending_post_battle_dialogue.clear()
 	pending_superboss_victory.clear()

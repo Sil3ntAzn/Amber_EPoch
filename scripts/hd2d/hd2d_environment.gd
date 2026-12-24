@@ -12,6 +12,8 @@ const SHORE_FOAM_SHADER_PATH: String = "res://shaders/hd2d_shore_foam.gdshader"
 const FOLIAGE_SWAY_SHADER_PATH: String = "res://shaders/hd2d_foliage_sway.gdshader"
 const HD2D_FOLIAGE_DIR: String = "res://assets/props/hd2d_foliage/"
 const HD2D_ARCH_DIR: String = "res://assets/props/hd2d_architecture/"
+const HD2D_OW_PROP_DIR: String = "res://assets/sprites/overworld_hd2d/"
+const HD2D_EXT_TEX_DIR: String = "res://assets/textures/hd2d_exterior/"
 
 static var _normal_tex_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
@@ -241,16 +243,30 @@ static func build_world_env_and_sun(
 			amb_energy = 0.36
 			fog_density = 0.0
 			env.adjustment_saturation = 0.94
-		"valencius_lab", "med_bay", "med_bay_2f", "residence_workshop", "tech_mart", "battle_dojo", \
+		"valencius_lab", "paleo_lab":
+			# Bright, Airy Modern Paleo-Research Institute Daylight (crisp alabaster lab walls, steel & glass!)
+			sky_mat.sky_top_color = Color(0.28, 0.48, 0.72)
+			sky_mat.sky_horizon_color = Color(0.86, 0.92, 0.96)
+			sky_mat.ground_bottom_color = Color(0.14, 0.16, 0.20)
+			sky_mat.ground_horizon_color = Color(0.32, 0.36, 0.44)
+			sun_color = Color(0.97, 0.98, 1.0)
+			sun_energy = 1.04
+			sun_rot_deg = Vector3(-48.0, -34.0, 0.0)
+			amb_color = Color(0.62, 0.68, 0.78)
+			amb_energy = 0.50
+			fog_density = 0.0
+			env.adjustment_contrast = 1.06
+			env.adjustment_saturation = 0.98
+		"med_bay", "med_bay_2f", "residence_workshop", "tech_mart", "battle_dojo", \
 		"sparkcrag_guildhall", "bogstilt_apricorn_workshop", "apex_battle_colosseum", \
-		"paleo_lab", "fossil_nursery", "amber_arcade", "amber_preserve_lobby", "obsidian_syndicate_hq":
+		"fossil_nursery", "amber_arcade", "amber_preserve_lobby", "obsidian_syndicate_hq":
 			# Warm Sunlit HD-2D Pokémon Interior (balanced parchment light so plaster walls never blow out!)
 			sky_mat.sky_top_color = Color(0.24, 0.40, 0.60)
 			sky_mat.sky_horizon_color = Color(0.86, 0.78, 0.62)
 			sky_mat.ground_bottom_color = Color(0.14, 0.11, 0.09)
 			sky_mat.ground_horizon_color = Color(0.30, 0.24, 0.18)
 			sun_color = Color(1.0, 0.91, 0.76)
-			sun_energy = 0.94 if preset in ["valencius_lab", "paleo_lab"] else 0.84
+			sun_energy = 0.84
 			sun_rot_deg = Vector3(-44.0, -38.0, 0.0)
 			amb_color = Color(0.54, 0.47, 0.39)
 			amb_energy = 0.36
@@ -1870,53 +1886,21 @@ static func build_3d_stone_brazier(world_pos: Vector3, scale_mult: float = 1.0, 
 
 
 static func build_amber_crystal_cluster(world_pos: Vector3, scale_mult: float = 1.0, add_light: bool = true) -> Node3D:
-	## Crisp layered pixel-art Amber Crystal Cluster Sprite3D cutouts (zero raw CylinderMesh prisms!).
+	## Hand-crafted HD-2D pixel-art Mossy Basalt & Glowing Golden Amber Crystal Spire Cluster!
 	var root := Node3D.new()
 	root.name = "HD2DAmberCrystalCluster"
 	root.position = world_pos
-	var body_tex := _get_amber_crystal_cutout_tex(false)
-	var glint_tex := _get_amber_crystal_cutout_tex(true)
 	var flip_v := (int(round(world_pos.x * 3.0 + world_pos.z * 5.0)) % 2 == 1)
+	var tex := load_pixel_tex(HD2D_OW_PROP_DIR + "boulder_amber_crystals.png")
+	if tex != null:
+		make_ow_prop_sprite(root, "boulder_amber_crystals.png", Vector3.ZERO, 1.46 * scale_mult, 1.38 * scale_mult, -10.0, flip_v, "AmberCrystalClusterSprite")
+	else:
+		var body_tex := _get_amber_crystal_cutout_tex(false)
+		root.add_child(make_cutout_sprite(body_tex, 1.24 * scale_mult, Vector3(0.0, 0.0, 0.02), flip_v, true, true, 0.46))
 
-	# Back depth-staggered crystal shard silhouette + main front crystal cluster
-	var sp_back := make_cutout_sprite(body_tex, 0.92 * scale_mult, Vector3(-0.18 * scale_mult, 0.0, -0.14 * scale_mult), not flip_v, true, true, 0.46)
-	sp_back.modulate = Color(0.92, 0.84, 0.78)
-	root.add_child(sp_back)
-
-	var sp_main := make_cutout_sprite(body_tex, 1.24 * scale_mult, Vector3(0.0, 0.0, 0.02), flip_v, true, true, 0.46)
-	root.add_child(sp_main)
-
-	# Subtle selective-emissive crystal heart glint (tuned cleanly for ACES glow_hdr_threshold = 1.25!)
-	var sp_glint := Sprite3D.new()
-	sp_glint.texture = glint_tex
-	sp_glint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sp_glint.shaded = false
-	sp_glint.double_sided = true
-	sp_glint.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	sp_glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sp_glint.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sp_glint.flip_h = flip_v
-	sp_glint.pixel_size = (1.24 * scale_mult) / float(glint_tex.get_height())
-	sp_glint.offset = Vector2(0.0, float(glint_tex.get_height()) * 0.46)
-	sp_glint.position = Vector3(0.0, 0.0, 0.05)
-	var gmat := StandardMaterial3D.new()
-	gmat.albedo_texture = glint_tex
-	gmat.albedo_color = Color(1.0, 0.64, 0.14)
-	gmat.emission_enabled = true
-	gmat.emission_texture = glint_tex
-	gmat.emission = Color(1.0, 0.54, 0.08)
-	gmat.emission_energy_multiplier = 0.86
-	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	gmat.alpha_scissor_threshold = 0.35
-	gmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	gmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	gmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	sp_glint.material_override = gmat
-	root.add_child(sp_glint)
-
-	add_ground_shadow_decal(root, Vector3.ZERO, Vector2(1.18 * scale_mult, 0.82 * scale_mult), 0.56)
+	add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.06), Vector2(1.42 * scale_mult, 0.96 * scale_mult), 0.54)
 	if add_light:
-		add_omni_glow(root, Vector3(0.0, 0.68 * scale_mult, 0.16), Color(1.0, 0.72, 0.18), 1.45, 4.0 * scale_mult)
+		add_omni_glow(root, Vector3(0.0, 0.92 * scale_mult, 0.44), Color(1.0, 0.74, 0.24), 0.48, 3.4 * scale_mult)
 	return root
 
 
@@ -2139,24 +2123,22 @@ static func build_mossy_basalt_boulder(world_pos: Vector3, scale_mult: float = 1
 
 
 static func build_carved_stone_lantern(world_pos: Vector3, scale_mult: float = 1.0, enable_shadow: bool = true) -> Node3D:
-	## Handcrafted pixel-art Carved Basalt & Warm Amber Stone Lantern Tower
+	## Hand-crafted HD-2D pixel-art Mossy Carved Granite Stone Garden Lantern
 	## (Sprite3D + warm #FFE082 OmniLight3D w/ shadow + rising amber ember/firefly GPUParticles3D!).
 	var root := Node3D.new()
 	root.name = "CarvedStoneLantern"
 	root.position = world_pos
-	var body_tex := load_pixel_tex(HD2D_ARCH_DIR + "carved_stone_lantern_body.png")
-	var glow_tex := load_pixel_tex(HD2D_ARCH_DIR + "carved_stone_lantern_glow.png")
-	if body_tex != null:
-		var sp := make_cutout_sprite(body_tex, 2.02 * scale_mult, Vector3.ZERO, false, true, true, 0.48)
-		sp.name = "StoneLanternBody"
-		root.add_child(sp)
-	if glow_tex != null:
-		var gsp := make_cutout_sprite(glow_tex, 2.02 * scale_mult, Vector3(0.0, 0.0, 0.028), false, true, false, 0.48)
-		gsp.name = "StoneLanternGlow"
-		gsp.shaded = false
-		gsp.add_to_group("hd2d_dusk_emissive")
-		root.add_child(gsp)
-	var ol := add_omni_glow(root, Vector3(0.0, 1.24 * scale_mult, 0.24), Color(1.0, 0.878, 0.510), 1.38, 3.6 * scale_mult)
+	var hd_tex := load_pixel_tex(HD2D_OW_PROP_DIR + "stone_lantern_mossy.png")
+	if hd_tex != null:
+		make_ow_prop_sprite(root, "stone_lantern_mossy.png", Vector3.ZERO, 1.06 * scale_mult, 2.04 * scale_mult, -6.0, false, "StoneLanternBody")
+	else:
+		var body_tex := load_pixel_tex(HD2D_ARCH_DIR + "carved_stone_lantern_body.png")
+		if body_tex != null:
+			var sp := make_cutout_sprite(body_tex, 2.02 * scale_mult, Vector3.ZERO, false, true, true, 0.48)
+			sp.name = "StoneLanternBody"
+			root.add_child(sp)
+	add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.04), Vector2(1.06 * scale_mult, 0.74 * scale_mult), 0.54)
+	var ol := add_omni_glow(root, Vector3(0.0, 1.24 * scale_mult, 0.28), Color(1.0, 0.878, 0.510), 1.38, 3.6 * scale_mult)
 	ol.name = "StoneLanternLight"
 	ol.shadow_enabled = enable_shadow
 	ol.omni_attenuation = 1.55
@@ -2628,59 +2610,59 @@ static func build_flower_bed(world_pos: Vector3, size_xz: Vector2 = Vector2(2.2,
 
 
 static func build_3d_park_bench(world_pos: Vector3, rot_y_deg: float = 0.0) -> Node3D:
-	## Cozy warm-oak wooden park bench with dark wrought-iron frame, armrests & mossy base grass tufts!
+	## Hand-crafted HD-2D Wrought-Iron & Warm-Oak Town Park Bench with cardinal front/back/side sprites!
 	var root := Node3D.new()
+	root.name = "HD2DParkBench"
 	root.position = world_pos
-	root.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
-	var oak := make_interior_wood_mat(Color(0.60, 0.40, 0.22), Vector3(2.0, 1.0, 1.0))
-	var iron := make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.20, 0.21, 0.24), Vector3.ONE, 0.72, true)
-	# Wrought-iron legs & side armrests
-	for sx in [-0.62, 0.62]:
-		add_box(root, Vector3(0.08, 0.42, 0.46), Vector3(sx, 0.21, 0.0), iron)
-		add_box(root, Vector3(0.08, 0.48, 0.08), Vector3(sx, 0.56, -0.20), iron)
-		add_box(root, Vector3(0.09, 0.06, 0.44), Vector3(sx, 0.56, 0.0), iron)
-	# Warm wooden seat planks & backrest slats
-	add_box(root, Vector3(1.52, 0.07, 0.22), Vector3(0.0, 0.41, 0.10), oak)
-	add_box(root, Vector3(1.52, 0.07, 0.22), Vector3(0.0, 0.41, -0.11), oak)
-	add_box(root, Vector3(1.52, 0.16, 0.06), Vector3(0.0, 0.64, -0.22), oak, true, Vector3(-10.0, 0.0, 0.0))
-	add_box(root, Vector3(1.52, 0.14, 0.06), Vector3(0.0, 0.82, -0.25), oak, true, Vector3(-10.0, 0.0, 0.0))
-	# Grounded grass/clover seam accents tucked behind the bench feet
-	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(0), 0.34, Vector3(-0.76, 0.0, -0.18), false, true, true, 0.40))
-	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(1), 0.32, Vector3(0.76, 0.0, -0.18), true, true, true, 0.40))
-	add_ground_shadow_decal(root, Vector3.ZERO, Vector2(1.75, 0.85), 0.56)
+	var yaw := fposmod(rot_y_deg + 180.0, 360.0) - 180.0
+	var fname := "park_bench_iron_oak.png"
+	var max_w := 1.66
+	var max_h := 1.08
+	var flip_b := false
+	var sh_sz := Vector2(1.74, 0.80)
+	if absf(yaw) >= 135.0:
+		fname = "park_bench_back.png"
+	elif absf(yaw) >= 45.0:
+		fname = "park_bench_side.png"
+		max_w = 1.08
+		max_h = 1.14
+		flip_b = (yaw > 0.0)
+		sh_sz = Vector2(1.06, 1.06)
+	make_ow_prop_sprite(root, fname, Vector3(0.0, 0.0, 0.04), max_w, max_h, -10.0, flip_b, "ParkBenchSprite")
+	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(0), 0.28, Vector3(-max_w * 0.44, 0.0, -0.08), false, true, true, 0.40))
+	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(1), 0.26, Vector3(max_w * 0.44, 0.0, -0.08), true, true, true, 0.40))
+	add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.06), sh_sz, 0.48)
 	return root
 
 
 static func build_3d_supply_crates(world_pos: Vector3, rot_y_deg: float = 0.0) -> Node3D:
-	## High-density pixel-art expedition supply crates (56x58) & iron-banded oak barrel (40x46) matching house prop texel scale!
+	## Hand-crafted HD-2D Expedition Supply Crates, Coiled Rope & Iron-Banded Oak Barrel Cluster!
 	var root := Node3D.new()
 	root.name = "HD2DSupplyCrates"
 	root.position = world_pos
 	var flip_c := (rot_y_deg < 0.0)
-	var crate_sp := make_cutout_sprite(_get_supply_crate_cutout_tex(), 0.98, Vector3(-0.22, 0.0, -0.02), flip_c, true, true, 0.46)
-	crate_sp.name = "SupplyCrateSprite"
-	root.add_child(crate_sp)
-	var barrel_sp := make_cutout_sprite(get_oak_barrel_cutout_tex(false), 0.72, Vector3(0.32, 0.0, 0.14), not flip_c, true, true, 0.45)
-	barrel_sp.name = "OakBarrelSprite"
-	root.add_child(barrel_sp)
-	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(2), 0.30, Vector3(-0.52, 0.0, 0.18), false, true, true, 0.40))
-	# Dedicated dark semi-transparent contact shadows grounding both the stacked crates and barrel!
-	var crate_sh := add_ground_shadow_decal(root, Vector3(-0.22, 0.0, 0.12), Vector2(1.08, 0.64), 0.48)
+	make_ow_prop_sprite(root, "supply_crates_barrel.png", Vector3(0.0, 0.0, 0.04), 1.62, 1.30, -10.0, flip_c, "SupplyCrateSprite")
+	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(2), 0.28, Vector3(-0.62, 0.0, 0.16), false, true, true, 0.40))
+	var crate_sh := add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.10), Vector2(1.66, 0.84), 0.48)
 	crate_sh.name = "CrateContactShadow"
-	var barrel_sh := add_ground_shadow_decal(root, Vector3(0.32, 0.0, 0.22), Vector2(0.72, 0.50), 0.48)
-	barrel_sh.name = "BarrelContactShadow"
 	return root
 
 
 static func build_3d_potted_fern(world_pos: Vector3, scale_mult: float = 0.72) -> Node3D:
-	## Crisp pixel-art ribbed terracotta potted prehistoric fern Sprite3D cutout (zero BoxMesh pot cubes!).
+	## Hand-crafted HD-2D pixel-art potted prehistoric cycad fern & celadon monstera Sprite3D (zero blocky pot cubes!).
 	var root := Node3D.new()
 	root.name = "HD2DPottedFern"
 	root.position = world_pos
 	var v_p := absi(int(round(world_pos.x * 5.0 + world_pos.z * 7.0))) % 2
-	var fern_sp := make_cutout_sprite(get_potted_fern_cutout_tex(v_p), 1.32 * scale_mult, Vector3.ZERO, (v_p == 1), true, true, 0.46)
+	var path := "res://assets/sprites/furniture_hd2d/potted_cycad_fern.png" if v_p == 0 else "res://assets/sprites/furniture_hd2d/potted_monstera_celadon.png"
+	var tex := load_pixel_tex(path)
+	if tex == null:
+		tex = get_potted_fern_cutout_tex(v_p)
+	var fern_sp := make_cutout_sprite(tex, 1.34 * scale_mult, Vector3.ZERO, (v_p == 1), true, true, 0.46)
+	fern_sp.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	fern_sp.rotation_degrees = Vector3(-10.0, 0.0, 0.0)
 	root.add_child(fern_sp)
-	var pot_sh := add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.04), Vector2(0.86 * scale_mult, 0.60 * scale_mult), 0.45)
+	var pot_sh := add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.04), Vector2(0.86 * scale_mult, 0.60 * scale_mult), 0.44)
 	pot_sh.name = "PottedFernContactShadow"
 	return root
 
@@ -3191,54 +3173,22 @@ static func build_epoch_citadel_horizon(world_pos: Vector3) -> Node3D:
 
 
 static func build_3d_streetlamp(world_pos: Vector3) -> Node3D:
-	## Crisp pixel-art Iron-and-Oak Amber Street Lantern Sprite3D cutout (zero raw BoxMesh cubes!).
+	## Hand-crafted HD-2D Ornate Wrought-Iron & Glowing Amber Vintage Town Streetlamp!
 	var root := Node3D.new()
 	root.name = "HD2DStreetLantern"
 	root.position = world_pos
-	var body_tex := _get_street_lantern_tex(false)
-	var glow_tex := _get_street_lantern_tex(true)
-
-	var body_sp := make_cutout_sprite(body_tex, 2.52, Vector3.ZERO, false, true, true, 0.46)
-	body_sp.name = "StreetLanternBody"
-	root.add_child(body_sp)
-
-	# Selective emissive amber glass pane overlay driven cleanly by DuskLightController!
-	var glow_sp := Sprite3D.new()
-	glow_sp.name = "StreetLanternGlow"
-	glow_sp.texture = glow_tex
-	glow_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	glow_sp.shaded = false
-	glow_sp.double_sided = true
-	glow_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	glow_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	glow_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	glow_sp.pixel_size = 2.52 / float(glow_tex.get_height())
-	glow_sp.offset = Vector2(0.0, float(glow_tex.get_height()) * 0.46)
-	glow_sp.position = Vector3(0.0, 0.0, 0.03)
-	var warm_amber_glass := StandardMaterial3D.new()
-	warm_amber_glass.albedo_texture = glow_tex
-	warm_amber_glass.albedo_color = Color(1.0, 0.88, 0.48)
-	warm_amber_glass.emission_enabled = true
-	warm_amber_glass.emission_texture = glow_tex
-	warm_amber_glass.emission = Color("#FFB84D")
-	warm_amber_glass.emission_energy_multiplier = 0.30
-	warm_amber_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	warm_amber_glass.alpha_scissor_threshold = 0.35
-	warm_amber_glass.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	warm_amber_glass.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	warm_amber_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	glow_sp.material_override = warm_amber_glass
-	root.add_child(glow_sp)
+	var flip_l := (int(round(world_pos.x)) % 2 != 0)
+	make_ow_prop_sprite(root, "streetlamp_vintage.png", Vector3.ZERO, 1.15, 2.72, -6.0, flip_l, "StreetLanternBody")
 
 	# Grounded base grass seam accent & soft contact shadow
-	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(0), 0.32, Vector3(0.24, 0.0, 0.14), false, true, true, 0.40))
-	add_ground_shadow_decal(root, Vector3.ZERO, Vector2(0.88, 0.66), 0.56)
-	var lamp_omni := add_omni_glow(root, Vector3(0.0, 2.16, 0.0), Color("#FFB84D"), 0.0, 5.4)
+	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(0), 0.30, Vector3(0.24, 0.0, 0.12), false, true, true, 0.40))
+	add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.04), Vector2(0.92, 0.66), 0.52)
+	var lx := -0.24 if flip_l else 0.24
+	var lamp_omni := add_omni_glow(root, Vector3(lx, 2.18, 0.22), Color("#FFB84D"), 0.0, 5.6)
 	var lamp_dusk := DuskLightController.new()
 	lamp_dusk.name = "DuskLightController"
 	root.add_child(lamp_dusk)
-	lamp_dusk.register_light(lamp_omni, 1.65, 0.0, 0.08)
-	lamp_dusk.register_emissive_material(warm_amber_glass, 0.30, 1.55)
+	lamp_dusk.register_light(lamp_omni, 1.72, 0.32, 0.08)
 	return root
 
 
@@ -3313,8 +3263,8 @@ static func build_3d_fern_or_tree(world_pos: Vector3, is_tall_tree: bool = false
 static func build_3d_fence_segment(world_pos: Vector3, length_m: float = 1.6) -> Node3D:
 	var root := Node3D.new()
 	root.position = world_pos
-	var warm_wood := make_interior_wood_mat(Color(0.68, 0.48, 0.28), Vector3(1.5, 1.0, 1.0))
-	var dark_cap := make_interior_wood_mat(Color(0.36, 0.22, 0.12), Vector3.ONE)
+	var warm_wood := make_walnut_cabinet_mat(Color(1.08, 0.94, 0.78), Vector3(1.5, 1.0, 1.0))
+	var dark_cap := make_walnut_cabinet_mat(Color(0.68, 0.56, 0.44), Vector3.ONE)
 	add_box(root, Vector3(length_m, 0.08, 0.07), Vector3(0.0, 0.22, 0.0), warm_wood)
 	add_box(root, Vector3(length_m, 0.08, 0.07), Vector3(0.0, 0.48, 0.0), warm_wood)
 	var posts: int = maxi(2, int(round(length_m / 0.42)) + 1)
@@ -3514,8 +3464,7 @@ static func build_3d_signpost(world_pos: Vector3, label_text: String = "") -> No
 
 
 static func build_3d_lore_tablet(world_pos: Vector3, era_key: String = "triassic") -> Node3D:
-	## Handcrafted 3D Carved Ancient Amber Lore Tablet / Runestone Stele (TEXTURE_FILTER_NEAREST!)
-	## Stepped basalt plinth + tapered carved obelisk + glowing era-colored carved rune inlays + bronze crown!
+	## Hand-crafted HD-2D Ancient Carved Basalt & Glowing Amber-Rune Prehistoric Petroglyph Stele!
 	var root := Node3D.new()
 	root.name = "HD2DAncientLoreTablet"
 	root.position = world_pos
@@ -3531,29 +3480,9 @@ static func build_3d_lore_tablet(world_pos: Vector3, era_key: String = "triassic
 		"canopy", "cycad", "solar":
 			glow_col = Color("#6CEB86")
 
-	var basalt := make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3E424E"), Vector3(1.8, 1.8, 1.0), 0.88, true)
-	var basalt_dk := make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color("#282C36"), Vector3(1.6, 1.4, 1.0), 0.90, true)
-	var bronze := make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#BA8842"), Vector3.ONE, 0.44, true)
-	bronze.metallic = 0.42
-	var rune_mat := make_emissive_mat(glow_col, 1.65)
-
-	# Stepped carved stone pedestal plinth
-	add_box(root, Vector3(1.18, 0.20, 0.86), Vector3(0.0, 0.10, 0.0), basalt_dk, true)
-	add_box(root, Vector3(0.96, 0.16, 0.68), Vector3(0.0, 0.28, 0.0), basalt, true)
-	# Tapered carved basalt obelisk slab + bronze corner molding + peaked capstone
-	add_box(root, Vector3(0.84, 1.28, 0.34), Vector3(0.0, 1.00, 0.0), basalt, true)
-	add_box(root, Vector3(0.92, 0.10, 0.42), Vector3(0.0, 1.66, 0.0), bronze, true)
-	add_box(root, Vector3(0.62, 0.20, 0.30), Vector3(0.0, 1.80, 0.0), basalt_dk, true)
-	# Glowing Amber Accord Crest Diamond + 3 Horizontal Carved Rune Lines on front face!
-	add_box(root, Vector3(0.24, 0.24, 0.06), Vector3(0.0, 1.38, 0.17), rune_mat, false, Vector3(0.0, 0.0, 45.0))
-	for ry in [1.06, 0.88, 0.70]:
-		var rw := 0.56 if ry > 0.80 else 0.40
-		add_box(root, Vector3(rw, 0.055, 0.05), Vector3(0.0, ry, 0.17), rune_mat, false)
-	# Flanking slim bronze tablet border pilasters
-	for sx: float in [-0.42, 0.42]:
-		add_box(root, Vector3(0.08, 1.30, 0.38), Vector3(sx, 1.00, 0.0), bronze, true)
-	add_omni_glow(root, Vector3(0.0, 1.15, 0.55), glow_col, 0.68, 3.6)
-	add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.06), Vector2(1.48, 1.04), 0.62)
+	make_ow_prop_sprite(root, "lore_tablet_basalt.png", Vector3.ZERO, 1.48, 1.94, -8.0, false, "LoreTabletSprite")
+	add_omni_glow(root, Vector3(0.0, 1.18, 0.56), glow_col, 0.72, 3.8)
+	add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.08), Vector2(1.48, 0.98), 0.56)
 	return root
 
 
@@ -3716,18 +3645,43 @@ static func make_dino_poster_mat() -> StandardMaterial3D:
 	return mat
 
 
+static func make_velvet_mat(is_emerald: bool = false, uv_scale: Vector3 = Vector3(2.0, 2.0, 1.0)) -> StandardMaterial3D:
+	var p := "res://assets/textures/hd2d_furniture/tex_velvet_emerald.png" if is_emerald else "res://assets/textures/hd2d_furniture/tex_velvet_crimson.png"
+	return make_pixel_mat(p, Color.WHITE, uv_scale, 0.88, false, Color.BLACK, 0.0, false)
+
+
+static func make_medbay_counter_mat(uv_scale: Vector3 = Vector3(1.6, 1.0, 1.0)) -> StandardMaterial3D:
+	return make_pixel_mat("res://assets/textures/hd2d_furniture/tex_medbay_counter_ivory.png", Color.WHITE, uv_scale, 0.56, true)
+
+
+static func make_walnut_cabinet_mat(tint: Color = Color.WHITE, uv_scale: Vector3 = Vector3(1.8, 1.4, 1.0)) -> StandardMaterial3D:
+	return make_pixel_mat("res://assets/textures/hd2d_furniture/tex_walnut_cabinet.png", tint, uv_scale, 0.62, true)
+
+
 static func make_quilt_mat(base_col: Color = Color(0.90, 0.54, 0.16)) -> StandardMaterial3D:
+	var is_green := base_col.g > base_col.r * 1.05
+	var p := "res://assets/textures/hd2d_furniture/tex_quilt_sage.png" if is_green else "res://assets/textures/hd2d_furniture/tex_quilt_amber.png"
+	var tex := load_pixel_tex(p)
+	if tex != null:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.albedo_color = Color(0.96, 0.96, 0.96) if not is_green else Color(0.92, 0.99, 0.92)
+		mat.set_meta("is_botanical_quilt", is_green)
+		mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mat.roughness = 0.92
+		return mat
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	for y in range(32):
 		for x in range(32):
 			var diag := ((x + y) % 8 == 0) or ((x - y + 32) % 8 == 0)
 			var col := base_col.darkened(0.18) if diag else (base_col.lightened(0.08) if ((x / 8 + y / 8) % 2 == 0) else base_col)
 			img.set_pixel(x, y, col)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.roughness = 0.94
-	return mat
+	var mat_fb := StandardMaterial3D.new()
+	mat_fb.albedo_texture = ImageTexture.create_from_image(img)
+	mat_fb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat_fb.roughness = 0.94
+	return mat_fb
 
 
 static func make_world_map_mat() -> StandardMaterial3D:
@@ -4270,144 +4224,25 @@ static func make_fishing_bobber_3d() -> Node3D:
 	return holder
 
 
-static func build_3d_berry_stall(world_pos: Vector3, rot_y_deg: float = 0.0) -> Node3D:
-	## Handcrafted HD-2D Wooden Outdoor Berry & Sap Market Stall:
-	## timber posts, striped canvas awning, woven pixel-art berry baskets, glowing amber honey jars,
-	## hanging prehistoric herb bundles, and a warm amber lantern!
+static func build_3d_berry_stall(world_pos: Vector3, _rot_y_deg: float = 0.0) -> Node3D:
+	## Hand-crafted HD-2D Striped Canvas Outdoor Berry & Honey Market Stall!
+	## Open transparent stall window cleanly frames Botanist Tala behind the counter at z = -0.32!
 	var root := Node3D.new()
 	root.name = "HD2DBerryMarketStall"
 	root.position = world_pos
-	root.rotation_degrees.y = rot_y_deg
 
-	var wood_mat := make_interior_wood_mat(Color(0.60, 0.40, 0.22), Vector3(2.0, 2.0, 1.0))
-	var wood_dk := make_interior_wood_mat(Color(0.38, 0.24, 0.13), Vector3(1.5, 1.5, 1.0))
-
-	# Pixel-art shaded cloth awning texture (warm muted terracotta & weathered cream folds + scalloped valance!)
-	var awn_tex: Texture2D = load_pixel_tex("res://assets/props/berry_stall_awning_hd2d.png")
-	if awn_tex == null:
-		var awn_key := "berry_stall_awning_tex"
-		awn_tex = _tex_cache.get(awn_key) as ImageTexture
-		if awn_tex == null:
-			var aimg := Image.create(32, 16, false, Image.FORMAT_RGBA8)
-			for y in range(16):
-				for x in range(32):
-					var stripe := int(x / 4) % 2 == 0
-					var col := Color(0.68, 0.34, 0.20) if stripe else Color(0.84, 0.77, 0.64)
-					if y >= 14:
-						col = col.darkened(0.26)
-					elif y == 0:
-						col = col.lightened(0.08)
-					aimg.set_pixel(x, y, col)
-			awn_tex = ImageTexture.create_from_image(aimg)
-			_tex_cache[awn_key] = awn_tex
-	var awn_mat := StandardMaterial3D.new()
-	awn_mat.albedo_texture = awn_tex
-	awn_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	awn_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	awn_mat.alpha_scissor_threshold = 0.45
-	awn_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	awn_mat.roughness = 0.92
-	var awn_ntex := get_pixel_normal_map(awn_tex, "berry_stall_awning_hd2d", 1.8)
-	if awn_ntex != null:
-		awn_mat.normal_enabled = true
-		awn_mat.normal_texture = awn_ntex
-		awn_mat.normal_scale = 0.55
-
-	# Grounded shadow decal, raised timber shopkeeper duckboard & counter
-	add_ground_shadow_decal(root, Vector3.ZERO, Vector2(3.15, 1.85), 0.52)
-	add_box(root, Vector3(2.20, 0.28, 0.76), Vector3(0.0, 0.14, -0.32), wood_dk, true)
-	add_box(root, Vector3(2.55, 0.74, 0.92), Vector3(0.0, 0.37, 0.16), wood_mat, true)
-	add_box(root, Vector3(2.70, 0.09, 1.08), Vector3(0.0, 0.77, 0.16), wood_dk, true)
-
-	# Raised 4 corner timber posts (2.56m tall!) + high crossbeam so Botanist Tala's face is 100% visible!
-	for px in [-1.18, 1.18]:
-		for pz in [-0.36, 0.56]:
-			add_box(root, Vector3(0.13, 2.56, 0.13), Vector3(px, 1.28, pz), wood_dk, true)
-	add_box(root, Vector3(2.60, 0.10, 0.12), Vector3(0.0, 2.48, 0.56), wood_dk, true)
-	add_box(root, Vector3(2.60, 0.10, 0.12), Vector3(0.0, 2.66, -0.36), wood_dk, true)
-
-	# Raised shaded pixel-art cloth awning (gentler 8 deg pitch & trim depth so center opening stays wide open!)
-	var awning := MeshInstance3D.new()
-	awning.name = "ShadedClothAwning"
-	var aplane := PlaneMesh.new()
-	aplane.size = Vector2(2.94, 1.44)
-	awning.mesh = aplane
-	awning.position = Vector3(0.0, 2.60, 0.12)
-	awning.rotation_degrees = Vector3(8.5, 0.0, 0.0)
-	awning.material_override = awn_mat
-	awning.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	root.add_child(awning)
-
-	# 3 crisp pixel-art overflowing woven berry basket Sprite3D cutouts (ZERO SphereMesh balls!)
-	var basket_specs: Array[Array] = [
-		[-0.82, Color(0.24, 0.64, 0.98), Color(0.58, 0.84, 1.0)],
-		[-0.24, Color(0.96, 0.42, 0.62), Color(1.0, 0.72, 0.82)],
-		[0.34,  Color(0.98, 0.78, 0.20), Color(1.0, 0.92, 0.54)],
-	]
-	for bspec in basket_specs:
-		var bx: float = float(bspec[0])
-		var b_tex := _get_berry_basket_tex(bspec[1] as Color, bspec[2] as Color)
-		var bsp := make_cutout_sprite(b_tex, 0.42, Vector3(bx, 0.82, 0.34), false, true, true, 0.46)
-		bsp.name = "BerryBasketSprite"
-		root.add_child(bsp)
-
-	# Crisp pixel-art Sweet Amber-Honey & Spiced Honey Bait glass jar Sprite3D cutouts (ZERO CylinderMesh!)
-	for jspec: Array in [
-		[0.84, Color(0.98, 0.72, 0.16), Color(1.0, 0.88, 0.44), 0.38],
-		[1.08, Color(0.96, 0.42, 0.12), Color(1.0, 0.68, 0.34), 0.34],
-	]:
-		var j_tex := _get_honey_jar_tex(jspec[1] as Color, jspec[2] as Color)
-		var jsp := make_cutout_sprite(j_tex, float(jspec[3]), Vector3(float(jspec[0]), 0.82, 0.32), false, true, true, 0.46)
-		jsp.name = "HoneyJarSprite"
-		root.add_child(jsp)
-
-	# Crisp pixel-art hanging dried prehistoric herb bundles tucked neatly near outer posts (center face sightline clear!)
-	var herb_xs: Array[float] = [-0.94, 0.76]
-	for hi in range(herb_xs.size()):
-		var h_tex := _get_herb_bundle_tex(hi)
-		var hsp := make_cutout_sprite(h_tex, 0.44, Vector3(herb_xs[hi], 2.44, 0.56), (hi % 2 == 1), true, true, -0.44)
-		hsp.name = "HangingHerbBundle_%d" % hi
-		root.add_child(hsp)
-
-	# Warm glowing hanging wrought-iron stall lantern Sprite3D cutout (DuskLightController managed!)
-	var sl_body := make_cutout_sprite(_get_hanging_lantern_tex(false), 0.50, Vector3(1.24, 2.40, 0.60), false, true, true, -0.44)
-	sl_body.name = "StallHangingLantern"
-	root.add_child(sl_body)
-	var sl_glow_tex := _get_hanging_lantern_tex(true)
-	var sl_glow := Sprite3D.new()
-	sl_glow.texture = sl_glow_tex
-	sl_glow.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sl_glow.shaded = false
-	sl_glow.double_sided = true
-	sl_glow.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	sl_glow.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sl_glow.pixel_size = 0.50 / float(sl_glow_tex.get_height())
-	sl_glow.offset = Vector2(0.0, float(sl_glow_tex.get_height()) * -0.44)
-	sl_glow.position = Vector3(1.24, 2.40, 0.63)
-	var lan_mat := StandardMaterial3D.new()
-	lan_mat.albedo_texture = sl_glow_tex
-	lan_mat.albedo_color = Color(1.0, 0.88, 0.46)
-	lan_mat.emission_enabled = true
-	lan_mat.emission_texture = sl_glow_tex
-	lan_mat.emission = Color("#FFB84D")
-	lan_mat.emission_energy_multiplier = 0.30
-	lan_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	lan_mat.alpha_scissor_threshold = 0.35
-	lan_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	lan_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	lan_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	sl_glow.material_override = lan_mat
-	root.add_child(sl_glow)
-
-	# Base grass seam tufts tucking the wooden stall counter naturally into the turf
-	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(0), 0.38, Vector3(-1.30, 0.0, 0.64), false, true, true, 0.40))
-	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(2), 0.36, Vector3(1.30, 0.0, 0.64), true, true, true, 0.40))
-	var stall_lamp := add_omni_glow(root, Vector3(1.26, 1.64, 0.68), Color("#FFB84D"), 0.0, 4.8)
+	add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.12), Vector2(3.15, 1.85), 0.50)
+	# Subtle wooden duckboard beneath Botanist Tala behind the counter
+	add_box(root, Vector3(2.05, 0.24, 0.68), Vector3(0.0, 0.12, -0.34), make_walnut_cabinet_mat(Color(0.84, 0.74, 0.64)), true)
+	# Hero HD-2D Market Stall Sprite3D mounted cleanly in front of Tala (open transparent center window!)
+	make_ow_prop_sprite(root, "berry_market_stall.png", Vector3(0.0, 0.0, 0.26), 2.98, 2.78, -8.0, false, "BerryMarketStallSprite")
+	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(0), 0.36, Vector3(-1.38, 0.0, 0.42), false, true, true, 0.40))
+	root.add_child(make_cutout_sprite(_get_seam_grass_tuft_tex(2), 0.34, Vector3(1.38, 0.0, 0.42), true, true, true, 0.40))
+	var stall_lamp := add_omni_glow(root, Vector3(0.92, 1.72, 0.68), Color("#FFB84D"), 0.35, 4.8)
 	var stall_dusk := DuskLightController.new()
 	stall_dusk.name = "DuskLightController"
 	root.add_child(stall_dusk)
-	stall_dusk.register_light(stall_lamp, 1.55, 0.0, 0.07)
-	stall_dusk.register_emissive_material(lan_mat, 0.30, 1.55)
+	stall_dusk.register_light(stall_lamp, 1.55, 0.35, 0.07)
 	return root
 
 
@@ -4511,3 +4346,38 @@ static func make_swaying_prop_quad(
 	fb_mat.roughness = 0.88
 	mi.material_override = fb_mat
 	return mi
+
+
+static func make_ow_prop_sprite(
+	parent: Node3D,
+	file_name: String,
+	local_pos: Vector3,
+	max_w_m: float,
+	max_h_m: float,
+	tilt_x_deg: float = -10.0,
+	flip_h: bool = false,
+	node_name: String = "HD2DOWPropSprite"
+) -> Sprite3D:
+	## Mounts a crisp hand-crafted HD-2D Overworld Prop Sprite3D (strict TEXTURE_FILTER_NEAREST,
+	## ALPHA_CUT_DISCARD, shaded = true, bottom-anchored, real 3D cast shadows, front-parallel!).
+	var sp := Sprite3D.new()
+	sp.name = node_name
+	var tex := load_pixel_tex(HD2D_OW_PROP_DIR + file_name)
+	if tex != null:
+		var tw := maxi(1, tex.get_width())
+		var th := maxi(1, tex.get_height())
+		sp.texture = tex
+		sp.pixel_size = minf(max_w_m / float(tw), max_h_m / float(th))
+		sp.centered = false
+		sp.offset = Vector2(-float(tw) * 0.5, 0.0)
+	sp.flip_h = flip_h
+	sp.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	sp.rotation_degrees = Vector3(tilt_x_deg, 0.0, 0.0)
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.alpha_scissor_threshold = 0.50
+	sp.shaded = true
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	sp.position = local_pos + Vector3(0.0, 0.015, 0.0)
+	parent.add_child(sp)
+	return sp

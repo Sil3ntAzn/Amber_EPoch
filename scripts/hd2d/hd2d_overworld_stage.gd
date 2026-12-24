@@ -1101,14 +1101,15 @@ func _build_perimeter_cliffs_and_forest() -> void:
 		# Continuous layered far-north basalt ridges spanning from top-left all the way across behind the cove to top-right!
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(6.5, 0.0, -9.8), 22.0, 5.4, 5.5, "south", 51, true, false, far_rock_tint))
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(21.5, 0.0, -11.5), 14.0, 4.8, 5.2, "south", 53, true, false, far_rock_tint))
-		# Far rocky cove island headlands flanking the coastal bay behind the Fishing Pier!
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(35.8, 0.0, -9.8), 18.0, 3.8, 4.8, "south", 59, true, true, Color(0.30, 0.32, 0.40)))
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(48.5, 0.0, -9.2), 16.0, 5.4, 5.5, "south", 61, true, false, far_rock_tint))
+		# Far rocky cove island headlands flanking an authentic 11m open harbor channel out to sea (x=30.8..41.8m wide open!)
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(26.2, 0.0, -9.8), 9.2, 3.8, 4.6, "south", 59, true, true, Color(0.30, 0.32, 0.40)))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(46.8, 0.0, -9.6), 10.0, 4.4, 5.0, "south", 61, true, true, Color(0.30, 0.32, 0.40)))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(53.5, 0.0, -9.2), 10.0, 5.4, 5.5, "south", 63, true, false, far_rock_tint))
 		# Distant volcanic mesa peaks rising softly into the atmospheric fog
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(12.0, 0.0, -17.5), 26.0, 8.2, 6.8, "south", 67, false, false, Color(0.25, 0.28, 0.38)))
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(49.5, 0.0, -17.0), 22.0, 7.6, 6.5, "south", 71, false, false, Color(0.25, 0.28, 0.38)))
-		# Epoch Citadel silhouette rising dramatically beyond the misty forested cove headland!
-		add_child(HD2DEnvironment.build_epoch_citadel_horizon(Vector3(35.0, 1.8, -16.8)))
+		# Epoch Citadel silhouette rising dramatically far across the open northern sea (never blocking the harbor channel!)
+		add_child(HD2DEnvironment.build_epoch_citadel_horizon(Vector3(46.5, 1.6, -30.0)))
 	elif zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "kpg_central_spire"]:
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x - 14.5, 0.0, -8.5), 20.0, 7.4, 6.0, "south", 51, false, false, far_rock_tint))
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x + 14.5, 0.0, -8.8), 20.0, 7.8, 6.0, "south", 59, false, false, far_rock_tint))
@@ -1219,8 +1220,10 @@ func _build_perimeter_cliffs_and_forest() -> void:
 		for ez in [5.4, 2.2, -0.8, -3.8, -6.8]:
 			add_child(HD2DTree.spawn_tree(tree_styles[t_seed % tree_styles.size()], Vector3(43.2 + cos(ez) * 0.3, 3.12, ez), 1.08, t_seed))
 			t_seed += 1
-		# Far Cove Island Headland forest (directly across the cove water behind the pier — ZERO water-edge cutoff!)
-		for fx in range(25, 49, 3):
+		# Far Cove Island Headland forest (flanking the open harbor sea-channel x=31..42m so boats have a clear realistic outlet!)
+		for fx in range(24, 50, 3):
+			if fx >= 30 and fx <= 42:
+				continue
 			var st_f1 := tree_styles[t_seed % tree_styles.size()]
 			add_child(HD2DTree.spawn_tree(st_f1, Vector3(float(fx) + sin(float(fx)) * 0.4, 3.72, -8.3 + cos(float(fx) * 0.6) * 0.45), 1.16, t_seed, Color(0.88, 0.93, 0.94), false))
 			t_seed += 1
@@ -1555,18 +1558,19 @@ func _build_buildings_and_world_props() -> void:
 		# 1. COMPLETE OVERHAUL OF THE ANCIENT TRIASSIC ROUTE 1 GATE / ENTRANCE TRANSITION
 		_build_route1_gate_overhaul()
 
-		# 2. Naturalized North-East Coastal Cove Water + Sloped Pebble Shoreline + Animated Foam + Reeds/Lilies + Fishing Pier!
-		# Extended coastal cove bay (stretches cleanly under far headland & sea-cliffs with ZERO cutoffs!)
-		HD2DEnvironment.build_water_plane(self, Vector2(24.0, 26.0), Vector3(35.8, 0.045, -6.8), Vector2(18.0, 20.0))
+		# 2. Naturalized North-East Coastal Cove Water + Open Harbor Sea-Channel + Sloped Pebble Shoreline + Fishing Pier!
+		# Extended coastal cove bay stretching smoothly through the 11m open harbor mouth all the way out to the open northern ocean!
+		HD2DEnvironment.build_water_plane(self, Vector2(30.0, 58.0), Vector3(36.2, 0.045, -22.2), Vector2(22.0, 42.0))
 		# Sloped sandstone/pebble shoreline terraces split organically around the wooden pier entrance!
 		add_child(HD2DEnvironment.build_sloped_pebble_bank(Vector3(31.2, 0.0, 6.02), 7.6, 0.0, 1))
 		add_child(HD2DEnvironment.build_sloped_pebble_bank(Vector3(39.8, 0.0, 6.02), 5.6, 0.0, 2))
-		# Animated pixel-art shoreline foam lapping against the south bank, east sea-cliff, west bluff & far island!
+		# Animated pixel-art shoreline foam lapping against the south bank, east sea-cliff, west bluff & flanking harbor mouth headlands!
 		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(31.2, 0.068, 5.42), 7.6, 0.68, 0.0, 0.0))
 		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(39.8, 0.068, 5.42), 5.6, 0.68, 0.0, 1.4))
 		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(41.55, 0.068, -1.2), 14.0, 0.72, -90.0, 2.1))
 		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(27.85, 0.068, -1.6), 13.0, 0.72, 90.0, 3.0))
-		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(35.5, 0.068, -6.85), 14.5, 0.80, 180.0, 0.8))
+		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(27.8, 0.068, -7.25), 5.2, 0.74, 180.0, 0.8))
+		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(44.2, 0.068, -7.25), 5.8, 0.74, 180.0, 1.9))
 		# Solid weathered stone abutment anchoring the wooden pier mouth cleanly into the cobblestone plaza!
 		var pier_sill_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.48, 0.44, 0.38), Vector3(1.5, 1.0, 1.0), 0.92, true)
 		HD2DEnvironment.add_box(self, Vector3(2.55, 0.22, 0.62), Vector3(36.0, 0.06, 5.95), pier_sill_mat)
@@ -1596,13 +1600,13 @@ func _build_buildings_and_world_props() -> void:
 			[Vector3(28.15, 0.02, 2.55), 1.02, 0, 1.9], [Vector3(28.45, 0.02, -0.55), 1.08, 1, 2.9],
 		]:
 			add_child(HD2DEnvironment.build_shore_reeds(rd[0] as Vector3, float(rd[1]), int(rd[2]), float(rd[3])))
-		# Crisp pixel-art water lily pads & blossoms drifting gently near pier flanks & cliff corners!
+		# Crisp pixel-art water lily pads & blossoms drifting gently near west pier flank & cliff corners (leaving east boat berth clear!)
 		for lp in [
 			[Vector3(33.2, 0.072, 4.25), true, 1.08, 18.0], [Vector3(32.3, 0.072, 3.85), false, 0.92, 112.0],
-			[Vector3(33.8, 0.072, 3.30), false, 0.86, 240.0], [Vector3(38.8, 0.072, 4.35), true, 1.05, 64.0],
-			[Vector3(39.6, 0.072, 3.75), false, 0.94, 195.0], [Vector3(40.4, 0.072, 4.55), false, 0.88, 310.0],
+			[Vector3(33.8, 0.072, 3.30), false, 0.86, 240.0],
+			[Vector3(40.5, 0.072, 4.65), false, 0.88, 310.0],
 			[Vector3(29.4, 0.072, 4.45), true, 1.02, 40.0], [Vector3(30.1, 0.072, 3.65), false, 0.90, 155.0],
-			[Vector3(40.2, 0.072, 1.35), true, 1.00, 82.0], [Vector3(29.3, 0.072, 0.95), false, 0.95, 220.0],
+			[Vector3(40.6, 0.072, 0.65), true, 1.00, 82.0], [Vector3(29.3, 0.072, 0.95), false, 0.95, 220.0],
 		]:
 			add_child(HD2DEnvironment.build_lily_pad_sprite(lp[0] as Vector3, bool(lp[1]), float(lp[2]), float(lp[3])))
 		# Mossy stepping stones tucked around pier flanks & cliff bases!
@@ -6910,43 +6914,23 @@ func _build_3d_route_campsite(cs: RouteCampsiteSpot) -> Node3D:
 		tent_sp.position = Vector3(-1.25, 0.03, -0.95)
 		root.add_child(tent_sp)
 
-	# 3. Grounded Stone Fire-Ring + Crossed Logs + Glowing Coals + Crackling Campfire Flame Sprite
-	var stone_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.40, 0.38, 0.42) if is_rimwatch else Color(0.42, 0.40, 0.38), Vector3.ONE, 0.94, true)
-	var log_mat := HD2DEnvironment.make_interior_wood_mat(Color(0.42, 0.27, 0.16), Vector3.ONE)
-	var ring_cnt := 10 if is_rimwatch else 8
-	var ring_r := 0.72 if is_rimwatch else 0.44
-	for si in range(ring_cnt):
-		var ang := float(si) * TAU / float(ring_cnt)
-		HD2DEnvironment.add_box(root, Vector3(0.28 if is_rimwatch else 0.22, 0.22 if is_rimwatch else 0.14, 0.28 if is_rimwatch else 0.22), Vector3(cos(ang) * ring_r, 0.11 if is_rimwatch else 0.08, sin(ang) * ring_r * 0.88), stone_mat)
-	if is_rimwatch:
-		var coal_m := HD2DEnvironment.make_emissive_mat(Color("#FF681E"), 1.65)
-		HD2DEnvironment.add_box(root, Vector3(0.76, 0.10, 0.68), Vector3(0.0, 0.07, 0.0), coal_m, false)
-		HD2DEnvironment.add_box(root, Vector3(1.02, 0.16, 0.16), Vector3(0.0, 0.16, 0.0), log_mat, true, Vector3(0.0, 34.0, 8.0))
-		HD2DEnvironment.add_box(root, Vector3(1.02, 0.16, 0.16), Vector3(0.0, 0.18, 0.0), log_mat, true, Vector3(0.0, -34.0, -8.0))
-	else:
-		# Sitting logs flanking the route campfire
-		HD2DEnvironment.add_box(root, Vector3(0.95, 0.24, 0.28), Vector3(1.18, 0.13, 0.25), log_mat)
-		HD2DEnvironment.add_box(root, Vector3(0.95, 0.24, 0.28), Vector3(-0.08, 0.13, 1.05), log_mat)
+	# 3. Hand-Crafted HD-2D Expedition Stone-Ring Tripod Kettle Campfire + Refined Walnut Sitting Logs!
+	var log_mat := HD2DEnvironment.make_walnut_cabinet_mat(Color(0.86, 0.74, 0.62))
+	if not is_rimwatch:
+		# Refined carved sitting logs flanking the route campfire
+		HD2DEnvironment.add_box(root, Vector3(0.95, 0.22, 0.28), Vector3(1.22, 0.11, 0.26), log_mat)
+		HD2DEnvironment.add_box(root, Vector3(0.95, 0.22, 0.28), Vector3(-0.08, 0.11, 1.08), log_mat)
 
-	var flame_sp := Sprite3D.new()
-	flame_sp.name = "CampfireFlame3D"
-	flame_sp.texture = _make_campfire_flame_texture()
-	flame_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	flame_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	flame_sp.shaded = false
-	flame_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	flame_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	flame_sp.pixel_size = 0.048 if is_rimwatch else 0.036
-	flame_sp.offset = Vector2(0.0, 10.0)
-	flame_sp.position = Vector3(0.0, 0.14 if is_rimwatch else 0.08, 0.0)
-	root.add_child(flame_sp)
+	var cf_scale := 1.42 if is_rimwatch else 1.08
+	var flame_sp := HD2DEnvironment.make_ow_prop_sprite(root, "campfire_tripod_kettle.png", Vector3(0.0, 0.02, 0.04), 1.48 * cf_scale, 1.76 * cf_scale, -10.0, false, "CampfireFlame3D")
+	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.015, 0.06), Vector2(1.48 * cf_scale, 0.96 * cf_scale), 0.48)
 
 	var fire_light := OmniLight3D.new()
 	fire_light.name = "CampfireWarmLight"
 	fire_light.light_color = Color("#FF9E3C")
-	fire_light.light_energy = 1.65
-	fire_light.omni_range = 5.4
-	fire_light.position = Vector3(0.0, 0.78, 0.0)
+	fire_light.light_energy = 1.15
+	fire_light.omni_range = 5.2
+	fire_light.position = Vector3(0.0, 0.85, 0.35)
 	root.add_child(fire_light)
 
 	# 4. Active Party Creatures Idling & Playing Around the Campfire!
@@ -7425,53 +7409,27 @@ func _build_3d_animated_biome_prop(abp: AnimatedBiomeProp) -> Node3D:
 			return root
 
 		"campfire_embers":
-			var stone_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#3E404A"), Vector3.ONE, 0.92, true)
-			var log_m := HD2DEnvironment.make_interior_wood_mat(Color("#4E2E18"), Vector3.ONE)
-			for i in range(8):
-				var ang := float(i) * TAU / 8.0
-				HD2DEnvironment.add_box(root, Vector3(0.28 * s, 0.20 * s, 0.28 * s), Vector3(cos(ang) * 0.58 * s, 0.10 * s, sin(ang) * 0.52 * s), stone_m)
-			var lg1 := HD2DEnvironment.add_box(root, Vector3(0.86 * s, 0.16 * s, 0.16 * s), Vector3(0.0, 0.14 * s, 0.0), log_m)
-			lg1.rotation_degrees = Vector3(0.0, 32.0, 0.0)
-			var lg2 := HD2DEnvironment.add_box(root, Vector3(0.86 * s, 0.16 * s, 0.16 * s), Vector3(0.0, 0.18 * s, 0.0), log_m)
-			lg2.rotation_degrees = Vector3(0.0, -32.0, 0.0)
-			var fl_sp := Sprite3D.new()
-			fl_sp.texture = _make_campfire_flame_texture()
-			fl_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			fl_sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			fl_sp.pixel_size = 0.048 * s
-			fl_sp.position = Vector3(0.0, 0.56 * s, 0.0)
-			root.add_child(fl_sp)
+			HD2DEnvironment.make_ow_prop_sprite(root, "campfire_tripod_kettle.png", Vector3(0.0, 0.0, 0.04), 1.56 * s, 1.84 * s, -10.0, false, "CampfireTripodSprite")
+			HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.06), Vector2(1.56 * s, 1.02 * s), 0.48)
 			var flt := OmniLight3D.new()
 			flt.light_color = Color("#FF9E32")
 			flt.light_energy = 1.45
 			flt.omni_range = 4.6
-			flt.position = Vector3(0.0, 0.72 * s, 0.15)
+			flt.position = Vector3(0.0, 0.72 * s, 0.25)
 			root.add_child(flt)
 			_living_glow_lights.append({ "light": flt, "base_e": 1.45, "phase": abp.phase_offset })
 			return root
 
 		"garden_planter":
-			var stone_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#645E56"), Vector3.ONE, 0.90, true)
-			var soil_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#3C291A"), Vector3.ONE, 0.95, false)
-			var leaf_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#3E9246"), Vector3.ONE, 0.85, false)
-			var bloom_a := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#F4A236"), Vector3.ONE, 0.80, false)
-			var bloom_b := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#EE664C"), Vector3.ONE, 0.80, false)
-			HD2DEnvironment.add_box(root, Vector3(1.55 * s, 0.42 * s, 0.82 * s), Vector3(0.0, 0.21 * s, 0.0), stone_m)
-			HD2DEnvironment.add_box(root, Vector3(1.36 * s, 0.14 * s, 0.64 * s), Vector3(0.0, 0.40 * s, 0.0), soil_m)
-			for gx in [-0.46, -0.15, 0.16, 0.46]:
-				HD2DEnvironment.add_box(root, Vector3(0.22 * s, 0.34 * s, 0.22 * s), Vector3(gx * s, 0.56 * s, 0.0), leaf_m)
-				HD2DEnvironment.add_box(root, Vector3(0.14 * s, 0.14 * s, 0.14 * s), Vector3(gx * s, 0.76 * s, 0.0), bloom_a if gx < 0.0 else bloom_b)
+			var flip_g := (int(round(pos3.x * 3.0 + pos3.z)) % 2 == 1)
+			HD2DEnvironment.make_ow_prop_sprite(root, "garden_planter_stone.png", Vector3(0.0, 0.0, 0.04), 1.78 * s, 1.24 * s, -12.0, flip_g, "GardenPlanterSprite")
+			HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.08), Vector2(1.82 * s, 0.96 * s), 0.46)
 			return root
 
 		"fossil_crates", "market_crates", "apricorn_ore_barrels":
-			var wood_a := HD2DEnvironment.make_interior_wood_mat(Color("#7A522C"), Vector3.ONE)
-			var wood_b := HD2DEnvironment.make_interior_wood_mat(Color("#603D1E"), Vector3.ONE)
-			var bronze_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#8C6239"), Vector3.ONE, 0.55, true)
-			var accent_m := HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 1.0)
-			HD2DEnvironment.add_box(root, Vector3(0.76 * s, 0.68 * s, 0.76 * s), Vector3(-0.38 * s, 0.34 * s, 0.0), wood_a)
-			HD2DEnvironment.add_box(root, Vector3(0.68 * s, 0.62 * s, 0.68 * s), Vector3(0.40 * s, 0.31 * s, 0.06 * s), wood_b)
-			HD2DEnvironment.add_box(root, Vector3(0.62 * s, 0.56 * s, 0.62 * s), Vector3(-0.08 * s, 0.94 * s, -0.04 * s), bronze_m)
-			HD2DEnvironment.add_box(root, Vector3(0.22 * s, 0.22 * s, 0.06 * s), Vector3(-0.08 * s, 0.96 * s, 0.28 * s), accent_m)
+			var flip_cr := (int(round(pos3.x * 5.0 + pos3.z * 3.0)) % 2 == 1)
+			HD2DEnvironment.make_ow_prop_sprite(root, "supply_crates_barrel.png", Vector3(0.0, 0.0, 0.04), 1.64 * s, 1.32 * s, -10.0, flip_cr, "SupplyCratesBarrelSprite")
+			HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.10), Vector2(1.66 * s, 0.90 * s), 0.48)
 			return root
 
 		"swaying_fern":
@@ -7505,33 +7463,23 @@ func _build_3d_animated_biome_prop(abp: AnimatedBiomeProp) -> Node3D:
 			return HD2DEnvironment.build_shore_foam_strip(Vector3(pos3.x, 0.072, pos3.z), 4.2 * s, 0.68, 90.0, abp.phase_offset)
 
 		"harbor_buoy":
-			# Bobbing red-and-white maritime reef buoy with glowing amber beacon light!
-			# Keep Tideglass channel buoys cleanly seaward of the multi-deck Harbor Ferry & Coastal Yacht slips.
+			# Hand-crafted HD-2D Bobbing Striped Red-and-White Maritime Bell Beacon Buoy (zero brick cubes!)
 			var buoy_x := maxf(pos3.x, 53.2) if (zone_ref != null and zone_ref.zone_id == "tideglass_cove") else pos3.x
-			root.position = Vector3(buoy_x, 0.06, pos3.z)
-			var red_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#CC3A2E"), Vector3.ONE, 0.72, false)
-			var wht_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#F0E8D4"), Vector3.ONE, 0.78, false)
-			var br_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#B68840"), Vector3.ONE, 0.44, true)
-			br_m.metallic = 0.42
-			var top_glow := HD2DEnvironment.make_emissive_mat(Color("#FFD24E"), 1.85)
-			HD2DEnvironment.add_box(root, Vector3(0.68 * s, 0.36 * s, 0.68 * s), Vector3(0.0, 0.12 * s, 0.0), red_m)
-			HD2DEnvironment.add_box(root, Vector3(0.54 * s, 0.24 * s, 0.54 * s), Vector3(0.0, 0.40 * s, 0.0), wht_m)
-			HD2DEnvironment.add_box(root, Vector3(0.42 * s, 0.26 * s, 0.42 * s), Vector3(0.0, 0.64 * s, 0.0), red_m)
-			HD2DEnvironment.add_box(root, Vector3(0.18 * s, 0.32 * s, 0.18 * s), Vector3(0.0, 0.90 * s, 0.0), br_m)
-			HD2DEnvironment.add_box(root, Vector3(0.22 * s, 0.20 * s, 0.22 * s), Vector3(0.0, 1.12 * s, 0.0), top_glow, false)
+			root.position = Vector3(buoy_x, 0.02, pos3.z)
+			HD2DEnvironment.make_ow_prop_sprite(root, "harbor_buoy_beacon.png", Vector3.ZERO, 1.24 * s, 1.62 * s, -8.0, false, "HarborBuoySprite")
 			var blt := OmniLight3D.new()
 			blt.light_color = Color("#FFCA4A")
-			blt.light_energy = 0.78
-			blt.omni_range = 3.2
-			blt.position = Vector3(0.0, 1.18 * s, 0.15)
+			blt.light_energy = 0.85
+			blt.omni_range = 3.4
+			blt.position = Vector3(0.0, 1.42 * s, 0.22)
 			root.add_child(blt)
-			_living_glow_lights.append({ "light": blt, "base_e": 0.78, "phase": abp.phase_offset })
+			_living_glow_lights.append({ "light": blt, "base_e": 0.85, "phase": abp.phase_offset })
 			_living_bobbing_props.append({
 				"node": root,
-				"base_y": 0.06,
+				"base_y": 0.02,
 				"bob_amp": 0.075,
-				"roll_amp": 0.11,
-				"pitch_amp": 0.08,
+				"roll_amp": 0.09,
+				"pitch_amp": 0.06,
 				"speed": 2.1,
 				"phase": abp.phase_offset + pos3.z * 0.25,
 			})
@@ -7575,6 +7523,18 @@ func _build_3d_animated_biome_prop(abp: AnimatedBiomeProp) -> Node3D:
 						ph_boat,
 						true
 					)
+			if zid_b == "basalt_haven":
+				# Moored cleanly parallel along the east side of the Basalt Haven Fishing Pier (x=38.55, z=3.05, bow facing north out the open harbor channel — zero clipping!)
+				var haven_boat := HD2DMaritimeVessels.build_coastal_yacht(
+					Vector3(38.55, 0.06, 3.05),
+					90.0,
+					_arch_anim_registry,
+					_living_bobbing_props,
+					ph_boat,
+					false
+				)
+				haven_boat.scale = Vector3.ONE * 0.76
+				return haven_boat
 			var cruiser := HD2DMaritimeVessels.build_coastal_yacht(
 				Vector3(pos3.x, 0.06, pos3.z),
 				-12.0 + fmod(pos3.z * 7.0, 24.0),
@@ -7873,8 +7833,8 @@ func _build_tideglass_cove_setpieces() -> void:
 	# Stepped Coastal Stone Stairs leading up to Reef Arena + Harbour Benches, Crates & Flowerbeds!
 	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(28.5, 0.0, 10.6), 3.4, 3, 0.0))
 	for bp in [
-		[Vector3(23.9, 0.06, 16.8), 0.0],
-		[Vector3(29.1, 0.06, 16.8), 0.0],
+		[Vector3(22.1, 0.06, 16.4), 0.0],
+		[Vector3(30.9, 0.06, 16.4), 0.0],
 		[Vector3(41.8, 0.21, 18.2), -90.0],
 		[Vector3(41.8, 0.21, 24.0), -90.0],
 	]:
@@ -8302,79 +8262,17 @@ static func _make_sky_glider_3d_tex(kind: String) -> ImageTexture:
 
 
 func _build_3d_lucky_vending_machine(world_pos: Vector3, prop_name: String) -> Node3D:
-	## True 3D pixel-textured crimson-and-aged-bronze Lucky Vending Machine (TEXTURE_FILTER_NEAREST)
+	## Hand-crafted HD-2D Retro Japanese-Style Beverage & Berry Vending Machine!
 	var root := Node3D.new()
 	root.name = "HD2DVending_" + prop_name
 	root.position = world_pos
-
-	# Generate crisp nearest-neighbor front facade pixel texture (24x36)
-	var img := Image.create(24, 36, false, Image.FORMAT_RGBA8)
-	img.fill(Color("#8E2C28"))
-	# Aged-bronze outer rim + corner rivets
-	for x in range(24):
-		img.set_pixel(x, 0, Color("#8C6239"))
-		img.set_pixel(x, 35, Color("#563A20"))
-	for y in range(36):
-		img.set_pixel(0, y, Color("#8C6239"))
-		img.set_pixel(23, y, Color("#563A20"))
-	# Glowing amber top marquee (y: 2..6)
-	for y in range(2, 7):
-		for x in range(2, 22):
-			img.set_pixel(x, y, Color("#F4A236") if y > 2 else Color("#FFD26E"))
-	# Dark chilled glass showcase (x: 2..14, y: 9..22)
-	for y in range(9, 23):
-		for x in range(2, 15):
-			var edge := (x == 2 or x == 14 or y == 9 or y == 22)
-			img.set_pixel(x, y, Color("#8C6239") if edge else Color("#141922"))
-	# Three chilled soda cans (Fresh Water cyan, Soda Pop crimson, Amber Lemonade gold)
-	for y in range(12, 19):
-		for x in range(4, 6):
-			img.set_pixel(x, y, Color("#46C8F4"))
-		for x in range(8, 10):
-			img.set_pixel(x, y, Color("#F0544F"))
-		for x in range(11, 13):
-			img.set_pixel(x, y, Color("#FFD24D"))
-	# Coin slot + glowing emerald/amber buttons on right (x: 16..21, y: 10..21)
-	for y in range(10, 22):
-		for x in range(16, 22):
-			img.set_pixel(x, y, Color("#1A1B20"))
-	img.set_pixel(18, 12, Color("#76F0A4"))
-	img.set_pixel(19, 12, Color("#76F0A4"))
-	img.set_pixel(18, 15, Color("#F4A236"))
-	img.set_pixel(19, 15, Color("#F4A236"))
-	img.set_pixel(18, 18, Color("#F4A236"))
-	img.set_pixel(19, 18, Color("#F4A236"))
-	# Lower bronze dispense chute (x: 3..20, y: 26..32)
-	for y in range(26, 33):
-		for x in range(3, 21):
-			var edge := (x == 3 or x == 20 or y == 26 or y == 32)
-			img.set_pixel(x, y, Color("#C89B4B") if edge else Color("#0F1116"))
-	var front_tex := ImageTexture.create_from_image(img)
-
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.18, 1.82, 0.78)
-	body.mesh = bm
-	body.position = Vector3(0.0, 0.91, 0.0)
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var side_mat := Pixel3DMaterials.get_material("bronze_astrolabe", Color("#7A2320"), Vector3(1.5, 1.5, 1.5))
-	body.material_override = side_mat
-	root.add_child(body)
-
-	var facade := Sprite3D.new()
-	facade.name = "VendingFrontFacade"
-	facade.texture = front_tex
-	facade.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	facade.pixel_size = 0.049
-	facade.shaded = false
-	facade.position = Vector3(0.0, 0.91, 0.405)
-	root.add_child(facade)
-
+	HD2DEnvironment.make_ow_prop_sprite(root, "vending_machine_retro.png", Vector3(0.0, 0.0, 0.06), 1.24, 1.98, -8.0, false, "VendingFrontFacade")
+	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.08), Vector2(1.36, 0.88), 0.50)
 	var light := OmniLight3D.new()
-	light.light_color = Color("#FFBA54")
-	light.light_energy = 0.55
-	light.omni_range = 2.6
-	light.position = Vector3(0.0, 1.48, 0.56)
+	light.light_color = Color("#FFDA8C")
+	light.light_energy = 0.62
+	light.omni_range = 2.8
+	light.position = Vector3(0.0, 1.38, 0.56)
 	root.add_child(light)
 	return root
 
@@ -9466,56 +9364,94 @@ func _add_pixel_floor_mosaic(pos: Vector3, size_m: float, style: String) -> void
 
 
 func _build_pixel_water_fountain(pos: Vector3, water_deep: Color, crystal_col: Color, stone_tint: Color, is_conduit: bool) -> void:
-	## Circular Carved-Stone Pixel-Art Fountain with real animated water shader + crisp Sprite3D crystal/jet plume!
-	var rim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", stone_tint, Vector3(3.0, 1.0, 1.0), 0.86, true)
-	var cap_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", stone_tint.lightened(0.18), Vector3(2.0, 1.0, 1.0), 0.65, true)
-	_add_pixel_cylinder(pos + Vector3(0.0, 0.22, 0.0), 2.05, 2.15, 0.44, rim_mat, 12)
-	_add_pixel_cylinder(pos + Vector3(0.0, 0.46, 0.0), 1.98, 2.08, 0.10, cap_mat, 12)
-	# Animated shader water disc inside circular stone basin (ZERO blown-out solid white!)
-	var w_disc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 1.72
-	cm.bottom_radius = 1.72
-	cm.height = 0.06
-	cm.radial_segments = 12
-	w_disc.mesh = cm
-	w_disc.position = pos + Vector3(0.0, 0.525, 0.0)
-	var sh := load(HD2DEnvironment.WATER_SHADER_PATH) as Shader
-	var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_bw2.png")
-	if sh != null:
-		var sm := ShaderMaterial.new()
-		sm.shader = sh
+	## True 3D Sculpted Octagonal Carved-Stone Plaza Fountain Basin + Live Animated hd2d_water.gdshader Pool
+	## crowned by our hand-crafted HD-2D 2-Tier Sculpted Stone Spire & Cascading Water Arcs!
+	var root := Node3D.new()
+	root.name = "HD2DWaterFountain"
+	root.position = pos
+	add_child(root)
+
+	var stone_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", stone_tint, Vector3(2.2, 1.0, 1.0), 0.84, true)
+	var cap_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", stone_tint.lightened(0.14), Vector3(2.2, 1.0, 1.0), 0.78, true)
+	var trim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", stone_tint.darkened(0.18), Vector3(1.6, 1.0, 1.0), 0.86, true)
+
+	# 1. Stepped Octagonal Carved-Stone Base Plinth (flat cardinal N/S/E/W faces!)
+	var base_mi := MeshInstance3D.new()
+	var base_cyl := CylinderMesh.new()
+	base_cyl.top_radius = 1.72
+	base_cyl.bottom_radius = 1.80
+	base_cyl.height = 0.22
+	base_cyl.radial_segments = 8
+	base_mi.mesh = base_cyl
+	base_mi.position = Vector3(0.0, 0.11, 0.0)
+	base_mi.rotation_degrees.y = 22.5
+	base_mi.material_override = trim_mat
+	root.add_child(base_mi)
+
+	# 2. Hollow 8-Sided Carved Stone Parapet Rim Walls + Beveled Stone Coping Cap
+	var oct_r := 1.50
+	var seg_len := 1.24
+	for si in range(8):
+		var ang := deg_to_rad(float(si) * 45.0)
+		var wx := sin(ang) * oct_r
+		var wz := cos(ang) * oct_r
+		var wall_mi := HD2DEnvironment.add_box(root, Vector3(seg_len, 0.44, 0.24), Vector3(wx, 0.40, wz), stone_mat)
+		wall_mi.rotation_degrees.y = float(si) * 45.0
+		var cap_mi := HD2DEnvironment.add_box(root, Vector3(seg_len + 0.08, 0.10, 0.32), Vector3(wx, 0.65, wz), cap_mat)
+		cap_mi.rotation_degrees.y = float(si) * 45.0
+
+	# 3. Live Animated Octagonal Water Surface using hd2d_water.gdshader (real sparkles & ripples!)
+	var water_mi := MeshInstance3D.new()
+	var water_cyl := CylinderMesh.new()
+	water_cyl.top_radius = 1.48
+	water_cyl.bottom_radius = 1.48
+	water_cyl.height = 0.06
+	water_cyl.radial_segments = 8
+	water_mi.mesh = water_cyl
+	water_mi.position = Vector3(0.0, 0.49, 0.0)
+	water_mi.rotation_degrees.y = 22.5
+	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var wsh := load(HD2DEnvironment.WATER_SHADER_PATH) as Shader
+	if wsh != null:
+		var wsm := ShaderMaterial.new()
+		wsm.shader = wsh
+		var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_bw2.png")
 		if wtex != null:
-			sm.set_shader_parameter("water_tex", wtex)
-		sm.set_shader_parameter("uv_scale", Vector2(1.4, 1.4))
-		sm.set_shader_parameter("deep_color", water_deep.darkened(0.45))
-		sm.set_shader_parameter("shallow_color", water_deep)
-		sm.set_shader_parameter("sky_reflect_color", crystal_col)
-		sm.set_shader_parameter("sparkle_strength", 0.85)
-		w_disc.material_override = sm
-	w_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(w_disc)
-	# Carved central tiered pedestal + crisp pixel-art water spray / crystal Sprite3D!
-	_add_pixel_cylinder(pos + Vector3(0.0, 0.68, 0.0), 0.56, 0.72, 0.62, rim_mat, 10)
-	_add_pixel_cylinder(pos + Vector3(0.0, 1.04, 0.0), 0.82, 0.36, 0.22, cap_mat, 10)
-	var sp_tex := _make_pixel_fountain_plume_tex(crystal_col, is_conduit)
-	for yaw in [0.0, 90.0]:
-		var sp := Sprite3D.new()
-		sp.texture = sp_tex
-		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		sp.double_sided = true
-		sp.pixel_size = 0.056
-		sp.position = pos + Vector3(0.0, 1.62, 0.0)
-		sp.rotation_degrees = Vector3(0.0, yaw, 0.0)
-		add_child(sp)
+			wsm.set_shader_parameter("water_tex", wtex)
+		wsm.set_shader_parameter("uv_scale", Vector2(2.4, 2.4))
+		wsm.set_shader_parameter("deep_color", water_deep.darkened(0.32))
+		wsm.set_shader_parameter("shallow_color", water_deep.lightened(0.18))
+		wsm.set_shader_parameter("sky_reflect_color", crystal_col.lightened(0.28))
+		wsm.set_shader_parameter("sparkle_strength", 0.82)
+		water_mi.material_override = wsm
+	else:
+		water_mi.material_override = HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/water_bw2.png", water_deep, Vector3(2.2, 2.2, 1.0), 0.14)
+	root.add_child(water_mi)
+
+	# 4. Crisp Hand-Crafted HD-2D 2-Tier Sculpted Stone Spire & Cascading Water Arcs rising cleanly from the pool!
+	HD2DEnvironment.make_ow_prop_sprite(root, "water_fountain_spire.png", Vector3(0.0, 0.46, 0.04), 1.98, 2.55, -10.0, false, "WaterFountainSpireSprite")
+	if is_conduit:
+		# Subtle glowing cyan conduit halo ring inside Obsidian Spire City's fountain pool
+		var ring_mi := MeshInstance3D.new()
+		var rm := TorusMesh.new()
+		rm.inner_radius = 1.02
+		rm.outer_radius = 1.14
+		rm.rings = 16
+		rm.ring_segments = 6
+		ring_mi.mesh = rm
+		ring_mi.position = Vector3(0.0, 0.54, 0.0)
+		ring_mi.material_override = HD2DEnvironment.make_emissive_mat(crystal_col, 0.95)
+		ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(ring_mi)
+
+	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.01, 0.06), Vector2(3.85, 3.25), 0.44)
 	var flt := OmniLight3D.new()
 	flt.light_color = crystal_col
-	flt.light_energy = 1.65
+	flt.light_energy = 1.40
 	flt.omni_range = 7.4
-	flt.position = pos + Vector3(0.0, 1.9, 0.0)
-	add_child(flt)
-	_living_glow_lights.append({ "light": flt, "base_e": 1.65, "phase": 0.4 })
+	flt.position = Vector3(0.0, 2.05, 0.45)
+	root.add_child(flt)
+	_living_glow_lights.append({ "light": flt, "base_e": 1.40, "phase": 0.4 })
 
 
 static func _make_pixel_fountain_plume_tex(accent: Color, is_conduit: bool) -> ImageTexture:
@@ -9552,50 +9488,14 @@ static func _make_pixel_fountain_plume_tex(accent: Color, is_conduit: bool) -> I
 
 
 func _build_pixel_bonfire_hearth(pos: Vector3) -> void:
-	## Handcrafted 16-bit HD-2D Alpine Bonfire Hearth: charred crossed pine logs, dark ash stone ring,
-	## crisp pixel-art flickering flame cards (ZERO glowing yellow box!) & rising chimney smoke!
-	var log_m := HD2DEnvironment.make_interior_wood_mat(Color("#4E2E18"), Vector3(1.5, 1.0, 1.0))
-	var stone_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#586270"), Vector3(1.5, 1.0, 1.0), 0.90, true)
-	for i in range(8):
-		var a := float(i) * (TAU / 8.0)
-		var rp := pos + Vector3(cos(a) * 1.15, 0.16, sin(a) * 1.15)
-		HD2DEnvironment.add_box(self, Vector3(0.56, 0.32, 0.44), rp, stone_m, true, Vector3(0.0, rad_to_deg(-a), 0.0))
-	for ang_l in [22.0, -34.0, 82.0]:
-		HD2DEnvironment.add_box(self, Vector3(1.65, 0.28, 0.30), pos + Vector3(0.0, 0.26, 0.0), log_m, true, Vector3(12.0, ang_l, 0.0))
-	# Crisp 16-bit Pixel-Art Bonfire Flame Sprite3D cross-cards!
-	const W := 28
-	const H := 32
-	var fimg := Image.create(W, H, false, Image.FORMAT_RGBA8)
-	fimg.fill(Color(0, 0, 0, 0))
-	for y in range(H):
-		for x in range(W):
-			var nx := (float(x) - 13.5) / 10.5
-			var ny := float(H - 1 - y) / float(H) # 0 at bottom, 1 at tip
-			var wobble := sin(ny * 8.0 + float(x) * 0.25) * 0.16 * ny
-			var width := (1.0 - ny) * (0.95 + 0.25 * sin(ny * 10.0))
-			var d := absf(nx + wobble) / maxf(0.08, width)
-			if ny < 0.06 or ny > 0.96 or d > 1.0:
-				continue
-			var fc := Color("#C82C14")
-			if d < 0.42 and ny < 0.55:
-				fc = Color("#FFF094")
-			elif d < 0.70 and ny < 0.76:
-				fc = Color("#FF9B26")
-			elif d > 0.88:
-				fc = Color("#5A1610")
-			fimg.set_pixel(x, y, fc)
-	var ftex := ImageTexture.create_from_image(fimg)
-	for yaw in [0.0, 60.0, 120.0]:
-		var fsp := Sprite3D.new()
-		fsp.texture = ftex
-		fsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		fsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		fsp.double_sided = true
-		fsp.pixel_size = 0.062
-		fsp.position = pos + Vector3(0.0, 1.15, 0.0)
-		fsp.rotation_degrees = Vector3(0.0, yaw, 0.0)
-		add_child(fsp)
-	add_child(HD2DEnvironment.build_chimney_smoke_gpu(pos + Vector3(0.0, 1.55, 0.0), 1.25, false))
+	## Hand-crafted HD-2D Expedition Stone-Ring Tripod Kettle Bonfire Hearth + rising smoke particles!
+	var root := Node3D.new()
+	root.name = "HD2DBonfireHearth"
+	root.position = pos
+	add_child(root)
+	HD2DEnvironment.make_ow_prop_sprite(root, "campfire_tripod_kettle.png", Vector3(0.0, 0.0, 0.08), 2.35, 2.75, -10.0, false, "BonfireTripodSprite")
+	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.08), Vector2(2.35, 1.52), 0.50)
+	add_child(HD2DEnvironment.build_chimney_smoke_gpu(pos + Vector3(0.0, 1.85, 0.0), 1.25, false))
 	var bon_lt := OmniLight3D.new()
 	bon_lt.light_color = Color("#FF9B38")
 	bon_lt.light_energy = 2.75

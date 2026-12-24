@@ -425,6 +425,12 @@ static func get_item_icon_path(item_id: String) -> String:
 		"dragon_scale":  "draco_plate",
 		"metal_coat":    "iron_plate",
 		"amber_flute":   "bone_flute",
+		"dna_splicer":   "amber_splicer",
+		"super_splicer": "prime_splicer",
+		"amber_reverser": "helix_reverser",
+		"dna_reverser":  "helix_reverser",
+		"infinite_resonance_splicers": "dna_splicers",
+		"slightly_warm_rock": "smooth_rock",
 	}
 	if id_l == "odd_keystone":
 		var ks_path := "res://assets/sprites/items/overworld_hd2d/item_odd_keystone.png"

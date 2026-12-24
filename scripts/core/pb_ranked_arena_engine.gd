@@ -83,6 +83,7 @@ const DODGE_FATIGUE_IFRAME_MULT: float = 0.50
 const DODGE_FATIGUE_DIST_MULT: float = 0.70
 const DODGE_DASH_SPEED: float = 8.8
 const SWITCH_COOLDOWN_SEC: float = 2.50
+const ENEMY_ATTACK_GRACE_SEC: float = 2.00
 const HIT_RADIUS_M: float = 0.72
 const BEAM_CLASH_RADIUS_M: float = 1.35
 const BEAM_CLASH_DURATION_SEC: float = 0.80
@@ -496,8 +497,18 @@ func setup_format_match(
 	active_attacks.clear()
 	active_beam_clash.clear()
 	active_decoys.clear()
+	apply_enemy_attack_grace(ENEMY_ATTACK_GRACE_SEC)
 	battle_active = true
 	control_mode_changed.emit(control_mode, auto_attacks_enabled)
+
+
+func apply_enemy_attack_grace(duration_sec: float = ENEMY_ATTACK_GRACE_SEC) -> void:
+	## Gives the player a fair breathing window at battle start and after any switch-in
+	## so opposing Pokémon never insta-hit before the player can react!
+	var grace: float = maxf(0.0, duration_sec)
+	for ef in enemy_fighters:
+		if is_instance_valid(ef):
+			ef.ai_think_timer = maxf(ef.ai_think_timer, grace)
 
 
 func _make_internal_fighter(p_side: int, p_slot: int) -> BattleFighterNode:
@@ -853,6 +864,7 @@ func trigger_tag_in_momentum(fighter: BattleFighterNode, target_enemy: BattleFig
 	fighter.guard_whiff_recovery_timer = 0.0
 	fighter.guard_strain = maxf(0.0, fighter.guard_strain - 35.0)
 	fighter.dodge_iframe = maxf(fighter.dodge_iframe, 0.35)
+	apply_enemy_attack_grace(ENEMY_ATTACK_GRACE_SEC)
 	if is_instance_valid(fighter.protect_barrier):
 		fighter.protect_barrier.visible = false
 

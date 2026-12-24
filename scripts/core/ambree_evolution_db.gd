@@ -168,7 +168,7 @@ static func _ensure_loaded() -> void:
 		"method": "",
 		"condition": "",
 		"is_evolution": false,
-		"blurb": "The Ancestor Pokémon — an amber-crested prehistoric fox-pup whose unstable fossil resonance branches into 18 lineages via stones, held relics, time, friendship, and Worldhearth's Amber Core.",
+		"blurb": "The Ancestor Pokémon — an amber-crested prehistoric dinosaur hatchling whose unstable fossil resonance branches into 18 dinosaur lineages via stones, held relics, time, friendship, and Worldhearth's Amber Core.",
 	}
 	_entries_by_species[b_id] = _base
 	_all_ids.append(b_id)

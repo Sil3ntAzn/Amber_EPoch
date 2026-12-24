@@ -1594,12 +1594,22 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 	# 1. PB Ranked Sleek Angled Move Banner sliding smoothly beneath that side's Top Broadcast Header!
 	var side_i: int = 0 if is_player else 1
 	var mv_label := move_data.display_name if move_data != null else "ATTACK"
+	var cat_tag := "PHYS"
+	if move_data != null:
+		match move_data.category:
+			MoveVFXData.Category.SPECIAL:
+				cat_tag = "SPEC"
+			MoveVFXData.Category.STATUS:
+				cat_tag = "STAT"
+			_:
+				cat_tag = "PHYS"
 	_move_banners[side_i] = {
 		"text": mv_label.to_upper() + "!",
 		"type": eff_elem.to_upper() if move_data != null else "NORMAL",
+		"cat": cat_tag,
 		"col": rim_col,
-		"life": 1.45,
-		"max_life": 1.45,
+		"life": 1.95,
+		"max_life": 1.95,
 	}
 	# 2. Occasional Sideline Trainer Flavor Command (NEVER repeats the move name already shown in the action banner!)
 	_trainer_callout_move_counts[side_i] += 1
@@ -3573,7 +3583,9 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 			if not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
 				pb_engine.enemy_fighters[0].bind_battler(enemy_battler, -1, 0)
 			pb_engine.active_enemy_roster_index = 0
+			pb_engine.apply_enemy_attack_grace(PBRankedArenaEngine.ENEMY_ATTACK_GRACE_SEC)
 			pb_engine.battle_active = true
+		_enemy_ai_timer = maxf(_enemy_ai_timer, 2.0)
 		_set_wild_target_absorbed_hidden(false)
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 		_refresh_sprites()
@@ -4053,7 +4065,9 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 		if is_instance_valid(target_ef):
 			target_ef.bind_battler(enemy_battler, -1, next_roster_idx)
 		pb_engine.active_enemy_roster_index = next_roster_idx
+		pb_engine.apply_enemy_attack_grace(PBRankedArenaEngine.ENEMY_ATTACK_GRACE_SEC)
 		pb_engine.battle_active = true
+	_enemy_ai_timer = maxf(_enemy_ai_timer, 2.0)
 	_set_wild_target_absorbed_hidden(false)
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	_refresh_sprites()
@@ -10116,35 +10130,39 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 			continue
 
 		var txt: String = str(mb.get("text", "ATTACK!"))
+		var mv_type: String = str(mb.get("type", "NORMAL")).left(7)
+		var mv_cat: String = str(mb.get("cat", "PHYS")).left(4)
 		var col: Color = mb.get("col", Color(0.96, 0.68, 0.20)) as Color
 		var is_left := (side_i == 0)
-		var bw := clampf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 22.0, 62.0, 118.0)
-		var bh := 12.5
+		var pill_w := clampf(font.get_string_size(mv_type, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 8.0, 24.0, 42.0)
+		var name_w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
+		var bw := clampf(pill_w + name_w + 34.0, 86.0, 154.0)
+		var bh := 14.0
 		var slide_off := (1.0 - ease_in) * 28.0
 		var bx := (16.0 - slide_off) if is_left else (368.0 - bw + slide_off)
 		var skew := 5.0
 
-		# Angled parallelogram dark-obsidian ribbon + vibrant Type-colored leading slash!
+		# Angled parallelogram dark-obsidian ribbon + vibrant Type-colored badge & leading slash!
 		var pts := PackedVector2Array([
 			Vector2(bx + (0.0 if is_left else skew), base_y),
-			Vector2(bx + bw + (0.0 if is_left else 0.0), base_y),
+			Vector2(bx + bw, base_y),
 			Vector2(bx + bw - (skew if is_left else 0.0), base_y + bh),
 			Vector2(bx, base_y + bh),
 		])
 		var sh_pts := PackedVector2Array()
 		for p in pts:
 			sh_pts.append(p + Vector2(0.0, 1.2))
-		canvas.draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.42 * alpha))
-		canvas.draw_colored_polygon(pts, Color(0.05, 0.07, 0.13, 0.92 * alpha))
+		canvas.draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.48 * alpha))
+		canvas.draw_colored_polygon(pts, Color(0.05, 0.07, 0.13, 0.94 * alpha))
 
 		# Vibrant Type-color leading accent slash
 		var acc_pts := PackedVector2Array([
 			Vector2(bx, base_y),
-			Vector2(bx + 5.0, base_y),
+			Vector2(bx + 4.5, base_y),
 			Vector2(bx + 3.0, base_y + bh),
 			Vector2(bx, base_y + bh),
 		]) if is_left else PackedVector2Array([
-			Vector2(bx + bw - 5.0, base_y),
+			Vector2(bx + bw - 4.5, base_y),
 			Vector2(bx + bw, base_y),
 			Vector2(bx + bw, base_y + bh),
 			Vector2(bx + bw - 3.0, base_y + bh),
@@ -10153,11 +10171,23 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 
 		var closed := PackedVector2Array(pts)
 		closed.append(pts[0])
-		canvas.draw_polyline(closed, Color(col.r, col.g, col.b, 0.85 * alpha), 1.0, true)
+		canvas.draw_polyline(closed, Color(col.r, col.g, col.b, 0.88 * alpha), 1.0, true)
 
-		var tx := (bx + 9.0) if is_left else (bx + 5.0)
+		# Crisp elemental type micro-pill + category badge + bold move name
+		var pill_x := (bx + 7.0) if is_left else (bx + bw - pill_w - 7.0)
+		var pill_rect := Rect2(pill_x, base_y + 2.5, pill_w, 9.0)
+		canvas.draw_rect(pill_rect, Color(col.r, col.g, col.b, 0.92 * alpha))
+		canvas.draw_rect(pill_rect, Color(1.0, 0.98, 0.90, 0.55 * alpha), false, 0.8)
+		_draw_text_shadow(canvas, font, Vector2(pill_x, base_y + 9.0), mv_type, HORIZONTAL_ALIGNMENT_CENTER, pill_w, 4, Color(1.0, 0.99, 0.95, alpha))
+
+		var cat_col := Color("#FF9458") if mv_cat == "PHYS" else (Color("#68D8FF") if mv_cat == "SPEC" else Color("#C8D4E6"))
+		var tx := (pill_x + pill_w + 4.0) if is_left else (bx + 6.0)
+		var text_avail := maxf(30.0, bw - pill_w - 28.0)
 		var align := HORIZONTAL_ALIGNMENT_LEFT if is_left else HORIZONTAL_ALIGNMENT_RIGHT
-		_draw_text_shadow(canvas, font, Vector2(tx, base_y + 9.2), txt, align, bw - 14.0, 7, Color(1.0, 0.98, 0.94, alpha))
+		_draw_text_shadow(canvas, font, Vector2(tx, base_y + 10.0), txt, align, text_avail, 7, Color(1.0, 0.98, 0.94, alpha))
+		var cat_x := (bx + bw - 22.0) if is_left else (bx + 6.0)
+		if is_left:
+			_draw_text_shadow(canvas, font, Vector2(cat_x, base_y + 9.4), mv_cat, HORIZONTAL_ALIGNMENT_RIGHT, 16.0, 4, Color(cat_col.r, cat_col.g, cat_col.b, 0.92 * alpha))
 
 
 func _draw_trainer_callouts_on(canvas: CanvasItem, font: Font) -> void:
@@ -10755,8 +10785,10 @@ class _BattlePauseInputProxy extends Node:
 				var sjb := event as InputEventJoypadButton
 				close_sum = sjb.pressed and sjb.button_index == JOY_BUTTON_BACK
 			if close_sum and is_instance_valid(owner_arena._battle_summary_popup):
+				var vp_sum := get_viewport()
+				if vp_sum != null:
+					vp_sum.set_input_as_handled()
 				owner_arena._battle_summary_popup.close_popup()
-				get_viewport().set_input_as_handled()
 				return
 		if owner_arena._pause_reasons.has("battle_bag"):
 			var close_bag := false
@@ -10764,8 +10796,10 @@ class _BattlePauseInputProxy extends Node:
 				var bagk := event as InputEventKey
 				close_bag = bagk.pressed and not bagk.echo and bagk.keycode == KEY_B
 			if close_bag and is_instance_valid(owner_arena._battle_bag_popup):
+				var vp_bag := get_viewport()
+				if vp_bag != null:
+					vp_bag.set_input_as_handled()
 				owner_arena._battle_bag_popup.close_popup()
-				get_viewport().set_input_as_handled()
 				return
 		if owner_arena._pause_reasons.has("ball_wheel"):
 			var close_bw := event.is_action_pressed("ui_cancel")

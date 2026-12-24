@@ -1441,9 +1441,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if try_interact():
-			get_viewport().set_input_as_handled()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 		elif is_riding_bike and trigger_acro_hop():
-			get_viewport().set_input_as_handled()
+			if is_inside_tree() and get_viewport() != null:
+				get_viewport().set_input_as_handled()
 
 
 func _find_parent_overworld_zone() -> Node:

@@ -85,8 +85,8 @@ func _ensure_built() -> void:
 		return
 	_built = true
 
-	var stone_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.86, 0.81, 0.72), Vector3(1.8, 1.0, 1.0), 0.86, true)
-	var walnut_mat := HD2DEnvironment.make_interior_wood_mat(Color(0.30, 0.19, 0.11), Vector3(1.6, 1.4, 1.0))
+	var stone_mat := HD2DEnvironment.make_medbay_counter_mat(Vector3(1.0, 1.0, 1.0))
+	var walnut_mat := HD2DEnvironment.make_walnut_cabinet_mat(Color(0.76, 0.68, 0.60), Vector3(1.6, 1.4, 1.0))
 	var brass_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.80, 0.64, 0.30), Vector3(1.5, 1.5, 1.0), 0.40, true)
 	brass_mat.metallic = 0.36
 	var obsidian_well := StandardMaterial3D.new()
@@ -661,7 +661,10 @@ func _process(delta: float) -> void:
 			clear_tray()
 			heal_sequence_finished.emit()
 	else:
-		# Empty idle sockets: subtle soft standby amber glow on the recessed tray rings
+		# Empty idle sockets: guarantee ALL Capture Orbs stay strictly hidden until an active heal!
+		for i in range(_orb_roots.size()):
+			if _orb_roots[i].visible:
+				_orb_roots[i].visible = false
 		var standby := 0.5 + 0.5 * sin(_idle_t * 1.8)
 		for i in range(_socket_mats.size()):
 			_socket_mats[i].emission = Color(0.96, 0.68, 0.24)

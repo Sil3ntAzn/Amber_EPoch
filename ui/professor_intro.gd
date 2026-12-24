@@ -637,7 +637,8 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 
 	_overworld_preview_sprite = BW2CharacterSprite.new()
 	_overworld_preview_sprite.name = "OverworldPreviewWalkSprite"
-	_overworld_preview_sprite.target_height_px = 26.0
+	# Exact 1:1 physical texel ratio at 1152x720 (80px frame * (1/3) logical * 3x window = 80px physical!)
+	_overworld_preview_sprite.target_height_px = 80.0 / 3.0
 	_overworld_preview_sprite.position = Vector2(16.0, 26.0)
 	_overworld_preview_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ow_holder.add_child(_overworld_preview_sprite)
@@ -1421,13 +1422,13 @@ func _process(delta: float) -> void:
 		_advance_chevron.position.y = 35.0 + sin(_elapsed * 5.2) * 2.0
 		_advance_chevron.modulate.a = 0.65 + 0.35 * absf(sin(_elapsed * 4.0))
 
-	# Subtle screen-pulse on Capture Orb reveal
+	# Subtle screen-pulse on Capture Orb reveal (integer-snapped to keep sprites razor-sharp!)
 	if is_instance_valid(stage_camera):
 		if _screen_pulse_amp > 0.04 and TrainerSettings.screen_shake_enabled:
 			_screen_pulse_amp = maxf(0.0, _screen_pulse_amp - delta * 8.5)
 			stage_camera.position = Vector2(VIEW_W * 0.5, VIEW_H * 0.5) + Vector2(
-				randf_range(-_screen_pulse_amp, _screen_pulse_amp),
-				randf_range(-_screen_pulse_amp, _screen_pulse_amp)
+				roundf(randf_range(-_screen_pulse_amp, _screen_pulse_amp)),
+				roundf(randf_range(-_screen_pulse_amp, _screen_pulse_amp))
 			)
 		else:
 			_screen_pulse_amp = 0.0
@@ -1623,20 +1624,21 @@ class _CrispStageActor extends Node2D:
 		if _cheer_hop_t > 0.0:
 			_cheer_hop_t = maxf(0.0, _cheer_hop_t - delta)
 			var u := 1.0 - (_cheer_hop_t / 0.55)
-			y_off = -absf(sin(u * PI * 2.0)) * 9.0
+			y_off = roundf(-absf(sin(u * PI * 2.0)) * 9.0)
 		elif hop_mode:
-			# Lively prehistoric partner breathing + periodic cheerful micro-hop
+			# Lively prehistoric partner breathing + periodic cheerful micro-hop (strictly pixel-snapped!)
 			var cycle := fmod(_t * 0.34, 1.0)
 			if cycle < 0.14:
-				y_off = -sin((cycle / 0.14) * PI) * 6.5
+				y_off = roundf(-sin((cycle / 0.14) * PI) * 6.0)
 			else:
-				y_off = round(sin(_t * 3.2) * 1.2)
+				y_off = roundf(sin(_t * 3.2) * 1.0)
 		else:
 			# Grounded subtle pixel-snapped idle breathing for Professor & Trainer
-			y_off = round(sin(_t * 2.2) * 1.0)
+			y_off = roundf(sin(_t * 2.2) * 1.0)
 
 		if is_instance_valid(_sprite) and _sprite.visible:
-			_sprite.position.y = y_off
+			# Compensate any mid-tween fractional actor coordinates so sprite ALWAYS renders on exact integer pixels!
+			_sprite.position = Vector2(roundf(position.x) - position.x, roundf(position.y + y_off) - position.y)
 		queue_redraw()
 
 	func _draw() -> void:

@@ -424,6 +424,79 @@ func _rebuild_slot_cards() -> void:
 		ch.queue_free()
 	_slot_cards.clear()
 
+	var auto_prev := GameState.get_autosave_preview()
+	var auto_exists := bool(auto_prev.get("exists", false))
+	var auto_sel := (selected_slot == GameState.AUTOSAVE_SLOT_INDEX)
+	var auto_card := PanelContainer.new()
+	auto_card.name = "SaveSlotCard_AutoSave"
+	auto_card.custom_minimum_size = Vector2(0.0, 26.0)
+	auto_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	auto_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	auto_card.add_theme_stylebox_override("panel", _sb("plaque_amber_selected" if auto_sel else "recessed_slate_pill", 8.0, 2.5))
+	auto_card.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			select_slot(GameState.AUTOSAVE_SLOT_INDEX)
+	)
+	_slots_view.add_child(auto_card)
+	_slot_cards.append(auto_card)
+
+	var ahb := HBoxContainer.new()
+	ahb.add_theme_constant_override("separation", 6)
+	ahb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	auto_card.add_child(ahb)
+
+	var ab_pill := PanelContainer.new()
+	ab_pill.custom_minimum_size = Vector2(46.0, 20.0)
+	ab_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ab_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ab_pill.add_theme_stylebox_override("panel", _sb("header_bronze_bar" if auto_sel else "plaque_slate_row", 3.0, 1.5))
+	ahb.add_child(ab_pill)
+
+	var ab_lbl := Label.new()
+	ab_lbl.text = "AUTO"
+	ab_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ab_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ab_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_lbl(ab_lbl, 6, Color("#7CF6FF") if auto_exists else Color("#8F887A"), true)
+	ab_pill.add_child(ab_lbl)
+
+	if not auto_exists:
+		var a_emp := Label.new()
+		a_emp.text = "AUTO-SAVE (SEPARATE CRASH BACKUP) — Automatically updates on zone change & battle!"
+		a_emp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		a_emp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		a_emp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_lbl(a_emp, 5, Color("#88A4B4"), false)
+		ahb.add_child(a_emp)
+	else:
+		var a_vb := VBoxContainer.new()
+		a_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		a_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		a_vb.add_theme_constant_override("separation", 0)
+		a_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ahb.add_child(a_vb)
+
+		var a_top := Label.new()
+		var a_ts := str(auto_prev.get("saved_timestamp", "")).strip_edges()
+		var ts_part := (" · " + a_ts.substr(11, 5)) if a_ts.length() >= 16 else ""
+		a_top.text = "AUTO-SAVE BACKUP · %s%s · TIME %s" % [str(auto_prev.get("trainer_name", "SCOUT")).to_upper(), ts_part, str(auto_prev.get("playtime_formatted", "00:00"))]
+		a_top.clip_text = true
+		a_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_lbl(a_top, 5, Color("#7CF6FF"), true)
+		a_vb.add_child(a_top)
+
+		var a_meta := Label.new()
+		a_meta.text = "%s · CRESTS %d/%d · DEX %d (Separate from Slots 1-4)" % [
+			str(auto_prev.get("location_name", "Basalt Haven")).to_upper(),
+			int(auto_prev.get("trials_cleared", 0)),
+			int(auto_prev.get("total_trials", 8)),
+			int(auto_prev.get("paleodex_caught", 0)),
+		]
+		a_meta.clip_text = true
+		a_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_lbl(a_meta, 5, Color("#D6ECF4"), false)
+		a_vb.add_child(a_meta)
+
 	var previews := GameState.get_all_save_slot_previews()
 	for i in range(previews.size()):
 		var prev := previews[i]
@@ -557,9 +630,23 @@ func _rebuild_slots_actions() -> void:
 		_action_row.remove_child(ch)
 		ch.queue_free()
 
-	var sel_path := GameState.get_save_slot_path(selected_slot)
+	var is_auto := (selected_slot == GameState.AUTOSAVE_SLOT_INDEX)
+	var sel_path := GameState.AUTOSAVE_PATH if is_auto else GameState.get_save_slot_path(selected_slot)
 	var sel_exists := GameState.has_save_file(sel_path)
 	var any_ng := GameState.has_any_ng_plus_eligible_slot()
+
+	if is_auto:
+		var load_auto_btn := _make_btn("LOAD AUTO-SAVE BACKUP [E]", "amber", 150.0, 6)
+		load_auto_btn.name = "SaveSlotBtn_LoadAutoSave"
+		load_auto_btn.disabled = not sel_exists
+		load_auto_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		load_auto_btn.pressed.connect(_on_load_selected_pressed)
+		_action_row.add_child(load_auto_btn)
+		if mode == "pause_save_load":
+			var man_hint := _make_btn("MANUAL SAVE -> PICK SLOT 1-4", "slate", 120.0, 5)
+			man_hint.disabled = true
+			_action_row.add_child(man_hint)
+		return
 
 	if mode == "pause_save_load":
 		var save_btn := _make_btn("SAVE TO SLOT %d [E]" % (selected_slot + 1), "amber", 110.0, 6)
@@ -696,12 +783,26 @@ func _toggle_ng_option(key: String) -> void:
 
 
 func select_slot(slot_idx: int) -> void:
-	selected_slot = clampi(slot_idx, 0, GameState.SAVE_SLOT_COUNT - 1)
+	if slot_idx == GameState.AUTOSAVE_SLOT_INDEX:
+		selected_slot = GameState.AUTOSAVE_SLOT_INDEX
+	else:
+		selected_slot = clampi(slot_idx, 0, GameState.SAVE_SLOT_COUNT - 1)
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.02, -4.5)
-	slot_changed.emit(selected_slot)
+	if selected_slot >= 0:
+		slot_changed.emit(selected_slot)
 	_rebuild_slot_cards()
 	_rebuild_slots_actions()
+
+
+func _step_slot_selection(delta: int) -> void:
+	var order: Array[int] = [GameState.AUTOSAVE_SLOT_INDEX]
+	for i in range(GameState.SAVE_SLOT_COUNT):
+		order.append(i)
+	var cur := order.find(selected_slot)
+	if cur < 0:
+		cur = 1
+	select_slot(order[posmod(cur + delta, order.size())])
 
 
 func _on_pause_save_pressed() -> void:
@@ -861,13 +962,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _slots_view.visible:
 				if k.keycode in [KEY_W, KEY_UP]:
 					get_viewport().set_input_as_handled()
-					select_slot(posmod(selected_slot - 1, GameState.SAVE_SLOT_COUNT))
+					_step_slot_selection(-1)
 				elif k.keycode in [KEY_S, KEY_DOWN]:
 					get_viewport().set_input_as_handled()
-					select_slot(posmod(selected_slot + 1, GameState.SAVE_SLOT_COUNT))
+					_step_slot_selection(1)
 				elif k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER]:
 					get_viewport().set_input_as_handled()
-					if mode == "pause_save_load":
+					if selected_slot == GameState.AUTOSAVE_SLOT_INDEX:
+						if GameState.has_autosave():
+							_on_load_selected_pressed()
+					elif mode == "pause_save_load":
 						_on_pause_save_pressed()
 					elif GameState.has_save_file(GameState.get_save_slot_path(selected_slot)):
 						_on_load_selected_pressed()

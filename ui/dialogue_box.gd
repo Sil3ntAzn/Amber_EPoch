@@ -217,7 +217,8 @@ func _begin_line_reveal(text_str: String) -> void:
 		_is_typing = true
 		_advance_debounce = 0.0
 		if is_instance_valid(advance_label):
-			advance_label.visible = false
+			advance_label.visible = true
+			advance_label.modulate.a = 0.0
 
 
 func _finish_current_line_instantly() -> void:
@@ -516,10 +517,8 @@ func _process(delta: float) -> void:
 				if not ch_s.strip_edges().is_empty():
 					AudioManager.play_dialogue_bleep(_voice_pitch, "dialogue_blip", -9.0)
 	elif is_instance_valid(advance_label) and advance_label.visible:
-		# Crisp golden pulse + subtle stepped triangle indicator motion
+		# Smooth alpha-only golden pulse (zero layout/line_spacing mutation so dialogue never jumps!)
 		advance_label.modulate.a = 0.68 + 0.32 * (0.5 + 0.5 * sin(_anim_t * 6.8))
-		var bob_px := 1.0 if sin(_anim_t * 6.8) > 0.25 else 0.0
-		advance_label.add_theme_constant_override("line_spacing", int(bob_px))
 
 
 func _input(event: InputEvent) -> void:
@@ -688,6 +687,9 @@ func _apply_hd2d_bronze_navy_styling() -> void:
 	var fnt := pixel_font if pixel_font != null else (MesozoicUIStyle.get_pixel_font() if MesozoicUIStyle != null else null)
 
 	if is_instance_valid(dialogue_panel):
+		dialogue_panel.custom_minimum_size = Vector2(364.0, 64.0)
+		dialogue_panel.size = Vector2(364.0, 64.0)
+		dialogue_panel.clip_contents = true
 		dialogue_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		dialogue_panel.add_theme_stylebox_override(
 			"panel",
@@ -712,6 +714,8 @@ func _apply_hd2d_bronze_navy_styling() -> void:
 		_style_label(speaker_label, fnt, 7, Color("#FFE58A"))
 
 	if is_instance_valid(body_label):
+		body_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+		body_label.clip_text = true
 		_style_label(body_label, fnt, 8, Color("#FBF5E6"))
 		body_label.add_theme_constant_override("line_spacing", 3)
 

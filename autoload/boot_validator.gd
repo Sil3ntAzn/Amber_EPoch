@@ -364,7 +364,7 @@ func _audit_species_and_learnsets(errors: Array[String], warnings: Array[String]
 				or GameState.EVOLUTION_RELICS.has(item_id)
 				or GameState.FOSSIL_CATALOG.has(item_id)
 				or GameState.FIELD_HUNTING_ITEMS.has(item_id)
-				or item_id in ["ability_capsule", "ability_patch"]
+				or item_id in ["ability_capsule", "ability_patch", "dna_splicer", "amber_splicer", "prime_splicer", "helix_reverser", "amber_reverser", "dna_reverser"]
 				or item_id.ends_with("_mint")
 			)
 			if not recognized:

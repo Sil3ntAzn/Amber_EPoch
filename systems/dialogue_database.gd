@@ -100,12 +100,18 @@ static func get_bark(dialogue_id: String) -> String:
 				return "Step up by the north arch—let's see if your pick survives natural selection."
 			return "Enjoy your fluke—next era belongs to me."
 		"basalt_town_scout":
+			if not _has_starter():
+				return "Saw Prof. Von Valencius hurry north toward Route 1!"
 			return "Mom heals your team at home—Ochrebasin north has the first Med-Bay!"
 		"basalt_botanist":
 			return "Fresh Oran-Sap Berries and Sweet Amber-Honey!"
 		"basalt_old_angler":
+			if not _has_starter():
+				return "Come back once you have a partner, kid!"
 			return "Something big is biting near the pier..."
 		"basalt_youngster":
+			if not _has_starter():
+				return "Waiting to get your very first dinosaur partner?"
 			return "Did you see the glowing conduits on the Lab?"
 		"route1_syndicate_grunt":
 			if GameState != null and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)):
@@ -125,6 +131,8 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 	match key:
 		"rival_vex":
 			if not _has_starter():
+				var met_prof := GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
+				var vex_pre_line := "Professor Von Valencius sent you back to the Lab, huh? Hurry up and claim your starter—I'll take the apex counter." if met_prof else "Heard Professor Von Valencius rushed north onto Route 1. Go see what he needs before I beat you to the Lab."
 				return {
 					"id": key,
 					"speaker": "Rival Vex",
@@ -134,9 +142,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 					"bark": get_bark(key),
 					"triggers_battle": false,
 					"battle_id": "",
-					"lines": PackedStringArray([
-						"Professor Von Valencius is already waiting inside the Lab. Go claim your starter—I'll let you have the head start before I take the apex counter.",
-					]),
+					"lines": PackedStringArray([vex_pre_line]),
 				}
 			if not _defeated_vex_r1():
 				return {
@@ -186,63 +192,85 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			}
 
 		"basalt_town_scout":
+			var elena_lines := PackedStringArray([
+				"If your partner gets tired on Route 1, Mom always heals your whole team for free at home! Once you reach Ochrebasin up north, you'll find the first Med-Bay, Berry Stall, and Apricorn Smithy.",
+			])
+			if not _has_starter():
+				var met_p := GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
+				elena_lines = PackedStringArray([
+					"Professor Von Valencius asked you to grab a partner at the Lab? Hurry right in—the wild creatures on Route 1 won't wait!" if met_p else "Looking for Professor Von Valencius? I saw him rushing up the northwest arch toward Route 1—stay clear of the tall grass until you have a partner of your own!",
+				])
 			return {
 				"id": key,
 				"speaker": "Neighbor Elena",
 				"role_hint": "scout_female",
-				"stage": "town",
+				"stage": "pre_starter" if not _has_starter() else "town",
 				"allow_bark": true,
 				"bark": get_bark(key),
 				"triggers_battle": false,
 				"battle_id": "",
-				"lines": PackedStringArray([
-					"If your partner gets tired on Route 1, Mom always heals your whole team for free at home! Once you reach Ochrebasin up north, you'll find the first Med-Bay, Berry Stall, and Apricorn Smithy.",
-				]),
+				"lines": elena_lines,
 			}
 
 		"basalt_botanist":
+			var tala_lines := PackedStringArray([
+				"Fresh Oran-Sap Berries, Rich Volcanic Mulch, and Sweet Amber-Honey straight from the Triassic ridges!",
+			])
+			if not _has_starter():
+				tala_lines = PackedStringArray([
+					"Morning, %s! Once Professor Von Valencius trusts you with your very first companion, stop back by—I'll show you how Oran-Sap Berries keep a partner healthy!" % _player_display_name(),
+				])
 			return {
 				"id": key,
 				"speaker": "Botanist Tala",
 				"role_hint": "mom",
-				"stage": "stall",
+				"stage": "pre_starter" if not _has_starter() else "stall",
 				"allow_bark": true,
 				"bark": get_bark(key),
 				"triggers_battle": false,
 				"battle_id": "",
-				"lines": PackedStringArray([
-					"Fresh Oran-Sap Berries, Rich Volcanic Mulch, and Sweet Amber-Honey straight from the Triassic ridges!",
-				]),
+				"lines": tala_lines,
 			}
 
 		"basalt_old_angler":
+			var bram_lines := PackedStringArray([
+				"Cast an Old Paleo-Rod off this wooden pier and you might haul up a Triassic reef swimmer!",
+			])
+			if not _has_starter():
+				bram_lines = PackedStringArray([
+					"Easy there, kid! The reef swimmers under this pier pack a real bite—go find Professor Von Valencius and get your first dinosaur partner before you try fishing!",
+				])
 			return {
 				"id": key,
 				"speaker": "Old Angler Bram",
 				"role_hint": "warden_taro",
-				"stage": "pier",
+				"stage": "pre_starter" if not _has_starter() else "pier",
 				"allow_bark": true,
 				"bark": get_bark(key),
 				"triggers_battle": false,
 				"battle_id": "",
-				"lines": PackedStringArray([
-					"Cast an Old Paleo-Rod off this wooden pier and you might haul up a Triassic reef swimmer!",
-				]),
+				"lines": bram_lines,
 			}
 
 		"basalt_youngster":
+			var leo_lines := PackedStringArray([
+				"Press [ESC] to check your Party, or open your creature's Summary to swap moves anytime!",
+			])
+			if not _has_starter():
+				var met_p2 := GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
+				leo_lines = PackedStringArray([
+					"Whoa, you're about to pick your first dinosaur partner at the Lab?! Come show me which one you choose!" if met_p2 else "You haven't gotten your first partner yet, right? I saw Professor Von Valencius heading north toward Route 1—go check what he needs!",
+				])
 			return {
 				"id": key,
 				"speaker": "Youngster Leo",
 				"role_hint": "scout_male",
-				"stage": "town",
+				"stage": "pre_starter" if not _has_starter() else "town",
 				"allow_bark": true,
 				"bark": get_bark(key),
 				"triggers_battle": false,
 				"battle_id": "",
-				"lines": PackedStringArray([
-					"Press [ESC] to check your Party, or open your creature's Summary to swap moves anytime!",
-				]),
+				"lines": leo_lines,
 			}
 
 		"basalt_lab_plaque":

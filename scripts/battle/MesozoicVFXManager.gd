@@ -2450,6 +2450,31 @@ static func play_legendary_signature_vfx(
 # STANDARD CATEGORY LAUNCH & IMPACT HOOKS (ALL 203 MOVES COVERED)
 # ==============================================================================
 
+static func _resolve_action_vfx_style(move_data: MoveVFXData, arch_style: String) -> String:
+	var mid := move_data.move_id.strip_edges().to_lower()
+	if mid.contains("bite") or mid.contains("crunch") or mid.contains("fang") or mid.contains("jaw") or mid.contains("chomp") or mid.contains("gnaw") or mid.contains("bug_bite"):
+		return "bite"
+	if mid.contains("scratch") or mid.contains("claw") or mid.contains("fury_swipes") or mid.contains("crush_claw") or mid.contains("shadow_claw") or mid.contains("metal_claw") or mid.contains("dragon_claw") or mid.contains("rake") or mid.contains("hone"):
+		return "claw"
+	if mid.contains("slash") or mid.contains("cut") or mid.contains("blade") or mid.contains("sword") or mid.contains("chop") or mid.contains("razor") or mid.contains("x_scissor") or mid.contains("wing") or mid.contains("slice") or mid.contains("aerial_ace"):
+		return "slash"
+	if mid.contains("beam") or mid.contains("flamethrower") or mid.contains("water_gun") or mid.contains("hydro") or mid.contains("thunderbolt") or mid.contains("thunder") or mid.contains("breath") or mid.contains("pulse") or mid.contains("psychic") or mid.contains("cannon") or mid.contains("ray") or mid.contains("jet") or mid.contains("wave") or mid.contains("flares"):
+		return "beam"
+	if move_data.is_multi_hit or mid.contains("barrage") or mid.contains("bullet") or mid.contains("spear") or mid.contains("blast") and mid.contains("rock") or mid.contains("pin_missile") or mid.contains("scale_shot"):
+		return "barrage"
+	if arch_style == "slash":
+		return "slash"
+	if arch_style == "beam" or move_data.vfx_style == "beam":
+		return "beam"
+	if arch_style == "projectile" or move_data.vfx_style == "projectile":
+		return "projectile"
+	if arch_style == "burst" or mid.contains("quake") or mid.contains("surf") or mid.contains("blizzard") or mid.contains("discharge") or mid.contains("eruption") or mid.contains("rock_slide"):
+		return "burst"
+	if move_data.category == MoveVFXData.Category.SPECIAL:
+		return "projectile"
+	return "slam"
+
+
 static func play_move_launch_vfx(
 	stage: Node,
 	move_data: MoveVFXData,
@@ -2458,7 +2483,7 @@ static func play_move_launch_vfx(
 	dir_xz: Vector2
 ) -> void:
 	## Guarantees every move (Physical, Special, Status, Weather, Hazard, Buff/Debuff, Signature)
-	## spawns crisp, fluid, theme-matched nearest-neighbor pixel VFX on launch so zero moves are ever invisible!
+	## spawns crisp, fluid, clearly animated nearest-neighbor pixel VFX on launch so every move is unmistakable!
 	if stage == null or not is_instance_valid(stage) or move_data == null:
 		return
 	var vid := move_data.vfx_id if not move_data.vfx_id.is_empty() else resolve_vfx_id_for_move(move_data)
@@ -2466,9 +2491,11 @@ static func play_move_launch_vfx(
 	var col: Color = move_data.vfx_color if move_data.vfx_color != Color.WHITE else (MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#F4A236")) as Color)
 	var elem := move_data.element_type
 
-	# Stage 1 (Bespoke Multi-Stage Signature Charge-Up Flash + Ground Ring)
+	# Stage 1 (Bespoke Multi-Stage Signature Charge-Up Flash + Ground Ring + Signature Move Action VFX!)
 	if bool(arch.get("multistage", false)):
-		if stage.has_method("spawn_impact_burst"):
+		if stage.has_method("spawn_move_signature_vfx"):
+			stage.call("spawn_move_signature_vfx", _resolve_action_vfx_style(move_data, str(arch.get("style", ""))), origin_xz, target_xz, dir_xz, col.lightened(0.14), elem, move_data.move_id)
+		elif stage.has_method("spawn_impact_burst"):
 			stage.call("spawn_impact_burst", origin_xz, col.lightened(0.25), 0.78, elem, dir_xz, false)
 		return
 
@@ -2496,9 +2523,13 @@ static func play_move_launch_vfx(
 			stage.call("spawn_status_choreography", "terrain_pulse", origin_xz, target_xz, col, elem, "")
 		elif stage.has_method("spawn_impact_burst"):
 			stage.call("spawn_impact_burst", origin_xz, col, 0.72, elem, dir_xz, false)
-	elif a_style in ["lunge", "beam"]:
-		if stage.has_method("spawn_impact_burst"):
-			stage.call("spawn_impact_burst", origin_xz, col.lightened(0.16), 0.62, elem, dir_xz, false)
+		return
+
+	var act_style := _resolve_action_vfx_style(move_data, a_style)
+	if stage.has_method("spawn_move_signature_vfx"):
+		stage.call("spawn_move_signature_vfx", act_style, origin_xz, target_xz, dir_xz, col, elem, move_data.move_id)
+	elif stage.has_method("spawn_impact_burst"):
+		stage.call("spawn_impact_burst", target_xz, col.lightened(0.16), 0.76, elem, dir_xz, false)
 
 
 static func play_move_impact_vfx(
@@ -2508,9 +2539,9 @@ static func play_move_impact_vfx(
 	strike_dir: Vector2,
 	is_crit_or_se: bool
 ) -> void:
-	## Stage 2 & 3 for Bespoke Multi-Stage Signature Moves + Heavy/Crit elemental impacts:
-	##   Stage 2: High-energy impact flash burst
-	##   Stage 3: Lingering elemental embers / frost / shockwave ring + persistent arena scar!
+	## Stage 2 & 3 for Bespoke Multi-Stage Signature Moves + EVERY damaging impact:
+	##   Stage 2: Crisp elemental impact flash burst + directional sparks
+	##   Stage 3: Lingering elemental embers / frost / shockwave ring + persistent arena scar on heavy/crit/signature hits!
 	if stage == null or not is_instance_valid(stage) or move_data == null:
 		return
 	var vid := move_data.vfx_id if not move_data.vfx_id.is_empty() else resolve_vfx_id_for_move(move_data)
@@ -2524,6 +2555,8 @@ static func play_move_impact_vfx(
 		"dragon_rush", "outrage", "meteor_mash", "wild_charge", "poltergeist",
 	]
 	if not is_multi and not heavy_slam and not is_crit_or_se:
+		if move_data.power > 0 and stage.has_method("spawn_impact_burst"):
+			stage.call("spawn_impact_burst", impact_xz, col.lightened(0.12), 0.74, move_data.element_type, strike_dir, false)
 		return
 	var scar_kind := str(arch.get("scar", ""))
 	if scar_kind.is_empty():

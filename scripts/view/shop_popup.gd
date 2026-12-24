@@ -71,6 +71,25 @@ const SHOP_CATALOG: Dictionary = {
 			"min_trials": 2,
 			"desc": "Keeps lower-level wild creatures away for 250 steps.",
 		},
+		{
+			"id": "dna_splicer",
+			"name": "DNA Splicer",
+			"price": 300,
+			"desc": "Use from Bag (KEY ITEMS) to fuse two creatures via the Fuse Crucible!",
+		},
+		{
+			"id": "helix_reverser",
+			"name": "DNA Reverser",
+			"price": 250,
+			"desc": "Reverses a fused creature's Head and Body halves in the Fuse Crucible.",
+		},
+		{
+			"id": "prime_splicer",
+			"name": "Super Splicer",
+			"price": 600,
+			"min_trials": 1,
+			"desc": "Upgraded DNA Splicer that preserves the higher level when fusing!",
+		},
 	],
 	"Catch Orbs": [
 		{ "id": "amber_orb",   "name": "Poké Ball",   "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball (1.0x). Buy 10+ for a free Premier Ball!" },

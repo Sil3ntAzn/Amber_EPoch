@@ -117,6 +117,16 @@ var _active_accent: Color = Color("#F4A236")
 var _active_catch_pct: int = 0
 var _active_catch_col: Color = Color("#F4A236")
 
+# Cached row StyleBoxes + integer animation state (prevents Bag scroll/cursor layout thrashing & jitter!)
+var _row_sb_sel: StyleBox = null
+var _row_sb_norm: StyleBox = null
+var _row_sb_hover: StyleBox = null
+var _pill_sb_sel: StyleBox = null
+var _pill_sb_norm: StyleBox = null
+var _last_arrow_bob_px: int = 0
+var _last_icon_bob_px: int = 0
+var _updating_selection: bool = false
+
 
 func _ready() -> void:
 	layer = 78
@@ -124,43 +134,50 @@ func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_WHEN_PAUSED if in_battle_mode else Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
+	_ensure_cached_row_styles()
 	_build_ui()
 	_refresh_all()
 
 
+func _ensure_cached_row_styles() -> void:
+	if _row_sb_sel != null:
+		return
+	var sel_bg := Color("#2B2114")
+	var norm_bg := Color("#16171F")
+	var sel_bd := MesozoicUIStyle.COL_AMBER_GOLD
+	var norm_bd := Color("#4A3724")
+	_row_sb_sel = MesozoicUIStyle.make_chamfered_card_9slice(sel_bg, sel_bd, 2, 1, 1, false)
+	_row_sb_norm = MesozoicUIStyle.make_chamfered_card_9slice(norm_bg, norm_bd, 2, 1, 1, true)
+	_row_sb_hover = MesozoicUIStyle.make_chamfered_card_9slice(Color("#322618"), MesozoicUIStyle.COL_AMBER_BRIGHT, 2, 1, 1, false)
+	_pill_sb_sel = _make_micro_pill_style(Color("#261B10"), MesozoicUIStyle.COL_AMBER_GOLD)
+	_pill_sb_norm = _make_micro_pill_style(Color("#111218"), Color("#4F3B27"))
+
+
 func _process(_delta: float) -> void:
 	var t := float(Time.get_ticks_msec()) * 0.001
-	# Gentle horizontal bob on active list row's pixel cursor arrow (▶)
-	if selected_item_index >= 0 and selected_item_index < _item_arrows.size():
-		var arr := _item_arrows[selected_item_index]
-		if is_instance_valid(arr):
-			arr.position.x = 0.0 + sin(t * 6.0) * 0.9
-	# Subtle levitation float on the featured item sprite above the spotlight pedestal
-	if is_instance_valid(_preview_icon):
-		_preview_icon.offset_top = 4.0 + sin(t * 2.8) * 1.0
-		_preview_icon.offset_bottom = 34.0 + sin(t * 2.8) * 1.0
+	# Crisp integer-pixel bob on active list row's cursor arrow (▶) — zero sub-pixel shimmer!
+	var arr_px: int = int(round(sin(t * 5.2)))
+	if arr_px != _last_arrow_bob_px:
+		_last_arrow_bob_px = arr_px
+		if selected_item_index >= 0 and selected_item_index < _item_arrows.size():
+			var arr := _item_arrows[selected_item_index]
+			if is_instance_valid(arr):
+				arr.position.x = float(arr_px)
+	# Crisp integer-pixel levitation float on the featured item sprite above the spotlight pedestal
+	var ico_px: int = int(round(sin(t * 2.6)))
+	if ico_px != _last_icon_bob_px:
+		_last_icon_bob_px = ico_px
+		if is_instance_valid(_preview_icon):
+			_preview_icon.position.y = 4.0 + float(ico_px)
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or _busy or not _party_target_mode.is_empty():
-		return
-	if event is InputEventKey:
-		var k := event as InputEventKey
-		if k.pressed and not k.echo:
-			match k.keycode:
-				KEY_Q, KEY_A, KEY_LEFT:
-					get_viewport().set_input_as_handled()
-					set_pocket((active_pocket - 1 + POCKETS.size()) % POCKETS.size())
-				KEY_D, KEY_RIGHT, KEY_TAB:
-					get_viewport().set_input_as_handled()
-					set_pocket((active_pocket + 1) % POCKETS.size())
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _busy:
+	if not visible or _busy:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
+		var vp_c := get_viewport()
+		if vp_c != null:
+			vp_c.set_input_as_handled()
 		if not _party_target_mode.is_empty():
 			_close_party_target_drawer()
 			return
@@ -174,61 +191,102 @@ func _unhandled_input(event: InputEvent) -> void:
 		if k.pressed and not k.echo:
 			match k.keycode:
 				KEY_Q, KEY_A, KEY_LEFT:
-					get_viewport().set_input_as_handled()
+					var vp1 := get_viewport()
+					if vp1 != null:
+						vp1.set_input_as_handled()
 					set_pocket((active_pocket - 1 + POCKETS.size()) % POCKETS.size())
 					return
 				KEY_D, KEY_RIGHT, KEY_TAB:
-					get_viewport().set_input_as_handled()
+					var vp2 := get_viewport()
+					if vp2 != null:
+						vp2.set_input_as_handled()
 					set_pocket((active_pocket + 1) % POCKETS.size())
 					return
 				KEY_W, KEY_UP:
-					get_viewport().set_input_as_handled()
+					var vp3 := get_viewport()
+					if vp3 != null:
+						vp3.set_input_as_handled()
 					_step_item_selection(-1)
 					return
 				KEY_S, KEY_DOWN:
-					get_viewport().set_input_as_handled()
+					var vp4 := get_viewport()
+					if vp4 != null:
+						vp4.set_input_as_handled()
 					_step_item_selection(1)
 					return
 				KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 					if is_instance_valid(_primary_action_btn) and not _primary_action_btn.disabled:
-						get_viewport().set_input_as_handled()
+						var vp5 := get_viewport()
+						if vp5 != null:
+							vp5.set_input_as_handled()
 						_primary_action_btn.pressed.emit()
 						return
 	elif event is InputEventJoypadButton:
 		var jb := event as InputEventJoypadButton
 		if jb.pressed:
+			var vp_j := get_viewport()
 			match jb.button_index:
 				JOY_BUTTON_B:
-					get_viewport().set_input_as_handled()
+					if vp_j != null:
+						vp_j.set_input_as_handled()
 					close_popup()
 				JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_LEFT:
-					get_viewport().set_input_as_handled()
+					if vp_j != null:
+						vp_j.set_input_as_handled()
 					set_pocket((active_pocket - 1 + POCKETS.size()) % POCKETS.size())
 				JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT:
-					get_viewport().set_input_as_handled()
+					if vp_j != null:
+						vp_j.set_input_as_handled()
 					set_pocket((active_pocket + 1) % POCKETS.size())
 				JOY_BUTTON_DPAD_UP:
-					get_viewport().set_input_as_handled()
+					if vp_j != null:
+						vp_j.set_input_as_handled()
 					_step_item_selection(-1)
 				JOY_BUTTON_DPAD_DOWN:
-					get_viewport().set_input_as_handled()
+					if vp_j != null:
+						vp_j.set_input_as_handled()
 					_step_item_selection(1)
 				JOY_BUTTON_A:
 					if is_instance_valid(_primary_action_btn) and not _primary_action_btn.disabled:
-						get_viewport().set_input_as_handled()
+						if vp_j != null:
+							vp_j.set_input_as_handled()
 						_primary_action_btn.pressed.emit()
+
+
+func _unhandled_input(_event: InputEvent) -> void:
+	# All keyboard/joypad navigation is handled deterministically in _input() to prevent
+	# Godot's built-in Control focus system from double-stepping & fighting ScrollContainer!
+	pass
+
+
+func _ensure_selected_row_visible() -> void:
+	if not is_instance_valid(_list_scroll) or selected_item_index < 0 or selected_item_index >= _item_buttons.size():
+		return
+	var btn := _item_buttons[selected_item_index]
+	if not is_instance_valid(btn):
+		return
+	var row_h: float = maxf(18.0, btn.size.y)
+	var row_top: float = btn.position.y if btn.position.y > 0.0 or selected_item_index == 0 else float(selected_item_index) * (row_h + 2.0)
+	var row_bot: float = row_top + row_h
+	var view_h: float = maxf(36.0, _list_scroll.size.y)
+	var cur_scroll: float = float(_list_scroll.scroll_vertical)
+	if row_top < cur_scroll:
+		_list_scroll.scroll_vertical = int(floor(row_top))
+	elif row_bot > cur_scroll + view_h:
+		_list_scroll.scroll_vertical = int(ceil(row_bot - view_h))
 
 
 func select_item(idx: int) -> void:
 	if _current_items.is_empty():
 		return
+	_updating_selection = true
 	selected_item_index = clampi(idx, 0, _current_items.size() - 1)
 	_update_item_selection_visuals()
 	_refresh_selected_preview()
 	if selected_item_index >= 0 and selected_item_index < _item_buttons.size() and is_instance_valid(_item_buttons[selected_item_index]):
 		_item_buttons[selected_item_index].grab_focus()
-		if is_instance_valid(_list_scroll):
-			_list_scroll.ensure_control_visible(_item_buttons[selected_item_index])
+	_ensure_selected_row_visible()
+	_updating_selection = false
 
 
 func _step_item_selection(delta: int) -> void:
@@ -319,6 +377,7 @@ func _build_ui() -> void:
 	_shell_panel.name = "BagMainShell"
 	_shell_panel.position = Vector2(6.0, 9.0)
 	_shell_panel.size = Vector2(372.0, 210.0)
+	_shell_panel.clip_contents = true
 	_shell_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_shell_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(7, 5, false))
 	root.add_child(_shell_panel)
@@ -489,6 +548,7 @@ func _build_ui() -> void:
 	list_frame.name = "BagItemListFrame"
 	list_frame.custom_minimum_size = Vector2(186.0, 0.0)
 	list_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_frame.clip_contents = true
 	list_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	list_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(3, 3, MesozoicUIStyle.COL_BRONZE_DIM))
 	body_hb.add_child(list_frame)
@@ -497,6 +557,8 @@ func _build_ui() -> void:
 	_list_scroll.name = "BagItemScroll"
 	_list_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list_scroll.clip_contents = true
+	_list_scroll.follow_focus = false
 	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_list_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	list_frame.add_child(_list_scroll)
@@ -1162,6 +1224,40 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 				})
 
 		5: # KEY ITEMS
+			# Infinite Fusion DNA Splicers & Reversers (always visible & usable right from your Bag!)
+			if GameState != null and (GameState.has_infinite_splicers() or int(GameState.bag.get("infinite_resonance_splicers", 0)) > 0):
+				items.append({
+					"id": "infinite_resonance_splicers",
+					"name": "Infinite Splicers",
+					"qty": 1, "qty_str": "∞",
+					"category": "FUSION GEAR", "kind": "fusion_splicer", "price": 0, "effect_short": "UNLIMITED FUSE",
+					"desc": "Masterwork Infinite Resonance Splicers! Fuse, unfuse, or swap sprites for ANY two party creatures directly from your Bag!",
+					"tint": Color("#62EEFF"), "can_use": true, "can_give": false, "can_register": false,
+				})
+			for sp_entry in [
+				{ "id": "dna_splicer", "name": "DNA Splicer", "eff": "FUSE / SPLIT", "desc": "Fuses two party creatures into an Infinite Fusion hybrid (or separates a fusion) via the Fuse Crucible anywhere!", "tint": Color("#FFB84D") },
+				{ "id": "amber_splicer", "name": "Amber Splicer", "eff": "FUSE / SPLIT", "desc": "Prehistoric amber DNA Splicer. Opens the Fuse Crucible from your Bag to fuse or separate creatures!", "tint": Color("#FFB84D") },
+				{ "id": "prime_splicer", "name": "Super Splicer", "eff": "HIGH-LV FUSE", "desc": "Upgraded DNA Splicer! Opens the Fuse Crucible and preserves the higher parent level when fusing!", "tint": Color("#62EEFF") },
+				{ "id": "helix_reverser", "name": "DNA Reverser", "eff": "SWAP HALVES", "desc": "Swaps a fused creature's Head & Body halves (reversing typing, stats, and custom fusion sprite)!", "tint": Color("#E096FF") },
+				{ "id": "amber_reverser", "name": "Amber Reverser", "eff": "SWAP HALVES", "desc": "Swaps a fused creature's Head & Body halves!", "tint": Color("#E096FF") },
+				{ "id": "dna_reverser", "name": "DNA Reverser", "eff": "SWAP HALVES", "desc": "Swaps a fused creature's Head & Body halves!", "tint": Color("#E096FF") },
+			]:
+				var sp_id := str(sp_entry["id"])
+				var sp_qty := int(GameState.bag.get(sp_id, 0))
+				if sp_qty > 0:
+					var is_rev := sp_id.contains("reverser")
+					items.append({
+						"id": sp_id,
+						"name": str(sp_entry["name"]),
+						"qty": sp_qty, "qty_str": "x%d" % sp_qty,
+						"category": "FUSION GEAR",
+						"kind": "fusion_reverser" if is_rev else "fusion_splicer",
+						"price": 250 if is_rev else (600 if sp_id == "prime_splicer" else 300),
+						"effect_short": str(sp_entry["eff"]),
+						"desc": str(sp_entry["desc"]),
+						"tint": sp_entry["tint"] as Color,
+						"can_use": true, "can_give": false, "can_register": false,
+					})
 			if GameState.has_bicycle():
 				var bmeta: Dictionary = GameState.KEY_ITEMS_CATALOG.get("bicycle", {}) as Dictionary
 				items.append({
@@ -1424,8 +1520,9 @@ func _rebuild_item_list() -> void:
 		var is_sel := (i == selected_item_index)
 		var btn := Button.new()
 		btn.name = "BagItemRow_%d" % i
-		btn.custom_minimum_size = Vector2(0.0, 17.5)
+		btn.custom_minimum_size = Vector2(0.0, 18.0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_contents = true
 		btn.text = ""
 		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_apply_row_style(btn, is_sel)
@@ -1440,8 +1537,8 @@ func _rebuild_item_list() -> void:
 		hbar.anchor_right = 0.0
 		hbar.anchor_top = 0.0
 		hbar.anchor_bottom = 1.0
-		hbar.offset_left = 1.5
-		hbar.offset_right = 3.5
+		hbar.offset_left = 2.0
+		hbar.offset_right = 4.0
 		hbar.offset_top = 2.0
 		hbar.offset_bottom = -2.0
 		btn.add_child(hbar)
@@ -1456,8 +1553,9 @@ func _rebuild_item_list() -> void:
 		btn.add_child(hb)
 
 		var ptr_slot := Control.new()
-		ptr_slot.custom_minimum_size = Vector2(6.5, 10.0)
+		ptr_slot.custom_minimum_size = Vector2(7.0, 10.0)
 		ptr_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ptr_slot.clip_contents = true
 		ptr_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(ptr_slot)
 
@@ -1504,16 +1602,10 @@ func _rebuild_item_list() -> void:
 
 		var qty_pill := PanelContainer.new()
 		qty_pill.name = "RowQtyBadge"
-		qty_pill.custom_minimum_size = Vector2(17.0, 10.5)
+		qty_pill.custom_minimum_size = Vector2(18.0, 11.0)
 		qty_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		qty_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		qty_pill.add_theme_stylebox_override(
-			"panel",
-			_make_micro_pill_style(
-				Color("#261B10") if is_sel else Color("#111218"),
-				MesozoicUIStyle.COL_AMBER_GOLD if is_sel else Color("#4F3B27")
-			)
-		)
+		qty_pill.add_theme_stylebox_override("panel", _pill_sb_sel if is_sel else _pill_sb_norm)
 		hb.add_child(qty_pill)
 		_item_qty_panels.append(qty_pill)
 
@@ -1528,15 +1620,12 @@ func _rebuild_item_list() -> void:
 
 		var row_i := i
 		btn.pressed.connect(func() -> void:
-			selected_item_index = row_i
-			_update_item_selection_visuals()
-			_refresh_selected_preview()
+			if not _updating_selection:
+				select_item(row_i)
 		)
 		btn.focus_entered.connect(func() -> void:
-			if selected_item_index != row_i:
-				selected_item_index = row_i
-				_update_item_selection_visuals()
-				_refresh_selected_preview()
+			if not _updating_selection and selected_item_index != row_i:
+				select_item(row_i)
 		)
 		_list_box.add_child(btn)
 		_item_buttons.append(btn)
@@ -1545,20 +1634,21 @@ func _rebuild_item_list() -> void:
 	UIFocusHelper.ensure_focus_mode_all(btn_controls)
 	UIFocusHelper.wire_vertical_list(btn_controls, true)
 	if selected_item_index >= 0 and selected_item_index < _item_buttons.size():
+		_updating_selection = true
 		_item_buttons[selected_item_index].grab_focus()
+		_updating_selection = false
+		call_deferred("_ensure_selected_row_visible")
 
 
 func _apply_row_style(btn: Button, is_sel: bool) -> void:
-	var sel_bg := Color("#2B2114")
-	var norm_bg := Color("#16171F")
-	var sel_bd := MesozoicUIStyle.COL_AMBER_GOLD
-	var norm_bd := Color("#4A3724")
-	btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_chamfered_card_9slice(sel_bg if is_sel else norm_bg, sel_bd if is_sel else norm_bd, 2, 1, 1, not is_sel))
-	btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_chamfered_card_9slice(Color("#322618"), MesozoicUIStyle.COL_AMBER_BRIGHT, 2, 1, 1, false))
-	btn.add_theme_stylebox_override("focus", MesozoicUIStyle.make_chamfered_card_9slice(sel_bg, MesozoicUIStyle.COL_AMBER_GOLD, 2, 1, 1, false))
+	_ensure_cached_row_styles()
+	btn.add_theme_stylebox_override("normal", _row_sb_sel if is_sel else _row_sb_norm)
+	btn.add_theme_stylebox_override("hover", _row_sb_hover)
+	btn.add_theme_stylebox_override("focus", _row_sb_sel)
 
 
 func _update_item_selection_visuals() -> void:
+	_ensure_cached_row_styles()
 	for idx in range(_item_buttons.size()):
 		var sel := (idx == selected_item_index)
 		if is_instance_valid(_item_buttons[idx]):
@@ -1567,18 +1657,11 @@ func _update_item_selection_visuals() -> void:
 			_item_bars[idx].visible = sel
 		if idx < _item_arrows.size() and is_instance_valid(_item_arrows[idx]):
 			_item_arrows[idx].text = "▶" if sel else ""
-			if not sel:
-				_item_arrows[idx].position.x = 0.0
+			_item_arrows[idx].position.x = float(_last_arrow_bob_px) if sel else 0.0
 		if idx < _item_names.size() and is_instance_valid(_item_names[idx]):
 			_item_names[idx].add_theme_color_override("font_color", MesozoicUIStyle.COL_CREAM_TEXT if sel else Color("#D5CBB6"))
 		if idx < _item_qty_panels.size() and is_instance_valid(_item_qty_panels[idx]):
-			_item_qty_panels[idx].add_theme_stylebox_override(
-				"panel",
-				_make_micro_pill_style(
-					Color("#261B10") if sel else Color("#111218"),
-					MesozoicUIStyle.COL_AMBER_GOLD if sel else Color("#4F3B27")
-				)
-			)
+			_item_qty_panels[idx].add_theme_stylebox_override("panel", _pill_sb_sel if sel else _pill_sb_norm)
 		if idx < _item_qty_labels.size() and is_instance_valid(_item_qty_labels[idx]):
 			_item_qty_labels[idx].add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT if sel else MesozoicUIStyle.COL_MUTED_SAND)
 
@@ -1667,7 +1750,7 @@ func _refresh_selected_preview() -> void:
 
 	var allow_use: bool = bool(item.get("can_use", false))
 	var med_blocked_reason := ""
-	if in_battle_mode and kind in ["bicycle", "rod", "escape_rope", "running_shoes", "challenger_beacon", "mount_whistle", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch"]:
+	if in_battle_mode and kind in ["bicycle", "rod", "escape_rope", "running_shoes", "challenger_beacon", "mount_whistle", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "fusion_splicer", "fusion_reverser", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch"]:
 		allow_use = false
 	if in_battle_mode and kind in ["recovery", "berry"]:
 		if not battle_medicine_allowed:
@@ -1680,7 +1763,7 @@ func _refresh_selected_preview() -> void:
 		var use_lbl := (
 			("THROW BALL (%d%%)" % sel_catch_pct if sel_catch_pct >= 0 else "THROW BALL")
 			if kind == "orb" else
-			(("DISMOUNT" if GameState.is_riding_bicycle else "RIDE BIKE") if kind == "bicycle" else ("CAST ROD" if kind == "rod" else ("USE ROPE" if kind == "escape_rope" else (("AUTO-RUN: OFF" if (TrainerSettings != null and TrainerSettings.auto_run_enabled) else "AUTO-RUN: ON") if kind == "running_shoes" else ("ACTIVATE" if kind == "challenger_beacon" else ("CALL MOUNT" if kind == "mount_whistle" else ("RESONATE" if kind == "cosmic_meteorite" else ("TRANSFORM" if kind == "legendary_toggle" else ("FUSE / SPLIT" if kind == "legendary_fusion" else ("TEACH TM" if kind == "tm" else ("EVOLVE AMBREE" if kind == "plate_relic" else ("EVOLVE" if kind == "evo_relic" else "USE ITEM"))))))))))))
+			(("DISMOUNT" if GameState.is_riding_bicycle else "RIDE BIKE") if kind == "bicycle" else ("CAST ROD" if kind == "rod" else ("USE ROPE" if kind == "escape_rope" else (("AUTO-RUN: OFF" if (TrainerSettings != null and TrainerSettings.auto_run_enabled) else "AUTO-RUN: ON") if kind == "running_shoes" else ("ACTIVATE" if kind == "challenger_beacon" else ("CALL MOUNT" if kind == "mount_whistle" else ("RESONATE" if kind == "cosmic_meteorite" else ("TRANSFORM" if kind == "legendary_toggle" else ("FUSE / SPLIT" if kind == "legendary_fusion" else ("OPEN SPLICER" if kind == "fusion_splicer" else ("REVERSE FUSION" if kind == "fusion_reverser" else ("TEACH TM" if kind == "tm" else ("EVOLVE AMBREE" if kind == "plate_relic" else ("EVOLVE" if kind == "evo_relic" else "USE ITEM"))))))))))))))
 		)
 		if in_battle_mode and kind in ["recovery", "berry"]:
 			if not med_blocked_reason.is_empty():
@@ -1751,6 +1834,22 @@ func _refresh_selected_preview() -> void:
 					item_used.emit(str(item["id"]), -1)
 				else:
 					_feedback_lbl.text = str(fres.get("message", "Place the compatible Legendary pair in your party."))
+			elif kind == "fusion_splicer":
+				var sres := use_fusion_splicer_from_bag(str(item["id"]))
+				if bool(sres.get("ok", false)):
+					item_used.emit(str(item["id"]), -1)
+				else:
+					_feedback_lbl.text = str(sres.get("message", "Need 2 unfused party creatures to splice!"))
+			elif kind == "fusion_reverser":
+				var has_fused := false
+				for pm in GameState.party:
+					if pm is Dictionary and bool((pm as Dictionary).get("is_fused", false)) and not bool((pm as Dictionary).get("is_triple_fused", false)):
+						has_fused = true
+						break
+				if not has_fused:
+					_feedback_lbl.text = "No fused creature in your party to reverse!"
+				else:
+					_open_party_target_drawer("use", item)
 			elif kind == "running_shoes":
 				if TrainerSettings != null:
 					var now_ar := TrainerSettings.toggle_auto_run(true)
@@ -2413,6 +2512,10 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 				_close_party_target_drawer()
 				await _on_teach_tm_pressed(iid, str(item.get("move_id", "")))
 				return
+			"fusion_reverser":
+				var rres := GameState.reverse_party_fusion(party_idx, false, true)
+				ok = bool(rres.get("ok", false))
+				msg = ("Reversed into %s!" % str(rres.get("display_name", "Fusion")).to_upper()) if ok else "%s is not a dual fusion." % _target_name()
 
 	if ok:
 		if AudioManager != null:
@@ -2512,6 +2615,42 @@ func use_legendary_fusion_from_bag(key_item_id: String, auto_save: bool = true) 
 	if AudioManager != null:
 		AudioManager.play_sfx("menu_open", 0.08, -2.0)
 	return { "ok": true, "modal": modal }
+
+
+func use_fusion_splicer_from_bag(splicer_id: String = "dna_splicer") -> Dictionary:
+	## Opens the Infinite Fusion FuseCruciblePopup directly from your Bag anywhere in the overworld!
+	if in_battle_mode:
+		return { "ok": false, "message": "Can't use Splicers mid-battle!" }
+	var eligible_cnt := 0
+	for pm in GameState.party:
+		if pm is Dictionary and not bool((pm as Dictionary).get("is_egg", false)) and not bool((pm as Dictionary).get("is_fused", false)) and not bool((pm as Dictionary).get("is_triple_fused", false)):
+			eligible_cnt += 1
+	if eligible_cnt < 2:
+		return { "ok": false, "message": "Need at least 2 unfused creatures in your party to splice!" }
+	var crucible := FuseCruciblePopup.new()
+	crucible.pixel_font = pixel_font
+	_busy = true
+	if is_instance_valid(_shell_panel):
+		_shell_panel.visible = false
+	var host: Node = get_parent() if is_instance_valid(get_parent()) else self
+	host.add_child(crucible)
+	var clean_id := splicer_id.strip_edges().to_lower()
+	var is_infinite: bool = (clean_id == "infinite_resonance_splicers") or (GameState != null and (GameState.has_infinite_splicers() or int(GameState.bag.get("infinite_resonance_splicers", 0)) > 0))
+	crucible.fusion_completed.connect(func(_pidx: int, creature: Dictionary) -> void:
+		if not is_infinite and GameState != null and int(GameState.bag.get(clean_id, 0)) > 0:
+			GameState.remove_item(clean_id, 1, false)
+		if is_instance_valid(_feedback_lbl):
+			_feedback_lbl.text = "Spliced %s!" % str(creature.get("display_name", "Fusion")).to_upper()
+	)
+	crucible.closed.connect(func() -> void:
+		_busy = false
+		if is_instance_valid(_shell_panel):
+			_shell_panel.visible = true
+		_refresh_all()
+	)
+	if AudioManager != null:
+		AudioManager.play_sfx("pc_boot", 0.02, -1.0)
+	return { "ok": true, "popup": crucible }
 
 
 func _try_toggle_bicycle_from_bag() -> Dictionary:

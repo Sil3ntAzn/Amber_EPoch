@@ -663,8 +663,8 @@ func _process(delta: float) -> void:
 		var shake_offset := Vector2.ZERO
 		if _shake_trauma > 0.05 and TrainerSettings.screen_shake_enabled:
 			shake_offset = Vector2(
-				randf_range(-_shake_trauma, _shake_trauma),
-				randf_range(-_shake_trauma, _shake_trauma)
+				roundf(randf_range(-_shake_trauma, _shake_trauma)),
+				roundf(randf_range(-_shake_trauma, _shake_trauma))
 			)
 		intro_camera.position = _base_cam_pos + shake_offset
 
@@ -760,12 +760,12 @@ class _AncientSparkLayer extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_glow_tex = _make_radial_amber_glow()
 
-		# Centered sculpted Ancient Amber Medallion rendered through pulsing molten-emission shader
+		# Centered sculpted Ancient Amber Medallion rendered at exact 1:1 native pixel resolution
 		_medallion_rect = TextureRect.new()
 		_medallion_rect.name = "AncientAmberMedallionSprite"
 		_medallion_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_medallion_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_medallion_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_medallion_rect.expand_mode = TextureRect.EXPAND_KEEP_SIZE
+		_medallion_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		_medallion_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_medallion_rect.z_index = 2
 		if ResourceLoader.exists(MEDALLION_PULSE_SHADER_PATH):
@@ -853,10 +853,11 @@ class _AncientSparkLayer extends Control:
 		if not is_instance_valid(_medallion_rect):
 			return
 		var center := Vector2(VIEW_W * 0.5, 91.0)
-		var pulse := 0.5 + 0.5 * sin(_t * 3.0)
-		var sz := roundf(lerpf(78.0, 86.0, clampf(seal_progress, 0.0, 1.0)) + pulse * 1.5)
-		_medallion_rect.position = Vector2(floorf(center.x - sz * 0.5), floorf(center.y - sz * 0.5))
-		_medallion_rect.size = Vector2(sz, sz)
+		var tex_sz := _seal_tex.get_size() if _seal_tex != null else Vector2(96.0, 96.0)
+		# Strict 1:1 native pixel scale with subtle integer-snapped float bob (zero fractional mixels!)
+		var bob_y := roundf(sin(_t * 2.4) * 1.0)
+		_medallion_rect.position = Vector2(roundf(center.x - tex_sz.x * 0.5), roundf(center.y - tex_sz.y * 0.5 + bob_y))
+		_medallion_rect.size = tex_sz
 		if _medallion_mat != null:
 			_medallion_mat.set_shader_parameter("time_sec", _t)
 			_medallion_mat.set_shader_parameter("reveal_progress", clampf(seal_progress, 0.0, 1.0))
@@ -917,8 +918,8 @@ class _AncientSparkLayer extends Control:
 		var col_gold_mid := Color(0.957, 0.635, 0.212, 0.80)
 		var col_gold_hi := Color(1.0, 0.88, 0.50, 0.92)
 
-		# Ring 1 (Inner Calibration Ring, r = 49px, CW): 36 radial degree ticks + 4 bright glowing arcs
-		var r1 := 49.0
+		# Ring 1 (Inner Calibration Ring, r = 51px, CW): 36 radial degree ticks + 4 bright glowing arcs
+		var r1 := 51.0
 		draw_arc(center, r1, 0.0, TAU, 56, Color(0.76, 0.52, 0.22, 0.42), 1.0)
 		for ti in range(36):
 			var a1 := float(ti) * (TAU / 36.0) + _t * 0.36
@@ -1213,9 +1214,10 @@ class _DiagonalShowcaseLayer extends Control:
 		_slide_t = 0.0
 		_cut_elapsed = 0.0
 		_sprite.texture = tex
-		var max_dim := maxf(float(tex.get_width()), float(tex.get_height())) if tex != null else 64.0
-		_base_sprite_scale = clampf(108.0 / maxf(1.0, max_dim), 0.55, 2.35)
-		_sprite.scale = Vector2(_base_sprite_scale * 0.72, _base_sprite_scale * 0.72)
+		var max_dim := maxf(float(tex.get_width()), float(tex.get_height())) if tex != null else 96.0
+		# Strict integer scale (1x for 96px cutouts, 2x only for tiny <=56px sprites) -> zero mixels!
+		_base_sprite_scale = 2.0 if max_dim <= 56.0 else 1.0
+		_sprite.scale = Vector2(_base_sprite_scale, _base_sprite_scale)
 		_sprite.modulate = Color(0.05, 0.05, 0.08, 1.0)
 
 		var pal := _get_element_palette(_species_id)
@@ -1285,14 +1287,12 @@ class _DiagonalShowcaseLayer extends Control:
 	func _update_sprite_transform() -> void:
 		var ease_t := 1.0 - pow(1.0 - _slide_t, 3.0)
 		var offset_x := (1.0 - ease_t) * float(_dir) * 135.0
-		# Snappy elastic scale-in entrance + lively battle-ready idle breathing bob!
+		# Strict integer scale & integer-pixel snapped entrance hop (zero fractional squash/stretch blur!)
 		var pop_t := clampf(_cut_elapsed / 0.24, 0.0, 1.0)
-		var overshoot := 1.0 + sin(pop_t * PI) * 0.14 * (1.0 - pop_t * 0.45)
-		var enter_sc := lerpf(0.72, 1.0, ease_t) * overshoot
-		var breath := sin(_time * 6.8) * 0.032
-		var hop_y := -absf(sin(_time * 3.4)) * 3.2
-		_sprite.scale = Vector2(_base_sprite_scale * enter_sc * (1.0 - breath * 0.6), _base_sprite_scale * enter_sc * (1.0 + breath))
-		_sprite.position = Vector2(VIEW_W * 0.5 + offset_x, VIEW_H * 0.55 + hop_y)
+		var pop_hop := -sin(pop_t * PI) * 5.0
+		var hop_y := -absf(sin(_time * 3.4)) * 3.0
+		_sprite.scale = Vector2(_base_sprite_scale, _base_sprite_scale)
+		_sprite.position = Vector2(roundf(VIEW_W * 0.5 + offset_x), roundf(VIEW_H * 0.54 + pop_hop + hop_y))
 		# Dramatic backlit silhouette -> crisp luminous reveal flash -> vibrant battle colors!
 		if _cut_elapsed < 0.15:
 			_sprite.modulate = Color(0.05, 0.05, 0.08, 1.0)
@@ -1343,7 +1343,7 @@ class _StarterSpeedLinesVFX extends Control:
 			var sh_pts := PackedVector2Array()
 			for i in range(20):
 				var a := float(i) * (TAU / 20.0)
-				sh_pts.append(Vector2(sp_pos.x + cos(a) * 32.0, VIEW_H * 0.55 + 42.0 + sin(a) * 6.5))
+				sh_pts.append(Vector2(sp_pos.x + cos(a) * 30.0, VIEW_H * 0.54 + 36.0 + sin(a) * 6.0))
 			draw_colored_polygon(sh_pts, Color(0.03, 0.02, 0.05, 0.42))
 
 
@@ -1475,12 +1475,12 @@ class _ApexSurgeLayer extends Control:
 			if im != null and not im.is_empty():
 				_bg_tex = ImageTexture.create_from_image(im)
 
-		# 2. Molten-Veined Obsidian Creature Sprite (rendered with custom magma-fissure shader!)
+		# 2. Molten-Veined Obsidian Creature Sprite rendered at exact 1:1 native pixel resolution!
 		_creature_rect = TextureRect.new()
 		_creature_rect.name = "ApexMoltenObsidianSprite"
 		_creature_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_creature_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_creature_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_creature_rect.expand_mode = TextureRect.EXPAND_KEEP_SIZE
+		_creature_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		_creature_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_creature_rect.z_index = 2
 		if ResourceLoader.exists(OBSIDIAN_SHADER_PATH):
@@ -1516,12 +1516,12 @@ class _ApexSurgeLayer extends Control:
 		_sync_creature_layout()
 
 	func get_creature_draw_rect() -> Rect2:
-		var center := Vector2(VIEW_W * 0.5, VIEW_H * 0.515)
-		var target_h := lerpf(136.0, 162.0, clampf(surge_progress, 0.0, 1.0))
-		var tex_sz := apex_tex.get_size() if apex_tex != null else Vector2(160.0, 160.0)
-		var sc := target_h / maxf(1.0, tex_sz.y)
-		var sz := tex_sz * sc
-		return Rect2(center - sz * 0.5 + Vector2(2.0, 1.0), sz)
+		var center := Vector2(VIEW_W * 0.5, 119.0)
+		var tex_sz := apex_tex.get_size() if apex_tex != null else Vector2(192.0, 192.0)
+		# Strict 1:1 native pixel size (zero fractional downscale!) with subtle integer-snapped surge lift
+		var lift_y := roundf(lerpf(3.0, -2.0, clampf(surge_progress, 0.0, 1.0)))
+		var pos := Vector2(roundf(center.x - tex_sz.x * 0.5 + 2.0), roundf(center.y - tex_sz.y * 0.5 + lift_y))
+		return Rect2(pos, tex_sz)
 
 	func _sync_creature_layout() -> void:
 		if not is_instance_valid(_creature_rect):

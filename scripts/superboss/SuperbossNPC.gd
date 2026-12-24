@@ -332,13 +332,41 @@ func _should_show_choice_box() -> bool:
 		return false
 	if _dialogue_mode != "encounter" and _dialogue_mode != "rematch":
 		return false
-	# Cynthia ALWAYS offers her classic first-visit carved-bronze choice box;
-	# Red goes straight from "..." into battle without a cowardly retreat prompt.
-	if data.is_ambush_on_enter:
-		return true
-	if data.mute_bgm_to_wind_on_interact:
-		return false
+	# Always present the carved-bronze Level Warning + Accept/Decline Choice Box
+	# for every memorable Champion trainer (Cynthia, Red, Steven, Ash, N, Blue, Lance)
+	# so players see the exact Pokémon levels before deciding!
 	return true
+
+
+func _compute_level_warning_info(data: SuperbossTrainerData) -> Dictionary:
+	var min_lv := 999
+	var max_lv := 0
+	var count := 0
+	if data != null:
+		for entry in data.team:
+			var lv := int(entry.get("level", 75))
+			min_lv = mini(min_lv, lv)
+			max_lv = maxi(max_lv, lv)
+			count += 1
+	if count == 0:
+		min_lv = 78
+		max_lv = 82
+		count = 6
+	var player_max_lv := 1
+	if GameState != null:
+		for mon in GameState.party:
+			if not bool(mon.get("is_egg", false)):
+				player_max_lv = maxi(player_max_lv, int(mon.get("level", 1)))
+	var underleveled := (player_max_lv + 5) < min_lv
+	var lv_text := ("LV. %d" % min_lv) if min_lv == max_lv else ("LV. %d-%d" % [min_lv, max_lv])
+	return {
+		"min_lv": min_lv,
+		"max_lv": max_lv,
+		"count": count,
+		"player_max_lv": player_max_lv,
+		"underleveled": underleveled,
+		"lv_text": lv_text,
+	}
 
 
 func _open_dialogue_ui() -> void:
@@ -474,6 +502,7 @@ func _open_dialogue_ui() -> void:
 	_body_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_body_label.add_theme_font_override("font", fnt)
 	_body_label.add_theme_font_size_override("font_size", 8)
 	_body_label.add_theme_color_override("font_color", Color("#F6F0E4"))
@@ -507,6 +536,8 @@ func _present_choice_box() -> void:
 		_advance_label.visible = false
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
+	var warn := _compute_level_warning_info(data)
+	var is_danger := bool(warn.get("underleveled", false))
 	_choice_panel = PanelContainer.new()
 	_choice_panel.name = "SuperbossChoicePanel"
 	_choice_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -514,9 +545,9 @@ func _present_choice_box() -> void:
 	_choice_panel.anchor_right = 1.0
 	_choice_panel.anchor_top = 1.0
 	_choice_panel.anchor_bottom = 1.0
-	_choice_panel.offset_left = -172.0
+	_choice_panel.offset_left = -212.0
 	_choice_panel.offset_right = -10.0
-	_choice_panel.offset_top = -140.0
+	_choice_panel.offset_top = -170.0
 	_choice_panel.offset_bottom = -74.0
 	_choice_panel.add_theme_stylebox_override(
 		"panel",
@@ -527,6 +558,36 @@ func _present_choice_box() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 4)
 	_choice_panel.add_child(vb)
+
+	# Prominent Memorable Trainer Level Warning Banner (prevents accidental wipes against Lv.76-88 Legends!)
+	var warn_pill := PanelContainer.new()
+	warn_pill.name = "SuperbossLevelWarningBanner"
+	warn_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	warn_pill.add_theme_stylebox_override(
+		"panel",
+		MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze" if is_danger else "recessed_slate_pill", 6.0, 3.0, 6.0, 3.0)
+	)
+	vb.add_child(warn_pill)
+
+	var warn_vb := VBoxContainer.new()
+	warn_vb.add_theme_constant_override("separation", 1)
+	warn_pill.add_child(warn_vb)
+
+	var warn_hdr := Label.new()
+	warn_hdr.name = "SuperbossLevelWarningTitle"
+	warn_hdr.text = ("! HIGH LEVEL WARNING: %s (%d MONS)" % [str(warn["lv_text"]), int(warn["count"])]) if is_danger else ("CHAMPION SQUAD: %s (%d MONS)" % [str(warn["lv_text"]), int(warn["count"])])
+	warn_hdr.add_theme_font_override("font", fnt)
+	warn_hdr.add_theme_font_size_override("font_size", 6)
+	warn_hdr.add_theme_color_override("font_color", Color("#FFE070") if is_danger else Color("#9EE8FF"))
+	warn_vb.add_child(warn_hdr)
+
+	var warn_sub := Label.new()
+	warn_sub.name = "SuperbossLevelWarningSub"
+	warn_sub.text = ("Your Highest: Lv. %d  ·  Stronger than your party!" % int(warn["player_max_lv"])) if is_danger else ("Your Highest: Lv. %d  ·  Ready to challenge!" % int(warn["player_max_lv"]))
+	warn_sub.add_theme_font_override("font", fnt)
+	warn_sub.add_theme_font_size_override("font_size", 5)
+	warn_sub.add_theme_color_override("font_color", Color("#FFC6B8") if is_danger else Color("#D8ECD8"))
+	warn_vb.add_child(warn_sub)
 
 	_accept_btn = _build_choice_button(data.choice_accept_label, true)
 	_accept_btn.name = "AcceptChallengeButton"
@@ -729,8 +790,14 @@ func choose_accept() -> Dictionary:
 	close_dialogue_ui()
 	challenge_accepted.emit(_last_battle_context.duplicate(true))
 	if perform_scene_change and is_inside_tree():
-		get_tree().change_scene_to_file("res://scenes/arena_battle.tscn")
+		# Defer scene change so we NEVER tear down the active scene tree synchronously inside _input()!
+		call_deferred("_perform_battle_scene_change")
 	return _last_battle_context.duplicate(true)
+
+
+func _perform_battle_scene_change() -> void:
+	if is_inside_tree() and get_tree() != null:
+		get_tree().change_scene_to_file("res://scenes/arena_battle.tscn")
 
 
 func choose_decline() -> void:
@@ -764,25 +831,32 @@ func choose_decline() -> void:
 func _input(event: InputEvent) -> void:
 	if not _is_dialogue_open:
 		return
+	var vp := get_viewport()
 	if _choice_visible:
 		if event.is_action_pressed("ui_up") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_W):
+			if vp != null:
+				vp.set_input_as_handled()
 			_selected_choice_idx = 0
 			_refresh_choice_focus()
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_cursor", 0.01, -4.0, "SFX_UI")
-			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_pressed("ui_down") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_S):
+			if vp != null:
+				vp.set_input_as_handled()
 			_selected_choice_idx = 1
 			_refresh_choice_focus()
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_cursor", 0.01, -4.0, "SFX_UI")
-			get_viewport().set_input_as_handled()
 			return
-	if event.is_action_pressed("ui_cancel"):
+		# Let mouse clicks directly hit AcceptChallengeButton / DeclineChallengeButton without hijacking them!
+		if event is InputEventMouseButton:
+			return
+	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_ESCAPE):
+		if vp != null:
+			vp.set_input_as_handled()
 		if _choice_visible:
 			choose_decline()
-		get_viewport().set_input_as_handled()
 		return
 
 	var accept_pressed := event.is_action_pressed("ui_accept")
@@ -792,13 +866,15 @@ func _input(event: InputEvent) -> void:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and (k.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]):
 			accept_pressed = true
-	if not accept_pressed and event is InputEventMouseButton:
+	if not accept_pressed and not _choice_visible and event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			accept_pressed = true
 	if accept_pressed:
+		# CRITICAL: Consume viewport input BEFORE advance_dialogue() so scene transitions NEVER dereference a null Viewport!
+		if vp != null:
+			vp.set_input_as_handled()
 		advance_dialogue()
-		get_viewport().set_input_as_handled()
 
 
 func close_dialogue_ui() -> void:

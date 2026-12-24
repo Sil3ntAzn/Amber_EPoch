@@ -225,6 +225,18 @@ func _populate_preset_contents() -> void:
 			"intro": ["One last tectonic test before you cross the dual-slab bridge to Warden Taro's Sanctum!"],
 			"defeat": ["You've earned your shot at the summit. Watch out for Taro's Primal Awakening!"],
 		},
+		{
+			"id": "trial1_excavator_ren",
+			"name": "Excavator Ren",
+			"role": "ruin_maniac",
+			"pos": Vector2(92.0, -44.0),
+			"facing": Vector2.LEFT,
+			"sight": 50.0,
+			"prize": 480,
+			"roster": [{ "species_id": "trilobug", "level": 9 }, { "species_id": "tricerock", "level": 10 }],
+			"intro": ["We unearthed these ancient amber plates straight from Ochre Basin's quarry floor! Let's test your mettle!"],
+			"defeat": ["Rock-solid battle! Lock both quarry sockets and climb right up to Warden Taro!"],
+		},
 	]
 	for ts in trainer_specs:
 		var tr := OverworldTrainer.new()

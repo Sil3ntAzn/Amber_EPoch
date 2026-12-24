@@ -1548,6 +1548,157 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 			_burst_nodes.append({ "node": spks2, "t": 0.0, "dur": 0.50, "is_sprite": false })
 
 
+func spawn_move_signature_vfx(
+	action_style: String,
+	origin_xz: Vector2,
+	target_xz: Vector2,
+	dir_xz: Vector2,
+	color: Color,
+	element_type: String = "",
+	move_id: String = ""
+) -> void:
+	## Distinct, clearly animated 3D HD-2D nearest-neighbor pixel-art move VFX so every attack
+	## (Bite, Claw, Slash, Beam, Elemental Projectile, Ground Burst, Kinetic Slam) is instantly readable!
+	if _vfx_root == null or not is_inside_tree():
+		return
+	var st := action_style.strip_edges().to_lower()
+	var elem := element_type.strip_edges().to_lower()
+	var full_anim := (TrainerSettings == null or TrainerSettings.battle_animations_enabled)
+	var d_vec := target_xz - origin_xz
+	if d_vec.length_squared() < 0.04:
+		d_vec = dir_xz if dir_xz.length_squared() > 0.01 else Vector2(1.0, 0.0)
+	var d_norm := d_vec.normalized()
+
+	match st:
+		"bite", "claw", "slash", "slam":
+			# Dramatic animated pixel action overlay sweeping/snapping directly across the target!
+			var sp := Sprite3D.new()
+			sp.name = "MoveActionVFX_%s" % st
+			sp.texture = PixelBattleVFX.get_move_action_texture(st, color, elem)
+			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sp.shaded = false
+			sp.double_sided = true
+			sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			sp.pixel_size = 0.054 if st in ["bite", "claw"] else 0.050
+			sp.render_priority = 8
+			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var start_p := Vector3(target_xz.x - d_norm.x * 0.45, 1.05, target_xz.y - d_norm.y * 0.45)
+			var end_p := Vector3(target_xz.x + d_norm.x * 0.22, 0.96, target_xz.y + d_norm.y * 0.22)
+			if st == "bite":
+				start_p = Vector3(target_xz.x, 1.18, target_xz.y)
+				end_p = Vector3(target_xz.x, 0.94, target_xz.y)
+			sp.position = start_p
+			sp.scale = Vector3(0.45, 1.35, 1.0) if st == "bite" else Vector3(0.55, 0.55, 0.55)
+			_vfx_root.add_child(sp)
+			var tw := sp.create_tween()
+			if st == "bite":
+				# Fast snap-shut chomp tween!
+				tw.tween_property(sp, "scale", Vector3(1.25, 0.72, 1.0), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+				tw.parallel().tween_property(sp, "position", end_p, 0.11)
+				tw.tween_property(sp, "scale", Vector3(1.12, 1.06, 1.0), 0.10)
+				tw.tween_property(sp, "modulate:a", 0.0, 0.18)
+			else:
+				# Crisp sweeping slash / claw / slam burst tween!
+				tw.tween_property(sp, "position", end_p, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+				tw.parallel().tween_property(sp, "scale", Vector3(1.28, 1.28, 1.28), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(sp, "modulate:a", 0.0, 0.20)
+			tw.tween_callback(sp.queue_free)
+			if full_anim:
+				spawn_impact_burst(target_xz, color, 0.84, elem, d_norm, st in ["bite", "slash"])
+				if st == "slam":
+					spawn_impact_burst(origin_xz, color.lightened(0.25), 0.55, elem, d_norm, false)
+
+		"beam":
+			# Continuous pixel-art elemental beam ribbon stretching from caster -> target!
+			var dist_m := clampf(origin_xz.distance_to(target_xz), 1.4, 14.0)
+			var mid_xz := (origin_xz + target_xz) * 0.5
+			var beam_mi := MeshInstance3D.new()
+			beam_mi.name = "MoveBeamVFX"
+			var qm := QuadMesh.new()
+			qm.size = Vector2(dist_m, 0.88)
+			beam_mi.mesh = qm
+			var yaw := atan2(-d_norm.y, d_norm.x)
+			beam_mi.position = Vector3(mid_xz.x, 1.02, mid_xz.y)
+			beam_mi.rotation = Vector3(-0.35, yaw, 0.0)
+			var bmat := StandardMaterial3D.new()
+			var btex := PixelBattleVFX.get_beam_texture(color, elem)
+			bmat.albedo_texture = btex
+			bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			bmat.emission_enabled = true
+			bmat.emission_texture = btex
+			bmat.emission_energy_multiplier = 1.65
+			beam_mi.material_override = bmat
+			beam_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			beam_mi.scale = Vector3(0.15, 0.35, 1.0)
+			_vfx_root.add_child(beam_mi)
+			var tw := beam_mi.create_tween()
+			tw.tween_property(beam_mi, "scale", Vector3(1.04, 1.20, 1.0), 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_method(func(u: float) -> void:
+				if is_instance_valid(bmat):
+					bmat.uv1_offset.x = -u * 2.2
+			, 0.0, 1.0, 0.24)
+			tw.tween_property(beam_mi, "scale:y", 0.05, 0.12)
+			tw.tween_callback(beam_mi.queue_free)
+			spawn_impact_burst(origin_xz + d_norm * 0.45, color.lightened(0.28), 0.62, elem, d_norm, false)
+			if full_anim:
+				spawn_impact_burst(target_xz, color, 0.98, elem, d_norm, true)
+
+		"projectile", "barrage":
+			# 1 to 3 animated elemental pixel projectiles flying visibly from caster -> target!
+			var count := 3 if st == "barrage" else (2 if elem in ["fire", "water", "grass", "electric"] else 1)
+			var ptex := PixelBattleVFX.get_projectile_texture(color, elem, move_id)
+			var perp := Vector2(-d_norm.y, d_norm.x)
+			for i in range(count):
+				var psp := Sprite3D.new()
+				psp.name = "MoveProjVFX_%d" % i
+				psp.texture = ptex
+				psp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				psp.shaded = false
+				psp.double_sided = true
+				psp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				psp.pixel_size = 0.044 if count == 1 else 0.036
+				psp.render_priority = 8
+				psp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var lat := (float(i) - float(count - 1) * 0.5) * 0.42
+				var p_start := Vector3(origin_xz.x + d_norm.x * 0.45 + perp.x * lat, 1.06 + float(i % 2) * 0.14, origin_xz.y + d_norm.y * 0.45 + perp.y * lat)
+				var p_end := Vector3(target_xz.x + perp.x * lat * 0.35, 0.96, target_xz.y + perp.y * lat * 0.35)
+				psp.position = p_start
+				psp.visible = (i == 0)
+				_vfx_root.add_child(psp)
+				var delay := float(i) * 0.06
+				var travel := 0.24
+				var tw := psp.create_tween()
+				if delay > 0.0:
+					tw.tween_interval(delay)
+					tw.tween_callback(func() -> void:
+						if is_instance_valid(psp):
+							psp.visible = true
+					)
+				tw.tween_method(func(u: float) -> void:
+					if not is_instance_valid(psp):
+						return
+					var p := p_start.lerp(p_end, u)
+					p.y += sin(u * PI) * (0.48 if elem in ["rock", "ground", "grass"] else 0.24)
+					psp.position = p
+					psp.scale = Vector3.ONE * lerpf(0.85, 1.20, sin(u * PI))
+				, 0.0, 1.0, travel)
+				var cap_idx := i
+				tw.tween_callback(func() -> void:
+					if cap_idx == 0 and is_instance_valid(self):
+						spawn_impact_burst(target_xz, color, 0.86, elem, d_norm, false)
+					if is_instance_valid(psp):
+						psp.queue_free()
+				)
+
+		_:
+			# Elemental nova / quake / burst directly on target + subtle cast flash on caster
+			spawn_impact_burst(origin_xz, color.lightened(0.24), 0.55, elem, d_norm, false)
+			spawn_impact_burst(target_xz, color, 1.08, elem, d_norm, true)
+
+
 func spawn_recall_beam(xz: Vector2, is_recall: bool = true) -> void:
 	## Classic Pokémon crimson/amber Poké Ball recall or send-out light beam on faint/switch!
 	if _vfx_root == null:

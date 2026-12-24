@@ -20,12 +20,13 @@ signal station_opened(station_id: String, popup: CanvasLayer)
 signal station_closed(station_id: String)
 
 const CABINET_SPECS: Array[Dictionary] = [
-	{ "id": "amber_flip",       "label": "AMBER FLIP",   "pos": Vector2(-92.0, -8.0),  "accent": Color(1.0, 0.690, 0.125), "sub": "5x5 LOGIC" },
-	{ "id": "conduit_slots",    "label": "777 SLOTS",    "pos": Vector2(-30.0, -8.0),  "accent": Color(0.0, 0.898, 1.0),   "sub": "FEVER 777" },
-	{ "id": "amber_rush",       "label": "AMBER RUSH",   "pos": Vector2(32.0, -8.0),   "accent": Color(1.0, 0.42, 0.24),   "sub": "ORB ARENA" },
-	{ "id": "thermal_wave",     "label": "WAVE RUSH",    "pos": Vector2(94.0, -8.0),   "accent": Color(0.18, 0.90, 1.0),   "sub": "SKIM SURF" },
-	{ "id": "conduit_spinner",  "label": "CORE SPIN",    "pos": Vector2(-62.0, 42.0),  "accent": Color(0.32, 0.96, 0.60),  "sub": "150 RPM" },
-	{ "id": "amber_fabricator", "label": "FABRICATOR",   "pos": Vector2(62.0, 42.0),   "accent": Color(0.92, 0.56, 1.0),   "sub": "LOOT PRINT" },
+	{ "id": "conduit_slots",    "label": "777 SLOTS",     "pos": Vector2(-118.0, -28.0), "accent": Color(1.0, 0.690, 0.125), "sub": "FEVER 777" },
+	{ "id": "amber_rush",       "label": "AMBER RUSH",    "pos": Vector2(-118.0, 48.0),  "accent": Color(1.0, 0.42, 0.24),   "sub": "ORB ARENA" },
+	{ "id": "thermal_wave",     "label": "WAVE RUSH",     "pos": Vector2(-74.0, 48.0),   "accent": Color(0.18, 0.90, 1.0),   "sub": "SKIM SURF" },
+	{ "id": "amber_flip",       "label": "AMBER FLIP",    "pos": Vector2(18.0, -28.0),   "accent": Color(1.0, 0.72, 0.22),   "sub": "VOLTORB 5x5" },
+	{ "id": "dino_cards",       "label": "DINO 21 CARDS", "pos": Vector2(98.0, -24.0),   "accent": Color(0.32, 0.94, 0.56),  "sub": "CARD TABLE" },
+	{ "id": "conduit_spinner",  "label": "ROULETTE",      "pos": Vector2(18.0, 48.0),    "accent": Color(0.32, 0.96, 0.60),  "sub": "LUCKY SPIN" },
+	{ "id": "amber_fabricator", "label": "FABRICATOR",    "pos": Vector2(102.0, 50.0),   "accent": Color(0.92, 0.56, 1.0),   "sub": "LOOT PRINT" },
 ]
 
 @export var arcade_bgm_id: String = "bgm_amber_arcade"
@@ -108,7 +109,7 @@ func _populate_preset_contents() -> void:
 	token_desk_npc.station_id = "token_desk"
 	token_desk_npc.desk_title = "TOKEN DESK"
 	token_desk_npc.accent = Color(1.0, 0.690, 0.125)
-	token_desk_npc.position = Vector2(-92.0, -68.0)
+	token_desk_npc.position = Vector2(-96.0, -78.0)
 	token_desk_npc.owner_arcade = self
 	token_desk_npc.pixel_font = pixel_font
 	props_root.add_child(token_desk_npc)
@@ -119,12 +120,12 @@ func _populate_preset_contents() -> void:
 	prize_desk_npc.station_id = "prize_desk"
 	prize_desk_npc.desk_title = "PRIZE COUNTER"
 	prize_desk_npc.accent = Color(0.0, 0.898, 1.0)
-	prize_desk_npc.position = Vector2(92.0, -68.0)
+	prize_desk_npc.position = Vector2(96.0, -78.0)
 	prize_desk_npc.owner_arcade = self
 	prize_desk_npc.pixel_font = pixel_font
 	props_root.add_child(prize_desk_npc)
 
-	# 3. Six Interactable Paleo-Tech Arcade Cabinets
+	# 3. Seven Classic Pokémon Game Corner Stations (777 Slots Bank, Voltorb/Amber Flip, Dino 21 Card Table, Roulette & Arcade Cabinets!)
 	cabinets.clear()
 	for spec in CABINET_SPECS:
 		var cid: String = str(spec["id"])
@@ -140,23 +141,35 @@ func _populate_preset_contents() -> void:
 		props_root.add_child(cab)
 		cabinets[cid] = cab
 
-	# 4. Three Lively Game Corner Patrons (flanking cabinets so all 6 fronts stay 100% unobstructed!)
+	# Sister 777 Slot Machine beside primary Slots so the entire Pokémon slot bank is playable!
+	var slot_b := _ArcadeCabinetProp.new()
+	slot_b.name = "Cabinet_ConduitSlots_B"
+	slot_b.cabinet_id = "conduit_slots"
+	slot_b.cabinet_label = "777 SLOTS"
+	slot_b.cabinet_sub = "FEVER 777"
+	slot_b.accent = Color(1.0, 0.55, 0.22)
+	slot_b.position = Vector2(-74.0, -28.0)
+	slot_b.owner_arcade = self
+	slot_b.pixel_font = pixel_font
+	props_root.add_child(slot_b)
+
+	# 4. Three Lively Game Corner Patrons (flanking the aisles so every Slot, Card & Voltorb table stays 100% unobstructed!)
 	arcade_patrons.clear()
 	var patron_specs: Array[Dictionary] = [
 		{
 			"name": "ArcadePatronRico", "id": "arcade_patron_rico", "display": "High-Roller Rico",
-			"role": "scout_male", "pos": Vector2(-132.0, -4.0), "facing": Vector2.RIGHT,
-			"lines": ["Just hit a triple-amber fever on 777 SLOTS! Keep watching the rhythm of the center reel — you'll swim in tokens!"],
+			"role": "scout_male", "pos": Vector2(-154.0, 10.0), "facing": Vector2.RIGHT,
+			"lines": ["Just hit a triple-amber fever on 777 SLOTS! Watch the center reel timing — you'll swim in tokens!"],
 		},
 		{
 			"name": "ArcadePatronMina", "id": "arcade_patron_mina", "display": "Card-Shark Mina",
-			"role": "villager_lass", "pos": Vector2(-128.0, 48.0), "facing": Vector2.RIGHT,
-			"lines": ["AMBER FLIP is pure math! Count the row totals before flipping corners and you'll clear Board 5 without breaking a sweat."],
+			"role": "villager_lass", "pos": Vector2(-34.0, 14.0), "facing": Vector2.RIGHT,
+			"lines": ["Try AMBER FLIP on the 5x5 board or DINO 21 CARDS with Dealer Vance at the emerald table — pure strategy, zero luck needed!"],
 		},
 		{
 			"name": "ArcadePatronTobi", "id": "arcade_patron_tobi", "display": "Arcade Kid Tobi",
-			"role": "youngster", "pos": Vector2(132.0, -4.0), "facing": Vector2.LEFT,
-			"lines": ["WHOA! Almost beat the high score on WAVE RUSH! Saving all my tokens for the rare prizes at the northeast counter!"],
+			"role": "youngster", "pos": Vector2(154.0, 14.0), "facing": Vector2.LEFT,
+			"lines": ["Dealer Vance let me double-up twice on HIGH-LOW after hitting 21! Saving my tokens for rare prizes at the northeast counter!"],
 		},
 	]
 	for pspec in patron_specs:
@@ -176,7 +189,7 @@ func _populate_preset_contents() -> void:
 		props_root.add_child(pat)
 		arcade_patrons.append(pat)
 
-	# 5. Lucky Arcade Pteravolt perched near the Prize Counter!
+	# 5. Lucky Arcade Pteravolt perched beside the Prize Counter!
 	arcade_mascot = AmbientTownCreature.new()
 	arcade_mascot.name = "ArcadeLuckyPteravolt"
 	arcade_mascot.species_id = "pteravolt"
@@ -184,9 +197,9 @@ func _populate_preset_contents() -> void:
 	arcade_mascot.behavior = "sniff"
 	arcade_mascot.sprite_height_m = 0.80
 	arcade_mascot.facing_flip_h = true
-	arcade_mascot.position = Vector2(128.0, 48.0)
+	arcade_mascot.position = Vector2(146.0, -52.0)
 	arcade_mascot.flavor_lines = PackedStringArray([
-		"The Amber Arcade's mascot Pteravolt crackles with celebratory blue sparks whenever someone hits a 777 jackpot!",
+		"The Amber Arcade's mascot Pteravolt crackles with celebratory blue sparks whenever someone hits a 777 jackpot or Dino 21!",
 	])
 	props_root.add_child(arcade_mascot)
 
@@ -211,6 +224,14 @@ func _get_extra_diorama_refs() -> Dictionary:
 		p_anchor.set_meta("hd2d_y_offset", 0.30)
 		entities_layer.add_child(p_anchor)
 		npcs.append(p_anchor)
+	# Card Dealer Vance stationed cleanly right beside the Emerald-Felt Dino 21 Card Table (100% unobstructed!)
+	var d_anchor := Node2D.new()
+	d_anchor.name = "ArcadeCardDealerAnchor"
+	d_anchor.position = Vector2(138.0, -20.0)
+	d_anchor.set_meta("character_role", "arcade_host")
+	d_anchor.set_meta("base_facing", Vector2.LEFT)
+	entities_layer.add_child(d_anchor)
+	npcs.append(d_anchor)
 	for pat in arcade_patrons:
 		if is_instance_valid(pat):
 			npcs.append(pat)
@@ -245,6 +266,8 @@ func open_station(station_id: String, interacting_player: Node = null) -> Canvas
 			popup = ArcadePrizePopup.new(0, pixel_font)
 		"amber_flip":
 			popup = AmberFlipPopup.new(pixel_font)
+		"dino_cards":
+			popup = DinoCardTablePopup.new(pixel_font)
 		"conduit_slots":
 			popup = ConduitSlotsPopup.new(pixel_font)
 		"amber_rush":

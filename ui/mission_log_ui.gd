@@ -293,27 +293,27 @@ func _append_story_and_homage_chronicle_cards() -> void:
 			"COMPLETE ✓" if fs_st >= 4 else "Stage %d/4" % fs_st,
 			"COMPLETE ✓" if ea_st >= 4 else "Stage %d/4" % ea_st,
 		])
-		story_lines.append("• Megalo Tower Ultra Necrozma: %s" % (
-			"DEFEATED ✓ (Solarizer, Lunarizer & Ultranecrozium Z unlocked)" if ultra_ok
-			else "Enter via Obsidian Ossuary to defeat Lv. 85 Ultra Necrozma & unlock Necrozma forms!"
+		story_lines.append("• Megalo Spire Anomaly: %s" % (
+			"CALMED ✓ (Radiant prism relics secured)" if ultra_ok
+			else "A blinding prism rift shimmers beyond Obsidian Ossuary — investigate the spire's summit to uncover what waits there."
 		))
 		if OperationSynapseManager.is_unlocked():
 			var op_act := OperationSynapseManager.get_current_act()
 			if OperationSynapseManager.is_swarmlord_resolved():
-				story_lines.append("• Operation Synapse: SWARMLORD RESOLVED ✓ — Hunt the 5 Lv. 88–95 Mythic Rift Echoes on the World Map [M]!")
+				story_lines.append("• Operation Synapse: RESOLVED ✓ — Unexplained temporal echoes still ripple across the Kindle Isles (check your World Map [M]).")
 			elif OperationSynapseManager.can_enter_chrono_rift():
-				story_lines.append("• Operation Synapse: Dampener ready! Enter Basalt Chasm Chrono-Rift & sever %d/3 Spires." % OperationSynapseManager.get_severed_spires().size())
+				story_lines.append("• Operation Synapse: Dampener ready! Enter Basalt Chasm's Rift & silence %d/3 Spires." % OperationSynapseManager.get_severed_spires().size())
 			else:
-				story_lines.append("• Operation Synapse (Stage %d/4): Report to Basalt Haven Lab & log %d/10 Swarm bio-forms." % [maxi(1, op_act), OperationSynapseManager.get_registered_swarm_count()])
+				story_lines.append("• Operation Synapse (Stage %d/4): Report to Basalt Haven Lab & log %d/10 unknown bio-forms." % [maxi(1, op_act), OperationSynapseManager.get_registered_swarm_count()])
 	if SideStoryManager != null:
 		var sp_st := SideStoryManager.get_step("sun_plume_covenant")
 		if sp_st >= 4:
-			story_lines.append("• The Sun-Plume Covenant (Cycad Spire · Quetzalquaza): COMPLETE ✓ (Solar-Amber Ziggurat honored!)")
+			story_lines.append("• The Sun-Plume Covenant (Cycad Spire): COMPLETE ✓ (Solar-Amber Ziggurat honored!)")
 		elif sp_st >= 1:
 			var sp_info := SideStoryManager.get_step_info("sun_plume_covenant", sp_st)
 			story_lines.append("• The Sun-Plume Covenant (Stage %d/4): %s" % [sp_st, str(sp_info.get("objective", "Ascend Cycad Spire's Solar-Amber Ziggurat!"))])
 		elif bool(GameState.get_flag("starter_chosen", false)):
-			story_lines.append("• Cycad Spire Rumor: Speak with Sun-Chronicler Itzel on the sunlit northern terrace about the Solar-Amber Ziggurat.")
+			story_lines.append("• Cycad Spire Rumor: Speak with Sun-Chronicler Itzel on the sunlit northern terrace about an ancient sky temple.")
 
 	var story_card := PanelContainer.new()
 	story_card.name = "StoryChronicleCard"
@@ -323,7 +323,7 @@ func _append_story_and_homage_chronicle_cards() -> void:
 	svb.add_theme_constant_override("separation", 2)
 	story_card.add_child(svb)
 	var shdr := Label.new()
-	shdr.text = "CHRONICLE HORIZON — STORY & POST-GAME GUIDE"
+	shdr.text = "CHRONICLE HORIZON — JOURNEY & RUMORS"
 	_style_lbl(shdr, 6, Color("#FFD26A"))
 	svb.add_child(shdr)
 	var sbody := Label.new()
@@ -332,20 +332,20 @@ func _append_story_and_homage_chronicle_cards() -> void:
 	_style_lbl(sbody, 5, Color("#F2EAD3"))
 	svb.add_child(sbody)
 
-	# 2. Active Field Hints for Classic Homage Encounters & Superbosses
+	# 2. Mysterious Pokémon-Style Field Rumors & Unexplained Sightings (NO spoilers, levels, or shiny odds!)
 	var hints: PackedStringArray = PackedStringArray()
 	if not GameState.sleeping_snorlax_resolved:
-		hints.append("• ROUTE 1 CHONK 2.0 (50% SHINY!): Grab the AMBER FLUTE at Route 1's NW Shrine, then press [E] on the eastern bridge.")
+		hints.append("• ROUTE 1 EASTERN BRIDGE: Locals say a melody from the northwest Amber Shrine can stir the giant sleeper blocking the span...")
 	if not GameState.red_gyarados_resolved:
-		hints.append("• TIDEGLASS COVE LAGOON: Investigate the churning crimson waves for a scripted Lv. 40 Shiny Red Gyarados.")
+		hints.append("• TIDEGLASS COVE LAGOON: Anglers whisper that the lagoon turns an eerie crimson when a furious shape breaks the surface.")
 	if not GameState.alder_cottage_defeated:
-		hints.append("• TIDEGLASS COVE COTTAGE: Visit the unmarked beach cottage to challenge Champion Alder (Lv. 78–82).")
+		hints.append("• TIDEGLASS COVE SHORE: A quiet, unmarked beach cottage stands by the surf — rumors claim a famed traveler rests inside.")
 	if not GameState.volo_sanctum_defeated and (GameState.is_prime_sovereign or bool(GameState.get_flag("epoch_council_cleared", false)) or trials >= 8):
-		hints.append("• KINDLE MUSEUM EAST WING: Speak with Wielder Volo beside the Arceus Plates (Lv. 80–84 + Giratina).")
+		hints.append("• KINDLE MUSEUM EAST WING: A lone researcher has been gazing at the ancient myth plates, waiting for a trainer of rare resolve...")
 	if not GameState.spiritomb_cairn_resolved:
-		hints.append("• OBSIDIAN OSSUARY CAIRN: Find the ODD KEYSTONE in Caldera Flats to awaken static Lv. 50 Spiritomb.")
+		hints.append("• OBSIDIAN OSSUARY CAIRN: A hollow stone tower hums with distant voices. Some travelers spot an odd carved keystone in Caldera Flats.")
 	if not GameState.shiny_haxorus_resolved:
-		hints.append("• AMBER PRESERVE SANCTUARY: Explore the inner clearing for a static Lv. 60 Shiny Haxorus.")
+		hints.append("• AMBER PRESERVE SANCTUARY: Rangers speak of a rare, dark-armored guardian said to dwell deep within the innermost clearing.")
 
 	if not hints.is_empty():
 		var tip_card := PanelContainer.new()
@@ -356,7 +356,7 @@ func _append_story_and_homage_chronicle_cards() -> void:
 		hvb.add_theme_constant_override("separation", 2)
 		tip_card.add_child(hvb)
 		var hhdr := Label.new()
-		hhdr.text = "FIELD LEADS & LEGENDARY SIGHTINGS  (CHECK WORLD MAP [M])"
+		hhdr.text = "FIELD LEADS & UNEXPLAINED RUMORS  (CHECK WORLD MAP [M])"
 		_style_lbl(hhdr, 6, Color("#8CEEFF"))
 		hvb.add_child(hhdr)
 		var hbody := Label.new()

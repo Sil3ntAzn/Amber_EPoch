@@ -180,16 +180,16 @@ const MISSION_CATALOG: Dictionary = {
 		"category": "ENCOUNTER HINT",
 		"story_quest": true,
 		"description": "Find the AMBER FLUTE to wake the colossal Chonk 2.0 blocking Route 1's eastern shortcut bridge.",
-		"hint": "HINT: Search the glowing Amber Shrine in Route 1's northwest clearing to pick up the AMBER FLUTE, then press [E] in front of Chonk 2.0 (50% Shiny chance!).",
+		"hint": "HINT: Search the glowing Amber Shrine in Route 1's northwest clearing to find the AMBER FLUTE, then play its melody by the eastern bridge.",
 		"stages": [
 			"Search the glowing Amber Shrine in Route 1's northwest clearing to find the AMBER FLUTE.",
-			"Play the AMBER FLUTE ([E]) in front of sleeping Chonk 2.0 on Route 1's eastern bridge!",
+			"Play the AMBER FLUTE ([E]) in front of the sleeping giant on Route 1's eastern bridge!",
 		],
 		"progress_label": "Step",
 		"target": 2,
 		"reward_credits": 0,
 		"reward_items": {},
-		"reward_label": "Clears Eastern Bridge + Rare Chonk 2.0 Encounter",
+		"reward_label": "Clears Route 1's Eastern Bridge",
 	},
 	"mission_spiritomb_cairn": {
 		"id": "mission_spiritomb_cairn",
@@ -206,7 +206,7 @@ const MISSION_CATALOG: Dictionary = {
 		"target": 2,
 		"reward_credits": 0,
 		"reward_items": {},
-		"reward_label": "Awakens Static Lv. 50 Spiritomb",
+		"reward_label": "Uncovers the Hallowed Cairn's Secret",
 	},
 	"mission_sun_plume_covenant": {
 		"id": "mission_sun_plume_covenant",
@@ -275,7 +275,7 @@ const MILESTONE_REWARDS: Array[Dictionary] = [
 	{
 		"threshold": 25,
 		"title": "Prismatic Amber Charm",
-		"desc": "Permanent Shiny Charm doubling base shiny odds across all encounters.",
+		"desc": "A radiant ancient charm rumored to draw unusually colored creatures.",
 		"item_id": "prismatic_amber_charm",
 		"flag": "milestone_prismatic_amber_charm",
 	},

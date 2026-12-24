@@ -355,13 +355,42 @@ func resolve_active_dialogue() -> Dictionary:
 		if raw_entry != null:
 			var lines := _normalize_lines(raw_entry)
 			if not lines.is_empty():
-				return { "source": "act:%d" % try_act, "lines": lines, "act": try_act }
+				return _apply_pre_starter_npc_guard({ "source": "act:%d" % try_act, "lines": lines, "act": try_act })
 
 	return {
 		"source": "default",
 		"lines": PackedStringArray(["The amber conduits hum softly across the Triassic Basin."]),
 		"act": cur_act,
 	}
+
+
+func _apply_pre_starter_npc_guard(res: Dictionary) -> Dictionary:
+	## Ensures town & cottage NPCs never talk as if the player already owns a companion while party is empty!
+	if prop_style != "npc" or GameState == null:
+		return res
+	if not GameState.party.is_empty() or bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)):
+		return res
+	var low_id := ("%s %s" % [npc_id, npc_name]).to_lower()
+	for exempt in ["valencius", "professor", "prof", "mom", "clara", "vex", "kaia", "rival"]:
+		if low_id.contains(exempt):
+			return res
+	var raw_lines := res.get("lines", PackedStringArray()) as PackedStringArray
+	var joined := " ".join(raw_lines).to_lower()
+	var assumes_party := false
+	for pat in ["your partner", "your team", "your squad", "your party", "your creature", "your dino", "your starter", "heals your", "jog a partner", "wears your squad", "like your team", "poké ball", "poke ball"]:
+		if joined.contains(pat):
+			assumes_party = true
+			break
+	if not assumes_party:
+		return res
+	var met_prof := bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
+	var safe_lines := PackedStringArray([
+		"Heading to Professor Von Valencius's Lab to pick your very first partner? Come back and visit once you've bonded with your new companion!" if met_prof else "I heard Professor Von Valencius hurried north toward Route 1 just now! Once he trusts you with your first companion, stop back by anytime!",
+	])
+	var patched := res.duplicate(true)
+	patched["source"] = "pre_starter_guard"
+	patched["lines"] = safe_lines
+	return patched
 
 
 func interact(player_node: OverworldPlayer = null) -> Dictionary:
@@ -615,7 +644,9 @@ func _open_dialogue_box() -> void:
 	var panel := PanelContainer.new()
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.position = Vector2(10.0, 170.0)
+	panel.custom_minimum_size = Vector2(364.0, 64.0)
 	panel.size = Vector2(364.0, 64.0)
+	panel.clip_contents = true
 	panel.add_theme_stylebox_override(
 		"panel",
 		HD2DDialogueBox._make_9patch(HD2DDialogueBox.MAIN_FRAME_TEX_PATH, 12, 11, 11, 9, 7, Color("#101828"), Color("#D8A44A"))
@@ -654,6 +685,8 @@ func _open_dialogue_box() -> void:
 
 	_text_lbl = Label.new()
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text_lbl.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_text_lbl.clip_text = true
 	_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_style_label(_text_lbl, 8, Color("#FBF5E6"))
 	_text_lbl.add_theme_constant_override("line_spacing", 3)
@@ -666,7 +699,8 @@ func _open_dialogue_box() -> void:
 	vbox.add_child(_page_lbl)
 
 	_prompt_lbl = _page_lbl
-	_prompt_lbl.visible = false
+	_prompt_lbl.visible = true
+	_prompt_lbl.modulate.a = 0.0
 
 
 func _resolve_story_or_archetype_portrait(speaker_label: String, mood: String = "neutral") -> Texture2D:
@@ -767,6 +801,7 @@ func _show_current_line() -> void:
 		_apply_portrait_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, -1), false)
 		if is_instance_valid(_prompt_lbl):
 			_prompt_lbl.visible = true
+			_prompt_lbl.modulate.a = 1.0
 	else:
 		_visible_chars = 0.0
 		_text_lbl.visible_characters = 0
@@ -774,7 +809,8 @@ func _show_current_line() -> void:
 		_input_lockout = 0.0
 		_apply_portrait_mood(str(_active_parsed_line.get("initial_mood", "neutral")), false)
 		if is_instance_valid(_prompt_lbl):
-			_prompt_lbl.visible = false
+			_prompt_lbl.visible = true
+			_prompt_lbl.modulate.a = 0.0
 
 
 func _finish_current_line_instantly() -> void:
@@ -787,6 +823,7 @@ func _finish_current_line_instantly() -> void:
 	_apply_portrait_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, -1), true)
 	if is_instance_valid(_prompt_lbl):
 		_prompt_lbl.visible = true
+		_prompt_lbl.modulate.a = 1.0
 
 
 func _close_dialogue(trigger_pending_battle: bool = true) -> void:

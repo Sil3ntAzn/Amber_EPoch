@@ -1477,15 +1477,19 @@ func open_save_slots_modal() -> SaveSlotsModal:
 
 func _on_load_slot_from_pause(slot_idx: int) -> void:
 	_save_slots_popup = null
-	var path := GameState.get_save_slot_path(slot_idx)
-	if not GameState.load_game(path):
-		_set_footer_status("Could not load Slot %d." % (slot_idx + 1))
+	var loaded_ok := GameState.load_autosave() if slot_idx == GameState.AUTOSAVE_SLOT_INDEX else GameState.load_game(GameState.get_save_slot_path(slot_idx))
+	if not loaded_ok:
+		_set_footer_status("Could not load Auto-Save." if slot_idx == GameState.AUTOSAVE_SLOT_INDEX else ("Could not load Slot %d." % (slot_idx + 1)))
 		return
 	var target_scene := GameState.last_saved_scene_path
+	if target_scene.is_empty() or not ResourceLoader.exists(target_scene):
+		target_scene = GameState.resolve_scene_path_for_zone(GameState.current_zone_id)
 	if target_scene.is_empty():
 		target_scene = "res://scenes/overworld/basalt_haven.tscn"
+	GameState.pending_warp_spawn_id = ""
 	if not GameState.last_saved_position.is_zero_approx():
-		GameState.snapshot_overworld_return_state(target_scene, GameState.last_saved_position, Vector2.DOWN)
+		var fdir := GameState.player_facing if GameState.player_facing.length_squared() > 0.01 else Vector2.DOWN
+		GameState.snapshot_overworld_return_state(target_scene, GameState.last_saved_position, fdir)
 	close_menu()
 	save_slot_loaded.emit(slot_idx, target_scene)
 	if perform_scene_transitions:

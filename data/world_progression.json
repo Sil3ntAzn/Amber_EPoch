@@ -903,7 +903,7 @@
       "location_id": "fernhollow",
       "required_key_items": ["KEY_AMBER_CUTTER"],
       "required_flags": ["apex_trial_2_cleared"],
-      "description": "Protected prehistoric bio-dome preserve housing rare Mesozoic species and the static Lv. 60 Shiny Haxorus clearing."
+      "description": "Protected prehistoric bio-dome preserve housing rare Mesozoic species and a whispered guardian in its innermost clearing."
     },
     {
       "id": "worldhearth_observatory",
@@ -1207,8 +1207,8 @@
       "era": "Post-Game",
       "flag": "alder_cottage_defeated",
       "location_id": "tideglass_cove",
-      "title": "Legends of the Kindle Isles (Alder, Crimson Gyarados & Chonk 2.0)",
-      "summary": "Explore classic overworld homage encounters across the archipelago: wake Route 1's 50%-Shiny Chonk 2.0 with the Amber Flute, battle Crimson Gyarados & Champion Alder in Tideglass Cove, calm Shiny Haxorus in Amber Preserve, and awaken Spiritomb at Obsidian Ossuary.",
+      "title": "Unsolved Rumors of the Kindle Isles",
+      "summary": "Investigate quiet local mysteries whispered across the archipelago: a giant sleeper on Route 1's eastern bridge, crimson ripples in Tideglass Cove's lagoon, an unmarked seaside cottage, a rare guardian inside Amber Preserve, and a humming stone cairn in Obsidian Ossuary.",
       "battle_format": "SINGLES_1V1"
     }
   ],

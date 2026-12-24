@@ -221,7 +221,7 @@ dialogue_id = "basalt_youngster"
 npc_name = "Youngster Leo"
 prop_style = "npc"
 enable_ambient_bark = true
-character_role_hint = "scout_male"
+character_role_hint = "youngster"
 
 [node name="BasaltFrontierScout" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(484, 294)

@@ -12,10 +12,12 @@ position = Vector2(192, 120)
 [node name="AmberDustParticles" type="CPUParticles2D" parent="."]
 z_index = -1
 position = Vector2(192, 224)
+emitting = false
 
 [node name="DataMoteParticles" type="CPUParticles2D" parent="."]
 z_index = -1
 position = Vector2(192, 220)
+emitting = false
 
 [node name="StageActors" type="Node2D" parent="."]
 texture_filter = 1

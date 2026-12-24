@@ -1617,10 +1617,14 @@ func _on_continue_pressed() -> void:
 		AudioManager.play_sfx("menu_confirm", 0.0, -2.0, "SFX_UI")
 
 	var target_scene := GameState.last_saved_scene_path
+	if target_scene.is_empty() or not ResourceLoader.exists(target_scene):
+		target_scene = GameState.resolve_scene_path_for_zone(GameState.current_zone_id)
 	if target_scene.is_empty():
 		target_scene = default_continue_scene_path
+	GameState.pending_warp_spawn_id = ""
 	if not GameState.last_saved_position.is_zero_approx():
-		GameState.snapshot_overworld_return_state(target_scene, GameState.last_saved_position, Vector2.DOWN)
+		var fdir := GameState.player_facing if GameState.player_facing.length_squared() > 0.01 else Vector2.DOWN
+		GameState.snapshot_overworld_return_state(target_scene, GameState.last_saved_position, fdir)
 
 	continue_selected.emit(target_scene)
 	if perform_scene_change:
@@ -1698,6 +1702,28 @@ func _on_save_slots_modal_closed() -> void:
 
 func _on_modal_load_slot(slot_idx: int) -> void:
 	_active_save_slots_modal = null
+	if slot_idx == GameState.AUTOSAVE_SLOT_INDEX:
+		save_file_path = GameState.AUTOSAVE_PATH
+		_state = ScreenState.MAIN_MENU
+		if not GameState.load_autosave():
+			_refresh_continue_card()
+			return
+		_state = ScreenState.TRANSITIONING
+		if AudioManager != null:
+			AudioManager.play_sfx("menu_confirm", 0.0, -2.0, "SFX_UI")
+		var auto_scene := GameState.last_saved_scene_path
+		if auto_scene.is_empty() or not ResourceLoader.exists(auto_scene):
+			auto_scene = GameState.resolve_scene_path_for_zone(GameState.current_zone_id)
+		if auto_scene.is_empty():
+			auto_scene = default_continue_scene_path
+		GameState.pending_warp_spawn_id = ""
+		if not GameState.last_saved_position.is_zero_approx():
+			var fdir := GameState.player_facing if GameState.player_facing.length_squared() > 0.01 else Vector2.DOWN
+			GameState.snapshot_overworld_return_state(auto_scene, GameState.last_saved_position, fdir)
+		continue_selected.emit(auto_scene)
+		if perform_scene_change:
+			await GameState.transition_to_scene(auto_scene, "", 0.26)
+		return
 	_selected_slot = clampi(slot_idx, 0, GameState.SAVE_SLOT_COUNT - 1)
 	save_file_path = GameState.get_save_slot_path(_selected_slot)
 	_state = ScreenState.MAIN_MENU

@@ -135,8 +135,8 @@ const SHEET_BY_ROLE: Dictionary = {
 	"admin_voss": "res://assets/characters/main_characters/overworld/rook_walk.png",
 	"voss": "res://assets/characters/main_characters/overworld/rook_walk.png",
 	"rook": "res://assets/characters/main_characters/overworld/rook_walk.png",
-	"ginkgo": "res://assets/characters/bw2/professor_walk.png",
-	"prof_ginkgo": "res://assets/characters/bw2/professor_walk.png",
+	"ginkgo": "res://assets/characters/bw2/relic_appraiser_walk.png",
+	"prof_ginkgo": "res://assets/characters/bw2/relic_appraiser_walk.png",
 	"ashcradle_warden": "res://assets/characters/main_characters/overworld/bram_walk.png",
 	"fernhollow_warden": "res://assets/characters/main_characters/overworld/mika_walk.png",
 	"volo": "res://assets/characters/bw2/volo_walk.png",
@@ -408,9 +408,9 @@ func _update_frame() -> void:
 	var row := _facing_to_row()
 	var col := (int(floor(_anim_t)) % 4) if _is_moving else 0
 	_sprite.frame_coords = Vector2i(col, row)
-	# Subtle Gen 5 crisp step bounce while walking/running
+	# Subtle Gen 5 crisp pixel-snapped step bounce while walking/running
 	if _is_moving:
-		var step_bob := -1.5 if (col == 1 or col == 3) else 0.0
+		var step_bob := -1.0 if (col == 1 or col == 3) else 0.0
 		_sprite.position.y = step_bob
 	else:
 		_sprite.position.y = 0.0

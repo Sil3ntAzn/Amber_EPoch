@@ -934,9 +934,34 @@ func _run_sequence() -> void:
 			_orb_scale_vec = Vector2(lerpf(1.10, 1.0, ease(u, 0.5)), lerpf(0.90, 1.0, ease(u, 0.5)))
 		)
 		_set_camera_push(false)
+		var is_headless := DisplayServer.get_name() == "headless"
+		var fanfare_wait_sec: float = 0.06 if is_headless else 3.60
+		var fanfare_player: AudioStreamPlayer = null
 		if AudioManager != null:
-			AudioManager.play_catch_fanfare()
-		await _animate_duration(0.92, func(_u: float) -> void: pass)
+			fanfare_player = AudioManager.play_catch_fanfare()
+			if fanfare_player != null and fanfare_player.stream != null and not is_headless:
+				var stream_len: float = fanfare_player.stream.get_length()
+				if stream_len > 0.5:
+					fanfare_wait_sec = clampf(stream_len + 0.20, 2.80, 5.20)
+		if is_headless:
+			await _animate_duration(0.05, func(_u: float) -> void: pass)
+		else:
+			# Let the full Pokémon catch fanfare finish playing before opening the Paleodex / Nickname window!
+			var waited: float = 0.0
+			var min_hold: float = 2.60
+			while waited < fanfare_wait_sec and is_inside_tree():
+				await get_tree().process_frame
+				var dt: float = get_process_delta_time()
+				waited += dt
+				var still_playing_fanfare := (
+					AudioManager != null
+					and AudioManager.is_jingle_playing
+					and AudioManager.active_jingle_id in ["catch_fanfare", "catch_success"]
+				)
+				if waited >= min_hold and not still_playing_fanfare:
+					break
+			# Brief Pokémon-style breathing beat after the final fanfare note
+			await _animate_duration(0.32, func(_u: float) -> void: pass)
 	else:
 		_phase = "escaped"
 		_set_camera_push(false)

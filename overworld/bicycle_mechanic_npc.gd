@@ -41,8 +41,8 @@ func _ready() -> void:
 	char_sprite.name = "MechanicCharacterSprite"
 	char_sprite.target_height_px = 28.0
 	add_child(char_sprite)
-	if not char_sprite.set_character_role("ranger"):
-		char_sprite.set_character_role("scout_male")
+	if not char_sprite.set_character_role("apricorn_artisan"):
+		char_sprite.set_character_role("master_cog")
 	char_sprite.set_facing_dir(facing_dir)
 
 
@@ -173,6 +173,7 @@ func _open_dialogue(lines: PackedStringArray) -> void:
 	_dlg_label = Label.new()
 	_dlg_label.text = _dlg_lines[0] if not _dlg_lines.is_empty() else ""
 	_dlg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dlg_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_dlg_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if f != null:
 		_dlg_label.add_theme_font_override("font", f)

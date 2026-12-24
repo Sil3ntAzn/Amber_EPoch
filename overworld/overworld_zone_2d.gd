@@ -3351,6 +3351,10 @@ func get_resolved_atmosphere() -> Dictionary:
 
 
 func _sync_world_state_and_audio() -> void:
+	if not scene_file_path.is_empty() and scene_file_path.begins_with("res://") and not scene_file_path.contains("/tools/"):
+		GameState.last_saved_scene_path = scene_file_path
+		if is_instance_valid(player):
+			GameState.last_saved_position = player.global_position
 	if not zone_id.is_empty():
 		GameState.mark_zone_visited(zone_id, true, false)
 		# Unlock Syndicate Story Zone flag ONLY when actually reaching deeper zones (never Basalt Haven!)

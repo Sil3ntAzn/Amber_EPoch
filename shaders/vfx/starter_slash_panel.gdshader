@@ -94,7 +94,7 @@ void fragment() {
 
 		// Faint slowly rotating elemental crest watermark centered behind the starter!
 		if (has_crest > 0.5) {
-			vec2 rel = (px - center_px) / 118.0; // crisp 118x118 rotated crest watermark
+			vec2 rel = (px - center_px) / 128.0; // crisp 128x128 (2x integer) rotated crest watermark
 			float rot = time_sec * 0.24 * sign(slant_px == 0.0 ? 1.0 : slant_px);
 			float cr = cos(rot);
 			float sr = sin(rot);

@@ -149,7 +149,7 @@ func _trigger_gag() -> void:
 			await _handle_suspicious_rock()
 
 
-func _handle_fossil_salesman() -> void:
+func _handle_fossil_salesman(auto_choice: String = "") -> void:
 	if _has_flag("bought_scam_rock"):
 		_toast("Shady Salesman: \"No refunds, kid! That Slightly Warm Rock is a collector's item!\" (Hint: Bring it to Prof. Von Valencius's Lab Revival Matrix for an appraisal!)")
 		return
@@ -159,11 +159,41 @@ func _handle_fossil_salesman() -> void:
 		_toast("Shady Salesman: \"Psst! 100% genuine Apex Fossil, only 500G! Come back when you've got the cash.\"")
 		return
 
-	GameState.gold -= 500
-	if GameState.has_method("add_item"):
-		GameState.add_item("slightly_warm_rock", 1)
-	_set_flag("bought_scam_rock", true)
-	_toast("Paid 500G for an 'Apex Fossil'... Received Slightly Warm Rock! (It's a regular rock. You got scammed. Hint: Show it to Prof. Von Valencius's Fossil Revival Matrix!)")
+	var complete_purchase := func() -> void:
+		GameState.gold -= 500
+		if GameState.has_method("add_item"):
+			GameState.add_item("slightly_warm_rock", 1)
+		_set_flag("bought_scam_rock", true)
+		_toast("Paid 500G for an 'Apex Fossil'... Received Slightly Warm Rock! (It's a regular rock. You got scammed. Hint: Show it to Prof. Von Valencius's Fossil Revival Matrix!)")
+
+	var decline_purchase := func() -> void:
+		_toast("Shady Salesman: \"Tch! Your loss, kid! Come back when you recognize a genuine 500G bargain!\"")
+
+	if auto_choice == "decline":
+		decline_purchase.call()
+		return
+	if auto_choice == "accept" or DisplayServer.get_name() == "headless":
+		complete_purchase.call()
+		return
+
+	_busy = true
+	_set_player_locked(true)
+	ClassicHomagePayloads.show_choice_modal(
+		self,
+		"SHADY SALESMAN",
+		"SUSPICIOUS DEAL · 500G",
+		"\"Psst! Hey kid! Keep it down... I've got a 100% genuine, super-rare Apex Fossil right here! Only 500G — once-in-a-lifetime deal! What do you say?\"\n\nYour Wallet: %dG" % gold,
+		"BUY (500G)",
+		"NO THANKS",
+		func() -> void:
+			_busy = false
+			_set_player_locked(false)
+			complete_purchase.call(),
+		func() -> void:
+			_busy = false
+			_set_player_locked(false)
+			decline_purchase.call()
+	)
 
 
 func _handle_prehistoric_joey() -> void:

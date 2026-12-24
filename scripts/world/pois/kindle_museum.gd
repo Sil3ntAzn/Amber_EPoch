@@ -379,11 +379,20 @@ func interact_volo(auto_choice: String = "", do_scene_change: bool = false) -> D
 		_volo_choice_modal = null
 		set_input_locked(false)
 		decline_fn.call()
+	var volo_max_p_lv := 1
+	if GameState != null:
+		for pm in GameState.party:
+			if pm is Dictionary and not bool((pm as Dictionary).get("is_egg", false)):
+				volo_max_p_lv = maxi(volo_max_p_lv, int((pm as Dictionary).get("level", 1)))
+	var volo_warn_line := "\n\n! HIGH LEVEL WARNING: Lv. 80–84 + Phase 2 Lv. 85 Giratina (Your Highest: Lv. %d%s)" % [
+		volo_max_p_lv,
+		" — STRONGER THAN YOUR PARTY!" if volo_max_p_lv + 5 < 80 else "",
+	]
 	_volo_choice_modal = ClassicHomagePayloads.show_choice_modal(
 		self,
 		"WIELDER VOLO",
-		"ARCEUS PLATES EXHIBIT" if not (GameState != null and GameState.volo_sanctum_defeated) else "REMATCH READY",
-		dlg,
+		"LV. 80–85 SUPERBOSS · ARCEUS PLATES EXHIBIT" if not (GameState != null and GameState.volo_sanctum_defeated) else "LV. 80–85 SUPERBOSS · REMATCH READY",
+		dlg + volo_warn_line,
 		"BATTLE",
 		"STEP BACK",
 		on_volo_accept,

@@ -50,7 +50,7 @@ func _ready() -> void:
 	char_sprite.name = "AnglerCharacterSprite"
 	char_sprite.target_height_px = 28.0
 	add_child(char_sprite)
-	if not char_sprite.set_character_role("warden_taro"):
+	if not char_sprite.set_character_role("reef_diver"):
 		char_sprite.set_character_role("scout_a")
 	char_sprite.set_facing_dir(facing_dir)
 
@@ -62,6 +62,8 @@ func _ready() -> void:
 
 func should_show_gift_cue() -> bool:
 	if GameState == null:
+		return false
+	if GameState.party.is_empty() and not bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false)):
 		return false
 	if not bool(GameState.get_flag(GameState.StoryFlags.HAS_OLD_ROD, false)):
 		return true
@@ -93,7 +95,12 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 	var gifted_rod: String = ""
 	var lines: PackedStringArray
 
-	if GameState != null and not bool(GameState.get_flag(GameState.StoryFlags.HAS_OLD_ROD, false)):
+	if GameState != null and GameState.party.is_empty() and not bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false)):
+		lines = PackedStringArray([
+			"Whoa there, kid! The reef swimmers under this pier pack a real bite—don't cast a line without a partner dinosaur to back you up!",
+			"Go find Professor Von Valencius up on Route 1 and get your first companion, then come right back here for my spare Old Paleo-Rod!",
+		])
+	elif GameState != null and not bool(GameState.get_flag(GameState.StoryFlags.HAS_OLD_ROD, false)):
 		GameState.grant_fishing_rod("old_paleo_rod", false)
 		gifted_rod = "old_paleo_rod"
 		if AudioManager != null:
@@ -236,6 +243,7 @@ func _open_dialogue(lines: PackedStringArray) -> void:
 		panel.add_child(vb)
 		_dlg_label = Label.new()
 		_dlg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_dlg_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		_dlg_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_style_lbl(_dlg_label, 7, Color(0.97, 0.97, 0.92))
 		vb.add_child(_dlg_label)

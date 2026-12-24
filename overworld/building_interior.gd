@@ -209,11 +209,11 @@ func _connect_story_npc_dialogues(root_node: Node) -> void:
 		if ch is StoryNPC:
 			var sn := ch as StoryNPC
 			if not sn.dialogue_emitted.is_connected(_on_interior_story_npc_dialogue):
-				sn.dialogue_emitted.connect(_on_interior_story_npc_dialogue)
+				sn.dialogue_emitted.connect(_on_interior_story_npc_dialogue.bind(sn))
 		_connect_story_npc_dialogues(ch)
 
 
-func _on_interior_story_npc_dialogue(speaker_name: String, lines: Array[String]) -> void:
+func _on_interior_story_npc_dialogue(speaker_name: String, lines: Array[String], src_npc: Node = null) -> void:
 	if lines.is_empty() or DisplayServer.get_name() == "headless" or not is_inside_tree():
 		return
 	var packed := PackedStringArray()
@@ -224,7 +224,12 @@ func _on_interior_story_npc_dialogue(speaker_name: String, lines: Array[String])
 		_active_story_dlg.name = "InteriorStoryNPCDialogue"
 		_active_story_dlg.pixel_font = pixel_font
 		add_child(_active_story_dlg)
-	_active_story_dlg.open_dialogue(speaker_name, packed, Callable(), null, speaker_name.to_lower(), player)
+	var role_hint := ""
+	if is_instance_valid(src_npc) and src_npc.has_meta("character_role"):
+		role_hint = str(src_npc.get_meta("character_role", "")).strip_edges().to_lower()
+	if role_hint.is_empty():
+		role_hint = speaker_name.to_lower()
+	_active_story_dlg.open_dialogue(speaker_name, packed, Callable(), null, role_hint, player)
 
 
 func _mount_interior_zone_ribbon() -> void:
@@ -246,7 +251,7 @@ func _mount_interior_zone_ribbon() -> void:
 		ribbon_key = interior_preset.strip_edges().to_lower()
 	match ribbon_key:
 		"paleo_lab": sub_txt = "PALEO-RESEARCH LAB"
-		"med_bay": sub_txt = "RECOVERY & TECH-MART"
+		"med_bay": sub_txt = "RECOVERY · MOVES & 2F LOUNGE"
 		"med_bay_2f": sub_txt = "2F GUILD & SPARRING LOUNGE"
 		"tech_mart": sub_txt = "TRADING POST & SUPPLIES"
 		"trial_arena": sub_txt = "WARDEN TARO - ROCK / GROUND"
@@ -278,7 +283,7 @@ func _mount_interior_zone_ribbon() -> void:
 	elif ribbon_key == "med_bay":
 		var mprof := _resolve_city_medbay_profile()
 		title_txt = str(mprof.get("title", "AMBER-CORE MED-BAY"))
-		sub_txt = str(mprof.get("subtitle", "RECOVERY & TECH-MART"))
+		sub_txt = str(mprof.get("subtitle", "RECOVERY · MOVES & 2F LOUNGE"))
 	elif ribbon_key == "tech_mart":
 		var tprof := _resolve_city_techmart_profile()
 		title_txt = str(tprof.get("title", "KINDLE ISLES TRADING POST"))
@@ -344,7 +349,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 	var warden_node: Node2D = entities_layer.get_node_or_null("PresetProps/ApexTrialWarden") as Node2D if is_instance_valid(entities_layer) else null
 	if warden_node == null and is_instance_valid(entities_layer):
 		warden_node = entities_layer.get_node_or_null("ApexTrial1Props/WardenTaroBoss") as Node2D
-	var clerk_node: Node2D = entities_layer.get_node_or_null("PresetProps/MedBayTechMartClerk") as Node2D if is_instance_valid(entities_layer) else null
+	var clerk_node: Node2D = entities_layer.get_node_or_null("PresetProps/MedBayMoveNameSpecialist") as Node2D if is_instance_valid(entities_layer) else null
 	if clerk_node == null and is_instance_valid(entities_layer):
 		clerk_node = entities_layer.get_node_or_null("PresetProps/TechMartClerk") as Node2D
 	var spec_node: Node2D = entities_layer.get_node_or_null("PresetProps/WorkshopSpecialist") as Node2D if is_instance_valid(entities_layer) else null
@@ -417,7 +422,12 @@ func _get_extra_diorama_refs() -> Dictionary:
 
 
 func _on_medbay_party_healed(_spot_name: String) -> void:
-	if is_instance_valid(_trial_hd2d_stage):
+	# MedBayHealer.run_fast_heal_sequence() already triggers play_medbay_heal_lights() once cleanly.
+	# Only trigger here if an instant/non-nurse heal occurred without MedBayHealer running!
+	if is_instance_valid(_trial_hd2d_stage) and is_instance_valid(entities_layer):
+		var healer := entities_layer.get_node_or_null("PresetProps/MedBayHealer") as HealingSpot
+		if is_instance_valid(healer) and healer.use_medbay_nurse_dialogue:
+			return
 		var tray := _trial_hd2d_stage.medbay_healing_tray
 		if not is_instance_valid(tray) or not tray.is_healing_active():
 			_trial_hd2d_stage.play_medbay_heal_lights()
@@ -2323,7 +2333,7 @@ func _resolve_city_medbay_profile() -> Dictionary:
 			return (CITY_MEDBAY_PROFILES[k] as Dictionary).duplicate(true)
 	return {
 		"title": "AMBER-CORE MED-BAY",
-		"subtitle": "RECOVERY & TECH-MART",
+		"subtitle": "RECOVERY · MOVES & 2F LOUNGE",
 		"scout_name": "Resting Scout",
 		"scout_role": "villager_lass",
 		"scout_line": "",
@@ -2580,6 +2590,10 @@ func _setup_player_and_follower() -> void:
 		player.global_position = entry_spawn.global_position
 		player.set_facing(Vector2.UP)
 	player.set_movement_locked(false)
+	if GameState != null and not scene_file_path.is_empty() and scene_file_path.begins_with("res://") and not scene_file_path.contains("/tools/"):
+		GameState.last_saved_scene_path = scene_file_path
+		GameState.last_saved_position = player.global_position
+		GameState.call_deferred("save_autosave", "interior:" + interior_preset)
 
 	# Follower policy: spawn one tile behind player in large facilities, hide in cramped interiors
 	if is_inside_tree() and get_tree() != null:
@@ -2657,6 +2671,9 @@ func trigger_exit(triggering_player: Node2D = null, perform_scene_change: bool =
 		actor.call("set_movement_locked", true)
 
 	BattleSFX.play_cue("door_exit", self)
+	if GameState != null and interior_preset == "trial_arena":
+		GameState.current_gym_trial_id = ""
+		GameState.active_trial_id = ""
 	var exit_snapshot: Dictionary = GameState.last_building_exit.duplicate(true)
 	exit_triggered.emit(exit_snapshot)
 
@@ -2854,7 +2871,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 		Rect2(34.0, -64.0, 18.0, 38.0),   # Curved counter right wing
 		Rect2(-46.0, -86.0, 92.0, 26.0),  # Back nurse enclosure behind counter
 		Rect2(-70.0, -82.0, 40.0, 26.0),  # HealingTray 6-slot machine console
-		Rect2(-148.0, -18.0, 50.0, 62.0), # West Tech-Mart stocked shelves & clerk booth behind counter
+		Rect2(-148.0, -18.0, 50.0, 62.0), # West Move-Tutor & Name-Rater desk + scholar bookshelves
 		Rect2(60.0, 39.0, 32.0, 17.0),    # Waiting Nook wooden coffee table & teapot
 		Rect2(-86.0, -89.0, 16.0, 16.0),  # NW potted fern
 		Rect2(121.0, -90.0, 16.0, 16.0),  # NE potted fern
@@ -2863,25 +2880,22 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	]:
 		_add_wall_segment(med_props, mbox)
 
-	# 2. Left Wing — Classic Gen 5 BW2 Integrated Tech-Mart Counter (Orbs, Medicine, Relics)
-	var mart_clerk := _TechMartClerk.new()
-	mart_clerk.name = "MedBayTechMartClerk"
-	mart_clerk.shop_title = "MED-BAY TECH-MART"
-	mart_clerk.use_warm_greeting = true
-	mart_clerk.accent = Color(0.22, 0.72, 1.0)
-	mart_clerk.secondary = Color(1.0, 0.82, 0.26)
-	mart_clerk.pixel_font = pixel_font
-	mart_clerk.position = Vector2(-88.0, 12.0)
-	parent.add_child(mart_clerk)
+	# 2. Left Wing — Move Relearner & Name Rater Specialist Counter (replaces redundant Tech-Mart Clerk!)
+	var specialist_desk := _MedBayMoveNameSpecialist.new()
+	specialist_desk.name = "MedBayMoveNameSpecialist"
+	specialist_desk.pixel_font = pixel_font
+	specialist_desk.position = Vector2(-88.0, 12.0)
+	specialist_desk.set_meta("character_role", "relic_appraiser")
+	parent.add_child(specialist_desk)
 
-	# 3. Right Wing — Glowing AmberBox PC Terminal + Cozy Waiting Nook (Cushioned Bench, Coffee Table & Friendly NPC)
+	# 3. Right Wing — Wall-Mounted AmberBox PC Terminal (flush against North Wall beside Nurse!) + Cozy Waiting Nook
 	var terminal := AmberBoxTerminal.new()
 	terminal.name = "AmberBoxTerminal"
-	terminal.terminal_name = "AMBERBOX STORAGE TERMINAL"
+	terminal.terminal_name = "AMBERBOX STORAGE PC"
 	terminal.pixel_font = pixel_font
-	terminal.position = Vector2(88.0, -42.0)
-	_attach_box_collider(terminal, Vector2(30.0, 22.0))
-	_attach_terminal_visual(terminal, secondary_accent, accent_color, "BOX")
+	terminal.position = Vector2(82.0, -74.0)
+	_attach_box_collider(terminal, Vector2(30.0, 18.0))
+	_attach_terminal_visual(terminal, secondary_accent, accent_color, "PC")
 	parent.add_child(terminal)
 
 	var lounge_bench := BenchInteractable.new()
@@ -2912,7 +2926,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	patron_npc.name = "MedBayPatronNPC"
 	patron_npc.pixel_font = pixel_font
 	patron_npc.speaker_name_override = "Traveling Ace Kael" if wait_role != "ranger" else "Trail Ranger Bryn"
-	patron_npc.custom_line_override = "Smart trainers always grab extra Super Potions and Revives at the left counter before heading up to the 2F Lounge or the next route!"
+	patron_npc.custom_line_override = "Need a forgotten move back or a fresh nickname? Specialist Maren at the left counter handles Move Relearning & Name Rating — or climb the lit 2F Stairs in the back-left!"
 	patron_npc.position = Vector2(-46.0, 40.0)
 	patron_npc.enable_stroll = true
 	patron_npc.stroll_axis = Vector2.DOWN
@@ -2965,10 +2979,10 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	quest_board.position = Vector2(130.0, -44.0)
 	parent.add_child(quest_board)
 
-	# 4. Back-Left Corner — Warm-Lit 2F Lounge Staircase / Lift
+	# 4. Back-Left Corner — Brightly Illuminated 2F Lounge Staircase
 	var lift_2f := _MedBay2FLiftWarp.new()
 	lift_2f.name = "MedBay2FStairWarp"
-	lift_2f.position = Vector2(-114.0, -68.0)
+	lift_2f.position = Vector2(-112.0, -68.0)
 	parent.add_child(lift_2f)
 
 
@@ -3060,9 +3074,13 @@ func _resolve_active_trial_id() -> String:
 	var local_tid := trial_id.strip_edges().to_lower()
 	if local_tid == "trial_01_taro":
 		return "trial_01_taro"
-	var active_tid: String = GameState.active_trial_id.strip_edges().to_lower() if GameState != null else ""
-	if not active_tid.is_empty():
-		return active_tid
+	if GameState != null:
+		var gym_tid: String = GameState.current_gym_trial_id.strip_edges().to_lower()
+		if not gym_tid.is_empty():
+			return gym_tid
+		var active_tid: String = GameState.active_trial_id.strip_edges().to_lower()
+		if not active_tid.is_empty():
+			return active_tid
 	return local_tid
 
 
@@ -4042,13 +4060,13 @@ class _MedBay2FLiftWarp extends StaticBody2D:
 			add_to_group("interactables")
 		var col := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
-		rect.size = Vector2(38.0, 22.0)
+		rect.size = Vector2(44.0, 24.0)
 		col.shape = rect
 		add_child(col)
 		queue_redraw()
 
 	func get_interact_prompt() -> String:
-		return "Take Amber-Glass Lift to 2F Lounge"
+		return "Climb Stairs to 2F Lounge"
 
 	func interact(_player: OverworldPlayer = null, perform_scene_change: bool = true) -> Dictionary:
 		if AudioManager != null:
@@ -4113,3 +4131,191 @@ class _MedBayTownQuestBoard extends StaticBody2D:
 		draw_rect(Rect2(-5.0, -10.0, 10.0, 20.0), Color(0.72, 0.56, 0.36, 0.96), true)
 		draw_rect(Rect2(-3.0, -7.0, 6.0, 6.0), Color(0.96, 0.90, 0.76, 1.0), true)
 		draw_rect(Rect2(-3.0, 1.0, 6.0, 7.0), Color(0.95, 0.88, 0.72, 1.0), true)
+
+
+class _MedBayMoveNameSpecialist extends StaticBody2D:
+	## Med-Bay 1F Left-Wing Specialist Counter (replaces redundant Tech-Mart Clerk!).
+	## Offers instant Move Relearner (OverworldPauseMenu.MoveReminderPopup) & Name Rater (NameRaterModal)!
+	var pixel_font: Font = null
+	var _menu_layer: CanvasLayer = null
+	var _active_popup: Node = null
+	var _player: OverworldPlayer = null
+	var _opened_msec: int = 0
+	var _btns: Array[Button] = []
+
+	func _ready() -> void:
+		collision_layer = 2
+		collision_mask = 0
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(26.0, 52.0)
+		col.shape = shape
+		add_child(col)
+
+	func get_interact_prompt() -> String:
+		return "Talk to Specialist Maren (Moves & Names)"
+
+	func interact(player: OverworldPlayer = null) -> void:
+		if is_instance_valid(_menu_layer) or is_instance_valid(_active_popup):
+			return
+		_player = player
+		if is_instance_valid(_player):
+			_player.set_movement_locked(true)
+		if DisplayServer.get_name() == "headless" or not is_inside_tree():
+			if is_instance_valid(_player):
+				_player.set_movement_locked(false)
+			return
+		_open_specialist_menu()
+
+	func _open_specialist_menu() -> void:
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("dialogue")
+		_opened_msec = Time.get_ticks_msec()
+		_menu_layer = CanvasLayer.new()
+		_menu_layer.name = "MedBaySpecialistMenuLayer"
+		_menu_layer.layer = 66
+		add_child(_menu_layer)
+		MesozoicUIStyle.push_modal_overlay(_menu_layer)
+
+		var panel := PanelContainer.new()
+		panel.position = Vector2(22.0, 154.0)
+		panel.size = Vector2(340.0, 76.0)
+		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0))
+		_menu_layer.add_child(panel)
+
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		panel.add_child(hb)
+
+		var por_tex := BW2CharacterSprite.load_portrait("relic_appraiser")
+		if por_tex != null:
+			var pb := PanelContainer.new()
+			pb.custom_minimum_size = Vector2(44.0, 44.0)
+			pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pb.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_bronze", 4.0, 4.0, 4.0, 4.0))
+			hb.add_child(pb)
+			var tr := TextureRect.new()
+			tr.texture = por_tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(36.0, 36.0)
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			pb.add_child(tr)
+
+		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_theme_constant_override("separation", 4)
+		hb.add_child(vb)
+
+		var fnt: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
+		var sp := Label.new()
+		sp.text = "SPECIALIST MAREN · MOVES & NAMES"
+		if fnt != null:
+			sp.add_theme_font_override("font", fnt)
+		sp.add_theme_font_size_override("font_size", 6)
+		sp.add_theme_color_override("font_color", Color("#76F0C8"))
+		vb.add_child(sp)
+
+		var body := Label.new()
+		body.text = "Welcome! I can help your partners recall forgotten techniques or give them a brand-new nickname!"
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if fnt != null:
+			body.add_theme_font_override("font", fnt)
+		body.add_theme_font_size_override("font_size", 5)
+		body.add_theme_color_override("font_color", Color("#F5EFE6"))
+		vb.add_child(body)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		vb.add_child(row)
+
+		var b_move := _make_btn("MOVE RELEARNER", true, fnt)
+		var b_name := _make_btn("NAME RATER", true, fnt)
+		var b_bye := _make_btn("NOT NOW [ESC]", false, fnt)
+		row.add_child(b_move)
+		row.add_child(b_name)
+		row.add_child(b_bye)
+		_btns = [b_move, b_name, b_bye]
+
+		var nav: Array[Control] = [b_move, b_name, b_bye]
+		UIFocusHelper.ensure_focus_mode_all(nav)
+		UIFocusHelper.wire_horizontal_row(nav, true)
+		b_move.call_deferred("grab_focus")
+
+		b_move.pressed.connect(func() -> void:
+			_close_menu_only()
+			var pop := OverworldPauseMenu.MoveReminderPopup.new(0, fnt)
+			_active_popup = pop
+			pop.closed.connect(_on_subpopup_closed)
+			add_child(pop)
+		)
+		b_name.pressed.connect(func() -> void:
+			_close_menu_only()
+			var nr := NameRaterModal.new()
+			_active_popup = nr
+			nr.closed.connect(_on_subpopup_closed)
+			add_child(nr)
+		)
+		b_bye.pressed.connect(_close_all)
+
+	func _make_btn(label_txt: String, accent_b: bool, fnt: Font) -> Button:
+		var b := Button.new()
+		b.text = label_txt
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0.0, 16.0)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if fnt != null:
+			b.add_theme_font_override("font", fnt)
+		b.add_theme_font_size_override("font_size", 5)
+		b.add_theme_color_override("font_color", Color("#FFF8E2") if accent_b else Color("#D0C8B8"))
+		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if accent_b else "plaque_slate_row", 6.0, 2.0, 6.0, 2.0))
+		b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar" if accent_b else "plaque_slate_hover", 6.0, 2.0, 6.0, 2.0))
+		b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 6.0, 2.0, 6.0, 2.0))
+		return b
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if not is_instance_valid(_menu_layer):
+			return
+		if Time.get_ticks_msec() - _opened_msec < 120:
+			return
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_all()
+			return
+		if event is InputEventKey:
+			var k := event as InputEventKey
+			if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				for b in _btns:
+					if is_instance_valid(b) and b.has_focus():
+						get_viewport().set_input_as_handled()
+						b.pressed.emit()
+						return
+
+	func _close_menu_only() -> void:
+		if is_instance_valid(_menu_layer):
+			MesozoicUIStyle.pop_modal_overlay(_menu_layer)
+			_menu_layer.queue_free()
+			_menu_layer = null
+		_btns.clear()
+
+	func _on_subpopup_closed() -> void:
+		if is_instance_valid(_active_popup):
+			_active_popup.queue_free()
+		_active_popup = null
+		if is_instance_valid(_player):
+			_player.set_movement_locked(false)
+			_player = null
+
+	func _close_all() -> void:
+		_close_menu_only()
+		if is_instance_valid(_active_popup):
+			_active_popup.queue_free()
+			_active_popup = null
+		if is_instance_valid(_player):
+			_player.set_movement_locked(false)
+			_player = null

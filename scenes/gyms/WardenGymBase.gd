@@ -377,7 +377,9 @@ func open_gym_dialogue(speaker: String, lines: PackedStringArray, portrait_id: S
 	var panel := PanelContainer.new()
 	panel.name = "GymDialoguePanel"
 	panel.position = Vector2(10.0, 164.0)
+	panel.custom_minimum_size = Vector2(364.0, 66.0)
 	panel.size = Vector2(364.0, 66.0)
+	panel.clip_contents = true
 	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(panel, 10.0, 8.0)
 	_gym_dlg_layer.add_child(panel)
 
@@ -413,6 +415,8 @@ func open_gym_dialogue(speaker: String, lines: PackedStringArray, portrait_id: S
 
 	_gym_dlg_body_lbl = Label.new()
 	_gym_dlg_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_gym_dlg_body_lbl.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_gym_dlg_body_lbl.clip_text = true
 	_gym_dlg_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_gym_dlg_body_lbl.add_theme_font_override("font", body_f)
 	_gym_dlg_body_lbl.add_theme_font_size_override("font_size", 10)

@@ -60,6 +60,11 @@ const BUY_CATALOG: Array[Dictionary] = [
 	{ "id": "grepa_berry",      "cat": "EVS",      "price": 400,  "min_trials": 1, "desc": "-10 SP.DEF EVs." },
 	{ "id": "tamato_berry",     "cat": "EVS",      "price": 400,  "min_trials": 1, "desc": "-10 SPD EVs." },
 
+	# Fusion Splicers & Reversers (Available from Day 1 — Infinite Fusion DNA Splicing!)
+	{ "id": "dna_splicer",      "cat": "RELICS",   "price": 300,  "min_trials": 0, "desc": "Fuses two party creatures via the Fuse Crucible anywhere from your Bag." },
+	{ "id": "helix_reverser",   "cat": "RELICS",   "price": 250,  "min_trials": 0, "desc": "Reverses a fused creature's Head & Body halves without losing progress." },
+	{ "id": "prime_splicer",    "cat": "RELICS",   "price": 600,  "min_trials": 1, "desc": "Upgraded Super Splicer — preserves the higher level when fusing two creatures." },
+
 	# Evolution Relics (Held Relics are dynamically sourced from res://data/held_relics_distribution.json!)
 	{ "id": "ember_relic",      "cat": "RELICS",   "price": 2500, "min_trials": 2, "desc": "Evolution Relic for Kindlony." },
 	{ "id": "tidal_relic",      "cat": "RELICS",   "price": 2500, "min_trials": 2, "desc": "Evolution Relic for Finnyx." },

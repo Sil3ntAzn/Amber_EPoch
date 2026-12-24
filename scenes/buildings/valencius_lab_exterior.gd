@@ -62,85 +62,103 @@ func build_exterior() -> void:
 	add_child(dusk_lights)
 
 	# ==========================================================================
-	# Unified Texel-Density Octopath × BW2 Materials (TEXTURE_FILTER_NEAREST, roughness 0.85-0.92!)
+	# Crisp Paleo-Research Institute Architecture (Alabaster Stone + Brushed Slate-Steel + Steel-Teal Roof!)
+	# Zero rustic cabin wood — reads unmistakably as an iconic Pokémon Research Laboratory!
 	# ==========================================================================
 	var sandstone_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/carved_masonry_hd2d.png",
-		Color(0.84, 0.77, 0.64),
+		Color(0.87, 0.90, 0.94),
 		Vector3(2.4, 1.4, 1.0),
-		0.88,
+		0.84,
 		true
 	)
 	var sandstone_trim := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/carved_masonry_hd2d.png",
-		Color(0.75, 0.68, 0.56),
+		Color(0.76, 0.81, 0.87),
 		Vector3(1.6, 0.9, 1.0),
-		0.90,
+		0.86,
 		true
 	)
 	var basalt_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/cliff_rock_bw2.png",
-		Color(0.36, 0.35, 0.38),
+		Color(0.26, 0.30, 0.37),
 		Vector3(2.4, 1.2, 1.0),
-		0.91,
+		0.86,
 		true
 	)
 	var basalt_step_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/mossy_cobble_hd2d.png",
-		Color(0.48, 0.46, 0.44),
+		Color(0.46, 0.50, 0.55),
 		Vector3(2.0, 1.2, 1.0),
-		0.92,
+		0.88,
 		true
 	)
-	var plaster_mat := HD2DEnvironment.make_interior_plaster_mat(Color(0.90, 0.85, 0.74))
-	var dark_timber := HD2DEnvironment.make_interior_wood_mat(Color(0.28, 0.19, 0.11), Vector3(2.0, 2.0, 1.0))
-	var warm_oak := HD2DEnvironment.make_interior_wood_mat(Color(0.52, 0.35, 0.19), Vector3(2.0, 2.0, 1.0))
+	var plaster_mat := HD2DEnvironment.make_interior_plaster_mat(Color(0.92, 0.94, 0.97))
+	# Brushed Architectural Slate-Steel structural pillars, lintels & window mullions (replaces cabin brown timber!)
+	var dark_timber := HD2DEnvironment.make_pixel_mat(
+		"res://assets/tiles/bw2/cliff_rock_bw2.png",
+		Color(0.24, 0.30, 0.38),
+		Vector3(2.0, 2.0, 1.0),
+		0.48,
+		true
+	)
+	dark_timber.metallic = 0.42
+	var warm_oak := HD2DEnvironment.make_pixel_mat(
+		"res://assets/tiles/bw2/stone_ruin_bw2.png",
+		Color(0.62, 0.68, 0.74),
+		Vector3(2.0, 2.0, 1.0),
+		0.46,
+		true
+	)
+	warm_oak.metallic = 0.36
 	var bronze_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/stone_ruin_bw2.png",
-		Color(0.46, 0.34, 0.20),
+		Color(0.56, 0.44, 0.26),
 		Vector3(1.5, 1.5, 1.0),
-		0.50,
+		0.46,
 		true
 	)
 	bronze_mat.metallic = 0.48
 
 	var slate_roof_mat := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/terracotta_roof_hd2d.png",
-		Color(0.34, 0.38, 0.45),
-		Vector3(3.0, 1.8, 1.0),
-		0.85,
+		"res://assets/tiles/bw2/carved_masonry_hd2d.png",
+		Color(0.20, 0.34, 0.46),
+		Vector3(3.2, 1.8, 1.0),
+		0.72,
 		true
 	)
+	slate_roof_mat.metallic = 0.22
 	var slate_trim_mat := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/terracotta_roof_hd2d.png",
-		Color(0.26, 0.29, 0.36),
+		"res://assets/tiles/bw2/carved_masonry_hd2d.png",
+		Color(0.16, 0.26, 0.36),
 		Vector3(2.2, 1.2, 1.0),
-		0.87,
+		0.76,
 		true
 	)
+	slate_trim_mat.metallic = 0.24
 
-	# Glowing Amber Conduits Material (#FFA826, energy = 1.45 tuned for ACES glow_hdr_threshold = 1.15!)
+	# Glowing Amber Conduits Material (#FFA826, rich golden-amber glow without pure-white blowout!)
 	amber_conduit_mat = StandardMaterial3D.new()
 	amber_conduit_mat.albedo_color = Color(0.92, 0.54, 0.12, 1.0)
 	amber_conduit_mat.emission_enabled = true
-	amber_conduit_mat.emission = Color("#FFA826")
-	amber_conduit_mat.emission_energy_multiplier = 1.45
+	amber_conduit_mat.emission = Color("#F5961C")
+	amber_conduit_mat.emission_energy_multiplier = 1.18
 	amber_conduit_mat.roughness = 0.30
 	amber_conduit_mat.metallic = 0.14
 	amber_conduit_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 
-	# Recessed Warm Laboratory Observation Window Material (#FFE2A8 soft lab glow with crisp interior detail!)
+	# Recessed Bright Laboratory Observation Window Material (cool sky-cyan lab glow by day, warm lab light at dusk!)
 	var obs_win_mat := StandardMaterial3D.new()
 	if ResourceLoader.exists(OBS_WINDOW_TEX_PATH):
 		obs_win_mat.albedo_texture = ResourceLoader.load(OBS_WINDOW_TEX_PATH) as Texture2D
 		obs_win_mat.emission_texture = obs_win_mat.albedo_texture
-	obs_win_mat.albedo_color = Color(0.96, 0.90, 0.78)
+	obs_win_mat.albedo_color = Color(0.82, 0.94, 1.0)
 	obs_win_mat.emission_enabled = true
-	obs_win_mat.emission = Color("#FFE2A8")
-	obs_win_mat.emission_energy_multiplier = 0.24
-	obs_win_mat.roughness = 0.36
+	obs_win_mat.emission = Color("#A8E4FF")
+	obs_win_mat.emission_energy_multiplier = 0.38
+	obs_win_mat.roughness = 0.22
 	obs_win_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	dusk_lights.register_emissive_material(obs_win_mat, 0.26, 1.48)
+	dusk_lights.register_emissive_material(obs_win_mat, 0.36, 1.48)
 
 	# ==========================================================================
 	# 1. Ground Contact Shadow, Basalt Plinth & Two-Story Main Paleo-Tech Lab
@@ -232,8 +250,10 @@ func build_exterior() -> void:
 
 	# Rooftop Atmospheric Sensor Mast & Rotating Weather Vane (west roof ridge)
 	_build_rooftop_weather_vane(bronze_mat)
-	# Iconic Pokémon Research Lab Copper-Amber Observatory Cupola Dome crowning the central ridge!
+	# Iconic Pokémon Research Lab Glass-and-Bronze Observatory Cupola Dome crowning the central ridge!
 	_build_observatory_cupola(bronze_mat, slate_trim_mat)
+	# East Rooftop Amber-Grid Telemetry Satellite Dish (unmistakable scientific research lab silhouette!)
+	_build_rooftop_telemetry_dish(bronze_mat, dark_timber)
 
 	# ==========================================================================
 	# 3. Glowing Amber Conduits & Grounded Amber-Core Relay Box
@@ -381,18 +401,18 @@ func _build_rooftop_weather_vane(bronze_mat: StandardMaterial3D) -> void:
 
 
 func _build_observatory_cupola(bronze_mat: StandardMaterial3D, slate_trim_mat: StandardMaterial3D) -> void:
-	## Sculpted Pokémon Research Lab Copper-Amber Observatory Dome & Skylight Ribs crowning the ridge!
+	## Sculpted Pokémon Research Lab Glass-Teal & Bronze Observatory Dome crowning the ridge (framed cleanly in viewport!).
 	var cup := Node3D.new()
 	cup.name = "LabObservatoryCupola"
-	cup.position = Vector3(0.0, 4.56, -0.04)
+	cup.position = Vector3(0.0, 4.28, -0.04)
 	add_child(cup)
 
 	var drum := MeshInstance3D.new()
 	var dcyl := CylinderMesh.new()
-	dcyl.top_radius = 1.02
-	dcyl.bottom_radius = 1.08
-	dcyl.height = 0.42
-	dcyl.radial_segments = 14
+	dcyl.top_radius = 1.06
+	dcyl.bottom_radius = 1.12
+	dcyl.height = 0.38
+	dcyl.radial_segments = 16
 	drum.mesh = dcyl
 	drum.position = Vector3(0.0, 0.16, 0.0)
 	drum.material_override = slate_trim_mat
@@ -401,50 +421,70 @@ func _build_observatory_cupola(bronze_mat: StandardMaterial3D, slate_trim_mat: S
 
 	var ring := MeshInstance3D.new()
 	var rcyl := CylinderMesh.new()
-	rcyl.top_radius = 1.12
-	rcyl.bottom_radius = 1.12
+	rcyl.top_radius = 1.14
+	rcyl.bottom_radius = 1.14
 	rcyl.height = 0.12
-	rcyl.radial_segments = 14
+	rcyl.radial_segments = 16
 	ring.mesh = rcyl
-	ring.position = Vector3(0.0, 0.38, 0.0)
+	ring.position = Vector3(0.0, 0.36, 0.0)
 	ring.material_override = bronze_mat
 	cup.add_child(ring)
 
 	var dome_mat := StandardMaterial3D.new()
-	dome_mat.albedo_color = Color(0.95, 0.72, 0.34, 0.88)
+	dome_mat.albedo_color = Color(0.28, 0.58, 0.72, 0.94)
 	dome_mat.emission_enabled = true
-	dome_mat.emission = Color("#FFB848")
-	dome_mat.emission_energy_multiplier = 0.72
-	dome_mat.roughness = 0.32
-	dome_mat.metallic = 0.16
+	dome_mat.emission = Color("#3ABCE0")
+	dome_mat.emission_energy_multiplier = 0.34
+	dome_mat.roughness = 0.24
+	dome_mat.metallic = 0.28
 	dome_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	if is_instance_valid(dusk_lights):
-		dusk_lights.register_emissive_material(dome_mat, 0.65, 1.50)
+		dusk_lights.register_emissive_material(dome_mat, 0.32, 1.18)
 
 	var dome := MeshInstance3D.new()
 	var dsph := SphereMesh.new()
-	dsph.radius = 0.96
-	dsph.height = 1.16
-	dsph.radial_segments = 14
+	dsph.radius = 0.98
+	dsph.height = 1.12
+	dsph.radial_segments = 16
 	dsph.rings = 8
 	dsph.is_hemisphere = true
 	dome.mesh = dsph
-	dome.position = Vector3(0.0, 0.42, 0.0)
+	dome.position = Vector3(0.0, 0.40, 0.0)
 	dome.material_override = dome_mat
 	cup.add_child(dome)
 
-	# 4 Hammered-bronze meridional skylight ribs + apex spire finial
-	for ri in range(4):
-		var rang := float(ri) * 45.0
-		HD2DEnvironment.add_box(cup, Vector3(1.98, 0.09, 0.09), Vector3(0.0, 0.56, 0.0), bronze_mat, false, Vector3(0.0, rang, 0.0))
+	# High-contrast Observatory Shutter Arch & Meridional Ribs + Compact Amber Beacon Finial
+	var shutter := MeshInstance3D.new()
+	var storus := TorusMesh.new()
+	storus.inner_radius = 0.88
+	storus.outer_radius = 1.03
+	storus.rings = 20
+	storus.ring_segments = 8
+	shutter.mesh = storus
+	shutter.position = Vector3(0.0, 0.40, 0.0)
+	shutter.rotation_degrees = Vector3(0.0, 90.0, 90.0)
+	shutter.material_override = slate_trim_mat
+	cup.add_child(shutter)
+	var rib_ew := MeshInstance3D.new()
+	var rtorus := TorusMesh.new()
+	rtorus.inner_radius = 0.91
+	rtorus.outer_radius = 1.01
+	rtorus.rings = 20
+	rtorus.ring_segments = 6
+	rib_ew.mesh = rtorus
+	rib_ew.position = Vector3(0.0, 0.40, 0.0)
+	rib_ew.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	rib_ew.material_override = bronze_mat
+	cup.add_child(rib_ew)
+
 	var finial := MeshInstance3D.new()
 	var fcyl := CylinderMesh.new()
 	fcyl.top_radius = 0.04
-	fcyl.bottom_radius = 0.20
-	fcyl.height = 0.48
+	fcyl.bottom_radius = 0.18
+	fcyl.height = 0.36
 	fcyl.radial_segments = 8
 	finial.mesh = fcyl
-	finial.position = Vector3(0.0, 1.18, 0.0)
+	finial.position = Vector3(0.0, 1.06, 0.0)
 	finial.material_override = bronze_mat
 	cup.add_child(finial)
 	var orb := MeshInstance3D.new()
@@ -454,9 +494,56 @@ func _build_observatory_cupola(bronze_mat: StandardMaterial3D, slate_trim_mat: S
 	osph.radial_segments = 8
 	osph.rings = 6
 	orb.mesh = osph
-	orb.position = Vector3(0.0, 1.46, 0.0)
+	orb.position = Vector3(0.0, 1.28, 0.0)
 	orb.material_override = amber_conduit_mat
 	cup.add_child(orb)
+
+
+func _build_rooftop_telemetry_dish(bronze_mat: StandardMaterial3D, steel_mat: StandardMaterial3D) -> void:
+	## Angled Amber-Grid Telemetry Satellite Dish on East Roof Ridge (balances west anemometer mast!).
+	var dish_root := Node3D.new()
+	dish_root.name = "AmberGridTelemetryDish"
+	dish_root.position = Vector3(2.38, 4.54, -0.04)
+	add_child(dish_root)
+
+	HD2DEnvironment.add_box(dish_root, Vector3(0.46, 0.14, 0.46), Vector3(0.0, 0.07, 0.0), steel_mat, true)
+	var stalk := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.07
+	sm.bottom_radius = 0.10
+	sm.height = 0.56
+	sm.radial_segments = 8
+	stalk.mesh = sm
+	stalk.position = Vector3(0.0, 0.36, 0.0)
+	stalk.material_override = steel_mat
+	dish_root.add_child(stalk)
+
+	var dish_pivot := Node3D.new()
+	dish_pivot.position = Vector3(0.0, 0.68, 0.0)
+	dish_pivot.rotation_degrees = Vector3(-34.0, -24.0, 0.0)
+	dish_root.add_child(dish_pivot)
+
+	var dish_mi := MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = 0.64
+	dm.bottom_radius = 0.18
+	dm.height = 0.22
+	dm.radial_segments = 14
+	dish_mi.mesh = dm
+	dish_mi.material_override = HD2DEnvironment.make_interior_plaster_mat(Color(0.86, 0.90, 0.94))
+	dish_pivot.add_child(dish_mi)
+	var rim_mi := MeshInstance3D.new()
+	var rtm := TorusMesh.new()
+	rtm.inner_radius = 0.58
+	rtm.outer_radius = 0.66
+	rtm.rings = 14
+	rtm.ring_segments = 6
+	rim_mi.mesh = rtm
+	rim_mi.position = Vector3(0.0, 0.11, 0.0)
+	rim_mi.material_override = bronze_mat
+	dish_pivot.add_child(rim_mi)
+	HD2DEnvironment.add_box(dish_pivot, Vector3(0.05, 0.42, 0.05), Vector3(0.0, 0.26, 0.0), bronze_mat, false)
+	HD2DEnvironment.add_box(dish_pivot, Vector3(0.11, 0.11, 0.11), Vector3(0.0, 0.48, 0.0), amber_conduit_mat, false)
 
 
 func _build_amber_conduits_and_relay_box(basalt_mat: StandardMaterial3D, bronze_mat: StandardMaterial3D) -> void:

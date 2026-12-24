@@ -190,6 +190,7 @@ func _start_trial_challenge(is_rematch: bool) -> void:
 		await get_tree().create_timer(0.32).timeout
 
 	var canon_id := GameState._resolve_canonical_trial_id(trial_id)
+	GameState.current_gym_trial_id = canon_id
 	GameState.active_trial_id = canon_id
 	if DisplayServer.get_name() != "headless" and is_inside_tree():
 		var cutin := WardenIntroDirector.new()

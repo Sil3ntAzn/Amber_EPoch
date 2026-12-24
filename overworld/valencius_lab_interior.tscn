@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://overworld/valencius_lab_interior.gd" id="1_lab"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_exit_pad"]
-size = Vector2(52, 28)
+size = Vector2(64, 28)
 
 [node name="ValenciusLabInterior" type="Node2D"]
 texture_filter = 1
 script = ExtResource("1_lab")
-room_size = Vector2(368, 260)
+room_size = Vector2(528, 368)
 allow_follower = true
 override_follower_policy = true
 
@@ -28,10 +28,10 @@ texture_filter = 1
 y_sort_enabled = true
 
 [node name="ExitPad" type="Area2D" parent="."]
-position = Vector2(0, 131)
+position = Vector2(0, 185)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ExitPad"]
 shape = SubResource("RectangleShape2D_exit_pad")
 
 [node name="EntrySpawn" type="Marker2D" parent="."]
-position = Vector2(0, 98)
+position = Vector2(0, 148)

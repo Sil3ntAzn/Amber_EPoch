@@ -107,7 +107,9 @@ func _build_ui() -> void:
 
 	_box = PanelContainer.new()
 	_box.position = Vector2(10, 174)
+	_box.custom_minimum_size = Vector2(364, 62)
 	_box.size = Vector2(364, 62)
+	_box.clip_contents = true
 	_box.modulate.a = 0.0
 	_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_box)
@@ -157,6 +159,7 @@ func _build_ui() -> void:
 	_body = RichTextLabel.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_body.bbcode_enabled = false
 	_body.scroll_active = false
 	var spaced_font: Font = ZoneBannerRibbon.get_dialogue_body_font()

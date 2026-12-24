@@ -117,13 +117,13 @@ static func _palette() -> Dictionary:
 		"dark_masonry": HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.42, 0.38, 0.36), Vector3(3.0, 2.0, 1.0), 0.92, true),
 		"sandstone": HD2DEnvironment.make_interior_plaster_mat(Color(0.85, 0.79, 0.68)),
 		"wainscot": HD2DEnvironment.make_interior_wood_mat(Color(0.50, 0.34, 0.19), Vector3(4.2, 1.3, 1.0)),
-		"walnut": HD2DEnvironment.make_interior_wood_mat(Color(0.32, 0.21, 0.12), Vector3(2.4, 1.8, 1.0)),
+		"walnut": HD2DEnvironment.make_walnut_cabinet_mat(Color(0.84, 0.78, 0.72), Vector3(2.2, 1.6, 1.0)),
 		"honey_wood": HD2DEnvironment.make_interior_wood_mat(Color(0.64, 0.45, 0.26), Vector3(2.6, 1.8, 1.0)),
 		"brass": brass,
 		"obsidian": HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.20, 0.20, 0.24), Vector3(2.0, 2.0, 1.0), 0.62, true),
-		"crimson": HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.60, 0.18, 0.19), Vector3(2.4, 2.4, 1.0), 0.92, false, Color.BLACK, 0.0, false),
-		"sage": HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.24, 0.44, 0.34), Vector3(2.4, 2.4, 1.0), 0.92, false, Color.BLACK, 0.0, false),
-		"teal": HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.18, 0.42, 0.50), Vector3(2.4, 2.4, 1.0), 0.92, false, Color.BLACK, 0.0, false),
+		"crimson": HD2DEnvironment.make_velvet_mat(false, Vector3(2.4, 2.4, 1.0)),
+		"sage": HD2DEnvironment.make_velvet_mat(true, Vector3(2.4, 2.4, 1.0)),
+		"teal": HD2DEnvironment.make_velvet_mat(true, Vector3(2.4, 2.4, 1.0)),
 		"gold_trim": HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.84, 0.66, 0.28), Vector3(2.0, 1.0, 1.0), 0.62, false, Color.BLACK, 0.0, false),
 	}
 
@@ -192,16 +192,19 @@ static func _build_warm_room_shell(
 				Vector3(wx, 1.95, -hd + 1.05), 1.25, 3.2, Vector3(24.0, -14.0 if wx < 0.0 else 14.0, 14.0), Color("#FFE4A6"), 0.11
 			))
 
-	# Woven South Welcome Mat
+	# High-Detail 256px Woven South Welcome Mat
 	if include_welcome_mat:
-		var mat_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_1f/welcome_mat.png")
+		var mat_tex := HD2DEnvironment.load_pixel_tex("res://assets/sprites/furniture_hd2d/rug_welcome_doormat.png")
+		if mat_tex == null:
+			mat_tex = HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_1f/welcome_mat.png")
 		if mat_tex != null:
 			var wm := StandardMaterial3D.new()
 			wm.albedo_texture = mat_tex
 			wm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			wm.roughness = 0.92
-			HD2DEnvironment.add_quad_screen(stage, Vector2(1.56, 0.84), Vector3(0.0, 0.022, hd - 0.36), wm, Vector3(-90.0, 0.0, 0.0))
+			wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			wm.alpha_scissor_threshold = 0.50
+			wm.roughness = 0.94
+			HD2DEnvironment.add_quad_screen(stage, Vector2(1.58, 0.94), Vector3(0.0, 0.022, hd - 0.36), wm, Vector3(-90.0, 0.0, 0.0))
 		else:
 			HD2DEnvironment.add_box(stage, Vector3(1.48, 0.022, 0.72), Vector3(0.0, 0.011, hd - 0.34), pal["crimson"] as Material, false)
 			HD2DEnvironment.add_box(stage, Vector3(1.56, 0.014, 0.80), Vector3(0.0, 0.007, hd - 0.34), pal["gold_trim"] as Material, false)
@@ -248,16 +251,30 @@ static func _build_monumental_hall_shell(
 
 
 static func _add_woven_rug(stage: Node3D, pos: Vector3, sz: Vector2, pal: Dictionary, color_key: String = "crimson", tex_path: String = "") -> void:
-	if not tex_path.is_empty():
-		var tex := HD2DEnvironment.load_pixel_tex(tex_path)
-		if tex != null:
-			var rm := StandardMaterial3D.new()
-			rm.albedo_texture = tex
-			rm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			rm.roughness = 0.94
-			HD2DEnvironment.add_quad_screen(stage, sz, Vector3(pos.x, pos.y + 0.022, pos.z), rm, Vector3(-90.0, 0.0, 0.0))
-			return
+	## Always renders crisp 256px HD-2D woven carpets/runners (auto-upgrades legacy tiny rugs & rotates tall runners!).
+	var resolved := tex_path
+	if resolved.ends_with("living_rug_red_orange.png"):
+		resolved = "res://assets/sprites/furniture_hd2d/rug_tapestry_ornate.png"
+	elif resolved.ends_with("woven_rug.png"):
+		resolved = "res://assets/sprites/furniture_hd2d/rug_emerald_runner.png"
+	elif resolved.is_empty():
+		if color_key == "teal" or color_key == "sage":
+			resolved = "res://assets/sprites/furniture_hd2d/rug_emerald_runner.png"
+		else:
+			resolved = "res://assets/sprites/furniture_hd2d/rug_grand_crimson_carpet.png"
+	var tex := HD2DEnvironment.load_pixel_tex(resolved)
+	if tex != null:
+		var rm := StandardMaterial3D.new()
+		rm.albedo_texture = tex
+		rm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		rm.alpha_scissor_threshold = 0.50
+		rm.roughness = 0.94
+		var is_tall_runner := sz.y > sz.x * 1.18
+		var quad_sz := Vector2(sz.y, sz.x) if is_tall_runner else sz
+		var rot_v := Vector3(-90.0, 90.0, 0.0) if is_tall_runner else Vector3(-90.0, 0.0, 0.0)
+		HD2DEnvironment.add_quad_screen(stage, quad_sz, Vector3(pos.x, pos.y + 0.022, pos.z), rm, rot_v)
+		return
 	HD2DEnvironment.add_box(stage, Vector3(sz.x + 0.18, 0.016, sz.y + 0.18), Vector3(pos.x, pos.y + 0.008, pos.z), pal["gold_trim"] as Material, false)
 	HD2DEnvironment.add_box(stage, Vector3(sz.x, 0.024, sz.y), Vector3(pos.x, pos.y + 0.012, pos.z), pal.get(color_key, pal["crimson"]) as Material, false)
 
@@ -283,14 +300,7 @@ static func _add_oak_counter(stage: Node3D, pos: Vector3, sz: Vector3, pal: Dict
 
 
 static func _add_potted_fern(stage: Node3D, pos: Vector3, scale_m: float = 1.0, flower: bool = false) -> void:
-	var tex_path := "res://assets/interiors/house_plant_wildflower.png" if flower else "res://assets/interiors/house_plant_triassic_fern.png"
-	var tex := HD2DEnvironment.load_pixel_tex(tex_path)
-	if tex != null:
-		var sp := HD2DEnvironment.make_cutout_sprite(tex, 1.24 * scale_m, pos, false, true, true, 0.48)
-		stage.add_child(sp)
-		HD2DEnvironment.add_ground_shadow_decal(stage, pos, Vector2(0.76 * scale_m, 0.52 * scale_m), 0.44)
-	else:
-		stage.add_child(HD2DEnvironment.build_3d_potted_fern(pos, 0.85 * scale_m))
+	HD2DFurnitureKit.build_potted_plant(stage, pos, 1 if flower else 0, scale_m * 1.04)
 
 
 static func _add_sprite_prop(stage: Node3D, tex_path: String, pos: Vector3, height_m: float, billboard: bool = true, flip_h: bool = false, shadow_w: float = 0.72) -> Sprite3D:
@@ -305,48 +315,25 @@ static func _add_sprite_prop(stage: Node3D, tex_path: String, pos: Vector3, heig
 
 
 static func _add_bookshelf_unit(stage: Node3D, pos: Vector3, pal: Dictionary, plush_shelf: bool = false) -> void:
-	var tex_p := "res://assets/interiors/dino_plushies_shelf.png" if plush_shelf else "res://assets/interiors/house_1f/bookshelf_tall.png"
-	HD2DEnvironment.add_box(stage, Vector3(1.18, 1.66, 0.46), Vector3(pos.x, pos.y + 0.83, pos.z), pal["walnut"] as Material)
-	HD2DEnvironment.add_box(stage, Vector3(1.26, 0.10, 0.52), Vector3(pos.x, pos.y + 1.68, pos.z), pal["honey_wood"] as Material)
-	HD2DEnvironment.add_quad_screen(stage, Vector2(1.06, 1.50), Vector3(pos.x, pos.y + 0.84, pos.z + 0.24), HD2DEnvironment.make_framed_poster_mat(tex_p))
-	HD2DEnvironment.add_ground_shadow_decal(stage, pos, Vector2(1.36, 0.64), 0.40)
+	if not plush_shelf:
+		HD2DFurnitureKit.build_bookshelf_3d(stage, pos, 1.18, 1.66, 0.48, pal["honey_wood"] as Material, pal["walnut"] as Material, int(absf(pos.x * 3.0)), 0.0)
+		return
+	var tex_p := "res://assets/sprites/furniture_hd2d/bedroom_plushies_shelf.png"
+	HD2DFurnitureKit.build_bookshelf_3d(stage, pos, 1.18, 1.48, 0.46, pal["honey_wood"] as Material, pal["walnut"] as Material, int(absf(pos.x * 5.0)) + 1, 0.0)
+	var sp := HD2DEnvironment.make_cutout_sprite(HD2DEnvironment.load_pixel_tex(tex_p), 0.56, Vector3(pos.x, pos.y + 1.54, pos.z + 0.04), false, false, true, 0.48)
+	stage.add_child(sp)
 
 
-static func _add_pc_terminal(stage: Node3D, pos: Vector3, pal: Dictionary, anims: Array[Dictionary]) -> void:
-	HD2DEnvironment.add_box(stage, Vector3(0.84, 0.82, 0.62), Vector3(pos.x, 0.41, pos.z), pal["walnut"] as Material)
-	HD2DEnvironment.add_box(stage, Vector3(0.90, 0.08, 0.68), Vector3(pos.x, 0.84, pos.z), pal["brass"] as Material)
-	HD2DEnvironment.add_box(stage, Vector3(0.72, 0.66, 0.42), Vector3(pos.x, 1.22, pos.z - 0.06), pal["obsidian"] as Material)
-	var scr_mat := HD2DEnvironment.make_pc_screen_mat()
-	HD2DEnvironment.add_quad_screen(stage, Vector2(0.58, 0.46), Vector3(pos.x, 1.24, pos.z + 0.16), scr_mat)
-	HD2DEnvironment.add_omni_glow(stage, Vector3(pos.x, 1.35, pos.z + 0.45), Color("#46DCF4"), 0.85, 3.6)
-	HD2DEnvironment.add_ground_shadow_decal(stage, pos, Vector2(1.05, 0.82), 0.44)
-	anims.append({ "kind": "pulse_emissive", "mat": scr_mat, "base": 0.95, "amp": 0.25, "speed": 2.8, "phase": pos.x })
+static func _add_pc_terminal(stage: Node3D, pos: Vector3, _pal: Dictionary, _anims: Array[Dictionary]) -> void:
+	HD2DFurnitureKit.build_wall_pc_terminal(stage, pos, 0.0, null)
 
 
-static func _add_amber_showcase(stage: Node3D, pos: Vector3, pal: Dictionary) -> void:
-	HD2DEnvironment.add_box(stage, Vector3(0.92, 0.72, 0.74), Vector3(pos.x, 0.36, pos.z), pal["walnut"] as Material)
-	HD2DEnvironment.add_box(stage, Vector3(0.98, 0.08, 0.80), Vector3(pos.x, 0.75, pos.z), pal["brass"] as Material)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.96, 0.76, 0.34, 0.26)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.roughness = 0.15
-	HD2DEnvironment.add_box(stage, Vector3(0.76, 0.96, 0.58), Vector3(pos.x, 1.26, pos.z), glass, false)
-	HD2DEnvironment.add_box(stage, Vector3(0.84, 0.08, 0.64), Vector3(pos.x, 1.76, pos.z), pal["brass"] as Material)
-	_add_sprite_prop(stage, "res://assets/interiors/lab_amber_showcase_fossil.png", Vector3(pos.x, 0.80, pos.z), 0.84, true, false, 0.0)
-	HD2DEnvironment.add_omni_glow(stage, Vector3(pos.x, 1.32, pos.z + 0.25), Color("#FFC24A"), 0.90, 4.0)
+static func _add_amber_showcase(stage: Node3D, pos: Vector3, _pal: Dictionary) -> void:
+	HD2DFurnitureKit.build_fossil_vitrine(stage, pos, 1.82)
 
 
-static func _add_stone_hearth(stage: Node3D, pos: Vector3, pal: Dictionary, anims: Array[Dictionary]) -> void:
-	HD2DEnvironment.add_box(stage, Vector3(2.40, 2.25, 0.72), Vector3(pos.x, 1.125, pos.z), pal["masonry"] as Material)
-	HD2DEnvironment.add_box(stage, Vector3(2.62, 0.18, 0.84), Vector3(pos.x, 1.64, pos.z + 0.06), pal["walnut"] as Material)
-	HD2DEnvironment.add_box(stage, Vector3(2.50, 0.08, 0.82), Vector3(pos.x, 1.54, pos.z + 0.06), pal["brass"] as Material)
-	HD2DEnvironment.add_box(stage, Vector3(1.36, 1.02, 0.48), Vector3(pos.x, 0.54, pos.z + 0.16), pal["obsidian"] as Material)
-	var fl_tex := Pixel3DMaterials.get_pixel_flame_tex(Color("#FF8824"))
-	var fl := HD2DEnvironment.make_cutout_sprite(fl_tex, 0.82, Vector3(pos.x, 0.22, pos.z + 0.36), false, true, false, 0.45)
-	stage.add_child(fl)
-	var l := HD2DEnvironment.add_omni_glow(stage, Vector3(pos.x, 0.96, pos.z + 0.85), Color("#FF9436"), 1.65, 6.2)
-	anims.append({ "kind": "flicker_light", "light": l, "base": 1.65, "amp": 0.24, "speed": 6.8, "phase": pos.x })
-	anims.append({ "kind": "bob_node", "node": fl, "base_y": 0.22, "amp": 0.03, "speed": 7.4, "phase": 0.4 })
+static func _add_stone_hearth(stage: Node3D, pos: Vector3, _pal: Dictionary, anims: Array[Dictionary]) -> void:
+	HD2DFurnitureKit.build_stone_fireplace(stage, pos, 2.32, anims)
 
 
 static func _add_cyl(stage: Node3D, top_r: float, bot_r: float, h: float, segs: int, pos: Vector3, mat: Material, cast_sh: bool = true) -> MeshInstance3D:
@@ -657,11 +644,10 @@ static func _build_hall_of_epochs(stage: Node3D, anims: Array[Dictionary]) -> vo
 
 	_build_monumental_hall_shell(stage, 11.5, 7.5, 4.30, obs_marble, hall_wall, brass, hall_dado, Color("#FFE4AA"), 1.05)
 
-	# Inlaid Golden Solar Border + Starburst Sanctuary Ring + Royal Crimson Runner!
+	# Inlaid Golden Solar Border + Starburst Sanctuary Ring + Crisp 256px Royal Crimson Runner!
 	HD2DEnvironment.add_box(stage, Vector3(9.4, 0.018, 5.6), Vector3(0.0, 0.009, -0.15), gold_mosaic, false)
 	HD2DEnvironment.add_box(stage, Vector3(8.7, 0.024, 4.9), Vector3(0.0, 0.012, -0.15), obs_marble, false)
-	HD2DEnvironment.add_box(stage, Vector3(1.78, 0.026, 3.85), Vector3(0.0, 0.013, 1.85), brass, false)
-	HD2DEnvironment.add_box(stage, Vector3(1.48, 0.032, 3.70), Vector3(0.0, 0.016, 1.85), crimson_rug, false)
+	_add_woven_rug(stage, Vector3(0.0, 0.016, 1.85), Vector2(1.76, 3.75), pal, "crimson")
 
 	# Centerpiece Grand Accord Altar (0, 4) with Stepped Obsidian-Gold Pedestal, Eternal Amber Flame & Overhead Light Shaft!
 	var gp := _m(Vector2(0, 4))
@@ -848,65 +834,47 @@ static func _build_fossil_nursery(stage: Node3D, anims: Array[Dictionary], extra
 # 7. THE AMBER ARCADE (360 x 232 -> 11.25m x 7.25m)
 # ==============================================================================
 
-static func _build_amber_arcade(stage: Node3D, anims: Array[Dictionary]) -> void:
+static func _build_amber_arcade(stage: Node3D, _anims: Array[Dictionary]) -> void:
 	var pal := _palette()
-	# Warm walnut-and-sandstone Golden-Age Paleo-Tech Arcade Lounge (cohesive with Professor's Lab!)
-	_build_warm_room_shell(stage, 11.25, 7.25, 3.70, pal, pal["dojo_floor"], pal["sandstone"], true, [-1.55, 1.55], "res://assets/interiors/medbay_sunset_window.png")
+	# Classic Pokémon Game Corner (Celadon / Goldenrod / HeartGold) upgraded to warm HD-2D!
+	_build_warm_room_shell(stage, 11.25, 7.25, 3.70, pal, pal["dojo_floor"], pal["sandstone"], true, [-1.75, 1.75], "res://assets/sprites/furniture_hd2d/window_curtained_hd2d.png")
 
-	# Crimson-Gold Lounge Carpet (removed thin dark floor-cutting bars that created horizontal artifacts!)
-	_add_woven_rug(stage, Vector3(0.0, 0.0, 0.55), Vector2(7.8, 3.7), pal, "crimson")
+	# Grand 256px Woven Crimson & Gold Casino Lounge Carpet spanning the Game Corner floor!
+	_add_woven_rug(stage, Vector3(0.0, 0.0, 0.42), Vector2(8.70, 4.35), pal, "crimson")
 
-	# North-West Token Exchange Counter (-92, -68) & North-East Prize Counter (92, -68)
-	_add_oak_counter(stage, _m(Vector2(-92, -68)), Vector3(2.26, 0.84, 0.58), pal, Color("#FFB020"))
-	_add_oak_counter(stage, _m(Vector2(92, -68)), Vector3(2.26, 0.84, 0.58), pal, Color("#2AD8FF"))
-	_add_bookshelf_unit(stage, Vector3(-4.55, 0.0, -2.95), pal, true)
-	_add_bookshelf_unit(stage, Vector3(4.55, 0.0, -2.95), pal, true)
-	_add_framed_art(stage, Vector3(0.0, 2.32, -3.48), Vector2(1.20, 0.82), "res://assets/interiors/guild_crest_plaque.png", pal)
+	# North-West Token Exchange Counter (-96, -78), Center Illuminated Marquee & North-East Prize Counter (96, -78)
+	_add_oak_counter(stage, _m(Vector2(-96, -78)), Vector3(2.26, 0.84, 0.58), pal, Color("#FFB020"))
+	_add_oak_counter(stage, _m(Vector2(96, -78)), Vector3(2.26, 0.84, 0.58), pal, Color("#2AD8FF"))
+	_add_bookshelf_unit(stage, Vector3(-4.65, 0.0, -2.95), pal, true)
+	_add_bookshelf_unit(stage, Vector3(4.65, 0.0, -2.95), pal, true)
+	HD2DFurnitureKit.make_hd2d_wall_prop(stage, "game_corner_marquee.png", Vector3(0.0, 2.34, -3.44), 2.18, 0.0, "GameCornerIlluminatedMarquee")
+	HD2DEnvironment.add_omni_glow(stage, Vector3(0.0, 2.30, -2.75), Color("#FFD060"), 0.86, 4.8)
 	_add_framed_art(stage, Vector3(-3.35, 2.08, -3.48), Vector2(0.92, 0.68), "res://assets/interiors/mart_orbs_shelf.png", pal)
-	_add_framed_art(stage, Vector3(3.35, 2.08, -3.48), Vector2(0.92, 0.68), "res://assets/interiors/dino_plushies_shelf.png", pal)
+	_add_framed_art(stage, Vector3(3.35, 2.08, -3.48), Vector2(1.06, 0.68), "res://assets/sprites/furniture_hd2d/bedroom_plushies_shelf.png", pal)
 	_add_framed_art(stage, Vector3(-5.48, 2.04, -0.35), Vector2(1.06, 0.78), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(5.48, 2.04, -0.35), Vector2(1.06, 0.78), "res://assets/interiors/posters/poster_cretaceous_citadel.png", pal, -90.0)
 	_add_wall_sconce(stage, Vector3(-5.48, 2.04, 1.30), 90.0, pal, Color("#FFC860"), true)
 	_add_wall_sconce(stage, Vector3(5.48, 2.04, 1.30), -90.0, pal, Color("#68E4FF"), true)
 
-	# Six Detailed 3D Upright Paleo-Tech Arcade Cabinets with readable 16-bit pixel CRT game screens, joysticks & buttons!
-	var cab_specs: Array[Array] = [
-		[Vector2(-92, -8),  Color("#FFB020")],
-		[Vector2(-30, -8),  Color("#00E5FF")],
-		[Vector2(32, -8),   Color("#FF6B3D")],
-		[Vector2(94, -8),   Color("#2EE6FF")],
-		[Vector2(-62, 42),  Color("#52F599")],
-		[Vector2(62, 42),   Color("#EA8FFF")],
-	]
-	var joy_red := HD2DEnvironment.make_emissive_mat(Color("#E63946"), 0.25)
-	var btn_gold := HD2DEnvironment.make_emissive_mat(Color("#FFCA3A"), 0.25)
-	var btn_cyan := HD2DEnvironment.make_emissive_mat(Color("#38C8F4"), 0.25)
-	for ci in range(cab_specs.size()):
-		var cp := _m(cab_specs[ci][0] as Vector2)
-		var col: Color = cab_specs[ci][1] as Color
-		# Mahogany & Obsidian upright cabinet chassis + recessed dark CRT bezel + marquee + joystick control deck
-		HD2DEnvironment.add_box(stage, Vector3(1.12, 1.56, 0.66), cp + Vector3(0.0, 0.78, 0.0), pal["walnut"])
-		HD2DEnvironment.add_box(stage, Vector3(1.16, 0.10, 0.74), cp + Vector3(0.0, 1.58, 0.02), pal["brass"])
-		HD2DEnvironment.add_box(stage, Vector3(0.96, 0.66, 0.06), cp + Vector3(0.0, 1.14, 0.31), pal["obsidian"], false)
-		HD2DEnvironment.add_box(stage, Vector3(1.06, 0.14, 0.44), cp + Vector3(0.0, 0.72, 0.34), pal["obsidian"])
-		# Arcade joystick + 2 colored push buttons on the control deck
-		_add_cyl(stage, 0.022, 0.022, 0.09, 6, cp + Vector3(-0.26, 0.82, 0.42), pal["brass"], false)
-		_add_cyl(stage, 0.048, 0.048, 0.06, 8, cp + Vector3(-0.26, 0.87, 0.42), joy_red, false)
-		_add_cyl(stage, 0.042, 0.042, 0.03, 8, cp + Vector3(0.10, 0.80, 0.44), btn_gold, false)
-		_add_cyl(stage, 0.042, 0.042, 0.03, 8, cp + Vector3(0.24, 0.80, 0.40), btn_cyan, false)
-		var scr := _make_arcade_screen_mat(ci, col)
-		var marq := HD2DEnvironment.make_emissive_mat(col, 0.42)
-		HD2DEnvironment.add_quad_screen(stage, Vector2(0.84, 0.56), cp + Vector3(0.0, 1.14, 0.355), scr, Vector3(-12.0, 0.0, 0.0))
-		HD2DEnvironment.add_box(stage, Vector3(0.96, 0.15, 0.06), cp + Vector3(0.0, 1.48, 0.35), marq, false)
-		HD2DEnvironment.add_ground_shadow_decal(stage, cp, Vector2(1.32, 0.94), 0.44)
-		HD2DEnvironment.add_omni_glow(stage, cp + Vector3(0.0, 1.25, 0.55), col, 0.42, 2.5)
-		anims.append({ "kind": "pulse_emissive", "mat": marq, "base": 0.42, "amp": 0.10, "speed": 3.2, "phase": float(ci) * 1.1 })
+	# WEST BANK: Classic Pokémon Game Corner 777 Slot Machine Row + Retro Arcade Cabinets (wide central aisle — zero overlap!)
+	HD2DFurnitureKit.build_game_corner_slot(stage, _m(Vector2(-118, -28)), Color("#FFB020"), 1.36, true)
+	HD2DFurnitureKit.build_game_corner_slot(stage, _m(Vector2(-74, -28)), Color("#FF7840"), 1.36, true)
+	HD2DFurnitureKit.build_arcade_cabinet(stage, _m(Vector2(-118, 48)), Color("#FF6B3D"), 1.46)
+	HD2DFurnitureKit.build_game_corner_stool(stage, _m(Vector2(-118, 48)) + Vector3(0.0, 0.0, 0.54), 0.62)
+	HD2DFurnitureKit.build_arcade_cabinet(stage, _m(Vector2(-74, 48)), Color("#2EE6FF"), 1.46)
+	HD2DFurnitureKit.build_game_corner_stool(stage, _m(Vector2(-74, 48)) + Vector3(0.0, 0.0, 0.54), 0.62)
 
-	# Corner Braziers & Potted Ferns
-	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(-4.85, 0.0, 2.45), 0.90, true))
-	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(4.85, 0.0, 2.45), 0.90, true))
-	_add_potted_fern(stage, Vector3(-4.95, 0.0, -0.35), 0.92)
-	_add_potted_fern(stage, Vector3(4.95, 0.0, -0.35), 0.92)
+	# EAST TABLETOP LOUNGE: Voltorb/Amber Flip 5x5 Table, Emerald-Felt Dino 21 Card Table, Roulette & Prize Fabricator!
+	HD2DFurnitureKit.build_game_corner_voltorb_table(stage, _m(Vector2(18, -28)), 1.54)
+	HD2DFurnitureKit.build_game_corner_card_table(stage, _m(Vector2(98, -24)), 1.66)
+	HD2DFurnitureKit.build_game_corner_roulette_table(stage, _m(Vector2(18, 48)), 1.68)
+	HD2DFurnitureKit.build_arcade_cabinet(stage, _m(Vector2(102, 50)), Color("#EA8FFF"), 1.48)
+
+	# Corner Braziers & Potted Ferns framing the Grand Carpet
+	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(-4.95, 0.0, 2.55), 0.88, true))
+	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(4.95, 0.0, 2.55), 0.88, true))
+	_add_potted_fern(stage, Vector3(-4.98, 0.0, -0.55), 0.90)
+	_add_potted_fern(stage, Vector3(4.98, 0.0, -0.55), 0.90)
 
 
 # ==============================================================================

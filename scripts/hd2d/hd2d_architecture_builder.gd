@@ -19,7 +19,10 @@ const TEX_STONE_RUIN: String = "res://assets/tiles/bw2/stone_ruin_bw2.png"
 const TEX_CARVED_MASONRY: String = "res://assets/tiles/bw2/carved_masonry_hd2d.png"
 const TEX_TEMPLE_WALL: String = "res://assets/tiles/bw2/temple_wall_bw2.png"
 const TEX_HUT_WALL: String = "res://assets/tiles/hut_wall_bw2.png"
-const TEX_TERRACOTTA: String = "res://assets/tiles/bw2/terracotta_roof_hd2d.png"
+const TEX_TERRACOTTA: String = "res://assets/textures/hd2d_exterior/tex_terracotta_shingles.png"
+const TEX_SLATE_ROOF: String = "res://assets/textures/hd2d_exterior/tex_slate_roof_shingles.png"
+const TEX_TIMBER_STUCCO: String = "res://assets/textures/hd2d_exterior/tex_timber_stucco_wall.png"
+const TEX_COBBLE_PLAZA: String = "res://assets/textures/hd2d_exterior/tex_cobble_plaza_stone.png"
 const TEX_THATCH: String = "res://assets/tiles/thatch_roof_bw2.png"
 const TEX_BRIDGE_PLANKS: String = "res://assets/tiles/bw2/bridge_planks_bw2.png"
 const TEX_MOSSY_COBBLE: String = "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
@@ -1798,8 +1801,8 @@ static func _build_mart_building(ctx: Dictionary, is_combo: bool) -> void:
 	var d := fd * 0.84
 
 	var stone := _mat(TEX_CARVED_MASONRY, Color("#464C58"), Vector3(2.4, 1.6, 1.0), 0.88)
-	var wall := _plaster_mat(Color("#E6DFCF"))
-	var roof_blue := _mat(TEX_CARVED_MASONRY, Color("#2476C8"), Vector3(2.8, 2.0, 1.0), 0.68, 0.14)
+	var wall := _mat(TEX_TIMBER_STUCCO, Color("#F6EFE2"), Vector3(2.0, 1.2, 1.0), 0.86)
+	var roof_blue := _mat(TEX_SLATE_ROOF, Color("#4D96E8"), Vector3(2.8, 2.0, 1.0), 0.68, 0.12)
 	var fascia_cream := _plaster_mat(Color("#F2ECE0"))
 	var awning_blue := _mat(TEX_STONE_RUIN, Color("#2474C4"), Vector3.ONE, 0.84, 0.0, false)
 	var awning_gold := _mat(TEX_STONE_RUIN, Color("#EAB844"), Vector3.ONE, 0.82, 0.0, false)
@@ -2019,8 +2022,9 @@ static func _build_cottage_or_house(ctx: Dictionary, kind: String) -> void:
 		wall_col = Color("#DECDB2")
 
 	var stone := _mat(TEX_CARVED_MASONRY, Color("#5A5650"), Vector3(2.2, 1.4, 1.0), 0.90)
-	var wall := _plaster_mat(wall_col)
-	var roof := _mat(TEX_TERRACOTTA, roof_col, Vector3(2.8, 2.0, 1.0), 0.82)
+	var wall := _mat(TEX_TIMBER_STUCCO, wall_col.lightened(0.10), Vector3(2.0, 1.15, 1.0), 0.88)
+	var use_slate := (roof_col.b > roof_col.r * 1.15)
+	var roof := _mat(TEX_SLATE_ROOF if use_slate else TEX_TERRACOTTA, roof_col.lightened(0.24) if use_slate else roof_col.lightened(0.14), Vector3(2.8, 2.0, 1.0), 0.80)
 	var timber := _wood_mat(Color("#54361F"))
 
 	_add_box(root, Vector3(w + 0.38, 0.32, d + 0.36), Vector3(0.0, 0.16, 0.0), stone)

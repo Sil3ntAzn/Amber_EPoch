@@ -32,6 +32,14 @@ var _toast_title_lbl: Label = null
 var _toast_sub_lbl: Label = null
 var _toast_tween: Tween = null
 
+var _item_banner_panel: PanelContainer = null
+var _item_banner_icon: TextureRect = null
+var _item_banner_title_lbl: Label = null
+var _item_banner_sub_lbl: Label = null
+var _item_banner_tween: Tween = null
+var _item_banner_queue: Array[Dictionary] = []
+var _item_banner_showing: bool = false
+
 
 func _ready() -> void:
 	_ensure_ui_root()
@@ -327,9 +335,176 @@ func dismiss_toast() -> void:
 		_toast_panel.modulate.a = 0.0
 
 
+func _ensure_item_obtained_nodes() -> void:
+	_ensure_ui_root()
+	if is_instance_valid(_item_banner_panel):
+		return
+	_item_banner_panel = PanelContainer.new()
+	_item_banner_panel.name = "PokemonItemObtainedBanner"
+	_item_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_item_banner_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_item_banner_panel.visible = false
+	_item_banner_panel.position = Vector2(44.0, 166.0)
+	_item_banner_panel.size = Vector2(296.0, 44.0)
+	_item_banner_panel.custom_minimum_size = Vector2(296.0, 44.0)
+	_item_banner_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 6.0, 9.0, 6.0))
+	_root.add_child(_item_banner_panel)
+
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 7)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_item_banner_panel.add_child(hb)
+
+	var ico_wrap := PanelContainer.new()
+	ico_wrap.name = "ItemObtainedIconPedestal"
+	ico_wrap.custom_minimum_size = Vector2(26.0, 26.0)
+	ico_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ico_wrap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ico_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ico_wrap.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 3.0, 3.0, 3.0))
+	hb.add_child(ico_wrap)
+
+	_item_banner_icon = TextureRect.new()
+	_item_banner_icon.name = "ItemObtainedIcon"
+	_item_banner_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_item_banner_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_item_banner_icon.custom_minimum_size = Vector2(18.0, 18.0)
+	_item_banner_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_item_banner_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ico_wrap.add_child(_item_banner_icon)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(vb)
+
+	var fnt: Font = MesozoicUIStyle.get_pixel_font()
+	_item_banner_title_lbl = Label.new()
+	_item_banner_title_lbl.name = "ItemObtainedHeadline"
+	_item_banner_title_lbl.clip_text = true
+	_item_banner_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if fnt != null:
+		_item_banner_title_lbl.add_theme_font_override("font", fnt)
+	_item_banner_title_lbl.add_theme_font_size_override("font_size", 6)
+	_item_banner_title_lbl.add_theme_color_override("font_color", Color("#FFE47C"))
+	_item_banner_title_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.95))
+	_item_banner_title_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_item_banner_title_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	vb.add_child(_item_banner_title_lbl)
+
+	_item_banner_sub_lbl = Label.new()
+	_item_banner_sub_lbl.name = "ItemObtainedPocketLine"
+	_item_banner_sub_lbl.clip_text = true
+	_item_banner_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if fnt != null:
+		_item_banner_sub_lbl.add_theme_font_override("font", fnt)
+	_item_banner_sub_lbl.add_theme_font_size_override("font_size", 5)
+	_item_banner_sub_lbl.add_theme_color_override("font_color", Color("#EFE6D2"))
+	_item_banner_sub_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.95))
+	_item_banner_sub_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_item_banner_sub_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	vb.add_child(_item_banner_sub_lbl)
+
+
+func show_item_obtained(
+	item_id: String,
+	quantity: int = 1,
+	verb: String = "obtained",
+	play_sfx: bool = true,
+	custom_name: String = ""
+) -> Control:
+	## Authentic Pokémon-style "SCOUT obtained [Item]!" carved-bronze banner with HD-2D item sprite icon & pocket name.
+	var key := item_id.strip_edges().to_lower()
+	if key.is_empty():
+		return null
+	_ensure_item_obtained_nodes()
+	# Merge duplicate queued entries for the same item_id so rapid multi-grants stay clean
+	for idx in range(_item_banner_queue.size()):
+		var q: Dictionary = _item_banner_queue[idx]
+		if str(q.get("item_id", "")) == key:
+			q["quantity"] = int(q.get("quantity", 1)) + maxi(1, quantity)
+			_item_banner_queue[idx] = q
+			return _item_banner_panel
+	_item_banner_queue.append({
+		"item_id": key,
+		"quantity": maxi(1, quantity),
+		"verb": verb.strip_edges() if not verb.strip_edges().is_empty() else "obtained",
+		"play_sfx": play_sfx,
+		"custom_name": custom_name.strip_edges(),
+	})
+	if not _item_banner_showing:
+		_show_next_item_obtained()
+	return _item_banner_panel
+
+
+func _show_next_item_obtained() -> void:
+	if _item_banner_queue.is_empty():
+		_item_banner_showing = false
+		return
+	_ensure_item_obtained_nodes()
+	_item_banner_showing = true
+	var req: Dictionary = _item_banner_queue.pop_front() as Dictionary
+	var iid: String = str(req.get("item_id", ""))
+	var qty: int = maxi(1, int(req.get("quantity", 1)))
+	var verb: String = str(req.get("verb", "obtained"))
+	var play_sfx: bool = bool(req.get("play_sfx", true))
+	var custom_nm: String = str(req.get("custom_name", ""))
+
+	var trainer_nm := GameState.trainer_name.strip_edges().to_upper() if (GameState != null and not GameState.trainer_name.strip_edges().is_empty()) else "SCOUT"
+	var disp_name := custom_nm.to_upper()
+	if disp_name.is_empty():
+		if PokeBallDatabase.is_ball_item(iid):
+			disp_name = PokeBallDatabase.get_display_name(iid).to_upper()
+		elif GameState != null and GameState.has_method("get_item_display_name"):
+			disp_name = str(GameState.get_item_display_name(iid)).to_upper()
+		else:
+			disp_name = iid.replace("_", " ").to_upper()
+	var pocket_nm := GameState.get_item_bag_pocket_name(iid) if (GameState != null and GameState.has_method("get_item_bag_pocket_name")) else "BAG"
+
+	_item_banner_icon.texture = HD2DMenuIcons.get_item_preview_icon(iid, pocket_nm, MesozoicUIStyle.COL_AMBER_GOLD)
+	var qty_prefix := ("%dx " % qty) if qty > 1 else ""
+	_item_banner_title_lbl.text = "%s %s %s%s!" % [trainer_nm, verb, qty_prefix, disp_name]
+	_item_banner_sub_lbl.text = "Put %s in the %s pocket." % [disp_name, pocket_nm]
+
+	if play_sfx and DisplayServer.get_name() != "headless" and AudioManager != null:
+		AudioManager.play_jingle("item_get")
+
+	if is_instance_valid(_item_banner_tween):
+		_item_banner_tween.kill()
+	_item_banner_panel.visible = true
+	_item_banner_panel.position = Vector2(44.0, 174.0)
+	_item_banner_panel.modulate.a = 0.0
+	if is_inside_tree():
+		_item_banner_tween = create_tween()
+		_item_banner_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_item_banner_tween.set_parallel(true)
+		_item_banner_tween.tween_property(_item_banner_panel, "modulate:a", 1.0, 0.14)
+		_item_banner_tween.tween_property(_item_banner_panel, "position:y", 166.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_item_banner_tween.chain().tween_interval(2.25)
+		_item_banner_tween.chain().tween_property(_item_banner_panel, "modulate:a", 0.0, 0.26)
+		_item_banner_tween.chain().tween_callback(func() -> void:
+			if is_instance_valid(_item_banner_panel):
+				_item_banner_panel.visible = false
+			_show_next_item_obtained()
+		)
+
+
+func dismiss_item_obtained_banner() -> void:
+	_item_banner_queue.clear()
+	_item_banner_showing = false
+	if is_instance_valid(_item_banner_tween):
+		_item_banner_tween.kill()
+	if is_instance_valid(_item_banner_panel):
+		_item_banner_panel.visible = false
+		_item_banner_panel.modulate.a = 0.0
+
+
 func dismiss_all() -> void:
 	dismiss_zone_banner()
 	dismiss_toast()
+	dismiss_item_obtained_banner()
 	if SideStoryManager != null and SideStoryManager.has_method("dismiss_side_story_banner"):
 		SideStoryManager.dismiss_side_story_banner()
 	EpochMedalManager.dismiss_active_toast()

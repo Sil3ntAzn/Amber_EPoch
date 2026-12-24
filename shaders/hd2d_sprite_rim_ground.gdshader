@@ -58,7 +58,7 @@ void fragment() {
 	// Sprite3D natively computes UV inside the active [frame_uv_offset .. frame_uv_offset + frame_uv_scale]
 	// sub-rect and applies flip_h directly in vertex UV!
 	vec4 tex = texture(albedo_tex, UV);
-	if (tex.a < 0.48) {
+	if (tex.a < 0.52) {
 		discard;
 	}
 
@@ -68,15 +68,17 @@ void fragment() {
 	vec2 cell_max = frame_uv_offset + frame_uv_scale - full_px * 0.25;
 	vec2 cell_uv = clamp((UV - frame_uv_offset) / max(frame_uv_scale, vec2(0.0001)), vec2(0.0), vec2(1.0));
 
-	// Directional 1px edge detection (true silhouette pixels facing sun/moon or nearby lava/crystal!)
+	// Protect crisp hand-drawn 1px dark ink outlines so rim-light NEVER turns dark borders into a pale "cropped cutout" halo!
+	float tex_luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+	float non_outline_mask = smoothstep(0.14, 0.30, tex_luma);
+
+	// Subtle 1px directional silhouette rim-light strictly on lit body pixels (zero washed-out grey/white edge fringe!)
 	vec2 sdir = normalize(sun_rim_dir + vec2(0.0001, 0.0));
 	float flip_sign = flip_x > 0.5 ? -1.0 : 1.0;
 	vec2 s_off = vec2(sdir.x * flip_sign, sdir.y) * full_px;
 	float a_sun_n = sample_atlas_alpha(UV + s_off, cell_min, cell_max);
-	float a_sun_n2 = sample_atlas_alpha(UV + s_off * 1.8, cell_min, cell_max);
-	float sun_edge = clamp((1.0 - smoothstep(0.25, 0.65, a_sun_n)) * 0.80 + (1.0 - smoothstep(0.25, 0.65, a_sun_n2)) * 0.35, 0.0, 1.0);
-	// Slightly favor upper silhouette pixels for natural overhead key-light bounce
-	sun_edge *= mix(0.55, 1.15, clamp(1.0 - cell_uv.y, 0.0, 1.0));
+	float sun_edge = clamp(1.0 - smoothstep(0.30, 0.65, a_sun_n), 0.0, 1.0);
+	sun_edge *= mix(0.45, 1.0, clamp(1.0 - cell_uv.y, 0.0, 1.0)) * non_outline_mask;
 
 	float local_edge = 0.0;
 	float local_wrap = 0.0;
@@ -84,12 +86,11 @@ void fragment() {
 		vec2 ldir = normalize(local_rim_dir + vec2(0.0001, 0.0));
 		vec2 l_off = vec2(ldir.x * flip_sign, ldir.y) * full_px;
 		float a_loc_n = sample_atlas_alpha(UV + l_off, cell_min, cell_max);
-		float a_loc_n2 = sample_atlas_alpha(UV + l_off * 2.0, cell_min, cell_max);
-		local_edge = clamp((1.0 - smoothstep(0.25, 0.65, a_loc_n)) * 0.85 + (1.0 - smoothstep(0.25, 0.65, a_loc_n2)) * 0.40, 0.0, 1.0);
+		local_edge = clamp(1.0 - smoothstep(0.30, 0.65, a_loc_n), 0.0, 1.0) * non_outline_mask;
 		// Soft directional wrap across the side facing the local light (e.g., warm lava glow rising from feet!)
 		vec2 screen_cell = vec2(flip_x > 0.5 ? (1.0 - cell_uv.x) : cell_uv.x, cell_uv.y);
 		float side_w = clamp(dot(normalize(screen_cell - vec2(0.5) + vec2(0.0001, 0.0)), ldir) * 0.5 + 0.5, 0.0, 1.0);
-		local_wrap = side_w * side_w * 0.28;
+		local_wrap = side_w * side_w * 0.24 * non_outline_mask;
 	}
 
 	// Subtle ground-contact darkening on bottom 16% of sprite so feet root into the contact shadow
@@ -100,12 +101,12 @@ void fragment() {
 	vec3 env_lit = rgb * mix(vec3(1.0), env_ambient_tint, env_ambient_mix);
 	env_lit *= foot_ao;
 
-	// Layer crisp pixel sun/moon rim + dynamic local rim (lava, lantern, crystal, campfire)
-	vec3 rim_add = sun_rim_color * (sun_edge * sun_rim_strength * 0.42);
-	rim_add += local_rim_color * ((local_edge * 0.62 + local_wrap) * local_rim_strength * 0.55);
+	// Layer subtle pixel sun/moon rim + dynamic local rim without washing out crisp pixel outlines
+	vec3 rim_add = sun_rim_color * (sun_edge * sun_rim_strength * 0.24);
+	rim_add += local_rim_color * ((local_edge * 0.48 + local_wrap) * local_rim_strength * 0.45);
 
 	vec3 final_rgb = mix(env_lit + rim_add, flash_color.rgb, flash_amount);
 	ALBEDO = final_rgb;
 	ALPHA = tex.a * tint_color.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.48;
+	ALPHA_SCISSOR_THRESHOLD = 0.52;
 }

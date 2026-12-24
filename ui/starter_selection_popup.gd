@@ -845,19 +845,18 @@ class _StarterPedestalStage extends Control:
 			var rip := fmod(_t * 0.9, 1.0)
 			_draw_ell_outline(Vector2(cx, ped_y - 0.6), lerpf(12.0, 36.0, rip), lerpf(3.0, 8.5, rip), Color(0.62, 0.94, 1.0, (1.0 - rip) * 0.55), 1.0)
 
-		# Grounded shadow + crisp pixel-art Starter Sprite with idle breathing & snappy switch hop!
+		# Grounded shadow + crisp 1:1 native pixel-art Starter Sprite (zero fractional downscale!)
 		var hop_u := 1.0 - (_hop_timer / 0.36) if _hop_timer > 0.0 else 0.0
-		var hop_y := sin(hop_u * PI) * 11.0 if _hop_timer > 0.0 else 0.0
-		var idle_bob := sin(_t * 3.0) * 1.4
-		var sh_scale := lerpf(1.0, 0.68, hop_y / 11.0)
+		var hop_y := roundf(sin(hop_u * PI) * 10.0) if _hop_timer > 0.0 else 0.0
+		var idle_bob := roundf(sin(_t * 3.0) * 1.0)
+		var sh_scale := lerpf(1.0, 0.68, hop_y / 10.0)
 		_draw_ell(Vector2(cx, ped_y - 1.5), 18.0 * sh_scale, 4.4 * sh_scale, Color(0.02, 0.02, 0.04, 0.58))
 
-		var sprite_base := Vector2(cx, ped_y - 34.0 - hop_y + idle_bob)
+		var sprite_base := Vector2(roundf(cx), roundf(ped_y - 38.0 - hop_y + idle_bob))
 		if _tex != null:
-			var sq_x := 1.0 - sin(hop_u * PI) * 0.06 if _hop_timer > 0.0 else 1.0
-			var sq_y := 1.0 + sin(hop_u * PI) * 0.08 if _hop_timer > 0.0 else 1.0
-			var draw_sz := Vector2(72.0 * sq_x, 72.0 * sq_y)
-			draw_texture_rect(_tex, Rect2(sprite_base - draw_sz * 0.5, draw_sz), false, Color.WHITE)
+			var draw_sz := _tex.get_size()
+			var draw_pos := Vector2(roundf(sprite_base.x - draw_sz.x * 0.5), roundf(sprite_base.y - draw_sz.y * 0.5))
+			draw_texture_rect(_tex, Rect2(draw_pos, draw_sz), false, Color.WHITE)
 		else:
 			draw_circle(sprite_base, 18.0, _accent.lerp(Color.WHITE, 0.2))
 

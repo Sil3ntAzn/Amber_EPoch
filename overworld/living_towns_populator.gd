@@ -183,10 +183,11 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 	_add_persona_walker(zone, "BasaltSkepticalElder", "Elder Marlo", "campfire_lorekeeper", Vector2(516.0, 264.0),
 		PackedVector2Array([Vector2(492.0, 264.0), Vector2(548.0, 264.0)]), "skeptical_elder", "Basalt Haven", 16.0)
 
-	# Peaceful coastal starter-village touches: gentle shore foam, buoy & moored skiff!
+	# Peaceful coastal starter-village touches: gentle shore foam, channel marker buoys & cleanly moored skiff!
 	_add_prop(zone, "BasaltCoveFoam", "shore_foam", Vector2(512.0, 82.0))
-	_add_prop(zone, "BasaltCoveBuoy", "harbor_buoy", Vector2(496.0, 56.0))
-	_add_prop(zone, "BasaltCoveBoat", "harbor_boat", Vector2(616.0, 62.0))
+	_add_prop(zone, "BasaltCoveBuoy", "harbor_buoy", Vector2(520.0, 14.0))
+	_add_prop(zone, "BasaltCoveBuoyEast", "harbor_buoy", Vector2(648.0, 14.0))
+	_add_prop(zone, "BasaltCoveBoat", "harbor_boat", Vector2(616.0, 50.0))
 
 	_add_notice_board(zone, Vector2(388.0, 248.0), "Basalt Haven", "Peaceful Starter Village • Von Valencius Lab",
 		"Visit Prof. Von Valencius's Lab for your first partner! Mom heals your whole party at home—and Ochrebasin north of Route 1 has the first Med-Bay, Berry Stall & Apricorn Smithy.",

@@ -384,6 +384,8 @@ func _run_first_time_mom_intro() -> void:
 				GameState.save_game()
 		if AudioManager != null:
 			AudioManager.play_jingle("item_get")
+		if HUDToastManager != null and HUDToastManager.has_method("show_item_obtained"):
+			HUDToastManager.show_item_obtained("running_shoes", 1, "received", false, "Running Shoes")
 		mom_intro_completed.emit()
 	, "mom")
 

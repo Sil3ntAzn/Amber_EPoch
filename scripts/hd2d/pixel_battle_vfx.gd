@@ -68,6 +68,100 @@ static func _apply_pixel_outline(img: Image, outline_col: Color) -> void:
 		img.set_pixel(pt.x, pt.y, outline_col)
 
 
+static func get_move_action_texture(style: String, col: Color, element_type: String = "") -> ImageTexture:
+	## Bespoke 16-bit pixel-art animated combat overlays for unmistakable move identity:
+	##   - "claw"  : triple diagonal glowing claw-rake marks with dark outline
+	##   - "bite"  : snapping upper/lower jagged pixel fangs chomp
+	##   - "slash" : sweeping crescent blade arc with white-hot leading edge
+	##   - "slam"  : radial kinetic shock-impact star with motion lines
+	var st := style.strip_edges().to_lower()
+	var elem := _resolve_element(col, element_type)
+	var key := _cache_key("act_" + st + "_" + elem, col)
+	if _tex_cache.has(key):
+		return _tex_cache[key] as ImageTexture
+
+	var sz := 36
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var hi := Color(1.0, 0.99, 0.92, 1.0)
+	var mid := col.lightened(0.22)
+	mid.a = 1.0
+	var dark := col.darkened(0.45)
+	dark.a = 1.0
+	var outline := Color(0.06, 0.05, 0.09, 0.96)
+
+	match st:
+		"claw":
+			# Three sweeping diagonal claw gashes (top-left -> bottom-right)
+			for ci in [-1, 0, 1]:
+				var off_x: float = float(ci) * 6.5
+				var off_y: float = float(ci) * -3.5
+				for step in range(26):
+					var u := float(step) / 25.0
+					var px := 6.0 + u * 23.0 + off_x * 0.72
+					var py := 7.0 + u * 21.0 + off_y * 0.72 + sin(u * PI) * -2.2
+					var half_w := maxf(0.6, sin(u * PI) * 2.4)
+					for dy in range(-3, 4):
+						for dx in range(-3, 4):
+							var d := sqrt(float(dx * dx + dy * dy))
+							if d <= half_w:
+								var c := hi if d <= half_w * 0.45 else mid
+								_set_px_safe(img, int(round(px)) + dx, int(round(py)) + dy, c)
+			_apply_pixel_outline(img, outline)
+		"bite":
+			# Upper & lower rows of razor white/elemental pixel fangs closing together!
+			var fang_xs: Array[int] = [7, 13, 19, 25]
+			for fi in range(fang_xs.size()):
+				var fx := fang_xs[fi]
+				var fang_len := 10 if (fi == 0 or fi == 3) else 7
+				# Upper jaw fangs pointing down
+				for fy in range(fang_len):
+					var hw := maxi(0, int(round((1.0 - float(fy) / float(fang_len)) * 2.6)))
+					for dx in range(-hw, hw + 1):
+						var c := hi if abs(dx) < hw else mid
+						_set_px_safe(img, fx + dx, 4 + fy, c)
+				# Lower jaw fangs pointing up
+				for fy in range(fang_len):
+					var hw := maxi(0, int(round((1.0 - float(fy) / float(fang_len)) * 2.6)))
+					for dx in range(-hw, hw + 1):
+						var c := hi if abs(dx) < hw else mid
+						_set_px_safe(img, fx + 2 + dx, 31 - fy, c)
+			# Crimson-gold chomp impact streak across center
+			for x in range(6, 30):
+				_set_px_safe(img, x, 17, mid)
+				_set_px_safe(img, x, 18, hi)
+			_apply_pixel_outline(img, outline)
+		"slash":
+			# Dramatic curved crescent sword/blade arc
+			for y in range(sz):
+				for x in range(sz):
+					var dx := float(x) - 16.0
+					var dy := float(y) - 18.0
+					var r_out := sqrt(dx * dx + dy * dy)
+					var r_in := sqrt((dx + 5.2) * (dx + 5.2) + (dy - 1.5) * (dy - 1.5))
+					if dx > -4.0 and r_out <= 15.0 and r_in >= 11.2:
+						var c := hi if r_out > 13.0 else (mid if r_out > 11.4 else dark)
+						img.set_pixel(x, y, c)
+			_apply_pixel_outline(img, outline)
+		_:
+			# Kinetic physical slam / tackle starburst with radial speed lines
+			for y in range(sz):
+				for x in range(sz):
+					var dx := float(x) - 17.5
+					var dy := float(y) - 17.5
+					var d := sqrt(dx * dx + dy * dy)
+					var ang := atan2(dy, dx)
+					var spike := 9.2 + absf(sin(ang * 4.0)) * 5.8
+					if d <= spike:
+						var c := hi if d < 4.5 else (mid if d < spike * 0.72 else dark)
+						img.set_pixel(x, y, c)
+			_apply_pixel_outline(img, outline)
+
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
 static func get_projectile_texture(col: Color, element_type: String = "", move_id: String = "") -> ImageTexture:
 	var elem := _resolve_element(col, element_type)
 	var mid_l := move_id.strip_edges().to_lower()

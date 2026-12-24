@@ -351,8 +351,12 @@ func transition_to_zone(
 	last_transition_spawn_id = spawn_id
 	is_transitioning = false
 	if GameState != null:
+		GameState.last_saved_scene_path = clean_path
+		if is_instance_valid(dest_player):
+			GameState.last_saved_position = dest_player.global_position
 		GameState._is_transitioning = false
 		GameState.warp_transition_finished.emit(clean_path, spawn_id)
+		GameState.save_autosave("zone:" + dest_zone_id)
 	zone_transition_completed.emit(dest_zone_id, canonical_habitat)
 	zone_changed.emit(dest_zone_id)
 

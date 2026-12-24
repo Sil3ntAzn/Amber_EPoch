@@ -177,12 +177,42 @@ func interact(player: OverworldPlayer = null, instant_showcase: bool = false) ->
 		if perform_scene_change and DisplayServer.get_name() != "headless" and GameState != null and is_inside_tree():
 			var launch_cb := func() -> void:
 				GameState.launch_battle(fctx, player, "res://scenes/arena_battle.tscn")
-			var dlg := HD2DDialogueBox.instantiate_in(self)
-			dlg.open_dialogue("???", PackedStringArray(["...", "...!"]), func() -> void:
-				if is_instance_valid(dlg):
-					dlg.queue_free()
-				launch_cb.call()
-			, null, "aurelius", player, null)
+			var max_p_lv := 1
+			for pm in GameState.party:
+				if pm is Dictionary and not bool((pm as Dictionary).get("is_egg", false)):
+					max_p_lv = maxi(max_p_lv, int((pm as Dictionary).get("level", 1)))
+			var warn_body := "...\n\n! EXTREME LEVEL WARNING: Lv. 86–90 SECRET CHAMPION (6 Pokémon)\nYour Highest Party Level: Lv. %d%s\nChallenge the First Accord Champion?" % [
+				max_p_lv,
+				" — FAR STRONGER THAN YOUR PARTY!" if max_p_lv + 5 < 86 else "",
+			]
+			_busy = true
+			_active_player = player
+			if is_instance_valid(_active_player):
+				_active_player.set_movement_locked(true)
+			ClassicHomagePayloads.show_choice_modal(
+				self,
+				"FIRST ACCORD CHAMPION ???",
+				"LV. 86–90 SECRET SUPERBOSS · 6 MONS",
+				warn_body,
+				"CHALLENGE",
+				"STEP BACK",
+				func() -> void:
+					_busy = false
+					if is_instance_valid(_active_player):
+						_active_player.set_movement_locked(false)
+						_active_player = null
+					var dlg := HD2DDialogueBox.instantiate_in(self)
+					dlg.open_dialogue("???", PackedStringArray(["...", "...!"]), func() -> void:
+						if is_instance_valid(dlg):
+							dlg.queue_free()
+						launch_cb.call()
+					, null, "aurelius", player, null),
+				func() -> void:
+					_busy = false
+					if is_instance_valid(_active_player):
+						_active_player.set_movement_locked(false)
+						_active_player = null
+			)
 		return {
 			"ok": true,
 			"trainer_key": "first_accord_champion",

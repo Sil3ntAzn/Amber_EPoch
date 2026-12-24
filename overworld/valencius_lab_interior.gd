@@ -87,9 +87,9 @@ var _hovered_starter_id: String = ""
 func _ready() -> void:
 	interior_preset = "custom"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
-		room_size = Vector2(368.0, 260.0)
-	if exit_pad_width < 52.0:
-		exit_pad_width = 52.0
+		room_size = Vector2(528.0, 368.0)
+	if exit_pad_width < 64.0:
+		exit_pad_width = 64.0
 	if accent_color.a <= 0.01:
 		accent_color = Color(0.86, 0.64, 0.28)
 	if secondary_accent.a <= 0.01:
@@ -160,7 +160,7 @@ func get_inspected_starter_id() -> String:
 	if not is_instance_valid(player):
 		return ""
 	# Show starter holographic preview & name label ONLY when player walks right up to inspect an unclaimed orb!
-	if player.position.y < -66.0 or absf(player.position.x) > 130.0:
+	if player.position.y < -92.0 or absf(player.position.x) > 160.0:
 		return ""
 	var best_id := ""
 	var best_d := 42.0
@@ -214,18 +214,18 @@ func _populate_preset_contents() -> void:
 	# 0. Solid 2-Story Split-Level Architecture Colliders (Balcony Railings, Stair Walls, Aquarium Glass & 2F Shelves)
 	_build_split_level_colliders(props_root)
 
-	# 1. Center-Wall Prehistoric Aquarium Interactive Glass Panels (1F back wall directly below 2F balcony!)
-	for aq_x in [-44.0, 0.0, 44.0]:
+	# 1. Center-Wall Panoramic Prehistoric Marine Bio-Tank Interactive Glass Panels (1F north wall below 2F gallery!)
+	for aq_x in [-56.0, 0.0, 56.0]:
 		var aq_zone := _PrehistoricAquariumInteractable.new()
 		aq_zone.name = "AquariumGlass_%d" % int(aq_x)
-		aq_zone.position = Vector2(aq_x, -58.0)
+		aq_zone.position = Vector2(aq_x, -88.0)
 		aq_zone.owner_lab = self
 		props_root.add_child(aq_zone)
 
-	# 1b. Framed Vintage Fossil Anatomy Schematic (Right 1F Pier) & Evolutionary Paleodex Wall Chart (Left 1F Pier!)
+	# 1b. Framed Fossil Anatomy Schematic (Right 1F Pier) & Evolutionary Paleodex Wall Chart (Left 1F Pier!)
 	var fossil_poster := _LabWallPosterInteractable.new()
 	fossil_poster.name = "LabFossilSchematicPoster"
-	fossil_poster.position = Vector2(108.0, -56.0)
+	fossil_poster.position = Vector2(142.0, -88.0)
 	fossil_poster.owner_lab = self
 	props_root.add_child(fossil_poster)
 
@@ -236,50 +236,50 @@ func _populate_preset_contents() -> void:
 	evo_chart.custom_lines = PackedStringArray([
 		"An illustrated Paleodex chart linking Triassic fire-dinos, Jurassic forest gliders, and Cretaceous titans along the Amber Grid!",
 	])
-	evo_chart.position = Vector2(-108.0, -56.0)
+	evo_chart.position = Vector2(-142.0, -88.0)
 	evo_chart.collider_size = Vector2(28.0, 14.0)
 	evo_chart.pixel_font = pixel_font
 	props_root.add_child(evo_chart)
 
-	# 1e. Towering Amber-Encased Fossil Showcase (SW Entry Foyer — clear of central G3 walk aisle!)
+	# 1e. Illuminated Glass Amber-Fossil Vitrine (SW Atrium — spacious, clear of wide central concourse!)
 	var amber_case := FlavorPropInteractable.new()
 	amber_case.name = "LabAmberFossilShowcase"
 	amber_case.prop_kind = "amber_showcase"
-	amber_case.position = Vector2(-62.0, 74.0)
-	amber_case.collider_size = Vector2(26.0, 22.0)
+	amber_case.position = Vector2(-106.0, 118.0)
+	amber_case.collider_size = Vector2(28.0, 22.0)
 	amber_case.pixel_font = pixel_font
 	props_root.add_child(amber_case)
 
-	# 1f. Research Wing Microscope & Glowing Amber-Extraction Vat Bench + Fossil-Cleaning Table (1F West Wing)
+	# 1f. West Genetics Wing: Twin Glowing Amber-DNA Extraction Vats & X-Ray Fossil Prep Workbench!
 	var scope_bench := FlavorPropInteractable.new()
 	scope_bench.name = "LabMicroscopeBench"
 	scope_bench.prop_kind = "microscope"
-	scope_bench.position = Vector2(-84.0, -34.0)
-	scope_bench.collider_size = Vector2(22.0, 16.0)
+	scope_bench.position = Vector2(-134.0, -68.0)
+	scope_bench.collider_size = Vector2(34.0, 20.0)
 	scope_bench.pixel_font = pixel_font
 	props_root.add_child(scope_bench)
 
 	var clean_table := FlavorPropInteractable.new()
 	clean_table.name = "LabFossilCleaningTable"
 	clean_table.prop_kind = "fossil_table"
-	clean_table.position = Vector2(-112.0, 78.0)
-	clean_table.collider_size = Vector2(30.0, 20.0)
+	clean_table.position = Vector2(-172.0, 110.0)
+	clean_table.collider_size = Vector2(42.0, 22.0)
 	clean_table.pixel_font = pixel_font
 	props_root.add_child(clean_table)
 
-	# 1f-b. Post-Champion Operation Synapse Rift Biomass Exchange Terminal (1F East Research Bench)
+	# 1f-b. Post-Champion Operation Synapse Rift Biomass Synthesizer Terminal (East Wing North Bay)
 	var bm_term := _BiomassExchangeTerminal.new()
 	bm_term.name = "LabBiomassExchangeTerminal"
 	bm_term.owner_lab = self
-	bm_term.position = Vector2(86.0, -34.0)
+	bm_term.position = Vector2(134.0, -68.0)
 	props_root.add_child(bm_term)
 
-	# 1g. Professor's Mahogany Study Nook Desk & Snoozing Lab Partner Creature (SE Entry Wing — clear of G3 aisle!)
+	# 1g. Professor's Chief Research Workstation & Lab Trilobug (SE Research Wing — wide open atrium!)
 	var study_desk := FlavorPropInteractable.new()
 	study_desk.name = "LabProfStudyDesk"
 	study_desk.prop_kind = "study_desk"
-	study_desk.position = Vector2(88.0, 78.0)
-	study_desk.collider_size = Vector2(34.0, 22.0)
+	study_desk.position = Vector2(168.0, 110.0)
+	study_desk.collider_size = Vector2(42.0, 22.0)
 	study_desk.pixel_font = pixel_font
 	props_root.add_child(study_desk)
 
@@ -289,38 +289,38 @@ func _populate_preset_contents() -> void:
 	lab_partner.display_name = "Lab Trilobug"
 	lab_partner.behavior = "nap"
 	lab_partner.sprite_height_m = 0.74
-	lab_partner.position = Vector2(56.0, 82.0)
+	lab_partner.position = Vector2(106.0, 118.0)
 	lab_partner.flavor_lines = PackedStringArray([
-		"Prof. Von Valencius's trusty Lab Trilobug is snoozing on a velvet cushion beside the study desk, humming softly like warm amber!",
-		"Trilobug curls tighter into its cushion beneath the banker's lamp glow — clearly the true supervisor of the conservatory.",
+		"Prof. Von Valencius's trusty Lab Trilobug is snoozing on a velvet cushion beside the chief research workstation, humming softly like warm amber!",
+		"Trilobug curls tighter into its cushion beneath the lab lamp glow — clearly the true supervisor of the Paleo-Research Institute.",
 	])
 	props_root.add_child(lab_partner)
 
-	# 1c. Cozy Wooden Aquarium Viewing Bench (1F facing the backlit Prehistoric Aquarium!)
+	# 1c. Modern Steel & Slate Bio-Tank Observation Bench (1F facing the panoramic Prehistoric Bio-Tank!)
 	var aq_bench := BenchInteractable.new()
 	aq_bench.name = "LabAquariumBench"
 	aq_bench.bench_id = "lab_aquarium_bench"
-	aq_bench.position = Vector2(54.0, -36.0)
-	aq_bench.bench_size = Vector2(24.0, 10.0)
+	aq_bench.position = Vector2(74.0, -62.0)
+	aq_bench.bench_size = Vector2(26.0, 10.0)
 	aq_bench.seat_facing = Vector2.UP
 	aq_bench.stand_up_offset = Vector2(0.0, 16.0)
 	aq_bench.follower_seat_offset = Vector2(22.0, 4.0)
 	aq_bench.draw_2d_bench = false
 	props_root.add_child(aq_bench)
 
-	# 1d. 2F Mezzanine Archive Bookshelves (rotating Mesozoic lore & PB Ranked battle hints!)
-	var shelf_positions: Array[Vector2] = [Vector2(-108.0, -108.0), Vector2(0.0, -110.0), Vector2(108.0, -108.0)]
+	# 1d. 2F Observation Mezzanine Archive Shelves & Data Cabinets (Mesozoic lore & PB Ranked hints!)
+	var shelf_positions: Array[Vector2] = [Vector2(-148.0, -162.0), Vector2(0.0, -164.0), Vector2(148.0, -162.0)]
 	for s_idx in range(shelf_positions.size()):
 		var b_shelf := FlavorPropInteractable.new()
 		b_shelf.name = "Lab2FBookshelf_%d" % s_idx
 		b_shelf.prop_kind = "bookshelf"
 		b_shelf.speaker_title = "2F ARCHIVE BOOKSHELF"
 		b_shelf.position = shelf_positions[s_idx]
-		b_shelf.collider_size = Vector2(44.0, 12.0)
+		b_shelf.collider_size = Vector2(48.0, 14.0)
 		b_shelf.pixel_font = pixel_font
 		props_root.add_child(b_shelf)
 
-	# 2. Interactive Wooden & Brushed-Brass Starter Research Table (forwards [E] directly to nearest unclaimed starter capsule!)
+	# 2. Central Paleo-Tech Starter Containment Console (forwards [E] directly to nearest unclaimed starter capsule!)
 	var starter_table := _StarterTableProxy.new()
 	starter_table.name = "CentralStarterTable"
 	starter_table.owner_lab = self
@@ -328,7 +328,7 @@ func _populate_preset_contents() -> void:
 	_attach_box_collider(starter_table, Vector2(100.0, 24.0))
 	props_root.add_child(starter_table)
 
-	# Professor Von Valencius standing clearly visible behind the Starter Table (talking to him before picking opens Starter Choice!)
+	# Professor Von Valencius standing clearly visible behind the Starter Console (talking to him before picking opens Starter Choice!)
 	valencius_npc = _ProfValenciusLabNPC.new()
 	valencius_npc.name = "ProfVonValencius"
 	valencius_npc.cast_role = "prof_valencia"
@@ -342,7 +342,7 @@ func _populate_preset_contents() -> void:
 	valencius_npc.add_child(prof_vis)
 	props_root.add_child(valencius_npc)
 
-	# Three Starter Capsules resting cleanly on the front edge of the Research Table (never occluded by table collider!)
+	# Three Starter Capsules resting cleanly on the front edge of the Starter Console
 	pedestals.clear()
 	for spec in PEDESTAL_SPECS:
 		var sp_id: String = str(spec["species_id"])
@@ -358,19 +358,19 @@ func _populate_preset_contents() -> void:
 		props_root.add_child(ped)
 		pedestals[sp_id] = ped
 
-	# 3. Rival Vex waiting nearby to the right of the Starter Table
+	# 3. Rival Vex waiting nearby to the right of the Starter Console with generous breathing room
 	rival_vex_actor = _LabRivalActor.new()
 	rival_vex_actor.name = "RivalVexActor"
-	rival_vex_actor.position = Vector2(72.0, 6.0)
+	rival_vex_actor.position = Vector2(76.0, 8.0)
 	rival_vex_actor.owner_lab = self
 	var v_tex := vex_texture if vex_texture != null else BW2SpriteAtlas.load_tex("res://assets/characters/bw2/vex_trainer.png")
 	rival_vex_actor.set_visual_texture(v_tex)
 	props_root.add_child(rival_vex_actor)
 
-	# 4. Interactive Research Desks & Terminals (1F Left Wing: Revival Matrix & Battle Guide; 1F Right Wing: Paleodex & Research Board)
+	# 4. Interactive Research Consoles & Mainframes (Spacious West Genetics Wing & East Mainframe Wing!)
 	var revival_matrix := RevivalMatrixTerminal.new()
 	revival_matrix.name = "RevivalMatrixTerminal"
-	revival_matrix.position = Vector2(-112.0, -14.0)
+	revival_matrix.position = Vector2(-176.0, -14.0)
 	props_root.add_child(revival_matrix)
 
 	var dex_console := _PaleodexConsole.new()
@@ -378,37 +378,37 @@ func _populate_preset_contents() -> void:
 	dex_console.console_title = "PALEODEX & AMBERBOX"
 	dex_console.accent = accent_color
 	dex_console.pixel_font = pixel_font
-	dex_console.position = Vector2(112.0, -14.0)
+	dex_console.position = Vector2(176.0, -14.0)
 	props_root.add_child(dex_console)
 
 	var guide_console := _BattleManualTerminal.new()
 	guide_console.name = "BattleManualTerminal"
 	guide_console.accent = secondary_accent
 	guide_console.pixel_font = pixel_font
-	guide_console.position = Vector2(-112.0, 42.0)
+	guide_console.position = Vector2(-176.0, 48.0)
 	props_root.add_child(guide_console)
 
 	var research_board := _ResearchBoardTerminal.new()
 	research_board.name = "ResearchBoardTerminal"
 	research_board.accent = accent_color
 	research_board.pixel_font = pixel_font
-	research_board.position = Vector2(112.0, 42.0)
+	research_board.position = Vector2(176.0, 48.0)
 	props_root.add_child(research_board)
 
-	# 5. Four Lively Scientific Assistants (1F & 2F Mezzanine Balcony) with Gen 5 BW2 Lab-Coat Sprites!
+	# 5. Four Lively Scientific Assistants (West Genetics Bay, East Mainframe Bay, Bio-Tank & 2F Observation Gallery)
 	lab_assistants.clear()
 	var assistant_specs: Array[Dictionary] = [
 		{
 			"name": "AssistantRevival",
 			"speaker": "AIDE REN (FOSSIL LAB)",
 			"role": "lab_assistant_m",
-			"pos": Vector2(-94.0, 12.0),
-			"facing": Vector2.UP,
+			"pos": Vector2(-146.0, 14.0),
+			"facing": Vector2.LEFT,
 			"is_2f": false,
 			"patrol_half_x": 0.0,
 			"gift_potion": false,
 			"lines": [
-				"The Revival Matrix on this desk reconstructs ancient DNA straight from unearthed Amber Fossils.",
+				"The Revival Matrix in this west genetics wing reconstructs ancient DNA straight from unearthed Amber Fossils.",
 				"Don't forget to equip Held Relics in your Bag too—they trigger real-time perks like Focus Sash & Leftovers in battle!",
 			],
 		},
@@ -416,13 +416,13 @@ func _populate_preset_contents() -> void:
 			"name": "AssistantPaleodex",
 			"speaker": "AIDE LIN (DATA DESK)",
 			"role": "lab_assistant_f",
-			"pos": Vector2(94.0, 12.0),
-			"facing": Vector2.UP,
+			"pos": Vector2(146.0, 14.0),
+			"facing": Vector2.RIGHT,
 			"is_2f": false,
 			"patrol_half_x": 0.0,
 			"gift_potion": true,
 			"lines": [
-				"I'm logging regional sightings on the Paleodex & AmberBox terminal! Every species you catch unlocks habitat stats.",
+				"I'm logging regional sightings on the Paleodex & AmberBox mainframe! Every species you catch unlocks habitat stats.",
 				"Take this spare Potion for Route 1—healing between real-time bouts keeps your squad sharp!",
 			],
 		},
@@ -430,13 +430,13 @@ func _populate_preset_contents() -> void:
 			"name": "AssistantBalcony",
 			"speaker": "AIDE TOBIAS (2F ARCHIVES)",
 			"role": "paleo_tech_guy",
-			"pos": Vector2(-24.0, -92.0),
+			"pos": Vector2(-24.0, -132.0),
 			"facing": Vector2.DOWN,
 			"is_2f": true,
-			"patrol_half_x": 58.0,
+			"patrol_half_x": 84.0,
 			"gift_potion": false,
 			"lines": [
-				"Welcome upstairs! Our archives track the Amber Grid—an ancient geothermal network tying all three eras together.",
+				"Welcome up to the Observation Gallery! Our mainframes track the Amber Grid—an ancient geothermal network tying all three eras together.",
 				"Legends say three Apex Fossils—Ignition, Conduit, and Extinction—anchor the Grid's deepest vaults.",
 			],
 		},
@@ -444,7 +444,7 @@ func _populate_preset_contents() -> void:
 			"name": "AssistantAquarium",
 			"speaker": "AIDE MIKA (MARINE BIO)",
 			"role": "aurora",
-			"pos": Vector2(-56.0, -42.0),
+			"pos": Vector2(-74.0, -64.0),
 			"facing": Vector2.UP,
 			"is_2f": false,
 			"patrol_half_x": 0.0,
@@ -483,21 +483,24 @@ func _build_split_level_colliders(parent: Node2D) -> void:
 	parent.add_child(struct_body)
 
 	var boxes: Array[Array] = [
-		# Back Balcony Front Railing + 1F Aquarium Wall Divider (x: -138..+138, y: -74..-60)
-		[Vector2(0.0, -67.0), Vector2(276.0, 14.0)],
-		# Left Staircase Inner Railing (prevents falling off stairs/balcony onto 1F; open at bottom y > 54!)
-		[Vector2(-139.0, -8.0), Vector2(10.0, 124.0)],
-		# Right Staircase Inner Railing
-		[Vector2(139.0, -8.0), Vector2(10.0, 124.0)],
-		# 2F North Bookshelves & Fossil Display Cases along upper back wall (leaves clear 2F walkway y: -102..-76)
-		[Vector2(-108.0, -118.0), Vector2(68.0, 18.0)],
-		[Vector2(108.0, -118.0), Vector2(68.0, 18.0)],
-		[Vector2(0.0, -120.0), Vector2(56.0, 14.0)],
-		# 1F Potted Prehistoric Ferns flanking aquarium & south entrance (1:1 with 3D terracotta pots!)
-		[Vector2(-85.0, -56.0), Vector2(16.0, 16.0)],
-		[Vector2(85.0, -56.0), Vector2(16.0, 16.0)],
-		[Vector2(-69.0, 107.0), Vector2(16.0, 16.0)],
-		[Vector2(88.0, 110.0), Vector2(16.0, 16.0)],
+		# Back 2F Observation Balcony Railing + 1F Bio-Tank Wall Divider (x: -206..+206, y: -108..-92)
+		[Vector2(0.0, -100.0), Vector2(412.0, 16.0)],
+		# Left Recessed Corner Steel Staircase Inner Railing (open south of y > +16!)
+		[Vector2(-211.0, -45.0), Vector2(10.0, 118.0)],
+		# Right Recessed Corner Steel Staircase Inner Railing
+		[Vector2(211.0, -45.0), Vector2(10.0, 118.0)],
+		# 2F North Mainframe Archives & Central Skull Pedestal (leaves generous wide 2F walkway y: -152..-112!)
+		[Vector2(-148.0, -169.0), Vector2(88.0, 20.0)],
+		[Vector2(148.0, -169.0), Vector2(88.0, 20.0)],
+		[Vector2(0.0, -170.0), Vector2(72.0, 18.0)],
+		# Twin Tall Glowing Amber-DNA Cryo-Containment Cylinders flanking the North Bio-Tank
+		[Vector2(-104.0, -84.0), Vector2(22.0, 20.0)],
+		[Vector2(104.0, -84.0), Vector2(22.0, 20.0)],
+		# Lab Party Recovery Pod Console (NE Atrium edge beside Professor's zone)
+		[Vector2(112.0, -38.0), Vector2(22.0, 20.0)],
+		# South Foyer Potted Prehistoric Ferns flanking the wide entrance concourse (clear of Fossil Case & Trilobug!)
+		[Vector2(-66.0, 158.0), Vector2(20.0, 18.0)],
+		[Vector2(66.0, 158.0), Vector2(20.0, 18.0)],
 	]
 	for entry in boxes:
 		var cs := CollisionShape2D.new()
@@ -570,6 +573,7 @@ func _build_lab_dialogue_banner() -> void:
 
 	_banner_text = Label.new()
 	_banner_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_banner_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_banner_text.add_theme_font_size_override("font_size", 7)
 	_banner_text.add_theme_color_override("font_color", Color("#F2EAD3"))

@@ -629,14 +629,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open:
 		return
 	if event.is_action_pressed("ui_cancel"):
+		if get_viewport() != null:
+			get_viewport().set_input_as_handled()
 		close_modal()
-		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
 		if kc == KEY_ESCAPE:
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
 			close_modal()
-			get_viewport().set_input_as_handled()
 		elif kc == KEY_LEFT or kc == KEY_A:
 			if is_instance_valid(_rematch_btn):
 				_rematch_btn.grab_focus()

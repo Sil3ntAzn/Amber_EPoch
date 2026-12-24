@@ -99,7 +99,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"display_name": "Route 1 — Triassic Basin", "short_label": "ROUTE 1",
 		"region_id": "central_main_isle", "pin_category": "route_trail", "era": "Triassic",
 		"fast_travel_host": "basalt_haven",
-		"description": "Sunlit cycad trails north of Basalt Haven. Home to Ambree, Prehistoric Joey & sleeping Chonk 2.0 (50% Shiny!).",
+		"description": "Sunlit cycad trails north of Basalt Haven. Locals whisper a giant sleeper blocks the eastern stone bridge...",
 	},
 	"route_2_triassic_basin": {
 		"display_name": "Route 2 — Triassic Basin", "short_label": "ROUTE 2",
@@ -204,7 +204,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Triassic",
 		"fast_travel_host": "basalt_haven",
 		"direct_scene_path": "res://scenes/pois/GildedAnomalyOutskirts.tscn",
-		"description": "Volcanic outskirts south of Basalt Haven where golden tracks lead scouts to a guaranteed static Shiny encounter.",
+		"description": "Volcanic outskirts south of Basalt Haven where strange golden tracks shimmer through the cinder ash...",
 	},
 	"epoch_citadel_hub": {
 		"display_name": "Epoch Citadel Plaza", "short_label": "EPOCH CITADEL",
@@ -225,7 +225,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Jurassic",
 		"fast_travel_host": "fernhollow",
 		"direct_scene_path": "res://scenes/pois/AmberPreserveSanctuary.tscn",
-		"description": "Protected Mesozoic nature reserve housing rare preserves and the static Lv. 60 Shiny Haxorus clearing.",
+		"description": "Protected Mesozoic nature reserve whose innermost clearing is whispered to shelter a dark-armored guardian.",
 	},
 	"cynthia_villa": {
 		"display_name": "Cynthia's Coastal Villa", "short_label": "CYNTHIA VILLA",
@@ -310,7 +310,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"region_id": "obsidian_reach", "pin_category": "rift_facility", "era": "Post-Game",
 		"fast_travel_host": "obsidian_ossuary",
 		"direct_scene_path": "res://scenes/landmarks/BasaltChasmChronoRift.tscn",
-		"description": "Operation Synapse 3-chamber post-story rift — sever 3 Synapse Spires and face #093 Swarmlord (Lv. 85).",
+		"description": "A fractured temporal chasm pulsing with unknown signals deep beneath Basalt Chasm...",
 	},
 	"drakeperch_spire": {
 		"display_name": "Drakeperch Spire", "short_label": "DRAKEPERCH SPIRE",
@@ -2198,8 +2198,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
+		if get_viewport() != null:
+			get_viewport().set_input_as_handled()
 		close_map()
-		get_viewport().set_input_as_handled()
 		return
 	var vp_center := map_viewport.size * 0.5 if is_instance_valid(map_viewport) else Vector2(113.0, 86.0)
 	if event.is_action_pressed("ui_page_up") or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and ((event as InputEventKey).keycode == KEY_EQUAL or (event as InputEventKey).keycode == KEY_KP_ADD)):
@@ -2234,8 +2235,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 		if kc == KEY_ESCAPE or kc == KEY_M:
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
 			close_map()
-			get_viewport().set_input_as_handled()
 		elif kc == KEY_Q:
 			jump_to_region(active_region_index - 1, true, true)
 			get_viewport().set_input_as_handled()
@@ -3095,7 +3097,7 @@ func _add_world_encounter_summary_card(parent: Control) -> void:
 	svb.add_child(l1)
 
 	var l2 := Label.new()
-	l2.text = "CHRONO-RIFTS: %d PORTALS (+SHINY ODDS)" % rift_cnt
+	l2.text = "CHRONO-RIFTS: %d ACTIVE ANOMALIES" % rift_cnt
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l2.add_theme_font_override("font", fnt)
 	l2.add_theme_font_size_override("font_size", 4)
@@ -3140,7 +3142,7 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 				if GameState.sleeping_snorlax_resolved:
 					badges.append({ "text": "CHONK 2.0 ROADBLOCK CLEARED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
 				elif GameState.has_amber_flute:
-					badges.append({ "text": "AMBER FLUTE READY — WAKE CHONK 2.0 (50% SHINY!)", "col": Color("#FFE27A"), "style": "plaque_amber_selected" })
+					badges.append({ "text": "AMBER FLUTE READY — ROUTE 1 EASTERN BRIDGE", "col": Color("#FFE27A"), "style": "plaque_amber_selected" })
 				else:
 					badges.append({ "text": "SLEEPING CHONK 2.0 — FIND AMBER FLUTE (NW SHRINE)", "col": Color("#8CEEFF"), "style": "recessed_slate_pill" })
 		"sparkcrag", "obsidian_syndicate_hq":
@@ -3155,19 +3157,19 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 				})
 		"tideglass_cove":
 			if GameState.red_gyarados_resolved:
-				badges.append({ "text": "CRIMSON GYARADOS LAGOON: RESOLVED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
+				badges.append({ "text": "LAGOON MYSTERY: RESOLVED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
 			elif bool(GameState.get_flag("red_gyarados_spotted", false)):
-				badges.append({ "text": "LAGOON EVENT: SHINY RED GYARADOS (LV. 40)", "col": Color("#FF8888"), "style": "plaque_amber_selected" })
+				badges.append({ "text": "LAGOON RUMOR: CHURNING CRIMSON WAVES", "col": Color("#FF8888"), "style": "plaque_amber_selected" })
 			if GameState.alder_cottage_defeated or bool(GameState.get_flag("alder_cottage_visited", false)):
 				badges.append({
-					"text": "ALDER'S BEACH COTTAGE: %s" % ("REMATCH READY ✓" if GameState.alder_cottage_defeated else "CHAMPION BOSS (LV. 78–82)"),
+					"text": "SEASIDE COTTAGE: %s" % ("REMATCH READY ✓" if GameState.alder_cottage_defeated else "MYSTERIOUS VISITOR INSIDE"),
 					"col": Color("#7BFFAE") if GameState.alder_cottage_defeated else Color("#FFE27A"),
 					"style": "recessed_slate_pill",
 				})
 		"kindle_museum":
 			if GameState.volo_sanctum_defeated or bool(GameState.get_flag("volo_met", false)):
 				badges.append({
-					"text": "EAST WING: WIELDER VOLO %s" % ("[REMATCH ✓]" if GameState.volo_sanctum_defeated else "(LV. 80–84 + GIRATINA)"),
+					"text": "EAST WING: %s" % ("SCHOLAR REMATCH ✓" if GameState.volo_sanctum_defeated else "LONE SCHOLAR AT THE PLATES"),
 					"col": Color("#7BFFAE") if GameState.volo_sanctum_defeated else Color("#E0AAFF"),
 					"style": "recessed_slate_pill" if GameState.volo_sanctum_defeated else "plaque_amber_selected",
 				})
@@ -3176,7 +3178,7 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 		"amber_preserve_sanctuary":
 			if GameState.is_zone_visited("amber_preserve_sanctuary"):
 				badges.append({
-					"text": "SANCTUARY CLEARING: %s" % ("SHINY HAXORUS RESOLVED ✓" if GameState.shiny_haxorus_resolved else "STATIC SHINY HAXORUS (LV. 60)"),
+					"text": "SANCTUARY CLEARING: %s" % ("GUARDIAN RESOLVED ✓" if GameState.shiny_haxorus_resolved else "RARE PRESENCE IN INNER CLEARING"),
 					"col": Color("#2EC4B6") if GameState.shiny_haxorus_resolved else Color("#FFE27A"),
 					"style": "recessed_slate_pill" if GameState.shiny_haxorus_resolved else "plaque_amber_selected",
 				})
@@ -3301,7 +3303,7 @@ func _refresh_sidebar() -> void:
 			_side_desc_lbl.text = "ENCOUNTER: CHRONO-RIFT ANOMALY — %s" % str(found_rift.get("portal_title", "Rift Portal"))
 
 			if bonus_rolls > 0:
-				_add_tooltip_badge(_side_detail_box, "+SHINY ODDS (+%d BONUS ROLLS)" % bonus_rolls, Color("#63E2FF"), "plaque_amber_selected")
+				_add_tooltip_badge(_side_detail_box, "RARE TEMPORAL DISTORTION", Color("#63E2FF"), "plaque_amber_selected")
 			_add_tooltip_badge(_side_detail_box, str(found_rift.get("species_hint", "Dimensional Distortion")), Color("#E8D4FF"), "recessed_slate_pill")
 			_add_tooltip_badge(
 				_side_detail_box,
@@ -3334,17 +3336,14 @@ func _refresh_sidebar() -> void:
 				str(found_me.get("display_name", selected_mythic_echo_id)).to_upper(),
 				int(found_me.get("level", 90)),
 			]
-			_side_desc_lbl.text = "%s — Apex Swarm Rift Echo (+%d Shiny Rolls)." % [
-				str(found_me.get("location_name", "Chrono-Rift Echo")),
-				int(found_me.get("bonus_shiny_rolls", 2)),
-			]
+			_side_desc_lbl.text = "%s — An echoing anomaly trembles beyond the temporal veil..." % str(found_me.get("location_name", "Chrono-Rift Echo"))
 			_add_tooltip_badge(
 				_side_detail_box,
 				"STATUS: %s" % ("RESOLVED (REMATCH READY)" if me_done else "ACTIVE APEX HUNT"),
 				Color("#2EC4B6") if me_done else Color("#FFE27A"),
 				"plaque_amber_selected" if not me_done else "recessed_slate_pill"
 			)
-			_add_tooltip_badge(_side_detail_box, "HIVE FLEET BEHEMOTH SHINY BOOST", Color("#E0AAFF"), "recessed_slate_pill")
+			_add_tooltip_badge(_side_detail_box, "RARE TEMPORAL RESONANCE", Color("#E0AAFF"), "recessed_slate_pill")
 			_side_travel_btn.disabled = false
 			_side_travel_btn.text = "[ENTER] CHALLENGE ECHO"
 			return
@@ -3503,12 +3502,8 @@ func _refresh_sidebar() -> void:
 			evb.add_child(ll)
 
 		for rf in node_rifts:
-			var b_rolls := int(rf.get("bonus_shiny_rolls", 1))
 			var rl := Label.new()
-			rl.text = "CHRONO-RIFT: %s%s" % [
-				str(rf.get("portal_title", "Rift Anomaly")).to_upper(),
-				" [+SHINY ODDS]" if b_rolls > 0 else "",
-			]
+			rl.text = "CHRONO-RIFT: %s" % str(rf.get("portal_title", "Rift Anomaly")).to_upper()
 			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			rl.add_theme_font_override("font", fnt)
 			rl.add_theme_font_size_override("font_size", 4)
@@ -3919,7 +3914,7 @@ class _ArchipelagoCanvas extends Control:
 			for rf in owner_ui.get_active_chrono_rift_markers():
 				if str(rf.get("rift_id", "")) == owner_ui.selected_rift_id:
 					sel_screen = _get_chrono_rift_screen_pos(rf)
-					sel_label = "CHRONO-RIFT (+SHINY)"
+					sel_label = "CHRONO-RIFT ANOMALY"
 					break
 
 		# 3. Animated 1px Bresenham Roamer Radar Rings & Multi-Roamer Badges (synced to Layer_Roamers)

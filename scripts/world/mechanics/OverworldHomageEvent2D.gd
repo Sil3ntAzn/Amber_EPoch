@@ -214,14 +214,20 @@ func _trigger_alder_cottage(auto_choice: String) -> Dictionary:
 	if auto_choice == "decline":
 		return decline_fn.call()
 
+	var player_max_lv := 1
+	if GameState != null:
+		for mon in GameState.party:
+			if not bool(mon.get("is_egg", false)):
+				player_max_lv = maxi(player_max_lv, int(mon.get("level", 1)))
+	var warn_line := "\n\n[WARNING: Champion Alder's Team is Lv. 74-78 (6 Pokémon) · Your Highest: Lv. %d]" % player_max_lv
 	_emit_toast(dlg)
 	_active_choice_modal = ClassicHomagePayloads.show_choice_modal(
 		self,
 		"CHAMPION ALDER",
-		"COASTAL COTTAGE" if not (GameState != null and GameState.alder_cottage_defeated) else "REMATCH READY",
-		dlg,
-		"BATTLE",
-		"LEAVE",
+		("LV. 74-78 CHAMPION" if not (GameState != null and GameState.alder_cottage_defeated) else "LV. 74-78 REMATCH"),
+		dlg + warn_line,
+		"ACCEPT BATTLE",
+		"STEP BACK",
 		func() -> void: accept_fn.call(),
 		func() -> void: decline_fn.call()
 	)

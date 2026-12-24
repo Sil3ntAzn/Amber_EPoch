@@ -280,6 +280,8 @@ static func check_party_friendship_evolution(party_index: int, auto_save: bool =
 func _ready() -> void:
 	layer = 74
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.push_modal_overlay(self)
 	if pixel_font == null:
 		var base_f := HD2DMenuIcons.get_display_font()
 		if base_f != null:
@@ -388,6 +390,33 @@ func _process(delta: float) -> void:
 			_stir_dir = 1.0
 		if is_instance_valid(_stew_stir_bar):
 			_stew_stir_bar.queue_redraw()
+
+
+func _exit_tree() -> void:
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.pop_modal_overlay(self)
+
+
+func _input(event: InputEvent) -> void:
+	# Intercept ESC / ui_cancel / Joypad B BEFORE focused buttons or parent PauseMenu can swallow it!
+	var is_esc := event.is_action_pressed("ui_cancel")
+	if not is_esc and event is InputEventKey:
+		var ek := event as InputEventKey
+		if ek.pressed and not ek.echo and ek.keycode == KEY_ESCAPE:
+			is_esc = true
+	if not is_esc and event is InputEventJoypadButton:
+		var ej := event as InputEventJoypadButton
+		if ej.pressed and ej.button_index == JOY_BUTTON_B:
+			is_esc = true
+	if is_esc:
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+		if stew_phase == StewPhase.PICK_INGREDIENTS or stew_phase == StewPhase.STIRRING:
+			cancel_stew_loop()
+		else:
+			close_camp()
+		return
 
 
 func _unhandled_input(event: InputEvent) -> void:
