@@ -401,6 +401,8 @@ static func get_live_shiny_odds_summary() -> Dictionary:
 	if parts.is_empty():
 		parts.append("Base Rate")
 	var denom_str := str(denom)
+	if denom >= 1000:
+		denom_str = "%d,%03d" % [int(denom / 1000), denom % 1000]
 	return {
 		"denom": denom,
 		"label": "1/%s" % denom_str,

@@ -735,7 +735,7 @@ func _build_ui() -> void:
 	_qol_telemetry_lbl = Label.new()
 	_qol_telemetry_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_qol_telemetry_lbl.clip_text = true
-	_style_label(_qol_telemetry_lbl, 5, Color("#FFE288"))
+	_style_label(_qol_telemetry_lbl, 6, Color("#FFE288"))
 	tele_pnl.add_child(_qol_telemetry_lbl)
 	_refresh_qol_telemetry()
 
@@ -1070,7 +1070,7 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 		_style_label(esub, 5, HD2DMenuIcons.COL_MUTED_TEXT)
 		info_vb.add_child(esub)
 	else:
-		var d_name := str(member.get("display_name", str(member.get("species_id", "???")).capitalize())).left(10)
+		var d_name := str(member.get("display_name", str(member.get("species_id", "???")).capitalize())).left(14)
 		var lv := maxi(1, int(member.get("level", member.get("lv", 1))))
 		var cur_hp := int(member.get("hp", 0))
 		var max_hp := maxi(1, int(member.get("max_hp", 1)))

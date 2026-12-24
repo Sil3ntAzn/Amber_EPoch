@@ -270,7 +270,7 @@ func _build_ui() -> void:
 
 	_shiny_odds_lbl = Label.new()
 	_shiny_odds_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_lbl(_shiny_odds_lbl, 5, Color("#FFE658"))
+	_style_lbl(_shiny_odds_lbl, 6, Color("#FFE658"))
 	lvb.add_child(_shiny_odds_lbl)
 
 	# Right Column: Active Forge Workspace

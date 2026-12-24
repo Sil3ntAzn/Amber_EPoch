@@ -516,7 +516,7 @@ func compute_town_quest_progress(quest_def: Dictionary) -> Dictionary:
 				var fitm := str(quest_def.get("fallback_item", ""))
 				var flag_ok := not rfl.is_empty() and bool(GameState.get_flag(rfl, false))
 				if not flag_ok and rfl == "has_watering_pail":
-					flag_ok = GameState.has_watering_pail()
+					flag_ok = GameState.has_amber_gourd_pail()
 				elif not flag_ok and rfl == "own_paleo_bike":
 					flag_ok = GameState.has_bicycle()
 				if flag_ok or (not fitm.is_empty() and int(GameState.bag.get(fitm, 0)) >= target):

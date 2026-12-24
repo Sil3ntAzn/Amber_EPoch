@@ -12020,6 +12020,10 @@ func has_amber_gourd_pail() -> bool:
 	)
 
 
+func has_watering_pail() -> bool:
+	return has_amber_gourd_pail()
+
+
 func grant_amber_gourd_pail(auto_save: bool = false) -> bool:
 	var already := has_amber_gourd_pail()
 	set_flag(StoryFlags.HAS_AMBER_GOURD_PAIL, true, false)
