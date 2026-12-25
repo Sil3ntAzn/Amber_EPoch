@@ -1388,6 +1388,8 @@ func _build_buildings_and_world_props() -> void:
 				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(bpos.x, bpos.y + 0.015, bpos.z), Vector2(1.25, 0.95), 0.48)
 			elif ch is LegendarySanctuaryShrine:
 				add_child(_build_3d_legendary_sanctuary_shrine(ch as LegendarySanctuaryShrine))
+			elif ch is RegiBrailleVault2D:
+				add_child(_build_3d_regi_braille_vault(ch as RegiBrailleVault2D))
 			elif ch is BattleFacilityEntrance:
 				add_child(_build_3d_battle_facility_entrance(ch as BattleFacilityEntrance))
 			elif ch is FuseCrucibleStation:
@@ -1414,6 +1416,8 @@ func _build_buildings_and_world_props() -> void:
 				continue
 			if ch2 is LegendarySanctuaryShrine:
 				add_child(_build_3d_legendary_sanctuary_shrine(ch2 as LegendarySanctuaryShrine))
+			elif ch2 is RegiBrailleVault2D:
+				add_child(_build_3d_regi_braille_vault(ch2 as RegiBrailleVault2D))
 			elif ch2 is BattleFacilityEntrance:
 				add_child(_build_3d_battle_facility_entrance(ch2 as BattleFacilityEntrance))
 			elif ch2 is FuseCrucibleStation:
@@ -5444,7 +5448,7 @@ func _sync_all_actors(delta: float) -> void:
 			_e_keycap_3d.visible = show_e
 			if show_e:
 				var tp3 := _map_2d(target_int.global_position)
-				var base_h: float = 2.48 if (target_int is HoneyTree) else (2.42 if (target_int is BerryStallNPC) else (1.95 if (target_int is BerrySoilPatch) else (1.15 if (target_int is BenchInteractable) else (2.42 if (target_int is FishingAnglerNPC and (target_int as FishingAnglerNPC).should_show_gift_cue()) else 1.72))))
+				var base_h: float = 3.42 if (target_int is RegiBrailleVault2D and (target_int as RegiBrailleVault2D).vault_kind == "regi_vault") else (2.42 if (target_int is RegiBrailleVault2D) else (2.48 if (target_int is HoneyTree) else (2.42 if (target_int is BerryStallNPC) else (1.95 if (target_int is BerrySoilPatch) else (1.15 if (target_int is BenchInteractable) else (2.42 if (target_int is FishingAnglerNPC and (target_int as FishingAnglerNPC).should_show_gift_cue()) else 1.72))))))
 				_e_keycap_3d.position = Vector3(tp3.x, base_h + sin(_anim_t * 5.2) * 0.08, tp3.z)
 
 		# Fire emerald rustling leaf burst + authentic grass rustle SFX when walking through tall grass!
@@ -8415,6 +8419,254 @@ func _build_3d_legendary_sanctuary_shrine(shrine: LegendarySanctuaryShrine) -> N
 	root.add_child(lt)
 	_living_glow_lights.append({ "light": lt, "base_e": lt.light_energy, "phase": pos.x * 0.25 })
 	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z + 0.1), Vector2(3.4, 2.5), 0.50)
+	return root
+
+
+func _build_3d_regi_braille_vault(vault: RegiBrailleVault2D) -> Node3D:
+	## Authentic Hoenn / Crown Tundra 3D HD-2D Ancient Braille Monolith Ruin & Sealed Chamber Stele!
+	## Features the iconic 6-standing-stone monolith ring, stepped circular dais, carved 7-dot
+	## elemental Braille lintel plaque, flanking Braille tablets, and a live sliding stone seal slab
+	## concealing a glowing elemental portal doorway!
+	var root := Node3D.new()
+	root.name = "HD2DRegiBrailleVault_" + vault.name
+	var pos := _map_2d(vault.position)
+	pos.y = _get_ground_surface_y(vault.position)
+	root.position = pos
+
+	var accent: Color = vault.get_accent_color()
+	var sec: Color = vault.get_secondary_color()
+	var stone_tint: Color = vault.get_stone_tint()
+	var opened: bool = vault.is_unsealed()
+	var caught: bool = vault.is_caught()
+
+	var rock_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", stone_tint.lightened(0.18), Vector3(1.8, 1.8, 1.0), 0.88, true)
+	var monolith_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", stone_tint.lightened(0.28), Vector3(1.5, 1.5, 1.0), 0.86, true)
+	var trim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", accent.lerp(Color("#B88B44"), 0.58), Vector3(1.0, 1.0, 1.0), 0.52, false)
+	trim_mat.metallic = 0.42
+
+	# Mode A: Ancient Sealed Chamber Braille Cipher Stele (Basalt Haven)
+	if vault.vault_kind == "sealed_chamber_stele":
+		var plinth := MeshInstance3D.new()
+		var pm := CylinderMesh.new()
+		pm.top_radius = 0.86
+		pm.bottom_radius = 0.98
+		pm.height = 0.22
+		pm.radial_segments = 12
+		plinth.mesh = pm
+		plinth.position = Vector3(0.0, 0.11, 0.0)
+		plinth.material_override = rock_mat
+		plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(plinth)
+
+		# Tapered carved ancient stele obelisk
+		var shaft := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.34
+		sm.bottom_radius = 0.48
+		sm.height = 1.92
+		sm.radial_segments = 6
+		shaft.mesh = sm
+		shaft.position = Vector3(0.0, 1.15, -0.04)
+		shaft.material_override = monolith_mat
+		shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(shaft)
+
+		# Engraved Braille plaque mounted on front face of the stele
+		var stele_plaque := MeshInstance3D.new()
+		var spm := PlaneMesh.new()
+		spm.size = Vector2(0.86, 0.42)
+		stele_plaque.mesh = spm
+		stele_plaque.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		stele_plaque.position = Vector3(0.0, 1.32, 0.44)
+		var stex := RegiBrailleVault2D.build_lintel_visor_texture(vault.get_visor_dots(), accent, sec, stone_tint, true, false)
+		var spmat := StandardMaterial3D.new()
+		spmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		spmat.albedo_texture = stex
+		spmat.emission_enabled = true
+		spmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		spmat.emission_texture = stex
+		spmat.emission = Color.WHITE
+		spmat.emission_energy_multiplier = 1.15
+		stele_plaque.material_override = spmat
+		root.add_child(stele_plaque)
+
+		# 4 weathered ring stones encircling the stele like a mini Hoenn Sealed Chamber
+		for ring_ang: float in [-2.4, -0.75, 0.75, 2.4]:
+			var st := MeshInstance3D.new()
+			var stm := CylinderMesh.new()
+			stm.top_radius = 0.16
+			stm.bottom_radius = 0.24
+			stm.height = 0.68
+			stm.radial_segments = 7
+			st.mesh = stm
+			st.position = Vector3(cos(ring_ang) * 0.92, 0.34, sin(ring_ang) * 0.72)
+			st.material_override = rock_mat
+			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			root.add_child(st)
+
+		var slt := OmniLight3D.new()
+		slt.light_color = accent
+		slt.light_energy = 1.15
+		slt.omni_range = 4.2
+		slt.position = Vector3(0.0, 1.55, 0.68)
+		root.add_child(slt)
+		_living_glow_lights.append({ "light": slt, "base_e": 1.15, "phase": pos.x * 0.2 })
+		HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z + 0.04), Vector2(2.4, 1.9), 0.46)
+		vault.link_3d_visuals(root, null, null, slt)
+		return root
+
+	# Mode B: Full Elemental Regi Ancient Braille Monolith Ruin Vault!
+	# 1. Stepped circular ancient stone dais
+	for tier: Array in [[1.78, 0.16, 0.08], [1.46, 0.14, 0.22]]:
+		var dc := MeshInstance3D.new()
+		var dcm := CylinderMesh.new()
+		dcm.top_radius = float(tier[0])
+		dcm.bottom_radius = float(tier[0]) + 0.12
+		dcm.height = float(tier[1])
+		dcm.radial_segments = 16
+		dc.mesh = dcm
+		dc.position = Vector3(0.0, float(tier[2]), -0.10)
+		dc.material_override = rock_mat
+		dc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(dc)
+
+	# 2. Iconic Hoenn 6-Standing-Stone Megalith Ring curving behind & flanking the cave facade!
+	var stone_ring_specs: Array = [
+		[-1.68, -0.42, 1.52, 0.24, 0.34, 6.0],
+		[-1.36, -1.04, 1.95, 0.28, 0.38, 4.0],
+		[-0.58, -1.28, 2.28, 0.30, 0.42, 2.0],
+		[ 0.58, -1.28, 2.28, 0.30, 0.42, -2.0],
+		[ 1.36, -1.04, 1.95, 0.28, 0.38, -4.0],
+		[ 1.68, -0.42, 1.52, 0.24, 0.34, -6.0],
+	]
+	for spec_raw in stone_ring_specs:
+		var sp := spec_raw as Array
+		var m_stone := MeshInstance3D.new()
+		var mcm := CylinderMesh.new()
+		mcm.top_radius = float(sp[3])
+		mcm.bottom_radius = float(sp[4])
+		mcm.height = float(sp[2])
+		mcm.radial_segments = 7
+		m_stone.mesh = mcm
+		m_stone.position = Vector3(float(sp[0]), float(sp[2]) * 0.5, float(sp[1]))
+		m_stone.rotation_degrees = Vector3(0.0, float(sp[0]) * 24.0, float(sp[5]))
+		m_stone.material_override = rock_mat
+		m_stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(m_stone)
+
+	# 3. Massive carved stone doorway jambs & sloped ancient capstone arch
+	for sx: float in [-0.94, 0.94]:
+		var jamb := MeshInstance3D.new()
+		var jcm := CylinderMesh.new()
+		jcm.top_radius = 0.26
+		jcm.bottom_radius = 0.34
+		jcm.height = 2.38
+		jcm.radial_segments = 8
+		jamb.mesh = jcm
+		jamb.position = Vector3(sx, 1.40, -0.22)
+		jamb.material_override = monolith_mat
+		jamb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(jamb)
+
+	HD2DEnvironment.add_box(root, Vector3(2.58, 0.42, 0.72), Vector3(0.0, 2.74, -0.22), monolith_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(2.24, 0.14, 0.76), Vector3(0.0, 3.00, -0.22), trim_mat, false)
+
+	# 4. Carved 7-Dot Elemental Braille Visor Lintel Plaque across the top arch!
+	var lintel_plaque := MeshInstance3D.new()
+	var lpm := PlaneMesh.new()
+	lpm.size = Vector2(1.48, 0.62)
+	lintel_plaque.mesh = lpm
+	lintel_plaque.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	lintel_plaque.position = Vector3(0.0, 2.74, 0.16)
+	var ltex := RegiBrailleVault2D.build_lintel_visor_texture(vault.get_visor_dots(), accent, sec, stone_tint, opened, caught)
+	var lpmat := StandardMaterial3D.new()
+	lpmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	lpmat.albedo_texture = ltex
+	lpmat.emission_enabled = true
+	lpmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	lpmat.emission_texture = ltex
+	lpmat.emission = Color.WHITE
+	lpmat.emission_energy_multiplier = 1.30 if opened else 0.95
+	lintel_plaque.material_override = lpmat
+	root.add_child(lintel_plaque)
+
+	# 5. Glowing Open Elemental Braille Portal (unveiled behind the carved stone seal door!)
+	var open_portal := MeshInstance3D.new()
+	open_portal.name = "VaultOpenPortal"
+	var opm := PlaneMesh.new()
+	opm.size = Vector2(1.46, 2.18)
+	open_portal.mesh = opm
+	open_portal.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	open_portal.position = Vector3(0.0, 1.38, -0.26)
+	var vtex := _make_shrine_portal_vortex_tex(Color("#FFD868") if caught else accent, sec, caught)
+	var opmat := StandardMaterial3D.new()
+	opmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	opmat.albedo_texture = vtex
+	opmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	opmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	opmat.emission_enabled = true
+	opmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	opmat.emission_texture = vtex
+	opmat.emission = Color.WHITE
+	opmat.emission_energy_multiplier = 0.72 if caught else 1.35
+	open_portal.material_override = opmat
+	open_portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	open_portal.visible = opened
+	root.add_child(open_portal)
+
+	# 6. Heavy Carved Stone Seal Door Slab (blocks the arch while SEALED, slides down into earth when unsealed!)
+	var seal_root := Node3D.new()
+	seal_root.name = "VaultSealSlab"
+	seal_root.visible = not opened
+	root.add_child(seal_root)
+	HD2DEnvironment.add_box(seal_root, Vector3(1.52, 2.22, 0.30), Vector3(0.0, 1.38, -0.14), monolith_mat, true)
+	# Horizontal engraved Braille seal band across the closed door slab
+	var door_band := MeshInstance3D.new()
+	var dbm := PlaneMesh.new()
+	dbm.size = Vector2(1.32, 0.64)
+	door_band.mesh = dbm
+	door_band.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	door_band.position = Vector3(0.0, 1.44, 0.03)
+	var dbtex := RegiBrailleVault2D.build_door_seal_texture(accent, sec, stone_tint)
+	var dbmat := StandardMaterial3D.new()
+	dbmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	dbmat.albedo_texture = dbtex
+	dbmat.emission_enabled = true
+	dbmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	dbmat.emission_texture = dbtex
+	dbmat.emission = Color.WHITE
+	dbmat.emission_energy_multiplier = 1.05
+	door_band.material_override = dbmat
+	seal_root.add_child(door_band)
+
+	# 7. Flanking ancient standing Braille tablets (prop_braille_tablet.png) framing the steps!
+	var tab_path := "res://assets/tiles/legendary_domains/prop_braille_tablet.png"
+	if ResourceLoader.exists(tab_path):
+		var tab_tex := ResourceLoader.load(tab_path) as Texture2D
+		if tab_tex != null:
+			for tsx: float in [-1.24, 1.24]:
+				var tsp := Sprite3D.new()
+				tsp.texture = tab_tex
+				tsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				tsp.shaded = false
+				tsp.transparent = true
+				tsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+				tsp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				tsp.pixel_size = 1.05 / maxf(1.0, float(tab_tex.get_height()))
+				tsp.position = Vector3(tsx, 0.68, 0.44)
+				tsp.modulate = accent.lerp(Color.WHITE, 0.65)
+				root.add_child(tsp)
+
+	# 8. Elemental Beacon Light & Grounded Shadow Decal
+	var lt := OmniLight3D.new()
+	lt.light_color = Color("#FFD868") if caught else (accent if opened else accent.darkened(0.25))
+	lt.light_energy = 0.95 if caught else (2.05 if opened else 0.85)
+	lt.omni_range = 5.6
+	lt.position = Vector3(0.0, 1.68, 0.62)
+	root.add_child(lt)
+	_living_glow_lights.append({ "light": lt, "base_e": lt.light_energy, "phase": pos.x * 0.25 })
+	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z + 0.05), Vector2(3.8, 2.9), 0.54)
+	vault.link_3d_visuals(root, seal_root, open_portal, lt)
 	return root
 
 

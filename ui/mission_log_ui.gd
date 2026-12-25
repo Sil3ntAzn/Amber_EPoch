@@ -346,6 +346,13 @@ func _append_story_and_homage_chronicle_cards() -> void:
 		hints.append("• OBSIDIAN OSSUARY CAIRN: A hollow stone tower hums with distant voices. Some travelers spot an odd carved keystone in Caldera Flats.")
 	if not GameState.shiny_haxorus_resolved:
 		hints.append("• AMBER PRESERVE SANCTUARY: Rangers speak of a rare, dark-armored guardian said to dwell deep within the innermost clearing.")
+	var regi_caught := RegiBrailleVault2D.count_caught_elemental_regis()
+	if regi_caught < RegiBrailleVault2D.ELEMENTAL_REGI_ORDER.size():
+		var regi_open := RegiBrailleVault2D.count_unsealed_elemental_regis()
+		if bool(GameState.get_flag("regi_sealed_chamber_read", false)) or regi_open > 0:
+			hints.append("• ANCIENT BRAILLE VAULTS (%d/12 AWAKENED, %d UNSEALED): Sealed monolith doors etched with raised dots stand hidden across the Kindle Isles. Revisit Basalt Haven's south-lane stele to trace remaining whispers." % [regi_caught, regi_open])
+		else:
+			hints.append("• BASALT HAVEN SOUTH LANE: Locals noticed an ancient weathered stone stele covered in raised seven-dot patterns — nobody knows what secrets its markings point to across the region...")
 
 	if not hints.is_empty():
 		var tip_card := PanelContainer.new()

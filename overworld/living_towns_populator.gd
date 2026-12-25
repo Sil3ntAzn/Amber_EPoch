@@ -82,9 +82,11 @@ static func populate_zone(zone: OverworldZone2D) -> void:
 		"stormcrest_highlands", "storm_glass_lattice":
 			_add_legendary_shrine_portal(zone, "PortalSparkcragSanctum", "sparkcrag_sanctum", "SPARKCRAG SANCTUM (VOLCARONA)",
 				"res://scenes/landmarks/SparkcragSanctum.tscn", Vector2(528.0, 368.0), "", Color("#FF8E3C"), Color("#FFE082"))
+			_add_regi_braille_vault(zone, "RegiVaultRegigale", "regigale", Vector2(312.0, 88.0))
 		"caldera_flats":
 			_add_legendary_shrine_portal(zone, "PortalObsidianOssuary", "obsidian_ossuary", "OBSIDIAN OSSUARY (SPIRITOMB)",
 				"res://scenes/pois/ObsidianOssuary.tscn", Vector2(528.0, 412.0), "", Color("#A866FF"), Color("#5CE8C8"))
+			_add_regi_braille_vault(zone, "RegiVaultRegiwraith", "regiwraith", Vector2(120.0, 344.0))
 		"rimwatch_camp":
 			_populate_rimwatch_camp(zone)
 		"geyserwind_hall":
@@ -161,6 +163,7 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "seabird", 2)
 	_add_legendary_shrine_portal(zone, "PortalAmberPreserve", "amber_preserve_sanctuary", "AMBER PRESERVE (SHINY HAXORUS)",
 		"res://scenes/pois/AmberPreserveSanctuary.tscn", Vector2(520.0, 240.0), "", Color("#48D87C"), Color("#FFD868"))
+	_add_regi_braille_vault(zone, "RegiVaultRegiflora", "regiflora", Vector2(296.0, 88.0))
 
 
 static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
@@ -198,6 +201,7 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "seabird", 2)
 	_add_legendary_shrine_portal(zone, "PortalGildedAnomaly", "gilded_anomaly_outskirts", "GILDED TRAIL (STATIC SHINY)",
 		"res://scenes/pois/GildedAnomalyOutskirts.tscn", Vector2(108.0, 296.0), "", Color("#FFD254"), Color("#FFF2B8"))
+	_add_regi_braille_vault(zone, "SealedChamberBrailleStele", "", Vector2(392.0, 424.0), "sealed_chamber_stele")
 	if OperationSynapseManager.is_unlocked() and OperationSynapseManager.get_current_act() >= 1:
 		_add_legendary_shrine_portal(zone, "PortalBasaltChasmChronoRift", "basalt_chasm_chrono_rift", "BASALT CHASM CHRONO-RIFT",
 			"res://scenes/landmarks/BasaltChasmChronoRift.tscn", Vector2(108.0, 212.0), "synapse_dampener", Color("#B858FF"), Color("#5EE6FF"))
@@ -238,6 +242,7 @@ static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
 		PackedStringArray(["NW Basalt Stadium", "West Quarry Bazaar", "Oasis Berry Stall", "Apricorn Smithy", "Med-Bay & Mart"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_superboss_npc(zone, "SuperbossStevenNPC", "steven", Vector2(352.0, 252.0))
+	_add_regi_braille_vault(zone, "RegiVaultRegiterra", "regiterra", Vector2(504.0, 376.0))
 
 
 static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
@@ -374,6 +379,7 @@ static func _populate_ashcradle(zone: OverworldZone2D) -> void:
 		PackedStringArray(["NW Caldera Arena", "Lavaridge Herb Apothecary", "Hot-Spring Med-Bay & Bath", "Central Forge Anvil", "East Ember Smith"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_superboss_npc(zone, "SuperbossAshNPC", "ash", Vector2(400.0, 380.0))
+	_add_regi_braille_vault(zone, "RegiVaultRegipyre", "regipyre", Vector2(280.0, 456.0))
 
 
 static func _populate_bogstilt(zone: OverworldZone2D) -> void:
@@ -409,6 +415,7 @@ static func _populate_bogstilt(zone: OverworldZone2D) -> void:
 		"apex_trial_4_cleared",
 		PackedStringArray(["Mire Arena Pier", "NE Apricorn Island", "East Herbalist Pier", "Central Lantern Deck", "NW Med-Bay Deck"]))
 	_add_sky_gliders(zone, "seabird", 2)
+	_add_regi_braille_vault(zone, "RegiVaultRegivenom", "regivenom", Vector2(728.0, 200.0))
 
 
 static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
@@ -468,6 +475,7 @@ static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
 		"res://overworld/sanctuaries/shrine_tideglass_kyogre.tscn", Vector2(336.0, 152.0), "abyssal_tide_orb", Color("#26C8F0"), Color("#42F5C8"))
 	_add_legendary_shrine_portal(zone, "PortalCynthiaVilla", "cynthia_villa", "CYNTHIA'S SEASIDE VILLA",
 		"res://scenes/pois/CynthiaVilla.tscn", Vector2(276.0, 176.0), "", Color("#F4B840"), Color("#78DCFF"))
+	_add_regi_braille_vault(zone, "RegiVaultRegitide", "regitide", Vector2(120.0, 456.0))
 
 
 static func _populate_frosthearth(zone: OverworldZone2D) -> void:
@@ -547,6 +555,7 @@ static func _populate_cycad_spire(zone: OverworldZone2D) -> void:
 		"res://overworld/sanctuaries/shrine_quetzalquaza.tscn", Vector2(332.0, 140.0), "", Color("#F8B838"), Color("#3CE8C0"))
 	_add_sun_plume_actor(zone, "SunChroniclerItzelNPC", "itzel", "Sun-Chronicler Itzel", Vector2(384.0, 148.0))
 	_add_sun_plume_actor(zone, "CycadSunDialObelisk", "sun_dial_obelisk", "Ancient Sun-Dial Obelisk", Vector2(474.0, 140.0))
+	_add_regi_braille_vault(zone, "RegiVaultRegichitin", "regichitin", Vector2(712.0, 424.0))
 
 
 static func _populate_drakeperch(zone: OverworldZone2D) -> void:
@@ -585,6 +594,7 @@ static func _populate_drakeperch(zone: OverworldZone2D) -> void:
 	_add_legendary_shrine_portal(zone, "ShrinePortalRayquaza", "shrine_drakeperch_rayquaza", "DRAKEPERCH SKY-SPINE PILLAR",
 		"res://overworld/sanctuaries/shrine_drakeperch_rayquaza.tscn", Vector2(316.0, 224.0), "storm_glass_prism", Color("#4CE89A"), Color("#F4B840"))
 	_add_superboss_npc(zone, "SuperbossBlueNPC", "blue", Vector2(506.0, 226.0))
+	_add_regi_braille_vault(zone, "RegiVaultRegiumbra", "regiumbra", Vector2(360.0, 440.0))
 
 
 static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
@@ -616,6 +626,7 @@ static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
 		"is_prime_sovereign",
 		PackedStringArray(["Battle Tower Summit", "West Tournament Tent", "East Med-Bay", "Kindle Campfire Hub"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
+	_add_regi_braille_vault(zone, "RegiVaultRegibrawl", "regibrawl", Vector2(424.0, 440.0))
 
 
 static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
@@ -653,6 +664,7 @@ static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
 	_add_superboss_npc(zone, "SuperbossRedNPC", "red", Vector2(384.0, 260.0))
 	if SecretSuperbossManager.is_summit_unlocked():
 		_add_superboss_npc(zone, "SuperbossFirstAccordNPC", "first_accord_champion", Vector2(408.0, 224.0))
+	_add_regi_braille_vault(zone, "RegiVaultRegipsyche", "regipsyche", Vector2(584.0, 152.0))
 
 
 static func _populate_splice_port(zone: OverworldZone2D) -> void:
@@ -708,6 +720,7 @@ static func _populate_route_1(zone: OverworldZone2D) -> void:
 	_add_prop(zone, "Route1FirefliesA", "marsh_fireflies", Vector2(368.0, 312.0))
 	_add_prop(zone, "Route1FirefliesB", "marsh_fireflies", Vector2(512.0, 224.0))
 	_add_sky_gliders(zone, "pterosaur", 2)
+	_add_regi_braille_vault(zone, "RegiVaultRegifae", "regifae", Vector2(72.0, 360.0))
 
 
 static func _populate_fusion_zone(
@@ -958,6 +971,25 @@ static func _add_legendary_shrine_portal(
 	sh.secondary_color = secondary
 	zone.ysort_entities.add_child(sh)
 	return sh
+
+
+static func _add_regi_braille_vault(
+	zone: OverworldZone2D,
+	node_name: String,
+	species_id: String,
+	pos: Vector2,
+	kind: String = "regi_vault"
+) -> RegiBrailleVault2D:
+	var existing := zone.ysort_entities.get_node_or_null(node_name)
+	if existing is RegiBrailleVault2D:
+		return existing as RegiBrailleVault2D
+	var v := RegiBrailleVault2D.new()
+	v.name = node_name
+	v.vault_kind = kind
+	v.regi_species_id = species_id
+	v.position = pos
+	zone.ysort_entities.add_child(v)
+	return v
 
 
 static func _add_superboss_npc(

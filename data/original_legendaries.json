@@ -3124,7 +3124,7 @@
       "domain_name": "Colosseum Crypt — Iron-Fist Chamber",
       "era_tag": "Ancient Titan",
       "shrine_id": "canon_regibrawl",
-      "zone_id": "proving_pit",
+      "zone_id": "rimwatch_camp",
       "map_pos_offset": [
         10,
         8
@@ -3196,7 +3196,7 @@
       "domain_name": "Astrolabe Tomb — Astral Chamber",
       "era_tag": "Ancient Titan",
       "shrine_id": "canon_regipsyche",
-      "zone_id": "worldhearth_observatory",
+      "zone_id": "geyserwind_hall",
       "map_pos_offset": [
         0,
         -14
@@ -3232,7 +3232,7 @@
       "domain_name": "Hallowed Sepulcher — Spectral Chamber",
       "era_tag": "Ancient Titan",
       "shrine_id": "canon_regiwraith",
-      "zone_id": "obsidian_ossuary",
+      "zone_id": "cinder_crag_dock",
       "map_pos_offset": [
         -10,
         8
@@ -3250,7 +3250,7 @@
       "domain_name": "Umbral Vault — Eclipse Chamber",
       "era_tag": "Ancient Titan",
       "shrine_id": "canon_regiumbra",
-      "zone_id": "sanctuary_distortion_spire",
+      "zone_id": "drakeperch",
       "map_pos_offset": [
         -10,
         8
@@ -3268,7 +3268,7 @@
       "domain_name": "Starlight Reliquary — Prism Chamber",
       "era_tag": "Ancient Titan",
       "shrine_id": "canon_regifae",
-      "zone_id": "fernhollow_clearing",
+      "zone_id": "basalt_haven",
       "map_pos_offset": [
         -10,
         8
