@@ -631,6 +631,54 @@ static func _spawn_pixel_beam(
 	var ang := delta.angle()
 	container.rotation = ang
 
+	# Prefer hand-crafted HD-2D seamless scrolling pixel-art beam sprite over raw Polygon2D stripes!
+	var beam_tex := PixelBattleVFX.get_hd2d_beam_texture("", edge_color)
+	if beam_tex != null:
+		var b_sprite := Sprite2D.new()
+		b_sprite.texture = beam_tex
+		b_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b_sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		b_sprite.centered = false
+		b_sprite.region_enabled = true
+		b_sprite.region_rect = Rect2(0.0, 0.0, dist, 64.0)
+		var sy := clampf(width_px / 22.0, 0.45, 1.65)
+		b_sprite.scale = Vector2(1.0, sy)
+		b_sprite.position = Vector2(0.0, -32.0 * sy)
+		b_sprite.modulate = Color.WHITE.lerp(edge_color.lightened(0.30), 0.25)
+		container.add_child(b_sprite)
+
+		var tip_sheet := PixelBattleVFX.get_hd2d_status_sheet("legendary")
+		var tip_sp: Sprite2D = null
+		if tip_sheet != null:
+			tip_sp = Sprite2D.new()
+			tip_sp.texture = tip_sheet
+			tip_sp.hframes = 4
+			tip_sp.vframes = 1
+			tip_sp.frame = 0
+			tip_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			tip_sp.position = Vector2(dist, 0.0)
+			tip_sp.scale = Vector2(1.15, 1.15)
+			tip_sp.modulate = Color.WHITE.lerp(core_color, 0.25)
+			container.add_child(tip_sp)
+
+		if container.is_inside_tree():
+			var tw_hd := container.create_tween()
+			tw_hd.set_parallel(true)
+			container.scale = Vector2(0.12, 0.28)
+			tw_hd.tween_property(container, "scale", Vector2(1.0, 1.0), minf(0.08, duration * 0.28)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			tw_hd.tween_method(func(t: float) -> void:
+				if is_instance_valid(b_sprite):
+					b_sprite.region_rect = Rect2(-floorf(t * 360.0), 0.0, dist, 64.0)
+				if is_instance_valid(tip_sp):
+					tip_sp.frame = clampi(int(floor((t / maxf(0.05, duration)) * 4.0)), 0, 3)
+			, 0.0, duration, duration)
+			tw_hd.chain().tween_property(container, "scale:y", 0.0, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw_hd.chain().tween_callback(func() -> void:
+				if is_instance_valid(container):
+					container.queue_free()
+			)
+		return container
+
 	var w_outer := maxf(6.0, round(width_px))
 	var w_mid := maxf(4.0, round(width_px * 0.62))
 	var w_core := 2.0 if jitter_px > 0.0 else maxf(2.0, round(width_px * 0.34))
@@ -867,6 +915,32 @@ static func _spawn_rift_slash(
 	container.rotation_degrees = angle_deg
 	container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	host_parent.add_child(container)
+
+	# Prefer hand-crafted 4-frame HD-2D crescent blade slash over raw untextured Polygon2D shards!
+	var slash_sheet := PixelBattleVFX.get_hd2d_action_sheet("slash")
+	if slash_sheet != null:
+		var sp_s := Sprite2D.new()
+		sp_s.texture = slash_sheet
+		sp_s.hframes = 4
+		sp_s.vframes = 1
+		sp_s.frame = 0
+		sp_s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp_s.scale = Vector2(2.2, 2.2)
+		sp_s.modulate = Color.WHITE.lerp(glow_color.lightened(0.28), 0.36)
+		container.add_child(sp_s)
+		if container.is_inside_tree():
+			var tw_s := container.create_tween()
+			tw_s.tween_method(func(u: float) -> void:
+				if is_instance_valid(sp_s):
+					sp_s.frame = clampi(int(floor(u * 4.0)), 0, 3)
+					if u > 0.78:
+						sp_s.modulate.a = clampf((1.0 - u) / 0.22, 0.0, 1.0)
+			, 0.0, 1.0, maxf(0.26, duration))
+			tw_s.tween_callback(func() -> void:
+				if is_instance_valid(container):
+					container.queue_free()
+			)
+		return container
 
 	# Outer serrated dimensional glow jagged tear
 	var outer := Polygon2D.new()

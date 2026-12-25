@@ -5,11 +5,137 @@ extends RefCounted
 ## Produces cached TEXTURE_FILTER_NEAREST billboard sprites & pixel spark bursts
 ## replacing all raw 3D spheres, cylinders, and bubble domes in HD2DBattleStage.
 
+const HD2D_VFX_MOVES_DIR: String = "res://assets/vfx/moves/"
+
 static var _tex_cache: Dictionary = {}
+static var _hd2d_sheet_cache: Dictionary = {}
 
 
 static func clear_cache() -> void:
 	_tex_cache.clear()
+	_hd2d_sheet_cache.clear()
+
+
+static func _load_hd2d_move_tex(filename: String) -> Texture2D:
+	if _hd2d_sheet_cache.has(filename):
+		return _hd2d_sheet_cache[filename] as Texture2D
+	var res_path := HD2D_VFX_MOVES_DIR + filename
+	var tex: Texture2D = null
+	if ResourceLoader.exists(res_path):
+		tex = ResourceLoader.load(res_path) as Texture2D
+	if tex == null:
+		var abs_p := ProjectSettings.globalize_path(res_path)
+		if FileAccess.file_exists(abs_p):
+			var img := Image.load_from_file(abs_p)
+			if img != null and not img.is_empty():
+				tex = ImageTexture.create_from_image(img)
+	if tex != null:
+		_hd2d_sheet_cache[filename] = tex
+	return tex
+
+
+static func get_hd2d_action_sheet(style: String) -> Texture2D:
+	## Hand-crafted 256x64 (4-frame 64x64) HD-2D physical combat sprite sheets.
+	match style.strip_edges().to_lower():
+		"claw":
+			return _load_hd2d_move_tex("vfx_claw_4f.png")
+		"bite":
+			return _load_hd2d_move_tex("vfx_bite_4f.png")
+		"slash":
+			return _load_hd2d_move_tex("vfx_slash_4f.png")
+		_:
+			return _load_hd2d_move_tex("vfx_slam_4f.png")
+
+
+static func get_hd2d_element_sheet(element_type: String, col: Color = Color.WHITE) -> Texture2D:
+	## Hand-crafted 256x64 (4-frame 64x64) HD-2D elemental VFX sheets covering all 18 types.
+	var elem := _resolve_element(col, element_type)
+	match elem:
+		"fire":
+			return _load_hd2d_move_tex("vfx_fire_4f.png")
+		"water":
+			return _load_hd2d_move_tex("vfx_water_4f.png")
+		"electric":
+			return _load_hd2d_move_tex("vfx_electric_4f.png")
+		"ice":
+			return _load_hd2d_move_tex("vfx_ice_4f.png")
+		"grass", "bug":
+			return _load_hd2d_move_tex("vfx_grass_4f.png")
+		"rock", "ground":
+			return _load_hd2d_move_tex("vfx_rock_4f.png")
+		"flying":
+			return _load_hd2d_move_tex("vfx_wind_4f.png")
+		"steel":
+			return _load_hd2d_move_tex("vfx_steel_4f.png")
+		"poison":
+			return _load_hd2d_move_tex("vfx_poison_4f.png")
+		"psychic", "fairy":
+			return _load_hd2d_move_tex("vfx_psychic_4f.png")
+		"ghost", "dark", "eclipse", "shadow":
+			return _load_hd2d_move_tex("vfx_shadow_4f.png")
+		"dragon", "primal", "amber":
+			return _load_hd2d_move_tex("vfx_dragon_4f.png")
+		_:
+			return _load_hd2d_move_tex("vfx_slam_4f.png")
+
+
+static func get_hd2d_status_sheet(style: String) -> Texture2D:
+	## Hand-crafted 256x64 (4-frame 64x64) HD-2D status, shield & legendary ultimate sheets.
+	match style.strip_edges().to_lower():
+		"aura_up", "buff":
+			return _load_hd2d_move_tex("vfx_buff_aura_4f.png")
+		"heal_rise", "heal":
+			return _load_hd2d_move_tex("vfx_heal_aura_4f.png")
+		"barrier_hex", "shield", "guard":
+			return _load_hd2d_move_tex("vfx_shield_hex_4f.png")
+		"aura_down", "debuff":
+			return _load_hd2d_move_tex("vfx_shadow_4f.png")
+		_:
+			return _load_hd2d_move_tex("vfx_legendary_nova_4f.png")
+
+
+static func get_hd2d_beam_texture(element_type: String, col: Color = Color.WHITE) -> Texture2D:
+	## Hand-crafted 256x64 seamless scrolling HD-2D elemental beams.
+	var elem := _resolve_element(col, element_type)
+	match elem:
+		"fire":
+			return _load_hd2d_move_tex("vfx_beam_fire.png")
+		"water", "ice":
+			return _load_hd2d_move_tex("vfx_beam_water.png")
+		"electric", "normal", "fighting", "rock", "ground", "steel", "flying":
+			return _load_hd2d_move_tex("vfx_beam_electric.png")
+		_:
+			return _load_hd2d_move_tex("vfx_beam_cosmic.png")
+
+
+static func get_hd2d_element_tint(element_type: String, col: Color = Color.WHITE, is_beam: bool = false) -> Color:
+	## Preserves native hand-crafted pixel palettes for dedicated sheets while softly tinting shared types.
+	var elem := _resolve_element(col, element_type)
+	if is_beam:
+		match elem:
+			"fire", "water", "electric", "psychic", "dragon", "ghost", "dark", "fairy":
+				return Color.WHITE
+			"ice":
+				return Color(0.84, 0.98, 1.0, 1.0)
+			"grass", "bug":
+				return Color(0.58, 1.0, 0.62, 1.0)
+			"poison":
+				return Color(0.88, 0.56, 1.0, 1.0)
+			"steel":
+				return Color(0.82, 0.92, 1.0, 1.0)
+			_:
+				return Color.WHITE.lerp(col.lightened(0.28), 0.32)
+	match elem:
+		"fire", "water", "electric", "ice", "grass", "rock", "ground", "flying", "steel", "poison", "psychic", "ghost", "dark", "dragon", "primal", "amber", "normal":
+			return Color.WHITE
+		"bug":
+			return Color(0.86, 1.0, 0.62, 1.0)
+		"fairy":
+			return Color(1.0, 0.88, 0.96, 1.0)
+		"fighting":
+			return Color(1.0, 0.78, 0.68, 1.0)
+		_:
+			return Color.WHITE.lerp(col.lightened(0.25), 0.25)
 
 
 static func _cache_key(prefix: String, col: Color) -> String:

@@ -734,85 +734,23 @@ func spawn_dodge_afterimage_trail(fighter: BattleFighterNode, dir_xz: Vector2, t
 
 
 func spawn_parry_shield_flash(xz: Vector2, color: Color = Color("#FFD84D")) -> void:
-	## Crisp golden pixel shield-flash + expanding specular ring on Perfect Parry (GRD).
+	## Hand-crafted 4-frame HD-2D crystalline hex shield burst + sparks on Perfect Parry (GRD).
 	if _vfx_root == null:
 		return
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.62
-	torus.outer_radius = 0.78
-	torus.rings = 16
-	torus.ring_segments = 12
-	ring.mesh = torus
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.albedo_color = Color(color.r, color.g, color.b, 0.94)
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 2.6
-	ring.material_override = mat
-	ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	ring.position = Vector3(xz.x, 1.05, xz.y)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_vfx_root.add_child(ring)
-	if is_inside_tree():
-		var tw := create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(ring, "scale", Vector3(2.35, 2.35, 2.35), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_method(func(a: float) -> void:
-			if is_instance_valid(mat):
-				mat.albedo_color.a = a
-		, 0.94, 0.0, 0.24)
-		tw.chain().tween_callback(func() -> void:
-			if is_instance_valid(ring):
-				ring.queue_free()
-		)
-	spawn_impact_burst(xz, color, 1.15, "Electric", Vector2.ZERO, true)
+	var shield_tex := PixelBattleVFX.get_hd2d_status_sheet("barrier_hex")
+	if shield_tex != null and is_inside_tree():
+		_spawn_animated_vfx_sheet_3d(shield_tex, Vector3(xz.x, 1.08, xz.y + 0.40), 0.040, 0.34, Color.WHITE.lerp(color.lightened(0.25), 0.42), false, Vector3.INF, 11, 0, 3)
+	spawn_impact_burst(xz, color, 1.05, "Electric", Vector2.ZERO, true)
 
 
 func spawn_primal_shockwave(xz: Vector2, color: Color = Color("#F4A236")) -> void:
-	## Expanding radial amber/elemental ground shockwave ring + rising ember flare on Primal Awakening (PRML).
+	## Hand-crafted 4-frame HD-2D Legendary Amber Epoch Nova + ground impact on Primal Awakening (PRML).
 	if _vfx_root == null:
 		return
-	for ri in range(2):
-		var ring := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.85
-		torus.outer_radius = 1.08
-		torus.rings = 24
-		torus.ring_segments = 10
-		ring.mesh = torus
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		var c := color.lightened(0.28) if ri == 1 else color
-		mat.albedo_color = Color(c.r, c.g, c.b, 0.92)
-		mat.emission_enabled = true
-		mat.emission = c
-		mat.emission_energy_multiplier = 2.8
-		ring.material_override = mat
-		ring.position = Vector3(xz.x, 0.14 + float(ri) * 0.26, xz.y)
-		ring.scale = Vector3(0.45, 0.22, 0.45)
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_vfx_root.add_child(ring)
-		if is_inside_tree():
-			var dur := 0.42 + float(ri) * 0.10
-			var target_s := 4.4 if ri == 0 else 3.2
-			var tw := create_tween()
-			tw.set_parallel(true)
-			tw.tween_property(ring, "scale", Vector3(target_s, 0.28, target_s), dur).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-			tw.tween_method(func(a: float) -> void:
-				if is_instance_valid(mat):
-					mat.albedo_color.a = a
-			, 0.92, 0.0, dur)
-			tw.chain().tween_callback(func() -> void:
-				if is_instance_valid(ring):
-					ring.queue_free()
-			)
-	spawn_impact_burst(xz, color, 1.55, "Fire", Vector2.ZERO, true)
+	var nova_tex := PixelBattleVFX.get_hd2d_status_sheet("legendary")
+	if nova_tex != null:
+		_spawn_animated_vfx_sheet_3d(nova_tex, Vector3(xz.x, 1.15, xz.y + 0.36), 0.050, 0.52, Color.WHITE.lerp(color.lightened(0.35), 0.22), false, Vector3.INF, 11)
+	spawn_impact_burst(xz, color, 1.45, "dragon", Vector2.ZERO, true)
 
 
 func _ensure_telegraph_textures() -> void:
@@ -1281,23 +1219,86 @@ func spawn_shiny_star_burst(xz: Vector2) -> GPUParticles3D:
 	return gpu
 
 
+func _spawn_animated_vfx_sheet_3d(
+	sheet_tex: Texture2D,
+	start_pos: Vector3,
+	pixel_size_val: float = 0.036,
+	total_dur: float = 0.36,
+	tint: Color = Color.WHITE,
+	flip_h: bool = false,
+	end_pos: Vector3 = Vector3.INF,
+	render_prio: int = 10,
+	start_frame: int = 0,
+	end_frame: int = 3,
+	overlay_front: bool = false
+) -> Sprite3D:
+	if _vfx_root == null or sheet_tex == null or not is_inside_tree():
+		return null
+	var sp := Sprite3D.new()
+	sp.texture = sheet_tex
+	sp.hframes = 4
+	sp.vframes = 1
+	sp.frame = clampi(start_frame, 0, 3)
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.shaded = false
+	sp.double_sided = true
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.no_depth_test = overlay_front
+	sp.pixel_size = pixel_size_val
+	sp.render_priority = render_prio
+	sp.modulate = tint
+	sp.flip_h = flip_h
+	sp.position = start_pos
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vfx_root.add_child(sp)
+
+	var f0 := clampi(start_frame, 0, 3)
+	var f1 := clampi(end_frame, f0, 3)
+	var frame_count := maxi(1, f1 - f0 + 1)
+	var step_dur := maxf(0.045, total_dur / float(frame_count))
+	var tw := sp.create_tween()
+	sp.scale = Vector3(0.86, 0.86, 0.86)
+	tw.tween_property(sp, "scale", Vector3(1.12, 1.12, 1.12), minf(0.11, total_dur * 0.40)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if end_pos != Vector3.INF:
+		tw.parallel().tween_property(sp, "position", end_pos, total_dur * 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(func(u: float) -> void:
+		if not is_instance_valid(sp):
+			return
+		var idx := clampi(f0 + int(floor(u * float(frame_count))), f0, f1)
+		sp.frame = idx
+		if u > 0.78:
+			sp.modulate.a = clampf((1.0 - u) / 0.22, 0.0, 1.0) * tint.a
+	, 0.0, 1.0, step_dur * float(frame_count))
+	tw.tween_callback(sp.queue_free)
+	return sp
+
+
 func spawn_impact_burst(xz: Vector2, color: Color, radius: float = 0.75, element_type: String = "", impulse_dir: Vector2 = Vector2.ZERO, is_heavy_or_crit: bool = false) -> void:
 	if _vfx_root == null:
 		return
 	var elem := element_type.strip_edges().to_lower()
 	var full_anim := (TrainerSettings == null or TrainerSettings.battle_animations_enabled)
-	var sp := Sprite3D.new()
-	sp.texture = PixelBattleVFX.get_hit_burst_texture(color, elem)
-	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sp.shaded = false
-	sp.double_sided = true
-	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sp.pixel_size = clampf(0.044 * radius * (1.20 if is_heavy_or_crit else 1.0), 0.030, 0.082)
-	sp.render_priority = 6
-	sp.position = Vector3(xz.x, 0.96, xz.y)
-	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_vfx_root.add_child(sp)
-	_burst_nodes.append({ "node": sp, "t": 0.0, "dur": 0.22 if not full_anim else 0.28, "is_sprite": true, "spin_dir": 1.0 if (int(round(xz.x * 10.0)) % 2 == 0) else -1.0 })
+	var sheet_tex := PixelBattleVFX.get_hd2d_element_sheet(elem, color)
+	if sheet_tex != null and is_inside_tree():
+		var px_sz := clampf(0.032 * radius * (1.22 if is_heavy_or_crit else 1.0), 0.024, 0.054)
+		var tint := PixelBattleVFX.get_hd2d_element_tint(elem, color, false)
+		var flip := impulse_dir.x < -0.15
+		var f_start := 0 if is_heavy_or_crit else 1
+		var dur := (0.28 if not full_anim else 0.36) if is_heavy_or_crit else 0.28
+		_spawn_animated_vfx_sheet_3d(sheet_tex, Vector3(xz.x, 1.04, xz.y + 0.36), px_sz, dur, tint, flip, Vector3.INF, 9, f_start, 3)
+	else:
+		var sp := Sprite3D.new()
+		sp.texture = PixelBattleVFX.get_hit_burst_texture(color, elem)
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.shaded = false
+		sp.double_sided = true
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.pixel_size = clampf(0.044 * radius * (1.20 if is_heavy_or_crit else 1.0), 0.030, 0.082)
+		sp.render_priority = 6
+		sp.position = Vector3(xz.x, 0.96, xz.y + 0.30)
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vfx_root.add_child(sp)
+		_burst_nodes.append({ "node": sp, "t": 0.0, "dur": 0.22 if not full_anim else 0.28, "is_sprite": true, "spin_dir": 1.0 if (int(round(xz.x * 10.0)) % 2 == 0) else -1.0 })
 
 	# Dynamic real-time Octopath OmniLight3D impact flash illuminating floor, walls & fighters!
 	var flash_l := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(xz.x, 1.12, xz.y), color, clampf(2.6 * radius + (1.8 if is_heavy_or_crit else 1.2), 2.2, 5.0), 6.5)
@@ -1415,6 +1416,9 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 
 	match style:
 		"aura_up", "heal_rise":
+			var aura_sheet := PixelBattleVFX.get_hd2d_status_sheet(style)
+			if aura_sheet != null and is_inside_tree():
+				_spawn_animated_vfx_sheet_3d(aura_sheet, Vector3(anchor.x, 1.12, anchor.y + 0.36), 0.038, 0.48, Color.WHITE, false, Vector3.INF, 9, 0, 3)
 			var ico_kind := "heal_plus" if style == "heal_rise" else "buff_up"
 			var ico_tex := PixelBattleVFX.get_status_particle_texture(ico_kind, ring_col)
 			var cnt := 7 if style == "heal_rise" else 6
@@ -1446,6 +1450,9 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 					"orbit_ang": ang,
 				})
 		"aura_down":
+			var debuff_sheet := PixelBattleVFX.get_hd2d_status_sheet("aura_down")
+			if debuff_sheet != null and is_inside_tree():
+				_spawn_animated_vfx_sheet_3d(debuff_sheet, Vector3(anchor.x, 1.06, anchor.y + 0.36), 0.034, 0.44, Color(1.0, 0.72, 0.80, 0.92), false, Vector3.INF, 9, 0, 3)
 			var dn_tex := PixelBattleVFX.get_status_particle_texture("debuff_down", Color("#FF4A42"))
 			for i in range(5):
 				var sp := Sprite3D.new()
@@ -1471,40 +1478,28 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 					"vel": Vector3(-cos(ang) * 0.25, -2.45, -sin(ang) * 0.15),
 				})
 		"barrier_hex":
-			var bsp := Sprite3D.new()
-			bsp.texture = PixelBattleVFX.get_guard_hex_texture(origin_xz.x <= 0.0)
-			bsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			bsp.shaded = false
-			bsp.double_sided = true
-			bsp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			bsp.pixel_size = 0.044
-			bsp.render_priority = 8
-			bsp.position = Vector3(origin_xz.x, 1.02, origin_xz.y)
-			bsp.modulate = ring_col.lightened(0.18)
-			bsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_vfx_root.add_child(bsp)
-			_burst_nodes.append({ "node": bsp, "t": 0.0, "dur": 0.44, "is_sprite": true })
+			var shield_sheet := PixelBattleVFX.get_hd2d_status_sheet("barrier_hex")
+			if shield_sheet != null and is_inside_tree():
+				_spawn_animated_vfx_sheet_3d(shield_sheet, Vector3(origin_xz.x, 1.06, origin_xz.y + 0.42), 0.040, 0.50, Color(1.0, 1.0, 1.0, 0.84), false, Vector3.INF, 12, 0, 3, true)
+			else:
+				var bsp := Sprite3D.new()
+				bsp.texture = PixelBattleVFX.get_guard_hex_texture(origin_xz.x <= 0.0)
+				bsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				bsp.shaded = false
+				bsp.double_sided = true
+				bsp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				bsp.pixel_size = 0.044
+				bsp.render_priority = 8
+				bsp.position = Vector3(origin_xz.x, 1.02, origin_xz.y + 0.36)
+				bsp.modulate = ring_col.lightened(0.18)
+				bsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_vfx_root.add_child(bsp)
+				_burst_nodes.append({ "node": bsp, "t": 0.0, "dur": 0.44, "is_sprite": true })
 		"weather_call":
-			# Translucent sky-summon vertical light column + drifting elemental particles
-			var col_mi := MeshInstance3D.new()
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.52
-			cyl.bottom_radius = 0.78
-			cyl.height = 4.6
-			cyl.radial_segments = 14
-			col_mi.mesh = cyl
-			col_mi.position = Vector3(origin_xz.x, 2.30, origin_xz.y)
-			var cmat := StandardMaterial3D.new()
-			cmat.albedo_color = Color(ring_col.r, ring_col.g, ring_col.b, 0.44)
-			cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			cmat.emission_enabled = true
-			cmat.emission = ring_col
-			cmat.emission_energy_multiplier = 1.65
-			col_mi.material_override = cmat
-			col_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_vfx_root.add_child(col_mi)
-			_burst_nodes.append({ "node": col_mi, "t": 0.0, "dur": 0.54, "is_pillar": true, "mat": cmat })
+			# Hand-crafted 4-frame mythic HD-2D sky-summon burst + rising elemental sparks (zero raw CylinderMesh!)
+			var sky_sheet := PixelBattleVFX.get_hd2d_status_sheet("legendary")
+			if sky_sheet != null and is_inside_tree():
+				_spawn_animated_vfx_sheet_3d(sky_sheet, Vector3(origin_xz.x, 1.55, origin_xz.y + 0.32), 0.046, 0.56, Color.WHITE.lerp(ring_col.lightened(0.35), 0.35), false, Vector3(origin_xz.x, 2.25, origin_xz.y + 0.32), 10, 0, 3)
 			var spks := PixelBattleVFX.spawn_pixel_spark_particles(_vfx_root, Vector3(origin_xz.x, 1.35, origin_xz.y), ring_col, 16, elem)
 			spks.gravity = Vector3(0.0, 2.6, 0.0)
 			_burst_nodes.append({ "node": spks, "t": 0.0, "dur": 0.55, "is_sprite": false })
@@ -1571,100 +1566,102 @@ func spawn_move_signature_vfx(
 
 	match st:
 		"bite", "claw", "slash", "slam":
-			# Dramatic animated pixel action overlay sweeping/snapping directly across the target!
-			var sp := Sprite3D.new()
-			sp.name = "MoveActionVFX_%s" % st
-			sp.texture = PixelBattleVFX.get_move_action_texture(st, color, elem)
-			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			sp.shaded = false
-			sp.double_sided = true
-			sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			sp.pixel_size = 0.054 if st in ["bite", "claw"] else 0.050
-			sp.render_priority = 8
-			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var start_p := Vector3(target_xz.x - d_norm.x * 0.45, 1.05, target_xz.y - d_norm.y * 0.45)
-			var end_p := Vector3(target_xz.x + d_norm.x * 0.22, 0.96, target_xz.y + d_norm.y * 0.22)
+			# Hand-crafted 4-frame HD-2D animated combat sprite sheet directly across the target!
+			var act_sheet := PixelBattleVFX.get_hd2d_action_sheet(st)
+			var flip_act := d_norm.x < 0.0
+			var act_tint := Color.WHITE
+			if st in ["claw", "slash"] and not elem.is_empty() and elem != "normal":
+				act_tint = Color.WHITE.lerp(color.lightened(0.32), 0.34)
+			var p_start := Vector3(target_xz.x - d_norm.x * 0.28, 1.12, target_xz.y + 0.42)
+			var p_end := Vector3(target_xz.x + d_norm.x * 0.16, 1.00, target_xz.y + 0.42)
 			if st == "bite":
-				start_p = Vector3(target_xz.x, 1.18, target_xz.y)
-				end_p = Vector3(target_xz.x, 0.94, target_xz.y)
-			sp.position = start_p
-			sp.scale = Vector3(0.45, 1.35, 1.0) if st == "bite" else Vector3(0.55, 0.55, 0.55)
-			_vfx_root.add_child(sp)
-			var tw := sp.create_tween()
-			if st == "bite":
-				# Fast snap-shut chomp tween!
-				tw.tween_property(sp, "scale", Vector3(1.25, 0.72, 1.0), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-				tw.parallel().tween_property(sp, "position", end_p, 0.11)
-				tw.tween_property(sp, "scale", Vector3(1.12, 1.06, 1.0), 0.10)
-				tw.tween_property(sp, "modulate:a", 0.0, 0.18)
-			else:
-				# Crisp sweeping slash / claw / slam burst tween!
-				tw.tween_property(sp, "position", end_p, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-				tw.parallel().tween_property(sp, "scale", Vector3(1.28, 1.28, 1.28), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-				tw.tween_property(sp, "modulate:a", 0.0, 0.20)
-			tw.tween_callback(sp.queue_free)
+				p_start = Vector3(target_xz.x, 1.14, target_xz.y + 0.44)
+				p_end = Vector3(target_xz.x, 1.02, target_xz.y + 0.44)
+			if act_sheet != null:
+				var px_sz := 0.038 if st in ["bite", "claw"] else 0.036
+				_spawn_animated_vfx_sheet_3d(act_sheet, p_start, px_sz, 0.36, act_tint, flip_act, p_end, 12, 0, 3, true)
 			if full_anim:
-				spawn_impact_burst(target_xz, color, 0.84, elem, d_norm, st in ["bite", "slash"])
-				if st == "slam":
-					spawn_impact_burst(origin_xz, color.lightened(0.25), 0.55, elem, d_norm, false)
+				# Crisp elemental hit sparks & flash without obscuring the crisp physical animation
+				var spks := PixelBattleVFX.spawn_pixel_spark_particles(_vfx_root, Vector3(target_xz.x, 1.02, target_xz.y + 0.32), color, 14, elem)
+				_burst_nodes.append({ "node": spks, "t": 0.0, "dur": 0.42, "is_sprite": false })
+				var fl := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(target_xz.x, 1.15, target_xz.y + 0.2), color, 3.2, 6.0)
+				_burst_nodes.append({ "node": fl, "t": 0.0, "dur": 0.26, "is_light": true, "base_energy": fl.light_energy })
 
 		"beam":
-			# Continuous pixel-art elemental beam ribbon stretching from caster -> target!
+			# Seamless scrolling hand-crafted HD-2D elemental beam torrent stretching caster -> target!
 			var dist_m := clampf(origin_xz.distance_to(target_xz), 1.4, 14.0)
 			var mid_xz := (origin_xz + target_xz) * 0.5
 			var beam_mi := MeshInstance3D.new()
 			beam_mi.name = "MoveBeamVFX"
 			var qm := QuadMesh.new()
-			qm.size = Vector2(dist_m, 0.88)
+			qm.size = Vector2(dist_m, 1.36)
 			beam_mi.mesh = qm
 			var yaw := atan2(-d_norm.y, d_norm.x)
-			beam_mi.position = Vector3(mid_xz.x, 1.02, mid_xz.y)
-			beam_mi.rotation = Vector3(-0.35, yaw, 0.0)
+			beam_mi.position = Vector3(mid_xz.x, 1.08, mid_xz.y + 0.24)
+			beam_mi.rotation = Vector3(-0.32, yaw, 0.0)
 			var bmat := StandardMaterial3D.new()
-			var btex := PixelBattleVFX.get_beam_texture(color, elem)
+			var btex := PixelBattleVFX.get_hd2d_beam_texture(elem, color)
+			if btex == null:
+				btex = PixelBattleVFX.get_beam_texture(color, elem)
+			var btint := PixelBattleVFX.get_hd2d_element_tint(elem, color, true)
 			bmat.albedo_texture = btex
+			bmat.albedo_color = btint
 			bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 			bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			bmat.uv1_scale = Vector3(clampf(dist_m * 0.36, 1.0, 3.5), 1.0, 1.0)
 			bmat.emission_enabled = true
 			bmat.emission_texture = btex
-			bmat.emission_energy_multiplier = 1.65
+			bmat.emission_energy_multiplier = 1.45
 			beam_mi.material_override = bmat
 			beam_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			beam_mi.scale = Vector3(0.15, 0.35, 1.0)
 			_vfx_root.add_child(beam_mi)
 			var tw := beam_mi.create_tween()
-			tw.tween_property(beam_mi, "scale", Vector3(1.04, 1.20, 1.0), 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(beam_mi, "scale", Vector3(1.04, 1.12, 1.0), 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_method(func(u: float) -> void:
 				if is_instance_valid(bmat):
-					bmat.uv1_offset.x = -u * 2.2
-			, 0.0, 1.0, 0.24)
+					bmat.uv1_offset.x = -u * 2.4
+			, 0.0, 1.0, 0.28)
 			tw.tween_property(beam_mi, "scale:y", 0.05, 0.12)
 			tw.tween_callback(beam_mi.queue_free)
-			spawn_impact_burst(origin_xz + d_norm * 0.45, color.lightened(0.28), 0.62, elem, d_norm, false)
+			var el_sheet := PixelBattleVFX.get_hd2d_element_sheet(elem, color)
+			var el_tint := PixelBattleVFX.get_hd2d_element_tint(elem, color, false)
+			if el_sheet != null:
+				_spawn_animated_vfx_sheet_3d(el_sheet, Vector3(origin_xz.x + d_norm.x * 0.45, 1.08, origin_xz.y + 0.36), 0.024, 0.32, el_tint, d_norm.x < 0.0, Vector3.INF, 10, 0, 2)
 			if full_anim:
-				spawn_impact_burst(target_xz, color, 0.98, elem, d_norm, true)
+				spawn_impact_burst(target_xz, color, 1.05, elem, d_norm, true)
 
 		"projectile", "barrage":
-			# 1 to 3 animated elemental pixel projectiles flying visibly from caster -> target!
+			# 1 to 3 animated hand-crafted HD-2D elemental projectiles (Frames 0->1 in flight, 2->3 impact burst!)
 			var count := 3 if st == "barrage" else (2 if elem in ["fire", "water", "grass", "electric"] else 1)
-			var ptex := PixelBattleVFX.get_projectile_texture(color, elem, move_id)
+			var ptex := PixelBattleVFX.get_hd2d_element_sheet(elem, color)
+			var ptint := PixelBattleVFX.get_hd2d_element_tint(elem, color, false)
+			var is_hd2d_sheet := (ptex != null)
+			if not is_hd2d_sheet:
+				ptex = PixelBattleVFX.get_projectile_texture(color, elem, move_id)
 			var perp := Vector2(-d_norm.y, d_norm.x)
 			for i in range(count):
 				var psp := Sprite3D.new()
 				psp.name = "MoveProjVFX_%d" % i
 				psp.texture = ptex
+				if is_hd2d_sheet:
+					psp.hframes = 4
+					psp.vframes = 1
+					psp.frame = 0
+					psp.modulate = ptint
+					psp.flip_h = (d_norm.x < 0.0)
 				psp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 				psp.shaded = false
 				psp.double_sided = true
 				psp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-				psp.pixel_size = 0.044 if count == 1 else 0.036
-				psp.render_priority = 8
+				psp.pixel_size = (0.028 if count == 1 else 0.024) if is_hd2d_sheet else (0.044 if count == 1 else 0.036)
+				psp.render_priority = 10
 				psp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				var lat := (float(i) - float(count - 1) * 0.5) * 0.42
-				var p_start := Vector3(origin_xz.x + d_norm.x * 0.45 + perp.x * lat, 1.06 + float(i % 2) * 0.14, origin_xz.y + d_norm.y * 0.45 + perp.y * lat)
-				var p_end := Vector3(target_xz.x + perp.x * lat * 0.35, 0.96, target_xz.y + perp.y * lat * 0.35)
+				var p_start := Vector3(origin_xz.x + d_norm.x * 0.45 + perp.x * lat, 1.08 + float(i % 2) * 0.14, origin_xz.y + d_norm.y * 0.45 + perp.y * lat + 0.34)
+				var p_end := Vector3(target_xz.x + perp.x * lat * 0.35, 1.00, target_xz.y + perp.y * lat * 0.35 + 0.34)
 				psp.position = p_start
 				psp.visible = (i == 0)
 				_vfx_root.add_child(psp)
@@ -1681,22 +1678,33 @@ func spawn_move_signature_vfx(
 					if not is_instance_valid(psp):
 						return
 					var p := p_start.lerp(p_end, u)
-					p.y += sin(u * PI) * (0.48 if elem in ["rock", "ground", "grass"] else 0.24)
+					p.y += sin(u * PI) * (0.48 if elem in ["rock", "ground", "grass"] else 0.22)
 					psp.position = p
-					psp.scale = Vector3.ONE * lerpf(0.85, 1.20, sin(u * PI))
+					psp.scale = Vector3.ONE * lerpf(0.88, 1.18, sin(u * PI))
+					if is_hd2d_sheet:
+						psp.frame = 0 if u < 0.45 else 1
 				, 0.0, 1.0, travel)
 				var cap_idx := i
 				tw.tween_callback(func() -> void:
 					if cap_idx == 0 and is_instance_valid(self):
-						spawn_impact_burst(target_xz, color, 0.86, elem, d_norm, false)
+						spawn_impact_burst(target_xz, color, 0.96, elem, d_norm, true)
 					if is_instance_valid(psp):
 						psp.queue_free()
 				)
 
 		_:
-			# Elemental nova / quake / burst directly on target + subtle cast flash on caster
-			spawn_impact_burst(origin_xz, color.lightened(0.24), 0.55, elem, d_norm, false)
-			spawn_impact_burst(target_xz, color, 1.08, elem, d_norm, true)
+			# Full 4-frame elemental nova / quake / bolt eruption directly on target!
+			var burst_sheet := PixelBattleVFX.get_hd2d_element_sheet(elem, color)
+			if burst_sheet != null:
+				_spawn_animated_vfx_sheet_3d(burst_sheet, Vector3(target_xz.x, 1.12, target_xz.y + 0.40), 0.040, 0.42, PixelBattleVFX.get_hd2d_element_tint(elem, color, false), d_norm.x < 0.0, Vector3.INF, 11, 0, 3)
+				var fl2 := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(target_xz.x, 1.18, target_xz.y + 0.20), color, 3.6, 6.5)
+				_burst_nodes.append({ "node": fl2, "t": 0.0, "dur": 0.30, "is_light": true, "base_energy": fl2.light_energy })
+				if full_anim:
+					var spks3 := PixelBattleVFX.spawn_pixel_spark_particles(_vfx_root, Vector3(target_xz.x, 1.04, target_xz.y + 0.32), color, 16, elem)
+					_burst_nodes.append({ "node": spks3, "t": 0.0, "dur": 0.46, "is_sprite": false })
+			else:
+				spawn_impact_burst(origin_xz, color.lightened(0.24), 0.55, elem, d_norm, false)
+				spawn_impact_burst(target_xz, color, 1.08, elem, d_norm, true)
 
 
 func spawn_recall_beam(xz: Vector2, is_recall: bool = true) -> void:
