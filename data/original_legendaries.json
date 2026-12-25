@@ -3061,6 +3061,222 @@
       "unlock_act": 1,
       "unlock_flag": "",
       "required_accord_seals": 0
+    },
+    {
+      "species_id": "regipyre",
+      "national_dex_id": 10901,
+      "display_name": "Regipyre",
+      "title_tag": "CINDER VAULT — MAGMA CHAMBER",
+      "domain_name": "Cinder Vault — Magma Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regipyre",
+      "zone_id": "ashcradle",
+      "map_pos_offset": [
+        0,
+        -14
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regitide",
+      "national_dex_id": 10902,
+      "display_name": "Regitide",
+      "title_tag": "SUNKEN SANCTUM — ABYSSAL CHAMBER",
+      "domain_name": "Sunken Sanctum — Abyssal Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regitide",
+      "zone_id": "tideglass_cove",
+      "map_pos_offset": [
+        0,
+        14
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regiflora",
+      "national_dex_id": 10903,
+      "display_name": "Regiflora",
+      "title_tag": "OVERGROWN CRYPT — PRIMEVAL CHAMBER",
+      "domain_name": "Overgrown Crypt — Primeval Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regiflora",
+      "zone_id": "fernhollow",
+      "map_pos_offset": [
+        0,
+        -14
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regibrawl",
+      "national_dex_id": 10904,
+      "display_name": "Regibrawl",
+      "title_tag": "COLOSSEUM CRYPT — IRON-FIST CHAMBER",
+      "domain_name": "Colosseum Crypt — Iron-Fist Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regibrawl",
+      "zone_id": "proving_pit",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regivenom",
+      "national_dex_id": 10905,
+      "display_name": "Regivenom",
+      "title_tag": "VENOM CATACOMB — ALCHEMY CHAMBER",
+      "domain_name": "Venom Catacomb — Alchemy Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regivenom",
+      "zone_id": "bogstilt",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regiterra",
+      "national_dex_id": 10906,
+      "display_name": "Regiterra",
+      "title_tag": "SANDSTONE VAULT — TECTONIC CHAMBER",
+      "domain_name": "Sandstone Vault — Tectonic Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regiterra",
+      "zone_id": "ochrebasin",
+      "map_pos_offset": [
+        0,
+        -14
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regigale",
+      "national_dex_id": 10907,
+      "display_name": "Regigale",
+      "title_tag": "SKYWARD CAIRN — TEMPEST CHAMBER",
+      "domain_name": "Skyward Cairn — Tempest Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regigale",
+      "zone_id": "storm_crest_dock",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regipsyche",
+      "national_dex_id": 10908,
+      "display_name": "Regipsyche",
+      "title_tag": "ASTROLABE TOMB — ASTRAL CHAMBER",
+      "domain_name": "Astrolabe Tomb — Astral Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regipsyche",
+      "zone_id": "worldhearth_observatory",
+      "map_pos_offset": [
+        0,
+        -14
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regichitin",
+      "national_dex_id": 10909,
+      "display_name": "Regichitin",
+      "title_tag": "HIVE AMBER TOMB — CARAPACE CHAMBER",
+      "domain_name": "Hive Amber Tomb — Carapace Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regichitin",
+      "zone_id": "cycad_spire",
+      "map_pos_offset": [
+        0,
+        14
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regiwraith",
+      "national_dex_id": 10910,
+      "display_name": "Regiwraith",
+      "title_tag": "HALLOWED SEPULCHER — SPECTRAL CHAMBER",
+      "domain_name": "Hallowed Sepulcher — Spectral Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regiwraith",
+      "zone_id": "obsidian_ossuary",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regiumbra",
+      "national_dex_id": 10911,
+      "display_name": "Regiumbra",
+      "title_tag": "UMBRAL VAULT — ECLIPSE CHAMBER",
+      "domain_name": "Umbral Vault — Eclipse Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regiumbra",
+      "zone_id": "sanctuary_distortion_spire",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regifae",
+      "national_dex_id": 10912,
+      "display_name": "Regifae",
+      "title_tag": "STARLIGHT RELIQUARY — PRISM CHAMBER",
+      "domain_name": "Starlight Reliquary — Prism Chamber",
+      "era_tag": "Ancient Titan",
+      "shrine_id": "canon_regifae",
+      "zone_id": "fernhollow_clearing",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
     }
   ]
 }

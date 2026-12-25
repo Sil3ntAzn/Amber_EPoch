@@ -3540,5 +3540,281 @@
       "battle_bgm": "legendary_battle_default",
       "encounter_sfx": "vfx_plate_pillar"
     }
+  },
+  "regipyre": {
+    "domain_name": "Cinder Vault — Magma Chamber",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "braille_monoliths",
+      "basalt_pillars"
+    ],
+    "palette": {
+      "sky_top": "#2A0C08",
+      "sky_bottom": "#7A2810",
+      "floor_tint": "#5C2C1E",
+      "accent_glow": "#FF5A18"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "UN UN UN... PY-REE-CORE! Seven volcanic Braille seals ignite across the obsidian vault!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regipyre.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "regitide": {
+    "domain_name": "Sunken Sanctum — Abyssal Chamber",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "braille_monoliths",
+      "coral_pillars"
+    ],
+    "palette": {
+      "sky_top": "#061C34",
+      "sky_bottom": "#165488",
+      "floor_tint": "#387898",
+      "accent_glow": "#38C8FF"
+    },
+    "entrance_vfx": "glacier_shatter",
+    "cry_text": "UN UN UN... TI-DAAA-L! Pressurized abyssal water surges between the coral monoliths!",
+    "battle_habitat": "tidal_reef",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regitide.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_hydro_steam"
+    }
+  },
+  "regiflora": {
+    "domain_name": "Overgrown Crypt — Primeval Chamber",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "braille_monoliths",
+      "ancient_trees"
+    ],
+    "palette": {
+      "sky_top": "#0C2618",
+      "sky_bottom": "#2A6838",
+      "floor_tint": "#447048",
+      "accent_glow": "#4AE868"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "UN UN UN... FLO-RAAA! Living amber roots uncoil from the mossy jade chamber!",
+    "battle_habitat": "fernhollow_canopy",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regiflora.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "regibrawl": {
+    "domain_name": "Colosseum Crypt — Iron-Fist Chamber",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "braille_monoliths",
+      "basalt_pillars"
+    ],
+    "palette": {
+      "sky_top": "#281010",
+      "sky_bottom": "#6C2A1E",
+      "floor_tint": "#7C523E",
+      "accent_glow": "#E83C28"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "UN UN UN... BRAAW-LOK! Stone gauntlets slam together with thunderous resonance!",
+    "battle_habitat": "ochre_basin",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regibrawl.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "regivenom": {
+    "domain_name": "Venom Catacomb — Alchemy Chamber",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "braille_monoliths",
+      "basalt_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1A0A28",
+      "sky_bottom": "#4A1C6C",
+      "floor_tint": "#463858",
+      "accent_glow": "#74FF42"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "UN UN UN... VE-NOOO-M! Corrosive emerald vials hiss open across the dark catacomb!",
+    "battle_habitat": "bogstilt_mire",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regivenom.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "regiterra": {
+    "domain_name": "Sandstone Vault — Tectonic Chamber",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "braille_monoliths",
+      "basalt_pillars"
+    ],
+    "palette": {
+      "sky_top": "#2C1C0E",
+      "sky_bottom": "#8A5A28",
+      "floor_tint": "#9A6E40",
+      "accent_glow": "#F0B038"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "UN UN UN... TER-RAAA! Terraced sandstone monoliths shift along a deep fault line!",
+    "battle_habitat": "ochre_basin",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regiterra.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "regigale": {
+    "domain_name": "Skyward Cairn — Tempest Chamber",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "braille_monoliths",
+      "iron_pillars"
+    ],
+    "palette": {
+      "sky_top": "#102848",
+      "sky_bottom": "#4898C8",
+      "floor_tint": "#B8DCE8",
+      "accent_glow": "#7EE8FF"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "UN UN UN... GAA-LEEE! Four stone wind-turbines roar aloft above the cloud floor!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regigale.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "regipsyche": {
+    "domain_name": "Astrolabe Tomb — Astral Chamber",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "braille_monoliths",
+      "crystal_spires"
+    ],
+    "palette": {
+      "sky_top": "#1A0C36",
+      "sky_bottom": "#5C2C98",
+      "floor_tint": "#7C6498",
+      "accent_glow": "#E064FF"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "UN UN UN... PSY-KHEE! Orbiting golden astrolabe rings align around the quartz obelisk!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regipsyche.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "regichitin": {
+    "domain_name": "Hive Amber Tomb — Carapace Chamber",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "braille_monoliths",
+      "amber_crystals"
+    ],
+    "palette": {
+      "sky_top": "#14260C",
+      "sky_bottom": "#446C22",
+      "floor_tint": "#6A7C3E",
+      "accent_glow": "#B8F038"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "UN UN UN... CHI-TIIIN! Fossilized carapace plates snap shut around a glowing amber hive-core!",
+    "battle_habitat": "fernhollow_canopy",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regichitin.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "regiwraith": {
+    "domain_name": "Hallowed Sepulcher — Spectral Chamber",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "braille_monoliths",
+      "iron_pillars"
+    ],
+    "palette": {
+      "sky_top": "#0A1020",
+      "sky_bottom": "#243456",
+      "floor_tint": "#384458",
+      "accent_glow": "#54E4FF"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "UN UN UN... WRAAA-ITH! Cerulean lantern flames awaken inside the shattered headstone!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regiwraith.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "regiumbra": {
+    "domain_name": "Umbral Vault — Eclipse Chamber",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "braille_monoliths",
+      "crimson_pillars"
+    ],
+    "palette": {
+      "sky_top": "#0C0410",
+      "sky_bottom": "#340C28",
+      "floor_tint": "#261828",
+      "accent_glow": "#E02858"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "UN UN UN... UM-BRAAA! Crimson eclipse rings materialize around the obsidian obelisk!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regiumbra.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "regifae": {
+    "domain_name": "Starlight Reliquary — Prism Chamber",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "braille_monoliths",
+      "crystal_spires"
+    ],
+    "palette": {
+      "sky_top": "#281430",
+      "sky_bottom": "#8A4C88",
+      "floor_tint": "#C8A4C4",
+      "accent_glow": "#FF98DC"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "UN UN UN... FAA-EEE! Rose-quartz prism chimes ring across the moonlit reliquary!",
+    "battle_habitat": "fernhollow_canopy",
+    "audio": {
+      "cry_file": "res://assets/audio/cries/regifae.wav",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
   }
 }

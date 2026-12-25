@@ -11701,6 +11701,8 @@ func get_species_standard_abilities(species_id: String) -> Array[String]:
 		return ChonkSpeciesDB.get_standard_abilities()
 	if OtterLineSpeciesDB.is_otter_line(key):
 		return OtterLineSpeciesDB.get_standard_abilities(key)
+	if ElementalRegiDB.is_elemental_regi(key):
+		return ElementalRegiDB.get_standard_abilities(key)
 	if TyranidSpeciesDB.is_tyranid(key):
 		return TyranidSpeciesDB.get_standard_abilities(key)
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -16466,6 +16468,8 @@ func get_species_hidden_ability(species_id: String) -> String:
 		return ChonkSpeciesDB.get_hidden_ability()
 	if OtterLineSpeciesDB.is_otter_line(key):
 		return OtterLineSpeciesDB.get_hidden_ability(key)
+	if ElementalRegiDB.is_elemental_regi(key):
+		return ElementalRegiDB.get_hidden_ability(key)
 	if TyranidSpeciesDB.is_tyranid(key):
 		return TyranidSpeciesDB.get_hidden_ability(key)
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -17330,7 +17334,7 @@ func merge_ported_species_registry(entries: Dictionary) -> int:
 
 func has_species(species_id: String) -> bool:
 	var key := species_id.strip_edges().to_lower()
-	if TyranidSpeciesDB.is_tyranid(key) or OtterLineSpeciesDB.is_otter_line(key) or ChonkSpeciesDB.is_chonk(key) or AmbreeEvolutionDB.is_ambree_line(key) or ExclusiveAnomaliesDB.is_exclusive_anomaly(key) or OriginalLegendariesDB.is_original_legendary(key) or DeoxysFormDB.FORM_ORDER.has(key) or LegendaryFormManager.has_base_species(key) or LegendaryFormManager.has_form(key):
+	if TyranidSpeciesDB.is_tyranid(key) or OtterLineSpeciesDB.is_otter_line(key) or ElementalRegiDB.is_elemental_regi(key) or ChonkSpeciesDB.is_chonk(key) or AmbreeEvolutionDB.is_ambree_line(key) or ExclusiveAnomaliesDB.is_exclusive_anomaly(key) or OriginalLegendariesDB.is_original_legendary(key) or DeoxysFormDB.FORM_ORDER.has(key) or LegendaryFormManager.has_base_species(key) or LegendaryFormManager.has_form(key):
 		return true
 	return SPECIES_BASE_DATA.has(key) or ported_species_db.has(key)
 
@@ -17341,6 +17345,8 @@ func get_species_data(species_id: String) -> Dictionary:
 		return TyranidSpeciesDB.build_species_base_entry(key)
 	if OtterLineSpeciesDB.is_otter_line(key):
 		return OtterLineSpeciesDB.build_species_base_entry(key)
+	if ElementalRegiDB.is_elemental_regi(key):
+		return ElementalRegiDB.build_species_base_entry(key)
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.build_species_base_entry()
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -17372,6 +17378,8 @@ func get_species_learnset(species_id: String) -> Array:
 		return TyranidSpeciesDB.get_learnset(key)
 	if OtterLineSpeciesDB.is_otter_line(key):
 		return OtterLineSpeciesDB.get_learnset(key)
+	if ElementalRegiDB.is_elemental_regi(key):
+		return ElementalRegiDB.get_learnset(key)
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.get_learnset()
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -17475,6 +17483,22 @@ func get_basin_paleodex_catalog() -> Array[Dictionary]:
 			"habitat": str(te.get("habitat", "Synapse Anomaly: Basalt Chasm")),
 			"evolution_summary": str(te.get("evolution_summary", "")),
 			"is_swarm_expansion": true,
+		})
+	# Elemental Regi Titans (12 Remaining Types -> 18/18 Full Type Regi Pantheon)
+	for regi_id in ElementalRegiDB.get_all_species_ids():
+		var re_d := ElementalRegiDB.build_species_base_entry(regi_id)
+		combined.append({
+			"id": regi_id,
+			"dex_no": int(re_d.get("dex_id", 10901)),
+			"name": str(re_d.get("display_name", regi_id.capitalize())),
+			"species": str(re_d.get("species", "Ancient Titan Pokémon")),
+			"types": (re_d.get("types", ["Rock"]) as Array).duplicate(),
+			"base_stats": (re_d.get("base_stats", {}) as Dictionary).duplicate(true),
+			"sprites": (re_d.get("sprites", {}) as Dictionary).duplicate(true),
+			"blurb": str(re_d.get("blurb", "")),
+			"era_tag": str(re_d.get("era_tag", "Ancient Titan")),
+			"habitat": str(re_d.get("habitat", "Braille Monolith Vault")),
+			"is_elemental_regi": true,
 		})
 	return combined
 

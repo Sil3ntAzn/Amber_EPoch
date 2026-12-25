@@ -301,6 +301,22 @@ func _audit_species_and_learnsets(errors: Array[String], warnings: Array[String]
 			checks += 1
 			if not AbilityManager.has_ability_def(ot_ha):
 				errors.append("[ERROR] OtterLineSpeciesDB['%s'] unknown hidden_ability '%s'" % [ot_sp, ot_ha])
+	for er_sp in ElementalRegiDB.get_all_species_ids():
+		for er_ab in ElementalRegiDB.get_standard_abilities(er_sp):
+			checks += 1
+			if not AbilityManager.has_ability_def(er_ab):
+				errors.append("[ERROR] ElementalRegiDB['%s'] unknown ability '%s'" % [er_sp, er_ab])
+		var er_ha := ElementalRegiDB.get_hidden_ability(er_sp)
+		if not er_ha.is_empty():
+			checks += 1
+			if not AbilityManager.has_ability_def(er_ha):
+				errors.append("[ERROR] ElementalRegiDB['%s'] unknown hidden_ability '%s'" % [er_sp, er_ha])
+		for er_mv in ElementalRegiDB.get_learnset(er_sp):
+			if er_mv is Dictionary:
+				var mv_id := str((er_mv as Dictionary).get("move_id", "")).strip_edges().to_lower()
+				checks += 1
+				if not MoveDatabase.has_move(mv_id):
+					errors.append("[ERROR] ElementalRegiDB['%s'] learnset invalid move '%s'" % [er_sp, mv_id])
 	for ch_ab in ChonkSpeciesDB.get_standard_abilities():
 		checks += 1
 		if not AbilityManager.has_ability_def(ch_ab):

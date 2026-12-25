@@ -3159,6 +3159,390 @@
           "shake_px": 5
         }
       }
+    },
+    "pyre_reactor": {
+      "kind": "archetype",
+      "archetype": "aura_pillar",
+      "archetype_id": "aura_pillar",
+      "vfx_id": "sig_pyre_reactor",
+      "palette": [
+        "#FFF6C8",
+        "#FF5A18",
+        "#D41C18"
+      ],
+      "used_by": [
+        "regipyre"
+      ],
+      "sfx_id": "vfx_magma_burst",
+      "stages": {
+        "charge": {
+          "vfx": "pyre_reactor_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "pyre_reactor_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "pyre_reactor_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "abyssal_deluge": {
+      "kind": "archetype",
+      "archetype": "tidal_surge",
+      "archetype_id": "tidal_surge",
+      "vfx_id": "sig_abyssal_deluge",
+      "palette": [
+        "#F2FFFF",
+        "#38C8FF",
+        "#125CE0"
+      ],
+      "used_by": [
+        "regitide"
+      ],
+      "sfx_id": "vfx_hydro_steam",
+      "stages": {
+        "charge": {
+          "vfx": "abyssal_deluge_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "abyssal_deluge_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "abyssal_deluge_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "verdant_monolith": {
+      "kind": "archetype",
+      "archetype": "aura_pillar",
+      "archetype_id": "aura_pillar",
+      "vfx_id": "sig_verdant_monolith",
+      "palette": [
+        "#F2FFF4",
+        "#4AE868",
+        "#FFB4D8"
+      ],
+      "used_by": [
+        "regiflora"
+      ],
+      "sfx_id": "vfx_plate_pillar",
+      "stages": {
+        "charge": {
+          "vfx": "verdant_monolith_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "verdant_monolith_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "verdant_monolith_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "titan_breaker": {
+      "kind": "archetype",
+      "archetype": "meteor_dash",
+      "archetype_id": "meteor_dash",
+      "vfx_id": "sig_titan_breaker",
+      "palette": [
+        "#FFF2CC",
+        "#E83C28",
+        "#D4A040"
+      ],
+      "used_by": [
+        "regibrawl"
+      ],
+      "sfx_id": "vfx_magma_burst",
+      "stages": {
+        "charge": {
+          "vfx": "titan_breaker_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "titan_breaker_travel",
+          "duration": 0.24,
+          "afterimages": 2
+        },
+        "impact": {
+          "vfx": "titan_breaker_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "venom_crucible": {
+      "kind": "archetype",
+      "archetype": "aura_pillar",
+      "archetype_id": "aura_pillar",
+      "vfx_id": "sig_venom_crucible",
+      "palette": [
+        "#EAFFE0",
+        "#9E3CE8",
+        "#64FF38"
+      ],
+      "used_by": [
+        "regivenom"
+      ],
+      "sfx_id": "vfx_void_swoop",
+      "stages": {
+        "charge": {
+          "vfx": "venom_crucible_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "venom_crucible_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "venom_crucible_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "fault_line": {
+      "kind": "archetype",
+      "archetype": "aura_pillar",
+      "archetype_id": "aura_pillar",
+      "vfx_id": "sig_fault_line",
+      "palette": [
+        "#FFF0C8",
+        "#D8963C",
+        "#8C4E1C"
+      ],
+      "used_by": [
+        "regiterra"
+      ],
+      "sfx_id": "vfx_magma_burst",
+      "stages": {
+        "charge": {
+          "vfx": "fault_line_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "fault_line_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "fault_line_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "cyclone_seal": {
+      "kind": "archetype",
+      "archetype": "cosmic_beam",
+      "archetype_id": "cosmic_beam",
+      "vfx_id": "sig_cyclone_seal",
+      "palette": [
+        "#F4FFFF",
+        "#7EE8FF",
+        "#4098E8"
+      ],
+      "used_by": [
+        "regigale"
+      ],
+      "sfx_id": "vfx_thunder_strike",
+      "stages": {
+        "charge": {
+          "vfx": "cyclone_seal_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "cyclone_seal_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "cyclone_seal_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "astral_glyph": {
+      "kind": "archetype",
+      "archetype": "prism_starburst",
+      "archetype_id": "prism_starburst",
+      "vfx_id": "sig_astral_glyph",
+      "palette": [
+        "#FFF0FC",
+        "#E064FF",
+        "#F4C244"
+      ],
+      "used_by": [
+        "regipsyche"
+      ],
+      "sfx_id": "vfx_beam_clash",
+      "stages": {
+        "charge": {
+          "vfx": "astral_glyph_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "astral_glyph_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "astral_glyph_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "amber_swarm": {
+      "kind": "archetype",
+      "archetype": "blade_cleave",
+      "archetype_id": "blade_cleave",
+      "vfx_id": "sig_amber_swarm",
+      "palette": [
+        "#F8FFE0",
+        "#A8E838",
+        "#F4B438"
+      ],
+      "used_by": [
+        "regichitin"
+      ],
+      "sfx_id": "vfx_crystal_shatter",
+      "stages": {
+        "charge": {
+          "vfx": "amber_swarm_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "amber_swarm_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "amber_swarm_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "tomb_requiem": {
+      "kind": "archetype",
+      "archetype": "aura_pillar",
+      "archetype_id": "aura_pillar",
+      "vfx_id": "sig_tomb_requiem",
+      "palette": [
+        "#E8FFFF",
+        "#54E4FF",
+        "#7C48E8"
+      ],
+      "used_by": [
+        "regiwraith"
+      ],
+      "sfx_id": "vfx_void_swoop",
+      "stages": {
+        "charge": {
+          "vfx": "tomb_requiem_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "tomb_requiem_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "tomb_requiem_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "eclipse_grasp": {
+      "kind": "archetype",
+      "archetype": "blade_cleave",
+      "archetype_id": "blade_cleave",
+      "vfx_id": "sig_eclipse_grasp",
+      "palette": [
+        "#FFD8E4",
+        "#C82854",
+        "#341038"
+      ],
+      "used_by": [
+        "regiumbra"
+      ],
+      "sfx_id": "vfx_void_swoop",
+      "stages": {
+        "charge": {
+          "vfx": "eclipse_grasp_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "eclipse_grasp_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "eclipse_grasp_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
+    },
+    "prism_benediction": {
+      "kind": "archetype",
+      "archetype": "prism_starburst",
+      "archetype_id": "prism_starburst",
+      "vfx_id": "sig_prism_benediction",
+      "palette": [
+        "#FFF8FC",
+        "#FF98DC",
+        "#FFE478"
+      ],
+      "used_by": [
+        "regifae"
+      ],
+      "sfx_id": "vfx_beam_clash",
+      "stages": {
+        "charge": {
+          "vfx": "prism_benediction_charge",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "prism_benediction_travel",
+          "duration": 0.24,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "prism_benediction_impact",
+          "duration": 0.32,
+          "shake_px": 5
+        }
+      }
     }
   },
   "species_signatures": {

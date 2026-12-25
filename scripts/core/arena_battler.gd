@@ -184,7 +184,7 @@ const PB_SPREAD_MOVE_IDS: PackedStringArray = [
 	"earthquake", "surf", "rock_slide", "heat_wave", "discharge",
 	"blizzard", "hyper_voice", "dazzling_gleam", "muddy_water", "lava_plume",
 	"icy_wind", "snarl", "bulldoze", "sludge_wave", "eruption", "water_spout",
-	"precipice_blades", "origin_pulse", "diamond_storm",
+	"precipice_blades", "origin_pulse", "diamond_storm", "fault_line",
 ]
 const PB_EVASION_DECOY_MOVE_IDS: PackedStringArray = [
 	"double_team", "minimize",

@@ -1736,3 +1736,109 @@ static func _register_anomaly_signature_moves() -> void:
 		"accent_color": Color("#FFD668"),
 		"description": "Charges at full titanic force into a shockwave slam with a heavy recharge.",
 	})
+	# --- 12 Elemental Regi Titan Signature Moves ---
+	_reg("pyre_reactor", "Pyre Reactor", "Fire", S, 130, 0.95, 5.4, {
+		"range_px": 225.0,
+		"inflicts_status": BRN,
+		"status_chance": 0.30,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF5A18"),
+		"description": "Unleashes superheated molten energy from seven volcanic Braille seals; 30% chance to burn.",
+	})
+	_reg("abyssal_deluge", "Abyssal Deluge", "Water", S, 120, 0.95, 5.0, {
+		"range_px": 225.0,
+		"traps_target": true,
+		"pb_cooldown_override": 5.2,
+		"vfx_style": "beam",
+		"accent_color": Color("#38C8FF"),
+		"description": "Crushes the foe under pressurized abyssal ocean currents that trap the target in a vortex.",
+	})
+	_reg("verdant_monolith", "Verdant Monolith", "Grass", S, 110, 1.0, 4.8, {
+		"range_px": 215.0,
+		"drain_percent": 0.50,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#4AE868"),
+		"description": "Summons living jade-vine monoliths around the foe, restoring 50% of damage dealt.",
+	})
+	_reg("titan_breaker", "Titan Breaker", "Fighting", P, 130, 0.95, 5.4, {
+		"is_contact": true,
+		"clears_screens": true,
+		"range_px": 155.0,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "lunge",
+		"accent_color": Color("#E83C28"),
+		"description": "Shatters barriers and terrain with a monumental boulder-gauntlet strike.",
+	})
+	_reg("venom_crucible", "Venom Crucible", "Poison", S, 110, 1.0, 4.8, {
+		"range_px": 215.0,
+		"inflicts_status": PSN,
+		"status_chance": 0.50,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#9E3CE8"),
+		"description": "Submerges the arena in boiling alchemical venom; 50% chance to poison.",
+	})
+	_reg("fault_line", "Fault Line", "Ground", P, 120, 0.95, 5.2, {
+		"range_px": 215.0,
+		"target_stat_changes": { "def": -1 },
+		"stat_change_chance": 0.30,
+		"pb_cooldown_override": 5.4,
+		"vfx_style": "burst",
+		"accent_color": Color("#D8963C"),
+		"description": "Splits the bedrock beneath the battlefield along ancient tectonic fault lines.",
+	})
+	_reg("cyclone_seal", "Cyclone Seal", "Flying", S, 115, 0.95, 4.8, {
+		"range_px": 225.0,
+		"target_stat_changes": { "spd": -1 },
+		"stat_change_chance": 0.50,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#7EE8FF"),
+		"description": "Fires a howling four-turbine tempest spiral; 50% chance to lower target Speed.",
+	})
+	_reg("astral_glyph", "Astral Glyph", "Psychic", S, 125, 1.0, 5.4, {
+		"range_px": 230.0,
+		"ignores_evasion": true,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "beam",
+		"accent_color": Color("#E064FF"),
+		"description": "Aligns seven orbiting telekinetic astrolabe runes into an inescapable starlight blast.",
+	})
+	_reg("amber_swarm", "Amber Swarm", "Bug", P, 110, 1.0, 4.8, {
+		"is_contact": true,
+		"is_slicing": true,
+		"crit_stage_bonus": 1,
+		"range_px": 165.0,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "slash",
+		"accent_color": Color("#A8E838"),
+		"description": "Carves through foes with fossil-amber scythes and a razor hive barrage. High crit ratio.",
+	})
+	_reg("tomb_requiem", "Tomb Requiem", "Ghost", S, 115, 1.0, 5.0, {
+		"range_px": 220.0,
+		"bypasses_substitute": true,
+		"pb_cooldown_override": 5.2,
+		"vfx_style": "burst",
+		"accent_color": Color("#54E4FF"),
+		"description": "Channels cerulean lantern spirit flames through shattered stone seals, bypassing Substitute.",
+	})
+	_reg("eclipse_grasp", "Eclipse Grasp", "Dark", P, 115, 1.0, 5.0, {
+		"is_contact": true,
+		"crit_stage_bonus": 1,
+		"range_px": 165.0,
+		"pb_cooldown_override": 5.2,
+		"vfx_style": "slash",
+		"accent_color": Color("#C82854"),
+		"description": "Crushes the target inside orbiting obsidian void-rings. High critical-hit ratio.",
+	})
+	_reg("prism_benediction", "Prism Benediction", "Fairy", S, 120, 1.0, 5.2, {
+		"range_px": 225.0,
+		"self_stat_changes": { "sp_atk": 1 },
+		"stat_change_chance": 0.30,
+		"pb_cooldown_override": 5.4,
+		"vfx_style": "beam",
+		"accent_color": Color("#FF98DC"),
+		"description": "Refracts harmonic moonlit prism rays across the arena; 30% chance to raise Sp. Atk.",
+	})

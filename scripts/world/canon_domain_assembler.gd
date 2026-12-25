@@ -52,6 +52,9 @@ const FLAGSHIP_BIOME_SPECIES: PackedStringArray = [
 	"walking_wake", "iron_leaves", "gouging_fire", "raging_bolt", "iron_boulder", "iron_crown",
 	# Wave 5 — Final Completionist Wrap-Up (9 Remaining Species)
 	"type_null", "silvally", "magearna", "meltan", "melmetal", "zarude", "phione", "cosmog", "cosmoem",
+	# Wave 6 — 12 Elemental Regi Titans (Completing All 18 Pokemon Types)
+	"regipyre", "regitide", "regiflora", "regibrawl", "regivenom", "regiterra",
+	"regigale", "regipsyche", "regichitin", "regiwraith", "regiumbra", "regifae",
 ]
 
 const PLAYER_WALK_SPEED: float = 4.6
@@ -680,6 +683,30 @@ func _resolve_backdrop_asset_for_domain() -> Dictionary:
 			return { "file": "bg_regi_ancient_tomb.png", "tint": Color.WHITE }
 		"regigigas":
 			return { "file": "bg_regi_snowpoint_temple.png", "tint": Color.WHITE }
+		"regipyre":
+			return { "file": "bg_regi_desert_ruins.png", "tint": Color("#FF9068") }
+		"regitide":
+			return { "file": "bg_regi_island_cave.png", "tint": Color("#70D8FF") }
+		"regiflora":
+			return { "file": "bg_ilex_forest_shrine.png", "tint": Color("#B8FFC0") }
+		"regibrawl":
+			return { "file": "bg_regi_desert_ruins.png", "tint": Color("#FFA084") }
+		"regivenom":
+			return { "file": "bg_regi_ancient_tomb.png", "tint": Color("#C894FF") }
+		"regiterra":
+			return { "file": "bg_regi_desert_ruins.png", "tint": Color("#FFE0A4") }
+		"regigale":
+			return { "file": "bg_regi_snowpoint_temple.png", "tint": Color("#B8F4FF") }
+		"regipsyche":
+			return { "file": "bg_spear_pillar.png", "tint": Color("#E4B0FF") }
+		"regichitin":
+			return { "file": "bg_ilex_forest_shrine.png", "tint": Color("#E6FF94") }
+		"regiwraith":
+			return { "file": "bg_newmoon_island.png", "tint": Color("#8CEEFF") }
+		"regiumbra":
+			return { "file": "bg_newmoon_island.png", "tint": Color("#FF84A8") }
+		"regifae":
+			return { "file": "bg_reflection_cave.png", "tint": Color("#FFC4EC") }
 		"deoxys":
 			return { "file": "bg_birth_island.png", "tint": Color.WHITE }
 		"darkrai":
@@ -1251,6 +1278,18 @@ func _build_floor_layout(layout_id: String) -> void:
 		"regice": "altar_glacial_grotto.png",
 		"registeel": "altar_regi_steel.png",
 		"regigigas": "altar_spear_pillar.png",
+		"regipyre": "altar_mt_ember.png",
+		"regitide": "altar_glacial_grotto.png",
+		"regiflora": "altar_ilex_forest.png",
+		"regibrawl": "altar_regi_desert.png",
+		"regivenom": "altar_regi_steel.png",
+		"regiterra": "altar_regi_desert.png",
+		"regigale": "altar_spear_pillar.png",
+		"regipsyche": "altar_spear_pillar.png",
+		"regichitin": "altar_regi_desert.png",
+		"regiwraith": "altar_newmoon.png",
+		"regiumbra": "altar_split_drago.png",
+		"regifae": "altar_reflection_cave.png",
 		"deoxys": "altar_birth_island.png",
 		"darkrai": "altar_newmoon.png",
 		"rotom": "altar_old_chateau.png",
@@ -2180,15 +2219,27 @@ func _build_flagship_hd2d_biome(species_key: String) -> void:
 				_lightning_flash_light.omni_range = 16.0
 				props_root.add_child(_lightning_flash_light)
 
-		"regirock", "regice", "registeel", "regigigas":
-			# --- SEALED CHAMBERS (DESERT RUINS / ISLAND CAVE / ANCIENT TOMB) & SNOWPOINT TEMPLE ---
+		"regirock", "regice", "registeel", "regigigas", "regipyre", "regitide", "regiflora", "regibrawl", "regivenom", "regiterra", "regigale", "regipsyche", "regichitin", "regiwraith", "regiumbra", "regifae":
+			# --- SEALED CHAMBERS (ALL 18 ELEMENTAL REGI BRAILLE VAULTS) ---
 			# Iconic glowing 6-dot Braille wall inscriptions on carved megalithic stone tablets + authentic elemental stone columns!
-			var tab_tint := Color("#F0D098") if species_key == "regirock" else (Color("#9EE8FF") if species_key == "regice" else (Color("#B8C8D4") if species_key == "registeel" else Color("#C8E4F8")))
+			var regi_tab_colors: Dictionary = {
+				"regirock": Color("#F0D098"), "regice": Color("#9EE8FF"), "registeel": Color("#B8C8D4"), "regigigas": Color("#C8E4F8"),
+				"regipyre": Color("#FF8848"), "regitide": Color("#54D8FF"), "regiflora": Color("#70F084"), "regibrawl": Color("#FF7458"),
+				"regivenom": Color("#B870FF"), "regiterra": Color("#F0B858"), "regigale": Color("#9CEEFF"), "regipsyche": Color("#E484FF"),
+				"regichitin": Color("#C8F058"), "regiwraith": Color("#68EEFF"), "regiumbra": Color("#FF587C"), "regifae": Color("#FFA8E0"),
+			}
+			var tab_tint: Color = regi_tab_colors.get(species_key, Color("#F0D098")) as Color
 			var fg_tex := "prop_spear_broken_col.png"
-			var fg_tint := Color("#C89862") if species_key == "regirock" else (Color("#647280") if species_key == "registeel" else Color("#B4CFE4"))
+			var fg_tint := tab_tint.darkened(0.22)
 			if species_key == "regice":
 				fg_tex = "prop_glacial_iceberg.png"
 				fg_tint = Color.WHITE
+			elif species_key == "regipyre":
+				fg_tex = "prop_magma_vent.png"
+				fg_tint = Color.WHITE
+			elif species_key == "regifae" or species_key == "regipsyche":
+				fg_tex = "prop_diancie_diamond.png"
+				fg_tint = tab_tint
 			# Center-rear & flanking glowing Braille wall tablets
 			var center_tab := _add_hd2d_prop_sprite(props_root, "prop_braille_tablet.png", Vector3(0.0, dais_y + 1.48, dais_z - 2.65), 2.55, tab_tint)
 			if center_tab != null:
@@ -3823,12 +3874,12 @@ func _prepare_hidden_boss_actor() -> void:
 		"kyurem":
 			target_h = 2.82
 			_boss_hover_lift_m = 0.0
-		"regirock", "registeel":
-			target_h = 2.52
-			_boss_hover_lift_m = 0.0
-		"regice":
+		"regirock", "registeel", "regipyre", "regitide", "regiflora", "regibrawl", "regivenom", "regiterra", "regichitin", "regiumbra":
 			target_h = 2.55
-			_boss_hover_lift_m = 0.14
+			_boss_hover_lift_m = 0.0
+		"regice", "regigale", "regipsyche", "regiwraith", "regifae":
+			target_h = 2.55
+			_boss_hover_lift_m = 0.22
 		"regigigas":
 			target_h = 2.92
 			_boss_hover_lift_m = 0.0
@@ -4654,7 +4705,7 @@ func _resolve_battle_bgm_payload(habitat_id: String, vfx_id: String) -> Dictiona
 		match active_species_id:
 			"groudon", "kyogre", "rayquaza", "latias", "latios", "deoxys", "jirachi":
 				classic_stem = "pif_ancientbattle"
-			"regirock", "regice", "registeel", "regigigas", "regieleki", "regidrago":
+			"regirock", "regice", "registeel", "regigigas", "regieleki", "regidrago", "regipyre", "regitide", "regiflora", "regibrawl", "regivenom", "regiterra", "regigale", "regipsyche", "regichitin", "regiwraith", "regiumbra", "regifae":
 				classic_stem = "pif_regibattle"
 			"articuno", "zapdos", "moltres", "articuno_galar", "zapdos_galar", "moltres_galar", "mewtwo", "mew":
 				classic_stem = "pif_legendary_birds"

@@ -1975,6 +1975,20 @@ const CINEMATIC_SIG_PROFILES: Dictionary = {
 	"crucible_slam":              { "arch": "multi_strike_flurry", "c1": "#FFF2CC", "c2": "#F4B438", "c3": "#C89048", "elem": "rock", "dim": 0.52, "scar": "crack" },
 	"shell_smash":                { "arch": "multi_strike_flurry", "c1": "#FFF6D8", "c2": "#FF8848", "c3": "#58D8FF", "elem": "rock", "dim": 0.66, "scar": "", "self_centered": true },
 	"shift_gear":                 { "arch": "multi_strike_flurry", "c1": "#F4F8FF", "c2": "#C4D4E6", "c3": "#68D8FF", "elem": "steel", "dim": 0.68, "scar": "", "self_centered": true },
+
+	# 15. 12 Elemental Regi Titan Bespoke Signature Moves
+	"pyre_reactor":               { "arch": "sacred_phoenix_inferno", "c1": "#FFF6C8", "c2": "#FF5A18", "c3": "#D41C18", "elem": "fire", "dim": 0.44, "scar": "scorch" },
+	"abyssal_deluge":             { "arch": "abyssal_maelstrom", "c1": "#F2FFFF", "c2": "#38C8FF", "c3": "#125CE0", "elem": "water", "dim": 0.46, "scar": "water_splash" },
+	"verdant_monolith":           { "arch": "verdant_storm_harmony", "c1": "#F2FFF4", "c2": "#4AE868", "c3": "#FFB4D8", "elem": "grass", "dim": 0.48, "scar": "crack" },
+	"titan_breaker":              { "arch": "sky_ascension_meteor", "c1": "#FFF2CC", "c2": "#E83C28", "c3": "#D4A040", "elem": "fire", "dim": 0.46, "scar": "crack" },
+	"venom_crucible":             { "arch": "abyssal_shadow_dive", "c1": "#EAFFE0", "c2": "#9E3CE8", "c3": "#64FF38", "elem": "poison", "dim": 0.46, "scar": "water_splash" },
+	"fault_line":                 { "arch": "tectonic_cataclysm", "c1": "#FFF0C8", "c2": "#D8963C", "c3": "#8C4E1C", "elem": "ground", "dim": 0.46, "scar": "crack", "aoe_ring": true },
+	"cyclone_seal":               { "arch": "verdant_storm_harmony", "c1": "#F4FFFF", "c2": "#7EE8FF", "c3": "#4098E8", "elem": "flying", "dim": 0.50, "scar": "crack" },
+	"astral_glyph":               { "arch": "psychic_supernova", "c1": "#FFF0FC", "c2": "#E064FF", "c3": "#F4C244", "elem": "psychic", "dim": 0.44, "scar": "scorch" },
+	"amber_swarm":                { "arch": "spatial_rend", "c1": "#F8FFE0", "c2": "#A8E838", "c3": "#F4B438", "elem": "grass", "dim": 0.50, "scar": "crack" },
+	"tomb_requiem":               { "arch": "abyssal_shadow_dive", "c1": "#E8FFFF", "c2": "#54E4FF", "c3": "#7C48E8", "elem": "ghost", "dim": 0.40, "scar": "scorch" },
+	"eclipse_grasp":              { "arch": "spatial_rend", "c1": "#FFD8E4", "c2": "#C82854", "c3": "#341038", "elem": "dark", "dim": 0.38, "scar": "scorch" },
+	"prism_benediction":          { "arch": "celestial_judgment", "c1": "#FFF8FC", "c2": "#FF98DC", "c3": "#FFE478", "elem": "fairy", "dim": 0.44, "scar": "scorch" },
 }
 
 
