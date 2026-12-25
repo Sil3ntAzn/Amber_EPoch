@@ -2525,6 +2525,8 @@ static func play_legendary_signature_vfx(
 # ==============================================================================
 
 static func _resolve_action_vfx_style(move_data: MoveVFXData, arch_style: String) -> String:
+	if ArenaBattler.is_spread_move(move_data):
+		return "aoe_area"
 	var mid := move_data.move_id.strip_edges().to_lower()
 	if mid.contains("bite") or mid.contains("crunch") or mid.contains("fang") or mid.contains("jaw") or mid.contains("chomp") or mid.contains("gnaw") or mid.contains("bug_bite"):
 		return "bite"

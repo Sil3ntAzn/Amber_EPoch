@@ -733,13 +733,30 @@ func spawn_dodge_afterimage_trail(fighter: BattleFighterNode, dir_xz: Vector2, t
 			)
 
 
+func _find_nearest_fighter_at(xz: Vector2, max_dist: float = 3.2) -> BattleFighterNode:
+	var best: BattleFighterNode = null
+	var best_d := max_dist
+	for arr in [player_fighters, enemy_fighters]:
+		for f in arr:
+			if not is_instance_valid(f) or not f.is_alive():
+				continue
+			var d := xz.distance_to(Vector2(f.global_position.x, f.global_position.z))
+			if d < best_d:
+				best_d = d
+				best = f
+	return best
+
+
 func spawn_parry_shield_flash(xz: Vector2, color: Color = Color("#FFD84D")) -> void:
 	## Hand-crafted 4-frame HD-2D crystalline hex shield burst + sparks on Perfect Parry (GRD).
 	if _vfx_root == null:
 		return
 	var shield_tex := PixelBattleVFX.get_hd2d_status_sheet("barrier_hex")
+	var follow_f := _find_nearest_fighter_at(xz)
 	if shield_tex != null and is_inside_tree():
-		_spawn_animated_vfx_sheet_3d(shield_tex, Vector3(xz.x, 1.08, xz.y + 0.40), 0.040, 0.34, Color.WHITE.lerp(color.lightened(0.25), 0.42), false, Vector3.INF, 11, 0, 3)
+		var col := Color.WHITE.lerp(color.lightened(0.25), 0.35)
+		col.a = 0.78
+		_spawn_animated_vfx_sheet_3d(shield_tex, Vector3(xz.x, 1.14, xz.y), 0.046, 0.36, col, false, Vector3.INF, 12, 0, 3, true, follow_f, Vector3(0.0, 1.14, 0.0))
 	spawn_impact_burst(xz, color, 1.05, "Electric", Vector2.ZERO, true)
 
 
@@ -748,8 +765,11 @@ func spawn_primal_shockwave(xz: Vector2, color: Color = Color("#F4A236")) -> voi
 	if _vfx_root == null:
 		return
 	var nova_tex := PixelBattleVFX.get_hd2d_status_sheet("legendary")
+	var follow_f := _find_nearest_fighter_at(xz)
 	if nova_tex != null:
-		_spawn_animated_vfx_sheet_3d(nova_tex, Vector3(xz.x, 1.15, xz.y + 0.36), 0.050, 0.52, Color.WHITE.lerp(color.lightened(0.35), 0.22), false, Vector3.INF, 11)
+		var col := Color.WHITE.lerp(color.lightened(0.35), 0.22)
+		col.a = 0.92
+		_spawn_animated_vfx_sheet_3d(nova_tex, Vector3(xz.x, 1.22, xz.y), 0.052, 0.52, col, false, Vector3.INF, 12, 0, 3, true, follow_f, Vector3(0.0, 1.22, 0.0))
 	spawn_impact_burst(xz, color, 1.45, "dragon", Vector2.ZERO, true)
 
 
@@ -867,7 +887,7 @@ func spawn_ground_telegraph(
 	var blast_rad: float = 2.65
 	if attack_kind == "spread":
 		var is_dbl := is_instance_valid(_pb_engine) and _pb_engine.is_doubles()
-		blast_rad = 3.15 if is_dbl else 2.60
+		blast_rad = 3.85 if is_dbl else 3.35
 		root.position = Vector3(origin_xz.x, 0.068, origin_xz.y)
 
 		var outer_disc := MeshInstance3D.new()
@@ -1222,15 +1242,17 @@ func spawn_shiny_star_burst(xz: Vector2) -> GPUParticles3D:
 func _spawn_animated_vfx_sheet_3d(
 	sheet_tex: Texture2D,
 	start_pos: Vector3,
-	pixel_size_val: float = 0.036,
+	pixel_size_val: float = 0.038,
 	total_dur: float = 0.36,
 	tint: Color = Color.WHITE,
 	flip_h: bool = false,
 	end_pos: Vector3 = Vector3.INF,
-	render_prio: int = 10,
+	render_prio: int = 12,
 	start_frame: int = 0,
 	end_frame: int = 3,
-	overlay_front: bool = false
+	overlay_front: bool = true,
+	follow_node: Node3D = null,
+	follow_offset: Vector3 = Vector3(0.0, 1.16, 0.0)
 ) -> Sprite3D:
 	if _vfx_root == null or sheet_tex == null or not is_inside_tree():
 		return null
@@ -1248,7 +1270,10 @@ func _spawn_animated_vfx_sheet_3d(
 	sp.render_priority = render_prio
 	sp.modulate = tint
 	sp.flip_h = flip_h
-	sp.position = start_pos
+	if is_instance_valid(follow_node):
+		sp.position = Vector3(follow_node.global_position.x, 0.0, follow_node.global_position.z) + follow_offset
+	else:
+		sp.position = start_pos
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vfx_root.add_child(sp)
 
@@ -1257,13 +1282,15 @@ func _spawn_animated_vfx_sheet_3d(
 	var frame_count := maxi(1, f1 - f0 + 1)
 	var step_dur := maxf(0.045, total_dur / float(frame_count))
 	var tw := sp.create_tween()
-	sp.scale = Vector3(0.86, 0.86, 0.86)
-	tw.tween_property(sp, "scale", Vector3(1.12, 1.12, 1.12), minf(0.11, total_dur * 0.40)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if end_pos != Vector3.INF:
+	sp.scale = Vector3(0.90, 0.90, 0.90)
+	tw.tween_property(sp, "scale", Vector3(1.08, 1.08, 1.08), minf(0.11, total_dur * 0.40)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not is_instance_valid(follow_node) and end_pos != Vector3.INF:
 		tw.parallel().tween_property(sp, "position", end_pos, total_dur * 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_method(func(u: float) -> void:
 		if not is_instance_valid(sp):
 			return
+		if is_instance_valid(follow_node):
+			sp.position = Vector3(follow_node.global_position.x, 0.0, follow_node.global_position.z) + follow_offset
 		var idx := clampi(f0 + int(floor(u * float(frame_count))), f0, f1)
 		sp.frame = idx
 		if u > 0.78:
@@ -1280,12 +1307,14 @@ func spawn_impact_burst(xz: Vector2, color: Color, radius: float = 0.75, element
 	var full_anim := (TrainerSettings == null or TrainerSettings.battle_animations_enabled)
 	var sheet_tex := PixelBattleVFX.get_hd2d_element_sheet(elem, color)
 	if sheet_tex != null and is_inside_tree():
-		var px_sz := clampf(0.032 * radius * (1.22 if is_heavy_or_crit else 1.0), 0.024, 0.054)
+		var px_sz := clampf(0.032 * radius * (1.22 if is_heavy_or_crit else 1.0), 0.026, 0.052)
 		var tint := PixelBattleVFX.get_hd2d_element_tint(elem, color, false)
 		var flip := impulse_dir.x < -0.15
 		var f_start := 0 if is_heavy_or_crit else 1
 		var dur := (0.28 if not full_anim else 0.36) if is_heavy_or_crit else 0.28
-		_spawn_animated_vfx_sheet_3d(sheet_tex, Vector3(xz.x, 1.04, xz.y + 0.36), px_sz, dur, tint, flip, Vector3.INF, 9, f_start, 3)
+		var follow_f := _find_nearest_fighter_at(xz, 1.65)
+		var cy := follow_f.get_vfx_center_y() if is_instance_valid(follow_f) else 1.06
+		_spawn_animated_vfx_sheet_3d(sheet_tex, Vector3(xz.x, cy, xz.y), px_sz, dur, tint, flip, Vector3.INF, 12, f_start, 3, true, follow_f, Vector3(0.0, cy, 0.0))
 	else:
 		var sp := Sprite3D.new()
 		sp.texture = PixelBattleVFX.get_hit_burst_texture(color, elem)
@@ -1368,6 +1397,13 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 		return
 	var elem := element_type.strip_edges().to_lower()
 	var anchor := target_xz if style in ["aura_down", "hazard_drop"] else origin_xz
+	var follow_fighter: BattleFighterNode = null
+	if style != "terrain_pulse" and style != "hazard_drop":
+		follow_fighter = _find_nearest_fighter_at(anchor, 3.0)
+		if is_instance_valid(follow_fighter):
+			anchor = Vector2(follow_fighter.global_position.x, follow_fighter.global_position.z)
+	var center_y: float = follow_fighter.get_vfx_center_y() if is_instance_valid(follow_fighter) else 1.04
+	var r_scale: float = follow_fighter.get_vfx_radius_scale() if is_instance_valid(follow_fighter) else 1.0
 
 	# Ground halo ring matched to style & element
 	var ring_col := col
@@ -1381,7 +1417,7 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 		ring_col = Color("#FF4E46").lerp(col, 0.22)
 	var ring_m := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	var ring_sz := 4.8 if style == "terrain_pulse" else (2.4 if style == "weather_call" else 1.95)
+	var ring_sz := 4.8 if style == "terrain_pulse" else (2.4 if style == "weather_call" else 1.95 * r_scale)
 	qm.size = Vector2(ring_sz, ring_sz)
 	ring_m.mesh = qm
 	ring_m.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
@@ -1405,11 +1441,12 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 		"is_ring": true,
 		"is_contracting": (style == "aura_down"),
 		"mat": rmat,
+		"follow_node": follow_fighter,
 	})
 
 	# Soft OmniLight3D elemental wash
-	var lgt := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(anchor.x, 1.15, anchor.y), ring_col, 2.5, 5.5)
-	_burst_nodes.append({ "node": lgt, "t": 0.0, "dur": 0.48, "is_light": true, "base_energy": 2.5 })
+	var lgt := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(anchor.x, center_y, anchor.y), ring_col, 2.5, 5.5)
+	_burst_nodes.append({ "node": lgt, "t": 0.0, "dur": 0.48, "is_light": true, "base_energy": 2.5, "follow_node": follow_fighter, "follow_y": center_y })
 
 	if TrainerSettings != null and not TrainerSettings.battle_animations_enabled:
 		return
@@ -1418,7 +1455,8 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 		"aura_up", "heal_rise":
 			var aura_sheet := PixelBattleVFX.get_hd2d_status_sheet(style)
 			if aura_sheet != null and is_inside_tree():
-				_spawn_animated_vfx_sheet_3d(aura_sheet, Vector3(anchor.x, 1.12, anchor.y + 0.36), 0.038, 0.48, Color.WHITE, false, Vector3.INF, 9, 0, 3)
+				var aura_y := center_y + 0.14
+				_spawn_animated_vfx_sheet_3d(aura_sheet, Vector3(anchor.x, aura_y, anchor.y), clampf(0.042 * r_scale, 0.038, 0.062), 0.52, Color(1.0, 1.0, 1.0, 0.72), false, Vector3.INF, 11, 0, 3, true, follow_fighter, Vector3(0.0, aura_y, 0.0))
 			var ico_kind := "heal_plus" if style == "heal_rise" else "buff_up"
 			var ico_tex := PixelBattleVFX.get_status_particle_texture(ico_kind, ring_col)
 			var cnt := 7 if style == "heal_rise" else 6
@@ -1429,11 +1467,12 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 				sp.shaded = false
 				sp.double_sided = true
 				sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				sp.no_depth_test = true
 				sp.pixel_size = 0.032
-				sp.render_priority = 8
+				sp.render_priority = 14
 				sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				var ang := (float(i) / float(cnt)) * TAU
-				var rad := 0.58 + float(i % 2) * 0.24
+				var rad := (0.62 + float(i % 2) * 0.24) * r_scale
 				var start_p := Vector3(anchor.x + cos(ang) * rad, 0.26 + float(i % 3) * 0.16, anchor.y + sin(ang) * rad * 0.65)
 				sp.position = start_p
 				_vfx_root.add_child(sp)
@@ -1448,11 +1487,12 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 					"orbit_center": Vector3(anchor.x, 0.0, anchor.y),
 					"orbit_rad": rad,
 					"orbit_ang": ang,
+					"follow_node": follow_fighter,
 				})
 		"aura_down":
 			var debuff_sheet := PixelBattleVFX.get_hd2d_status_sheet("aura_down")
 			if debuff_sheet != null and is_inside_tree():
-				_spawn_animated_vfx_sheet_3d(debuff_sheet, Vector3(anchor.x, 1.06, anchor.y + 0.36), 0.034, 0.44, Color(1.0, 0.72, 0.80, 0.92), false, Vector3.INF, 9, 0, 3)
+				_spawn_animated_vfx_sheet_3d(debuff_sheet, Vector3(anchor.x, center_y, anchor.y), clampf(0.038 * r_scale, 0.034, 0.056), 0.46, Color(1.0, 0.78, 0.86, 0.80), false, Vector3.INF, 11, 0, 3, true, follow_fighter, Vector3(0.0, center_y, 0.0))
 			var dn_tex := PixelBattleVFX.get_status_particle_texture("debuff_down", Color("#FF4A42"))
 			for i in range(5):
 				var sp := Sprite3D.new()
@@ -1461,12 +1501,14 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 				sp.shaded = false
 				sp.double_sided = true
 				sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				sp.no_depth_test = true
 				sp.pixel_size = 0.032
-				sp.render_priority = 8
+				sp.render_priority = 14
 				sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				var ang := (float(i) / 5.0) * TAU
-				var rad := 0.72
-				var start_p := Vector3(anchor.x + cos(ang) * rad, 1.85 + float(i % 2) * 0.22, anchor.y + sin(ang) * rad * 0.55)
+				var rad := 0.72 * r_scale
+				var rel_start := Vector3(cos(ang) * rad, 1.85 + float(i % 2) * 0.22, sin(ang) * rad * 0.55)
+				var start_p := Vector3(anchor.x, 0.0, anchor.y) + rel_start
 				sp.position = start_p
 				_vfx_root.add_child(sp)
 				_burst_nodes.append({
@@ -1475,12 +1517,14 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 					"dur": 0.52,
 					"is_float_icon": true,
 					"start_pos": start_p,
+					"rel_start": rel_start,
 					"vel": Vector3(-cos(ang) * 0.25, -2.45, -sin(ang) * 0.15),
+					"follow_node": follow_fighter,
 				})
 		"barrier_hex":
 			var shield_sheet := PixelBattleVFX.get_hd2d_status_sheet("barrier_hex")
 			if shield_sheet != null and is_inside_tree():
-				_spawn_animated_vfx_sheet_3d(shield_sheet, Vector3(origin_xz.x, 1.06, origin_xz.y + 0.42), 0.040, 0.50, Color(1.0, 1.0, 1.0, 0.84), false, Vector3.INF, 12, 0, 3, true)
+				_spawn_animated_vfx_sheet_3d(shield_sheet, Vector3(anchor.x, center_y, anchor.y), clampf(0.052 * r_scale, 0.046, 0.074), 0.54, Color(0.95, 0.99, 1.0, 0.60), false, Vector3.INF, 12, 0, 3, true, follow_fighter, Vector3(0.0, center_y, 0.0))
 			else:
 				var bsp := Sprite3D.new()
 				bsp.texture = PixelBattleVFX.get_guard_hex_texture(origin_xz.x <= 0.0)
@@ -1499,7 +1543,7 @@ func spawn_status_choreography(style: String, origin_xz: Vector2, target_xz: Vec
 			# Hand-crafted 4-frame mythic HD-2D sky-summon burst + rising elemental sparks (zero raw CylinderMesh!)
 			var sky_sheet := PixelBattleVFX.get_hd2d_status_sheet("legendary")
 			if sky_sheet != null and is_inside_tree():
-				_spawn_animated_vfx_sheet_3d(sky_sheet, Vector3(origin_xz.x, 1.55, origin_xz.y + 0.32), 0.046, 0.56, Color.WHITE.lerp(ring_col.lightened(0.35), 0.35), false, Vector3(origin_xz.x, 2.25, origin_xz.y + 0.32), 10, 0, 3)
+				_spawn_animated_vfx_sheet_3d(sky_sheet, Vector3(anchor.x, 1.65, anchor.y), 0.048, 0.56, Color.WHITE.lerp(ring_col.lightened(0.35), 0.35), false, Vector3(anchor.x, 2.35, anchor.y), 12, 0, 3, true)
 			var spks := PixelBattleVFX.spawn_pixel_spark_particles(_vfx_root, Vector3(origin_xz.x, 1.35, origin_xz.y), ring_col, 16, elem)
 			spks.gravity = Vector3(0.0, 2.6, 0.0)
 			_burst_nodes.append({ "node": spks, "t": 0.0, "dur": 0.55, "is_sprite": false })
@@ -1610,6 +1654,8 @@ func spawn_move_signature_vfx(
 			bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			bmat.no_depth_test = true
+			bmat.render_priority = 11
 			bmat.uv1_scale = Vector3(clampf(dist_m * 0.36, 1.0, 3.5), 1.0, 1.0)
 			bmat.emission_enabled = true
 			bmat.emission_texture = btex
@@ -1656,8 +1702,9 @@ func spawn_move_signature_vfx(
 				psp.shaded = false
 				psp.double_sided = true
 				psp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				psp.no_depth_test = true
 				psp.pixel_size = (0.028 if count == 1 else 0.024) if is_hd2d_sheet else (0.044 if count == 1 else 0.036)
-				psp.render_priority = 10
+				psp.render_priority = 12
 				psp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				var lat := (float(i) - float(count - 1) * 0.5) * 0.42
 				var p_start := Vector3(origin_xz.x + d_norm.x * 0.45 + perp.x * lat, 1.08 + float(i % 2) * 0.14, origin_xz.y + d_norm.y * 0.45 + perp.y * lat + 0.34)
@@ -1692,11 +1739,61 @@ func spawn_move_signature_vfx(
 						psp.queue_free()
 				)
 
+		"aoe_area":
+			# PB Ranked radial AoE eruption right around the CASTER (origin_xz), NEVER teleporting onto the enemy!
+			var aoe_sheet := PixelBattleVFX.get_hd2d_element_sheet(elem, color)
+			var aoe_tint := PixelBattleVFX.get_hd2d_element_tint(elem, color, false)
+			var is_dbl_aoe := is_instance_valid(_pb_engine) and _pb_engine.is_doubles()
+			var aoe_rad := 3.85 if is_dbl_aoe else 3.35
+			# Expanding ground shockwave / seismic ring centered on caster matching the exact PB Ranked hitbox area!
+			var aoe_ring := MeshInstance3D.new()
+			var aoe_qm := QuadMesh.new()
+			aoe_qm.size = Vector2(aoe_rad * 1.12, aoe_rad * 1.12)
+			aoe_ring.mesh = aoe_qm
+			aoe_ring.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			aoe_ring.position = Vector3(origin_xz.x, 0.062, origin_xz.y)
+			var aoe_rmat := StandardMaterial3D.new()
+			var aoe_rtex := PixelBattleVFX.get_spread_ring_texture(color, elem, move_id)
+			aoe_rmat.albedo_texture = aoe_rtex
+			aoe_rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			aoe_rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			aoe_rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			aoe_rmat.emission_enabled = true
+			aoe_rmat.emission_texture = aoe_rtex
+			aoe_rmat.emission_energy_multiplier = 1.55
+			aoe_rmat.render_priority = 3
+			aoe_ring.material_override = aoe_rmat
+			aoe_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			aoe_ring.scale = Vector3(0.28, 1.0, 0.28)
+			_vfx_root.add_child(aoe_ring)
+			_burst_nodes.append({ "node": aoe_ring, "t": 0.0, "dur": 0.48, "is_ring": true, "mat": aoe_rmat })
+
+			# Radial ring of 6 hand-crafted HD-2D 4-frame elemental eruptions around the caster's AoE zone!
+			if aoe_sheet != null:
+				var ring_r := aoe_rad * 0.56
+				for ri in range(6):
+					var ang := (float(ri) / 6.0) * TAU + 0.28
+					var ox := origin_xz.x + cos(ang) * ring_r
+					var oz := origin_xz.y + sin(ang) * ring_r * 0.80
+					var flip_e := cos(ang) < 0.0
+					var prio := 10 if sin(ang) < 0.0 else 12
+					_spawn_animated_vfx_sheet_3d(aoe_sheet, Vector3(ox, 1.06, oz), 0.036, 0.46, aoe_tint, flip_e, Vector3.INF, prio, 0, 3, true)
+			var aoe_fl := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(origin_xz.x, 1.25, origin_xz.y), color, 3.8, 7.8)
+			_burst_nodes.append({ "node": aoe_fl, "t": 0.0, "dur": 0.36, "is_light": true, "base_energy": aoe_fl.light_energy })
+			if full_anim:
+				var aoe_spks := PixelBattleVFX.spawn_pixel_spark_particles(_vfx_root, Vector3(origin_xz.x, 0.90, origin_xz.y), color, 20, elem)
+				aoe_spks.spread = 180.0
+				aoe_spks.initial_velocity_min = 2.6
+				aoe_spks.initial_velocity_max = 5.4
+				_burst_nodes.append({ "node": aoe_spks, "t": 0.0, "dur": 0.50, "is_sprite": false })
+
 		_:
 			# Full 4-frame elemental nova / quake / bolt eruption directly on target!
 			var burst_sheet := PixelBattleVFX.get_hd2d_element_sheet(elem, color)
+			var burst_follow := _find_nearest_fighter_at(target_xz, 2.0)
+			var burst_y := burst_follow.get_vfx_center_y() if is_instance_valid(burst_follow) else 1.14
 			if burst_sheet != null:
-				_spawn_animated_vfx_sheet_3d(burst_sheet, Vector3(target_xz.x, 1.12, target_xz.y + 0.40), 0.040, 0.42, PixelBattleVFX.get_hd2d_element_tint(elem, color, false), d_norm.x < 0.0, Vector3.INF, 11, 0, 3)
+				_spawn_animated_vfx_sheet_3d(burst_sheet, Vector3(target_xz.x, burst_y, target_xz.y), 0.044, 0.44, PixelBattleVFX.get_hd2d_element_tint(elem, color, false), d_norm.x < 0.0, Vector3.INF, 12, 0, 3, true, burst_follow, Vector3(0.0, burst_y, 0.0))
 				var fl2 := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(target_xz.x, 1.18, target_xz.y + 0.20), color, 3.6, 6.5)
 				_burst_nodes.append({ "node": fl2, "t": 0.0, "dur": 0.30, "is_light": true, "base_energy": fl2.light_energy })
 				if full_anim:
@@ -2849,9 +2946,15 @@ func _process(delta: float) -> void:
 				if sdir != 0.0:
 					sp_b.rotation_degrees.z = sdir * ease_out * 22.0
 		elif bool(b.get("is_light", false)):
+			var fn_l := b.get("follow_node", null) as Node3D
+			if is_instance_valid(fn_l):
+				nd.position = Vector3(fn_l.global_position.x, float(b.get("follow_y", nd.position.y)), fn_l.global_position.z)
 			if nd is OmniLight3D:
 				(nd as OmniLight3D).light_energy = float(b.get("base_energy", 2.5)) * (1.0 - ratio)
 		elif bool(b.get("is_ring", false)):
+			var fn_r := b.get("follow_node", null) as Node3D
+			if is_instance_valid(fn_r):
+				nd.position = Vector3(fn_r.global_position.x, nd.position.y, fn_r.global_position.z)
 			var is_con := bool(b.get("is_contracting", false))
 			var rsc := lerpf(1.55, 0.35, ease_out) if is_con else lerpf(0.45, 1.85, ease_out)
 			nd.scale = Vector3(rsc, 1.0, rsc)
@@ -2870,11 +2973,15 @@ func _process(delta: float) -> void:
 			var start_p := b.get("start_pos", nd.position) as Vector3
 			var vel := b.get("vel", Vector3(0, 2.0, 0)) as Vector3
 			var t_cur := float(b["t"])
+			var fn_i := b.get("follow_node", null) as Node3D
 			if b.has("orbit_speed"):
-				var oc := b["orbit_center"] as Vector3
+				var oc := Vector3(fn_i.global_position.x, 0.0, fn_i.global_position.z) if is_instance_valid(fn_i) else (b["orbit_center"] as Vector3)
 				var orad := float(b["orbit_rad"])
 				var oang := float(b["orbit_ang"]) + t_cur * float(b["orbit_speed"])
 				nd.position = Vector3(oc.x + cos(oang) * orad, start_p.y + vel.y * t_cur, oc.z + sin(oang) * orad * 0.65)
+			elif is_instance_valid(fn_i) and b.has("rel_start"):
+				var rs := b["rel_start"] as Vector3
+				nd.position = Vector3(fn_i.global_position.x, 0.0, fn_i.global_position.z) + rs + vel * t_cur
 			else:
 				nd.position = start_p + vel * t_cur
 			var pop_s := lerpf(0.65, 1.15, clampf(ratio * 3.0, 0.0, 1.0))
@@ -3002,34 +3109,42 @@ func _sync_attack_vfx(delta: float = 0.016) -> void:
 			if is_instance_valid(smat):
 				smat.albedo_color.a = clampf((1.0 - prog) / 0.35, 0.0, 1.0)
 		elif kind == "lunge":
-			nd.position = Vector3(pos2.x, 0.96, pos2.y)
+			nd.position = Vector3(pos2.x, 1.12, pos2.y)
 			var sp := nd.get_node_or_null("PixelAttackSprite") as Sprite3D
 			if sp != null:
 				var flip := dir2.x < 0.0
 				sp.flip_h = flip
-				var is_fangs := mid.to_lower() in ["bite", "crunch", "fire_fang", "bug_bite", "fossil_clamp", "deluge_fang", "extinction_fang"]
-				if is_fangs:
-					var snap_y := lerpf(1.38, 0.86, ease_out)
-					var snap_x := lerpf(0.82, 1.24, ease_out)
-					sp.scale = Vector3(snap_x, snap_y, 1.0)
+				if sp.hframes == 4:
+					sp.frame = clampi(int(floor(prog * 4.0)), 0, 3)
+					var pop_s := lerpf(0.88, 1.14, sin(clampf(prog, 0.0, 1.0) * PI))
+					sp.scale = Vector3(pop_s, pop_s, 1.0)
 				else:
-					var sweep_sign := -1.0 if flip else 1.0
-					sp.rotation_degrees.z = sweep_sign * lerpf(-48.0, 56.0, ease_out)
-					var pop_sc := lerpf(0.55, 1.38, ease_out)
-					sp.scale = Vector3(pop_sc, pop_sc, 1.0)
-				sp.modulate.a = clampf((1.0 - prog) / 0.32, 0.0, 1.0)
+					var is_fangs := mid.to_lower() in ["bite", "crunch", "fire_fang", "bug_bite", "fossil_clamp", "deluge_fang", "extinction_fang"]
+					if is_fangs:
+						var snap_y := lerpf(1.38, 0.86, ease_out)
+						var snap_x := lerpf(0.82, 1.24, ease_out)
+						sp.scale = Vector3(snap_x, snap_y, 1.0)
+					else:
+						var sweep_sign := -1.0 if flip else 1.0
+						sp.rotation_degrees.z = sweep_sign * lerpf(-48.0, 56.0, ease_out)
+						var pop_sc := lerpf(0.55, 1.38, ease_out)
+						sp.scale = Vector3(pop_sc, pop_sc, 1.0)
+				sp.modulate.a = clampf((1.0 - prog) / 0.30, 0.0, 1.0)
 		else:
 			var bob_y := sin(_anim_t * 22.0 + float(uid)) * 0.09
-			nd.position = Vector3(pos2.x, 0.96 + bob_y, pos2.y)
+			nd.position = Vector3(pos2.x, 1.06 + bob_y, pos2.y)
 			var sp := nd.get_node_or_null("PixelAttackSprite") as Sprite3D
 			if sp != null:
 				sp.flip_h = dir2.x < 0.0
-				var elem_l := elem.to_lower()
-				if elem_l in ["grass", "rock", "ground", "fairy"]:
-					sp.rotation_degrees.z += delta * (-380.0 if dir2.x >= 0.0 else 380.0)
+				if sp.hframes == 4:
+					sp.frame = 0 if (int(floor(_anim_t * 10.0)) % 2 == 0) else 1
 				else:
-					var stretch := 1.0 + sin(_anim_t * 28.0) * 0.08
-					sp.scale = Vector3(stretch, 1.0 / stretch, 1.0)
+					var elem_l := elem.to_lower()
+					if elem_l in ["grass", "rock", "ground", "fairy"]:
+						sp.rotation_degrees.z += delta * (-380.0 if dir2.x >= 0.0 else 380.0)
+					else:
+						var stretch := 1.0 + sin(_anim_t * 28.0) * 0.08
+						sp.scale = Vector3(stretch, 1.0 / stretch, 1.0)
 
 	for old_uid in _attack_nodes.keys():
 		if not seen.has(old_uid):
@@ -3073,47 +3188,54 @@ func _sync_decoy_vfx() -> void:
 func _create_attack_mesh(kind: String, col: Color, elem: String = "", move_id: String = "") -> Node3D:
 	var root := Node3D.new()
 	if kind == "beam":
-		var beam_tex := PixelBattleVFX.get_beam_texture(col, elem)
+		var beam_tex := PixelBattleVFX.get_hd2d_beam_texture(elem, col)
+		if beam_tex == null:
+			beam_tex = PixelBattleVFX.get_beam_texture(col, elem)
 		var bmat := StandardMaterial3D.new()
 		bmat.albedo_texture = beam_tex
+		bmat.albedo_color = PixelBattleVFX.get_hd2d_element_tint(elem, col, true)
 		bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bmat.no_depth_test = true
+		bmat.render_priority = 11
 		bmat.emission_enabled = true
 		bmat.emission_texture = beam_tex
-		bmat.emission_energy_multiplier = 1.45
+		bmat.emission_energy_multiplier = 1.40
 		bmat.uv1_scale = Vector3(2.0, 1.0, 1.0)
 		root.set_meta("beam_mat", bmat)
 
 		var qv := MeshInstance3D.new()
 		var qm_v := QuadMesh.new()
-		qm_v.size = Vector2(1.0, 0.68)
+		qm_v.size = Vector2(1.0, 1.24)
 		qv.mesh = qm_v
+		qv.rotation_degrees.x = -24.0
 		qv.material_override = bmat
 		qv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(qv)
 
-		var qh := MeshInstance3D.new()
-		var qm_h := QuadMesh.new()
-		qm_h.size = Vector2(1.0, 0.68)
-		qh.mesh = qm_h
-		qh.rotation_degrees.x = 90.0
-		qh.material_override = bmat
-		qh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(qh)
-
-		# Bright rotating 1:1 pixel muzzle charge starburst at the caster's beam origin (top_level prevents non-uniform beam X-stretch!)
+		# Crisp HD-2D muzzle flare at beam origin (top_level prevents non-uniform beam X-stretch!)
 		var muz := Sprite3D.new()
 		muz.name = "BeamMuzzleFlare"
 		muz.top_level = true
-		muz.texture = PixelBattleVFX.get_hit_burst_texture(col.lightened(0.18), elem)
+		var muz_sheet := PixelBattleVFX.get_hd2d_element_sheet(elem, col)
+		if muz_sheet != null:
+			muz.texture = muz_sheet
+			muz.hframes = 4
+			muz.vframes = 1
+			muz.frame = 0
+			muz.pixel_size = 0.022
+			muz.modulate = PixelBattleVFX.get_hd2d_element_tint(elem, col, false)
+		else:
+			muz.texture = PixelBattleVFX.get_hit_burst_texture(col.lightened(0.18), elem)
+			muz.pixel_size = 0.026
 		muz.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		muz.shaded = false
 		muz.double_sided = true
 		muz.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		muz.pixel_size = 0.026
-		muz.render_priority = 6
+		muz.no_depth_test = true
+		muz.render_priority = 12
 		muz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(muz)
 
@@ -3122,13 +3244,32 @@ func _create_attack_mesh(kind: String, col: Color, elem: String = "", move_id: S
 	elif kind == "lunge":
 		var sp := Sprite3D.new()
 		sp.name = "PixelAttackSprite"
-		sp.texture = PixelBattleVFX.get_slash_texture(col, elem, move_id)
+		var mid_l := move_id.strip_edges().to_lower()
+		var act_kind := "slash"
+		if mid_l in ["bite", "crunch", "fire_fang", "ice_fang", "thunder_fang", "bug_bite", "fossil_clamp", "deluge_fang", "extinction_fang"]:
+			act_kind = "bite"
+		elif mid_l.contains("claw") or mid_l.contains("scratch") or mid_l.contains("rake") or mid_l.contains("talon") or mid_l.contains("rend"):
+			act_kind = "claw"
+		elif mid_l.contains("slam") or mid_l.contains("tackle") or mid_l.contains("bash") or mid_l.contains("charge") or mid_l.contains("headbutt") or mid_l.contains("crash") or mid_l.contains("stomp"):
+			act_kind = "slam"
+		var act_sheet := PixelBattleVFX.get_hd2d_action_sheet(act_kind)
+		if act_sheet != null:
+			sp.texture = act_sheet
+			sp.hframes = 4
+			sp.vframes = 1
+			sp.frame = 0
+			sp.pixel_size = 0.036
+			if act_kind in ["claw", "slash"] and not elem.is_empty() and elem.to_lower() != "normal":
+				sp.modulate = Color.WHITE.lerp(col.lightened(0.30), 0.34)
+		else:
+			sp.texture = PixelBattleVFX.get_slash_texture(col, elem, move_id)
+			sp.pixel_size = 0.044
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		sp.shaded = false
 		sp.double_sided = true
 		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sp.pixel_size = 0.044
-		sp.render_priority = 6
+		sp.no_depth_test = true
+		sp.render_priority = 12
 		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(sp)
 		var l_sparks := PixelBattleVFX.spawn_pixel_spark_particles(root, Vector3.ZERO, col, 8, elem)
@@ -3160,13 +3301,23 @@ func _create_attack_mesh(kind: String, col: Color, elem: String = "", move_id: S
 	else:
 		var sp := Sprite3D.new()
 		sp.name = "PixelAttackSprite"
-		sp.texture = PixelBattleVFX.get_projectile_texture(col, elem, move_id)
+		var el_sheet := PixelBattleVFX.get_hd2d_element_sheet(elem, col)
+		if el_sheet != null:
+			sp.texture = el_sheet
+			sp.hframes = 4
+			sp.vframes = 1
+			sp.frame = 0
+			sp.pixel_size = 0.028
+			sp.modulate = PixelBattleVFX.get_hd2d_element_tint(elem, col, false)
+		else:
+			sp.texture = PixelBattleVFX.get_projectile_texture(col, elem, move_id)
+			sp.pixel_size = 0.045
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		sp.shaded = false
 		sp.double_sided = true
-		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		sp.pixel_size = 0.045
-		sp.render_priority = 5
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.no_depth_test = true
+		sp.render_priority = 12
 		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(sp)
 

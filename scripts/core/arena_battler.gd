@@ -2483,6 +2483,8 @@ static func is_evasion_decoy_move(move_data: MoveVFXData) -> bool:
 
 
 static func get_move_reach_meters(move_data: MoveVFXData) -> float:
+	if is_spread_move(move_data):
+		return 3.50
 	match get_move_reach_band(move_data):
 		"SELF":
 			return 99.0

@@ -761,10 +761,10 @@ func request_fighter_move(fighter: BattleFighterNode, move_data: MoveVFXData, st
 		return { "ok": true, "queued": true, "reason": "queued" }
 
 	# Reach gating: CLOSE / MID / LONG moves require target physically inside reach.
-	# In player-friendly live play (strict_reach=false), out-of-reach clicks/keys queue the move
-	# and smoothly auto-approach in BOTH Auto & Manual modes (zero dead clicks!), while strict_reach=true
-	# still enforces immediate out_of_reach rejection for direct reach checks.
-	if not is_fighter_move_in_reach(fighter, move_data):
+	# PB Ranked AoE / Spread moves (Earthquake, Surf, Discharge, Blizzard, etc.) in Manual mode cast
+	# immediately in an area right around the caster's position instead of auto-targeting/chasing the foe!
+	var is_manual_aoe := fighter.is_player() and control_mode == ControlMode.MANUAL and not strict_reach and ArenaBattler.is_spread_move(move_data)
+	if not is_manual_aoe and not is_fighter_move_in_reach(fighter, move_data):
 		if strict_reach:
 			return { "ok": false, "reason": "out_of_reach" }
 		if no_queue:
@@ -1025,11 +1025,11 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 		"hit_targets": {},          # target_id -> true (for single-hit spread / projectile / lunge)
 		"move": move_data,
 		"origin": origin,
-		"pos": origin + aim_dir * (0.45 if not is_spread else 0.15),
+		"pos": origin if is_spread else (origin + aim_dir * 0.45),
 		"dir": aim_dir,
 		"speed": spd_mps,
-		"radius": 0.80 if kind == "lunge" else (0.64 if kind == "beam" else (0.85 if is_spread else 0.56)),
-		"max_radius": (3.15 if is_doubles() else 2.55) if is_spread else 0.80,
+		"radius": 0.80 if kind == "lunge" else (0.64 if kind == "beam" else (0.90 if is_spread else 0.56)),
+		"max_radius": (3.85 if is_doubles() else 3.35) if is_spread else 0.80,
 		"life": max_life,
 		"max_life": max_life,
 		"power": eff_power,
@@ -1615,16 +1615,19 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 	if desired_move == null:
 		desired_move = _pick_best_ai_move(f, tgt)
 	if desired_move != null:
-		var band := ArenaBattler.get_move_reach_band(desired_move)
-		match band:
-			"CLOSE":
-				desired_range = 2.15
-			"MID":
-				desired_range = 5.40
-			"LONG":
-				desired_range = 9.20
-			_:
-				desired_range = 5.20
+		if ArenaBattler.is_spread_move(desired_move):
+			desired_range = 2.40
+		else:
+			var band := ArenaBattler.get_move_reach_band(desired_move)
+			match band:
+				"CLOSE":
+					desired_range = 2.15
+				"MID":
+					desired_range = 5.40
+				"LONG":
+					desired_range = 9.20
+				_:
+					desired_range = 5.20
 
 	# 3. Smooth arena steering (approach/kite + lateral strafe)
 	if f.dodge_iframe <= 0.0:
@@ -1958,9 +1961,10 @@ func _step_attacks(delta: float) -> void:
 		if kind == "lunge":
 			atk["pos"] = src_f.arena_pos_xz + (atk["dir"] as Vector2) * 0.55
 		elif is_spread:
+			# PB Ranked radial AoE shockwave: expands cleanly around the caster's origin area (zero homing onto enemy!)
 			var prog := clampf(1.0 - (float(atk["life"]) / maxf(0.01, float(atk["max_life"]))), 0.0, 1.0)
-			atk["pos"] = (atk["pos"] as Vector2) + (atk["dir"] as Vector2) * (float(atk["speed"]) * 0.45 * delta)
-			atk["radius"] = lerpf(0.85, float(atk["max_radius"]), prog)
+			atk["pos"] = atk["origin"] as Vector2
+			atk["radius"] = lerpf(0.90, float(atk["max_radius"]), prog)
 		else:
 			if bool(atk["undodgeable"]) and is_instance_valid(primary_tgt):
 				var home_dir := (atk["pos"] as Vector2).direction_to(primary_tgt.arena_pos_xz)

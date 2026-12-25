@@ -1025,6 +1025,19 @@ func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 			_alpha_light.light_energy = 0.0
 	if is_instance_valid(overhead_hp_bar):
 		overhead_hp_bar.position = Vector3(0.0, _visual_top_m + 0.24, 0.0)
+	if is_instance_valid(protect_barrier):
+		protect_barrier.position = Vector3(_visual_cx_off_m, get_vfx_center_y(), 0.0)
+		var b_sp := protect_barrier.get_node_or_null("BarrierSprite") as Sprite3D
+		if is_instance_valid(b_sp):
+			b_sp.pixel_size = clampf(0.050 * get_vfx_radius_scale(), 0.044, 0.074)
+
+
+func get_vfx_center_y() -> float:
+	return maxf(0.86, _visual_mid_y_m)
+
+
+func get_vfx_radius_scale() -> float:
+	return clampf(_visual_top_m / 1.85, 0.85, 1.55)
 
 
 func set_overdrive_intensity(active: bool) -> void:
@@ -1443,7 +1456,7 @@ func _make_overhead_hp_bar() -> Sprite3D:
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.no_depth_test = true
 	sp.pixel_size = 0.036
-	sp.render_priority = 12
+	sp.render_priority = 20
 	sp.position = Vector3(0.0, _visual_top_m + 0.24, 0.0)
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_redraw_overhead_hp_texture(1.0, 1.0)
@@ -1559,7 +1572,7 @@ func _make_overhead_stat_bar() -> Sprite3D:
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.no_depth_test = true
 	sp.pixel_size = 0.025
-	sp.render_priority = 13
+	sp.render_priority = 21
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sp.visible = false
 	return sp
@@ -1776,16 +1789,27 @@ func _redraw_overhead_hp_texture(ratio: float, trail_r: float) -> void:
 func _make_pixel_protect_barrier(is_p: bool) -> Node3D:
 	var root := Node3D.new()
 	root.name = "PixelProtectBarrier"
-	root.position = Vector3(0.0, 0.94, 0.0)
+	root.position = Vector3(0.0, 1.12, 0.0)
 	var sp := Sprite3D.new()
-	sp.texture = PixelBattleVFX.get_guard_hex_texture(is_p)
+	sp.name = "BarrierSprite"
+	var hd_shield := PixelBattleVFX.get_hd2d_status_sheet("barrier_hex")
+	if hd_shield != null:
+		sp.texture = hd_shield
+		sp.hframes = 4
+		sp.vframes = 1
+		sp.frame = 2
+		sp.pixel_size = 0.050
+		sp.modulate = Color(0.92, 0.99, 1.0, 0.56) if is_p else Color(1.0, 0.92, 0.80, 0.56)
+	else:
+		sp.texture = PixelBattleVFX.get_guard_hex_texture(is_p)
+		sp.pixel_size = 0.044
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	sp.shaded = false
 	sp.double_sided = true
-	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sp.pixel_size = 0.044
-	sp.render_priority = 4
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.no_depth_test = true
+	sp.render_priority = 11
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(sp)
 	root.visible = false
