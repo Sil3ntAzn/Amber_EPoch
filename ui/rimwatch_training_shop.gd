@@ -165,20 +165,6 @@ func _set_status(txt: String, col: Color = Color("#D2C8B8")) -> void:
 		_status_lbl.add_theme_color_override("font_color", col)
 
 
-func _make_sb(bg: Color, border: Color, bw: int = 1, rad: int = 4, pad_h: int = 6, pad_v: int = 4) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(rad)
-	sb.content_margin_left = pad_h
-	sb.content_margin_right = pad_h
-	sb.content_margin_top = pad_v
-	sb.content_margin_bottom = pad_v
-	return sb
-
-
 func _build_ui() -> void:
 	MesozoicUIStyle.push_modal_overlay(self)
 	var title_font := ZoneBannerRibbon.get_title_font()
@@ -210,10 +196,12 @@ func _build_ui() -> void:
 	hdr.add_theme_constant_override("separation", 6)
 	vb.add_child(hdr)
 
-	var bar := ColorRect.new()
-	bar.custom_minimum_size = Vector2(2.0, 12.0)
-	bar.color = Color("#FFB84D")
-	hdr.add_child(bar)
+	var spark_ico := TextureRect.new()
+	spark_ico.texture = MesozoicUIStyle.make_amber_spark4_icon(10)
+	spark_ico.custom_minimum_size = Vector2(10.0, 10.0)
+	spark_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	spark_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr.add_child(spark_ico)
 
 	var ttl := Label.new()
 	ttl.text = "RIMWATCH SUPER TRAINING & MINTS"
@@ -241,12 +229,14 @@ func _build_ui() -> void:
 		tb.name = "ShopTab_%d" % i
 		tb.text = TAB_LABELS[i]
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.add_theme_font_override("font", title_font)
-		tb.add_theme_font_size_override("font_size", 7)
+		tb.custom_minimum_size = Vector2(0.0, 15.0)
+		tb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		var cap_i := i
 		tb.pressed.connect(func() -> void: select_tab(cap_i, true))
 		tabs_row.add_child(tb)
 		_tab_btns.append(tb)
+
+	vb.add_child(MesozoicUIStyle.make_beveled_bronze_divider())
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -275,31 +265,18 @@ func _build_ui() -> void:
 
 	_close_btn = Button.new()
 	_close_btn.text = "CLOSE [ESC]"
-	_close_btn.add_theme_font_override("font", title_font)
-	_close_btn.add_theme_font_size_override("font_size", 7)
-	_close_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.16, 0.12, 0.14), Color("#C89B4B"), 1, 3, 6, 2))
-	_close_btn.add_theme_stylebox_override("hover", _make_sb(Color(0.26, 0.18, 0.18), Color("#FFD278"), 1, 3, 6, 2))
-	_close_btn.add_theme_stylebox_override("focus", _make_sb(Color(0.26, 0.18, 0.18), Color("#FFD278"), 1, 3, 6, 2))
+	_close_btn.custom_minimum_size = Vector2(58.0, 15.0)
+	_close_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(_close_btn, title_font, 6, false, true)
 	_close_btn.pressed.connect(close_shop)
 	foot.add_child(_close_btn)
 
 
 func _refresh_tab_styles() -> void:
+	var title_font := ZoneBannerRibbon.get_title_font()
 	for i in range(_tab_btns.size()):
 		var act := (i == active_tab)
-		_tab_btns[i].add_theme_stylebox_override(
-			"normal",
-			_make_sb(Color(0.24, 0.18, 0.08) if act else Color(0.11, 0.12, 0.16), Color("#FFB84D") if act else Color("#7B6032"), 1, 3, 5, 2)
-		)
-		_tab_btns[i].add_theme_stylebox_override(
-			"hover",
-			_make_sb(Color(0.28, 0.21, 0.10), Color("#FFD278"), 1, 3, 5, 2)
-		)
-		_tab_btns[i].add_theme_stylebox_override(
-			"focus",
-			_make_sb(Color(0.28, 0.21, 0.10), Color("#FFD278"), 1, 3, 5, 2)
-		)
-		_tab_btns[i].add_theme_color_override("font_color", Color("#FFD278") if act else Color("#D2C8B8"))
+		MesozoicUIStyle.style_bronze_button(_tab_btns[i], title_font, 6, act, false)
 
 
 func _refresh_wallet_and_list() -> void:
@@ -321,7 +298,8 @@ func _refresh_wallet_and_list() -> void:
 		var owned := int(GameState.bag.get(iid, 0)) if GameState != null else 0
 
 		var row_pnl := PanelContainer.new()
-		row_pnl.add_theme_stylebox_override("panel", _make_sb(Color(0.10, 0.112, 0.148, 0.94), Color(0.45, 0.38, 0.24, 0.65), 1, 3, 6, 3))
+		row_pnl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row_pnl.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 4, Color("#8C6239")))
 		_list_box.add_child(row_pnl)
 
 		var hb := HBoxContainer.new()
@@ -356,11 +334,12 @@ func _refresh_wallet_and_list() -> void:
 		buy_btn.name = "BuyBtn_" + iid
 		buy_btn.text = "BUY %s" % GameState.format_pokedollars(price)
 		buy_btn.custom_minimum_size = Vector2(78.0, 18.0)
-		buy_btn.add_theme_font_override("font", title_font)
-		buy_btn.add_theme_font_size_override("font_size", 7)
-		buy_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.20, 0.15, 0.07), Color("#FFB84D"), 1, 3, 4, 2))
-		buy_btn.add_theme_stylebox_override("hover", _make_sb(Color(0.30, 0.22, 0.10), Color("#FFE28A"), 1, 3, 4, 2))
-		buy_btn.add_theme_stylebox_override("focus", _make_sb(Color(0.30, 0.22, 0.10), Color("#FFE28A"), 1, 3, 4, 2))
+		buy_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		buy_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var can_afford := GameState == null or GameState.wallet >= price
+		MesozoicUIStyle.style_bronze_button(buy_btn, title_font, 6, false, false)
+		if not can_afford:
+			buy_btn.add_theme_color_override("font_color", Color("#9E9284"))
 		var cap_id := iid
 		var cap_name := str(e["name"])
 		var cap_price := price

@@ -297,6 +297,7 @@ func _build_ui() -> void:
 		tb.name = "Tab_%s" % str(slot_spec[0])
 		tb.text = str(slot_spec[1])
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.custom_minimum_size = Vector2(0.0, 15.0)
 		MesozoicUIStyle.style_bronze_button(tb, pixel_font, 5, str(slot_spec[0]) == _active_slot)
 		var cap_s: String = str(slot_spec[0])
 		tb.pressed.connect(func() -> void: _select_slot(cap_s))
@@ -325,6 +326,7 @@ func _build_ui() -> void:
 
 	_close_btn = Button.new()
 	_close_btn.text = "DONE [ESC]"
+	_close_btn.custom_minimum_size = Vector2(54.0, 15.0)
 	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 5, false, true)
 	_close_btn.pressed.connect(close_wardrobe)
 	foot.add_child(_close_btn)
@@ -354,6 +356,7 @@ func _refresh_items() -> void:
 		var price := int(meta.get("price", 0))
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(0.0, 16.0)
 		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, is_eq, false)
 		if is_eq:
 			btn.text = "★ %s  [EQUIPPED]" % str(meta["name"])

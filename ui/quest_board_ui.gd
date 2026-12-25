@@ -68,16 +68,6 @@ func close_board() -> void:
 	queue_free()
 
 
-func _make_panel_sb(bg: Color, border: Color, bw: int = 1, rad: int = 4) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(rad)
-	sb.set_content_margin_all(6)
-	return sb
-
-
 func _resolve_reward_item_name(item_id: String) -> String:
 	var key := item_id.strip_edges().to_lower()
 	if key == "master_amber_orb":
@@ -173,17 +163,13 @@ func _build_ui() -> void:
 	)
 	header.add_child(_tab_all_btn)
 
-	_close_btn = _make_small_btn("CLOSE", title_font)
-	_close_btn.custom_minimum_size = Vector2(36.0, 16.0)
-	_close_btn.add_theme_stylebox_override("normal", _make_panel_sb(Color("#361B1D"), Color("#A84E4E"), 1, 2))
+	_close_btn = _make_small_btn("CLOSE", title_font, false, true)
+	_close_btn.custom_minimum_size = Vector2(40.0, 16.0)
 	_close_btn.pressed.connect(close_board)
 	header.add_child(_close_btn)
 
-	# Thin golden hairline divider
-	var div := ColorRect.new()
-	div.custom_minimum_size = Vector2(0.0, 1.0)
-	div.color = Color("#8C6239")
-	outer.add_child(div)
+	# Carved bronze divider
+	outer.add_child(MesozoicUIStyle.make_beveled_bronze_divider())
 
 	# Scrollable Quest Cards List
 	var scroll := ScrollContainer.new()
@@ -221,17 +207,11 @@ func _build_ui() -> void:
 	footer.add_child(_status_lbl)
 
 
-func _make_small_btn(label_txt: String, font_ref: Font) -> Button:
+func _make_small_btn(label_txt: String, font_ref: Font, is_selected: bool = false, is_danger: bool = false) -> Button:
 	var btn := Button.new()
 	btn.text = label_txt
-	btn.add_theme_font_override("font", font_ref)
-	btn.add_theme_font_size_override("font_size", 6)
-	btn.add_theme_color_override("font_color", Color("#F5EFE6"))
-	btn.add_theme_color_override("font_hover_color", Color("#FFD278"))
-	btn.add_theme_stylebox_override("normal", _make_panel_sb(Color("#221E1A"), Color("#8C6239"), 1, 2))
-	btn.add_theme_stylebox_override("hover", _make_panel_sb(Color("#32281D"), Color("#F4A236"), 1, 2))
-	btn.add_theme_stylebox_override("focus", _make_panel_sb(Color("#32281D"), Color("#F4A236"), 1, 2))
-	btn.add_theme_stylebox_override("pressed", _make_panel_sb(Color("#3D3020"), Color("#FFD278"), 1, 2))
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(btn, font_ref, 6, is_selected, is_danger)
 	return btn
 
 
@@ -255,14 +235,12 @@ func refresh_board() -> void:
 		_title_lbl.text = "%s QUEST BOARD" % town_name.to_upper()
 		_subtitle_lbl.text = "%s Era • %s" % [town_era, str(town_info.get("signature_utility", "Med-Bay Hub"))]
 
-	var active_sb := _make_panel_sb(Color("#342514"), Color("#F4A236"), 1, 2)
-	var idle_sb := _make_panel_sb(Color("#1A1B20"), Color("#6E5030"), 1, 2)
-	_tab_local_btn.add_theme_stylebox_override("normal", idle_sb if show_all_towns else active_sb)
-	_tab_all_btn.add_theme_stylebox_override("normal", active_sb if show_all_towns else idle_sb)
-
-	var quests := WorldProgression.get_town_quests("" if show_all_towns else town_id)
 	var title_font := MesozoicUIStyle.get_title_font()
 	var body_font := MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.style_bronze_button(_tab_local_btn, title_font, 6, not show_all_towns, false)
+	MesozoicUIStyle.style_bronze_button(_tab_all_btn, title_font, 6, show_all_towns, false)
+
+	var quests := WorldProgression.get_town_quests("" if show_all_towns else town_id)
 
 	for q in quests:
 		var qid := str(q.get("id", ""))
@@ -359,12 +337,11 @@ func refresh_board() -> void:
 			btn_txt = "DONE"
 			btn_disabled = true
 
-		var act_btn := _make_small_btn(btn_txt, title_font)
-		act_btn.custom_minimum_size = Vector2(48.0, 20.0)
+		var act_btn := _make_small_btn(btn_txt, title_font, btn_ready, false)
+		act_btn.custom_minimum_size = Vector2(52.0, 20.0)
 		act_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		act_btn.disabled = btn_disabled
 		if btn_ready:
-			act_btn.add_theme_stylebox_override("normal", _make_panel_sb(Color("#3C2812"), Color("#F4A236"), 1, 2))
 			act_btn.add_theme_color_override("font_color", Color("#FFE596"))
 		var cap_qid := qid
 		var cap_st := st
