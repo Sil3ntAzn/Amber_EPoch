@@ -1,12 +1,17 @@
 {
   "schema_version": 2,
-  "description": "Metadata themes for Dual-Variant Fusion Sprites (Badass + Reference) covering 100% of Amber Epoch's 121 original created Pokémon (Mesozoic Originals, Fossil Legendaries, Ambree + 18 Eeveelutions, Otter Line, Chonk 2.0, and all 37 Operation Synapse Tyranids). Every pair {head}_{body} and its DNA Reversal {body}_{head} automatically receive distinct Badass and pop-culture Reference sprites.",
+  "description": "Metadata themes for Dual-Variant & Handcrafted Infinite Fusion Sprites covering 100% of Amber Epoch's 121 original created Pok\u00e9mon AND 100% of all 81 Gen 5-9 Legendaries, Paradox Pok\u00e9mon, Ultra Beasts, Tapus, Treasures of Ruin, Forces of Nature, Swords of Justice, Kitakami Legends, and Mythicals.",
   "reference_archetypes": {
     "kaiju_godzilla": {
       "label": "ATOMIC KAIJU",
       "tag": "KAIJU",
       "nod": "1954 / MonsterVerse Atomic Fin King",
-      "ramp": ["#121722", "#2D384C", "#5B6E8A", "#46F2FF"],
+      "ramp": [
+        "#121722",
+        "#2D384C",
+        "#5B6E8A",
+        "#46F2FF"
+      ],
       "glow": "#78F8FF",
       "eye_color": "#94FFFF",
       "accent_mode": "kaiju_fins"
@@ -15,7 +20,12 @@
       "label": "SHIN LEVIATHAN",
       "tag": "KAIJU",
       "nod": "Bio-Atomic Deep-Sea Kaiju",
-      "ramp": ["#141022", "#352654", "#68489C", "#D664FF"],
+      "ramp": [
+        "#141022",
+        "#352654",
+        "#68489C",
+        "#D664FF"
+      ],
       "glow": "#72F4FF",
       "eye_color": "#FF68E8",
       "accent_mode": "kaiju_fins"
@@ -24,7 +34,12 @@
       "label": "DINO MEGAZORD",
       "tag": "MECHA",
       "nod": "90s Prehistoric Super-Sentai Cyber-Zord",
-      "ramp": ["#1C202B", "#6A768C", "#BCC8DC", "#FF3E4E"],
+      "ramp": [
+        "#1C202B",
+        "#6A768C",
+        "#BCC8DC",
+        "#FF3E4E"
+      ],
       "glow": "#FFD84C",
       "eye_color": "#48F8FF",
       "accent_mode": "mecha_plates"
@@ -33,7 +48,12 @@
       "label": "AEGIS CHROME",
       "tag": "MECHA",
       "nod": "Classic Super-Robot White/Cobalt/Gold Trim",
-      "ramp": ["#1D2332", "#4B68A8", "#DDE6F4", "#FFD242"],
+      "ramp": [
+        "#1D2332",
+        "#4B68A8",
+        "#DDE6F4",
+        "#FFD242"
+      ],
       "glow": "#56F2FF",
       "eye_color": "#5CFF78",
       "accent_mode": "mecha_plates"
@@ -42,7 +62,12 @@
       "label": "BIO-UNIT 01",
       "tag": "ANIME",
       "nod": "Bio-Mecha Violet & Neon-Lime Berserker Armor",
-      "ramp": ["#1B122C", "#542E8C", "#8C58CC", "#76FF48"],
+      "ramp": [
+        "#1B122C",
+        "#542E8C",
+        "#8C58CC",
+        "#76FF48"
+      ],
       "glow": "#9CFF62",
       "eye_color": "#FFF058",
       "accent_mode": "mecha_plates"
@@ -51,7 +76,12 @@
       "label": "GEN-2 CARTRIDGE",
       "tag": "RETRO",
       "nod": "Classic 1999 Pocket 4-Shade Nostalgia",
-      "ramp": ["#16261E", "#38684C", "#86B86E", "#DCECC4"],
+      "ramp": [
+        "#16261E",
+        "#38684C",
+        "#86B86E",
+        "#DCECC4"
+      ],
       "glow": "#F4FCD8",
       "eye_color": "#16261E",
       "accent_mode": "retro_dither"
@@ -60,7 +90,12 @@
       "label": "SOLAR ASCENDANT",
       "tag": "ANIME",
       "nod": "Golden Aura Battle-Shonen Transformation",
-      "ramp": ["#281E12", "#A4761C", "#F6C83E", "#FFF7A8"],
+      "ramp": [
+        "#281E12",
+        "#A4761C",
+        "#F6C83E",
+        "#FFF7A8"
+      ],
       "glow": "#74F6FF",
       "eye_color": "#44F0D8",
       "accent_mode": "aura_crest"
@@ -69,7 +104,12 @@
       "label": "AMBER PRISM",
       "tag": "RELIC",
       "nod": "Ancient Crystalline Fossil Relic",
-      "ramp": ["#1C1628", "#4A5298", "#88B6F0", "#FFE484"],
+      "ramp": [
+        "#1C1628",
+        "#4A5298",
+        "#88B6F0",
+        "#FFE484"
+      ],
       "glow": "#FFF2B2",
       "eye_color": "#FF9CE8",
       "accent_mode": "aura_crest"
@@ -78,7 +118,12 @@
       "label": "ISLAND DINO BUDDY",
       "tag": "GAME",
       "nod": "Classic Green Saddle-Dino & Spotted Egg Homage",
-      "ramp": ["#143218", "#38A842", "#7CE45E", "#FF4C38"],
+      "ramp": [
+        "#143218",
+        "#38A842",
+        "#7CE45E",
+        "#FF4C38"
+      ],
       "glow": "#FFE066",
       "eye_color": "#162028",
       "accent_mode": "aura_crest"
@@ -87,7 +132,12 @@
       "label": "KOOPA WARLORD",
       "tag": "GAME",
       "nod": "Spiked Emerald Shell Fire-Dragon King Homage",
-      "ramp": ["#1C2A14", "#3E7A2C", "#E2B242", "#FF4422"],
+      "ramp": [
+        "#1C2A14",
+        "#3E7A2C",
+        "#E2B242",
+        "#FF4422"
+      ],
       "glow": "#FF8C32",
       "eye_color": "#FF3828",
       "accent_mode": "kaiju_fins"
@@ -96,7 +146,12 @@
       "label": "SKY-CASTLE TITAN",
       "tag": "ANIME",
       "nod": "Ancient Mossy Bronze Floating-Island Guardian",
-      "ramp": ["#1E241C", "#5E5B44", "#8FA464", "#5CF0FF"],
+      "ramp": [
+        "#1E241C",
+        "#5E5B44",
+        "#8FA464",
+        "#5CF0FF"
+      ],
       "glow": "#8CF8FF",
       "eye_color": "#5CF4FF",
       "accent_mode": "mecha_plates"
@@ -105,7 +160,12 @@
       "label": "BRAVE DRAGON-KNIGHT",
       "tag": "ANIME",
       "nod": "Golden Armored Digital Dragon Warrior Homage",
-      "ramp": ["#2A1610", "#C46218", "#F4BA38", "#FF4430"],
+      "ramp": [
+        "#2A1610",
+        "#C46218",
+        "#F4BA38",
+        "#FF4430"
+      ],
       "glow": "#FFE87A",
       "eye_color": "#48F088",
       "accent_mode": "mecha_plates"
@@ -114,7 +174,12 @@
       "label": "CYBER-KAIJU MECH",
       "tag": "MECHA",
       "nod": "Brushed Chrome Mechanical Kaiju Titan",
-      "ramp": ["#161C26", "#5E6B7E", "#BCC8DA", "#FF3648"],
+      "ramp": [
+        "#161C26",
+        "#5E6B7E",
+        "#BCC8DA",
+        "#FF3648"
+      ],
       "glow": "#56E8FF",
       "eye_color": "#FF3648",
       "accent_mode": "mecha_plates"
@@ -123,7 +188,12 @@
       "label": "WOODLAND SPIRIT",
       "tag": "ANIME",
       "nod": "Plump Forest Spirit with Leaf Hat & Umbrella",
-      "ramp": ["#1E242E", "#5A6574", "#B8C0C8", "#74CC58"],
+      "ramp": [
+        "#1E242E",
+        "#5A6574",
+        "#B8C0C8",
+        "#74CC58"
+      ],
       "glow": "#F2ECCE",
       "eye_color": "#1A1E26",
       "accent_mode": "aura_crest"
@@ -132,7 +202,12 @@
       "label": "WARP STAR PUFF",
       "tag": "GAME",
       "nod": "Crowned Pink Puffball Riding a Golden Warp Star",
-      "ramp": ["#3A1828", "#E478A4", "#FFB6D4", "#FFE24A"],
+      "ramp": [
+        "#3A1828",
+        "#E478A4",
+        "#FFB6D4",
+        "#FFE24A"
+      ],
       "glow": "#FFF494",
       "eye_color": "#2658D8",
       "accent_mode": "aura_crest"
@@ -141,7 +216,12 @@
       "label": "COBALT SPEEDSTER",
       "tag": "GAME",
       "nod": "Spiky Cobalt Hedgehog-Fox with Red Sneakers & Gold Ring",
-      "ramp": ["#0E1C3C", "#245CE0", "#589EFF", "#FF3434"],
+      "ramp": [
+        "#0E1C3C",
+        "#245CE0",
+        "#589EFF",
+        "#FF3434"
+      ],
       "glow": "#FFE048",
       "eye_color": "#3CE86C",
       "accent_mode": "aura_crest"
@@ -150,7 +230,12 @@
       "label": "ETERNAL WISH DRAGON",
       "tag": "ANIME",
       "nod": "Coiled Emerald Celestial Dragon & Seven Star Orbs",
-      "ramp": ["#102C18", "#2A8842", "#6CE068", "#FF8A24"],
+      "ramp": [
+        "#102C18",
+        "#2A8842",
+        "#6CE068",
+        "#FF8A24"
+      ],
       "glow": "#FFD84C",
       "eye_color": "#FF3228",
       "accent_mode": "kaiju_fins"
@@ -159,7 +244,12 @@
       "label": "GOLDEN THREE-HEAD",
       "tag": "KAIJU",
       "nod": "Three-Headed Golden Gravity-Beam Sky Emperor",
-      "ramp": ["#2C1C0C", "#A8741E", "#F2C644", "#FFF494"],
+      "ramp": [
+        "#2C1C0C",
+        "#A8741E",
+        "#F2C644",
+        "#FFF494"
+      ],
       "glow": "#FFEA64",
       "eye_color": "#FF4428",
       "accent_mode": "kaiju_fins"
@@ -168,7 +258,12 @@
       "label": "SILVER DUEL DRAGON",
       "tag": "ANIME",
       "nod": "Snow-White & Chrome Prideful Celestial Duel Dragon",
-      "ramp": ["#1E283A", "#8698B4", "#DCE8F8", "#4CE4FF"],
+      "ramp": [
+        "#1E283A",
+        "#8698B4",
+        "#DCE8F8",
+        "#4CE4FF"
+      ],
       "glow": "#8CF4FF",
       "eye_color": "#38D4FF",
       "accent_mode": "aura_crest"
@@ -177,7 +272,12 @@
       "label": "XENO BIO-QUEEN",
       "tag": "SCIFI",
       "nod": "Glossy Obsidian Biomechanical Hive Queen",
-      "ramp": ["#0A0C12", "#262D3C", "#54627A", "#86FF5C"],
+      "ramp": [
+        "#0A0C12",
+        "#262D3C",
+        "#54627A",
+        "#86FF5C"
+      ],
       "glow": "#A4FF7A",
       "eye_color": "#C6FFD0",
       "accent_mode": "kaiju_fins"
@@ -186,7 +286,12 @@
       "label": "WAR-WALKER MECH",
       "tag": "SCIFI",
       "nod": "Cobalt & Gold Armored Relic War-Walker Sarcophagus",
-      "ramp": ["#121D36", "#2850A4", "#5486DE", "#F4C244"],
+      "ramp": [
+        "#121D36",
+        "#2850A4",
+        "#5486DE",
+        "#F4C244"
+      ],
       "glow": "#58F2FF",
       "eye_color": "#64FAFF",
       "accent_mode": "mecha_plates"
@@ -195,7 +300,12 @@
       "label": "NINE-TAILED BEAST",
       "tag": "ANIME",
       "nod": "Blazing Orange Nine-Tailed Chakra Fox Titan",
-      "ramp": ["#2C100C", "#C84218", "#FF8628", "#FFE266"],
+      "ramp": [
+        "#2C100C",
+        "#C84218",
+        "#FF8628",
+        "#FFE266"
+      ],
       "glow": "#FF6428",
       "eye_color": "#FF2424",
       "accent_mode": "aura_crest"
@@ -204,7 +314,12 @@
       "label": "OBSIDIAN DUEL DRAGON",
       "tag": "ANIME",
       "nod": "Pitch-Black Armored Duel Dragon with Crimson Eyes",
-      "ramp": ["#0C0C14", "#2A2C3C", "#5E647C", "#FF2E3C"],
+      "ramp": [
+        "#0C0C14",
+        "#2A2C3C",
+        "#5E647C",
+        "#FF2E3C"
+      ],
       "glow": "#FF5660",
       "eye_color": "#FF2430",
       "accent_mode": "kaiju_fins"
@@ -213,7 +328,12 @@
       "label": "CYBER-PRIME TITAN",
       "tag": "MECHA",
       "nod": "Heroic Crimson & Cobalt Armored Leader Mech",
-      "ramp": ["#181E34", "#C82834", "#3868D8", "#64F4FF"],
+      "ramp": [
+        "#181E34",
+        "#C82834",
+        "#3868D8",
+        "#64F4FF"
+      ],
       "glow": "#8CF8FF",
       "eye_color": "#5CF4FF",
       "accent_mode": "mecha_plates"
@@ -222,7 +342,12 @@
       "label": "ELDRITCH OLD ONE",
       "tag": "MYTHOS",
       "nod": "Winged Emerald-Teal Cosmic Kraken Ancient Idol",
-      "ramp": ["#0C201C", "#24665A", "#4EB49A", "#FFD44C"],
+      "ramp": [
+        "#0C201C",
+        "#24665A",
+        "#4EB49A",
+        "#FFD44C"
+      ],
       "glow": "#78FFD8",
       "eye_color": "#FFE04C",
       "accent_mode": "kaiju_fins"
@@ -231,7 +356,12 @@
       "label": "FROST-WYRM LICH",
       "tag": "FANTASY",
       "nod": "Crowned Skeletal Ice-Dragon with Cyan Soulfire",
-      "ramp": ["#162234", "#6C829C", "#D4E4F2", "#4CF2FF"],
+      "ramp": [
+        "#162234",
+        "#6C829C",
+        "#D4E4F2",
+        "#4CF2FF"
+      ],
       "glow": "#8CF8FF",
       "eye_color": "#54F6FF",
       "accent_mode": "kaiju_fins"
@@ -240,7 +370,12 @@
       "label": "MASKED BEETLE HERO",
       "tag": "TOKU",
       "nod": "Crimson-Scarf Armored Cyber-Beetle Rider Hero",
-      "ramp": ["#14141C", "#A8242C", "#D89A2C", "#44F872"],
+      "ramp": [
+        "#14141C",
+        "#A8242C",
+        "#D89A2C",
+        "#44F872"
+      ],
       "glow": "#5CFF88",
       "eye_color": "#44FF76",
       "accent_mode": "mecha_plates"
@@ -249,7 +384,12 @@
       "label": "OBSIDIAN NIGHT-DRAGON",
       "tag": "MOVIE",
       "nod": "Sleek Jet-Black Winged Night-Dragon with Red Tail Fin",
-      "ramp": ["#0C0E16", "#262C3C", "#505A72", "#FF3838"],
+      "ramp": [
+        "#0C0E16",
+        "#262C3C",
+        "#505A72",
+        "#FF3838"
+      ],
       "glow": "#56F2FF",
       "eye_color": "#58F468",
       "accent_mode": "aura_crest"
@@ -258,7 +398,12 @@
       "label": "PALE VOID KNIGHT",
       "tag": "GAME",
       "nod": "Horned Ivory-Mask Cloaked Shadow Nail-Knight",
-      "ramp": ["#10121E", "#384264", "#E6ECF8", "#9C68FF"],
+      "ramp": [
+        "#10121E",
+        "#384264",
+        "#E6ECF8",
+        "#9C68FF"
+      ],
       "glow": "#C8A4FF",
       "eye_color": "#0A0C12",
       "accent_mode": "aura_crest"
@@ -267,7 +412,12 @@
       "label": "FLAME SKY WYVERN",
       "tag": "GAME",
       "nod": "Crimson-Scaled Apex Hunting Wyvern King",
-      "ramp": ["#220E12", "#A62028", "#EA4C36", "#FFCA44"],
+      "ramp": [
+        "#220E12",
+        "#A62028",
+        "#EA4C36",
+        "#FFCA44"
+      ],
       "glow": "#FF8428",
       "eye_color": "#FFE048",
       "accent_mode": "kaiju_fins"
@@ -276,7 +426,12 @@
       "label": "CYBER WING-TITAN",
       "tag": "MECHA",
       "nod": "Brushed-Titanium Jet-Winged Railgun Dragon Mech",
-      "ramp": ["#161C24", "#58687C", "#C0D0E2", "#4CF898"],
+      "ramp": [
+        "#161C24",
+        "#58687C",
+        "#C0D0E2",
+        "#4CF898"
+      ],
       "glow": "#64FFAC",
       "eye_color": "#FF3C44",
       "accent_mode": "mecha_plates"
@@ -465,75 +620,532 @@
     "cryodon_glaciopleur_ref.png",
     "solatitan_amberglow_badass.png",
     "solatitan_amberglow_ref.png",
-    "harridan_hierotitan_ref.png"
+    "harridan_hierotitan_ref.png",
+    "xerneas_yveltal_badass.png",
+    "yveltal_xerneas_badass.png",
+    "zygarde_eternatus_badass.png",
+    "eternatus_zygarde_badass.png",
+    "solgaleo_lunala_badass.png",
+    "lunala_solgaleo_badass.png",
+    "cosmog_cosmoem_badass.png",
+    "cosmoem_cosmog_badass.png",
+    "zacian_zamazenta_badass.png",
+    "zamazenta_zacian_badass.png",
+    "koraidon_miraidon_badass.png",
+    "miraidon_koraidon_badass.png",
+    "calyrex_terapagos_badass.png",
+    "terapagos_calyrex_badass.png",
+    "glastrier_spectrier_badass.png",
+    "spectrier_glastrier_badass.png",
+    "great_tusk_iron_boulder_badass.png",
+    "iron_boulder_great_tusk_badass.png",
+    "scream_tail_flutter_mane_badass.png",
+    "flutter_mane_scream_tail_badass.png",
+    "brute_bonnet_slither_wing_badass.png",
+    "slither_wing_brute_bonnet_badass.png",
+    "sandy_shocks_roaring_moon_badass.png",
+    "roaring_moon_sandy_shocks_badass.png",
+    "walking_wake_gouging_fire_badass.png",
+    "gouging_fire_walking_wake_badass.png",
+    "raging_bolt_iron_crown_badass.png",
+    "iron_crown_raging_bolt_badass.png",
+    "iron_leaves_virizion_badass.png",
+    "virizion_iron_leaves_badass.png",
+    "regieleki_regidrago_badass.png",
+    "regidrago_regieleki_badass.png",
+    "nihilego_pheromosa_badass.png",
+    "pheromosa_nihilego_badass.png",
+    "buzzwole_guzzlord_badass.png",
+    "guzzlord_buzzwole_badass.png",
+    "xurkitree_celesteela_badass.png",
+    "celesteela_xurkitree_badass.png",
+    "kartana_stakataka_badass.png",
+    "stakataka_kartana_badass.png",
+    "poipole_naganadel_badass.png",
+    "naganadel_poipole_badass.png",
+    "blacephalon_hoopa_badass.png",
+    "hoopa_blacephalon_badass.png",
+    "type_null_silvally_badass.png",
+    "silvally_type_null_badass.png",
+    "meltan_melmetal_badass.png",
+    "melmetal_meltan_badass.png",
+    "tapu_koko_tapu_lele_badass.png",
+    "tapu_lele_tapu_koko_badass.png",
+    "tapu_bulu_tapu_fini_badass.png",
+    "tapu_fini_tapu_bulu_badass.png",
+    "wo_chien_ting_lu_badass.png",
+    "ting_lu_wo_chien_badass.png",
+    "chien_pao_chi_yu_badass.png",
+    "chi_yu_chien_pao_badass.png",
+    "tornadus_thundurus_badass.png",
+    "thundurus_tornadus_badass.png",
+    "landorus_enamorus_badass.png",
+    "enamorus_landorus_badass.png",
+    "cobalion_terrakion_badass.png",
+    "terrakion_cobalion_badass.png",
+    "keldeo_urshifu_badass.png",
+    "urshifu_keldeo_badass.png",
+    "ogerpon_pecharunt_badass.png",
+    "pecharunt_ogerpon_badass.png",
+    "okidogi_munkidori_badass.png",
+    "munkidori_okidogi_badass.png",
+    "fezandipiti_zarude_badass.png",
+    "zarude_fezandipiti_badass.png",
+    "marshadow_zeraora_badass.png",
+    "zeraora_marshadow_badass.png",
+    "magearna_meloetta_badass.png",
+    "meloetta_magearna_badass.png",
+    "volcanion_kubfu_badass.png",
+    "kubfu_volcanion_badass.png",
+    "shaymin_audino_badass.png",
+    "audino_shaymin_badass.png",
+    "accelgor_druddigon_badass.png",
+    "druddigon_accelgor_badass.png",
+    "bouffalant_pyrodon_badass.png",
+    "pyrodon_bouffalant_badass.png",
+    "aurevoir_sylvasaur_badass.png",
+    "sylvasaur_aurevoir_badass.png",
+    "amberglow_solatitan_badass.png",
+    "aetherwing_aetheronyx_badass.png",
+    "aetheronyx_aetherwing_badass.png",
+    "ambree_ottebble_badass.png",
+    "accordia_extinction_fossil_badass.png",
+    "ashenmaw_monsoodon_badass.png",
+    "monsoodon_ashenmaw_badass.png",
+    "ankylosteel_carnifex_badass.png"
   ],
   "signature_pairs": [
-    ["pyrodon", "tidalyx"],
-    ["kindlony", "finnyx"],
-    ["kindlony", "cycylo"],
-    ["finnyx", "cycylo"],
-    ["pyrodon", "tricerock"],
-    ["pyrodon", "verdalo"],
-    ["tidalyx", "verdalo"],
-    ["spinosurge", "tricerock"],
-    ["calderex", "thalassor"],
-    ["chonk_2_0", "enhydrug"],
-    ["chonk_2_0", "pyrodon"],
-    ["ottebble", "ambree"],
-    ["lutrickle", "gildodon"],
-    ["ignition_fossil", "conduit_fossil"],
-    ["extinction_fossil", "accordia"],
-    ["swarmlord", "pyrodon"],
-    ["carnifex", "ankylosteel"],
-    ["pyrobreon", "voltabreon"],
-    ["dracobreon", "umbrabreon"],
-    ["bronzolith", "rexolith"],
-    ["nautilore", "ambershell"],
-    ["cryodon", "glaciopleur"],
-    ["solatitan", "amberglow"],
-    ["quetzalquaza", "zephyrodon"],
-    ["chicxulith", "tarwraith"],
-    ["harridan", "hierotitan"],
-    ["gildodon", "amberglow"],
-    ["velorix", "pteravolt"],
-    ["ankylith", "fulgurops"],
-    ["aetheronyx", "aetherwing"],
-    ["ambrix", "cycadwing"],
-    ["archaoplume", "microrapt"],
-    ["ashenmaw", "monsoodon"],
-    ["aurevoir", "sylvasaur"],
-    ["chicxulux", "chronofossil"],
-    ["fossil_tricore_sovereign", "kyurem_original"],
-    ["glaciomast", "mireloth"],
-    ["gondwaroot", "triceroot"],
-    ["kretaclaw", "pyroraptor"],
-    ["nectaraptor", "voltraptor"],
-    ["ochregeist", "pyrotitan"],
-    ["resinmaw", "sapshell"],
-    ["trilobug", "voltaeryx"],
-    ["maribreon", "cryobreon"],
-    ["florabreon", "chitinbreon"],
-    ["psibreon", "sylphbreon"],
-    ["ferrobreon", "lithobreon"],
-    ["terrabreon", "brawbreon"],
-    ["aerobreon", "primebreon"],
-    ["venobreon", "spectbreon"],
-    ["hormite", "termite"],
-    ["genestealth", "lictoris"],
-    ["ravenite", "trygore"],
-    ["gargoyl", "harpy"],
-    ["warriarch", "tyrantifex"],
-    ["zoanthrope", "neurotyrant"],
-    ["biovore", "pyrovore"],
-    ["broodlord", "deathleaper"],
-    ["screamer_killer", "old_one_eye"],
-    ["exocrine", "haruspex"],
-    ["maleceptor", "psychophage"],
-    ["norn_emissary", "norn_assimilator"],
-    ["ripper_swarm", "tyrant_guard"],
-    ["parasite_of_mortrex", "venomthrope"],
-    ["tervigon", "toxicrene"],
-    ["mawloc", "neurolictor"],
-    ["winged_hive_tyrant", "fulguiraptor"]
+    [
+      "pyrodon",
+      "tidalyx"
+    ],
+    [
+      "kindlony",
+      "finnyx"
+    ],
+    [
+      "kindlony",
+      "cycylo"
+    ],
+    [
+      "finnyx",
+      "cycylo"
+    ],
+    [
+      "pyrodon",
+      "tricerock"
+    ],
+    [
+      "pyrodon",
+      "verdalo"
+    ],
+    [
+      "tidalyx",
+      "verdalo"
+    ],
+    [
+      "spinosurge",
+      "tricerock"
+    ],
+    [
+      "calderex",
+      "thalassor"
+    ],
+    [
+      "chonk_2_0",
+      "enhydrug"
+    ],
+    [
+      "chonk_2_0",
+      "pyrodon"
+    ],
+    [
+      "ottebble",
+      "ambree"
+    ],
+    [
+      "lutrickle",
+      "gildodon"
+    ],
+    [
+      "ignition_fossil",
+      "conduit_fossil"
+    ],
+    [
+      "extinction_fossil",
+      "accordia"
+    ],
+    [
+      "swarmlord",
+      "pyrodon"
+    ],
+    [
+      "carnifex",
+      "ankylosteel"
+    ],
+    [
+      "pyrobreon",
+      "voltabreon"
+    ],
+    [
+      "dracobreon",
+      "umbrabreon"
+    ],
+    [
+      "bronzolith",
+      "rexolith"
+    ],
+    [
+      "nautilore",
+      "ambershell"
+    ],
+    [
+      "cryodon",
+      "glaciopleur"
+    ],
+    [
+      "solatitan",
+      "amberglow"
+    ],
+    [
+      "quetzalquaza",
+      "zephyrodon"
+    ],
+    [
+      "chicxulith",
+      "tarwraith"
+    ],
+    [
+      "harridan",
+      "hierotitan"
+    ],
+    [
+      "gildodon",
+      "amberglow"
+    ],
+    [
+      "velorix",
+      "pteravolt"
+    ],
+    [
+      "ankylith",
+      "fulgurops"
+    ],
+    [
+      "aetheronyx",
+      "aetherwing"
+    ],
+    [
+      "ambrix",
+      "cycadwing"
+    ],
+    [
+      "archaoplume",
+      "microrapt"
+    ],
+    [
+      "ashenmaw",
+      "monsoodon"
+    ],
+    [
+      "aurevoir",
+      "sylvasaur"
+    ],
+    [
+      "chicxulux",
+      "chronofossil"
+    ],
+    [
+      "fossil_tricore_sovereign",
+      "kyurem_original"
+    ],
+    [
+      "glaciomast",
+      "mireloth"
+    ],
+    [
+      "gondwaroot",
+      "triceroot"
+    ],
+    [
+      "kretaclaw",
+      "pyroraptor"
+    ],
+    [
+      "nectaraptor",
+      "voltraptor"
+    ],
+    [
+      "ochregeist",
+      "pyrotitan"
+    ],
+    [
+      "resinmaw",
+      "sapshell"
+    ],
+    [
+      "trilobug",
+      "voltaeryx"
+    ],
+    [
+      "maribreon",
+      "cryobreon"
+    ],
+    [
+      "florabreon",
+      "chitinbreon"
+    ],
+    [
+      "psibreon",
+      "sylphbreon"
+    ],
+    [
+      "ferrobreon",
+      "lithobreon"
+    ],
+    [
+      "terrabreon",
+      "brawbreon"
+    ],
+    [
+      "aerobreon",
+      "primebreon"
+    ],
+    [
+      "venobreon",
+      "spectbreon"
+    ],
+    [
+      "hormite",
+      "termite"
+    ],
+    [
+      "genestealth",
+      "lictoris"
+    ],
+    [
+      "ravenite",
+      "trygore"
+    ],
+    [
+      "gargoyl",
+      "harpy"
+    ],
+    [
+      "warriarch",
+      "tyrantifex"
+    ],
+    [
+      "zoanthrope",
+      "neurotyrant"
+    ],
+    [
+      "biovore",
+      "pyrovore"
+    ],
+    [
+      "broodlord",
+      "deathleaper"
+    ],
+    [
+      "screamer_killer",
+      "old_one_eye"
+    ],
+    [
+      "exocrine",
+      "haruspex"
+    ],
+    [
+      "maleceptor",
+      "psychophage"
+    ],
+    [
+      "norn_emissary",
+      "norn_assimilator"
+    ],
+    [
+      "ripper_swarm",
+      "tyrant_guard"
+    ],
+    [
+      "parasite_of_mortrex",
+      "venomthrope"
+    ],
+    [
+      "tervigon",
+      "toxicrene"
+    ],
+    [
+      "mawloc",
+      "neurolictor"
+    ],
+    [
+      "winged_hive_tyrant",
+      "fulguiraptor"
+    ],
+    [
+      "xerneas",
+      "yveltal"
+    ],
+    [
+      "zygarde",
+      "eternatus"
+    ],
+    [
+      "solgaleo",
+      "lunala"
+    ],
+    [
+      "cosmog",
+      "cosmoem"
+    ],
+    [
+      "zacian",
+      "zamazenta"
+    ],
+    [
+      "koraidon",
+      "miraidon"
+    ],
+    [
+      "calyrex",
+      "terapagos"
+    ],
+    [
+      "glastrier",
+      "spectrier"
+    ],
+    [
+      "great_tusk",
+      "iron_boulder"
+    ],
+    [
+      "scream_tail",
+      "flutter_mane"
+    ],
+    [
+      "brute_bonnet",
+      "slither_wing"
+    ],
+    [
+      "sandy_shocks",
+      "roaring_moon"
+    ],
+    [
+      "walking_wake",
+      "gouging_fire"
+    ],
+    [
+      "raging_bolt",
+      "iron_crown"
+    ],
+    [
+      "iron_leaves",
+      "virizion"
+    ],
+    [
+      "regieleki",
+      "regidrago"
+    ],
+    [
+      "nihilego",
+      "pheromosa"
+    ],
+    [
+      "buzzwole",
+      "guzzlord"
+    ],
+    [
+      "xurkitree",
+      "celesteela"
+    ],
+    [
+      "kartana",
+      "stakataka"
+    ],
+    [
+      "poipole",
+      "naganadel"
+    ],
+    [
+      "blacephalon",
+      "hoopa"
+    ],
+    [
+      "type_null",
+      "silvally"
+    ],
+    [
+      "meltan",
+      "melmetal"
+    ],
+    [
+      "tapu_koko",
+      "tapu_lele"
+    ],
+    [
+      "tapu_bulu",
+      "tapu_fini"
+    ],
+    [
+      "wo_chien",
+      "ting_lu"
+    ],
+    [
+      "chien_pao",
+      "chi_yu"
+    ],
+    [
+      "tornadus",
+      "thundurus"
+    ],
+    [
+      "landorus",
+      "enamorus"
+    ],
+    [
+      "cobalion",
+      "terrakion"
+    ],
+    [
+      "keldeo",
+      "urshifu"
+    ],
+    [
+      "ogerpon",
+      "pecharunt"
+    ],
+    [
+      "okidogi",
+      "munkidori"
+    ],
+    [
+      "fezandipiti",
+      "zarude"
+    ],
+    [
+      "marshadow",
+      "zeraora"
+    ],
+    [
+      "magearna",
+      "meloetta"
+    ],
+    [
+      "volcanion",
+      "kubfu"
+    ],
+    [
+      "shaymin",
+      "audino"
+    ],
+    [
+      "accelgor",
+      "druddigon"
+    ],
+    [
+      "bouffalant",
+      "pyrodon"
+    ]
   ]
 }

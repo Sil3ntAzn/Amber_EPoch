@@ -1008,25 +1008,49 @@ static func _normalize_species_slug(species_ref: Variant) -> String:
 	return slug
 
 
+static func _strip_fusion_form_suffix(slug: String) -> String:
+	const FORM_SUFFIXES: PackedStringArray = [
+		"_incarnate", "_therian", "_ordinary", "_resolute",
+		"_single_strike", "_rapid_strike", "_50", "_complete",
+		"_aria", "_pirouette", "_sky", "_land", "_unbound",
+		"_ice", "_shadow", "_origin", "_crowned",
+		"_dawn_wings", "_dusk_mane", "_ultra",
+		"_fan", "_frost", "_heat", "_mow", "_wash",
+	]
+	for sfx in FORM_SUFFIXES:
+		if slug.ends_with(sfx) and slug.length() > sfx.length():
+			return slug.substr(0, slug.length() - sfx.length())
+	return slug
+
+
 static func _resolve_direct_custom_fusion_path(head_ref: Variant, body_ref: Variant, variant: String = VARIANT_BADASS) -> String:
 	var h_slug := _normalize_species_slug(head_ref)
 	var b_slug := _normalize_species_slug(body_ref)
 	if h_slug.is_empty() or b_slug.is_empty():
 		return ""
 	var norm_var := normalize_variant(variant)
+	var h_base := _strip_fusion_form_suffix(h_slug)
+	var b_base := _strip_fusion_form_suffix(b_slug)
+	var slug_pairs: Array[Array] = [[h_slug, b_slug]]
+	if h_base != h_slug or b_base != b_slug:
+		slug_pairs.append([h_base, b_base])
 	var candidates: Array[String] = []
-	# Priority 1: Imported Pokémon Infinite Fusion sprite in res://assets/sprites/fusions/imported/
-	candidates.append("%s/%s_%s.png" % [IMPORTED_FUSIONS_DIR, h_slug, b_slug])
-	candidates.append("%s/%s.%s.png" % [IMPORTED_FUSIONS_DIR, h_slug, b_slug])
-	# Priority 2: Dual-Variant Badass & Reference sprites in res://assets/sprites/fusions/
-	if norm_var == VARIANT_REFERENCE:
-		candidates.append("%s/%s_%s_ref.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
-		candidates.append("%s/%s.%s_ref.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
-	else:
-		candidates.append("%s/%s_%s_badass.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
-		candidates.append("%s/%s.%s_badass.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
-		candidates.append("%s/%s_%s.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
-		candidates.append("%s/%s.%s.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
+	for sp in slug_pairs:
+		var hs: String = str(sp[0])
+		var bs: String = str(sp[1])
+		# Priority 1: Imported Pokémon Infinite Fusion sprite in res://assets/sprites/fusions/imported/
+		candidates.append("%s/%s_%s.png" % [IMPORTED_FUSIONS_DIR, hs, bs])
+		candidates.append("%s/%s.%s.png" % [IMPORTED_FUSIONS_DIR, hs, bs])
+		# Priority 2: Dual-Variant Badass & Reference sprites in res://assets/sprites/fusions/
+		if norm_var == VARIANT_REFERENCE:
+			candidates.append("%s/%s_%s_ref.png" % [CUSTOM_FUSIONS_DIR, hs, bs])
+			candidates.append("%s/%s.%s_ref.png" % [CUSTOM_FUSIONS_DIR, hs, bs])
+		else:
+			candidates.append("%s/%s_%s_badass.png" % [CUSTOM_FUSIONS_DIR, hs, bs])
+			candidates.append("%s/%s.%s_badass.png" % [CUSTOM_FUSIONS_DIR, hs, bs])
+			candidates.append("%s/%s_%s.png" % [CUSTOM_FUSIONS_DIR, hs, bs])
+			candidates.append("%s/%s.%s.png" % [CUSTOM_FUSIONS_DIR, hs, bs])
+	if norm_var != VARIANT_REFERENCE:
 		var h_dex := PortedDexLoader.get_dex_id_for_species(h_slug)
 		var b_dex := PortedDexLoader.get_dex_id_for_species(b_slug)
 		if h_dex > 0 and b_dex > 0:
