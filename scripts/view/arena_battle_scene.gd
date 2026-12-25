@@ -1648,7 +1648,12 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 		var tgt_xz := _origin_xz + _dir_xz * 3.0
 		if is_instance_valid(pb_engine):
 			tgt_xz = pb_engine.enemy_pos if is_player else pb_engine.player_pos
-		if MesozoicVFXManager.is_legendary_3stage_move(move_data.move_id):
+		var sig_caster_b: Node = player_battler if is_player else enemy_battler
+		if hd2d_stage.has_cinematic_signature_vfx(move_data.move_id):
+			hd2d_stage.play_cinematic_signature_vfx(move_data.move_id, _origin_xz, tgt_xz, _dir_xz, rim_col, eff_elem, is_player, sig_caster_b)
+			if move_data.move_id.strip_edges().to_lower() == "sacred_fire_plus" and has_method("trigger_sacred_fire_burn_wave_check"):
+				call("trigger_sacred_fire_burn_wave_check", enemy_battler if is_player else player_battler, tgt_xz)
+		elif MesozoicVFXManager.is_legendary_3stage_move(move_data.move_id):
 			var caster_b: Node = player_battler if is_player else enemy_battler
 			var target_b: Node = enemy_battler if is_player else player_battler
 			# Runs asynchronously via coroutine so BattleHUD inputs are NEVER blocked!

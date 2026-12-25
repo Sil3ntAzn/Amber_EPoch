@@ -3189,7 +3189,9 @@
         "body_press",
         "life_dew",
         "expanding_force",
-        "tera_blast"
+        "tera_blast",
+        "astral_barrage",
+        "glacial_lance"
       ]
     },
     "caterpie": {
@@ -12775,7 +12777,8 @@
         "skitter_smack",
         "lash_out",
         "tera_blast",
-        "psychic_noise"
+        "psychic_noise",
+        "hyperspace_fury"
       ]
     },
     "horsea": {
@@ -15591,7 +15594,9 @@
         "dual_wingbeat",
         "tera_blast",
         "snowscape",
-        "dragon_cheer"
+        "dragon_cheer",
+        "freeze_shock",
+        "ice_burn"
       ]
     },
     "lairon": {
@@ -21464,7 +21469,8 @@
         "breaking_swipe",
         "expanding_force",
         "meteor_beam",
-        "tera_blast"
+        "tera_blast",
+        "light_that_burns_the_sky"
       ]
     },
     "nidoking": {
@@ -23751,7 +23757,8 @@
         "take_heart",
         "tera_blast",
         "chilling_water",
-        "alluring_voice"
+        "alluring_voice",
+        "heart_swap"
       ]
     },
     "pidgeot": {
@@ -34560,7 +34567,8 @@
         "coaching",
         "wicked_blow",
         "tera_blast",
-        "trailblaze"
+        "trailblaze",
+        "surging_strikes"
       ]
     },
     "urshifu_single_strike": {
@@ -37756,7 +37764,8 @@
         "psychic_fangs",
         "steel_beam",
         "tera_blast",
-        "trailblaze"
+        "trailblaze",
+        "behemoth_blade"
       ]
     },
     "zamazenta": {
@@ -37848,7 +37857,8 @@
         "steel_beam",
         "coaching",
         "tera_blast",
-        "trailblaze"
+        "trailblaze",
+        "behemoth_bash"
       ]
     },
     "zangoose": {

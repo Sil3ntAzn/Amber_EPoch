@@ -1905,6 +1905,78 @@
       "required_accord_seals": 0
     },
     {
+      "species_id": "regirock",
+      "national_dex_id": 377,
+      "display_name": "Regirock",
+      "title_tag": "DESERT RUINS — SEALED CHAMBER",
+      "domain_name": "Desert Ruins",
+      "era_tag": "Hoenn",
+      "shrine_id": "canon_regirock",
+      "zone_id": "shrine_basalt_titans",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regice",
+      "national_dex_id": 378,
+      "display_name": "Regice",
+      "title_tag": "ISLAND CAVE — GLACIAL CHAMBER",
+      "domain_name": "Island Cave",
+      "era_tag": "Hoenn",
+      "shrine_id": "canon_regice",
+      "zone_id": "frosthearth",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "registeel",
+      "national_dex_id": 379,
+      "display_name": "Registeel",
+      "title_tag": "ANCIENT TOMB — IRON CHAMBER",
+      "domain_name": "Ancient Tomb",
+      "era_tag": "Hoenn",
+      "shrine_id": "canon_registeel",
+      "zone_id": "obsidian_reach_dock",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "regigigas",
+      "national_dex_id": 486,
+      "display_name": "Regigigas",
+      "title_tag": "SNOWPOINT TEMPLE — COLOSSAL SANCTUM",
+      "domain_name": "Snowpoint Temple",
+      "era_tag": "Sinnoh",
+      "shrine_id": "canon_regigigas",
+      "zone_id": "shrine_frosthearth_kyurem",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
       "species_id": "regieleki",
       "national_dex_id": 894,
       "display_name": "Regieleki",

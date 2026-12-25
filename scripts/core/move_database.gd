@@ -1302,3 +1302,437 @@ static func _register_anomaly_signature_moves() -> void:
 		"accent_color": Color("#3CC4FF"),
 		"description": "Blasts a pressurized ring of surging tidal water at the target.",
 	})
+	# --- Canonical Legendary, Mythical & Iconic Pokemon Signature Moves (50 Moves) ---
+	var PSN := ArenaBattler.StatusCondition.POISON
+	_reg("sacred_fire", "Sacred Fire", "Fire", P, 100, 0.95, 4.8, {
+		"range_px": 210.0,
+		"inflicts_status": BRN,
+		"status_chance": 0.50,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF5A24"),
+		"description": "Razes the target with mystical golden-crimson flames; 50% chance to inflict Burn.",
+	})
+	_reg("thunder_cage", "Thunder Cage", "Electric", S, 80, 0.90, 4.4, {
+		"range_px": 215.0,
+		"traps_target": true,
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#FFE838"),
+		"description": "Traps the foe inside a crackling hexagonal cage of high-voltage lightning.",
+	})
+	_reg("dragon_energy", "Dragon Energy", "Dragon", S, 150, 1.0, 5.8, {
+		"range_px": 235.0,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#FF3864"),
+		"description": "Converts primordial draconic life force into a catastrophic crimson breath wave.",
+	})
+	_reg("v_create", "V-create", "Fire", P, 180, 0.95, 6.2, {
+		"is_contact": true,
+		"range_px": 165.0,
+		"self_stat_changes": { "def": -1, "sp_def": -1, "spd": -1 },
+		"pb_cooldown_override": 6.4,
+		"vfx_style": "lunge",
+		"accent_color": Color("#FF5218"),
+		"description": "Ignites a blazing V-shaped flame crest and slams down with devastating power.",
+	})
+	_reg("searing_shot", "Searing Shot", "Fire", S, 100, 1.0, 4.6, {
+		"range_px": 215.0,
+		"inflicts_status": BRN,
+		"status_chance": 0.30,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF6A28"),
+		"description": "Unleashes an inferno of scarlet fireballs around the arena; 30% chance to burn.",
+	})
+	_reg("fusion_flare", "Fusion Flare", "Fire", S, 100, 1.0, 4.8, {
+		"range_px": 225.0,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF7830"),
+		"description": "Drops a miniature blazing sun forged of Reshiram's incandescent truth flames.",
+	})
+	_reg("fusion_bolt", "Fusion Bolt", "Electric", P, 100, 1.0, 4.8, {
+		"range_px": 215.0,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "lunge",
+		"accent_color": Color("#54E4FF"),
+		"description": "Crashes down as a towering thunderbolt supercharged with Zekrom's cobalt lightning.",
+	})
+	_reg("secret_sword", "Secret Sword", "Fighting", S, 85, 1.0, 4.0, {
+		"range_px": 185.0,
+		"is_slicing": true,
+		"pb_cooldown_override": 4.2,
+		"vfx_style": "slash",
+		"accent_color": Color("#58E4FF"),
+		"description": "Slices the foe with a luminous azure horn-blade that strikes physical Defense.",
+	})
+	_reg("techno_blast", "Techno Blast", "Normal", S, 120, 1.0, 5.2, {
+		"range_px": 230.0,
+		"pb_cooldown_override": 5.4,
+		"vfx_style": "beam",
+		"accent_color": Color("#A878FF"),
+		"description": "Fires an ancient high-energy laser cannon calibrated to the user's equipped Drive.",
+	})
+	_reg("diamond_storm", "Diamond Storm", "Rock", P, 100, 0.95, 4.8, {
+		"range_px": 205.0,
+		"self_stat_changes": { "def": 2 },
+		"stat_change_chance": 0.50,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF9EE8"),
+		"description": "Whips up a glittering storm of razor diamonds; 50% chance to sharply raise Defense.",
+	})
+	_reg("steam_eruption", "Steam Eruption", "Water", S, 110, 0.95, 5.0, {
+		"range_px": 220.0,
+		"inflicts_status": BRN,
+		"status_chance": 0.30,
+		"pb_cooldown_override": 5.2,
+		"vfx_style": "beam",
+		"accent_color": Color("#7CE4FF"),
+		"description": "Immerses the target in superheated volcanic steam; 30% chance to inflict Burn.",
+	})
+	_reg("hyperspace_hole", "Hyperspace Hole", "Psychic", S, 80, 1.0, 4.2, {
+		"range_px": 215.0,
+		"cant_be_dodged": true,
+		"ignores_evasion": true,
+		"bypasses_substitute": true,
+		"pb_cooldown_override": 4.4,
+		"vfx_style": "slash",
+		"accent_color": Color("#D46BFF"),
+		"description": "Warps right beside the target through a golden ring portal, bypassing defenses.",
+	})
+	_reg("multi_attack", "Multi-Attack", "Normal", P, 120, 1.0, 5.0, {
+		"is_contact": true,
+		"range_px": 155.0,
+		"pb_cooldown_override": 5.2,
+		"vfx_style": "lunge",
+		"accent_color": Color("#7EE8FF"),
+		"description": "Cloaks itself in pure RKS energy and unleashes a prismatic multi-strike barrage.",
+	})
+	_reg("prismatic_laser", "Prismatic Laser", "Psychic", S, 160, 1.0, 6.4, {
+		"range_px": 240.0,
+		"pb_cooldown_override": 6.6,
+		"vfx_style": "beam",
+		"accent_color": Color("#FF74E8"),
+		"description": "Focuses blinding multi-spectrum prism beams into a devastating celestial laser.",
+	})
+	_reg("fleur_cannon", "Fleur Cannon", "Fairy", S, 130, 0.90, 5.6, {
+		"range_px": 230.0,
+		"self_stat_changes": { "sp_atk": -2 },
+		"pb_cooldown_override": 5.8,
+		"vfx_style": "beam",
+		"accent_color": Color("#FF94DA"),
+		"description": "Fires a radiant floral starlight cannon that harshly lowers the user's Sp. Atk.",
+	})
+	_reg("spectral_thief", "Spectral Thief", "Ghost", P, 90, 1.0, 4.4, {
+		"is_contact": true,
+		"range_px": 165.0,
+		"bypasses_substitute": true,
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "lunge",
+		"accent_color": Color("#8A5CFF"),
+		"description": "Slips into the target's shadow and strikes from beneath, stealing stat boosts.",
+	})
+	_reg("plasma_fists", "Plasma Fists", "Electric", P, 100, 1.0, 4.6, {
+		"is_contact": true,
+		"range_px": 150.0,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#54F0FF"),
+		"description": "Strikes with supercharged plasma fists that ionize the surrounding battlefield.",
+	})
+	_reg("double_iron_bash", "Double Iron Bash", "Steel", P, 60, 1.0, 4.4, {
+		"is_contact": true,
+		"range_px": 135.0,
+		"is_multi_hit": true,
+		"min_hits": 2,
+		"max_hits": 2,
+		"multi_hit_interval": 0.18,
+		"flinch_chance": 0.30,
+		"flinch_duration": 0.55,
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#C4D8F0"),
+		"description": "Spins its colossal hexagonal torso to smash the foe twice; 30% chance to flinch.",
+	})
+	_reg("dynamax_cannon", "Dynamax Cannon", "Dragon", S, 100, 1.0, 4.8, {
+		"range_px": 235.0,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#FF46B8"),
+		"description": "Unleashes a concentrated magenta-crimson beam straight from Eternatus's core.",
+	})
+	_reg("wicked_blow", "Wicked Blow", "Dark", P, 75, 1.0, 4.2, {
+		"is_contact": true,
+		"range_px": 150.0,
+		"crit_stage_bonus": 3,
+		"pb_cooldown_override": 4.4,
+		"vfx_style": "lunge",
+		"accent_color": Color("#B83258"),
+		"description": "Delivers a mastered Single Strike fist of dark aura that always lands a critical hit.",
+	})
+	_reg("surging_strikes", "Surging Strikes", "Water", P, 25, 1.0, 4.2, {
+		"is_contact": true,
+		"range_px": 150.0,
+		"is_multi_hit": true,
+		"min_hits": 3,
+		"max_hits": 3,
+		"multi_hit_interval": 0.14,
+		"crit_stage_bonus": 3,
+		"pb_cooldown_override": 4.4,
+		"vfx_style": "lunge",
+		"accent_color": Color("#38B8FF"),
+		"description": "Executes three flowing Rapid Strike tidal blows that always land critical hits.",
+	})
+	_reg("jungle_healing", "Jungle Healing", "Grass", ST, 0, 0.0, 6.2, {
+		"range_px": 0.0,
+		"heal_percent": 0.30,
+		"cures_party_status": true,
+		"pb_cooldown_override": 6.4,
+		"vfx_style": "aura",
+		"accent_color": Color("#58F088"),
+		"description": "Envelops itself in emerald jungle vines, restoring HP and curing status conditions.",
+	})
+	_reg("ruination", "Ruination", "Dark", S, 100, 0.90, 5.0, {
+		"range_px": 215.0,
+		"pb_cooldown_override": 5.2,
+		"vfx_style": "burst",
+		"accent_color": Color("#A848FF"),
+		"description": "Summons a ruinous calamity from cursed treasures that cleaves the foe's vitality.",
+	})
+	_reg("psyblade", "Psyblade", "Psychic", P, 80, 1.0, 4.0, {
+		"is_contact": true,
+		"is_slicing": true,
+		"range_px": 160.0,
+		"pb_cooldown_override": 4.2,
+		"vfx_style": "slash",
+		"accent_color": Color("#FF64C8"),
+		"description": "Tears through the target with shimmering holographic plasma leaf-blades.",
+	})
+	_reg("mighty_cleave", "Mighty Cleave", "Rock", P, 95, 1.0, 4.4, {
+		"is_contact": true,
+		"is_slicing": true,
+		"bypasses_substitute": true,
+		"range_px": 160.0,
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "slash",
+		"accent_color": Color("#70F4FF"),
+		"description": "Cleaves straight through Protect and barriers with blazing cyan-crystal horns.",
+	})
+	_reg("tachyon_cutter", "Tachyon Cutter", "Steel", S, 50, 1.0, 4.2, {
+		"range_px": 220.0,
+		"is_multi_hit": true,
+		"min_hits": 2,
+		"max_hits": 2,
+		"multi_hit_interval": 0.16,
+		"cant_be_dodged": true,
+		"ignores_evasion": true,
+		"pb_cooldown_override": 4.4,
+		"vfx_style": "slash",
+		"accent_color": Color("#64D8FF"),
+		"description": "Fires twin unavoidable tachyon particle blades that slice twice in rapid succession.",
+	})
+	_reg("ivy_cudgel", "Ivy Cudgel", "Grass", P, 100, 1.0, 4.4, {
+		"range_px": 165.0,
+		"crit_stage_bonus": 1,
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#54E878"),
+		"description": "Strikes with an ivy-wrapped festival cudgel infused with mask power. High crit ratio.",
+	})
+	_reg("malignant_chain", "Malignant Chain", "Poison", S, 100, 1.0, 4.8, {
+		"range_px": 215.0,
+		"inflicts_status": PSN,
+		"status_chance": 0.50,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#C458FF"),
+		"description": "Binds the target in toxic amethyst chains; 50% chance to badly poison.",
+	})
+	_reg("bleakwind_storm", "Bleakwind Storm", "Flying", S, 100, 0.80, 4.8, {
+		"range_px": 220.0,
+		"target_stat_changes": { "spd": -1 },
+		"stat_change_chance": 0.30,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#88E8FF"),
+		"description": "Engulfs foes in a frigid tempest whirlwind that may lower Speed.",
+	})
+	_reg("wildbolt_storm", "Wildbolt Storm", "Electric", S, 100, 0.80, 4.8, {
+		"range_px": 220.0,
+		"inflicts_status": PAR,
+		"status_chance": 0.20,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#FFE644"),
+		"description": "Calls down an untamed storm of thunderbolts that may paralyze targets.",
+	})
+	_reg("sandsear_storm", "Sandsear Storm", "Ground", S, 100, 0.80, 4.8, {
+		"range_px": 220.0,
+		"inflicts_status": BRN,
+		"status_chance": 0.20,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#F0A442"),
+		"description": "Sweeps the arena in blistering volcanic sandstorms that may burn targets.",
+	})
+	_reg("springtide_storm", "Springtide Storm", "Fairy", S, 100, 0.80, 4.8, {
+		"range_px": 220.0,
+		"target_stat_changes": { "atk": -1 },
+		"stat_change_chance": 0.30,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF94DC"),
+		"description": "Wraps foes in a swirling tempest of love and spring winds that may lower Attack.",
+	})
+	_reg("mist_ball", "Mist Ball", "Psychic", S, 95, 1.0, 4.4, {
+		"range_px": 220.0,
+		"target_stat_changes": { "sp_atk": -1 },
+		"stat_change_chance": 0.50,
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "projectile",
+		"accent_color": Color("#FF9CE8"),
+		"description": "Hurls a shimmering sphere of psychic mist; 50% chance to lower Sp. Atk.",
+	})
+	_reg("luster_purge", "Luster Purge", "Psychic", S, 95, 1.0, 4.4, {
+		"range_px": 225.0,
+		"target_stat_changes": { "sp_def": -1 },
+		"stat_change_chance": 0.50,
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "beam",
+		"accent_color": Color("#A4F0FF"),
+		"description": "Blasts a blinding flash of radiant cerulean light; 50% chance to lower Sp. Def.",
+	})
+	_reg("magma_storm", "Magma Storm", "Fire", S, 100, 0.75, 4.8, {
+		"range_px": 215.0,
+		"traps_target": true,
+		"inflicts_status": BRN,
+		"status_chance": 0.20,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF4C18"),
+		"description": "Traps the target inside a raging vortex of molten volcanic magma.",
+	})
+	_reg("lunar_dance", "Lunar Dance", "Psychic", ST, 0, 0.0, 7.0, {
+		"range_px": 0.0,
+		"heal_percent": 0.50,
+		"cures_party_status": true,
+		"pb_cooldown_override": 7.0,
+		"vfx_style": "aura",
+		"accent_color": Color("#FFD6F8"),
+		"description": "Bathes the user in silvery crescent moonlight, restoring vitality and curing status.",
+	})
+	_reg("tail_glow", "Tail Glow", "Bug", ST, 0, 0.0, 6.2, {
+		"range_px": 0.0,
+		"self_stat_changes": { "sp_atk": 3 },
+		"pb_cooldown_override": 6.4,
+		"vfx_style": "aura",
+		"accent_color": Color("#A8FF64"),
+		"description": "Stares at a dazzling bioluminescent glow, drastically boosting Sp. Atk by 3 stages.",
+	})
+	_reg("heart_swap", "Heart Swap", "Psychic", ST, 0, 0.0, 5.8, {
+		"range_px": 210.0,
+		"self_stat_changes": { "sp_atk": 1, "sp_def": 1 },
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "aura",
+		"accent_color": Color("#FF88D4"),
+		"description": "Harmonizes psychic waves with the foe, shifting resonance and bolstering defenses.",
+	})
+	_reg("thousand_waves", "Thousand Waves", "Ground", P, 90, 1.0, 4.6, {
+		"range_px": 210.0,
+		"traps_target": true,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#48E488"),
+		"description": "Crawls emerald tectonic waves across the ground, trapping foes in place.",
+	})
+	_reg("lands_wrath", "Land's Wrath", "Ground", P, 90, 1.0, 4.6, {
+		"range_px": 210.0,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#62E87A"),
+		"description": "Gathers the energy of the earth and erupts hexagonal tectonic ridges across the field.",
+	})
+	# --- Iconic Non-Legendary & Starter Signature Moves (10 Moves) ---
+	_reg("volt_tackle", "Volt Tackle", "Electric", P, 120, 1.0, 4.6, {
+		"is_contact": true,
+		"range_px": 165.0,
+		"recoil_percent": 0.30,
+		"inflicts_status": PAR,
+		"status_chance": 0.10,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "lunge",
+		"accent_color": Color("#FFEE38"),
+		"description": "Cloaks itself in blinding golden thunder and charges like a meteor; causes recoil.",
+	})
+	_reg("blast_burn", "Blast Burn", "Fire", S, 150, 0.90, 5.8, {
+		"range_px": 230.0,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF4618"),
+		"description": "Razes the target with an apocalyptic volcanic firestorm with a heavy recharge.",
+	})
+	_reg("frenzy_plant", "Frenzy Plant", "Grass", S, 150, 0.90, 5.8, {
+		"range_px": 230.0,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#3CE462"),
+		"description": "Summons colossal thorny emerald roots from the earth with a heavy recharge.",
+	})
+	_reg("hydro_cannon", "Hydro Cannon", "Water", S, 150, 0.90, 5.8, {
+		"range_px": 235.0,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#28A8FF"),
+		"description": "Fires an overwhelming twin-jet abyssal hydro cannon with a heavy recharge.",
+	})
+	_reg("muddy_water", "Muddy Water", "Water", S, 90, 0.85, 3.8, {
+		"range_px": 205.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#5494B8"),
+		"description": "Sweeps nearby foes in a surging murky tidal wave around the user.",
+	})
+	_reg("night_daze", "Night Daze", "Dark", S, 85, 0.95, 4.2, {
+		"range_px": 215.0,
+		"pb_cooldown_override": 4.4,
+		"vfx_style": "burst",
+		"accent_color": Color("#A834D8"),
+		"description": "Releases a pitch-black illusion shockwave that engulfs the arena in shadow.",
+	})
+	_reg("bonemerang", "Bonemerang", "Ground", P, 50, 0.90, 3.2, {
+		"range_px": 195.0,
+		"is_multi_hit": true,
+		"min_hits": 2,
+		"max_hits": 2,
+		"multi_hit_interval": 0.22,
+		"vfx_style": "projectile",
+		"accent_color": Color("#F0DCAA"),
+		"description": "Hurls a spinning fossil boomerang that strikes the foe going out and coming back.",
+	})
+	_reg("crabhammer", "Crabhammer", "Water", P, 100, 0.90, 3.8, {
+		"is_contact": true,
+		"range_px": 125.0,
+		"crit_stage_bonus": 1,
+		"vfx_style": "slash",
+		"accent_color": Color("#46B8FF"),
+		"description": "Hammers the target with a titanic pressurized pincer smash. High crit ratio.",
+	})
+	_reg("sheer_cold", "Sheer Cold", "Ice", S, 130, 0.70, 5.8, {
+		"range_px": 220.0,
+		"inflicts_status": FRZ,
+		"status_chance": 0.30,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#7CF4FF"),
+		"description": "Plunges the battlefield to absolute zero in a shattering glacial blast.",
+	})
+	_reg("giga_impact", "Giga Impact", "Normal", P, 150, 0.90, 5.8, {
+		"is_contact": true,
+		"range_px": 165.0,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "lunge",
+		"accent_color": Color("#FFD668"),
+		"description": "Charges at full titanic force into a shockwave slam with a heavy recharge.",
+	})

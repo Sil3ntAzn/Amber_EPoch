@@ -76,6 +76,8 @@ var _telegraph_warn_icon_tex: ImageTexture = null
 var _shake_amp: float = 0.0
 var _impact_zoom: float = 0.0
 var _anim_t: float = 0.0
+var _sig_mood_tween: Tween = null
+var _last_cinematic_sig_id: String = ""
 
 # Unified 1v3 Story Trio Fusion Boss Colossal 3-Headed Kaiju Rig
 const TRIO_KAIJU_HEIGHT_M: float = 5.05
@@ -1802,6 +1804,756 @@ func spawn_move_signature_vfx(
 			else:
 				spawn_impact_burst(origin_xz, color.lightened(0.24), 0.55, elem, d_norm, false)
 				spawn_impact_burst(target_xz, color, 1.08, elem, d_norm, true)
+
+
+# ==============================================================================
+# CINEMATIC 3D HD-2D LEGENDARY & ICONIC SIGNATURE MOVE CHOREOGRAPHY ENGINE
+# ==============================================================================
+const CINEMATIC_SIG_PROFILES: Dictionary = {
+	# 1. Temporal Rift (Dialga, Ambrix, Iron Crown)
+	"roar_of_time":               { "arch": "temporal_rift", "c1": "#E8FCFF", "c2": "#4CC8FF", "c3": "#F4C244", "elem": "dragon", "dim": 0.48, "scar": "crack" },
+	"roar_of_time_dark":          { "arch": "temporal_rift", "c1": "#FFE0D8", "c2": "#FF4838", "c3": "#54D8FF", "elem": "dragon", "dim": 0.42, "scar": "scorch" },
+	"epoch_stasis":               { "arch": "temporal_rift", "c1": "#FFF8D0", "c2": "#FFB838", "c3": "#58F2D8", "elem": "psychic", "dim": 0.52, "scar": "crack" },
+	"tachyon_cutter":             { "arch": "temporal_rift", "c1": "#F2FFFF", "c2": "#64D8FF", "c3": "#3868E8", "elem": "steel", "dim": 0.62, "scar": "crack" },
+
+	# 2. Spatial Rend & Sacred Dimensional Blades (Palkia, Hoopa, Zacian, Keldeo, Swords of Justice, Iron Leaves/Boulder, Sceptile/Weavile/Kingler)
+	"spacial_rend":               { "arch": "spatial_rend", "c1": "#FFF0FA", "c2": "#FF56C8", "c3": "#8A38F0", "elem": "psychic", "dim": 0.46, "scar": "scorch" },
+	"hyperspace_hole":            { "arch": "spatial_rend", "c1": "#FFF6C8", "c2": "#D46BFF", "c3": "#FFCC38", "elem": "psychic", "dim": 0.48, "scar": "scorch" },
+	"hyperspace_fury":            { "arch": "spatial_rend", "c1": "#FFE8C8", "c2": "#B838FF", "c3": "#FF4868", "elem": "dark", "dim": 0.44, "scar": "scorch" },
+	"behemoth_blade":             { "arch": "spatial_rend", "c1": "#F4FFFF", "c2": "#56CCFF", "c3": "#FFE268", "elem": "steel", "dim": 0.52, "scar": "crack" },
+	"secret_sword":               { "arch": "spatial_rend", "c1": "#F4FFFF", "c2": "#58E4FF", "c3": "#2480E8", "elem": "water", "dim": 0.58, "scar": "water_splash" },
+	"sacred_sword":               { "arch": "spatial_rend", "c1": "#F4FFFF", "c2": "#6CE8FF", "c3": "#FFE068", "elem": "steel", "dim": 0.62, "scar": "crack" },
+	"psyblade":                   { "arch": "spatial_rend", "c1": "#FFF0FA", "c2": "#FF64C8", "c3": "#48E4B8", "elem": "psychic", "dim": 0.58, "scar": "scorch" },
+	"mighty_cleave":              { "arch": "spatial_rend", "c1": "#F2FFFF", "c2": "#70F4FF", "c3": "#D4A448", "elem": "rock", "dim": 0.56, "scar": "crack" },
+	"leaf_blade":                 { "arch": "spatial_rend", "c1": "#F0FFF2", "c2": "#48E874", "c3": "#1A9642", "elem": "grass", "dim": 0.72, "scar": "crack" },
+	"night_slash":                { "arch": "spatial_rend", "c1": "#EED8FF", "c2": "#8A4CE8", "c3": "#2C144A", "elem": "dark", "dim": 0.68, "scar": "scorch" },
+	"crabhammer":                 { "arch": "spatial_rend", "c1": "#F0FFFF", "c2": "#46B8FF", "c3": "#1864C8", "elem": "water", "dim": 0.72, "scar": "water_splash" },
+	"bone_sabre_cleave":          { "arch": "spatial_rend", "c1": "#FFE4EC", "c2": "#E83858", "c3": "#8824C8", "elem": "dark", "dim": 0.52, "scar": "crack" },
+
+	# 3. Abyssal Shadow Dive (Giratina, Marshadow, Darkrai, Calyrex-Shadow, Zoroark, Pecharunt, Urshifu-Single, Ochregeist)
+	"shadow_force":               { "arch": "abyssal_shadow_dive", "c1": "#F4DCFF", "c2": "#9C42FF", "c3": "#FF3854", "elem": "ghost", "dim": 0.36, "scar": "scorch", "vanish": true },
+	"spectral_thief":             { "arch": "abyssal_shadow_dive", "c1": "#E8E0FF", "c2": "#8A5CFF", "c3": "#48F0B8", "elem": "ghost", "dim": 0.44, "scar": "scorch", "vanish": true },
+	"dark_void":                  { "arch": "abyssal_shadow_dive", "c1": "#FFDCE8", "c2": "#7A34D8", "c3": "#E82848", "elem": "dark", "dim": 0.36, "scar": "scorch" },
+	"astral_barrage":             { "arch": "abyssal_shadow_dive", "c1": "#E8F4FF", "c2": "#7C54FF", "c3": "#4CE4FF", "elem": "ghost", "dim": 0.42, "scar": "scorch" },
+	"night_daze":                 { "arch": "abyssal_shadow_dive", "c1": "#FFDCE8", "c2": "#A834D8", "c3": "#E62854", "elem": "dark", "dim": 0.48, "scar": "scorch" },
+	"malignant_chain":            { "arch": "abyssal_shadow_dive", "c1": "#F8E8FF", "c2": "#C458FF", "c3": "#581888", "elem": "poison", "dim": 0.48, "scar": "scorch" },
+	"amber_requiem":              { "arch": "abyssal_shadow_dive", "c1": "#FFF2D0", "c2": "#C86EFF", "c3": "#F0A038", "elem": "ghost", "dim": 0.48, "scar": "scorch" },
+	"wicked_blow":                { "arch": "abyssal_shadow_dive", "c1": "#FFD8E0", "c2": "#C8284C", "c3": "#341028", "elem": "dark", "dim": 0.46, "scar": "crack" },
+
+	# 4. Celestial Judgment & Prismatic Sky-Pillars (Arceus, Terapagos, Necrozma, Lunala, Eternatus, Jirachi, Latios, Magearna, Genesect, Zygarde)
+	"judgment":                   { "arch": "celestial_judgment", "c1": "#FFFDF0", "c2": "#FFE054", "c3": "#68E4FF", "elem": "psychic", "dim": 0.40, "scar": "scorch", "multitype": true },
+	"tera_starstorm":             { "arch": "celestial_judgment", "c1": "#FFFFFF", "c2": "#68F4FF", "c3": "#FF84E8", "elem": "psychic", "dim": 0.42, "scar": "scorch" },
+	"prismatic_laser":            { "arch": "celestial_judgment", "c1": "#FFFFFF", "c2": "#FF74E8", "c3": "#54E8FF", "elem": "psychic", "dim": 0.38, "scar": "scorch" },
+	"light_that_burns_the_sky":   { "arch": "celestial_judgment", "c1": "#FFFCE0", "c2": "#FFD844", "c3": "#FF8830", "elem": "psychic", "dim": 0.34, "scar": "scorch" },
+	"photon_geyser":              { "arch": "celestial_judgment", "c1": "#FFFCE8", "c2": "#74E8FF", "c3": "#C468FF", "elem": "psychic", "dim": 0.42, "scar": "scorch" },
+	"doom_desire":                { "arch": "celestial_judgment", "c1": "#FFFCE6", "c2": "#FFE468", "c3": "#9CD8FF", "elem": "steel", "dim": 0.44, "scar": "scorch" },
+	"luster_purge":               { "arch": "celestial_judgment", "c1": "#F6FFFF", "c2": "#A4F0FF", "c3": "#4888E8", "elem": "psychic", "dim": 0.50, "scar": "scorch" },
+	"fleur_cannon":               { "arch": "celestial_judgment", "c1": "#FFF6FC", "c2": "#FF94DA", "c3": "#F4C448", "elem": "fairy", "dim": 0.48, "scar": "scorch" },
+	"moongeist_beam":             { "arch": "celestial_judgment", "c1": "#F4E8FF", "c2": "#9C54FF", "c3": "#44C4FF", "elem": "ghost", "dim": 0.38, "scar": "scorch" },
+	"eternabeam":                 { "arch": "celestial_judgment", "c1": "#FFE8FA", "c2": "#E038FF", "c3": "#FF2868", "elem": "dragon", "dim": 0.36, "scar": "scorch" },
+	"dynamax_cannon":             { "arch": "celestial_judgment", "c1": "#FFE8F6", "c2": "#FF46B8", "c3": "#7828C8", "elem": "dragon", "dim": 0.42, "scar": "scorch" },
+	"techno_blast":               { "arch": "celestial_judgment", "c1": "#F6F0FF", "c2": "#B47CFF", "c3": "#48D8FF", "elem": "electric", "dim": 0.48, "scar": "scorch" },
+	"core_enforcer":              { "arch": "celestial_judgment", "c1": "#ECFFF4", "c2": "#48F090", "c3": "#38C8FF", "elem": "dragon", "dim": 0.44, "scar": "scorch" },
+
+	# 5. Tectonic Cataclysm (Groudon, Zygarde, Diancie, Treasures of Ruin, Regigigas, Pyrodon, Chonk 2.0, Snorlax, Tyranitar, Bouffalant)
+	"precipice_blades":           { "arch": "tectonic_cataclysm", "c1": "#FFF0C8", "c2": "#FF5618", "c3": "#C88838", "elem": "ground", "dim": 0.46, "scar": "crack", "aoe_ring": true },
+	"thousand_arrows":            { "arch": "tectonic_cataclysm", "c1": "#ECFFF0", "c2": "#54E888", "c3": "#C8A448", "elem": "ground", "dim": 0.50, "scar": "crack" },
+	"thousand_waves":             { "arch": "tectonic_cataclysm", "c1": "#E8FFF0", "c2": "#48E488", "c3": "#209858", "elem": "ground", "dim": 0.52, "scar": "crack" },
+	"lands_wrath":                { "arch": "tectonic_cataclysm", "c1": "#F2FFF4", "c2": "#62E87A", "c3": "#D4A438", "elem": "ground", "dim": 0.50, "scar": "crack" },
+	"ruination":                  { "arch": "tectonic_cataclysm", "c1": "#F4E4FF", "c2": "#A848FF", "c3": "#FF4868", "elem": "dark", "dim": 0.44, "scar": "crack" },
+	"diamond_storm":              { "arch": "tectonic_cataclysm", "c1": "#FFFFFF", "c2": "#FFA8EC", "c3": "#88E4FF", "elem": "ice", "dim": 0.50, "scar": "crack", "aoe_ring": true },
+	"caldera_collapse":           { "arch": "tectonic_cataclysm", "c1": "#FFF0C0", "c2": "#FF4818", "c3": "#B82810", "elem": "fire", "dim": 0.44, "scar": "scorch" },
+	"crush_grip":                 { "arch": "tectonic_cataclysm", "c1": "#FFF6D4", "c2": "#F4C244", "c3": "#C87828", "elem": "rock", "dim": 0.52, "scar": "crack" },
+	"tectonic_belly_flop":        { "arch": "tectonic_cataclysm", "c1": "#FFF4D0", "c2": "#E8B84B", "c3": "#C87828", "elem": "ground", "dim": 0.56, "scar": "crack" },
+	"stone_edge":                 { "arch": "tectonic_cataclysm", "c1": "#FFF2D4", "c2": "#D8B468", "c3": "#8C6834", "elem": "rock", "dim": 0.68, "scar": "crack" },
+	"head_charge":                { "arch": "tectonic_cataclysm", "c1": "#FFF4DA", "c2": "#F2D2A4", "c3": "#B88444", "elem": "rock", "dim": 0.68, "scar": "crack" },
+	"giga_impact":                { "arch": "tectonic_cataclysm", "c1": "#FFFCE0", "c2": "#FFD668", "c3": "#E86820", "elem": "fire", "dim": 0.52, "scar": "crack" },
+
+	# 6. Abyssal Maelstrom (Kyogre, Blastoise, Volcanion, Walking Wake, Urshifu-Rapid, Swampert, Enhydrug)
+	"origin_pulse":               { "arch": "abyssal_maelstrom", "c1": "#F4FEFF", "c2": "#3CD4FF", "c3": "#125CE0", "elem": "water", "dim": 0.46, "scar": "water_splash", "aoe_ring": true },
+	"hydro_cannon":               { "arch": "abyssal_maelstrom", "c1": "#F0FFFF", "c2": "#28A8FF", "c3": "#1044A8", "elem": "water", "dim": 0.50, "scar": "water_splash" },
+	"steam_eruption":             { "arch": "abyssal_maelstrom", "c1": "#F4FFFF", "c2": "#7CE4FF", "c3": "#FF6848", "elem": "water", "dim": 0.48, "scar": "water_splash" },
+	"hydro_steam":                { "arch": "abyssal_maelstrom", "c1": "#F0FFFF", "c2": "#54E4FF", "c3": "#1888D8", "elem": "water", "dim": 0.54, "scar": "water_splash" },
+	"surging_strikes":            { "arch": "abyssal_maelstrom", "c1": "#F0FFFF", "c2": "#38B8FF", "c3": "#1054C8", "elem": "water", "dim": 0.54, "scar": "water_splash" },
+	"muddy_water":                { "arch": "abyssal_maelstrom", "c1": "#E8F4F8", "c2": "#5494B8", "c3": "#386478", "elem": "water", "dim": 0.64, "scar": "water_splash", "aoe_ring": true },
+	"heart_wave_splash":          { "arch": "abyssal_maelstrom", "c1": "#FFF0F8", "c2": "#FF8EC6", "c3": "#48C8FF", "elem": "water", "dim": 0.56, "scar": "water_splash" },
+
+	# 7. Sky Ascension Meteor Dive (Rayquaza, Solgaleo, Koraidon, Miraidon, Victini, Pikachu, Zamazenta, Metagross, Garchomp, Dragonite)
+	"dragon_ascent":              { "arch": "sky_ascension_meteor", "c1": "#FFFCE6", "c2": "#34F084", "c3": "#FFE048", "elem": "dragon", "dim": 0.42, "scar": "crack", "vanish": true },
+	"sunsteel_strike":            { "arch": "sky_ascension_meteor", "c1": "#FFFCE4", "c2": "#FFB834", "c3": "#FF5618", "elem": "fire", "dim": 0.44, "scar": "scorch" },
+	"collision_course":           { "arch": "sky_ascension_meteor", "c1": "#FFF0D8", "c2": "#FF5430", "c3": "#FFCC38", "elem": "fire", "dim": 0.46, "scar": "crack" },
+	"electro_drift":              { "arch": "sky_ascension_meteor", "c1": "#F0FFFF", "c2": "#54E0FF", "c3": "#9C54FF", "elem": "electric", "dim": 0.46, "scar": "scorch" },
+	"volt_tackle":                { "arch": "sky_ascension_meteor", "c1": "#FFFCE0", "c2": "#FFEE38", "c3": "#FF9818", "elem": "electric", "dim": 0.50, "scar": "scorch" },
+	"v_create":                   { "arch": "sky_ascension_meteor", "c1": "#FFF8D0", "c2": "#FF5218", "c3": "#FFE038", "elem": "fire", "dim": 0.42, "scar": "scorch" },
+	"behemoth_bash":              { "arch": "sky_ascension_meteor", "c1": "#FFE8EE", "c2": "#FF4870", "c3": "#FFD854", "elem": "steel", "dim": 0.50, "scar": "crack" },
+	"meteor_mash":                { "arch": "sky_ascension_meteor", "c1": "#F4F8FF", "c2": "#90C4FF", "c3": "#FFD868", "elem": "steel", "dim": 0.60, "scar": "crack" },
+	"dragon_rush":                { "arch": "sky_ascension_meteor", "c1": "#ECE8FF", "c2": "#6C58FF", "c3": "#FF4888", "elem": "dragon", "dim": 0.58, "scar": "crack" },
+	"extreme_speed":              { "arch": "sky_ascension_meteor", "c1": "#FFFFFF", "c2": "#FFE888", "c3": "#70D8FF", "elem": "flying", "dim": 0.68, "scar": "crack" },
+
+	# 8. Sacred Phoenix Inferno (Ho-Oh, Reshiram, Charizard, Heatran, Victini, Gouging Fire, Volcarona, Amber Epoch Fire Legends)
+	"sacred_fire":                { "arch": "sacred_phoenix_inferno", "c1": "#FFF6C8", "c2": "#FF6420", "c3": "#E62028", "elem": "fire", "dim": 0.46, "scar": "scorch" },
+	"sacred_fire_plus":           { "arch": "sacred_phoenix_inferno", "c1": "#FFF6C8", "c2": "#FF4824", "c3": "#C81448", "elem": "fire", "dim": 0.42, "scar": "scorch" },
+	"blue_flare":                 { "arch": "sacred_phoenix_inferno", "c1": "#F0FFFF", "c2": "#44C8FF", "c3": "#1858E8", "elem": "fire", "dim": 0.44, "scar": "scorch" },
+	"fusion_flare":               { "arch": "sacred_phoenix_inferno", "c1": "#FFF8D8", "c2": "#FF7828", "c3": "#D82814", "elem": "fire", "dim": 0.46, "scar": "scorch" },
+	"blast_burn":                 { "arch": "sacred_phoenix_inferno", "c1": "#FFF4C4", "c2": "#FF4618", "c3": "#A81410", "elem": "fire", "dim": 0.46, "scar": "scorch" },
+	"magma_storm":                { "arch": "sacred_phoenix_inferno", "c1": "#FFF0C4", "c2": "#FF4C18", "c3": "#981C10", "elem": "fire", "dim": 0.48, "scar": "scorch" },
+	"searing_shot":               { "arch": "sacred_phoenix_inferno", "c1": "#FFF0C0", "c2": "#FF6820", "c3": "#D82818", "elem": "fire", "dim": 0.50, "scar": "scorch" },
+	"burning_bulwark":            { "arch": "sacred_phoenix_inferno", "c1": "#FFF3B0", "c2": "#FF7B00", "c3": "#D92638", "elem": "fire", "dim": 0.56, "scar": "scorch", "self_centered": true },
+	"fiery_dance":                { "arch": "sacred_phoenix_inferno", "c1": "#FFF4CC", "c2": "#FF7424", "c3": "#FFD848", "elem": "fire", "dim": 0.62, "scar": "scorch" },
+	"primordial_tri_flare":       { "arch": "sacred_phoenix_inferno", "c1": "#FFFCE0", "c2": "#FF6820", "c3": "#48E4FF", "elem": "fire", "dim": 0.40, "scar": "scorch" },
+	"impact_winter":              { "arch": "sacred_phoenix_inferno", "c1": "#FFE4DC", "c2": "#FF4830", "c3": "#9B48FF", "elem": "fire", "dim": 0.42, "scar": "scorch" },
+	"bio_plasma_scream":          { "arch": "sacred_phoenix_inferno", "c1": "#FFF0CC", "c2": "#FF5A1F", "c3": "#C82858", "elem": "fire", "dim": 0.48, "scar": "scorch" },
+
+	# 9. Storm Cage Thunder (Regieleki, Zekrom, Raging Bolt, Zeraora, Thundurus, Fulguiraptor)
+	"thunder_cage":               { "arch": "storm_cage_thunder", "c1": "#FFFCE0", "c2": "#FFE838", "c3": "#3CE4FF", "elem": "electric", "dim": 0.46, "scar": "scorch" },
+	"bolt_strike":                { "arch": "storm_cage_thunder", "c1": "#F0FFFF", "c2": "#4CE0FF", "c3": "#FFE438", "elem": "electric", "dim": 0.44, "scar": "scorch" },
+	"fusion_bolt":                { "arch": "storm_cage_thunder", "c1": "#F0FFFF", "c2": "#54E4FF", "c3": "#1864D8", "elem": "electric", "dim": 0.48, "scar": "scorch" },
+	"thunderclap":                { "arch": "storm_cage_thunder", "c1": "#FFFCE4", "c2": "#FFE842", "c3": "#58C8FF", "elem": "electric", "dim": 0.50, "scar": "scorch" },
+	"plasma_fists":               { "arch": "storm_cage_thunder", "c1": "#F0FFFF", "c2": "#54F0FF", "c3": "#FFE438", "elem": "electric", "dim": 0.50, "scar": "scorch" },
+	"wildbolt_storm":             { "arch": "storm_cage_thunder", "c1": "#FFFCE0", "c2": "#FFE644", "c3": "#38A8FF", "elem": "electric", "dim": 0.48, "scar": "scorch" },
+	"voltaic_ambush":             { "arch": "storm_cage_thunder", "c1": "#FFFCE0", "c2": "#FFE438", "c3": "#48E4FF", "elem": "electric", "dim": 0.50, "scar": "scorch" },
+
+	# 10. Glacial Cathedral (Kyurem, Calyrex-Ice, Lapras, Glaciomast, Crystal Onix)
+	"glaciate":                   { "arch": "glacial_cathedral", "c1": "#FFFFFF", "c2": "#7CEEFF", "c3": "#2C78E8", "elem": "ice", "dim": 0.50, "scar": "water_splash" },
+	"freeze_shock":               { "arch": "glacial_cathedral", "c1": "#FFFFFF", "c2": "#68E8FF", "c3": "#FFE448", "elem": "ice", "dim": 0.44, "scar": "water_splash" },
+	"ice_burn":                   { "arch": "glacial_cathedral", "c1": "#FFFFFF", "c2": "#80F0FF", "c3": "#FF6830", "elem": "ice", "dim": 0.44, "scar": "water_splash" },
+	"glacial_lance":              { "arch": "glacial_cathedral", "c1": "#FFFFFF", "c2": "#88F4FF", "c3": "#286CE8", "elem": "ice", "dim": 0.44, "scar": "water_splash" },
+	"sheer_cold":                 { "arch": "glacial_cathedral", "c1": "#FFFFFF", "c2": "#7CF4FF", "c3": "#2878D8", "elem": "ice", "dim": 0.46, "scar": "water_splash" },
+	"permafrost_maelstrom":       { "arch": "glacial_cathedral", "c1": "#FFFFFF", "c2": "#74E8FF", "c3": "#1E58C8", "elem": "ice", "dim": 0.46, "scar": "water_splash" },
+	"crystal_avalanche":          { "arch": "glacial_cathedral", "c1": "#FFFFFF", "c2": "#90E0EF", "c3": "#3A86FF", "elem": "ice", "dim": 0.52, "scar": "crack" },
+
+	# 11. Draconic Cataclysm (Regidrago, Yveltal, Hydreigon, Haxorus, Amber Epoch Apex Dragons)
+	"dragon_energy":              { "arch": "draconic_cataclysm", "c1": "#FFE4EC", "c2": "#FF3864", "c3": "#6C1C88", "elem": "dragon", "dim": 0.42, "scar": "scorch" },
+	"draco_meteor":               { "arch": "draconic_cataclysm", "c1": "#FFF2D8", "c2": "#FF7438", "c3": "#8848FF", "elem": "dragon", "dim": 0.46, "scar": "crack" },
+	"oblivion_wing":              { "arch": "draconic_cataclysm", "c1": "#FFE0E4", "c2": "#E63946", "c3": "#241028", "elem": "dark", "dim": 0.42, "scar": "scorch" },
+	"outrage":                    { "arch": "draconic_cataclysm", "c1": "#FFE8DC", "c2": "#FF5638", "c3": "#7C38E8", "elem": "dragon", "dim": 0.56, "scar": "crack" },
+	"extinction_fang":            { "arch": "draconic_cataclysm", "c1": "#FFF0D0", "c2": "#FF5428", "c3": "#A82848", "elem": "dragon", "dim": 0.48, "scar": "crack" },
+	"geyserwind_tempest":         { "arch": "draconic_cataclysm", "c1": "#F2FFFF", "c2": "#58E8C8", "c3": "#F4B438", "elem": "flying", "dim": 0.48, "scar": "crack" },
+	"primal_covenant":            { "arch": "draconic_cataclysm", "c1": "#FFFCE0", "c2": "#FFE066", "c3": "#FF6828", "elem": "dragon", "dim": 0.40, "scar": "scorch" },
+	"bio_titan_barrage":          { "arch": "draconic_cataclysm", "c1": "#E8FFF0", "c2": "#68FF9E", "c3": "#B83888", "elem": "dragon", "dim": 0.46, "scar": "scorch" },
+
+	# 12. Psychic Supernova & Aura Orbs (Mewtwo, Deoxys, Lucario, Latias, Shadow Lugia, Alakazam, Porygon-Z)
+	"psystrike":                  { "arch": "psychic_supernova", "c1": "#FFF0FC", "c2": "#D858FF", "c3": "#6C28D8", "elem": "psychic", "dim": 0.46, "scar": "scorch" },
+	"psystrike_barrier":          { "arch": "psychic_supernova", "c1": "#F4DCFF", "c2": "#B458FF", "c3": "#68C4FF", "elem": "psychic", "dim": 0.46, "scar": "scorch" },
+	"psycho_boost":               { "arch": "psychic_supernova", "c1": "#FFFCE0", "c2": "#FF4CA8", "c3": "#FFD84A", "elem": "psychic", "dim": 0.44, "scar": "scorch" },
+	"aura_sphere":                { "arch": "psychic_supernova", "c1": "#F0FFFF", "c2": "#48C8FF", "c3": "#2858E8", "elem": "psychic", "dim": 0.58, "scar": "scorch" },
+	"mist_ball":                  { "arch": "psychic_supernova", "c1": "#FFF6FC", "c2": "#FF9CE8", "c3": "#B458C8", "elem": "psychic", "dim": 0.54, "scar": "scorch" },
+	"psyshock":                   { "arch": "psychic_supernova", "c1": "#FFF0FC", "c2": "#E068FF", "c3": "#8848E8", "elem": "psychic", "dim": 0.64, "scar": "scorch" },
+	"tri_attack":                 { "arch": "psychic_supernova", "c1": "#FFF8D8", "c2": "#FF6838", "c3": "#48D8FF", "elem": "electric", "dim": 0.62, "scar": "scorch" },
+	"shadow_blast":               { "arch": "psychic_supernova", "c1": "#F0DCFF", "c2": "#9E34E8", "c3": "#2C1048", "elem": "dark", "dim": 0.44, "scar": "scorch" },
+	"psychic_overload":           { "arch": "psychic_supernova", "c1": "#F4E0FF", "c2": "#9D4EDD", "c3": "#FF64C8", "elem": "psychic", "dim": 0.48, "scar": "scorch" },
+
+	# 13. Verdant Storm & Harmonic Vortex (Lugia, Xerneas, Venusaur, Shaymin, Ogerpon, Meloetta, Zarude, Cresselia, Tapus, Forces of Nature, Manaphy, Sylvasaur, Aetherwing)
+	"aeroblast":                  { "arch": "verdant_storm_harmony", "c1": "#F4FFFF", "c2": "#8CE4FF", "c3": "#3878E8", "elem": "flying", "dim": 0.48, "scar": "crack" },
+	"frenzy_plant":               { "arch": "verdant_storm_harmony", "c1": "#F0FFF2", "c2": "#3CE462", "c3": "#146828", "elem": "grass", "dim": 0.50, "scar": "crack" },
+	"seed_flare":                 { "arch": "verdant_storm_harmony", "c1": "#F6FFF0", "c2": "#68F078", "c3": "#FF9CE0", "elem": "grass", "dim": 0.50, "scar": "water_splash" },
+	"ivy_cudgel":                 { "arch": "verdant_storm_harmony", "c1": "#F2FFF4", "c2": "#54E878", "c3": "#FFE048", "elem": "grass", "dim": 0.54, "scar": "crack" },
+	"jungle_healing":             { "arch": "verdant_storm_harmony", "c1": "#F0FFF4", "c2": "#58F088", "c3": "#FFE878", "elem": "grass", "dim": 0.62, "scar": "", "self_centered": true, "heal_sheet": true },
+	"geomancy":                   { "arch": "verdant_storm_harmony", "c1": "#FFF6FF", "c2": "#FF8CE8", "c3": "#68E8FF", "elem": "fairy", "dim": 0.48, "scar": "", "self_centered": true, "buff_sheet": true },
+	"relic_song":                 { "arch": "verdant_storm_harmony", "c1": "#FFF8EE", "c2": "#FF88D4", "c3": "#58E898", "elem": "fairy", "dim": 0.54, "scar": "" },
+	"lunar_dance":                { "arch": "verdant_storm_harmony", "c1": "#FFF8FF", "c2": "#FFD6F8", "c3": "#88B8FF", "elem": "fairy", "dim": 0.50, "scar": "", "self_centered": true, "heal_sheet": true },
+	"heart_swap":                 { "arch": "verdant_storm_harmony", "c1": "#FFF2FA", "c2": "#FF88D4", "c3": "#68D4FF", "elem": "fairy", "dim": 0.56, "scar": "" },
+	"tail_glow":                  { "arch": "verdant_storm_harmony", "c1": "#FAFFE8", "c2": "#A8FF64", "c3": "#FFE848", "elem": "grass", "dim": 0.58, "scar": "", "self_centered": true, "buff_sheet": true },
+	"natures_madness":            { "arch": "verdant_storm_harmony", "c1": "#FFFCE0", "c2": "#FFE048", "c3": "#FF78C8", "elem": "fairy", "dim": 0.48, "scar": "scorch" },
+	"bleakwind_storm":            { "arch": "verdant_storm_harmony", "c1": "#F2FFFF", "c2": "#88E8FF", "c3": "#3888B8", "elem": "flying", "dim": 0.50, "scar": "crack" },
+	"sandsear_storm":             { "arch": "verdant_storm_harmony", "c1": "#FFF0D4", "c2": "#F0A442", "c3": "#C85820", "elem": "ground", "dim": 0.50, "scar": "crack" },
+	"springtide_storm":           { "arch": "verdant_storm_harmony", "c1": "#FFF2FA", "c2": "#FF94DC", "c3": "#A848A8", "elem": "fairy", "dim": 0.52, "scar": "water_splash" },
+	"cycad_bloom":                { "arch": "verdant_storm_harmony", "c1": "#F2FFF4", "c2": "#52E87A", "c3": "#FF98DC", "elem": "grass", "dim": 0.52, "scar": "water_splash" },
+	"harmonic_gale":              { "arch": "verdant_storm_harmony", "c1": "#F0FFFF", "c2": "#7CE0FF", "c3": "#F4A236", "elem": "flying", "dim": 0.52, "scar": "crack" },
+	"primordial_mire":            { "arch": "verdant_storm_harmony", "c1": "#F4E4FF", "c2": "#A854D8", "c3": "#D48828", "elem": "poison", "dim": 0.52, "scar": "water_splash" },
+	"spore":                      { "arch": "verdant_storm_harmony", "c1": "#F4FFE8", "c2": "#7CE858", "c3": "#FFE064", "elem": "grass", "dim": 0.68, "scar": "" },
+
+	# 14. Multi-Strike & Mechanical Flurry (Melmetal, Klinklang, Marowak, Silvally, Scizor, Cloyster, Heracross, Bronzolith, Tyranids)
+	"double_iron_bash":           { "arch": "multi_strike_flurry", "c1": "#FFFFFF", "c2": "#C4D8F0", "c3": "#6888B8", "elem": "steel", "dim": 0.56, "scar": "crack" },
+	"gear_grind":                 { "arch": "multi_strike_flurry", "c1": "#F4F8FF", "c2": "#B8C8DC", "c3": "#FFE068", "elem": "steel", "dim": 0.66, "scar": "crack" },
+	"bonemerang":                 { "arch": "multi_strike_flurry", "c1": "#FFFCE8", "c2": "#F0DCAA", "c3": "#B88848", "elem": "rock", "dim": 0.66, "scar": "crack", "boomerang": true },
+	"multi_attack":               { "arch": "multi_strike_flurry", "c1": "#FFFFFF", "c2": "#7EE8FF", "c3": "#FF88D8", "elem": "psychic", "dim": 0.52, "scar": "scorch" },
+	"icicle_spear":               { "arch": "multi_strike_flurry", "c1": "#FFFFFF", "c2": "#84EEFF", "c3": "#3894E8", "elem": "ice", "dim": 0.68, "scar": "water_splash" },
+	"bullet_punch":               { "arch": "multi_strike_flurry", "c1": "#FFFFFF", "c2": "#D0E0F4", "c3": "#FF5448", "elem": "steel", "dim": 0.72, "scar": "crack" },
+	"megahorn":                   { "arch": "multi_strike_flurry", "c1": "#F4FFE4", "c2": "#9AE63A", "c3": "#54A820", "elem": "grass", "dim": 0.64, "scar": "crack" },
+	"harpoon_impale":             { "arch": "multi_strike_flurry", "c1": "#FFE4E8", "c2": "#E63946", "c3": "#A8B8C8", "elem": "steel", "dim": 0.56, "scar": "crack" },
+	"crucible_slam":              { "arch": "multi_strike_flurry", "c1": "#FFF2CC", "c2": "#F4B438", "c3": "#C89048", "elem": "rock", "dim": 0.52, "scar": "crack" },
+	"shell_smash":                { "arch": "multi_strike_flurry", "c1": "#FFF6D8", "c2": "#FF8848", "c3": "#58D8FF", "elem": "rock", "dim": 0.66, "scar": "", "self_centered": true },
+	"shift_gear":                 { "arch": "multi_strike_flurry", "c1": "#F4F8FF", "c2": "#C4D4E6", "c3": "#68D8FF", "elem": "steel", "dim": 0.68, "scar": "", "self_centered": true },
+}
+
+
+func has_cinematic_signature_vfx(move_id: String) -> bool:
+	return CINEMATIC_SIG_PROFILES.has(move_id.strip_edges().to_lower())
+
+
+func get_cinematic_signature_profile(move_id: String, attacker_battler: Node = null) -> Dictionary:
+	var key := move_id.strip_edges().to_lower()
+	if not CINEMATIC_SIG_PROFILES.has(key):
+		return {}
+	var prof: Dictionary = (CINEMATIC_SIG_PROFILES[key] as Dictionary).duplicate(true)
+	if bool(prof.get("multitype", false)) and attacker_battler != null:
+		var held_plate := MultitypeHelper.extract_held_item_id(attacker_battler)
+		var pal := MultitypeHelper.resolve_judgment_palette(held_plate)
+		if pal.size() >= 3:
+			prof["c1"] = "#" + pal[0].to_html(false)
+			prof["c2"] = "#" + pal[1].to_html(false)
+			prof["c3"] = "#" + pal[2].to_html(false)
+	return prof
+
+
+func _pulse_cinematic_atmosphere(tint_col: Color, dim_factor: float, hold_sec: float = 0.42) -> void:
+	## Smoothly shifts 3D sunlight color & dimming during high-tier Legendary signature moves,
+	## always restoring cleanly to _sun_base_energy / _sun_base_color with zero cumulative drift!
+	if not is_instance_valid(_sun_light) or not is_inside_tree():
+		return
+	if TrainerSettings != null and not TrainerSettings.battle_animations_enabled:
+		return
+	if is_instance_valid(_sig_mood_tween) and _sig_mood_tween.is_running():
+		_sig_mood_tween.kill()
+	var target_e := maxf(0.32, _sun_base_energy * clampf(dim_factor, 0.30, 0.88))
+	var target_c := _sun_base_color.lerp(tint_col, 0.54)
+	_sig_mood_tween = create_tween()
+	_sig_mood_tween.tween_property(_sun_light, "light_energy", target_e, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_sig_mood_tween.parallel().tween_property(_sun_light, "light_color", target_c, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_sig_mood_tween.tween_interval(maxf(0.18, hold_sec))
+	_sig_mood_tween.tween_property(_sun_light, "light_energy", _sun_base_energy, 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_sig_mood_tween.parallel().tween_property(_sun_light, "light_color", _sun_base_color, 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _spawn_sig_ring_3d(xz: Vector2, col: Color, elem: String, start_r: float, end_r: float, dur: float, delay: float = 0.0) -> void:
+	if _vfx_root == null or not is_inside_tree():
+		return
+	var ring := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(end_r, end_r)
+	ring.mesh = qm
+	ring.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	ring.position = Vector3(xz.x, 0.064, xz.y)
+	var rmat := StandardMaterial3D.new()
+	var rtex := PixelBattleVFX.get_spread_ring_texture(col, elem)
+	rmat.albedo_texture = rtex
+	rmat.albedo_color = Color(col.r, col.g, col.b, 0.96)
+	rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.emission_enabled = true
+	rmat.emission_texture = rtex
+	rmat.emission_energy_multiplier = 1.65
+	rmat.render_priority = 4
+	ring.material_override = rmat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var s0 := maxf(0.08, start_r / maxf(0.2, end_r))
+	ring.scale = Vector3(s0, 1.0, s0)
+	ring.visible = (delay <= 0.0)
+	_vfx_root.add_child(ring)
+	var tw := ring.create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(ring):
+				ring.visible = true
+		)
+	tw.tween_property(ring, "scale", Vector3(1.18, 1.0, 1.18), dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_method(func(u: float) -> void:
+		if is_instance_valid(rmat):
+			rmat.albedo_color.a = clampf((1.0 - u) * 1.15, 0.0, 0.96)
+	, 0.0, 1.0, dur)
+	tw.tween_callback(ring.queue_free)
+
+
+func _spawn_sig_beam_3d(
+	p_from: Vector3,
+	p_to: Vector3,
+	elem: String,
+	tint: Color,
+	width_m: float,
+	dur: float,
+	delay: float = 0.0,
+	scroll_speed: float = 2.8
+) -> void:
+	if _vfx_root == null or not is_inside_tree():
+		return
+	var diff := p_to - p_from
+	var dist_m := maxf(1.2, diff.length())
+	var mid := (p_from + p_to) * 0.5
+	var mi := MeshInstance3D.new()
+	mi.name = "SigBeam3D"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(dist_m, width_m)
+	mi.mesh = qm
+	mi.position = mid
+	var horiz := Vector2(diff.x, diff.z)
+	var yaw := atan2(-diff.z, diff.x) if horiz.length_squared() > 0.001 else 0.0
+	var pitch_z := atan2(diff.y, maxf(0.05, horiz.length()))
+	mi.rotation = Vector3(-0.28, yaw, pitch_z)
+	var bmat := StandardMaterial3D.new()
+	var btex := PixelBattleVFX.get_hd2d_beam_texture(elem, tint)
+	if btex == null:
+		btex = PixelBattleVFX.get_beam_texture(tint, elem)
+	bmat.albedo_texture = btex
+	bmat.albedo_color = tint
+	bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bmat.no_depth_test = true
+	bmat.render_priority = 12
+	bmat.uv1_scale = Vector3(clampf(dist_m * 0.38, 1.2, 4.0), 1.0, 1.0)
+	bmat.emission_enabled = true
+	bmat.emission_texture = btex
+	bmat.emission_energy_multiplier = 1.65
+	mi.material_override = bmat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.scale = Vector3(0.08, 0.25, 1.0)
+	mi.visible = (delay <= 0.0)
+	_vfx_root.add_child(mi)
+	var tw := mi.create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(mi):
+				mi.visible = true
+		)
+	tw.tween_property(mi, "scale", Vector3(1.04, 1.18, 1.0), minf(0.11, dur * 0.25)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(u: float) -> void:
+		if is_instance_valid(bmat):
+			bmat.uv1_offset.x = -u * scroll_speed
+	, 0.0, 1.0, maxf(0.16, dur * 0.58))
+	tw.tween_property(mi, "scale:y", 0.04, maxf(0.10, dur * 0.22)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(mi.queue_free)
+
+
+func _spawn_sig_arc_sprite_3d(
+	sheet_tex: Texture2D,
+	p0: Vector3,
+	p_ctrl: Vector3,
+	p1: Vector3,
+	tint: Color,
+	px_sz: float,
+	travel_dur: float,
+	delay: float = 0.0,
+	flip_h: bool = false,
+	on_arrive: Callable = Callable()
+) -> void:
+	if _vfx_root == null or sheet_tex == null or not is_inside_tree():
+		return
+	var sp := Sprite3D.new()
+	sp.texture = sheet_tex
+	sp.hframes = 4
+	sp.vframes = 1
+	sp.frame = 0
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.shaded = false
+	sp.double_sided = true
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.no_depth_test = true
+	sp.pixel_size = px_sz
+	sp.render_priority = 13
+	sp.modulate = tint
+	sp.flip_h = flip_h
+	sp.position = p0
+	sp.visible = (delay <= 0.0)
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vfx_root.add_child(sp)
+	var tw := sp.create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(sp):
+				sp.visible = true
+		)
+	tw.tween_method(func(u: float) -> void:
+		if not is_instance_valid(sp):
+			return
+		var inv := 1.0 - u
+		sp.position = p0 * (inv * inv) + p_ctrl * (2.0 * inv * u) + p1 * (u * u)
+		sp.scale = Vector3.ONE * lerpf(0.84, 1.24, sin(u * PI))
+		sp.frame = clampi(int(floor(u * 3.0)), 0, 2)
+	, 0.0, 1.0, travel_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void:
+		if on_arrive.is_valid():
+			on_arrive.call()
+		if is_instance_valid(sp):
+			sp.frame = 3
+			var ftw := sp.create_tween()
+			ftw.tween_property(sp, "scale", Vector3.ONE * 1.48, 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			ftw.parallel().tween_property(sp, "modulate:a", 0.0, 0.14)
+			ftw.tween_callback(sp.queue_free)
+	)
+
+
+func _spawn_delayed_sheet_3d(
+	delay: float,
+	sheet_tex: Texture2D,
+	start_pos: Vector3,
+	px_sz: float,
+	dur: float,
+	tint: Color,
+	flip_h: bool = false,
+	end_pos: Vector3 = Vector3.INF,
+	prio: int = 12
+) -> void:
+	if _vfx_root == null or sheet_tex == null or not is_inside_tree():
+		return
+	if delay <= 0.005:
+		_spawn_animated_vfx_sheet_3d(sheet_tex, start_pos, px_sz, dur, tint, flip_h, end_pos, prio, 0, 3, true)
+		return
+	var tw := create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(self) and is_inside_tree():
+			_spawn_animated_vfx_sheet_3d(sheet_tex, start_pos, px_sz, dur, tint, flip_h, end_pos, prio, 0, 3, true)
+	)
+
+
+func _spawn_delayed_sig_impact(
+	delay: float,
+	xz: Vector2,
+	col: Color,
+	elem: String,
+	scar_kind: String,
+	shake_amp: float = 0.24,
+	zoom_kick: float = 0.28,
+	spark_count: int = 22
+) -> void:
+	if _vfx_root == null or not is_inside_tree():
+		return
+	var fire_fn := func() -> void:
+		if not is_instance_valid(self) or not is_inside_tree() or _vfx_root == null:
+			return
+		var fl := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(xz.x, 1.35, xz.y + 0.15), col, 4.4, 8.8)
+		_burst_nodes.append({ "node": fl, "t": 0.0, "dur": 0.38, "is_light": true, "base_energy": fl.light_energy })
+		var spks := PixelBattleVFX.spawn_pixel_spark_particles(_vfx_root, Vector3(xz.x, 1.05, xz.y + 0.20), col, spark_count, elem)
+		spks.spread = 165.0
+		spks.initial_velocity_min = 2.0
+		spks.initial_velocity_max = 5.6
+		if elem in ["fire", "dragon", "ghost", "psychic", "fairy"]:
+			spks.gravity = Vector3(0.0, 2.2, 0.0)
+		elif elem == "electric":
+			spks.gravity = Vector3.ZERO
+		else:
+			spks.gravity = Vector3(0.0, -5.2, 0.0)
+		_burst_nodes.append({ "node": spks, "t": 0.0, "dur": 0.62, "is_sprite": false })
+		add_shake(shake_amp)
+		_impact_zoom = maxf(_impact_zoom, zoom_kick)
+		if not scar_kind.is_empty():
+			stamp_battle_scar(xz, 1.48, col, scar_kind)
+	if delay <= 0.005:
+		fire_fn.call()
+	else:
+		var tw := create_tween()
+		tw.tween_interval(delay)
+		tw.tween_callback(fire_fn)
+
+
+func play_cinematic_signature_vfx(
+	move_id: String,
+	origin_xz: Vector2,
+	target_xz: Vector2,
+	dir_xz: Vector2,
+	fallback_col: Color,
+	fallback_elem: String = "",
+	caster_is_player: bool = true,
+	attacker_battler: Node = null
+) -> bool:
+	## Executes a multi-stage, 60fps smooth 3D HD-2D cinematic signature animation for 115+
+	## Legendary, Mythical, Starter & Iconic Pokemon signature moves without blocking inputs!
+	if _vfx_root == null or not is_inside_tree():
+		return false
+	var prof := get_cinematic_signature_profile(move_id, attacker_battler)
+	if prof.is_empty():
+		return false
+	_last_cinematic_sig_id = move_id.strip_edges().to_lower()
+
+	var arch := str(prof.get("arch", "celestial_judgment"))
+	var c1 := Color(str(prof.get("c1", "#FFFFFF")))
+	var c2 := Color(str(prof.get("c2", "#" + fallback_col.to_html(false))))
+	var c3 := Color(str(prof.get("c3", "#" + fallback_col.darkened(0.25).to_html(false))))
+	var elem := str(prof.get("elem", fallback_elem.to_lower()))
+	var dim_f := float(prof.get("dim", 0.52))
+	var scar_k := str(prof.get("scar", "scorch"))
+	var self_centered := bool(prof.get("self_centered", false))
+	var is_aoe_ring := bool(prof.get("aoe_ring", false))
+
+	var d_vec := target_xz - origin_xz
+	if d_vec.length_squared() < 0.04:
+		d_vec = dir_xz if dir_xz.length_squared() > 0.01 else Vector2(1.0, 0.0)
+	var d_norm := d_vec.normalized()
+	var perp := Vector2(-d_norm.y, d_norm.x)
+	var flip_h := d_norm.x < 0.0
+	var anchor_xz := origin_xz if (self_centered or is_aoe_ring) else target_xz
+
+	var el_sheet := PixelBattleVFX.get_hd2d_element_sheet(elem, c2)
+	var nova_sheet := PixelBattleVFX.get_hd2d_status_sheet("nova")
+	var buff_sheet := PixelBattleVFX.get_hd2d_status_sheet("aura_up")
+	var heal_sheet := PixelBattleVFX.get_hd2d_status_sheet("heal_rise")
+	var slash_sheet := PixelBattleVFX.get_hd2d_action_sheet("slash")
+	var slam_sheet := PixelBattleVFX.get_hd2d_action_sheet("slam")
+	var caster_f: BattleFighterNode = null
+	if is_instance_valid(_pb_engine):
+		caster_f = _pb_engine.get_focused_player_fighter() if caster_is_player else _pb_engine.get_targeted_enemy_fighter()
+
+	# Smooth momentary dramatic atmospheric lighting shift
+	_pulse_cinematic_atmosphere(c2, dim_f, 0.44)
+
+	# Brief untargetable vanish beat for Shadow Force / Dragon Ascent / Spectral Thief
+	if bool(prof.get("vanish", false)) and is_instance_valid(caster_f):
+		spawn_dodge_afterimage_trail(caster_f, -d_norm, c2, 3)
+		if is_instance_valid(attacker_battler) and "_untargetable_timer" in attacker_battler:
+			attacker_battler.set("_untargetable_timer", maxf(float(attacker_battler.get("_untargetable_timer")), 0.26))
+		caster_f.visible = false
+		var vtw := create_tween()
+		vtw.tween_interval(0.24)
+		vtw.tween_callback(func() -> void:
+			if is_instance_valid(caster_f):
+				caster_f.visible = true
+		)
+
+	var p_orig := Vector3(origin_xz.x, 1.15, origin_xz.y + 0.28)
+	var p_tgt := Vector3(anchor_xz.x, 1.12, anchor_xz.y + 0.28)
+	var soft_tint := Color.WHITE.lerp(c2.lightened(0.20), 0.35)
+
+	match arch:
+		"temporal_rift":
+			# Stage 1: Dual contracting temporal rings + golden-cyan nova charge around caster
+			_spawn_sig_ring_3d(origin_xz, c2, elem, 2.8, 0.55, 0.26, 0.0)
+			_spawn_sig_ring_3d(origin_xz, c3, elem, 0.65, 2.9, 0.34, 0.06)
+			_spawn_delayed_sheet_3d(0.0, nova_sheet, p_orig, 0.040, 0.34, c2.lightened(0.18), flip_h, Vector3.INF, 13)
+			# Stage 2: Braided twin scrolling sapphire-gold cosmic beams + crossed time-shatter tears
+			_spawn_sig_beam_3d(p_orig + Vector3(0.0, 0.10, 0.0), p_tgt + Vector3(0.0, 0.06, 0.0), "psychic", c2.lightened(0.18), 1.65, 0.46, 0.16, 3.2)
+			_spawn_sig_beam_3d(p_orig + Vector3(0.0, -0.06, 0.05), p_tgt + Vector3(0.0, -0.04, 0.05), "electric", c3.lightened(0.16), 0.92, 0.42, 0.20, -3.6)
+			_spawn_delayed_sheet_3d(0.26, slash_sheet, p_tgt + Vector3(0.0, 0.10, 0.12), 0.046, 0.34, c1.lerp(c2, 0.55), false, Vector3.INF, 14)
+			_spawn_delayed_sheet_3d(0.32, slash_sheet, p_tgt + Vector3(0.0, 0.04, 0.14), 0.046, 0.34, c3.lightened(0.15), true, Vector3.INF, 14)
+			_spawn_delayed_sheet_3d(0.30, nova_sheet, p_tgt, 0.056, 0.42, c1.lerp(c2, 0.40), flip_h, Vector3.INF, 13)
+			_spawn_sig_ring_3d(anchor_xz, c2, elem, 0.45, 4.2, 0.44, 0.28)
+			_spawn_sig_ring_3d(anchor_xz, c3, elem, 0.45, 3.2, 0.38, 0.36)
+			_spawn_delayed_sig_impact(0.30, anchor_xz, c2, elem, scar_k, 0.32, 0.36, 26)
+
+		"spatial_rend":
+			# Stage 1: Radiant blade-glint charge + speed afterimage dash
+			_spawn_delayed_sheet_3d(0.0, nova_sheet, p_orig + Vector3(0.0, 0.25, 0.0), 0.034, 0.26, c1.lerp(c2, 0.5), flip_h, Vector3.INF, 13)
+			if is_instance_valid(caster_f):
+				spawn_dodge_afterimage_trail(caster_f, -d_norm, c2.lightened(0.15), 3)
+			# Stage 2: Triple staggered oversized dimensional cross-cleaves + spatial tear ring
+			_spawn_delayed_sheet_3d(0.10, slash_sheet, p_tgt + Vector3(-0.32, 0.22, 0.12), 0.048, 0.32, c1.lerp(c2, 0.55), false, p_tgt + Vector3(0.32, -0.14, 0.12), 14)
+			_spawn_delayed_sheet_3d(0.19, slash_sheet, p_tgt + Vector3(0.32, 0.22, 0.14), 0.048, 0.32, c2.lerp(c3, 0.45), true, p_tgt + Vector3(-0.32, -0.14, 0.14), 14)
+			_spawn_delayed_sheet_3d(0.28, el_sheet, p_tgt + Vector3(0.0, 0.06, 0.10), 0.052, 0.38, soft_tint, flip_h, Vector3.INF, 13)
+			_spawn_delayed_sheet_3d(0.28, nova_sheet, p_tgt, 0.048, 0.36, c2.lightened(0.15), flip_h, Vector3.INF, 13)
+			_spawn_sig_ring_3d(anchor_xz, c2, elem, 0.4, 3.8, 0.42, 0.22)
+			_spawn_delayed_sig_impact(0.24, anchor_xz, c2, elem, scar_k, 0.28, 0.32, 24)
+
+		"abyssal_shadow_dive":
+			# Stage 1: Swirling shadow vortex engulfing caster
+			_spawn_delayed_sheet_3d(0.0, el_sheet, p_orig, 0.042, 0.32, c2.lightened(0.12), flip_h, Vector3.INF, 13)
+			_spawn_sig_ring_3d(origin_xz, c2, "ghost", 2.4, 0.4, 0.24, 0.0)
+			# Stage 2: 4 converging phantom shadow columns around target + central abyssal nova
+			for si in range(4):
+				var ang := float(si) * (TAU * 0.25) + 0.42
+				var r_off := Vector3(cos(ang) * 1.45, 0.10, sin(ang) * 1.05)
+				_spawn_delayed_sheet_3d(0.16 + float(si) * 0.04, el_sheet, p_tgt + r_off, 0.040, 0.38, c2.lerp(c3, 0.35), cos(ang) < 0.0, p_tgt + Vector3(0.0, 0.35, 0.0), 13)
+			_spawn_delayed_sheet_3d(0.26, nova_sheet, p_tgt + Vector3(0.0, 0.18, 0.08), 0.058, 0.44, c2.lightened(0.18), flip_h, Vector3.INF, 14)
+			_spawn_sig_ring_3d(anchor_xz, c2, "ghost", 0.45, 4.1, 0.44, 0.24)
+			_spawn_sig_ring_3d(anchor_xz, c3, "ghost", 0.35, 2.8, 0.36, 0.32)
+			_spawn_delayed_sig_impact(0.28, anchor_xz, c2, "ghost", scar_k, 0.30, 0.34, 24)
+
+		"celestial_judgment":
+			# Stage 1: Radiant celestial halo opening high in the sky + caster divine aura
+			var sky_anchor := Vector3(anchor_xz.x, 5.4, anchor_xz.y - 0.35)
+			_spawn_delayed_sheet_3d(0.0, buff_sheet, p_orig, 0.040, 0.34, c2.lightened(0.20), flip_h, Vector3.INF, 12)
+			_spawn_delayed_sheet_3d(0.04, nova_sheet, sky_anchor, 0.056, 0.44, c1.lerp(c2, 0.45), false, Vector3.INF, 13)
+			# Stage 2: Colossal sky-pillar beam + 5 staggered arcing celestial light-meteors!
+			_spawn_sig_beam_3d(sky_anchor, p_tgt + Vector3(0.0, -0.35, 0.0), "psychic", c1.lerp(c2, 0.50), 1.85, 0.48, 0.18, 3.4)
+			for mi in range(5):
+				var ang := float(mi) * (TAU / 5.0) + 0.35
+				var m_start := sky_anchor + Vector3(cos(ang) * 2.6, 0.8 + float(mi % 2) * 0.6, sin(ang) * 1.4)
+				var m_end := p_tgt + Vector3(cos(ang) * 0.72, -0.15, sin(ang) * 0.48)
+				var m_ctrl := (m_start + m_end) * 0.5 + Vector3(cos(ang) * 0.9, 0.8, 0.0)
+				_spawn_sig_arc_sprite_3d(nova_sheet, m_start, m_ctrl, m_end, c1.lerp(c3 if (mi % 2 == 1) else c2, 0.52), 0.032, 0.24, 0.14 + float(mi) * 0.05, flip_h)
+			_spawn_sig_ring_3d(anchor_xz, c2, elem, 0.45, 4.6, 0.48, 0.24)
+			_spawn_sig_ring_3d(anchor_xz, c3, elem, 0.40, 3.2, 0.40, 0.34)
+			_spawn_delayed_sheet_3d(0.26, nova_sheet, p_tgt, 0.060, 0.46, c1.lerp(c2, 0.35), flip_h, Vector3.INF, 14)
+			_spawn_delayed_sig_impact(0.28, anchor_xz, c2, elem, scar_k, 0.34, 0.38, 30)
+
+		"tectonic_cataclysm":
+			# Stage 1: Seismic charge shockwave at caster
+			_spawn_sig_ring_3d(origin_xz, c2, elem, 0.45, 2.4, 0.30, 0.0)
+			var pillar_sheet := PixelBattleVFX.get_hd2d_element_sheet(elem, c2)
+			var flare_sheet := PixelBattleVFX.get_hd2d_element_sheet("fire" if elem != "ice" else "ice", c2)
+			if is_aoe_ring:
+				# PB Ranked radial AoE ring centered on CASTER (Precipice Blades / Diamond Storm!)
+				var aoe_rad := 3.85 if (is_instance_valid(_pb_engine) and _pb_engine.is_doubles()) else 3.35
+				_spawn_sig_ring_3d(origin_xz, c2, elem, 0.55, aoe_rad * 1.45, 0.52, 0.08)
+				_spawn_sig_ring_3d(origin_xz, c3, elem, 0.45, aoe_rad * 1.05, 0.44, 0.18)
+				for ri in range(6):
+					var ang := (float(ri) / 6.0) * TAU + 0.26
+					var px := origin_xz.x + cos(ang) * (aoe_rad * 0.58)
+					var pz := origin_xz.y + sin(ang) * (aoe_rad * 0.46)
+					_spawn_delayed_sheet_3d(0.08 + float(ri) * 0.035, pillar_sheet, Vector3(px, 0.55, pz), 0.044, 0.44, soft_tint, cos(ang) < 0.0, Vector3(px, 1.38, pz), 12)
+					_spawn_delayed_sheet_3d(0.14 + float(ri) * 0.035, flare_sheet, Vector3(px, 0.95, pz + 0.08), 0.036, 0.38, c1.lerp(c2, 0.55), cos(ang) < 0.0, Vector3.INF, 13)
+				_spawn_delayed_sig_impact(0.24, origin_xz, c2, elem, scar_k, 0.34, 0.34, 28)
+			else:
+				# Staggered surging wave of 5 seismic pillars racing caster -> target + colossal climax slam!
+				for pi in range(5):
+					var frac := float(pi + 1) / 5.0
+					var wp := origin_xz.lerp(target_xz, frac)
+					var lat := sin(float(pi) * 2.3) * 0.38
+					var pos_s := Vector3(wp.x + perp.x * lat, 0.52, wp.y + perp.y * lat + 0.12)
+					var pos_e := pos_s + Vector3(0.0, 0.88 + frac * 0.32, 0.0)
+					_spawn_delayed_sheet_3d(0.06 + float(pi) * 0.05, pillar_sheet, pos_s, 0.038 + frac * 0.012, 0.40, soft_tint, flip_h, pos_e, 12)
+				_spawn_delayed_sheet_3d(0.28, slam_sheet, p_tgt + Vector3(0.0, 0.14, 0.14), 0.052, 0.38, c1.lerp(c2, 0.48), flip_h, Vector3.INF, 14)
+				_spawn_sig_ring_3d(anchor_xz, c2, elem, 0.45, 4.2, 0.44, 0.26)
+				_spawn_delayed_sig_impact(0.28, anchor_xz, c2, elem, scar_k, 0.32, 0.34, 26)
+
+		"abyssal_maelstrom":
+			# Stage 1: Surging sapphire whirlpool at caster
+			var water_sh := PixelBattleVFX.get_hd2d_element_sheet("water", c2)
+			_spawn_sig_ring_3d(origin_xz, c2, "water", 0.5, 2.8, 0.34, 0.0)
+			_spawn_delayed_sheet_3d(0.0, water_sh, p_orig, 0.042, 0.34, soft_tint, flip_h, Vector3.INF, 12)
+			if is_aoe_ring:
+				var aoe_rad := 3.85 if (is_instance_valid(_pb_engine) and _pb_engine.is_doubles()) else 3.35
+				_spawn_sig_ring_3d(origin_xz, c2, "water", 0.5, aoe_rad * 1.48, 0.50, 0.10)
+				for oi in range(6):
+					var ang := (float(oi) / 6.0) * TAU + 0.30
+					var p_end := Vector3(origin_xz.x + cos(ang) * aoe_rad * 0.68, 1.05, origin_xz.y + sin(ang) * aoe_rad * 0.54)
+					var p_mid := (p_orig + p_end) * 0.5 + Vector3(0.0, 1.35, 0.0)
+					_spawn_sig_arc_sprite_3d(water_sh, p_orig, p_mid, p_end, c1.lerp(c2, 0.5), 0.036, 0.30, 0.06 + float(oi) * 0.03, cos(ang) < 0.0)
+				_spawn_delayed_sig_impact(0.28, origin_xz, c2, "water", scar_k, 0.30, 0.30, 26)
+			else:
+				# 5 graceful 3D cubic-Bezier orbital hydro orbs converging onto target + pressurized hydro beam!
+				_spawn_sig_beam_3d(p_orig, p_tgt, "water", c1.lerp(c2, 0.45), 1.45, 0.42, 0.14, 3.2)
+				for oi in range(5):
+					var side := float(oi - 2) * 0.95
+					var p_ctrl := (p_orig + p_tgt) * 0.5 + Vector3(perp.x * side, 1.45 - absf(side) * 0.28, perp.y * side)
+					_spawn_sig_arc_sprite_3d(water_sh, p_orig, p_ctrl, p_tgt, c1.lerp(c2, 0.45), 0.034, 0.30, 0.06 + float(oi) * 0.04, flip_h)
+				_spawn_sig_ring_3d(anchor_xz, c2, "water", 0.45, 4.0, 0.44, 0.28)
+				_spawn_delayed_sheet_3d(0.30, water_sh, p_tgt + Vector3(0.0, 0.25, 0.10), 0.056, 0.42, c1.lerp(c2, 0.35), flip_h, p_tgt + Vector3(0.0, 1.10, 0.10), 14)
+				_spawn_delayed_sig_impact(0.30, anchor_xz, c2, "water", scar_k, 0.30, 0.32, 26)
+
+		"sky_ascension_meteor":
+			# Stage 1: Blazing aura surge + speed afterimage trail
+			_spawn_delayed_sheet_3d(0.0, buff_sheet, p_orig, 0.044, 0.32, c2.lightened(0.20), flip_h, Vector3.INF, 12)
+			if is_instance_valid(caster_f):
+				spawn_dodge_afterimage_trail(caster_f, -d_norm, c2.lightened(0.15), 4)
+			# Stage 2: High-altitude 45-degree meteor dive streak plunging straight into target!
+			var dive_top := Vector3(anchor_xz.x - d_norm.x * 3.8, 5.6, anchor_xz.y - d_norm.y * 1.4)
+			_spawn_sig_beam_3d(dive_top, p_tgt + Vector3(0.0, -0.25, 0.0), elem, c1.lerp(c2, 0.52), 1.75, 0.40, 0.16, 3.6)
+			_spawn_sig_arc_sprite_3d(el_sheet, dive_top, (dive_top + p_tgt) * 0.5, p_tgt, c1.lerp(c2, 0.40), 0.048, 0.20, 0.16, flip_h)
+			_spawn_delayed_sheet_3d(0.28, slam_sheet, p_tgt + Vector3(0.0, 0.12, 0.14), 0.056, 0.40, c1.lerp(c2, 0.45), flip_h, Vector3.INF, 14)
+			_spawn_delayed_sheet_3d(0.30, nova_sheet, p_tgt, 0.054, 0.42, c2.lightened(0.18), flip_h, Vector3.INF, 13)
+			_spawn_sig_ring_3d(anchor_xz, c2, elem, 0.45, 4.4, 0.46, 0.28)
+			_spawn_sig_ring_3d(anchor_xz, c3, elem, 0.40, 3.0, 0.38, 0.35)
+			_spawn_delayed_sig_impact(0.30, anchor_xz, c2, elem, scar_k, 0.34, 0.38, 28)
+
+		"sacred_phoenix_inferno":
+			# Stage 1: Sacred flame ignition around caster + flame lance to target
+			var fire_sh := PixelBattleVFX.get_hd2d_element_sheet("fire", c2)
+			var fire_tint := Color.WHITE if c2.r > c2.b else c2.lightened(0.22)
+			_spawn_delayed_sheet_3d(0.0, fire_sh, p_orig, 0.040, 0.32, fire_tint, flip_h, Vector3.INF, 12)
+			if not self_centered:
+				_spawn_sig_beam_3d(p_orig, p_tgt, "fire", fire_tint, 1.38, 0.38, 0.10, 3.0)
+			# Stage 2: 6 spiraling 3D flame-helix eruptions corkscrewing upward around target + phoenix nova!
+			for fi in range(6):
+				var ang := float(fi) * (TAU / 6.0)
+				var h0 := 0.45 + float(fi) * 0.22
+				var r_rad := 1.25 - float(fi) * 0.12
+				var ps := Vector3(anchor_xz.x + cos(ang) * r_rad, h0, anchor_xz.y + sin(ang) * r_rad * 0.72 + 0.10)
+				var pe := Vector3(anchor_xz.x + cos(ang + 1.2) * (r_rad * 0.55), h0 + 1.25, anchor_xz.y + sin(ang + 1.2) * r_rad * 0.45 + 0.10)
+				_spawn_delayed_sheet_3d(0.14 + float(fi) * 0.045, fire_sh, ps, 0.042, 0.42, fire_tint, cos(ang) < 0.0, pe, 13)
+			_spawn_delayed_sheet_3d(0.28, nova_sheet, p_tgt + Vector3(0.0, 0.32, 0.12), 0.056, 0.44, c1.lerp(c2, 0.45), flip_h, Vector3.INF, 14)
+			_spawn_sig_ring_3d(anchor_xz, c2, "fire", 0.45, 4.1, 0.46, 0.22)
+			_spawn_delayed_sig_impact(0.28, anchor_xz, c2, "fire", scar_k, 0.30, 0.34, 28)
+
+		"storm_cage_thunder":
+			# Stage 1: Instant electric charge ring
+			var elec_sh := PixelBattleVFX.get_hd2d_element_sheet("electric", c2)
+			_spawn_sig_ring_3d(origin_xz, c2, "electric", 0.5, 2.5, 0.26, 0.0)
+			# Stage 2: 6 hexagonal high-voltage lightning pillars caging the target + cross-arc bolts!
+			var cage_r := 1.55
+			for li in range(6):
+				var ang := float(li) * (TAU / 6.0) + 0.25
+				var px := anchor_xz.x + cos(ang) * cage_r
+				var pz := anchor_xz.y + sin(ang) * cage_r * 0.76
+				var top_p := Vector3(px, 5.2, pz)
+				var bot_p := Vector3(px, 0.25, pz)
+				_spawn_sig_beam_3d(top_p, bot_p, "electric", c1.lerp(c2, 0.5), 0.54, 0.38, 0.08 + float(li) * 0.03, 3.6)
+				_spawn_delayed_sheet_3d(0.10 + float(li) * 0.03, elec_sh, Vector3(px, 1.05, pz + 0.08), 0.034, 0.38, c1.lerp(c2, 0.45), cos(ang) < 0.0, Vector3.INF, 13)
+			_spawn_delayed_sheet_3d(0.26, elec_sh, p_tgt + Vector3(0.0, 0.15, 0.14), 0.056, 0.42, c1.lerp(c2, 0.35), flip_h, Vector3.INF, 14)
+			_spawn_sig_ring_3d(anchor_xz, c2, "electric", 0.45, 4.1, 0.44, 0.22)
+			_spawn_delayed_sig_impact(0.26, anchor_xz, c2, "electric", scar_k, 0.32, 0.34, 28)
+
+		"glacial_cathedral":
+			# Stage 1: Sweeping arctic frost wave
+			var ice_sh := PixelBattleVFX.get_hd2d_element_sheet("ice", c2)
+			_spawn_sig_ring_3d(anchor_xz, c2, "ice", 0.45, 4.3, 0.48, 0.04)
+			# Stage 2: 5 crystalline diamond ice lances plunging diagonally from an overhead arc!
+			for ii in range(5):
+				var lat := float(ii - 2) * 0.92
+				var l_start := Vector3(anchor_xz.x - d_norm.x * 2.2 + perp.x * lat, 4.4 + float(ii % 2) * 0.55, anchor_xz.y + perp.y * lat - 0.4)
+				var l_end := Vector3(anchor_xz.x + perp.x * lat * 0.35, 0.88, anchor_xz.y + perp.y * lat * 0.30 + 0.12)
+				_spawn_sig_arc_sprite_3d(ice_sh, l_start, (l_start + l_end) * 0.5, l_end, c1.lerp(c2, 0.42), 0.040, 0.20, 0.08 + float(ii) * 0.05, flip_h)
+			_spawn_delayed_sheet_3d(0.28, ice_sh, p_tgt + Vector3(0.0, 0.12, 0.14), 0.058, 0.44, c1.lerp(c2, 0.30), flip_h, Vector3.INF, 14)
+			_spawn_delayed_sheet_3d(0.30, nova_sheet, p_tgt, 0.048, 0.38, c2.lightened(0.22), flip_h, Vector3.INF, 13)
+			_spawn_delayed_sig_impact(0.30, anchor_xz, c2, "ice", scar_k, 0.30, 0.34, 26)
+
+		"draconic_cataclysm":
+			# Stage 1: Ferocious draconic energy charge around caster
+			var drag_sh := PixelBattleVFX.get_hd2d_element_sheet("dragon", c2)
+			_spawn_delayed_sheet_3d(0.0, drag_sh, p_orig, 0.046, 0.36, c1.lerp(c2, 0.5), flip_h, Vector3.INF, 13)
+			# Stage 2: Colossal draconic beam + 5 plummeting sky meteors!
+			_spawn_sig_beam_3d(p_orig, p_tgt, "dragon", c1.lerp(c2, 0.52), 1.65, 0.46, 0.14, 3.2)
+			for di in range(5):
+				var off_x := (float(di) - 2.0) * 0.72
+				var m_top := Vector3(anchor_xz.x + off_x - d_norm.x * 1.4, 5.4 + float(di % 2) * 0.6, anchor_xz.y - 0.5)
+				var m_bot := Vector3(anchor_xz.x + off_x * 0.55, 0.92, anchor_xz.y + sin(float(di) * 1.8) * 0.45 + 0.12)
+				_spawn_sig_arc_sprite_3d(drag_sh, m_top, (m_top + m_bot) * 0.5 + Vector3(0.0, 0.5, 0.0), m_bot, c1.lerp(c2, 0.48), 0.038, 0.22, 0.14 + float(di) * 0.055, flip_h)
+			_spawn_sig_ring_3d(anchor_xz, c2, "dragon", 0.45, 4.4, 0.46, 0.26)
+			_spawn_delayed_sheet_3d(0.30, nova_sheet, p_tgt, 0.058, 0.44, c2.lightened(0.18), flip_h, Vector3.INF, 14)
+			_spawn_delayed_sig_impact(0.30, anchor_xz, c2, "dragon", scar_k, 0.34, 0.38, 30)
+
+		"psychic_supernova":
+			# Stage 1: 4 smoothly orbiting prism spheres spiraling around caster
+			var psy_sh := PixelBattleVFX.get_hd2d_element_sheet("psychic", c2)
+			for oi in range(4):
+				var ang := float(oi) * (TAU * 0.25)
+				var o_start := p_orig + Vector3(cos(ang) * 1.15, 0.35 + sin(ang) * 0.45, sin(ang) * 0.55)
+				_spawn_sig_arc_sprite_3d(psy_sh, o_start, p_orig + Vector3(0.0, 0.65, 0.0), p_orig, c1.lerp(c2, 0.5), 0.026, 0.18, float(oi) * 0.025, flip_h)
+			# Stage 2: Giant incandescent prism core gliding smoothly into target + double shockwave nova!
+			var p_ctrl := (p_orig + p_tgt) * 0.5 + Vector3(0.0, 0.55, 0.0)
+			_spawn_sig_arc_sprite_3d(nova_sheet, p_orig, p_ctrl, p_tgt, c1.lerp(c2, 0.40), 0.052, 0.26, 0.14, flip_h)
+			_spawn_delayed_sheet_3d(0.32, psy_sh, p_tgt + Vector3(0.0, 0.08, 0.12), 0.056, 0.42, c1.lerp(c2, 0.45), flip_h, Vector3.INF, 14)
+			_spawn_sig_ring_3d(anchor_xz, c2, "psychic", 0.40, 4.2, 0.46, 0.30)
+			_spawn_sig_ring_3d(anchor_xz, c3, "psychic", 0.35, 2.9, 0.38, 0.38)
+			_spawn_delayed_sig_impact(0.32, anchor_xz, c2, "psychic", scar_k, 0.30, 0.34, 26)
+
+		"verdant_storm_harmony":
+			# Stage 1 & 2: Sweeping 6-strand 3D helical vortex of petals / wind / fairy / heal energy!
+			var v_sh := heal_sheet if bool(prof.get("heal_sheet", false)) else (buff_sheet if bool(prof.get("buff_sheet", false)) else el_sheet)
+			_spawn_sig_ring_3d(anchor_xz, c2, elem, 0.45, 4.1, 0.48, 0.04)
+			_spawn_sig_ring_3d(anchor_xz, c3, elem, 0.40, 2.9, 0.42, 0.14)
+			for hi in range(6):
+				var ang := float(hi) * (TAU / 6.0)
+				var ps := Vector3(anchor_xz.x + cos(ang) * 1.45, 0.45 + float(hi) * 0.18, anchor_xz.y + sin(ang) * 1.05 + 0.10)
+				var pe := Vector3(anchor_xz.x + cos(ang + 1.4) * 0.65, 1.95 + float(hi) * 0.22, anchor_xz.y + sin(ang + 1.4) * 0.55 + 0.10)
+				_spawn_delayed_sheet_3d(0.06 + float(hi) * 0.045, v_sh, ps, 0.042, 0.44, c1.lerp(c2 if (hi % 2 == 0) else c3, 0.46), cos(ang) < 0.0, pe, 13)
+			if not self_centered:
+				_spawn_sig_beam_3d(p_orig, p_tgt, elem, c1.lerp(c2, 0.45), 1.32, 0.38, 0.10, 2.6)
+			_spawn_delayed_sheet_3d(0.26, nova_sheet, p_tgt + Vector3(0.0, 0.28, 0.12), 0.050, 0.42, c1.lerp(c2, 0.42), flip_h, Vector3.INF, 14)
+			_spawn_delayed_sig_impact(0.28, anchor_xz, c2, elem, scar_k, 0.24 if self_centered else 0.28, 0.22 if self_centered else 0.30, 24)
+
+		_:
+			# 14. Multi-Strike Flurry (Bonemerang boomerang arc, Gear Grind, Double Iron Bash, Multi-Attack)
+			var is_boom := bool(prof.get("boomerang", false))
+			if is_boom:
+				var p_out := (p_orig + p_tgt) * 0.5 + Vector3(perp.x * 1.1, 0.65, perp.y * 1.1)
+				var p_back := (p_orig + p_tgt) * 0.5 - Vector3(perp.x * 1.1, -0.45, perp.y * 1.1)
+				_spawn_sig_arc_sprite_3d(el_sheet, p_orig, p_out, p_tgt, c1.lerp(c2, 0.45), 0.038, 0.22, 0.0, flip_h)
+				_spawn_sig_arc_sprite_3d(el_sheet, p_tgt, p_back, p_orig, c1.lerp(c2, 0.45), 0.038, 0.24, 0.24, not flip_h)
+				_spawn_delayed_sheet_3d(0.20, slam_sheet, p_tgt, 0.044, 0.30, c2.lightened(0.15), flip_h, Vector3.INF, 14)
+				_spawn_delayed_sig_impact(0.22, anchor_xz, c2, elem, scar_k, 0.26, 0.26, 20)
+			else:
+				for ki in range(3):
+					var off := Vector3(float(ki - 1) * 0.32, 0.14 * float(ki % 2), 0.10 + float(ki) * 0.02)
+					_spawn_delayed_sheet_3d(0.06 + float(ki) * 0.11, el_sheet if ki < 2 else slam_sheet, p_tgt + off, 0.042 + float(ki) * 0.006, 0.32, c1.lerp(c2, 0.45), (ki % 2 == 1), Vector3.INF, 13 + (1 if ki == 2 else 0))
+				_spawn_sig_ring_3d(anchor_xz, c2, elem, 0.40, 3.6, 0.40, 0.26)
+				_spawn_delayed_sig_impact(0.28, anchor_xz, c2, elem, scar_k, 0.28, 0.30, 24)
+
+	return true
 
 
 func spawn_recall_beam(xz: Vector2, is_recall: bool = true) -> void:
