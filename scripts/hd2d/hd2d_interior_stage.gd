@@ -246,6 +246,8 @@ func setup_room(
 	add_child(player_billboard)
 
 	_e_keycap_3d = HD2DEnvironment.make_floating_e_keycap_indicator()
+	# Interior cameras sit closer than overworld cameras; normalize [E] scale to match crisp overworld proportions
+	_e_keycap_3d.pixel_size = 0.020
 	add_child(_e_keycap_3d)
 	if is_instance_valid(_player_2d):
 		_player_2d.use_3d_interact_prompt = true
@@ -2552,6 +2554,7 @@ func _sync_actors(delta: float) -> void:
 				and not _player_2d.is_sleeping
 				and not _player_2d.movement_locked
 				and not MesozoicUIStyle.is_any_dialogue_open()
+				and (GameState == null or not GameState.is_pause_menu_open)
 				and target_obj != null
 				and is_instance_valid(target_obj)
 				and target_obj is Node2D

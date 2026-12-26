@@ -3368,18 +3368,23 @@ static func _get_custom_signpost_tex(label_text: String, base_tex: Texture2D) ->
 				board_r = rmax
 	if board_bot <= board_top + 6:
 		return base_tex
+	var board_w := maxi(10, (board_r - board_l) - 6)
+	var board_h := maxi(8, (board_bot - board_top) - 4)
+	# Fit full town/landmark names like FROSTHEARTH (11) & WORLDHEARTH (11) without truncation!
+	var max_line_chars := mini(14, maxi(10, int((board_w + 1) / 4)))
 	# Split into up to 2 short pixel lines
 	var words := clean.split(" ", false)
 	var lines: Array[String] = []
-	if words.size() >= 2 and clean.length() > 9:
-		lines.append(words[0].substr(0, 10))
-		lines.append(words[1].substr(0, 10))
-	elif clean.length() > 10:
-		lines.append(clean.substr(0, 10))
+	if words.size() >= 2 and clean.length() > max_line_chars:
+		lines.append(words[0].substr(0, max_line_chars))
+		lines.append(words[1].substr(0, max_line_chars))
+	elif words.size() >= 2 and clean.length() > 9:
+		lines.append(words[0].substr(0, max_line_chars))
+		lines.append(words[1].substr(0, max_line_chars))
+	elif clean.length() > max_line_chars:
+		lines.append(clean.substr(0, max_line_chars))
 	else:
 		lines.append(clean)
-	var board_w := maxi(10, (board_r - board_l) - 6)
-	var board_h := maxi(8, (board_bot - board_top) - 4)
 	var max_chars := 1
 	for ln in lines:
 		max_chars = maxi(max_chars, ln.length())

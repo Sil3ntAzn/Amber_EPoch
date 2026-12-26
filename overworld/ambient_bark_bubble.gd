@@ -55,6 +55,21 @@ var _has_owner_pos: bool = false
 var _last_bob_offset_y: float = 0.0
 
 
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _process(_delta: float) -> void:
+	# Hide immediately whenever Pause Menu, modal UI, or Dialogue pauses the scene tree!
+	var paused_or_ui: bool = (
+		(get_tree() != null and get_tree().paused)
+		or (GameState != null and GameState.is_pause_menu_open)
+		or MesozoicUIStyle.is_any_dialogue_open()
+	)
+	if paused_or_ui and (visible or (is_instance_valid(_hud_layer) and _hud_layer.visible)):
+		force_hide_now()
+
+
 func _exit_tree() -> void:
 	if is_instance_valid(_hud_layer):
 		_hud_layer.visible = false

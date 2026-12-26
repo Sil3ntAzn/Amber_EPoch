@@ -887,7 +887,7 @@ func spawn_ground_telegraph(
 
 	var lane_len: float = 6.0
 	var blast_rad: float = 2.65
-	if attack_kind == "spread":
+	if attack_kind in ["spread", "aoe", "ring"]:
 		var is_dbl := is_instance_valid(_pb_engine) and _pb_engine.is_doubles()
 		blast_rad = 3.85 if is_dbl else 3.35
 		root.position = Vector3(origin_xz.x, 0.068, origin_xz.y)
@@ -1015,7 +1015,7 @@ func _update_ground_telegraphs(delta: float) -> void:
 		var fill_nd := entry.get("fill") as MeshInstance3D
 		var kind := str(entry.get("kind", "beam"))
 		if is_instance_valid(fill_nd):
-			if kind == "spread":
+			if kind in ["spread", "aoe", "ring"]:
 				var sc := lerpf(0.14, 1.0, ease(ratio, -1.6))
 				fill_nd.scale = Vector3(sc, 1.0, sc)
 			else:

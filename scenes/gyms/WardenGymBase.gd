@@ -77,7 +77,7 @@ func trigger_overleveled_flex_check() -> Dictionary:
 	if bool(res.get("triggered", false)):
 		var lines: PackedStringArray = res.get("lines", PackedStringArray()) as PackedStringArray
 		var msg := " ".join(lines) if not lines.is_empty() else "Did you clear out the entire Triassic Basin before coming here?!"
-		GagEncounterManager.show_npc_reaction_banner("TRIAL GUIDE CLYDE", msg, "scientist", 4.5)
+		GagEncounterManager.show_npc_reaction_banner("TRIAL GUIDE CLYDE", msg, "trial_guide", 4.5)
 	return res
 
 
@@ -319,7 +319,7 @@ func interact_trial_guide() -> void:
 	else:
 		lines.append("Keep pushing forward, %s! Remember: %s" % [p_name, guide_type_hint])
 		lines.append("If you ever want to reset the Gym mechanism, press [R] or tap the Reset Pedestal to the east!")
-	open_gym_dialogue("TRIAL GUIDE CLYDE", lines, "scientist")
+	open_gym_dialogue("TRIAL GUIDE CLYDE", lines, "trial_guide")
 
 
 func interact_trial_statue() -> void:

@@ -301,19 +301,57 @@ func _draw_cinematic(font: Font) -> void:
 	draw_rect(Rect2(0, 0, VIEW_W, VIEW_H), Color(0.03, 0.03, 0.05))
 
 	if scene_id == "meteor":
-		# Cretaceous twilight sky + tiled cliff silhouette + blazing meteor
-		draw_rect(stage_rect, Color(0.06, 0.05, 0.14))
-		draw_rect(Rect2(0, 108, VIEW_W, 66), Color(0.14, 0.07, 0.16, 0.85))
-		for sx in range(0, int(VIEW_W), 64):
-			if _tex_cliff != null:
-				draw_texture_rect(_tex_cliff, Rect2(sx, 128, 64, 48), false, Color(0.32, 0.24, 0.36, 0.9))
-		# Blazing diagonal meteor trail
-		var m_x: float = lerpf(356.0, 156.0, progress)
-		var m_y: float = lerpf(30.0, 118.0, progress)
-		draw_line(Vector2(m_x + 76.0, m_y - 44.0), Vector2(m_x, m_y), Color(1.0, 0.40, 0.12, 0.65), 8.0)
-		draw_line(Vector2(m_x + 56.0, m_y - 32.0), Vector2(m_x, m_y), Color(1.0, 0.84, 0.35, 0.95), 3.0)
-		draw_circle(Vector2(m_x, m_y), 9.0 + sin(total_time * 16.0) * 1.5, Color(1.0, 0.92, 0.62))
-		_draw_embers(Color(1.0, 0.62, 0.22, 0.85))
+		# Layered HD-2D pixel-art Cretaceous twilight sky, twinkling starfield, volcanic ridge & blazing comet
+		var sky_bands: Array[Color] = [
+			Color("#08091A"), Color("#0D102A"), Color("#161538"),
+			Color("#23183E"), Color("#341E42"), Color("#4B2840"),
+			Color("#66343A"), Color("#844732"),
+		]
+		var band_h := stage_rect.size.y / float(sky_bands.size())
+		for bi in range(sky_bands.size()):
+			draw_rect(Rect2(0.0, stage_rect.position.y + float(bi) * band_h, VIEW_W, ceilf(band_h) + 1.0), sky_bands[bi])
+		# Crisp twinkling pixel stars across upper night sky
+		for si in range(42):
+			var sx_f: float = fmod(float(si * 73 + 19), VIEW_W - 8.0) + 4.0
+			var sy_f: float = stage_rect.position.y + 5.0 + fmod(float(si * 37 + 11), 84.0)
+			var tw: float = 0.45 + 0.55 * sin(total_time * (2.6 + float(si % 5) * 0.7) + float(si))
+			var star_c := Color(1.0, 0.96, 0.84, tw) if (si % 3 == 0) else Color(0.76, 0.88, 1.0, tw * 0.85)
+			var s_sz := 2.0 if (si % 7 == 0) else 1.0
+			draw_rect(Rect2(floorf(sx_f), floorf(sy_f), s_sz, s_sz), star_c)
+		# Distant volcanic mountain silhouette horizon & warm crater glow
+		var peak_pts := PackedVector2Array([
+			Vector2(0, 174), Vector2(0, 146), Vector2(36, 134), Vector2(74, 144),
+			Vector2(118, 122), Vector2(154, 138), Vector2(204, 114), Vector2(228, 114),
+			Vector2(268, 136), Vector2(316, 126), Vector2(354, 140), Vector2(VIEW_W, 134), Vector2(VIEW_W, 174),
+		])
+		draw_colored_polygon(peak_pts, Color("#181122"))
+		# Glowing lava caldera rim on distant central volcano
+		var lava_p := 0.72 + 0.28 * sin(total_time * 5.2)
+		draw_rect(Rect2(206.0, 113.0, 20.0, 3.0), Color(1.0, 0.48, 0.14, lava_p))
+		draw_rect(Rect2(210.0, 112.0, 12.0, 2.0), Color(1.0, 0.86, 0.42, lava_p))
+		# Foreground basalt crag rim
+		var fg_pts := PackedVector2Array([
+			Vector2(0, 174), Vector2(0, 156), Vector2(58, 152), Vector2(126, 160),
+			Vector2(198, 154), Vector2(276, 162), Vector2(342, 150), Vector2(VIEW_W, 156), Vector2(VIEW_W, 174),
+		])
+		draw_colored_polygon(fg_pts, Color("#0E0A14"))
+		# Multi-layered pixel-art fiery shadowed comet & sparking tail (ZERO raw thick lines!)
+		var m_x: float = floorf(lerpf(346.0, 158.0, progress))
+		var m_y: float = floorf(lerpf(36.0, 114.0, progress))
+		for ti in range(18):
+			var frac: float = float(ti) / 18.0
+			var tx: float = floorf(m_x + frac * 94.0)
+			var ty: float = floorf(m_y - frac * 50.0 + sin(total_time * 12.0 + float(ti)) * (1.2 + frac * 2.5))
+			var tw_sz: float = maxf(2.0, floorf((1.0 - frac) * 14.0))
+			var col_t: Color = Color(1.0, 0.90, 0.42, (1.0 - frac) * 0.82) if ti < 5 else (Color(1.0, 0.46, 0.14, (1.0 - frac) * 0.72) if ti < 11 else Color(0.58, 0.18, 0.34, (1.0 - frac) * 0.56))
+			draw_rect(Rect2(tx - tw_sz * 0.5, ty - tw_sz * 0.5, tw_sz, tw_sz), col_t)
+		# Crisp layered pixel comet head: outer flame aura, obsidian core halo, blazing white-gold heart
+		var pulse_r: float = 1.0 + 0.12 * sin(total_time * 14.0)
+		draw_rect(Rect2(m_x - 10.0 * pulse_r, m_y - 10.0 * pulse_r, 20.0 * pulse_r, 20.0 * pulse_r), Color(1.0, 0.38, 0.10, 0.32))
+		draw_rect(Rect2(m_x - 7.0, m_y - 7.0, 14.0, 14.0), Color(1.0, 0.64, 0.18, 0.78))
+		draw_rect(Rect2(m_x - 5.0, m_y - 5.0, 10.0, 10.0), Color(1.0, 0.92, 0.56, 0.96))
+		draw_rect(Rect2(m_x - 3.0, m_y - 3.0, 6.0, 6.0), Color(1.0, 0.99, 0.90, 1.0))
+		_draw_embers(Color(1.0, 0.68, 0.24, 0.88))
 	elif scene_id == "chicxulith":
 		var shake := Vector2(sin(total_time * 42.0) * 1.8, cos(total_time * 36.0) * 1.4) if progress > 0.2 else Vector2.ZERO
 		_draw_cover_texture(_tex_chicxulith, stage_rect, 1.02 + progress * 0.10, shake + Vector2(0, -6), Color(1.0, 0.95, 0.98))

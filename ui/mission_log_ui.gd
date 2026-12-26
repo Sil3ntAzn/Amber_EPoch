@@ -324,12 +324,12 @@ func _append_story_and_homage_chronicle_cards() -> void:
 	story_card.add_child(svb)
 	var shdr := Label.new()
 	shdr.text = "CHRONICLE HORIZON — JOURNEY & RUMORS"
-	_style_lbl(shdr, 6, Color("#FFD26A"))
+	_style_lbl(shdr, 6, Color("#FFF9E4"))
 	svb.add_child(shdr)
 	var sbody := Label.new()
 	sbody.text = GameState.format_story_text("\n".join(story_lines)) if GameState != null else "\n".join(story_lines)
 	sbody.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_lbl(sbody, 5, Color("#F2EAD3"))
+	_style_lbl(sbody, 5, Color("#FFF4D6"))
 	svb.add_child(sbody)
 
 	# 2. Mysterious Pokémon-Style Field Rumors & Unexplained Sightings (NO spoilers, levels, or shiny odds!)
@@ -378,6 +378,9 @@ func _style_lbl(lbl: Label, sz: int, col: Color) -> void:
 		lbl.add_theme_font_override("font", pixel_font)
 	lbl.add_theme_font_size_override("font_size", sz)
 	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.06, 0.04, 0.02, 0.90))
+	lbl.add_theme_constant_override("shadow_offset_x", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
 
 
 func _make_btn(txt: String, is_crimson: bool = false) -> Button:
@@ -417,5 +420,5 @@ func _style_tab_btn(b: Button, is_selected: bool, highlight_ready: bool) -> void
 
 func _make_card_box(border_col: Color, amber_frame: bool = false) -> StyleBoxTexture:
 	if amber_frame:
-		return MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 8.0, 5.0, 8.0, 5.0)
-	return MesozoicUIStyle.make_recessed_tray_9slice(7, 5, border_col)
+		return MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 9.0, 6.0, 9.0, 7.0)
+	return MesozoicUIStyle.make_recessed_tray_9slice(8, 7, border_col)

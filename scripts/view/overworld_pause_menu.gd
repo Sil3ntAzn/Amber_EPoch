@@ -2092,15 +2092,17 @@ func _trigger_quick_heal() -> void:
 func _refresh_qol_telemetry() -> void:
 	if not is_instance_valid(_qol_telemetry_lbl):
 		return
-	var shiny_info: Dictionary = AspectAttunementManager.get_live_shiny_odds_summary()
-	var shiny_str := str(shiny_info.get("label", "1/1024"))
 	var cap_lv: int = DifficultyManager.get_active_soft_level_cap()
 	var rp: int = BattleTowerManager.DEFAULT_RANKED_RATING
 	if GameState != null and GameState.tower_run is Dictionary:
 		rp = maxi(BattleTowerManager.DEFAULT_RANKED_RATING, int(GameState.tower_run.get("ranked_rating", BattleTowerManager.DEFAULT_RANKED_RATING)))
 	var tier_name := str(BattleTowerManager.get_ranked_tier_info(rp).get("name", "BRONZE II"))
 	var short_tier := tier_name.replace("BRONZE ", "BRZ ").replace("SILVER ", "SLV ").replace("GOLD ", "GLD ").replace("PLATINUM ", "PLT ").replace("AMBER MASTER", "MASTER").replace("APEX SOVEREIGN", "APEX")
-	_qol_telemetry_lbl.text = "✦ %s · CAP %d · %s" % [shiny_str, cap_lv, short_tier]
+	var crests: int = GameState.cleared_apex_trials.size() if GameState != null else 0
+	if GameState != null and GameState.has_shiny_charm():
+		_qol_telemetry_lbl.text = "✦ SHINY CHARM · CAP %d · %s" % [cap_lv, short_tier]
+	else:
+		_qol_telemetry_lbl.text = "✦ CAP %d · %s · %d/8 CRESTS" % [cap_lv, short_tier, crests]
 
 
 func get_dev_console() -> DevDebugConsole:

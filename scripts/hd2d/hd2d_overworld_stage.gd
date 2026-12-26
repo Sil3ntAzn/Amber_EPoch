@@ -5444,11 +5444,12 @@ func _sync_all_actors(delta: float) -> void:
 		if is_instance_valid(_e_keycap_3d):
 			var raw_int: Variant = p.get_current_interactable() if p.has_method("get_current_interactable") else null
 			var target_int: Node2D = (raw_int as Node2D) if (is_instance_valid(raw_int) and raw_int is Node2D) else null
-			var show_e: bool = is_instance_valid(target_int) and (not p.is_sitting) and (not p.is_sleeping) and (not p.movement_locked)
+			var ui_blocks_e: bool = (GameState != null and GameState.is_pause_menu_open) or MesozoicUIStyle.is_any_dialogue_open()
+			var show_e: bool = is_instance_valid(target_int) and (not p.is_sitting) and (not p.is_sleeping) and (not p.movement_locked) and (not ui_blocks_e)
 			_e_keycap_3d.visible = show_e
 			if show_e:
 				var tp3 := _map_2d(target_int.global_position)
-				var base_h: float = 2.95 if (target_int is RegiBrailleVault2D and (target_int as RegiBrailleVault2D).vault_kind == "regi_vault") else (2.25 if (target_int is RegiBrailleVault2D) else (2.48 if (target_int is HoneyTree) else (2.42 if (target_int is BerryStallNPC) else (1.95 if (target_int is BerrySoilPatch) else (1.15 if (target_int is BenchInteractable) else (2.42 if (target_int is FishingAnglerNPC and (target_int as FishingAnglerNPC).should_show_gift_cue()) else 1.72))))))
+				var base_h: float = 2.95 if (target_int is RegiBrailleVault2D and (target_int as RegiBrailleVault2D).vault_kind == "regi_vault") else (2.25 if (target_int is RegiBrailleVault2D) else (2.48 if (target_int is HoneyTree) else (2.42 if (target_int is BerryStallNPC) else (1.95 if (target_int is BerrySoilPatch) else (1.15 if (target_int is BenchInteractable) else (2.78 if (target_int is FishingAnglerNPC and (target_int as FishingAnglerNPC).should_show_gift_cue()) else 1.72))))))
 				_e_keycap_3d.position = Vector3(tp3.x, base_h + sin(_anim_t * 5.2) * 0.08, tp3.z)
 
 		# Fire emerald rustling leaf burst + authentic grass rustle SFX when walking through tall grass!
