@@ -1182,15 +1182,29 @@ static func _extract_palette_ramp_from_image(img: Image, fallback_ramp: Array) -
 	var c_deep: Color = (samples[clampi(int(float(n) * 0.12), 0, n - 1)]["col"] as Color).darkened(0.18)
 	var c_mid: Color = samples[clampi(int(float(n) * 0.45), 0, n - 1)]["col"] as Color
 	var c_hi: Color = samples[clampi(int(float(n) * 0.80), 0, n - 1)]["col"] as Color
-	# Guarantee rich pixel-art tonal contrast & grounded shadows even on light pastel heads (e.g. Sylphbreon / Cryobreon)
+	# Guarantee rich Gen-5 pixel-art tonal contrast WITHOUT washing chroma into milky white!
+	# (Scale RGB proportionally rather than .lightened() which lerps toward desaturated white.)
 	var d_lum := c_deep.r * 0.299 + c_deep.g * 0.587 + c_deep.b * 0.114
+	var m_lum := c_mid.r * 0.299 + c_mid.g * 0.587 + c_mid.b * 0.114
 	var h_lum := c_hi.r * 0.299 + c_hi.g * 0.587 + c_hi.b * 0.114
-	if d_lum > 0.36:
-		c_deep = c_deep.darkened(clampf((d_lum - 0.30) / maxf(0.1, d_lum), 0.25, 0.58))
+	if d_lum > 0.34:
+		c_deep = c_deep.darkened(clampf((d_lum - 0.28) / maxf(0.1, d_lum), 0.24, 0.56))
 		d_lum = c_deep.r * 0.299 + c_deep.g * 0.587 + c_deep.b * 0.114
-	if h_lum - d_lum < 0.38:
-		c_deep = c_deep.darkened(0.32)
-		c_mid = c_mid.darkened(0.10)
+	elif d_lum < 0.12 and d_lum > 0.01:
+		var kd := minf(1.6, 0.14 / d_lum)
+		c_deep = Color(minf(1.0, c_deep.r * kd), minf(1.0, c_deep.g * kd), minf(1.0, c_deep.b * kd), 1.0)
+		d_lum = c_deep.r * 0.299 + c_deep.g * 0.587 + c_deep.b * 0.114
+	if m_lum < 0.28 and m_lum > 0.02:
+		var km := minf(1.55, 0.30 / m_lum)
+		c_mid = Color(minf(1.0, c_mid.r * km), minf(1.0, c_mid.g * km), minf(1.0, c_mid.b * km), 1.0)
+		m_lum = c_mid.r * 0.299 + c_mid.g * 0.587 + c_mid.b * 0.114
+	if h_lum < 0.58 and h_lum > 0.04:
+		var kh := minf(1.65, 0.62 / h_lum)
+		c_hi = Color(minf(1.0, c_hi.r * kh), minf(1.0, c_hi.g * kh), minf(1.0, c_hi.b * kh), 1.0)
+		h_lum = c_hi.r * 0.299 + c_hi.g * 0.587 + c_hi.b * 0.114
+	if h_lum - d_lum < 0.34:
+		c_deep = c_deep.darkened(0.26)
+		c_hi = Color(minf(1.0, c_hi.r * 1.18), minf(1.0, c_hi.g * 1.18), minf(1.0, c_hi.b * 1.18), 1.0)
 	return [c_deep, c_mid, c_hi, best_acc_col]
 
 
@@ -1490,10 +1504,82 @@ const TAIL_ORNAMENT_SPECIES: Array[String] = [
 ]
 
 
+static func _extract_largest_rect_component(src_img: Image, rect: Rect2i) -> Dictionary:
+	## Extracts ONLY the largest 4-connected opaque component inside `rect` (zero stray torso/claw pixels!).
+	var rw := maxi(1, rect.size.x)
+	var rh := maxi(1, rect.size.y)
+	var mask := PackedByteArray()
+	mask.resize(rw * rh)
+	mask.fill(0)
+	var visited := PackedByteArray()
+	visited.resize(rw * rh)
+	visited.fill(0)
+	var iw := src_img.get_width()
+	var ih := src_img.get_height()
+	var best_comp: Array[Vector2i] = []
+	var q: Array[Vector2i] = []
+	for ly in range(rh):
+		var sy := rect.position.y + ly
+		if sy < 0 or sy >= ih:
+			continue
+		for lx in range(rw):
+			var idx := ly * rw + lx
+			if visited[idx] != 0:
+				continue
+			var sx := rect.position.x + lx
+			if sx < 0 or sx >= iw:
+				continue
+			if src_img.get_pixel(sx, sy).a8 < 128:
+				continue
+			var comp: Array[Vector2i] = []
+			q.clear()
+			q.append(Vector2i(lx, ly))
+			visited[idx] = 1
+			var qi := 0
+			while qi < q.size():
+				var p: Vector2i = q[qi]
+				qi += 1
+				comp.append(p)
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nx: int = p.x + d.x
+					var ny: int = p.y + d.y
+					if nx < 0 or nx >= rw or ny < 0 or ny >= rh:
+						continue
+					var nidx: int = ny * rw + nx
+					if visited[nidx] != 0:
+						continue
+					var nsx: int = rect.position.x + nx
+					var nsy: int = rect.position.y + ny
+					if nsx < 0 or nsx >= iw or nsy < 0 or nsy >= ih:
+						continue
+					if src_img.get_pixel(nsx, nsy).a8 >= 128:
+						visited[nidx] = 1
+						q.append(Vector2i(nx, ny))
+			if comp.size() > best_comp.size():
+				best_comp = comp
+	if best_comp.is_empty():
+		return { "mask": mask, "w": rw, "h": rh, "tight": Rect2i(0, 0, rw, rh), "count": 0 }
+	var min_x := rw
+	var max_x := 0
+	var min_y := rh
+	var max_y := 0
+	for p: Vector2i in best_comp:
+		mask[p.y * rw + p.x] = 1
+		if p.x < min_x: min_x = p.x
+		if p.x > max_x: max_x = p.x
+		if p.y < min_y: min_y = p.y
+		if p.y > max_y: max_y = p.y
+	return {
+		"mask": mask, "w": rw, "h": rh,
+		"tight": Rect2i(min_x, min_y, maxi(1, max_x - min_x + 1), maxi(1, max_y - min_y + 1)),
+		"count": best_comp.size(),
+	}
+
+
 static func _graft_head_wings_behind_body(out_img: Image, head_img: Image, h_id: String, b_id: String, b_bb: Rect2i, is_shiny: bool, use_ref_theme: bool, hybrid_ramp: Array) -> void:
-	## When fusing a WINGED Head species onto a WINGLESS Body species, extract the Head's actual
-	## pixel-art wings and mount them organically BEHIND the Body's upper back/shoulders so BOTH
-	## creatures' anatomy combine together instead of merely swapping a head!
+	## When fusing a WINGED Head species onto a WINGLESS Body species, scan Body's REAL dorsal
+	## back-shoulder contour and mount BOTH a clean connected main rear wing + subtle far-side
+	## companion wing behind the shoulders, palette-harmonized into the fused hybrid ramp!
 	if head_img == null or WINGED_SPECIES_ZONES.has(b_id) or not WINGED_SPECIES_ZONES.has(h_id):
 		return
 	var wspec: Dictionary = WINGED_SPECIES_ZONES[h_id] as Dictionary
@@ -1501,52 +1587,110 @@ static func _graft_head_wings_behind_body(out_img: Image, head_img: Image, h_id:
 	var bh := out_img.get_height()
 	var hw := head_img.get_width()
 	var hh := head_img.get_height()
-	var shoulder_x := b_bb.position.x + int(float(b_bb.size.x) * 0.50)
-	var shoulder_y := b_bb.position.y + int(float(b_bb.size.y) * 0.30)
+
+	# Scan actual dorsal upper-back contour on Body so wings root directly into real shoulder spine!
+	var scan_x := clampi(b_bb.position.x + int(float(b_bb.size.x) * 0.54), 1, bw - 2)
+	var spine_y := b_bb.position.y + int(float(b_bb.size.y) * 0.34)
+	for y in range(b_bb.position.y, mini(bh - 1, b_bb.position.y + int(float(b_bb.size.y) * 0.65))):
+		if out_img.get_pixel(scan_x, y).a8 >= 128:
+			spine_y = y + 3
+			break
+
 	var r_rect: Rect2i = wspec.get("right", Rect2i(48, 12, 40, 38)) as Rect2i
-	# Graft rear/dorsal wing sprouting upward-back from the body's upper shoulders (ONLY onto transparent pixels so body stays cleanly in front!)
-	var w_scale := 0.86
-	var dw := maxi(8, int(roundf(float(r_rect.size.x) * w_scale)))
-	var dh := maxi(8, int(roundf(float(r_rect.size.y) * w_scale)))
-	var dst_x0 := clampi(shoulder_x - int(float(dw) * 0.22), 1, maxi(1, bw - dw - 1))
-	var dst_y0 := clampi(shoulder_y - int(float(dh) * 0.78), 1, maxi(1, bh - dh - 1))
+	var r_comp := _extract_largest_rect_component(head_img, r_rect)
+	if int(r_comp["count"]) < 45:
+		return
+	var r_mask: PackedByteArray = r_comp["mask"] as PackedByteArray
+	var r_mw: int = int(r_comp["w"])
+	var r_tight: Rect2i = r_comp["tight"] as Rect2i
+
+	# 1) Main dorsal wing rooted snugly behind upper back/shoulder
+	var w_scale := clampf(float(b_bb.size.y) / 68.0, 0.72, 0.94)
+	var dw := maxi(10, int(roundf(float(r_tight.size.x) * w_scale)))
+	var dh := maxi(10, int(roundf(float(r_tight.size.y) * w_scale)))
+	var dst_x0 := clampi(scan_x - int(float(dw) * 0.24), 1, maxi(1, bw - dw - 1))
+	var dst_y0 := clampi(spine_y - int(float(dh) * 0.72), 1, maxi(1, bh - dh - 1))
 	for dy_i in range(dh):
 		var ty := dst_y0 + dy_i
 		if ty < 1 or ty >= bh - 1:
 			continue
-		var sy := clampi(r_rect.position.y + int(floorf(float(dy_i) / w_scale)), 0, hh - 1)
+		var ly := clampi(r_tight.position.y + int(floorf(float(dy_i) / w_scale)), 0, r_rect.size.y - 1)
+		var sy := clampi(r_rect.position.y + ly, 0, hh - 1)
 		for dx_i in range(dw):
 			var tx := dst_x0 + dx_i
-			if tx < 1 or tx >= bw - 1:
+			if tx < 1 or tx >= bw - 1 or out_img.get_pixel(tx, ty).a8 >= 128:
 				continue
-			if out_img.get_pixel(tx, ty).a8 >= 128:
+			var lx := clampi(r_tight.position.x + int(floorf(float(dx_i) / w_scale)), 0, r_mw - 1)
+			if r_mask[ly * r_mw + lx] == 0:
 				continue
-			var sx := clampi(r_rect.position.x + int(floorf(float(dx_i) / w_scale)), 0, hw - 1)
+			var sx := clampi(r_rect.position.x + lx, 0, hw - 1)
 			var wp := head_img.get_pixel(sx, sy)
 			if wp.a8 < 128:
 				continue
 			if use_ref_theme:
 				wp = _remap_body_pixel_to_ramp(wp, hybrid_ramp, is_shiny)
-			elif is_shiny:
-				wp = wp.lerp(Color("#FFE872"), 0.22)
+			else:
+				var w_remapped := _remap_body_pixel_to_ramp(wp, hybrid_ramp, is_shiny)
+				wp = wp.lerp(w_remapped, 0.26)
 				wp.a = 1.0
+				if is_shiny:
+					wp = wp.lerp(Color("#FFE872"), 0.20)
+					wp.a = 1.0
 			out_img.set_pixel(tx, ty, wp)
+
+	# 2) Subtle far-side companion wing peeking upward-left behind upper neck/shoulder for true 3/4 symmetry!
+	var l_rect: Rect2i = wspec.get("left", Rect2i(8, 12, 26, 36)) as Rect2i
+	var l_comp := _extract_largest_rect_component(head_img, l_rect)
+	if int(l_comp["count"]) >= 36:
+		var l_mask: PackedByteArray = l_comp["mask"] as PackedByteArray
+		var l_mw: int = int(l_comp["w"])
+		var l_tight: Rect2i = l_comp["tight"] as Rect2i
+		var lw_scale := w_scale * 0.78
+		var ldw := maxi(8, int(roundf(float(l_tight.size.x) * lw_scale)))
+		var ldh := maxi(8, int(roundf(float(l_tight.size.y) * lw_scale)))
+		var l_x0 := clampi(scan_x - int(float(ldw) * 0.92), 1, maxi(1, bw - ldw - 1))
+		var l_y0 := clampi(spine_y - int(float(ldh) * 0.86), 1, maxi(1, bh - ldh - 1))
+		for dy_i in range(ldh):
+			var ty := l_y0 + dy_i
+			if ty < 1 or ty >= bh - 1:
+				continue
+			var ly := clampi(l_tight.position.y + int(floorf(float(dy_i) / lw_scale)), 0, l_rect.size.y - 1)
+			var sy := clampi(l_rect.position.y + ly, 0, hh - 1)
+			for dx_i in range(ldw):
+				var tx := l_x0 + dx_i
+				if tx < 1 or tx >= bw - 1 or out_img.get_pixel(tx, ty).a8 >= 128:
+					continue
+				var lx := clampi(l_tight.position.x + int(floorf(float(dx_i) / lw_scale)), 0, l_mw - 1)
+				if l_mask[ly * l_mw + lx] == 0:
+					continue
+				var sx := clampi(l_rect.position.x + lx, 0, hw - 1)
+				var wp := head_img.get_pixel(sx, sy)
+				if wp.a8 < 128:
+					continue
+				if use_ref_theme:
+					wp = _remap_body_pixel_to_ramp(wp, hybrid_ramp, is_shiny).darkened(0.14)
+				else:
+					var w_remapped := _remap_body_pixel_to_ramp(wp, hybrid_ramp, is_shiny)
+					wp = wp.lerp(w_remapped, 0.30).darkened(0.14)
+				wp.a = 1.0
+				out_img.set_pixel(tx, ty, wp)
 
 
 static func _graft_head_tail_ornament(out_img: Image, head_img: Image, h_id: String, b_bb: Rect2i, is_shiny: bool, use_ref_theme: bool, hybrid_ramp: Array) -> void:
-	## Grafts signature tail tips (flame tip, crystal club, fairy ribbon plumes, aquatic fluke)
-	## from Head species onto the rightmost rear tail tip of Body so both ends share both parents!
-	if head_img == null or not TAIL_ORNAMENT_SPECIES.has(h_id):
+	## Grafts ONLY clean connected lower-right tail tips (flame tip, rock club, aquatic fluke)
+	## directly onto Body's real tail tip — NEVER grabs upper-right wing scraps!
+	if head_img == null or not TAIL_ORNAMENT_SPECIES.has(h_id) or WINGED_SPECIES_ZONES.has(h_id):
 		return
 	var bw := out_img.get_width()
 	var bh := out_img.get_height()
 	var hw := head_img.get_width()
 	var hh := head_img.get_height()
-	# Find rightmost opaque pixel on body (tail tip)
+	# Find rightmost opaque pixel on body's lower-rear tail region
 	var tail_x := -1
 	var tail_y := b_bb.position.y + b_bb.size.y / 2
-	for x in range(mini(bw - 1, b_bb.end.x), maxi(0, b_bb.position.x + b_bb.size.x / 2), -1):
-		for y in range(b_bb.position.y, mini(bh, b_bb.end.y)):
+	var b_mid_y := b_bb.position.y + int(float(b_bb.size.y) * 0.25)
+	for x in range(mini(bw - 1, b_bb.end.x), maxi(0, b_bb.position.x + int(float(b_bb.size.x) * 0.62)), -1):
+		for y in range(b_mid_y, mini(bh, b_bb.end.y)):
 			if out_img.get_pixel(x, y).a8 >= 128:
 				tail_x = x
 				tail_y = y
@@ -1555,43 +1699,51 @@ static func _graft_head_tail_ornament(out_img: Image, head_img: Image, h_id: Str
 			break
 	if tail_x < 0:
 		return
-	# Extract rightmost 22x26 tail cluster from head_img
+	# Extract ONLY the clean connected component in the LOWER-RIGHT quadrant of head_img!
 	var h_bb := _compute_opaque_bounds(head_img)
-	var tr_w := mini(22, maxi(8, h_bb.size.x / 3))
+	var tr_w := mini(20, maxi(10, h_bb.size.x / 3))
 	var tr_x := maxi(0, h_bb.end.x - tr_w)
-	var sum_y := 0.0
-	var cnt := 0
-	for y in range(h_bb.position.y, mini(hh, h_bb.end.y)):
-		for x in range(tr_x, mini(hw, tr_x + tr_w)):
-			if head_img.get_pixel(x, y).a8 >= 128:
-				sum_y += float(y)
-				cnt += 1
-	if cnt < 22:
+	var lower_y0 := h_bb.position.y + int(float(h_bb.size.y) * 0.36)
+	var tr_h := mini(24, maxi(10, h_bb.end.y - lower_y0))
+	var tail_rect := Rect2i(tr_x, clampi(lower_y0, 0, maxi(0, hh - tr_h)), tr_w, tr_h)
+	var t_comp := _extract_largest_rect_component(head_img, tail_rect)
+	var t_cnt: int = int(t_comp["count"])
+	if t_cnt < 24 or t_cnt > 220:
 		return
-	var tr_cy := int(roundf(sum_y / float(cnt)))
-	var tr_h := 24
-	var tr_y := clampi(tr_cy - tr_h / 2, 0, maxi(0, hh - tr_h))
-	var dst_x0 := clampi(tail_x - 7, 1, maxi(1, bw - tr_w - 1))
-	var dst_y0 := clampi(tail_y - tr_h / 2, 1, maxi(1, bh - tr_h - 1))
-	for dy_i in range(tr_h):
+	var t_mask: PackedByteArray = t_comp["mask"] as PackedByteArray
+	var t_mw: int = int(t_comp["w"])
+	var t_tight: Rect2i = t_comp["tight"] as Rect2i
+	if t_tight.size.y > 22 or t_tight.size.x > 18:
+		return
+	var dst_x0 := clampi(tail_x - 6, 1, maxi(1, bw - t_tight.size.x - 1))
+	var dst_y0 := clampi(tail_y - t_tight.size.y / 2, 1, maxi(1, bh - t_tight.size.y - 1))
+	for dy_i in range(t_tight.size.y):
 		var ty := dst_y0 + dy_i
 		if ty < 1 or ty >= bh - 1:
 			continue
-		for dx_i in range(tr_w):
+		var ly := t_tight.position.y + dy_i
+		var sy := clampi(tail_rect.position.y + ly, 0, hh - 1)
+		for dx_i in range(t_tight.size.x):
 			var tx := dst_x0 + dx_i
 			if tx < 1 or tx >= bw - 1:
 				continue
-			# Soft fade on inner-left join so tail ornament grows naturally off Body's tail!
 			if dx_i < 4 and out_img.get_pixel(tx, ty).a8 >= 128:
 				continue
-			var tp := head_img.get_pixel(clampi(tr_x + dx_i, 0, hw - 1), clampi(tr_y + dy_i, 0, hh - 1))
+			var lx := t_tight.position.x + dx_i
+			if t_mask[ly * t_mw + lx] == 0:
+				continue
+			var tp := head_img.get_pixel(clampi(tail_rect.position.x + lx, 0, hw - 1), sy)
 			if tp.a8 < 128:
 				continue
 			if use_ref_theme:
 				tp = _remap_body_pixel_to_ramp(tp, hybrid_ramp, is_shiny)
-			elif is_shiny:
-				tp = tp.lerp(Color("#FFE872"), 0.22)
+			else:
+				var tr_col := _remap_body_pixel_to_ramp(tp, hybrid_ramp, is_shiny)
+				tp = tp.lerp(tr_col, 0.28)
 				tp.a = 1.0
+				if is_shiny:
+					tp = tp.lerp(Color("#FFE872"), 0.20)
+					tp.a = 1.0
 			out_img.set_pixel(tx, ty, tp)
 
 
@@ -1668,14 +1820,18 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 		# Sample the Head sprite's ACTUAL artist-painted shadow/mid/highlight/accent ramp!
 		head_ramp = _extract_palette_ramp_from_image(head_img, fallback_ramp)
 
-	# Harmonize a true DUAL-PARENT hybrid ramp so Body keeps subtle secondary DNA from Body while adopting Head's primary palette!
+	# Harmonize a true DUAL-PARENT hybrid ramp so Body preserves rich color depth & vibrant secondary
+	# highlights from Body while adopting Head's primary palette (never washes into muddy grey or flat black!).
 	var hybrid_ramp: Array = head_ramp
 	if not use_ref_theme and h_id != b_id:
+		var h_mid_sat := (head_ramp[1] as Color).s
+		var body_mid_keep := 0.30 if h_mid_sat < 0.22 else 0.22
+		var body_acc_keep := 0.62 if h_mid_sat < 0.22 else 0.52
 		hybrid_ramp = [
-			(head_ramp[0] as Color).lerp(body_ramp[0] as Color, 0.14),
-			(head_ramp[1] as Color).lerp(body_ramp[1] as Color, 0.16),
-			(head_ramp[2] as Color).lerp(body_ramp[2] as Color, 0.12),
-			(head_ramp[3] as Color).lerp(body_ramp[3] as Color, 0.42),
+			(head_ramp[0] as Color).lerp(body_ramp[0] as Color, 0.22),
+			(head_ramp[1] as Color).lerp(body_ramp[1] as Color, body_mid_keep),
+			(head_ramp[2] as Color).lerp(body_ramp[2] as Color, 0.24),
+			(head_ramp[3] as Color).lerp(body_ramp[3] as Color, body_acc_keep),
 		]
 
 	var body_anchor := _get_species_anchor_info(b_id, body_img)
@@ -1713,7 +1869,7 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 		var h_tight: Rect2i = h_info["tight"] as Rect2i
 
 		# Smooth organic head carve (curved throat-to-shoulder boundary, zero straight vertical knife cut!)
-		var is_centered_body: bool = absf(float(b_attach.x) - float(bw) * 0.5) < 9.0
+		var is_centered_body: bool = absf(float(b_attach.x) - float(bw) * 0.5) <= 10.5 or b_id.begins_with("regi") or b_id == "sylphbreon" or b_id == "aerobreon"
 		var erx := maxf(6.0, float(b_erase_r.x))
 		var ery := maxf(6.0, float(b_erase_r.y))
 		var carve_cx := float(b_attach.x) - (0.0 if is_centered_body else erx * 0.14)
@@ -1737,34 +1893,36 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 		# Delete 100% of detached horn tips, snout slivers & floating frill scraps!
 		_cleanup_disconnected_body_shards(out_img, 0.20)
 
-		# Proportionally auto-scale Head toward Body's natural head span (clamped for charm & readability!)
+		# Proportionally auto-scale Head tightly toward Body's natural head span (eliminates bobbleheads!)
 		var b_head_span := maxf(14.0, (float(b_hr.size.x) + float(b_hr.size.y)) * 0.5)
 		var h_tight_span := maxf(12.0, (float(h_tight.size.x) + float(h_tight.size.y)) * 0.5)
-		var ratio_scale := clampf(b_head_span / h_tight_span, 0.72, 1.42)
-		var h_scale := clampf(lerpf(h_base_scale, ratio_scale * 0.96, 0.56), 0.74, 1.38)
+		var ratio_scale := clampf(b_head_span / h_tight_span, 0.70, 1.16)
+		var h_scale := clampf(lerpf(h_base_scale, ratio_scale * 0.96, 0.76), 0.70, 1.16)
 
 		var dst_w := maxi(10, int(roundf(float(h_tight.size.x) * h_scale)))
 		var dst_h := maxi(10, int(roundf(float(h_tight.size.y) * h_scale)))
 
-		# Locate the ACTUAL surviving neck/shoulder socket on the carved body so head NEVER floats!
+		# Locate the ACTUAL surviving neck/shoulder socket on the carved body so head NEVER floats
+		# AND never sinks down onto the chest!
 		var socket_search_pt := Vector2i(
 			clampi(b_attach.x + (0 if is_centered_body else int(erx * 0.24)), 0, bw - 1),
-			clampi(b_attach.y + int(ery * 0.24), 0, bh - 1)
+			clampi(b_attach.y + int(ery * 0.20), 0, bh - 1)
 		)
-		var neck_socket := _find_body_neck_socket(out_img, socket_search_pt, 24)
-		# Pull head anchor snugly into the real neck socket so head overlaps torso by ~4-5px (zero black void!)
-		var graft_cx := int(roundf(lerpf(float(b_attach.x), float(neck_socket.x) - (0.0 if is_centered_body else float(dst_w) * 0.16), 0.58)))
-		var graft_cy := int(roundf(lerpf(float(b_attach.y), float(neck_socket.y) - float(dst_h) * 0.24, 0.58)))
+		var neck_socket := _find_body_neck_socket(out_img, socket_search_pt, 22)
+		var graft_cx := int(roundf(lerpf(float(b_attach.x), float(neck_socket.x) - (0.0 if is_centered_body else float(dst_w) * 0.14), 0.52)))
+		var raw_graft_cy := int(roundf(lerpf(float(b_attach.y), float(neck_socket.y) - float(dst_h) * 0.30, 0.48)))
+		# Keep head seated cleanly on TOP of the neck/shoulders (never sunken into chest!)
+		var graft_cy := mini(b_attach.y + 1, raw_graft_cy)
 		var dst_x0 := clampi(graft_cx - dst_w / 2, 1, maxi(1, bw - dst_w - 1))
 		var dst_y0 := clampi(graft_cy - dst_h / 2, 1, maxi(1, bh - dst_h - 1))
 
-		# Sculpt shaded organic neck collar bridge behind the grafted head!
+		# Sculpt shaded organic neck collar bridge behind the grafted head using unified hybrid_ramp!
 		var head_neck_pt := Vector2(
-			float(dst_x0) + float(dst_w) * (0.50 if is_centered_body else 0.64),
+			float(dst_x0) + float(dst_w) * (0.50 if is_centered_body else 0.62),
 			float(dst_y0) + float(dst_h) * 0.72
 		)
-		var bridge_r := clampf(minf(float(dst_w), float(dst_h)) * 0.26, 4.5, 9.5)
-		_paint_shaded_neck_bridge(out_img, head_neck_pt, Vector2(float(neck_socket.x), float(neck_socket.y)), bridge_r, head_ramp, is_shiny)
+		var bridge_r := clampf(minf(float(dst_w), float(dst_h)) * 0.24, 3.8, 7.6)
+		_paint_shaded_neck_bridge(out_img, head_neck_pt, Vector2(float(neck_socket.x), float(neck_socket.y)), bridge_r, hybrid_ramp, is_shiny)
 
 		# Stamp clean connected Head silhouette (nearest-neighbor) & blend out harsh internal seam outlines!
 		var hcx := float(dst_w) * 0.5
@@ -1802,21 +1960,29 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 					continue
 				if use_ref_theme:
 					hp = _remap_body_pixel_to_ramp(hp, head_ramp, is_shiny)
-				elif is_shiny:
-					hp = hp.lerp(Color("#FFE872"), 0.22)
-					hp.a = 1.0
+				else:
+					# Gently unify Head shading into hybrid_ramp so Head & Body share ONE lighting/palette (zero pasted sticker contrast!)
+					var hp_lum_u := hp.r * 0.299 + hp.g * 0.587 + hp.b * 0.114
+					if hp_lum_u >= 0.18 and hp_lum_u <= 0.88:
+						var h_uni := _remap_body_pixel_to_ramp(hp, hybrid_ramp, is_shiny)
+						var uni_t := 0.14 + clampf((ny - 0.15) * 0.22, 0.0, 0.18)
+						hp = hp.lerp(h_uni, uni_t)
+						hp.a = 1.0
+					if is_shiny:
+						hp = hp.lerp(Color("#FFE872"), 0.20)
+						hp.a = 1.0
 
 				# Internal neck-seam de-outlining: where the head's lower/rear neck meets opaque body,
 				# dissolve harsh black border pixels into a smooth shaded neck transition!
 				var existing := out_img.get_pixel(tx, ty)
-				var in_neck_join := (ny > 0.42 and (is_centered_body or nx > -0.15)) or (not is_centered_body and nx > 0.48 and ny > 0.05)
+				var in_neck_join := (ny > 0.34 and (is_centered_body or nx > -0.20)) or (not is_centered_body and nx > 0.42 and ny > 0.0)
 				if existing.a8 >= 128 and in_neck_join:
 					var hp_lum := hp.r * 0.299 + hp.g * 0.587 + hp.b * 0.114
-					if hp_lum < 0.20:
+					if hp_lum < 0.22:
 						# Dissolve dark cut-outline sitting directly on top of the neck!
-						out_img.set_pixel(tx, ty, existing.lerp(head_ramp[0] as Color, 0.25))
+						out_img.set_pixel(tx, ty, existing.lerp(hybrid_ramp[0] as Color, 0.22))
 						continue
-					var blend_t := clampf((ny - 0.42) * 1.15, 0.0, 0.45)
+					var blend_t := clampf((ny - 0.34) * 1.10, 0.0, 0.52)
 					hp = hp.lerp(existing, blend_t)
 					hp.a = 1.0
 				out_img.set_pixel(tx, ty, hp)
