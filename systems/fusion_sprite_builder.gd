@@ -255,10 +255,10 @@ const SPECIES_HEAD_ANCHORS: Dictionary = {
 	"cryobreon":   { "head_rect": Rect2i(6, 10, 38, 36),  "attach": Vector2i(24, 28), "erase_r": Vector2i(17, 15), "scale": 0.96 },
 	"brawbreon":   { "head_rect": Rect2i(14, 10, 38, 32), "attach": Vector2i(33, 26), "erase_r": Vector2i(17, 14), "scale": 0.96 },
 	"venobreon":   { "head_rect": Rect2i(8, 10, 42, 34),  "attach": Vector2i(27, 26), "erase_r": Vector2i(18, 15), "scale": 0.96 },
-	"terrabreon":  { "head_rect": Rect2i(8, 13, 44, 50),  "attach": Vector2i(35, 42), "erase_r": Vector2i(26, 31), "scale": 0.96 },
+	"terrabreon":  { "head_rect": Rect2i(8, 13, 42, 42),  "attach": Vector2i(32, 38), "erase_r": Vector2i(23, 24), "scale": 0.94 },
 	"aerobreon":   { "head_rect": Rect2i(28, 17, 21, 24), "attach": Vector2i(39, 32), "erase_r": Vector2i(13, 13), "scale": 1.06 },
 	"psibreon":    { "head_rect": Rect2i(12, 10, 32, 34), "attach": Vector2i(28, 27), "erase_r": Vector2i(14, 15), "scale": 0.96 },
-	"chitinbreon": { "head_rect": Rect2i(10, 14, 34, 32), "attach": Vector2i(27, 30), "erase_r": Vector2i(15, 14), "scale": 0.96 },
+	"chitinbreon": { "head_rect": Rect2i(10, 14, 34, 27), "attach": Vector2i(27, 28), "erase_r": Vector2i(15, 13), "scale": 0.96 },
 	"lithobreon":  { "head_rect": Rect2i(6, 33, 33, 38),  "attach": Vector2i(23, 55), "erase_r": Vector2i(15, 15), "scale": 0.94 },
 	"spectbreon":  { "head_rect": Rect2i(6, 14, 38, 32),  "attach": Vector2i(24, 30), "erase_r": Vector2i(16, 14), "scale": 0.96 },
 	"dracobreon":  { "head_rect": Rect2i(10, 14, 38, 32), "attach": Vector2i(28, 30), "erase_r": Vector2i(17, 14), "scale": 0.96 },
@@ -1137,15 +1137,671 @@ static func _get_species_anchor_info(slug: String, img: Image) -> Dictionary:
 	if SPECIES_HEAD_ANCHORS.has(slug) and w == 96 and h == 96:
 		return SPECIES_HEAD_ANCHORS[slug] as Dictionary
 	var bb := _compute_opaque_bounds(img)
-	var hw := maxi(12, int(roundf(float(bb.size.x) * 0.48)))
-	var hh := maxi(12, int(roundf(float(bb.size.y) * 0.46)))
-	var hr := Rect2i(bb.position.x, bb.position.y, mini(hw, w - bb.position.x), mini(hh, h - bb.position.y))
+	# Auto-detect the real head centroid inside the upper 42% of the opaque creature so centered
+	# humanoids/birds/monoliths and left-facing quadrupeds/raptors BOTH anchor accurately!
+	var top_h := maxi(10, int(roundf(float(bb.size.y) * 0.42)))
+	var top_y1 := mini(h, bb.position.y + top_h)
+	var sum_x := 0.0
+	var cnt := 0
+	var t_min_x := w
+	var t_max_x := -1
+	for y in range(bb.position.y, top_y1):
+		for x in range(bb.position.x, mini(w, bb.end.x)):
+			if img.get_pixel(x, y).a8 >= 128:
+				sum_x += float(x)
+				cnt += 1
+				if x < t_min_x: t_min_x = x
+				if x > t_max_x: t_max_x = x
+	var hw := maxi(14, int(roundf(float(bb.size.x) * 0.46)))
+	var hh := maxi(14, int(roundf(float(bb.size.y) * 0.44)))
+	var hx0 := bb.position.x
+	if cnt > 12 and t_max_x >= t_min_x:
+		var top_cx := sum_x / float(cnt)
+		var bb_cx := float(bb.position.x) + float(bb.size.x) * 0.5
+		if absf(top_cx - bb_cx) < float(bb.size.x) * 0.16:
+			# Centered upright/winged/monolith sprite: center head rect around real top centroid!
+			hw = clampi(t_max_x - t_min_x + 4, 16, maxi(18, int(roundf(float(bb.size.x) * 0.54))))
+			hx0 = clampi(int(roundf(top_cx)) - hw / 2, 0, maxi(0, w - hw))
+		else:
+			hx0 = clampi(t_min_x - 1, 0, maxi(0, w - hw))
+	var hr := Rect2i(hx0, bb.position.y, mini(hw, w - hx0), mini(hh, h - bb.position.y))
 	return {
 		"head_rect": hr,
 		"attach": Vector2i(hr.position.x + hr.size.x / 2, hr.position.y + hr.size.y / 2),
-		"erase_r": Vector2i(maxi(8, hr.size.x / 2 - 2), maxi(8, hr.size.y / 2 - 2)),
+		"erase_r": Vector2i(maxi(8, hr.size.x / 2 - 1), maxi(8, hr.size.y / 2 - 1)),
 		"scale": 0.96,
 	}
+
+
+static func _extract_head_quantile_palette(head_img: Image, hr: Rect2i, h_mask: PackedByteArray, hm_w: int, fallback_ramp: Array) -> Dictionary:
+	## Extracts a TRUE 6-stop artist-painted skin palette directly from the grafted Head pixels
+	## (plus Head's distinct secondary accent color) so Body remapping matches the Head's EXACT
+	## painted colors, brightness, and contrast with ZERO color cliff at the neck!
+	var c0: Color = fallback_ramp[0] as Color
+	var c1: Color = fallback_ramp[1] as Color
+	var c2: Color = fallback_ramp[2] as Color
+	var c_acc_fb: Color = fallback_ramp[3] as Color
+	var default_stops: Array[Color] = [
+		c0,
+		c0.lerp(c1, 0.52),
+		c1,
+		c1.lerp(c2, 0.45),
+		c2,
+		c2.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.22),
+	]
+	if head_img == null or head_img.is_empty():
+		return { "stops": default_stops, "accent": c_acc_fb, "dom_hue": 0.0, "has_hue": false }
+
+	var iw := head_img.get_width()
+	var ih := head_img.get_height()
+	var all_px: Array[Dictionary] = []
+	var hx_sum := 0.0
+	var hy_sum := 0.0
+	var h_cnt := 0
+
+	# First sample strictly inside the connected Head component so tail/wing colors don't pollute skin match
+	for ly in range(hr.size.y):
+		var sy := hr.position.y + ly
+		if sy < 0 or sy >= ih:
+			continue
+		for lx in range(hr.size.x):
+			if h_mask[ly * hm_w + lx] == 0:
+				continue
+			var sx := hr.position.x + lx
+			if sx < 0 or sx >= iw:
+				continue
+			var px := head_img.get_pixel(sx, sy)
+			if px.a8 < 180:
+				continue
+			var lum := px.r * 0.299 + px.g * 0.587 + px.b * 0.114
+			if lum < 0.14 or (lum > 0.96 and px.s < 0.08):
+				continue
+			all_px.append({ "lum": lum, "col": Color(px.r, px.g, px.b, 1.0), "sat": px.s, "hue": px.h })
+			if px.s > 0.16:
+				var ang := px.h * TAU
+				hx_sum += cos(ang)
+				hy_sum += sin(ang)
+				h_cnt += 1
+
+	# If head is tiny (< 32 skin pixels), augment from full head_img
+	if all_px.size() < 32:
+		for y in range(0, ih, 2):
+			for x in range(0, iw, 2):
+				var px := head_img.get_pixel(x, y)
+				if px.a8 < 180:
+					continue
+				var lum := px.r * 0.299 + px.g * 0.587 + px.b * 0.114
+				if lum < 0.14 or (lum > 0.96 and px.s < 0.08):
+					continue
+				all_px.append({ "lum": lum, "col": Color(px.r, px.g, px.b, 1.0), "sat": px.s, "hue": px.h })
+				if px.s > 0.16:
+					var ang := px.h * TAU
+					hx_sum += cos(ang)
+					hy_sum += sin(ang)
+					h_cnt += 1
+
+	if all_px.size() < 12:
+		return { "stops": default_stops, "accent": c_acc_fb, "dom_hue": 0.0, "has_hue": false }
+
+	# Use a 12-bin hue histogram so complementary dual-tone heads (e.g. purple+green Venobreon,
+	# blue+orange Pyrovolteon) NEVER cancel out into muddy grey!
+	var hue_bins := PackedInt32Array()
+	hue_bins.resize(12)
+	hue_bins.fill(0)
+	var sat_total := 0
+	for item in all_px:
+		var sat: float = float(item["sat"])
+		if sat > 0.18:
+			var hb := clampi(int(floorf(fposmod(float(item["hue"]), 1.0) * 12.0)), 0, 11)
+			hue_bins[hb] += 1
+			sat_total += 1
+
+	var has_hue := sat_total >= 12
+	var dom_bin := 0
+	var dom_bin_cnt := -1
+	for bi in range(12):
+		# 3-bin smooth window (wrapping modulo 12) finds true dominant color peak cleanly
+		var wcnt := hue_bins[(bi + 11) % 12] + hue_bins[bi] * 2 + hue_bins[(bi + 1) % 12]
+		if wcnt > dom_bin_cnt:
+			dom_bin_cnt = wcnt
+			dom_bin = bi
+	var dom_hue := (float(dom_bin) + 0.5) / 12.0
+
+	# Find the strongest DISTINCT secondary hue cluster (at least 2 bins = 60 deg away, >= 6 supporting pixels!)
+	# so 1-pixel red tongue/eye specks NEVER hijack Body's secondary stripes/moons!
+	var sec_bin := -1
+	var sec_bin_cnt := 5
+	if has_hue:
+		for bi in range(12):
+			var dist_b := mini(absi(bi - dom_bin), 12 - absi(bi - dom_bin))
+			if dist_b < 2:
+				continue
+			var wcnt := hue_bins[(bi + 11) % 12] + hue_bins[bi] * 2 + hue_bins[(bi + 1) % 12]
+			if wcnt > sec_bin_cnt:
+				sec_bin_cnt = wcnt
+				sec_bin = bi
+
+	# Separate primary skin pixels (matching dominant hue cluster or neutral armor/ice/bone) from secondary cluster!
+	var skin_px: Array[Dictionary] = []
+	var sec_px: Array[Dictionary] = []
+	for item in all_px:
+		var sat: float = float(item["sat"])
+		var hue: float = float(item["hue"])
+		var hb := clampi(int(floorf(fposmod(hue, 1.0) * 12.0)), 0, 11)
+		var dist_dom := mini(absi(hb - dom_bin), 12 - absi(hb - dom_bin))
+		if has_hue and sat > 0.22 and dist_dom >= 2:
+			sec_px.append(item)
+		else:
+			skin_px.append(item)
+
+	if skin_px.size() < 14:
+		skin_px = all_px
+
+	# Pick Head's true vibrant secondary accent from the supported secondary hue cluster (or full head_img fallback!)
+	var best_acc: Color = c_acc_fb
+	var best_acc_score := -1.0
+	var acc_pool: Array[Dictionary] = []
+	if sec_bin >= 0:
+		for item in sec_px:
+			var hb := clampi(int(floorf(fposmod(float(item["hue"]), 1.0) * 12.0)), 0, 11)
+			if mini(absi(hb - sec_bin), 12 - absi(hb - sec_bin)) <= 1:
+				acc_pool.append(item)
+	if acc_pool.size() < 6:
+		# Scan full head_img for well-supported secondary hue cluster (e.g., Pyrobreon flames, Voltabreon bolts)
+		var full_bins := PackedInt32Array()
+		full_bins.resize(12)
+		full_bins.fill(0)
+		var full_cand: Array[Dictionary] = []
+		for y in range(0, ih, 2):
+			for x in range(0, iw, 2):
+				var px := head_img.get_pixel(x, y)
+				if px.a8 < 180: continue
+				var lum := px.r * 0.299 + px.g * 0.587 + px.b * 0.114
+				if lum < 0.26 or lum > 0.93 or px.s < 0.28: continue
+				var hb := clampi(int(floorf(fposmod(px.h, 1.0) * 12.0)), 0, 11)
+				if not has_hue or mini(absi(hb - dom_bin), 12 - absi(hb - dom_bin)) >= 2:
+					full_bins[hb] += 1
+					full_cand.append({ "lum": lum, "col": Color(px.r, px.g, px.b, 1.0), "sat": px.s, "hb": hb })
+		var f_sec_bin := -1
+		var f_sec_cnt := 4
+		for bi in range(12):
+			var wc := full_bins[(bi + 11) % 12] + full_bins[bi] * 2 + full_bins[(bi + 1) % 12]
+			if wc > f_sec_cnt:
+				f_sec_cnt = wc
+				f_sec_bin = bi
+		if f_sec_bin >= 0:
+			for item in full_cand:
+				if mini(absi(int(item["hb"]) - f_sec_bin), 12 - absi(int(item["hb"]) - f_sec_bin)) <= 1:
+					acc_pool.append(item)
+
+	for item in acc_pool:
+		var sat: float = float(item["sat"])
+		var lum: float = float(item["lum"])
+		var sc := sat * 1.4 + lum * 0.45
+		if lum > 0.28 and lum < 0.92 and sc > best_acc_score:
+			best_acc_score = sc
+			best_acc = item["col"] as Color
+
+	skin_px.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["lum"]) < float(b["lum"]))
+	var n := skin_px.size()
+	var quant_pts: Array[float] = [0.08, 0.24, 0.42, 0.60, 0.78, 0.92]
+	var stops: Array[Color] = []
+	for q in quant_pts:
+		# Pick the exact median-chroma pixel near each quantile (no cross-hue averaging -> zero grey washout!)
+		var ci := clampi(int(float(n - 1) * q), 0, n - 1)
+		var base_c: Color = skin_px[ci]["col"] as Color
+		var lo := maxi(0, ci - 1)
+		var hi := mini(n - 1, ci + 1)
+		var r_s := 0.0
+		var g_s := 0.0
+		var b_s := 0.0
+		var cnt_s := 0.0
+		for k in range(lo, hi + 1):
+			var kc: Color = skin_px[k]["col"] as Color
+			var dh_k := absf(kc.h - base_c.h)
+			if dh_k > 0.5:
+				dh_k = 1.0 - dh_k
+			if dh_k <= 0.10 or kc.s < 0.16:
+				r_s += kc.r; g_s += kc.g; b_s += kc.b; cnt_s += 1.0
+		if cnt_s > 0.0:
+			stops.append(Color(r_s / cnt_s, g_s / cnt_s, b_s / cnt_s, 1.0))
+		else:
+			stops.append(base_c)
+
+	# Guarantee clean shadow depth on stop 0 while staying 100% faithful to Head's real painted hue & brightness!
+	var s0_lum := stops[0].r * 0.299 + stops[0].g * 0.587 + stops[0].b * 0.114
+	if s0_lum > 0.34:
+		stops[0] = stops[0].darkened(clampf((s0_lum - 0.28) / maxf(0.1, s0_lum), 0.18, 0.46))
+
+	return { "stops": stops, "accent": best_acc, "dom_hue": dom_hue, "has_hue": has_hue }
+
+
+static func _sample_stops_color(stops: Array[Color], t: float) -> Color:
+	var tc := clampf(t, 0.0, 1.0)
+	var fidx := tc * float(stops.size() - 1)
+	var i0 := clampi(int(floorf(fidx)), 0, stops.size() - 1)
+	var i1 := clampi(i0 + 1, 0, stops.size() - 1)
+	var frac := fidx - float(i0)
+	return stops[i0].lerp(stops[i1], frac)
+
+
+static func _build_body_cdf_and_hue(img: Image, bb: Rect2i) -> Dictionary:
+	## Computes Body's exact 256-bin empirical luminance CDF so dark obsidian bodies AND bright
+	## snow-white bodies BOTH transfer 1-to-1 onto Head's exact painted skin brightness quantiles!
+	var hist := PackedInt32Array()
+	hist.resize(256)
+	hist.fill(0)
+	var total := 0
+	var hx_sum := 0.0
+	var hy_sum := 0.0
+	var h_cnt := 0
+	var w := img.get_width()
+	var h := img.get_height()
+	for y in range(bb.position.y, mini(h, bb.end.y)):
+		for x in range(bb.position.x, mini(w, bb.end.x)):
+			var px := img.get_pixel(x, y)
+			if px.a8 < 128:
+				continue
+			var lum := px.r * 0.299 + px.g * 0.587 + px.b * 0.114
+			if lum >= 0.14:
+				var bin := clampi(int(roundf(lum * 255.0)), 0, 255)
+				hist[bin] += 1
+				total += 1
+				if px.s > 0.16:
+					var ang := px.h * TAU
+					hx_sum += cos(ang)
+					hy_sum += sin(ang)
+					h_cnt += 1
+	var cdf := PackedFloat32Array()
+	cdf.resize(256)
+	var p05 := 0.18
+	var p95 := 0.88
+	var found_p05 := false
+	var found_p95 := false
+	if total > 0:
+		var acc := 0
+		for i in range(256):
+			acc += hist[i]
+			var q := float(acc) / float(total)
+			cdf[i] = q
+			if not found_p05 and q >= 0.05:
+				p05 = float(i) / 255.0
+				found_p05 = true
+			if not found_p95 and q >= 0.95:
+				p95 = float(i) / 255.0
+				found_p95 = true
+	else:
+		for i in range(256):
+			cdf[i] = float(i) / 255.0
+	if p95 <= p05 + 0.08:
+		p05 = 0.16
+		p95 = 0.88
+	var dom_hue := fposmod(atan2(hy_sum, hx_sum) / TAU, 1.0) if h_cnt > 8 else 0.0
+	return { "cdf": cdf, "p05": p05, "p95": p95, "dom_hue": dom_hue, "has_hue": h_cnt > 8 }
+
+
+static func _remap_body_pixel_v4(px: Color, skin_stops: Array[Color], head_acc: Color, body_stats: Dictionary, is_shiny: bool) -> Color:
+	var lum := px.r * 0.299 + px.g * 0.587 + px.b * 0.114
+	var c_deep: Color = skin_stops[0]
+	# Crisp dark pixel-art outlines & deep anatomical shadow creases tinted cleanly to match Head's ink!
+	if lum < 0.14:
+		var ol_t := clampf(lum / 0.14, 0.0, 1.0)
+		var c_ol := c_deep.darkened(0.68).lerp(c_deep.darkened(0.28), ol_t)
+		return Color(c_ol.r, c_ol.g, c_ol.b, px.a)
+
+	var cdf: PackedFloat32Array = body_stats["cdf"] as PackedFloat32Array
+	var bin := clampi(int(roundf(lum * 255.0)), 0, 255)
+	var q_cdf := cdf[bin]
+	var p05 := float(body_stats.get("p05", 0.18))
+	var p95 := float(body_stats.get("p95", 0.88))
+	var q_lin := clampf((lum - p05) / maxf(0.14, p95 - p05), 0.0, 1.0)
+	# 72% exact empirical CDF match + 28% robust percentile-linear = 1-to-1 Head↔Body brightness/contrast harmony!
+	var t_val := clampf(lerpf(q_cdf, q_lin, 0.28), 0.0, 1.0)
+	# Subtle 6-band pixel-art shading quantization keeps muscle/scale facets super crisp!
+	var t_q := lerpf(t_val, floorf(t_val * 5.0 + 0.5) / 5.0, 0.24)
+
+	# Genuine secondary color zones on Body (dorsal flames, belly, crystals, stripes, gems) receive
+	# a vibrant harmonized Head-accent ↔ Body-secondary palette!
+	var is_secondary := false
+	if bool(body_stats.get("has_hue", false)) and px.s > 0.25 and lum > 0.24:
+		var dh := absf(px.h - float(body_stats.get("dom_hue", 0.0)))
+		if dh > 0.5:
+			dh = 1.0 - dh
+		is_secondary = dh > 0.12
+
+	var out_col: Color
+	if is_secondary:
+		var dual_acc := head_acc.lerp(Color(px.r, px.g, px.b, 1.0), 0.36)
+		var acc_dark := dual_acc.darkened(0.42).lerp(c_deep, 0.28)
+		var acc_hi := Color(minf(1.0, dual_acc.r * 1.24 + 0.06), minf(1.0, dual_acc.g * 1.24 + 0.06), minf(1.0, dual_acc.b * 1.24 + 0.06), 1.0)
+		out_col = acc_dark.lerp(dual_acc, t_q / 0.62) if t_q < 0.62 else dual_acc.lerp(acc_hi, (t_q - 0.62) / 0.38)
+	else:
+		out_col = _sample_stops_color(skin_stops, t_q)
+
+	if is_shiny:
+		out_col = out_col.lerp(Color("#FFE872"), 0.26)
+	return Color(out_col.r, out_col.g, out_col.b, px.a)
+
+
+static func _measure_body_torso_width(img: Image, neck_y: int, b_bb: Rect2i) -> float:
+	## Measures Body's actual chest/torso width just below the neck so grafted heads scale naturally
+	## to the real torso instead of turning into bobbleheads when Body has wide frills/wings!
+	var w := img.get_width()
+	var h := img.get_height()
+	var widths: Array[float] = []
+	for dy: int in [5, 9, 13, 17]:
+		var y := clampi(neck_y + dy, b_bb.position.y, mini(h - 1, b_bb.end.y - 1))
+		var min_x := w
+		var max_x := -1
+		for x in range(b_bb.position.x, mini(w, b_bb.end.x)):
+			if img.get_pixel(x, y).a8 >= 128:
+				if x < min_x: min_x = x
+				if x > max_x: max_x = x
+		if max_x >= min_x:
+			widths.append(float(max_x - min_x + 1))
+	if widths.is_empty():
+		return float(b_bb.size.x) * 0.45
+	widths.sort()
+	return widths[widths.size() / 2]
+
+
+static func _sculpt_organic_neck_collar(out_img: Image, head_layer: Image, dst_x0: int, dst_y0: int, dst_w: int, dst_h: int, neck_socket: Vector2i, is_centered_body: bool, skin_stops: Array[Color], is_shiny: bool) -> void:
+	## Connects Head's ACTUAL lower-jaw and nape/occiput base pixels solidly into Body's surviving
+	## upper chest & shoulder pixels with a smoothly shaded tapered organic collar (zero notch, zero gap!).
+	var bw := out_img.get_width()
+	var bh := out_img.get_height()
+	# Scan lower 35% of head_layer to locate the true horizontal base span of Head's neck
+	var base_y0 := clampi(dst_y0 + int(float(dst_h) * 0.60), 0, bh - 1)
+	var base_y1 := clampi(dst_y0 + dst_h, 0, bh)
+	var h_min_x := bw
+	var h_max_x := -1
+	var h_base_y_sum := 0.0
+	var h_base_cnt := 0
+	for y in range(base_y0, base_y1):
+		for x in range(maxi(0, dst_x0), mini(bw, dst_x0 + dst_w)):
+			if head_layer.get_pixel(x, y).a8 >= 128:
+				if x < h_min_x: h_min_x = x
+				if x > h_max_x: h_max_x = x
+				h_base_y_sum += float(y)
+				h_base_cnt += 1
+	var p_head: Vector2
+	var base_span := float(dst_w) * 0.48
+	if h_base_cnt > 4 and h_max_x >= h_min_x:
+		var h_cx := lerpf(float(h_min_x), float(h_max_x), 0.50 if is_centered_body else 0.62)
+		p_head = Vector2(h_cx, h_base_y_sum / float(h_base_cnt))
+		base_span = float(h_max_x - h_min_x + 1)
+	else:
+		p_head = Vector2(float(dst_x0) + float(dst_w) * (0.50 if is_centered_body else 0.62), float(dst_y0) + float(dst_h) * 0.72)
+
+	var p_body := Vector2(float(neck_socket.x), float(neck_socket.y))
+	var r_head := clampf(base_span * 0.34, 3.6, 8.2)
+	var r_body := clampf(r_head * 1.24, 4.4, 10.2)
+	var seg := p_body - p_head
+	var seg_len2 := maxf(0.001, seg.length_squared())
+	var min_x := maxi(1, int(floorf(minf(p_head.x, p_body.x) - r_body - 2.0)))
+	var max_x := mini(bw - 2, int(ceilf(maxf(p_head.x, p_body.x) + r_body + 2.0)))
+	var min_y := maxi(1, int(floorf(minf(p_head.y, p_body.y) - r_body - 2.0)))
+	var max_y := mini(bh - 2, int(ceilf(maxf(p_head.y, p_body.y) + r_body + 2.0)))
+	for y in range(min_y, max_y + 1):
+		for x in range(min_x, max_x + 1):
+			var pt := Vector2(float(x), float(y))
+			var proj := clampf((pt - p_head).dot(seg) / seg_len2, 0.0, 1.0)
+			var closest := p_head + seg * proj
+			var local_r := lerpf(r_head, r_body, proj)
+			var d := pt.distance_to(closest)
+			if d > local_r:
+				continue
+			# Smooth top-lit cylindrical pixel-art shading matching Head's exact 6-stop skin ramp!
+			var shade := clampf(0.62 - (pt.y - closest.y) / maxf(1.0, local_r) * 0.44 - (pt.x - closest.x) / maxf(1.0, local_r) * 0.14, 0.08, 0.90)
+			var col := _sample_stops_color(skin_stops, shade)
+			if is_shiny:
+				col = col.lerp(Color("#FFE872"), 0.24)
+			col.a = 1.0
+			var existing := out_img.get_pixel(x, y)
+			if existing.a8 < 128:
+				out_img.set_pixel(x, y, col)
+			else:
+				var ex_lum := existing.r * 0.299 + existing.g * 0.587 + existing.b * 0.114
+				if ex_lum < 0.24 and d < local_r * 0.85:
+					out_img.set_pixel(x, y, existing.lerp(col, 0.78))
+
+
+static func _melt_head_body_seam(out_img: Image, head_layer: Image, head_meta: PackedByteArray, skin_stops: Array[Color], is_shiny: bool) -> void:
+	## Composites `head_layer` cleanly onto `out_img` with:
+	##   1) 100% interior dark-outline dissolution (strips cutout borders ONLY where Head overlaps Body,
+	##      keeping eyes/snout (`head_meta == 2`) AND outer air silhouettes razor-sharp!)
+	##   2) 5-pixel geodesic color & luminance diffusion radiating from the exact Head↔Body contact seam
+	##      (preserving local scale/feather texture detail while eliminating EVERY hard color/neck line!)
+	var bw := out_img.get_width()
+	var bh := out_img.get_height()
+	var n_px := bw * bh
+
+	# Track original body occupancy & combined silhouette occupancy (for exterior-air detection)
+	var body_occ := PackedByteArray()
+	var head_occ := PackedByteArray()
+	var comb_occ := PackedByteArray()
+	body_occ.resize(n_px)
+	head_occ.resize(n_px)
+	comb_occ.resize(n_px)
+	for y in range(bh):
+		for x in range(bw):
+			var idx := y * bw + x
+			var b_on := out_img.get_pixel(x, y).a8 >= 128
+			var h_on := head_layer.get_pixel(x, y).a8 >= 128
+			body_occ[idx] = 1 if b_on else 0
+			head_occ[idx] = 1 if h_on else 0
+			comb_occ[idx] = 1 if (b_on or h_on) else 0
+
+	# Mark exterior silhouette pixels (opaque pixels touching transparent air on combined creature)
+	var is_ext := PackedByteArray()
+	is_ext.resize(n_px)
+	is_ext.fill(0)
+	for y in range(bh):
+		for x in range(bw):
+			var idx := y * bw + x
+			if comb_occ[idx] == 0:
+				continue
+			if x == 0 or x == bw - 1 or y == 0 or y == bh - 1 \
+				or comb_occ[idx - 1] == 0 or comb_occ[idx + 1] == 0 \
+				or comb_occ[idx - bw] == 0 or comb_occ[idx + bw] == 0:
+				is_ext[idx] = 1
+
+	# Pass A: Dissolve dark carved-edge / internal outline pixels on `out_img` right adjacent to `head_layer`
+	var body_fix := out_img.duplicate() as Image
+	for y in range(1, bh - 1):
+		for x in range(1, bw - 1):
+			var idx := y * bw + x
+			if body_occ[idx] == 0 or is_ext[idx] == 1:
+				continue
+			# Check if within 3px of head_layer
+			var near_h := false
+			for oy in range(-3, 4):
+				var ny := y + oy
+				if ny < 0 or ny >= bh: continue
+				for ox in range(-3, 4):
+					var nx := x + ox
+					if nx < 0 or nx >= bw: continue
+					if head_occ[ny * bw + nx] == 1:
+						near_h = true
+						break
+				if near_h:
+					break
+			if not near_h:
+				continue
+			var bp := out_img.get_pixel(x, y)
+			var blum := bp.r * 0.299 + bp.g * 0.587 + bp.b * 0.114
+			if blum < 0.24:
+				var rs := 0.0
+				var gs := 0.0
+				var bs := 0.0
+				var cnt := 0.0
+				for oy in range(-2, 3):
+					for ox in range(-2, 3):
+						var nx := x + ox
+						var ny := y + oy
+						if nx < 0 or nx >= bw or ny < 0 or ny >= bh: continue
+						var np := out_img.get_pixel(nx, ny)
+						if np.a8 < 128: continue
+						var nlum := np.r * 0.299 + np.g * 0.587 + np.b * 0.114
+						if nlum >= 0.25:
+							rs += np.r; gs += np.g; bs += np.b; cnt += 1.0
+				if cnt > 0.0:
+					body_fix.set_pixel(x, y, Color(rs / cnt, gs / cnt, bs / cnt, 1.0))
+	out_img.copy_from(body_fix)
+
+	# Pass B: Identify Head's interior cutout border (within 2px of head_occ==0, overlapping body_occ==1,
+	# NOT exterior air, NOT face-protected) and stamp Head cleanly while dissolving dark border pixels!
+	var seam_dist := PackedInt32Array()
+	seam_dist.resize(n_px)
+	seam_dist.fill(-1)
+	var bfs_q: Array[Vector2i] = []
+
+	for y in range(1, bh - 1):
+		for x in range(1, bw - 1):
+			var idx := y * bw + x
+			if head_occ[idx] == 0:
+				continue
+			var hp := head_layer.get_pixel(x, y)
+			var protected_face := (head_meta[idx] == 2)
+			# Detect if this head pixel is within 2px of head_occ==0 AND has body_only pixels nearby (true contact seam!)
+			var near_head_edge := false
+			var touches_body_only := false
+			for oy in range(-2, 3):
+				var ny := y + oy
+				if ny < 0 or ny >= bh: continue
+				for ox in range(-2, 3):
+					var nx := x + ox
+					if nx < 0 or nx >= bw: continue
+					var nidx := ny * bw + nx
+					if head_occ[nidx] == 0:
+						near_head_edge = true
+						if body_occ[nidx] == 1:
+							touches_body_only = true
+			if touches_body_only and is_ext[idx] == 0 and not protected_face:
+				# Check immediate 4-neighbor contact for geodesic seed dist = 0
+				if (head_occ[idx - 1] == 0 and body_occ[idx - 1] == 1) \
+					or (head_occ[idx + 1] == 0 and body_occ[idx + 1] == 1) \
+					or (head_occ[idx - bw] == 0 and body_occ[idx - bw] == 1) \
+					or (head_occ[idx + bw] == 0 and body_occ[idx + bw] == 1):
+					seam_dist[idx] = 0
+					bfs_q.append(Vector2i(x, y))
+
+				var hp_lum := hp.r * 0.299 + hp.g * 0.587 + hp.b * 0.114
+				# Measure brightest interior non-edge Head skin neighbor to detect colored dark outlines too!
+				var max_nb_lum := hp_lum
+				var ir := 0.0; var ig := 0.0; var ib := 0.0; var icnt := 0.0
+				for oy in range(-2, 3):
+					for ox in range(-2, 3):
+						var nx := x + ox; var ny := y + oy
+						if nx < 0 or nx >= bw or ny < 0 or ny >= bh: continue
+						var nidx := ny * bw + nx
+						if head_occ[nidx] == 1:
+							var np := head_layer.get_pixel(nx, ny)
+							var nlum := np.r * 0.299 + np.g * 0.587 + np.b * 0.114
+							if nlum > max_nb_lum:
+								max_nb_lum = nlum
+							if nlum >= 0.26:
+								ir += np.r; ig += np.g; ib += np.b; icnt += 1.0
+				var is_internal_outline := near_head_edge and (hp_lum < 0.30 or (max_nb_lum - hp_lum) > 0.14)
+				if is_internal_outline:
+					var bp := out_img.get_pixel(x, y)
+					var rep := bp
+					if icnt > 0.0:
+						var h_skin := Color(ir / icnt, ig / icnt, ib / icnt, 1.0)
+						rep = h_skin.lerp(bp, 0.52) if bp.a8 >= 128 else h_skin
+					elif bp.a8 < 128:
+						rep = _sample_stops_color(skin_stops, 0.38)
+					rep.a = 1.0
+					out_img.set_pixel(x, y, rep)
+					continue
+			out_img.set_pixel(x, y, hp)
+
+	# Also seed body_only pixels directly touching non-face head pixels at dist = 0
+	for y in range(1, bh - 1):
+		for x in range(1, bw - 1):
+			var idx := y * bw + x
+			if body_occ[idx] == 0 or head_occ[idx] == 1 or is_ext[idx] == 1:
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nidx := (y + d.y) * bw + (x + d.x)
+				if head_occ[nidx] == 1 and head_meta[nidx] != 2:
+					if seam_dist[idx] < 0:
+						seam_dist[idx] = 0
+						bfs_q.append(Vector2i(x, y))
+					break
+
+	# Pass C: Multi-ring Geodesic BFS radiating 3px UP into lower neck & 5px DOWN into shoulders/chest!
+	var qi := 0
+	while qi < bfs_q.size():
+		var p: Vector2i = bfs_q[qi]
+		qi += 1
+		var cur_d: int = seam_dist[p.y * bw + p.x]
+		if cur_d >= 5:
+			continue
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = p.x + d.x
+			var ny: int = p.y + d.y
+			if nx < 1 or nx >= bw - 1 or ny < 1 or ny >= bh - 1:
+				continue
+			var nidx := ny * bw + nx
+			if comb_occ[nidx] == 0 or is_ext[nidx] == 1 or seam_dist[nidx] >= 0:
+				continue
+			if head_meta[nidx] == 2:
+				continue
+			# Restrict upward bleed into Head to 2px so facial markings stay razor-crisp; allow 5px down into Body!
+			if head_occ[nidx] == 1 and cur_d >= 2:
+				continue
+			seam_dist[nidx] = cur_d + 1
+			bfs_q.append(Vector2i(nx, ny))
+
+	# Pass D: Detail-preserving Geodesic Color & Shading Diffusion across the neck ribbon (2 light passes)
+	# Smooths hue + base tone across Head↔Body while retaining 55% of local high-frequency scale/feather detail!
+	for _iter in range(2):
+		var prev := out_img.duplicate() as Image
+		for p: Vector2i in bfs_q:
+			var idx := p.y * bw + p.x
+			var sd: int = seam_dist[idx]
+			if sd < 0 or sd > 4 or is_ext[idx] == 1 or head_meta[idx] == 2:
+				continue
+			var cur := prev.get_pixel(p.x, p.y)
+			var cur_lum := cur.r * 0.299 + cur.g * 0.587 + cur.b * 0.114
+			var rs := 0.0; var gs := 0.0; var bs := 0.0; var ws := 0.0
+			for oy in range(-1, 2):
+				for ox in range(-1, 2):
+					var nx := p.x + ox; var ny := p.y + oy
+					var nidx := ny * bw + nx
+					if comb_occ[nidx] == 0 or is_ext[nidx] == 1:
+						continue
+					var np := prev.get_pixel(nx, ny)
+					var nlum := np.r * 0.299 + np.g * 0.587 + np.b * 0.114
+					# Ignore residual dark outline specks when averaging skin flow across seam
+					if nlum < 0.18 and sd <= 1:
+						continue
+					var wt := 2.0 if (ox == 0 and oy == 0) else (1.3 if (ox == 0 or oy == 0) else 0.7)
+					rs += np.r * wt; gs += np.g * wt; bs += np.b * wt; ws += wt
+			if ws <= 0.001:
+				continue
+			var avg := Color(rs / ws, gs / ws, bs / ws, 1.0)
+			var avg_lum := avg.r * 0.299 + avg.g * 0.587 + avg.b * 0.114
+			# Keep 50% of local pixel micro-contrast so scale/feather texture never looks muddy or blurred!
+			var detail_delta := clampf((cur_lum - avg_lum) * 0.50, -0.10, 0.10)
+			var target := Color(
+				clampf(avg.r + detail_delta, 0.0, 1.0),
+				clampf(avg.g + detail_delta, 0.0, 1.0),
+				clampf(avg.b + detail_delta, 0.0, 1.0),
+				1.0
+			)
+			# Extra-strong smoothing directly on the 0..1 contact frontier, tapering cleanly to 0 at ring 4!
+			var blend_weights: Array[float] = [0.78, 0.56, 0.36, 0.20, 0.10]
+			var blend_w: float = blend_weights[sd]
+			var blended := cur.lerp(target, blend_w)
+			# If a dark seam crease still survived right on ring 0..1, lift it cleanly into avg!
+			if sd <= 1 and cur_lum < 0.22 and avg_lum > 0.30:
+				blended = avg
+			blended.a = 1.0
+			out_img.set_pixel(p.x, p.y, blended)
+	if is_shiny:
+		pass
 
 
 static func _extract_palette_ramp_from_image(img: Image, fallback_ramp: Array) -> Array:
@@ -1747,17 +2403,14 @@ static func _graft_head_tail_ornament(out_img: Image, head_img: Image, h_id: Str
 			out_img.set_pixel(tx, ty, tp)
 
 
-static func _paint_hybrid_dorsal_traits(out_img: Image, h_id: String, b_bb: Rect2i, head_ramp: Array, body_ramp: Array) -> void:
-	## Adds subtle pixel-art dorsal/chest elemental motifs (glowing Regi Braille runes on chest,
-	## flame/crystal/leaf dorsal tufts along upper back) so the Body carries unmistakable DNA from Head!
+static func _paint_hybrid_dorsal_traits(out_img: Image, h_id: String, b_id: String, b_bb: Rect2i, head_ramp: Array, body_ramp: Array) -> void:
+	## Adds subtle pixel-art chest Braille runes ONLY when a Regi Head fuses onto a NON-Regi Body
+	## (never double-stamps a tiny second Braille face onto another Regi monolith's stomach!).
 	var bw := out_img.get_width()
 	var bh := out_img.get_height()
 	var acc: Color = (head_ramp[3] as Color).lerp(body_ramp[3] as Color, 0.22)
-	var hi: Color = head_ramp[2] as Color
 	acc.a = 1.0
-	hi.a = 1.0
-	if h_id.begins_with("regi"):
-		# Stamp glowing 7-dot Braille monolith emblem subtly on Body's center torso/chest!
+	if h_id.begins_with("regi") and not b_id.begins_with("regi"):
 		var cx := b_bb.position.x + int(float(b_bb.size.x) * 0.44)
 		var cy := b_bb.position.y + int(float(b_bb.size.y) * 0.56)
 		for dot_off: Vector2i in [Vector2i(-3, -2), Vector2i(0, -2), Vector2i(3, -2), Vector2i(-2, 1), Vector2i(2, 1), Vector2i(0, 3)]:
@@ -1817,59 +2470,67 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 		if raw_r.size() == 4:
 			head_ramp = [Color(str(raw_r[0])), Color(str(raw_r[1])), Color(str(raw_r[2])), Color(str(raw_r[3]))]
 	elif head_img != null and not SPECIES_PALETTE_RAMPS.has(h_id):
-		# Sample the Head sprite's ACTUAL artist-painted shadow/mid/highlight/accent ramp!
 		head_ramp = _extract_palette_ramp_from_image(head_img, fallback_ramp)
 
-	# Harmonize a true DUAL-PARENT hybrid ramp so Body preserves rich color depth & vibrant secondary
-	# highlights from Body while adopting Head's primary palette (never washes into muddy grey or flat black!).
-	var hybrid_ramp: Array = head_ramp
-	if not use_ref_theme and h_id != b_id:
-		var h_mid_sat := (head_ramp[1] as Color).s
-		var body_mid_keep := 0.30 if h_mid_sat < 0.22 else 0.22
-		var body_acc_keep := 0.62 if h_mid_sat < 0.22 else 0.52
-		hybrid_ramp = [
-			(head_ramp[0] as Color).lerp(body_ramp[0] as Color, 0.22),
-			(head_ramp[1] as Color).lerp(body_ramp[1] as Color, body_mid_keep),
-			(head_ramp[2] as Color).lerp(body_ramp[2] as Color, 0.24),
-			(head_ramp[3] as Color).lerp(body_ramp[3] as Color, body_acc_keep),
-		]
+	# Pre-extract clean Head mask BEFORE body remapping so we sample the EXACT 6-stop skin palette
+	# directly from Head's painted pixels (1-to-1 Head↔Body color & brightness match, zero cliff!).
+	var head_anchor: Dictionary = {}
+	var hr := Rect2i(0, 0, 1, 1)
+	var h_base_scale := 0.96
+	var h_mask := PackedByteArray()
+	var hm_w := 1
+	var h_tight := Rect2i(0, 0, 1, 1)
+	if head_img != null and h_id != b_id:
+		head_anchor = _get_species_anchor_info(h_id, head_img)
+		hr = head_anchor["head_rect"] as Rect2i
+		h_base_scale = float(head_anchor.get("scale", 0.96))
+		var h_info := _extract_clean_head_mask(head_img, hr)
+		h_mask = h_info["mask"] as PackedByteArray
+		hm_w = int(h_info["w"])
+		h_tight = h_info["tight"] as Rect2i
+
+	var skin_stops: Array[Color] = []
+	var head_acc_col: Color = head_ramp[3] as Color
+	if use_ref_theme or head_img == null or h_id == b_id:
+		var r0: Color = head_ramp[0] as Color
+		var r1: Color = head_ramp[1] as Color
+		var r2: Color = head_ramp[2] as Color
+		skin_stops = [r0, r0.lerp(r1, 0.50), r1, r1.lerp(r2, 0.48), r2, r2.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.22)]
+	else:
+		var pal := _extract_head_quantile_palette(head_img, hr, h_mask, hm_w, head_ramp)
+		skin_stops = pal["stops"] as Array[Color]
+		head_acc_col = pal["accent"] as Color
+
+	var hybrid_ramp: Array = [skin_stops[0], skin_stops[2], skin_stops[4], head_acc_col]
 
 	var body_anchor := _get_species_anchor_info(b_id, body_img)
 	var b_hr: Rect2i = body_anchor["head_rect"] as Rect2i
 	var b_attach: Vector2i = body_anchor["attach"] as Vector2i
 	var b_erase_r: Vector2i = body_anchor["erase_r"] as Vector2i
 
-	# 1. Remap Body pixels preserving full luminance detail, scale shading & dual-parent accents!
+	# 1. Empirical CDF Quantile Palette Transfer onto Body (dark & bright bodies BOTH match Head 1-to-1!)
 	var out_img := Image.create(bw, bh, false, Image.FORMAT_RGBA8)
 	out_img.fill(Color(0.0, 0.0, 0.0, 0.0))
 	var b_bb := _compute_opaque_bounds(body_img)
-	var body_stats := _analyze_body_luminance_and_hue(body_img, b_bb)
+	var body_cdf_stats := _build_body_cdf_and_hue(body_img, b_bb)
 	for y in range(b_bb.position.y, mini(bh, b_bb.end.y)):
 		for x in range(b_bb.position.x, mini(bw, b_bb.end.x)):
 			var px := body_img.get_pixel(x, y)
 			if px.a8 < 128:
 				continue
-			out_img.set_pixel(x, y, _remap_body_pixel_v2(px, hybrid_ramp, body_stats, is_shiny))
+			out_img.set_pixel(x, y, _remap_body_pixel_v4(px, skin_stops, head_acc_col, body_cdf_stats, is_shiny))
 
-	# 1B. Combine Secondary Anatomy from Head onto Body (real pixel-art Wings + Tail Ornament + Regi/Dorsal Motifs)!
+	# 1B. Combine Secondary Anatomy from Head onto Body (clean connected dual wings + tail tip + Regi motifs!)
 	if head_img != null and h_id != b_id:
 		_graft_head_wings_behind_body(out_img, head_img, h_id, b_id, b_bb, is_shiny, use_ref_theme, hybrid_ramp)
 		_graft_head_tail_ornament(out_img, head_img, h_id, b_bb, is_shiny, use_ref_theme, hybrid_ramp)
-		_paint_hybrid_dorsal_traits(out_img, h_id, b_bb, head_ramp, body_ramp)
+		_paint_hybrid_dorsal_traits(out_img, h_id, b_id, b_bb, hybrid_ramp, body_ramp)
 
-	# 2. Organically carve Body's old head, sweep floating shards, lock to real neck socket,
-	#    sculpt a shaded collar bridge, and graft & seam-blend Head cleanly!
+	# 2. Organically carve Body's old head, sweep floating shards, torso-aware proportional scale,
+	#    sculpt organic neck collar, strip internal cutout outlines & geodesic-melt the seam!
 	if head_img != null and h_id != b_id:
-		var head_anchor := _get_species_anchor_info(h_id, head_img)
-		var hr: Rect2i = head_anchor["head_rect"] as Rect2i
-		var h_base_scale: float = float(head_anchor.get("scale", 0.96))
-		var h_info := _extract_clean_head_mask(head_img, hr)
-		var h_mask: PackedByteArray = h_info["mask"] as PackedByteArray
-		var hm_w: int = int(h_info["w"])
-		var h_tight: Rect2i = h_info["tight"] as Rect2i
-
-		# Smooth organic head carve (curved throat-to-shoulder boundary, zero straight vertical knife cut!)
 		var is_centered_body: bool = absf(float(b_attach.x) - float(bw) * 0.5) <= 10.5 or b_id.begins_with("regi") or b_id == "sylphbreon" or b_id == "aerobreon"
+		var is_centered_head: bool = absf(float((head_anchor["attach"] as Vector2i).x) - float(head_img.get_width()) * 0.5) <= 10.5 or h_id.begins_with("regi") or h_id == "sylphbreon" or h_id == "aerobreon"
 		var erx := maxf(6.0, float(b_erase_r.x))
 		var ery := maxf(6.0, float(b_erase_r.y))
 		var carve_cx := float(b_attach.x) - (0.0 if is_centered_body else erx * 0.14)
@@ -1881,50 +2542,46 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 				if dx * dx + dy * dy > 1.0:
 					continue
 				if is_centered_body:
-					# Centered monoliths (Regis / flyers): keep torso below shoulder line
 					if dy < 0.42:
 						out_img.set_pixel(cx, cy, Color(0.0, 0.0, 0.0, 0.0))
 				else:
-					# Left-facing creatures: curved shoulder/chest cut that sweeps smoothly forward at bottom!
 					var right_curve := 0.36 - 0.48 * maxf(0.0, dy)
 					if dx < right_curve or dy < -0.22:
 						out_img.set_pixel(cx, cy, Color(0.0, 0.0, 0.0, 0.0))
 
-		# Delete 100% of detached horn tips, snout slivers & floating frill scraps!
 		_cleanup_disconnected_body_shards(out_img, 0.20)
 
-		# Proportionally auto-scale Head tightly toward Body's natural head span (eliminates bobbleheads!)
-		var b_head_span := maxf(14.0, (float(b_hr.size.x) + float(b_hr.size.y)) * 0.5)
-		var h_tight_span := maxf(12.0, (float(h_tight.size.x) + float(h_tight.size.y)) * 0.5)
-		var ratio_scale := clampf(b_head_span / h_tight_span, 0.70, 1.16)
-		var h_scale := clampf(lerpf(h_base_scale, ratio_scale * 0.96, 0.76), 0.70, 1.16)
-
-		var dst_w := maxi(10, int(roundf(float(h_tight.size.x) * h_scale)))
-		var dst_h := maxi(10, int(roundf(float(h_tight.size.y) * h_scale)))
-
-		# Locate the ACTUAL surviving neck/shoulder socket on the carved body so head NEVER floats
-		# AND never sinks down onto the chest!
+		# Locate surviving neck socket FIRST so we can measure real torso width below the neck!
 		var socket_search_pt := Vector2i(
 			clampi(b_attach.x + (0 if is_centered_body else int(erx * 0.24)), 0, bw - 1),
 			clampi(b_attach.y + int(ery * 0.20), 0, bh - 1)
 		)
 		var neck_socket := _find_body_neck_socket(out_img, socket_search_pt, 22)
+		var torso_w := _measure_body_torso_width(out_img, neck_socket.y, b_bb)
+
+		# Torso-aware proportional head sizing (prevents bobbleheads on slender bodies & pin-heads on tanks!)
+		var b_head_span := maxf(16.0, (float(b_hr.size.x) + float(b_hr.size.y)) * 0.5)
+		var target_span := clampf(minf(b_head_span, torso_w * 1.12), maxf(18.0, torso_w * 0.68), maxf(24.0, b_head_span * 1.06))
+		var h_tight_span := maxf(12.0, (float(h_tight.size.x) + float(h_tight.size.y)) * 0.5)
+		var ratio_scale := clampf(target_span / h_tight_span, 0.64, 1.24)
+		var h_scale := clampf(lerpf(h_base_scale, ratio_scale, 0.82), 0.64, 1.24)
+
+		var dst_w := maxi(12, int(roundf(float(h_tight.size.x) * h_scale)))
+		var dst_h := maxi(12, int(roundf(float(h_tight.size.y) * h_scale)))
+
 		var graft_cx := int(roundf(lerpf(float(b_attach.x), float(neck_socket.x) - (0.0 if is_centered_body else float(dst_w) * 0.14), 0.52)))
-		var raw_graft_cy := int(roundf(lerpf(float(b_attach.y), float(neck_socket.y) - float(dst_h) * 0.30, 0.48)))
-		# Keep head seated cleanly on TOP of the neck/shoulders (never sunken into chest!)
+		var raw_graft_cy := int(roundf(lerpf(float(b_attach.y), float(neck_socket.y) - float(dst_h) * 0.28, 0.52)))
 		var graft_cy := mini(b_attach.y + 1, raw_graft_cy)
 		var dst_x0 := clampi(graft_cx - dst_w / 2, 1, maxi(1, bw - dst_w - 1))
 		var dst_y0 := clampi(graft_cy - dst_h / 2, 1, maxi(1, bh - dst_h - 1))
 
-		# Sculpt shaded organic neck collar bridge behind the grafted head using unified hybrid_ramp!
-		var head_neck_pt := Vector2(
-			float(dst_x0) + float(dst_w) * (0.50 if is_centered_body else 0.62),
-			float(dst_y0) + float(dst_h) * 0.72
-		)
-		var bridge_r := clampf(minf(float(dst_w), float(dst_h)) * 0.24, 3.8, 7.6)
-		_paint_shaded_neck_bridge(out_img, head_neck_pt, Vector2(float(neck_socket.x), float(neck_socket.y)), bridge_r, hybrid_ramp, is_shiny)
+		# Build isolated Head layer + face-protection metadata (eyes/snout stay 100% crisp!)
+		var head_layer := Image.create(bw, bh, false, Image.FORMAT_RGBA8)
+		head_layer.fill(Color(0.0, 0.0, 0.0, 0.0))
+		var head_meta := PackedByteArray()
+		head_meta.resize(bw * bh)
+		head_meta.fill(0)
 
-		# Stamp clean connected Head silhouette (nearest-neighbor) & blend out harsh internal seam outlines!
 		var hcx := float(dst_w) * 0.5
 		var hcy := float(dst_h) * 0.5
 		var hrx := maxf(4.0, float(dst_w) * 0.52)
@@ -1944,15 +2601,12 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 					continue
 				var nx := (float(dx_i) - hcx) / hrx
 				var ny := (float(dy_i) - hcy) / hry
-				if not is_centered_body and nx > 0.22 and ny > 0.18 and (nx * nx + ny * ny) > 0.96:
+				if not is_centered_body and nx > 0.24 and ny > 0.20 and (nx * nx + ny * ny) > 0.96:
 					continue
-				# Anti-box-cut rounding: if the crop rectangle sliced through an attached neck/back/wing
-				# (opaque pixels continue outside hr at this edge), taper the corners organically so
-				# ZERO razor-straight horizontal or vertical crop edges ever appear!
 				var near_cut_edge := (ly <= 1 and hr.position.y > 0 and head_img.get_pixel(clampi(hr.position.x + lx, 0, head_img.get_width() - 1), hr.position.y - 1).a8 >= 128) \
-					or (ly >= hr.size.y - 2 and hr.end.y < head_img.get_height() and head_img.get_pixel(clampi(hr.position.x + lx, 0, head_img.get_width() - 1), hr.end.y).a8 >= 128) \
+					or (ly >= hr.size.y - 3 and hr.end.y < head_img.get_height() and head_img.get_pixel(clampi(hr.position.x + lx, 0, head_img.get_width() - 1), hr.end.y).a8 >= 128) \
 					or (lx >= hr.size.x - 2 and hr.end.x < head_img.get_width() and head_img.get_pixel(hr.end.x, clampi(hr.position.y + ly, 0, head_img.get_height() - 1)).a8 >= 128)
-				if near_cut_edge and (nx * nx + ny * ny) > 0.86:
+				if near_cut_edge and ((nx * nx + ny * ny) > 0.78 or (h_id.begins_with("regi") and ny > 0.62 and absf(nx) > 0.44)):
 					continue
 				var sx := clampi(hr.position.x + lx, 0, head_img.get_width() - 1)
 				var hp := head_img.get_pixel(sx, sy)
@@ -1960,35 +2614,21 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 					continue
 				if use_ref_theme:
 					hp = _remap_body_pixel_to_ramp(hp, head_ramp, is_shiny)
-				else:
-					# Gently unify Head shading into hybrid_ramp so Head & Body share ONE lighting/palette (zero pasted sticker contrast!)
-					var hp_lum_u := hp.r * 0.299 + hp.g * 0.587 + hp.b * 0.114
-					if hp_lum_u >= 0.18 and hp_lum_u <= 0.88:
-						var h_uni := _remap_body_pixel_to_ramp(hp, hybrid_ramp, is_shiny)
-						var uni_t := 0.14 + clampf((ny - 0.15) * 0.22, 0.0, 0.18)
-						hp = hp.lerp(h_uni, uni_t)
-						hp.a = 1.0
-					if is_shiny:
-						hp = hp.lerp(Color("#FFE872"), 0.20)
-						hp.a = 1.0
-
-				# Internal neck-seam de-outlining: where the head's lower/rear neck meets opaque body,
-				# dissolve harsh black border pixels into a smooth shaded neck transition!
-				var existing := out_img.get_pixel(tx, ty)
-				var in_neck_join := (ny > 0.34 and (is_centered_body or nx > -0.20)) or (not is_centered_body and nx > 0.42 and ny > 0.0)
-				if existing.a8 >= 128 and in_neck_join:
-					var hp_lum := hp.r * 0.299 + hp.g * 0.587 + hp.b * 0.114
-					if hp_lum < 0.22:
-						# Dissolve dark cut-outline sitting directly on top of the neck!
-						out_img.set_pixel(tx, ty, existing.lerp(hybrid_ramp[0] as Color, 0.22))
-						continue
-					var blend_t := clampf((ny - 0.34) * 1.10, 0.0, 0.52)
-					hp = hp.lerp(existing, blend_t)
+				elif is_shiny:
+					hp = hp.lerp(Color("#FFE872"), 0.22)
 					hp.a = 1.0
-				out_img.set_pixel(tx, ty, hp)
+				head_layer.set_pixel(tx, ty, hp)
+				# Protect eyes, snout, and upper crown from seam diffusion while letting jaw/nape/throat melt freely!
+				var is_face := (absf(nx) < 0.45 and ny < 0.16) if is_centered_head else (nx < 0.14 and ny < 0.22)
+				head_meta[ty * bw + tx] = 2 if is_face else 1
+
+		# Sculpt organic tapered neck collar connecting Head's real lower jaw/nape to Body's shoulders!
+		_sculpt_organic_neck_collar(out_img, head_layer, dst_x0, dst_y0, dst_w, dst_h, neck_socket, is_centered_body, skin_stops, is_shiny)
+		# Strip 100% of interior cutout borders & geodesic-melt Head seamlessly into Body!
+		_melt_head_body_seam(out_img, head_layer, head_meta, skin_stops, is_shiny)
 
 	# 3. Crisp 1px dark-ink outer silhouette outline pass ONLY on exterior transparent boundary
-	var c_outline: Color = (head_ramp[0] as Color).darkened(0.72)
+	var c_outline: Color = skin_stops[0].darkened(0.72)
 	var ol_v := maxf(c_outline.r, maxf(c_outline.g, c_outline.b))
 	if ol_v > 0.15:
 		var k_ol := 0.15 / ol_v
