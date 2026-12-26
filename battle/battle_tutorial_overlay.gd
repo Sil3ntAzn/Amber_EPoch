@@ -20,7 +20,7 @@ const STEP_CONFIGS: Dictionary = {
 	1: {
 		"title": "STEP 1/3 — REAL-TIME COOLDOWNS",
 		"text": "Steer with [WASD] (or Click) and fire moves with [1-4] or click a Move Card! Watch the Type badge & cooldown rings as moves recharge.",
-		"spotlight": Rect2(36.0, 200.0, 181.0, 36.0),
+		"spotlight": Rect2(22.0, 200.0, 194.0, 36.0),
 		"card_pos": Vector2(18.0, 44.0),
 		"button": "GOT IT  ▶",
 	},
@@ -34,7 +34,7 @@ const STEP_CONFIGS: Dictionary = {
 	3: {
 		"title": "STEP 3/3 — CATCHING, SWITCHING & HELP",
 		"text": "Press [T] to throw an Amber Orb ([V] swaps Balls, [B] opens Bag), [Z/X/C] to quick-switch partners, or [F1/H] anytime for Controls!",
-		"spotlight": Rect2(43.0, 199.0, 298.0, 38.0),
+		"spotlight": Rect2(214.0, 199.0, 152.0, 38.0),
 		"card_pos": Vector2(18.0, 92.0),
 		"button": "START FIGHTING!  ▶",
 	},

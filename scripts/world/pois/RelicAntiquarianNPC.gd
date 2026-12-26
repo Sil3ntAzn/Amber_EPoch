@@ -38,6 +38,7 @@ var active_ui: RelicAntiquarianUI = null
 
 var _waiting_greeting_confirm: bool = false
 var _waiting_shiny_charm_ceremony: bool = false
+var _is_updating_dialogue: bool = false
 var _shiny_charm_line_idx: int = 0
 var last_shiny_charm_lines: Array[Dictionary] = []
 var _greeting_owner: LandmarkStageBase = null
@@ -201,6 +202,7 @@ func interact(museum: LandmarkStageBase = null, skip_greeting_wait: bool = false
 			_waiting_shiny_charm_ceremony = true
 			_shiny_charm_line_idx = 0
 			_waiting_greeting_confirm = true
+			_is_updating_dialogue = true
 			_greeting_owner.show_bronze_dialogue(
 				"ARCHIVIST ORIN",
 				"MUSEUM COUNCIL RELIC",
@@ -208,6 +210,7 @@ func interact(museum: LandmarkStageBase = null, skip_greeting_wait: bool = false
 				portrait_tex,
 				true
 			)
+			_is_updating_dialogue = false
 			return null
 		GameState.grant_shiny_charm(true)
 		if AudioManager != null:
@@ -235,12 +238,14 @@ func interact(museum: LandmarkStageBase = null, skip_greeting_wait: bool = false
 	greeting_shown.emit(is_first_visit)
 
 	if is_instance_valid(_greeting_owner) and not skip_greeting_wait:
+		_is_updating_dialogue = true
 		_greeting_owner.show_bronze_dialogue(
 			"ARCHIVIST ORIN",
 			tag_lbl,
 			greeting,
 			portrait_tex
 		)
+		_is_updating_dialogue = false
 		_waiting_greeting_confirm = true
 		return null
 
@@ -255,6 +260,7 @@ func confirm_greeting_and_open_shop() -> RelicAntiquarianUI:
 			if ResourceLoader.exists(ORIN_PORTRAIT_PATH):
 				portrait_tex = ResourceLoader.load(ORIN_PORTRAIT_PATH) as Texture2D
 			if is_instance_valid(_greeting_owner):
+				_is_updating_dialogue = true
 				_greeting_owner.show_bronze_dialogue(
 					"ARCHIVIST ORIN",
 					"MUSEUM COUNCIL RELIC",
@@ -262,12 +268,15 @@ func confirm_greeting_and_open_shop() -> RelicAntiquarianUI:
 					portrait_tex,
 					true
 				)
+				_is_updating_dialogue = false
 			return null
 		_waiting_shiny_charm_ceremony = false
 		_waiting_greeting_confirm = false
 		_shiny_charm_line_idx = 0
 		if is_instance_valid(_greeting_owner):
+			_is_updating_dialogue = true
 			_greeting_owner.close_dialogue()
+			_is_updating_dialogue = false
 		if GameState != null:
 			GameState.grant_shiny_charm(true)
 		if AudioManager != null:
@@ -277,9 +286,15 @@ func confirm_greeting_and_open_shop() -> RelicAntiquarianUI:
 	if _waiting_greeting_confirm:
 		_waiting_greeting_confirm = false
 		if is_instance_valid(_greeting_owner):
+			_is_updating_dialogue = true
 			_greeting_owner.close_dialogue()
+			_is_updating_dialogue = false
 		return open_shop_ui()
 	return active_ui
+
+
+func is_updating_dialogue() -> bool:
+	return _is_updating_dialogue
 
 
 func is_waiting_greeting() -> bool:

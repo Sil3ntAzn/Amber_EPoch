@@ -1075,6 +1075,9 @@ static func _strip_fusion_form_suffix(slug: String) -> String:
 		"_ice", "_shadow", "_origin", "_crowned",
 		"_dawn_wings", "_dusk_mane", "_ultra",
 		"_fan", "_frost", "_heat", "_mow", "_wash",
+		"_normal", "_attack", "_defense", "_speed",
+		"_mega_x", "_mega_y", "_mega", "_primal",
+		"_galar", "_black", "_white",
 	]
 	for sfx in FORM_SUFFIXES:
 		if slug.ends_with(sfx) and slug.length() > sfx.length():

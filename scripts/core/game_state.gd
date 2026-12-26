@@ -190,6 +190,22 @@ const SPECIES_STANDARD_ABILITIES: Dictionary = {
 	"nautilore":         ["amber_carapace", "swift_swim"],
 	"thalassor":         ["swift_swim", "water_absorb"],
 	"quetzalquaza":      ["delta_stream"],
+	"calderex":          ["magma_mantle", "drought"],
+	"aurevoir":          ["synchronize", "pixilate"],
+	"chicxulith":        ["impact_horizon", "pressure"],
+	"gondwaroot":        ["primeval_renewal", "grassy_surge"],
+	"voltaeryx":         ["conduit_overclock", "lightning_rod"],
+	"tarwraith":         ["boiling_pitch", "cursed_body"],
+	"glaciomast":        ["abyssal_chill", "ice_body"],
+	"solatitan":         ["amber_stasis", "drought"],
+	"aetheronyx":        ["sharpness", "inner_focus"],
+	"chronofossil":      ["amber_stasis", "multiscale"],
+	"ambershell":        ["amber_carapace", "magic_bounce"],
+	"ankylosteel":       ["sturdy", "solid_rock"],
+	"pyroraptor":        ["blaze", "tough_claws"],
+	"rexolith":          ["apex_predator", "sand_stream"],
+	"triceroot":         ["cycad_bloom", "overgrow"],
+	"voltraptor":        ["quick_feet", "lightning_rod"],
 }
 
 const SPECIES_HIDDEN_ABILITIES: Dictionary = {
@@ -223,6 +239,22 @@ const SPECIES_HIDDEN_ABILITIES: Dictionary = {
 	"nautilore":         "sturdy",
 	"thalassor":         "storm_drain",
 	"quetzalquaza":      "delta_stream",
+	"calderex":          "desolate_land",
+	"aurevoir":          "magic_bounce",
+	"chicxulith":        "mold_breaker",
+	"gondwaroot":        "solid_rock",
+	"voltaeryx":         "gale_wings",
+	"tarwraith":         "corrosion",
+	"glaciomast":        "snow_warning",
+	"solatitan":         "serene_grace",
+	"aetheronyx":        "adaptability",
+	"chronofossil":      "heart_of_the_accord",
+	"ambershell":        "regenerator",
+	"ankylosteel":       "sand_force",
+	"pyroraptor":        "drought",
+	"rexolith":          "sheer_force",
+	"triceroot":         "grassy_surge",
+	"voltraptor":        "speed_boost",
 }
 
 const SPECIES_ERA_MAP: Dictionary = {
@@ -256,6 +288,22 @@ const SPECIES_ERA_MAP: Dictionary = {
 	"nautilore":         "Triassic",
 	"quetzalquaza":      "Cretaceous",
 	"thalassor":         "Triassic",
+	"calderex":          "Cretaceous",
+	"aurevoir":          "Cretaceous",
+	"chicxulith":        "Zero Stratum",
+	"gondwaroot":        "Jurassic",
+	"voltaeryx":         "Triassic",
+	"tarwraith":         "Cretaceous",
+	"glaciomast":        "Cretaceous",
+	"solatitan":         "Triassic",
+	"aetheronyx":        "Cretaceous",
+	"chronofossil":      "Zero Stratum",
+	"ambershell":        "Cretaceous",
+	"ankylosteel":       "Cretaceous",
+	"pyroraptor":        "Cretaceous",
+	"rexolith":          "Cretaceous",
+	"triceroot":         "Cretaceous",
+	"voltraptor":        "Cretaceous",
 }
 
 const ABILITY_DESCRIPTIONS: Dictionary = {
@@ -1035,6 +1083,128 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"is_legendary": true,
 		"habitat": "Rimwatch Camp — Sky-Spine Caldera Altar",
 	},
+	"calderex": {
+		"display_name": "Calderex",
+		"types": ["Fire", "Rock"],
+		"base_stats": { "hp": 112, "atk": 150, "def": 136, "sp_atk": 100, "sp_def": 90, "spd": 92 },
+		"is_legendary": true,
+		"habitat": "Reversal Caldera Magma Core",
+		"blurb": "Worshipped by the Caldera Wardens; every roar cracks basalt crust into rivers of glowing magma.",
+	},
+	"aurevoir": {
+		"display_name": "Aurevoir",
+		"types": ["Psychic", "Fairy"],
+		"base_stats": { "hp": 96, "atk": 75, "def": 90, "sp_atk": 150, "sp_def": 154, "spd": 115 },
+		"is_legendary": true,
+		"habitat": "Heart of Epoch Amber Sanctum",
+		"blurb": "The First Oracle who foresaw the Cretaceous Extinction and sealed Pangea Basin inside her golden amber barrier.",
+	},
+	"chicxulith": {
+		"display_name": "Chicxulith",
+		"types": ["Rock", "Dark"],
+		"base_stats": { "hp": 125, "atk": 130, "def": 100, "sp_atk": 130, "sp_def": 95, "spd": 90 },
+		"is_legendary": true,
+		"habitat": "Giant Impact Chasm",
+		"blurb": "The alien meteoric core buried beneath the Seventh Stratum; its crystalline fragments distort gravity.",
+	},
+	"gondwaroot": {
+		"display_name": "Gondwaroot",
+		"types": ["Grass", "Ground"],
+		"base_stats": { "hp": 138, "atk": 122, "def": 130, "sp_atk": 105, "sp_def": 115, "spd": 60 },
+		"is_legendary": true,
+		"habitat": "Pledge Canopy Sacred Grove",
+		"blurb": "A living continental rainforest sauropod whose footsteps sprout ancient cycads and towering ferns.",
+	},
+	"voltaeryx": {
+		"display_name": "Voltaeryx",
+		"types": ["Electric", "Flying"],
+		"base_stats": { "hp": 84, "atk": 105, "def": 78, "sp_atk": 125, "sp_def": 82, "spd": 126 },
+		"is_legendary": true,
+		"habitat": "Charged Amber Cavern Apex",
+		"blurb": "Storm-feathered herald that rides monsoon squalls above the fossil bridges at supersonic speed.",
+	},
+	"tarwraith": {
+		"display_name": "Tarwraith",
+		"types": ["Ghost", "Poison"],
+		"base_stats": { "hp": 92, "atk": 80, "def": 88, "sp_atk": 132, "sp_def": 108, "spd": 100 },
+		"is_legendary": true,
+		"habitat": "Sunken La Brea Pitch Pit",
+		"blurb": "Born from the sorrow of ancient creatures trapped in primordial tar pits; leaves slowing tar pools.",
+	},
+	"glaciomast": {
+		"display_name": "Glaciomast",
+		"types": ["Ice", "Steel"],
+		"base_stats": { "hp": 110, "atk": 120, "def": 132, "sp_atk": 78, "sp_def": 96, "spd": 64 },
+		"is_legendary": true,
+		"habitat": "Moor of Permafrost Ice Vault",
+		"blurb": "Armored permafrost warden guarding the polar cavern where Ice-Age relics sleep in stasis.",
+	},
+	"solatitan": {
+		"display_name": "Solatitan",
+		"types": ["Bug", "Fire"],
+		"base_stats": { "hp": 90, "atk": 85, "def": 95, "sp_atk": 130, "sp_def": 105, "spd": 95 },
+		"is_mythical": true,
+		"habitat": "Solar Zenith Stele",
+		"blurb": "Rolls miniature suns of hardened golden resin capable of freezing a fatal blow in timeless amber.",
+	},
+	"aetheronyx": {
+		"display_name": "Aetheronyx",
+		"types": ["Fighting", "Psychic"],
+		"base_stats": { "hp": 86, "atk": 124, "def": 80, "sp_atk": 114, "sp_def": 80, "spd": 116 },
+		"is_mythical": true,
+		"habitat": "Celestial Fossil Tower Belfry",
+		"blurb": "The very first natural fusion born where meteoric amber collided with primeval jungle DNA.",
+	},
+	"chronofossil": {
+		"display_name": "Chronofossil",
+		"types": ["Normal", "Dragon"],
+		"base_stats": { "hp": 100, "atk": 100, "def": 100, "sp_atk": 100, "sp_def": 100, "spd": 100 },
+		"is_mythical": true,
+		"habitat": "Zero Stratum Genesis Vault",
+		"blurb": "Sleeping at the Zero Stratum beneath all fossils; holds the ancestral blueprint of every Mesozoic creature.",
+	},
+	"ambershell": {
+		"display_name": "Ambershell",
+		"types": ["Psychic", "Rock"],
+		"base_stats": { "hp": 68, "atk": 54, "def": 94, "sp_atk": 102, "sp_def": 90, "spd": 68 },
+		"habitat": "Fossil Ruins",
+		"blurb": "Luminescent tentacles weave telekinetic shields around its swirling resin spiral.",
+	},
+	"ankylosteel": {
+		"display_name": "Ankylosteel",
+		"types": ["Steel", "Ground"],
+		"base_stats": { "hp": 80, "atk": 90, "def": 114, "sp_atk": 48, "sp_def": 70, "spd": 42 },
+		"habitat": "Caldera Ridge",
+		"blurb": "Heats its spiked tail club in lava fissures before swinging it like a wrecking ball.",
+	},
+	"pyroraptor": {
+		"display_name": "Pyroraptor",
+		"types": ["Fire", "Dragon"],
+		"base_stats": { "hp": 64, "atk": 82, "def": 58, "sp_atk": 86, "sp_def": 62, "spd": 88 },
+		"habitat": "Caldera Ridge",
+		"blurb": "A sleek feathered hunter that leaps across basalt ridges leaving trails of floating embers.",
+	},
+	"rexolith": {
+		"display_name": "Rexolith",
+		"types": ["Rock", "Dragon"],
+		"base_stats": { "hp": 108, "atk": 140, "def": 114, "sp_atk": 88, "sp_def": 94, "spd": 56 },
+		"habitat": "Caldera Ridge",
+		"blurb": "The 600-BST Obsidian Tyrant King; its thundering roar sends ripples through every pool in the Basin.",
+	},
+	"triceroot": {
+		"display_name": "Triceroot",
+		"types": ["Grass", "Ground"],
+		"base_stats": { "hp": 96, "atk": 94, "def": 104, "sp_atk": 102, "sp_def": 94, "spd": 65 },
+		"habitat": "Giant Fern Basin",
+		"blurb": "A walking prehistoric grove whose ivory horns channel geothermal earth tremors.",
+	},
+	"voltraptor": {
+		"display_name": "Voltraptor",
+		"types": ["Electric"],
+		"base_stats": { "hp": 58, "atk": 78, "def": 52, "sp_atk": 84, "sp_def": 60, "spd": 104 },
+		"habitat": "Amber Canopy",
+		"blurb": "Darts faster than the eye can follow, trailing jagged golden lightning from its tail plumes.",
+	},
 }
 
 # Map species_id -> Array of { "level": int, "move_id": String } sorted by level
@@ -1386,6 +1556,161 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 10, "move_id": "protect" },
 		{ "level": 16, "move_id": "body_slam" },
 		{ "level": 24, "move_id": "hyper_voice" },
+	],
+	"calderex": [
+		{ "level": 1,  "move_id": "ember" },
+		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 15, "move_id": "fire_fang" },
+		{ "level": 25, "move_id": "rock_slide" },
+		{ "level": 35, "move_id": "flamethrower" },
+		{ "level": 45, "move_id": "stone_edge" },
+		{ "level": 55, "move_id": "earthquake" },
+		{ "level": 65, "move_id": "caldera_collapse" },
+		{ "level": 72, "move_id": "flare_blitz" },
+	],
+	"aurevoir": [
+		{ "level": 1,  "move_id": "psybeam" },
+		{ "level": 1,  "move_id": "disarming_voice" },
+		{ "level": 18, "move_id": "calm_mind" },
+		{ "level": 30, "move_id": "dazzling_gleam" },
+		{ "level": 42, "move_id": "psychic" },
+		{ "level": 54, "move_id": "moonblast" },
+		{ "level": 62, "move_id": "recover" },
+		{ "level": 70, "move_id": "amber_requiem" },
+	],
+	"chicxulith": [
+		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 1,  "move_id": "bite" },
+		{ "level": 20, "move_id": "ancient_power" },
+		{ "level": 32, "move_id": "dark_pulse" },
+		{ "level": 44, "move_id": "rock_slide" },
+		{ "level": 54, "move_id": "crunch" },
+		{ "level": 62, "move_id": "stone_edge" },
+		{ "level": 70, "move_id": "impact_winter" },
+	],
+	"gondwaroot": [
+		{ "level": 1,  "move_id": "vine_whip" },
+		{ "level": 1,  "move_id": "mud_shot" },
+		{ "level": 18, "move_id": "razor_leaf" },
+		{ "level": 30, "move_id": "bulldoze" },
+		{ "level": 42, "move_id": "giga_drain" },
+		{ "level": 52, "move_id": "earthquake" },
+		{ "level": 62, "move_id": "wood_hammer" },
+		{ "level": 70, "move_id": "verdant_monolith" },
+	],
+	"voltaeryx": [
+		{ "level": 1,  "move_id": "thunder_shock" },
+		{ "level": 1,  "move_id": "aerial_ace" },
+		{ "level": 18, "move_id": "spark_charge" },
+		{ "level": 30, "move_id": "air_slash" },
+		{ "level": 42, "move_id": "thunderbolt" },
+		{ "level": 52, "move_id": "tailwind" },
+		{ "level": 62, "move_id": "hurricane" },
+		{ "level": 70, "move_id": "wildbolt_storm" },
+	],
+	"tarwraith": [
+		{ "level": 1,  "move_id": "shadow_sneak" },
+		{ "level": 1,  "move_id": "acid_spray" },
+		{ "level": 18, "move_id": "will_o_wisp" },
+		{ "level": 30, "move_id": "toxic" },
+		{ "level": 42, "move_id": "shadow_ball" },
+		{ "level": 52, "move_id": "sludge_bomb" },
+		{ "level": 62, "move_id": "primordial_mire" },
+		{ "level": 70, "move_id": "phantom_force" },
+	],
+	"glaciomast": [
+		{ "level": 1,  "move_id": "ice_shard" },
+		{ "level": 1,  "move_id": "iron_defense" },
+		{ "level": 20, "move_id": "iron_head" },
+		{ "level": 34, "move_id": "icicle_crash" },
+		{ "level": 46, "move_id": "flash_cannon" },
+		{ "level": 58, "move_id": "permafrost_maelstrom" },
+		{ "level": 68, "move_id": "blizzard" },
+	],
+	"solatitan": [
+		{ "level": 1,  "move_id": "ember" },
+		{ "level": 1,  "move_id": "bug_bite" },
+		{ "level": 18, "move_id": "flame_charge" },
+		{ "level": 30, "move_id": "signal_beam" },
+		{ "level": 42, "move_id": "quiver_dance" },
+		{ "level": 52, "move_id": "bug_buzz" },
+		{ "level": 60, "move_id": "fiery_dance" },
+		{ "level": 70, "move_id": "epoch_stasis" },
+	],
+	"aetheronyx": [
+		{ "level": 1,  "move_id": "quick_attack" },
+		{ "level": 1,  "move_id": "psybeam" },
+		{ "level": 18, "move_id": "brick_break" },
+		{ "level": 30, "move_id": "psycho_cut" },
+		{ "level": 42, "move_id": "calm_mind" },
+		{ "level": 52, "move_id": "aura_sphere" },
+		{ "level": 62, "move_id": "close_combat" },
+		{ "level": 70, "move_id": "primal_covenant" },
+	],
+	"chronofossil": [
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "ancient_power" },
+		{ "level": 20, "move_id": "dragon_pulse" },
+		{ "level": 32, "move_id": "recover" },
+		{ "level": 44, "move_id": "tri_attack" },
+		{ "level": 56, "move_id": "cosmic_power" },
+		{ "level": 64, "move_id": "temporal_rift" },
+		{ "level": 72, "move_id": "draco_meteor" },
+	],
+	"ambershell": [
+		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 1,  "move_id": "psybeam" },
+		{ "level": 14, "move_id": "ancient_power" },
+		{ "level": 22, "move_id": "iron_defense" },
+		{ "level": 30, "move_id": "power_gem" },
+		{ "level": 38, "move_id": "psychic" },
+		{ "level": 46, "move_id": "shell_smash" },
+	],
+	"ankylosteel": [
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 14, "move_id": "bulldoze" },
+		{ "level": 22, "move_id": "iron_defense" },
+		{ "level": 30, "move_id": "iron_head" },
+		{ "level": 38, "move_id": "earthquake" },
+		{ "level": 46, "move_id": "heavy_slam" },
+	],
+	"pyroraptor": [
+		{ "level": 1,  "move_id": "scratch" },
+		{ "level": 1,  "move_id": "ember" },
+		{ "level": 12, "move_id": "flame_charge" },
+		{ "level": 20, "move_id": "fire_fang" },
+		{ "level": 28, "move_id": "dragon_claw" },
+		{ "level": 36, "move_id": "flamethrower" },
+		{ "level": 44, "move_id": "flare_blitz" },
+	],
+	"rexolith": [
+		{ "level": 1,  "move_id": "bite" },
+		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 18, "move_id": "crunch" },
+		{ "level": 28, "move_id": "rock_slide" },
+		{ "level": 38, "move_id": "dragon_claw" },
+		{ "level": 48, "move_id": "stone_edge" },
+		{ "level": 56, "move_id": "earthquake" },
+		{ "level": 64, "move_id": "outrage" },
+	],
+	"triceroot": [
+		{ "level": 1,  "move_id": "vine_whip" },
+		{ "level": 1,  "move_id": "mud_shot" },
+		{ "level": 16, "move_id": "razor_leaf" },
+		{ "level": 26, "move_id": "bulldoze" },
+		{ "level": 36, "move_id": "giga_drain" },
+		{ "level": 44, "move_id": "earthquake" },
+		{ "level": 52, "move_id": "wood_hammer" },
+	],
+	"voltraptor": [
+		{ "level": 1,  "move_id": "quick_attack" },
+		{ "level": 1,  "move_id": "thunder_shock" },
+		{ "level": 12, "move_id": "spark_charge" },
+		{ "level": 20, "move_id": "thunder_fang" },
+		{ "level": 28, "move_id": "volt_switch" },
+		{ "level": 36, "move_id": "thunderbolt" },
+		{ "level": 44, "move_id": "wild_charge" },
 	],
 }
 
@@ -4013,6 +4338,7 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 		var h_sp := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
 		var b_sp := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
 		out_dict["is_fused"] = true
+		out_dict["is_self_fusion"] = (not h_sp.is_empty() and h_sp == b_sp and not bool(mon.get("is_triple_fused", false)))
 		out_dict["head_id"] = h_sp
 		out_dict["body_id"] = b_sp
 		out_dict["head_species_id"] = h_sp
@@ -6328,6 +6654,7 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 		mon["body_id"] = b_sp
 		mon["head_species_id"] = h_sp
 		mon["body_species_id"] = b_sp
+		mon["is_self_fusion"] = (not h_sp.is_empty() and h_sp == b_sp and not bool(mon.get("is_triple_fused", false)))
 		mon["fusion_sprite_variant"] = FusionSpriteBuilder.normalize_variant(str(mon.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
 		var norm_load_alt := maxi(0, int(mon.get("sprite_alt_index", mon.get("fusion_sprite_index", 0))))
 		mon["fusion_sprite_index"] = norm_load_alt
@@ -9445,6 +9772,25 @@ func use_tyranid_evolution_item(party_index: int, item_id: String, auto_save: bo
 	return evolve_party_member(party_index, auto_save, true, "", str(evo.get("into", "")))
 
 
+static func _clean_fusion_name_part(raw_name: String) -> String:
+	var s := raw_name.strip_edges()
+	var p_open := s.find("(")
+	if p_open > 0:
+		s = s.left(p_open).strip_edges()
+	const FORM_WORDS: PackedStringArray = [
+		" Single Strike", " Rapid Strike", " Dawn Wings", " Dusk Mane",
+		" Ordinary", " Resolute", " Incarnate", " Therian",
+		" Unbound", " Pirouette", " Complete", " Origin", " Crowned",
+		" Normal", " Attack", " Defense", " Speed",
+		" Mega X", " Mega Y", " Mega", " Land", " Sky", " Aria",
+	]
+	for fw in FORM_WORDS:
+		if s.to_lower().ends_with(fw.to_lower()) and s.length() > fw.length() + 1:
+			s = s.left(s.length() - fw.length()).strip_edges()
+			break
+	return s
+
+
 func compute_fusion_stats(
 	head_species_id: String,
 	body_species_id: String,
@@ -9481,12 +9827,21 @@ func compute_fusion_stats(
 	if t1.to_lower() != t2.to_lower():
 		fused_types.append(t2)
 
-	var h_name := str(h_sp.get("display_name", h_key.capitalize()))
-	var b_name := str(b_sp.get("display_name", b_key.capitalize()))
+	var h_name := _clean_fusion_name_part(str(h_sp.get("display_name", h_key.capitalize())))
+	var b_name := _clean_fusion_name_part(str(b_sp.get("display_name", b_key.capitalize())))
 	var blended_name := ""
 	var h_low := h_name.to_lower()
 	var b_low := b_name.to_lower()
 	var is_self_fusion: bool = (h_key == b_key)
+	var shared_prefix := ""
+	var h_words := h_name.split(" ", false)
+	var b_words := b_name.split(" ", false)
+	if not is_self_fusion and h_words.size() >= 2 and b_words.size() >= 2 and h_words[0].to_lower() == b_words[0].to_lower():
+		shared_prefix = h_words[0] + " "
+		h_name = " ".join(h_words.slice(1))
+		b_name = " ".join(b_words.slice(1))
+		h_low = h_name.to_lower()
+		b_low = b_name.to_lower()
 	if is_self_fusion:
 		blended_name = "Apex " + h_name
 	elif h_low != b_low and h_low.ends_with("breon") and b_low.ends_with("breon") and h_name.length() > 5 and b_name.length() > 5:
@@ -9514,6 +9869,8 @@ func compute_fusion_stats(
 			var alt_p := h_name.left(clampi(prefix_len, 3, maxi(3, h_name.length() - 2)))
 			var alt_s := b_name.left(clampi(int(ceil(float(b_name.length()) * 0.5)), 3, b_name.length())).to_lower()
 			blended_name = alt_p + alt_s
+	if not shared_prefix.is_empty():
+		blended_name = shared_prefix + blended_name
 
 	var combined_moves: Array[String] = []
 	var h_moves: Array = head_mon.get("moves", get_default_moves_for_level(h_key, level)) as Array
@@ -9799,6 +10156,32 @@ func can_reverse_party_fusion(party_index: int, free_at_lab: bool = false) -> bo
 	)
 
 
+func _refresh_fused_member_sprite_keys(member: Dictionary, new_head: String, new_body: String) -> void:
+	var h_key := new_head.strip_edges().to_lower()
+	var b_key := new_body.strip_edges().to_lower()
+	member["is_self_fusion"] = (h_key == b_key)
+	var preferred_var := FusionSpriteBuilder.normalize_variant(str(member.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
+	var pair_key := "%s.%s" % [h_key, b_key]
+	var pref_key := get_preferred_species_sprite(pair_key)
+	member["fusion_sprite_variant"] = preferred_var
+	if not pref_key.is_empty():
+		member["selected_sprite_key"] = pref_key
+		member["fusion_sprite_index"] = 0
+		member["sprite_alt_index"] = 0
+	elif SpriteRegistry.has_manifest_entry(pair_key):
+		var alt_cnt := maxi(1, SpriteRegistry.get_alt_count(pair_key))
+		var clean_idx := clampi(int(member.get("sprite_alt_index", 0)), 0, alt_cnt - 1)
+		member["fusion_sprite_index"] = clean_idx
+		member["sprite_alt_index"] = clean_idx
+		member["selected_sprite_key"] = "if_alt:%d" % clean_idx
+	else:
+		var var_paths := PortedDexLoader.resolve_fusion_variant_paths(h_key, b_key, preferred_var)
+		var clean_idx := clampi(int(member.get("fusion_sprite_index", 0)), 0, maxi(0, var_paths.size() - 1))
+		member["fusion_sprite_index"] = clean_idx
+		member["sprite_alt_index"] = clean_idx
+		member["selected_sprite_key"] = "%s:%d" % [preferred_var, clean_idx]
+
+
 func reverse_party_fusion(party_index: int, free_at_lab: bool = false, auto_save: bool = true) -> Dictionary:
 	if not can_reverse_party_fusion(party_index, free_at_lab):
 		return { "ok": false, "reason": "no_reverser_or_not_fused" }
@@ -9841,6 +10224,8 @@ func reverse_party_fusion(party_index: int, free_at_lab: bool = false, auto_save
 	member["types"] = (calc["types"] as Array).duplicate()
 	member["base_stats"] = (calc["base_stats"] as Dictionary).duplicate(true)
 	member["fusion_sprite_index"] = 0
+	member["sprite_alt_index"] = 0
+	_refresh_fused_member_sprite_keys(member, new_head, new_body)
 
 	var stat_gains := _recalculate_member_stats(member)
 	mark_fusion_registered(new_head, new_body, bool(member.get("is_shiny", false)), false)
@@ -10615,11 +11000,11 @@ func _evolve_fused_party_member(
 	member["types"] = (calc["types"] as Array).duplicate()
 	member["base_stats"] = (calc["base_stats"] as Dictionary).duplicate(true)
 
-	# Preserve chosen badass/reference preference across evolution, clamping alt index cleanly
-	var preferred_var := FusionSpriteBuilder.normalize_variant(str(member.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
-	var var_paths := PortedDexLoader.resolve_fusion_variant_paths(new_head, new_body, preferred_var)
-	member["fusion_sprite_variant"] = preferred_var
-	member["fusion_sprite_index"] = clampi(int(member.get("fusion_sprite_index", 0)), 0, maxi(0, var_paths.size() - 1))
+	# Preserve chosen badass/reference preference across evolution, updating sprite keys & self-fusion flag cleanly
+	member["fusion_sprite_index"] = 0
+	member["sprite_alt_index"] = 0
+	_refresh_fused_member_sprite_keys(member, new_head, new_body)
+	var preferred_var := str(member.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS))
 
 	var stat_gains: Dictionary = _recalculate_member_stats(member)
 	var is_shiny := bool(member.get("is_shiny", member.get("shiny", false)))
@@ -17530,6 +17915,29 @@ func get_basin_paleodex_catalog() -> Array[Dictionary]:
 			"habitat": str(re_d.get("habitat", "Braille Monolith Vault")),
 			"is_elemental_regi": true,
 		})
+	# Mesozoic Pantheon & Stratum Species (16 additional originals with sprites, sanctuaries & custom fusions)
+	var meso_extra_ids: Array[String] = [
+		"calderex", "aurevoir", "chicxulith", "gondwaroot", "voltaeryx",
+		"tarwraith", "glaciomast", "solatitan", "aetheronyx", "chronofossil",
+		"ambershell", "ankylosteel", "pyroraptor", "rexolith", "triceroot", "voltraptor",
+	]
+	for mx_id in meso_extra_ids:
+		var mx_d: Dictionary = SPECIES_BASE_DATA.get(mx_id, {}) as Dictionary
+		if mx_d.is_empty():
+			continue
+		combined.append({
+			"id": mx_id,
+			"dex_no": next_dex,
+			"name": str(mx_d.get("display_name", mx_id.capitalize())),
+			"types": (mx_d.get("types", ["Normal"]) as Array).duplicate(),
+			"base_stats": (mx_d.get("base_stats", {}) as Dictionary).duplicate(true),
+			"blurb": str(mx_d.get("blurb", "")),
+			"era_tag": str(SPECIES_ERA_MAP.get(mx_id, "Cretaceous")),
+			"habitat": str(mx_d.get("habitat", "Pangea Basin")),
+			"is_legendary": bool(mx_d.get("is_legendary", false)),
+			"is_mythical": bool(mx_d.get("is_mythical", false)),
+		})
+		next_dex += 1
 	return combined
 
 

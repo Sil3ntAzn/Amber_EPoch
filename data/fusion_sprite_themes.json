@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "description": "Metadata themes for Dual-Variant & Handcrafted Infinite Fusion Sprites covering 100% of Amber Epoch's 121 original created Pok\u00e9mon AND 100% of all 81 Gen 5-9 Legendaries, Paradox Pok\u00e9mon, Ultra Beasts, Tapus, Treasures of Ruin, Forces of Nature, Swords of Justice, Kitakami Legends, and Mythicals.",
+  "description": "Metadata themes for Dual-Variant & Handcrafted Infinite Fusion Sprites covering 100% of Amber Epoch's 121 original created Pokémon AND 100% of all 81 Gen 5-9 Legendaries, Paradox Pokémon, Ultra Beasts, Tapus, Treasures of Ruin, Forces of Nature, Swords of Justice, Kitakami Legends, and Mythicals.",
   "reference_archetypes": {
     "kaiju_godzilla": {
       "label": "ATOMIC KAIJU",
@@ -579,7 +579,97 @@
     "regipyre_regigigas": "optimus_prime",
     "regigale_rayquaza": "laputa_titan",
     "calderex_reshiram": "blue_eyes",
-    "thalassor_zekrom": "red_eyes"
+    "thalassor_zekrom": "red_eyes",
+    "groudon_pyrodon": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Groudon-Pyrodon Volcanic Raptor Sovereign",
+      "badass_path": "res://assets/sprites/fusions/groudon_pyrodon_badass.png"
+    },
+    "tyranitar_tricerock": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Tyranitar-Tricerock Armored Ceratopsian Kaiju",
+      "badass_path": "res://assets/sprites/fusions/tyranitar_tricerock_badass.png"
+    },
+    "gyarados_spinosurge": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Gyarados-Spinosurge Hydrothermal Sea-Dragon",
+      "badass_path": "res://assets/sprites/fusions/gyarados_spinosurge_badass.png"
+    },
+    "reshiram_calderex": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Reshiram-Calderex Angelic Mantle Sovereign",
+      "badass_path": "res://assets/sprites/fusions/reshiram_calderex_badass.png"
+    },
+    "zekrom_thalassor": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Zekrom-Thalassor Storm-Abyss Leviathan",
+      "badass_path": "res://assets/sprites/fusions/zekrom_thalassor_badass.png"
+    },
+    "groudon_regipyre": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Groudon-Regipyre Tectonic Magma Titan",
+      "badass_path": "res://assets/sprites/fusions/groudon_regipyre_badass.png"
+    },
+    "kyogre_regitide": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Kyogre-Regitide Abyssal Reef Colossus",
+      "badass_path": "res://assets/sprites/fusions/kyogre_regitide_badass.png"
+    },
+    "rayquaza_regigale": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Rayquaza-Regigale Emerald Sky Monolith",
+      "badass_path": "res://assets/sprites/fusions/rayquaza_regigale_badass.png"
+    },
+    "regitide_regigigas": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Regitide-Regigigas Coral Temple Colossus",
+      "badass_path": "res://assets/sprites/fusions/regitide_regigigas_badass.png"
+    },
+    "shadow_lugia_shadow_ho_oh": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Shadow Lugia-Ho-Oh Eclipse Guardian",
+      "badass_path": "res://assets/sprites/fusions/shadow_lugia_shadow_ho_oh_badass.png"
+    },
+    "shadow_ho_oh_shadow_lugia": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Shadow Ho-Oh-Lugia Abyssal Phoenix",
+      "badass_path": "res://assets/sprites/fusions/shadow_ho_oh_shadow_lugia_badass.png"
+    },
+    "primal_dialga_armored_mewtwo": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Primal Dialga-Armored Mewtwo Chrono-Mech",
+      "badass_path": "res://assets/sprites/fusions/primal_dialga_armored_mewtwo_badass.png"
+    },
+    "armored_mewtwo_primal_dialga": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Armored Mewtwo-Primal Dialga Time-Cyberdragon",
+      "badass_path": "res://assets/sprites/fusions/armored_mewtwo_primal_dialga_badass.png"
+    },
+    "crystal_onix_tricerock": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Crystal Onix-Tricerock Diamond Ceratopsian",
+      "badass_path": "res://assets/sprites/fusions/crystal_onix_tricerock_badass.png"
+    },
+    "tricerock_crystal_onix": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Tricerock-Crystal Onix Prism Fortress Serpent",
+      "badass_path": "res://assets/sprites/fusions/tricerock_crystal_onix_badass.png"
+    },
+    "armored_mewtwo_calderex": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Armored Mewtwo-Calderex Mecha-Caldera Overlord",
+      "badass_path": "res://assets/sprites/fusions/armored_mewtwo_calderex_badass.png"
+    },
+    "conduit_fossil_extinction_fossil": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "Voltrax-K-Pg Storm-Meteor Sovereign",
+      "badass_path": "res://assets/sprites/fusions/conduit_fossil_extinction_fossil_badass.png"
+    },
+    "extinction_fossil_conduit_fossil": {
+      "archetype": "mesozoic_flagship_v1820",
+      "title": "K-Pg-Voltrax Extinction-Conduit Sovereign",
+      "badass_path": "res://assets/sprites/fusions/extinction_fossil_conduit_fossil_badass.png"
+    }
   },
   "handcrafted_flagships": [
     "pyrodon_tidalyx_badass.png",
@@ -862,7 +952,25 @@
     "regipyre_regigigas_ref.png",
     "regigale_rayquaza_ref.png",
     "calderex_reshiram_ref.png",
-    "thalassor_zekrom_ref.png"
+    "thalassor_zekrom_ref.png",
+    "groudon.pyrodon",
+    "tyranitar.tricerock",
+    "gyarados.spinosurge",
+    "reshiram.calderex",
+    "zekrom.thalassor",
+    "groudon.regipyre",
+    "kyogre.regitide",
+    "rayquaza.regigale",
+    "regitide.regigigas",
+    "shadow_lugia.shadow_ho_oh",
+    "shadow_ho_oh.shadow_lugia",
+    "primal_dialga.armored_mewtwo",
+    "armored_mewtwo.primal_dialga",
+    "crystal_onix.tricerock",
+    "tricerock.crystal_onix",
+    "armored_mewtwo.calderex",
+    "conduit_fossil.extinction_fossil",
+    "extinction_fossil.conduit_fossil"
   ],
   "signature_pairs": [
     [
@@ -1296,6 +1404,78 @@
     [
       "bouffalant",
       "pyrodon"
+    ],
+    [
+      "groudon",
+      "pyrodon"
+    ],
+    [
+      "tyranitar",
+      "tricerock"
+    ],
+    [
+      "gyarados",
+      "spinosurge"
+    ],
+    [
+      "reshiram",
+      "calderex"
+    ],
+    [
+      "zekrom",
+      "thalassor"
+    ],
+    [
+      "groudon",
+      "regipyre"
+    ],
+    [
+      "kyogre",
+      "regitide"
+    ],
+    [
+      "rayquaza",
+      "regigale"
+    ],
+    [
+      "regitide",
+      "regigigas"
+    ],
+    [
+      "shadow_lugia",
+      "shadow_ho_oh"
+    ],
+    [
+      "shadow_ho_oh",
+      "shadow_lugia"
+    ],
+    [
+      "primal_dialga",
+      "armored_mewtwo"
+    ],
+    [
+      "armored_mewtwo",
+      "primal_dialga"
+    ],
+    [
+      "crystal_onix",
+      "tricerock"
+    ],
+    [
+      "tricerock",
+      "crystal_onix"
+    ],
+    [
+      "armored_mewtwo",
+      "calderex"
+    ],
+    [
+      "conduit_fossil",
+      "extinction_fossil"
+    ],
+    [
+      "extinction_fossil",
+      "conduit_fossil"
     ]
   ]
 }

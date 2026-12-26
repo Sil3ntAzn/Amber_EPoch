@@ -1151,6 +1151,8 @@ func _interact_with_target(target: Dictionary) -> void:
 func _on_museum_dialogue_closed() -> void:
 	if _suppress_orin_dialogue_advance:
 		return
+	if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_updating_dialogue():
+		return
 	if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_waiting_greeting():
 		call_deferred("_advance_orin_after_dialogue")
 

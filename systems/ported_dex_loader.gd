@@ -672,6 +672,22 @@ static func get_dex_id_for_species(species_id: Variant) -> int:
 		return int(key)
 	if _species_by_id.has(key):
 		return int((_species_by_id[key] as Dictionary).get("dex_id", 0))
+	const DEX_FORM_SUFFIXES: PackedStringArray = [
+		"_normal", "_attack", "_defense", "_speed",
+		"_incarnate", "_therian", "_ordinary", "_resolute",
+		"_single_strike", "_rapid_strike", "_50", "_complete",
+		"_aria", "_pirouette", "_sky", "_land", "_unbound",
+		"_ice", "_shadow", "_origin", "_crowned",
+		"_dawn_wings", "_dusk_mane", "_ultra",
+		"_fan", "_frost", "_heat", "_mow", "_wash",
+		"_mega_x", "_mega_y", "_mega", "_primal",
+		"_galar", "_black", "_white",
+	]
+	for sfx in DEX_FORM_SUFFIXES:
+		if key.ends_with(sfx) and key.length() > sfx.length():
+			var base_k := key.substr(0, key.length() - sfx.length())
+			if _species_by_id.has(base_k):
+				return int((_species_by_id[base_k] as Dictionary).get("dex_id", 0))
 	return 0
 
 

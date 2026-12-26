@@ -776,7 +776,9 @@ func _build_ui() -> void:
 	_pair_a_lbl = Label.new()
 	_pair_a_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pair_a_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_pair_a_lbl, 7, MesozoicUIStyle.COL_AMBER_BRIGHT)
+	_pair_a_lbl.clip_text = true
+	_pair_a_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(_pair_a_lbl, 6, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	sel_row.add_child(_pair_a_lbl)
 
 	var a_next := _make_btn(">", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_LIGHT)
@@ -785,8 +787,8 @@ func _build_ui() -> void:
 	sel_row.add_child(a_next)
 
 	var plus_lbl := Label.new()
-	plus_lbl.text = "  ×  "
-	_style_label(plus_lbl, 8, MesozoicUIStyle.COL_AMBER_GOLD)
+	plus_lbl.text = " × "
+	_style_label(plus_lbl, 7, MesozoicUIStyle.COL_AMBER_GOLD)
 	sel_row.add_child(plus_lbl)
 
 	var b_prev := _make_btn("<", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_LIGHT)
@@ -797,7 +799,9 @@ func _build_ui() -> void:
 	_pair_b_lbl = Label.new()
 	_pair_b_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pair_b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_pair_b_lbl, 7, MesozoicUIStyle.COL_CREAM_TEXT)
+	_pair_b_lbl.clip_text = true
+	_pair_b_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(_pair_b_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 	sel_row.add_child(_pair_b_lbl)
 
 	var b_next := _make_btn(">", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_LIGHT)
@@ -863,6 +867,8 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.text = "[V] Cycle Variant   |   [Q/E] Switch Dual / Tri-Core Mode"
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_lbl.clip_text = true
+	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(_status_lbl, 6, MesozoicUIStyle.COL_MUTED_SAND)
 	vbox.add_child(_status_lbl)
 
@@ -1125,6 +1131,8 @@ func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> D
 
 	var name_l := Label.new()
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(name_l, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	v.add_child(name_l)
 
@@ -1247,8 +1255,8 @@ func _refresh_previews() -> void:
 	var lv := clampi(int(round(float(int(mon_a.get("level", 1)) + int(mon_b.get("level", 1))) * 0.5)), 1, GameState.MAX_LEVEL)
 	var shiny := bool(mon_a.get("is_shiny", false)) or bool(mon_b.get("is_shiny", false))
 
-	_pair_a_lbl.text = "A: %s Lv.%d" % [str(mon_a.get("display_name", sp_a.capitalize())).to_upper(), int(mon_a.get("level", 1))]
-	_pair_b_lbl.text = "B: %s Lv.%d" % [str(mon_b.get("display_name", sp_b.capitalize())).to_upper(), int(mon_b.get("level", 1))]
+	_pair_a_lbl.text = "A:%s L%d" % [GameState._clean_fusion_name_part(str(mon_a.get("display_name", sp_a.capitalize()))).to_upper(), int(mon_a.get("level", 1))]
+	_pair_b_lbl.text = "B:%s L%d" % [GameState._clean_fusion_name_part(str(mon_b.get("display_name", sp_b.capitalize()))).to_upper(), int(mon_b.get("level", 1))]
 
 	_fwd_fuse_btn.disabled = false
 	_rev_fuse_btn.disabled = false
@@ -1346,9 +1354,12 @@ func _refresh_partner_custom_strip(party_idx_a: int) -> void:
 			continue
 		var b := Button.new()
 		b.name = "PartnerStripBtn_%d" % pos_i
-		var tag := "★ " if has_c else "◈ "
-		var short_nm := str(pm.get("display_name", p_sp.capitalize())).left(9).to_upper()
-		b.text = tag + short_nm
+		var tag := "★" if has_c else "◈"
+		var short_nm := GameState._clean_fusion_name_part(str(pm.get("display_name", p_sp.capitalize()))).left(10).to_upper()
+		b.text = "%s %s" % [tag, short_nm]
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.custom_minimum_size = Vector2(0.0, 14.0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var is_sel := (pos_i == _slot_b_pos)
 		MesozoicUIStyle.style_bronze_button(b, pixel_font, 5, is_sel)
