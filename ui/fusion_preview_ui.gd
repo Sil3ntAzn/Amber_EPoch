@@ -47,6 +47,8 @@ var _fwd_ability_idx: int = 0
 var _rev_ability_idx: int = 0
 var _fwd_variant: String = FusionSpriteBuilder.VARIANT_BADASS
 var _rev_variant: String = FusionSpriteBuilder.VARIANT_BADASS
+var _fwd_is_custom: bool = false
+var _rev_is_custom: bool = false
 var _focused_side: String = "forward"
 
 var _canvas: _FusionPreviewCanvas = null
@@ -524,13 +526,16 @@ func _make_variant_pill_btn(pos: Vector2, sz: Vector2, cb: Callable) -> Button:
 	return b
 
 
-func _apply_variant_pill_visual(btn: Button, variant: String, head_id: String, body_id: String) -> void:
+func _apply_variant_pill_visual(btn: Button, variant: String, head_id: String, body_id: String, is_custom: bool = false) -> void:
 	if not is_instance_valid(btn):
 		return
 	var is_ref := (FusionSpriteBuilder.normalize_variant(variant) == FusionSpriteBuilder.VARIANT_REFERENCE)
 	if is_ref:
-		var t_info := FusionSpriteBuilder.get_reference_theme_info(head_id, body_id)
-		var t_lbl := str(t_info.get("label", "CLASSIC")).to_upper()
+		var has_ref_art := not FusionSpriteBuilder._resolve_direct_custom_fusion_path(head_id, body_id, FusionSpriteBuilder.VARIANT_REFERENCE).is_empty()
+		var t_lbl := "CUSTOM ALT #2"
+		if has_ref_art or not is_custom:
+			var t_info := FusionSpriteBuilder.get_reference_theme_info(head_id, body_id)
+			t_lbl = str(t_info.get("label", "CLASSIC")).to_upper()
 		btn.text = "[V] SPRITE: CLASSIC  •  %s" % t_lbl
 		btn.add_theme_color_override("font_color", Color("#A6F8FF"))
 		btn.add_theme_stylebox_override("normal", _make_carved_style(Color("#1A1432"), Color("#6CE6FF"), 1, 3, 4, 1))
@@ -635,9 +640,11 @@ func _refresh_visuals() -> void:
 				_rev_body_mini.texture = FusionSpriteBuilder._resolve_base_texture(rb)
 
 			if is_instance_valid(_fwd_sprite_rect):
-				FusionSpriteBuilder.apply_fusion_visual(_fwd_sprite_rect, fh, fb, bool(fwd.get("is_shiny", false)), "", _fwd_variant, 0)
+				var fv := FusionSpriteBuilder.apply_fusion_visual(_fwd_sprite_rect, fh, fb, bool(fwd.get("is_shiny", false)), "", _fwd_variant, 0)
+				_fwd_is_custom = bool(fv.get("is_custom_sprite", false))
 			if is_instance_valid(_rev_sprite_rect):
-				FusionSpriteBuilder.apply_fusion_visual(_rev_sprite_rect, rh, rb, bool(rev.get("is_shiny", false)), "", _rev_variant, 0)
+				var rv := FusionSpriteBuilder.apply_fusion_visual(_rev_sprite_rect, rh, rb, bool(rev.get("is_shiny", false)), "", _rev_variant, 0)
+				_rev_is_custom = bool(rv.get("is_custom_sprite", false))
 
 			if is_instance_valid(_fwd_ab_btn):
 				var fab := get_selected_ability("forward").replace("_", " ").to_upper()
@@ -645,8 +652,8 @@ func _refresh_visuals() -> void:
 			if is_instance_valid(_rev_ab_btn):
 				var rab := get_selected_ability("reversed").replace("_", " ").to_upper()
 				_rev_ab_btn.text = "AB: %s  [2]" % rab
-			_apply_variant_pill_visual(_fwd_var_btn, _fwd_variant, fh, fb)
-			_apply_variant_pill_visual(_rev_var_btn, _rev_variant, rh, rb)
+			_apply_variant_pill_visual(_fwd_var_btn, _fwd_variant, fh, fb, _fwd_is_custom)
+			_apply_variant_pill_visual(_rev_var_btn, _rev_variant, rh, rb, _rev_is_custom)
 		_canvas.queue_redraw()
 
 
@@ -688,13 +695,15 @@ class _FusionPreviewCanvas extends Control:
 			Rect2(0.0, 0.0, half_w, size.y),
 			fwd, rev, "A-HEAD / B-BODY",
 			Color("#4CE4FF"), Color("#2E8E9E"),
-			owner_ui._focused_side == "forward"
+			owner_ui._focused_side == "forward",
+			owner_ui._fwd_is_custom
 		)
 		_draw_fusion_card(
 			Rect2(right_x, 0.0, half_w, size.y),
 			rev, fwd, "B-HEAD / A-BODY",
 			Color("#FFB84D"), Color("#B87424"),
-			owner_ui._focused_side == "reversed"
+			owner_ui._focused_side == "reversed",
+			owner_ui._rev_is_custom
 		)
 
 		# Center Gutter Energy Spine & Circular Amber Swap Emblem (completely inside 24px gutter -> ZERO overlap!)
@@ -718,7 +727,7 @@ class _FusionPreviewCanvas extends Control:
 		draw_line(mid + Vector2(-2.0, 0.5), mid + Vector2(-4.0, 2.5), arr_col, 1.2)
 		draw_line(mid + Vector2(-2.0, 4.5), mid + Vector2(-4.0, 2.5), arr_col, 1.2)
 
-	func _draw_fusion_card(rect: Rect2, data: Dictionary, other: Dictionary, tag: String, accent: Color, trim: Color, is_focused: bool) -> void:
+	func _draw_fusion_card(rect: Rect2, data: Dictionary, other: Dictionary, tag: String, accent: Color, trim: Color, is_focused: bool, is_custom_art: bool = false) -> void:
 		var fnt := owner_ui.pixel_font
 
 		# Carved-basalt beveled stone backing + top light / bottom shadow bevels
@@ -787,16 +796,21 @@ class _FusionPreviewCanvas extends Control:
 				draw_string(fnt, Vector2(pr.position.x + 2.0, pr.position.y + 8.5), t_str.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x - 4.0, 5, Color.WHITE)
 			tx += pill_w + 4.0
 
-		# Anomaly Variant Inheritance Badge (y = 48..59)
+		# Anomaly / Custom Art Status Badge (y = 48..59)
 		var anom_v := str(data.get("anomaly_variant", ""))
 		if not anom_v.is_empty() and fnt != null:
 			var ar := Rect2(rx, rect.position.y + 48.0, rw, 11.0)
 			_draw_rounded_pill(ar, Color("#2D1342"), Color("#DF8EFF"))
-			draw_string(fnt, Vector2(ar.position.x + 4.0, ar.position.y + 8.5), "✦ %s INHERITED" % anom_v.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#F6CEFF"))
+			var anom_lbl := ("★ %s · CUSTOM" if is_custom_art else "✦ %s INHERITED") % anom_v.to_upper()
+			draw_string(fnt, Vector2(ar.position.x + 4.0, ar.position.y + 8.5), anom_lbl, HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#F6CEFF"))
+		elif is_custom_art and fnt != null:
+			var cr := Rect2(rx, rect.position.y + 48.0, rw, 11.0)
+			_draw_rounded_pill(cr, Color("#2B1F0E"), Color("#FFB84D"))
+			draw_string(fnt, Vector2(cr.position.x + 4.0, cr.position.y + 8.5), "★ CUSTOM FUSION ART", HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#FFE48A"))
 		elif fnt != null:
 			var nr := Rect2(rx, rect.position.y + 48.0, rw, 11.0)
-			_draw_rounded_pill(nr, Color("#151822"), Color("#4A443C"))
-			draw_string(fnt, Vector2(nr.position.x + 4.0, nr.position.y + 8.5), "STANDARD RESONANCE", HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#9A948A"))
+			_draw_rounded_pill(nr, Color("#151B26"), Color("#567084"))
+			draw_string(fnt, Vector2(nr.position.x + 4.0, nr.position.y + 8.5), "◈ DUAL-RESONANCE FORM", HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#A2C8E0"))
 
 		# Subtle carved divider below Variant Selector Pill (y = 97)
 		draw_line(Vector2(rect.position.x + 5.0, rect.position.y + 97.0), Vector2(rect.end.x - 5.0, rect.position.y + 97.0), Color("#4A3E2A"), 1.0)

@@ -478,6 +478,32 @@ static func build_fusion_visual(
 		custom_path = PortedDexLoader.resolve_fusion_sprite_path(
 			head_ref, body_ref, alt_suffix, clean_var, clean_idx
 		)
+	# If CLASSIC/REFERENCE variant has no dedicated _ref.png, showcase community Alt #2 when available
+	# (from embedded SpriteRegistry alts or 242k sidecar PortedDexLoader alts) before procedural fallback!
+	if custom_path.is_empty() and clean_var == VARIANT_REFERENCE:
+		if SpriteRegistry.has_manifest_entry(pair_key) and SpriteRegistry.get_alt_count(pair_key) > 1:
+			var alt2_idx := posmod(clean_idx + 1, SpriteRegistry.get_alt_count(pair_key))
+			var alt2_tex := SpriteRegistry.get_battle_sprite(pair_key, alt2_idx, is_shiny)
+			if alt2_tex != null:
+				var ded_sh2 := is_shiny and SpriteRegistry.has_dedicated_shiny_sprite(pair_key, alt2_idx)
+				var sh_mat2: ShaderMaterial = ShinyVisuals.make_shiny_material_2d(pair_key) if (is_shiny and not ded_sh2) else null
+				return {
+					"texture": alt2_tex,
+					"material": sh_mat2,
+					"is_custom_sprite": true,
+					"uses_dedicated_shiny": ded_sh2,
+					"from_if_manifest": true,
+					"is_procedural_composite": false,
+					"source_path": SpriteRegistry.get_battle_sprite_path(pair_key, alt2_idx, is_shiny),
+					"variant": clean_var,
+					"variant_index": alt2_idx,
+					"head_color": head_col,
+					"body_color": body_col,
+					"available_count": SpriteRegistry.get_alt_count(pair_key),
+				}
+		var b_alts := PortedDexLoader.resolve_fusion_variant_paths(head_ref, body_ref, VARIANT_BADASS)
+		if b_alts.size() > 1:
+			custom_path = b_alts[posmod(clean_idx + 1, b_alts.size())]
 	if not custom_path.is_empty():
 		var custom_tex: Texture2D = PortedDexLoader.get_texture_cached(custom_path)
 		if custom_tex == null and ResourceLoader.exists(custom_path):
@@ -1448,6 +1474,10 @@ static func _remap_body_pixel_v4(px: Color, skin_stops: Array[Color], head_acc: 
 		var ol_t := clampf(lum / 0.14, 0.0, 1.0)
 		var c_ol := c_deep.darkened(0.68).lerp(c_deep.darkened(0.28), ol_t)
 		return Color(c_ol.r, c_ol.g, c_ol.b, px.a)
+
+	# Preserve crisp white eye speculars, sclera, and teeth glints so intact faces stay lively & expressive!
+	if lum > 0.90 and px.s < 0.12:
+		return Color(px.r, px.g, px.b, px.a)
 
 	var cdf: PackedFloat32Array = body_stats["cdf"] as PackedFloat32Array
 	var bin := clampi(int(roundf(lum * 255.0)), 0, 255)
@@ -2472,22 +2502,14 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 	elif head_img != null and not SPECIES_PALETTE_RAMPS.has(h_id):
 		head_ramp = _extract_palette_ramp_from_image(head_img, fallback_ramp)
 
-	# Pre-extract clean Head mask BEFORE body remapping so we sample the EXACT 6-stop skin palette
-	# directly from Head's painted pixels (1-to-1 Head↔Body color & brightness match, zero cliff!).
-	var head_anchor: Dictionary = {}
-	var hr := Rect2i(0, 0, 1, 1)
-	var h_base_scale := 0.96
-	var h_mask := PackedByteArray()
-	var hm_w := 1
-	var h_tight := Rect2i(0, 0, 1, 1)
-	if head_img != null and h_id != b_id:
-		head_anchor = _get_species_anchor_info(h_id, head_img)
-		hr = head_anchor["head_rect"] as Rect2i
-		h_base_scale = float(head_anchor.get("scale", 0.96))
-		var h_info := _extract_clean_head_mask(head_img, hr)
-		h_mask = h_info["mask"] as PackedByteArray
-		hm_w = int(h_info["w"])
-		h_tight = h_info["tight"] as Rect2i
+	# Sample Head's full painted 6-stop 12-bin hue-clustered skin palette + vibrant elemental accent
+	# so Body transforms cleanly into a cohesive, 100% INTACT Dual-Elemental Resonance Form
+	# (ZERO cut-and-paste head swapping, ZERO broken neck seams, ZERO decapitation!).
+	var full_head_rect := Rect2i(0, 0, head_img.get_width(), head_img.get_height()) if head_img != null else Rect2i(0, 0, 1, 1)
+	var full_head_mask := PackedByteArray()
+	if head_img != null:
+		full_head_mask.resize(full_head_rect.size.x * full_head_rect.size.y)
+		full_head_mask.fill(1)
 
 	var skin_stops: Array[Color] = []
 	var head_acc_col: Color = head_ramp[3] as Color
@@ -2497,18 +2519,12 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 		var r2: Color = head_ramp[2] as Color
 		skin_stops = [r0, r0.lerp(r1, 0.50), r1, r1.lerp(r2, 0.48), r2, r2.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.22)]
 	else:
-		var pal := _extract_head_quantile_palette(head_img, hr, h_mask, hm_w, head_ramp)
+		var pal := _extract_head_quantile_palette(head_img, full_head_rect, full_head_mask, full_head_rect.size.x, head_ramp)
 		skin_stops = pal["stops"] as Array[Color]
 		head_acc_col = pal["accent"] as Color
 
-	var hybrid_ramp: Array = [skin_stops[0], skin_stops[2], skin_stops[4], head_acc_col]
-
-	var body_anchor := _get_species_anchor_info(b_id, body_img)
-	var b_hr: Rect2i = body_anchor["head_rect"] as Rect2i
-	var b_attach: Vector2i = body_anchor["attach"] as Vector2i
-	var b_erase_r: Vector2i = body_anchor["erase_r"] as Vector2i
-
-	# 1. Empirical CDF Quantile Palette Transfer onto Body (dark & bright bodies BOTH match Head 1-to-1!)
+	# 1. Empirical CDF Quantile Dual-Elemental Resonance Transfer onto 100% INTACT Body silhouette!
+	# Keeps 100% of Body's original hand-drawn pixel-art anatomy, eyes, teeth, jaw, wings, and outlines unbroken!
 	var out_img := Image.create(bw, bh, false, Image.FORMAT_RGBA8)
 	out_img.fill(Color(0.0, 0.0, 0.0, 0.0))
 	var b_bb := _compute_opaque_bounds(body_img)
@@ -2520,114 +2536,7 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 				continue
 			out_img.set_pixel(x, y, _remap_body_pixel_v4(px, skin_stops, head_acc_col, body_cdf_stats, is_shiny))
 
-	# 1B. Combine Secondary Anatomy from Head onto Body (clean connected dual wings + tail tip + Regi motifs!)
-	if head_img != null and h_id != b_id:
-		_graft_head_wings_behind_body(out_img, head_img, h_id, b_id, b_bb, is_shiny, use_ref_theme, hybrid_ramp)
-		_graft_head_tail_ornament(out_img, head_img, h_id, b_bb, is_shiny, use_ref_theme, hybrid_ramp)
-		_paint_hybrid_dorsal_traits(out_img, h_id, b_id, b_bb, hybrid_ramp, body_ramp)
-
-	# 2. Organically carve Body's old head, sweep floating shards, torso-aware proportional scale,
-	#    sculpt organic neck collar, strip internal cutout outlines & geodesic-melt the seam!
-	if head_img != null and h_id != b_id:
-		var is_centered_body: bool = absf(float(b_attach.x) - float(bw) * 0.5) <= 10.5 or b_id.begins_with("regi") or b_id == "sylphbreon" or b_id == "aerobreon"
-		var is_centered_head: bool = absf(float((head_anchor["attach"] as Vector2i).x) - float(head_img.get_width()) * 0.5) <= 10.5 or h_id.begins_with("regi") or h_id == "sylphbreon" or h_id == "aerobreon"
-		var erx := maxf(6.0, float(b_erase_r.x))
-		var ery := maxf(6.0, float(b_erase_r.y))
-		var carve_cx := float(b_attach.x) - (0.0 if is_centered_body else erx * 0.14)
-		var carve_cy := float(b_attach.y) - ery * 0.08
-		for cy in range(maxi(0, int(carve_cy - ery) - 3), mini(bh, int(carve_cy + ery) + 3)):
-			for cx in range(maxi(0, int(carve_cx - erx) - 3), mini(bw, int(carve_cx + erx) + 3)):
-				var dx := (float(cx) - carve_cx) / erx
-				var dy := (float(cy) - carve_cy) / ery
-				if dx * dx + dy * dy > 1.0:
-					continue
-				if is_centered_body:
-					if dy < 0.42:
-						out_img.set_pixel(cx, cy, Color(0.0, 0.0, 0.0, 0.0))
-				else:
-					var right_curve := 0.36 - 0.48 * maxf(0.0, dy)
-					if dx < right_curve or dy < -0.22:
-						out_img.set_pixel(cx, cy, Color(0.0, 0.0, 0.0, 0.0))
-
-		_cleanup_disconnected_body_shards(out_img, 0.20)
-
-		# Locate surviving neck socket FIRST so we can measure real torso width below the neck!
-		var socket_search_pt := Vector2i(
-			clampi(b_attach.x + (0 if is_centered_body else int(erx * 0.24)), 0, bw - 1),
-			clampi(b_attach.y + int(ery * 0.20), 0, bh - 1)
-		)
-		var neck_socket := _find_body_neck_socket(out_img, socket_search_pt, 22)
-		var torso_w := _measure_body_torso_width(out_img, neck_socket.y, b_bb)
-
-		# Torso-aware proportional head sizing (prevents bobbleheads on slender bodies & pin-heads on tanks!)
-		var b_head_span := maxf(16.0, (float(b_hr.size.x) + float(b_hr.size.y)) * 0.5)
-		var target_span := clampf(minf(b_head_span, torso_w * 1.12), maxf(18.0, torso_w * 0.68), maxf(24.0, b_head_span * 1.06))
-		var h_tight_span := maxf(12.0, (float(h_tight.size.x) + float(h_tight.size.y)) * 0.5)
-		var ratio_scale := clampf(target_span / h_tight_span, 0.64, 1.24)
-		var h_scale := clampf(lerpf(h_base_scale, ratio_scale, 0.82), 0.64, 1.24)
-
-		var dst_w := maxi(12, int(roundf(float(h_tight.size.x) * h_scale)))
-		var dst_h := maxi(12, int(roundf(float(h_tight.size.y) * h_scale)))
-
-		var graft_cx := int(roundf(lerpf(float(b_attach.x), float(neck_socket.x) - (0.0 if is_centered_body else float(dst_w) * 0.14), 0.52)))
-		var raw_graft_cy := int(roundf(lerpf(float(b_attach.y), float(neck_socket.y) - float(dst_h) * 0.28, 0.52)))
-		var graft_cy := mini(b_attach.y + 1, raw_graft_cy)
-		var dst_x0 := clampi(graft_cx - dst_w / 2, 1, maxi(1, bw - dst_w - 1))
-		var dst_y0 := clampi(graft_cy - dst_h / 2, 1, maxi(1, bh - dst_h - 1))
-
-		# Build isolated Head layer + face-protection metadata (eyes/snout stay 100% crisp!)
-		var head_layer := Image.create(bw, bh, false, Image.FORMAT_RGBA8)
-		head_layer.fill(Color(0.0, 0.0, 0.0, 0.0))
-		var head_meta := PackedByteArray()
-		head_meta.resize(bw * bh)
-		head_meta.fill(0)
-
-		var hcx := float(dst_w) * 0.5
-		var hcy := float(dst_h) * 0.5
-		var hrx := maxf(4.0, float(dst_w) * 0.52)
-		var hry := maxf(4.0, float(dst_h) * 0.52)
-		for dy_i in range(dst_h):
-			var ty := dst_y0 + dy_i
-			if ty < 0 or ty >= bh:
-				continue
-			var ly := clampi(h_tight.position.y + int(floorf(float(dy_i) / h_scale)), 0, hr.size.y - 1)
-			var sy := clampi(hr.position.y + ly, 0, head_img.get_height() - 1)
-			for dx_i in range(dst_w):
-				var tx := dst_x0 + dx_i
-				if tx < 0 or tx >= bw:
-					continue
-				var lx := clampi(h_tight.position.x + int(floorf(float(dx_i) / h_scale)), 0, hm_w - 1)
-				if h_mask[ly * hm_w + lx] == 0:
-					continue
-				var nx := (float(dx_i) - hcx) / hrx
-				var ny := (float(dy_i) - hcy) / hry
-				if not is_centered_body and nx > 0.24 and ny > 0.20 and (nx * nx + ny * ny) > 0.96:
-					continue
-				var near_cut_edge := (ly <= 1 and hr.position.y > 0 and head_img.get_pixel(clampi(hr.position.x + lx, 0, head_img.get_width() - 1), hr.position.y - 1).a8 >= 128) \
-					or (ly >= hr.size.y - 3 and hr.end.y < head_img.get_height() and head_img.get_pixel(clampi(hr.position.x + lx, 0, head_img.get_width() - 1), hr.end.y).a8 >= 128) \
-					or (lx >= hr.size.x - 2 and hr.end.x < head_img.get_width() and head_img.get_pixel(hr.end.x, clampi(hr.position.y + ly, 0, head_img.get_height() - 1)).a8 >= 128)
-				if near_cut_edge and ((nx * nx + ny * ny) > 0.78 or (h_id.begins_with("regi") and ny > 0.62 and absf(nx) > 0.44)):
-					continue
-				var sx := clampi(hr.position.x + lx, 0, head_img.get_width() - 1)
-				var hp := head_img.get_pixel(sx, sy)
-				if hp.a8 < 128:
-					continue
-				if use_ref_theme:
-					hp = _remap_body_pixel_to_ramp(hp, head_ramp, is_shiny)
-				elif is_shiny:
-					hp = hp.lerp(Color("#FFE872"), 0.22)
-					hp.a = 1.0
-				head_layer.set_pixel(tx, ty, hp)
-				# Protect eyes, snout, and upper crown from seam diffusion while letting jaw/nape/throat melt freely!
-				var is_face := (absf(nx) < 0.45 and ny < 0.16) if is_centered_head else (nx < 0.14 and ny < 0.22)
-				head_meta[ty * bw + tx] = 2 if is_face else 1
-
-		# Sculpt organic tapered neck collar connecting Head's real lower jaw/nape to Body's shoulders!
-		_sculpt_organic_neck_collar(out_img, head_layer, dst_x0, dst_y0, dst_w, dst_h, neck_socket, is_centered_body, skin_stops, is_shiny)
-		# Strip 100% of interior cutout borders & geodesic-melt Head seamlessly into Body!
-		_melt_head_body_seam(out_img, head_layer, head_meta, skin_stops, is_shiny)
-
-	# 3. Crisp 1px dark-ink outer silhouette outline pass ONLY on exterior transparent boundary
+	# 2. Crisp 1px dark-ink outer silhouette outline pass ONLY on exterior transparent boundary
 	var c_outline: Color = skin_stops[0].darkened(0.72)
 	var ol_v := maxf(c_outline.r, maxf(c_outline.g, c_outline.b))
 	if ol_v > 0.15:
@@ -2794,6 +2703,11 @@ static func has_custom_fusion_sprite(
 	alt_suffix: String = "",
 	variant: String = VARIANT_BADASS
 ) -> bool:
+	var pair_key := "%s.%s" % [_normalize_species_slug(head_ref), _normalize_species_slug(body_ref)]
+	if normalize_variant(variant) == VARIANT_BADASS and SpriteRegistry.has_manifest_entry(pair_key):
+		return true
+	if not _resolve_direct_custom_fusion_path(head_ref, body_ref, variant).is_empty():
+		return true
 	return not PortedDexLoader.resolve_fusion_sprite_path(head_ref, body_ref, alt_suffix, variant, 0).is_empty()
 
 

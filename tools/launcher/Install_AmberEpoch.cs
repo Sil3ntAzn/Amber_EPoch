@@ -157,6 +157,16 @@ namespace AmberEpochInstaller
                 }
             }
 
+            // Optional sidecar Infinite Fusion 242k custom sprite library (ported_dex/) if shipped beside installer
+            string srcSidecar = Path.Combine(srcDir, "ported_dex");
+            string dstSidecar = Path.Combine(targetDir, "ported_dex");
+            if (Directory.Exists(srcSidecar) &&
+                !string.Equals(Path.GetFullPath(srcSidecar), Path.GetFullPath(dstSidecar), StringComparison.OrdinalIgnoreCase))
+            {
+                if (onProgress != null) onProgress(89, "Installing optional Infinite Fusion sprite sidecar pack...");
+                CopyDirectoryRecursive(srcSidecar, dstSidecar, onProgress);
+            }
+
             // Write or preserve updater_config.json
             if (onProgress != null) onProgress(92, "Configuring Auto-Updater...");
             string srcCfg = Path.Combine(srcDir, "updater_config.json");
@@ -212,6 +222,32 @@ namespace AmberEpochInstaller
             RegisterUninstaller(targetDir, ReadSourceVersion(srcDir));
 
             if (onProgress != null) onProgress(100, "Installation complete!");
+        }
+
+        private static void CopyDirectoryRecursive(string srcRoot, string dstRoot, Action<int, string> onProgress)
+        {
+            Directory.CreateDirectory(dstRoot);
+            string[] allDirs = Directory.GetDirectories(srcRoot, "*", SearchOption.AllDirectories);
+            for (int i = 0; i < allDirs.Length; i++)
+            {
+                string rel = allDirs[i].Substring(srcRoot.Length).TrimStart('\\', '/');
+                Directory.CreateDirectory(Path.Combine(dstRoot, rel));
+            }
+            string[] allFiles = Directory.GetFiles(srcRoot, "*", SearchOption.AllDirectories);
+            DateTime lastUi = DateTime.MinValue;
+            for (int i = 0; i < allFiles.Length; i++)
+            {
+                string sf = allFiles[i];
+                string rel = sf.Substring(srcRoot.Length).TrimStart('\\', '/');
+                string df = Path.Combine(dstRoot, rel);
+                File.Copy(sf, df, true);
+                if (onProgress != null && (DateTime.UtcNow - lastUi).TotalMilliseconds > 150)
+                {
+                    lastUi = DateTime.UtcNow;
+                    int pct = 89 + (int)Math.Min(3, ((long)i * 3) / Math.Max(1, allFiles.Length));
+                    onProgress(pct, "Installing sidecar sprites (" + (i + 1) + " / " + allFiles.Length + ")...");
+                }
+            }
         }
     }
 
@@ -330,7 +366,14 @@ namespace AmberEpochInstaller
             y += 32;
 
             _lblStatus = new Label();
-            _lblStatus.Text = "Ready to install Amber Epoch " + _version + " (~382 MB).";
+            long payloadMb = 420;
+            try
+            {
+                string exeF = Path.Combine(_srcDir, "AmberEpoch.exe");
+                if (File.Exists(exeF)) payloadMb = Math.Max(1, new FileInfo(exeF).Length / (1024 * 1024));
+            }
+            catch { }
+            _lblStatus.Text = "Ready to install Amber Epoch " + _version + " (~" + payloadMb + " MB).";
             _lblStatus.ForeColor = Theme.Muted;
             _lblStatus.SetBounds(18, y, 510, 18);
             this.Controls.Add(_lblStatus);

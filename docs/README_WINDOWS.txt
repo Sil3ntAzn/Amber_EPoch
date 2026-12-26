@@ -78,6 +78,12 @@
   the full Legendary/Mythical roster.
 * Shiny Hunting & Shiny Charm: Wild shinies sparkle and chime in the
   overworld and never despawn until caught or defeated.
+* Resonance Splicer & Official Infinite Fusion Library:
+  683/683 official Pokemon base sprites and 8,400+ iconic community
+  Infinite Fusion custom sprites (plus handcrafted Mesozoic & Regi art)
+  are built directly into AmberEpoch.exe. Placing an optional
+  ported_dex\sprites\ sidecar folder next to AmberEpoch.exe unlocks the
+  full 242,000+ Infinite Fusion sprite archive automatically.
 * Apex Battle Colosseum & Amber Hollows: Test your team in the Battle
   Tower, Battle Dojo, and daily Amber Hollows.
 
