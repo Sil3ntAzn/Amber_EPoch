@@ -350,9 +350,9 @@ func _append_story_and_homage_chronicle_cards() -> void:
 	if regi_caught < RegiBrailleVault2D.ELEMENTAL_REGI_ORDER.size():
 		var regi_open := RegiBrailleVault2D.count_unsealed_elemental_regis()
 		if bool(GameState.get_flag("regi_sealed_chamber_read", false)) or regi_open > 0:
-			hints.append("• ANCIENT BRAILLE VAULTS (%d/12 AWAKENED, %d UNSEALED): Sealed monolith doors etched with raised dots stand hidden across the Kindle Isles. Revisit Basalt Haven's south-lane stele to trace remaining whispers." % [regi_caught, regi_open])
+			hints.append("• ANCIENT BRAILLE CAVES (%d/12 AWAKENED, %d UNSEALED): Sealed cliffside caves etched with raised dots lie tucked in the corners and cliff edges of the Kindle Isles. Revisit Basalt Haven's northern cliff stele to trace remaining whispers." % [regi_caught, regi_open])
 		else:
-			hints.append("• BASALT HAVEN SOUTH LANE: Locals noticed an ancient weathered stone stele covered in raised seven-dot patterns — nobody knows what secrets its markings point to across the region...")
+			hints.append("• BASALT HAVEN NORTHERN CLIFFSIDE: Locals noticed an ancient moss-covered stone stele along the quiet northern cliff edge — its seven-dot markings point to hidden sealed caves across the region...")
 
 	if not hints.is_empty():
 		var tip_card := PanelContainer.new()

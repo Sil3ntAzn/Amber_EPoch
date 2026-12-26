@@ -5448,7 +5448,7 @@ func _sync_all_actors(delta: float) -> void:
 			_e_keycap_3d.visible = show_e
 			if show_e:
 				var tp3 := _map_2d(target_int.global_position)
-				var base_h: float = 3.42 if (target_int is RegiBrailleVault2D and (target_int as RegiBrailleVault2D).vault_kind == "regi_vault") else (2.42 if (target_int is RegiBrailleVault2D) else (2.48 if (target_int is HoneyTree) else (2.42 if (target_int is BerryStallNPC) else (1.95 if (target_int is BerrySoilPatch) else (1.15 if (target_int is BenchInteractable) else (2.42 if (target_int is FishingAnglerNPC and (target_int as FishingAnglerNPC).should_show_gift_cue()) else 1.72))))))
+				var base_h: float = 2.95 if (target_int is RegiBrailleVault2D and (target_int as RegiBrailleVault2D).vault_kind == "regi_vault") else (2.25 if (target_int is RegiBrailleVault2D) else (2.48 if (target_int is HoneyTree) else (2.42 if (target_int is BerryStallNPC) else (1.95 if (target_int is BerrySoilPatch) else (1.15 if (target_int is BenchInteractable) else (2.42 if (target_int is FishingAnglerNPC and (target_int as FishingAnglerNPC).should_show_gift_cue()) else 1.72))))))
 				_e_keycap_3d.position = Vector3(tp3.x, base_h + sin(_anim_t * 5.2) * 0.08, tp3.z)
 
 		# Fire emerald rustling leaf burst + authentic grass rustle SFX when walking through tall grass!
@@ -8422,11 +8422,265 @@ func _build_3d_legendary_sanctuary_shrine(shrine: LegendarySanctuaryShrine) -> N
 	return root
 
 
+func _get_regi_vault_biome_profile(vault: RegiBrailleVault2D) -> Dictionary:
+	## Matches every Ancient Braille Vault's stone masonry, turf cap, ground blend skirt,
+	## creeping vines, boulders, ferns, wildflowers, and crystal clusters directly to its home zone!
+	var sid := vault.regi_species_id.strip_edges().to_lower()
+	if vault.vault_kind == "sealed_chamber_stele":
+		return {
+			"rock_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+			"rock_tint": Color("#6A7466"),
+			"door_tex": "res://assets/tiles/bw2/stone_ruin_bw2.png",
+			"door_tint": Color("#626C60"),
+			"cap_tex": "res://assets/tiles/bw2/lush_grass_hd2d.png",
+			"cap_tint": Color("#6B8B50"),
+			"has_cap": true,
+			"skirt_tint": Color("#5C7A46"),
+			"boulder_tint": Color("#6E786A"),
+			"vines": true, "vine_tint": Color("#6C9B52"),
+			"ferns": true, "flowers": true,
+			"crystals": false, "crystal_tint": Color("#78F0FF"),
+			"lava_seam": false, "timber_deck": false,
+		}
+	match sid:
+		"regipyre": # Ashcradle — Volcanic Caldera Basalt & Molten Magma Veins
+			return {
+				"rock_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"rock_tint": Color("#543A34"),
+				"door_tex": "res://assets/tiles/bw2/ancient_basalt_arena.png",
+				"door_tint": Color("#46302B"),
+				"cap_tex": "res://assets/tiles/bw2/lava_fissure_hd2d.png",
+				"cap_tint": Color("#C85C32"),
+				"has_cap": false,
+				"skirt_tint": Color("#46312C"),
+				"boulder_tint": Color("#5A3E36"),
+				"vines": false, "vine_tint": Color.WHITE,
+				"ferns": false, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#FF7834"),
+				"lava_seam": true, "timber_deck": false,
+			}
+		"regitide": # Tideglass Cove — Weathered Coastal Limestone, Sea-Moss & Turquoise Sea-Glass
+			return {
+				"rock_tex": "res://assets/tiles/bw2/stone_ruin_bw2.png",
+				"rock_tint": Color("#8A8B7A"),
+				"door_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"door_tint": Color("#747A72"),
+				"cap_tex": "res://assets/tiles/bw2/lush_grass_hd2d.png",
+				"cap_tint": Color("#6C8A52"),
+				"has_cap": true,
+				"skirt_tint": Color("#5E804C"),
+				"boulder_tint": Color("#868A7C"),
+				"vines": true, "vine_tint": Color("#5B8E6C"),
+				"ferns": true, "flowers": true,
+				"crystals": true, "crystal_tint": Color("#4AE6FF"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regiflora": # Fernhollow — Deep Moss-Carpeted Jade Forest Crypt + Hanging Ivy & Ferns
+			return {
+				"rock_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+				"rock_tint": Color("#5A7456"),
+				"door_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"door_tint": Color("#4E664B"),
+				"cap_tex": "res://assets/tiles/bw2/lush_grass_hd2d.png",
+				"cap_tint": Color("#5C8644"),
+				"has_cap": true,
+				"skirt_tint": Color("#4B743E"),
+				"boulder_tint": Color("#5C7858"),
+				"vines": true, "vine_tint": Color("#5A9B4C"),
+				"ferns": true, "flowers": true,
+				"crystals": false, "crystal_tint": Color("#64FF94"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regibrawl": # Rimwatch Camp — Dark Crater Basalt & Amber-Quartz Outcrops
+			return {
+				"rock_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+				"rock_tint": Color("#4D4A54"),
+				"door_tex": "res://assets/tiles/bw2/ancient_basalt_arena.png",
+				"door_tint": Color("#403D46"),
+				"cap_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"cap_tint": Color("#5C504A"),
+				"has_cap": false,
+				"skirt_tint": Color("#383640"),
+				"boulder_tint": Color("#524E58"),
+				"vines": false, "vine_tint": Color.WHITE,
+				"ferns": false, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#FF9444"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regivenom": # Bogstilt — Flooded Bayou Cypress Timber & Mossy Swamp Slate + Toxic Crystals
+			return {
+				"rock_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+				"rock_tint": Color("#4E6056"),
+				"door_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"door_tint": Color("#42524C"),
+				"cap_tex": "res://assets/tiles/bw2/lush_grass_hd2d.png",
+				"cap_tint": Color("#4C7456"),
+				"has_cap": true,
+				"skirt_tint": Color("#5C462E"),
+				"boulder_tint": Color("#506458"),
+				"vines": true, "vine_tint": Color("#548862"),
+				"ferns": true, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#C464FF"),
+				"lava_seam": false, "timber_deck": true,
+			}
+		"regiterra": # Ochre Basin — Sun-Baked Terracotta Canyon Sandstone & Ochre Dust
+			return {
+				"rock_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"rock_tint": Color("#B67B4C"),
+				"door_tex": "res://assets/tiles/bw2/temple_wall_bw2.png",
+				"door_tint": Color("#A46D42"),
+				"cap_tex": "res://assets/tiles/bw2/terracotta_roof_hd2d.png",
+				"cap_tint": Color("#C2844E"),
+				"has_cap": false,
+				"skirt_tint": Color("#9E683B"),
+				"boulder_tint": Color("#BA7E4C"),
+				"vines": false, "vine_tint": Color.WHITE,
+				"ferns": false, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#FFCC54"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regigale": # Storm Crest Highlands — Rain-Washed Indigo Storm-Slate & Luminous Storm-Glass
+			return {
+				"rock_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"rock_tint": Color("#5C7290"),
+				"door_tex": "res://assets/tiles/bw2/stone_ruin_bw2.png",
+				"door_tint": Color("#506684"),
+				"cap_tex": "res://assets/tiles/bw2/stone_ruin_bw2.png",
+				"cap_tint": Color("#6E88A8"),
+				"has_cap": false,
+				"skirt_tint": Color("#425674"),
+				"boulder_tint": Color("#627896"),
+				"vines": false, "vine_tint": Color.WHITE,
+				"ferns": false, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#86EEFF"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regipsyche": # Geyserwind Hall — Geothermal Summit Mineral-Slate & Luminous Lagoon Quartz
+			return {
+				"rock_tex": "res://assets/tiles/bw2/temple_wall_bw2.png",
+				"rock_tint": Color("#627680"),
+				"door_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+				"door_tint": Color("#546874"),
+				"cap_tex": "res://assets/tiles/bw2/stone_ruin_bw2.png",
+				"cap_tint": Color("#748E96"),
+				"has_cap": false,
+				"skirt_tint": Color("#465A64"),
+				"boulder_tint": Color("#667C86"),
+				"vines": false, "vine_tint": Color.WHITE,
+				"ferns": false, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#E87CFF"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regichitin": # Cycad Spire — Deep Primeval Canopy Moss-Stone & Glowing Golden Hive-Amber
+			return {
+				"rock_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"rock_tint": Color("#526646"),
+				"door_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+				"door_tint": Color("#4A5C40"),
+				"cap_tex": "res://assets/tiles/bw2/lush_grass_hd2d.png",
+				"cap_tint": Color("#4B7C3C"),
+				"has_cap": true,
+				"skirt_tint": Color("#426836"),
+				"boulder_tint": Color("#586C4A"),
+				"vines": true, "vine_tint": Color("#5A9244"),
+				"ferns": true, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#FFE054"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regiwraith": # Caldera Flats — Soot-Blackened Volcanic Ash-Stone & Spectral Lantern Wisps
+			return {
+				"rock_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"rock_tint": Color("#4C3E42"),
+				"door_tex": "res://assets/tiles/bw2/ancient_basalt_arena.png",
+				"door_tint": Color("#3E3238"),
+				"cap_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+				"cap_tint": Color("#46424C"),
+				"has_cap": false,
+				"skirt_tint": Color("#3A2E32"),
+				"boulder_tint": Color("#52444A"),
+				"vines": false, "vine_tint": Color.WHITE,
+				"ferns": false, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#66F2FF"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regiumbra": # Drakeperch — Wet High-Altitude Fortress Limestone & Cliff Moss + Eclipse Quartz
+			return {
+				"rock_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+				"rock_tint": Color("#4E5A54"),
+				"door_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"door_tint": Color("#404B48"),
+				"cap_tex": "res://assets/tiles/bw2/lush_grass_hd2d.png",
+				"cap_tint": Color("#485E4A"),
+				"has_cap": true,
+				"skirt_tint": Color("#3E4A46"),
+				"boulder_tint": Color("#525E5A"),
+				"vines": true, "vine_tint": Color("#46644E"),
+				"ferns": false, "flowers": false,
+				"crystals": true, "crystal_tint": Color("#E05482"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		"regifae": # Route 1 Clearing — Sunlit Meadow Barrow Stone, Wildflowers & Rose-Quartz
+			return {
+				"rock_tex": "res://assets/tiles/bw2/stone_ruin_bw2.png",
+				"rock_tint": Color("#767A68"),
+				"door_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"door_tint": Color("#6A7060"),
+				"cap_tex": "res://assets/tiles/bw2/lush_grass_hd2d.png",
+				"cap_tint": Color("#74924E"),
+				"has_cap": true,
+				"skirt_tint": Color("#628246"),
+				"boulder_tint": Color("#787E6C"),
+				"vines": true, "vine_tint": Color("#6AA052"),
+				"ferns": true, "flowers": true,
+				"crystals": true, "crystal_tint": Color("#FF9AE0"),
+				"lava_seam": false, "timber_deck": false,
+			}
+		_:
+			return {
+				"rock_tex": "res://assets/tiles/bw2/cliff_rock_bw2.png",
+				"rock_tint": vault.get_stone_tint().lightened(0.24),
+				"door_tex": "res://assets/tiles/bw2/stone_ruin_bw2.png",
+				"door_tint": vault.get_stone_tint().lightened(0.18),
+				"cap_tex": "res://assets/tiles/bw2/lush_grass_hd2d.png",
+				"cap_tint": Color("#5C804A"),
+				"has_cap": true,
+				"skirt_tint": Color("#4C6A42"),
+				"boulder_tint": vault.get_stone_tint().lightened(0.24),
+				"vines": true, "vine_tint": Color("#588E4A"),
+				"ferns": true, "flowers": false,
+				"crystals": false, "crystal_tint": vault.get_accent_color(),
+				"lava_seam": false, "timber_deck": false,
+			}
+
+
+func _add_vault_deco_sprite(parent: Node3D, tex_path: String, local_pos: Vector3, target_h: float, tint: Color = Color.WHITE, flip_h: bool = false, rot_z_deg: float = 0.0) -> Sprite3D:
+	if not ResourceLoader.exists(tex_path):
+		return null
+	var tex := ResourceLoader.load(tex_path) as Texture2D
+	if tex == null:
+		return null
+	var sp := Sprite3D.new()
+	sp.texture = tex
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.shaded = true
+	sp.transparent = true
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.pixel_size = target_h / maxf(1.0, float(tex.get_height()))
+	sp.position = local_pos
+	sp.modulate = tint
+	sp.flip_h = flip_h
+	sp.rotation_degrees = Vector3(0.0, 0.0, rot_z_deg)
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(sp)
+	return sp
+
+
 func _build_3d_regi_braille_vault(vault: RegiBrailleVault2D) -> Node3D:
-	## Authentic Hoenn / Crown Tundra 3D HD-2D Ancient Braille Monolith Ruin & Sealed Chamber Stele!
-	## Features the iconic 6-standing-stone monolith ring, stepped circular dais, carved 7-dot
-	## elemental Braille lintel plaque, flanking Braille tablets, and a live sliding stone seal slab
-	## concealing a glowing elemental portal doorway!
+	## Biome-Blended Hoenn / Crown Tundra 3D HD-2D Ancient Braille Monolith Ruin & Sealed Chamber Stele!
+	## Uses each zone's native rock/masonry textures, organic turf/moss caps, ground-hugging mossy/sand/timber
+	## transition skirts, draping cliff vines, weathered pixel-art boulders, ferns, wildflowers, and crystals,
+	## plus transparent carved-in-stone Braille inlays so every ruin looks naturally grown into the world!
 	var root := Node3D.new()
 	root.name = "HD2DRegiBrailleVault_" + vault.name
 	var pos := _map_2d(vault.position)
@@ -8438,166 +8692,254 @@ func _build_3d_regi_braille_vault(vault: RegiBrailleVault2D) -> Node3D:
 	var stone_tint: Color = vault.get_stone_tint()
 	var opened: bool = vault.is_unsealed()
 	var caught: bool = vault.is_caught()
+	var bp := _get_regi_vault_biome_profile(vault)
 
-	var rock_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", stone_tint.lightened(0.18), Vector3(1.8, 1.8, 1.0), 0.88, true)
-	var monolith_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", stone_tint.lightened(0.28), Vector3(1.5, 1.5, 1.0), 0.86, true)
-	var trim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", accent.lerp(Color("#B88B44"), 0.58), Vector3(1.0, 1.0, 1.0), 0.52, false)
-	trim_mat.metallic = 0.42
+	var rock_mat := HD2DEnvironment.make_pixel_mat(str(bp["rock_tex"]), bp["rock_tint"] as Color, Vector3(1.6, 1.6, 1.0), 0.90, true)
+	var monolith_mat := HD2DEnvironment.make_pixel_mat(str(bp["door_tex"]), bp["door_tint"] as Color, Vector3(1.4, 1.4, 1.0), 0.88, true)
+	var cap_mat := HD2DEnvironment.make_pixel_mat(str(bp["cap_tex"]), bp["cap_tint"] as Color, Vector3(1.5, 1.5, 1.0), 0.92, true)
+	var b_tint: Color = bp["boulder_tint"] as Color
 
-	# Mode A: Ancient Sealed Chamber Braille Cipher Stele (Basalt Haven)
+	# Organic soft-edged ground-blending patch (dissolves any hard geometric foot-edge into the terrain!)
+	var ground_patch_path := "res://assets/props/hd2d_architecture/gate_mossy_ground_patch.png"
+	if not bool(bp["timber_deck"]) and ResourceLoader.exists(ground_patch_path):
+		var gp_tex := ResourceLoader.load(ground_patch_path) as Texture2D
+		if gp_tex != null:
+			var gp_mi := MeshInstance3D.new()
+			var gp_pm := PlaneMesh.new()
+			gp_pm.size = Vector2(2.6, 2.2) if vault.vault_kind == "sealed_chamber_stele" else Vector2(4.4, 3.6)
+			gp_mi.mesh = gp_pm
+			gp_mi.position = Vector3(0.0, 0.022, -0.04)
+			var gp_mat := StandardMaterial3D.new()
+			gp_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			gp_mat.albedo_texture = gp_tex
+			gp_mat.albedo_color = bp["skirt_tint"] as Color
+			gp_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			gp_mat.roughness = 0.95
+			gp_mi.material_override = gp_mat
+			gp_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(gp_mi)
+
+	# Mode A: Ancient Sealed Chamber Braille Cipher Stele (Basalt Haven — weathered meadow boundary stone!)
 	if vault.vault_kind == "sealed_chamber_stele":
-		var plinth := MeshInstance3D.new()
-		var pm := CylinderMesh.new()
-		pm.top_radius = 0.86
-		pm.bottom_radius = 0.98
-		pm.height = 0.22
-		pm.radial_segments = 12
-		plinth.mesh = pm
-		plinth.position = Vector3(0.0, 0.11, 0.0)
-		plinth.material_override = rock_mat
-		plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(plinth)
+		# Low worn sunken stone footing
+		var footing := MeshInstance3D.new()
+		var fm := CylinderMesh.new()
+		fm.top_radius = 0.62
+		fm.bottom_radius = 0.78
+		fm.height = 0.14
+		fm.radial_segments = 7
+		footing.mesh = fm
+		footing.position = Vector3(0.0, 0.06, 0.0)
+		footing.material_override = rock_mat
+		footing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(footing)
 
-		# Tapered carved ancient stele obelisk
+		# Weathered slightly tapered standing basalt boundary stele
 		var shaft := MeshInstance3D.new()
 		var sm := CylinderMesh.new()
-		sm.top_radius = 0.34
-		sm.bottom_radius = 0.48
-		sm.height = 1.92
+		sm.top_radius = 0.30
+		sm.bottom_radius = 0.44
+		sm.height = 1.66
 		sm.radial_segments = 6
 		shaft.mesh = sm
-		shaft.position = Vector3(0.0, 1.15, -0.04)
+		shaft.position = Vector3(0.0, 0.88, -0.04)
+		shaft.rotation_degrees = Vector3(0.0, 15.0, -2.0)
 		shaft.material_override = monolith_mat
 		shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(shaft)
 
-		# Engraved Braille plaque mounted on front face of the stele
+		# Mossy meadow turf tuft crowning the weathered stele
+		var moss_top := MeshInstance3D.new()
+		var mtm := CylinderMesh.new()
+		mtm.top_radius = 0.24
+		mtm.bottom_radius = 0.34
+		mtm.height = 0.12
+		mtm.radial_segments = 6
+		moss_top.mesh = mtm
+		moss_top.position = Vector3(-0.02, 1.72, -0.04)
+		moss_top.material_override = cap_mat
+		root.add_child(moss_top)
+
+		# Carved-in-stone transparent Braille inlay directly on the front rock face
 		var stele_plaque := MeshInstance3D.new()
 		var spm := PlaneMesh.new()
-		spm.size = Vector2(0.86, 0.42)
+		spm.size = Vector2(0.76, 0.36)
 		stele_plaque.mesh = spm
 		stele_plaque.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		stele_plaque.position = Vector3(0.0, 1.32, 0.44)
+		stele_plaque.position = Vector3(0.0, 1.06, 0.36)
 		var stex := RegiBrailleVault2D.build_lintel_visor_texture(vault.get_visor_dots(), accent, sec, stone_tint, true, false)
 		var spmat := StandardMaterial3D.new()
 		spmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		spmat.albedo_texture = stex
+		spmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		spmat.emission_enabled = true
 		spmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		spmat.emission_texture = stex
 		spmat.emission = Color.WHITE
-		spmat.emission_energy_multiplier = 1.15
+		spmat.emission_energy_multiplier = 1.25
 		stele_plaque.material_override = spmat
 		root.add_child(stele_plaque)
 
-		# 4 weathered ring stones encircling the stele like a mini Hoenn Sealed Chamber
-		for ring_ang: float in [-2.4, -0.75, 0.75, 2.4]:
-			var st := MeshInstance3D.new()
-			var stm := CylinderMesh.new()
-			stm.top_radius = 0.16
-			stm.bottom_radius = 0.24
-			stm.height = 0.68
-			stm.radial_segments = 7
-			st.mesh = stm
-			st.position = Vector3(cos(ring_ang) * 0.92, 0.34, sin(ring_ang) * 0.72)
-			st.material_override = rock_mat
-			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			root.add_child(st)
+		# Natural weathered boulders, meadow ferns & wildflowers hugging the stele's base!
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_a.png", Vector3(-0.62, 0.28, 0.18), 0.56, b_tint, false)
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_b.png", Vector3(0.60, 0.24, 0.12), 0.48, b_tint, true)
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_triassic_fern.png", Vector3(-0.78, 0.30, -0.18), 0.62, Color("#8CC278"), false)
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_wildflower_cluster.png", Vector3(0.72, 0.24, 0.36), 0.46, Color.WHITE, false)
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_wildflower_cluster.png", Vector3(-0.42, 0.22, 0.44), 0.40, Color.WHITE, true)
 
 		var slt := OmniLight3D.new()
 		slt.light_color = accent
-		slt.light_energy = 1.15
-		slt.omni_range = 4.2
-		slt.position = Vector3(0.0, 1.55, 0.68)
+		slt.light_energy = 0.85
+		slt.omni_range = 3.8
+		slt.position = Vector3(0.0, 1.25, 0.65)
 		root.add_child(slt)
-		_living_glow_lights.append({ "light": slt, "base_e": 1.15, "phase": pos.x * 0.2 })
-		HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z + 0.04), Vector2(2.4, 1.9), 0.46)
+		_living_glow_lights.append({ "light": slt, "base_e": 0.85, "phase": pos.x * 0.2 })
+		HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.014, pos.z + 0.04), Vector2(2.2, 1.8), 0.36)
 		vault.link_3d_visuals(root, null, null, slt)
 		return root
 
-	# Mode B: Full Elemental Regi Ancient Braille Monolith Ruin Vault!
-	# 1. Stepped circular ancient stone dais
-	for tier: Array in [[1.78, 0.16, 0.08], [1.46, 0.14, 0.22]]:
-		var dc := MeshInstance3D.new()
-		var dcm := CylinderMesh.new()
-		dcm.top_radius = float(tier[0])
-		dcm.bottom_radius = float(tier[0]) + 0.12
-		dcm.height = float(tier[1])
-		dcm.radial_segments = 16
-		dc.mesh = dcm
-		dc.position = Vector3(0.0, float(tier[2]), -0.10)
-		dc.material_override = rock_mat
-		dc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(dc)
+	# Mode B: Full Biome-Blended Cliffside Cave Mouth & Recessed Braille Vault!
+	# Sculpted directly into a natural rocky hillside/cavern mound so it fuses seamlessly
+	# into the map's side/corner cliff perimeter with a real shadowed cave tunnel inside!
+	var cavern_dark_mat := StandardMaterial3D.new()
+	cavern_dark_mat.albedo_color = Color(0.04, 0.04, 0.06, 1.0)
+	cavern_dark_mat.roughness = 1.0
+	cavern_dark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
-	# 2. Iconic Hoenn 6-Standing-Stone Megalith Ring curving behind & flanking the cave facade!
-	var stone_ring_specs: Array = [
-		[-1.68, -0.42, 1.52, 0.24, 0.34, 6.0],
-		[-1.36, -1.04, 1.95, 0.28, 0.38, 4.0],
-		[-0.58, -1.28, 2.28, 0.30, 0.42, 2.0],
-		[ 0.58, -1.28, 2.28, 0.30, 0.42, -2.0],
-		[ 1.36, -1.04, 1.95, 0.28, 0.38, -4.0],
-		[ 1.68, -0.42, 1.52, 0.24, 0.34, -6.0],
+	var cavern_wall_mat := HD2DEnvironment.make_pixel_mat(str(bp["rock_tex"]), (bp["rock_tint"] as Color).darkened(0.55), Vector3(1.4, 1.4, 1.0), 0.96, true)
+
+	# 1. Natural ground-hugging cavern threshold (cypress timber pier frame in Bogstilt, worn rocky path elsewhere)
+	if bool(bp["timber_deck"]):
+		var deck_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/bridge_planks_bw2.png", Color("#6B5234"), Vector3(1.4, 1.4, 1.0), 0.88, true)
+		HD2DEnvironment.add_box(root, Vector3(3.30, 0.10, 2.30), Vector3(0.0, 0.04, -0.18), deck_mat, true)
+		var post_mat := HD2DEnvironment.make_interior_wood_mat(Color("#382818"), Vector3(1.0, 1.0, 1.0))
+		for px_p: float in [-1.52, 1.52]:
+			for pz_p: float in [-1.18, 0.88]:
+				HD2DEnvironment.add_box(root, Vector3(0.18, 0.36, 0.18), Vector3(px_p, 0.18, pz_p), post_mat, true)
+	else:
+		# Flat weathered stone cave-mouth threshold embedded flush with terrain
+		var thresh := MeshInstance3D.new()
+		var thm := CylinderMesh.new()
+		thm.top_radius = 1.38
+		thm.bottom_radius = 1.66
+		thm.height = 0.07
+		thm.radial_segments = 8
+		thresh.mesh = thm
+		thresh.position = Vector3(0.0, 0.03, 0.04)
+		thresh.material_override = rock_mat
+		thresh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(thresh)
+
+	# 2. Layered Rocky Hillside Cave Mound (fuses directly into the cliff perimeter behind & beside the cave!)
+	# Main stepped rock massif forming the hillside cave shell (front face at z=-0.72, cleanly behind the recessed portal!)
+	HD2DEnvironment.add_box(root, Vector3(3.96, 2.18, 1.52), Vector3(0.0, 1.09, -1.48), rock_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(3.26, 0.62, 1.88), Vector3(0.0, 2.38, -1.04), rock_mat, true)
+	# Irregular natural cliff-buttress rock columns framing the left & right flanks of the cave mouth
+	var cliff_buttresses: Array = [
+		[-1.82, -0.44, 1.48, 0.42, 0.62, 8.0],
+		[-1.42, -0.16, 1.92, 0.38, 0.56, 4.0],
+		[-1.62, -1.04, 2.34, 0.48, 0.68, 5.0],
+		[ 1.82, -0.44, 1.48, 0.42, 0.62, -8.0],
+		[ 1.42, -0.16, 1.92, 0.38, 0.56, -4.0],
+		[ 1.62, -1.04, 2.34, 0.48, 0.68, -5.0],
 	]
-	for spec_raw in stone_ring_specs:
+	for spec_raw in cliff_buttresses:
 		var sp := spec_raw as Array
-		var m_stone := MeshInstance3D.new()
-		var mcm := CylinderMesh.new()
-		mcm.top_radius = float(sp[3])
-		mcm.bottom_radius = float(sp[4])
-		mcm.height = float(sp[2])
-		mcm.radial_segments = 7
-		m_stone.mesh = mcm
-		m_stone.position = Vector3(float(sp[0]), float(sp[2]) * 0.5, float(sp[1]))
-		m_stone.rotation_degrees = Vector3(0.0, float(sp[0]) * 24.0, float(sp[5]))
-		m_stone.material_override = rock_mat
-		m_stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(m_stone)
+		var crag := MeshInstance3D.new()
+		var ccm := CylinderMesh.new()
+		ccm.top_radius = float(sp[3])
+		ccm.bottom_radius = float(sp[4])
+		ccm.height = float(sp[2])
+		ccm.radial_segments = 5
+		crag.mesh = ccm
+		crag.position = Vector3(float(sp[0]), float(sp[2]) * 0.48, float(sp[1]))
+		crag.rotation_degrees = Vector3(0.0, float(sp[0]) * 29.0, float(sp[5]))
+		crag.material_override = rock_mat
+		crag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(crag)
 
-	# 3. Massive carved stone doorway jambs & sloped ancient capstone arch
-	for sx: float in [-0.94, 0.94]:
-		var jamb := MeshInstance3D.new()
-		var jcm := CylinderMesh.new()
-		jcm.top_radius = 0.26
-		jcm.bottom_radius = 0.34
-		jcm.height = 2.38
-		jcm.radial_segments = 8
-		jamb.mesh = jcm
-		jamb.position = Vector3(sx, 1.40, -0.22)
-		jamb.material_override = monolith_mat
-		jamb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(jamb)
+	# 3. Overhanging Rocky Cave Brow & Natural Hillside Turf/Moss Cap!
+	HD2DEnvironment.add_box(root, Vector3(2.86, 0.52, 1.18), Vector3(0.0, 2.16, -0.26), rock_mat, true)
+	if bool(bp["has_cap"]):
+		# Thick natural grass/moss cliff-top capping the cave mound like a real hillside!
+		HD2DEnvironment.add_box(root, Vector3(3.86, 0.22, 1.56), Vector3(0.0, 2.74, -1.08), cap_mat, true)
+		HD2DEnvironment.add_box(root, Vector3(2.94, 0.18, 1.16), Vector3(0.0, 2.48, -0.28), cap_mat, true)
+		var hill_crown := MeshInstance3D.new()
+		var hcm := CylinderMesh.new()
+		hcm.top_radius = 1.05
+		hcm.bottom_radius = 1.65
+		hcm.height = 0.28
+		hcm.radial_segments = 7
+		hill_crown.mesh = hcm
+		hill_crown.position = Vector3(0.0, 2.94, -1.16)
+		hill_crown.material_override = cap_mat
+		root.add_child(hill_crown)
+	else:
+		# Weathered rocky canyon/volcanic/highland crag ridge crowning the cave
+		HD2DEnvironment.add_box(root, Vector3(3.38, 0.30, 1.38), Vector3(0.0, 2.74, -1.08), monolith_mat, true)
+		HD2DEnvironment.add_box(root, Vector3(2.42, 0.22, 0.96), Vector3(0.0, 2.48, -0.32), monolith_mat, true)
 
-	HD2DEnvironment.add_box(root, Vector3(2.58, 0.42, 0.72), Vector3(0.0, 2.74, -0.22), monolith_mat, true)
-	HD2DEnvironment.add_box(root, Vector3(2.24, 0.14, 0.76), Vector3(0.0, 3.00, -0.22), trim_mat, false)
+	# 4. Deep Shadowed Recessed Cave Tunnel Interior (left/right inner tunnel rock walls + dark cavern ceiling + void backdrop!)
+	HD2DEnvironment.add_box(root, Vector3(0.32, 1.92, 0.96), Vector3(-0.92, 0.96, -0.32), cavern_wall_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(0.32, 1.92, 0.96), Vector3(0.92, 0.96, -0.32), cavern_wall_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(1.84, 0.24, 0.96), Vector3(0.0, 1.88, -0.32), cavern_wall_mat, true)
+	# Dark cave floor leading straight inside the cavern mouth
+	var cave_floor := MeshInstance3D.new()
+	var cfm := PlaneMesh.new()
+	cfm.size = Vector2(1.76, 1.12)
+	cave_floor.mesh = cfm
+	cave_floor.position = Vector3(0.0, 0.068, -0.24)
+	cave_floor.material_override = cavern_wall_mat
+	root.add_child(cave_floor)
+	# Deep shadow backing plane inside the cave tunnel cleanly behind the portal
+	var cave_back := MeshInstance3D.new()
+	var cbm := PlaneMesh.new()
+	cbm.size = Vector2(1.66, 1.92)
+	cave_back.mesh = cbm
+	cave_back.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	cave_back.position = Vector3(0.0, 0.98, -0.69)
+	cave_back.material_override = cavern_dark_mat
+	root.add_child(cave_back)
 
-	# 4. Carved 7-Dot Elemental Braille Visor Lintel Plaque across the top arch!
+	# Glowing volcanic magma crack pooling naturally on the cavern threshold floor in Ashcradle!
+	if bool(bp["lava_seam"]):
+		var lava_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lava_fissure_hd2d.png", Color("#FF7A28"), Vector3(1.4, 1.4, 1.0), 0.7, false, Color("#FF5A18"), 1.35)
+		var lseam := MeshInstance3D.new()
+		var lsm := PlaneMesh.new()
+		lsm.size = Vector2(1.95, 0.34)
+		lseam.mesh = lsm
+		lseam.position = Vector3(0.0, 0.038, 0.44)
+		lseam.material_override = lava_mat
+		root.add_child(lseam)
+
+	# 5. Transparent Carved-In-Stone 7-Dot Elemental Braille Visor Inlay right on the overhanging cave brow!
 	var lintel_plaque := MeshInstance3D.new()
 	var lpm := PlaneMesh.new()
-	lpm.size = Vector2(1.48, 0.62)
+	lpm.size = Vector2(1.42, 0.56)
 	lintel_plaque.mesh = lpm
 	lintel_plaque.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	lintel_plaque.position = Vector3(0.0, 2.74, 0.16)
+	lintel_plaque.position = Vector3(0.0, 2.16, 0.35)
 	var ltex := RegiBrailleVault2D.build_lintel_visor_texture(vault.get_visor_dots(), accent, sec, stone_tint, opened, caught)
 	var lpmat := StandardMaterial3D.new()
 	lpmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	lpmat.albedo_texture = ltex
+	lpmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lpmat.emission_enabled = true
 	lpmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	lpmat.emission_texture = ltex
 	lpmat.emission = Color.WHITE
-	lpmat.emission_energy_multiplier = 1.30 if opened else 0.95
+	lpmat.emission_energy_multiplier = 1.48 if opened else 1.18
 	lintel_plaque.material_override = lpmat
 	root.add_child(lintel_plaque)
 
-	# 5. Glowing Open Elemental Braille Portal (unveiled behind the carved stone seal door!)
+	# 6. Glowing Open Elemental Cavern Passage (recessed inside the shadowed cave mouth, cleanly in front of back rock!)
 	var open_portal := MeshInstance3D.new()
 	open_portal.name = "VaultOpenPortal"
 	var opm := PlaneMesh.new()
-	opm.size = Vector2(1.46, 2.18)
+	opm.size = Vector2(1.48, 1.76)
 	open_portal.mesh = opm
 	open_portal.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	open_portal.position = Vector3(0.0, 1.38, -0.26)
+	open_portal.position = Vector3(0.0, 0.96, -0.52)
 	var vtex := _make_shrine_portal_vortex_tex(Color("#FFD868") if caught else accent, sec, caught)
 	var opmat := StandardMaterial3D.new()
 	opmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -8608,64 +8950,94 @@ func _build_3d_regi_braille_vault(vault: RegiBrailleVault2D) -> Node3D:
 	opmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	opmat.emission_texture = vtex
 	opmat.emission = Color.WHITE
-	opmat.emission_energy_multiplier = 0.72 if caught else 1.35
+	opmat.emission_energy_multiplier = 0.85 if caught else 1.55
 	open_portal.material_override = opmat
 	open_portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	open_portal.visible = opened
 	root.add_child(open_portal)
 
-	# 6. Heavy Carved Stone Seal Door Slab (blocks the arch while SEALED, slides down into earth when unsealed!)
+	# 7. Recessed Carved Braille Stone Seal Slab inside the dark cave mouth (slides into cavern floor when unsealed!)
 	var seal_root := Node3D.new()
 	seal_root.name = "VaultSealSlab"
 	seal_root.visible = not opened
 	root.add_child(seal_root)
-	HD2DEnvironment.add_box(seal_root, Vector3(1.52, 2.22, 0.30), Vector3(0.0, 1.38, -0.14), monolith_mat, true)
-	# Horizontal engraved Braille seal band across the closed door slab
+	HD2DEnvironment.add_box(seal_root, Vector3(1.52, 1.82, 0.24), Vector3(0.0, 0.96, -0.34), monolith_mat, true)
 	var door_band := MeshInstance3D.new()
 	var dbm := PlaneMesh.new()
-	dbm.size = Vector2(1.32, 0.64)
+	dbm.size = Vector2(1.26, 0.62)
 	door_band.mesh = dbm
 	door_band.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	door_band.position = Vector3(0.0, 1.44, 0.03)
+	door_band.position = Vector3(0.0, 1.06, -0.20)
 	var dbtex := RegiBrailleVault2D.build_door_seal_texture(accent, sec, stone_tint)
 	var dbmat := StandardMaterial3D.new()
 	dbmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	dbmat.albedo_texture = dbtex
+	dbmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dbmat.emission_enabled = true
 	dbmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	dbmat.emission_texture = dbtex
 	dbmat.emission = Color.WHITE
-	dbmat.emission_energy_multiplier = 1.05
+	dbmat.emission_energy_multiplier = 1.32
 	door_band.material_override = dbmat
 	seal_root.add_child(door_band)
 
-	# 7. Flanking ancient standing Braille tablets (prop_braille_tablet.png) framing the steps!
+	# 8. Natural Cliffside Environmental Blending Dressing: Boulders, Hanging Vines, Ferns, Wildflowers & Crystals!
+	_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_a.png", Vector3(-1.62, 0.36, 0.36), 0.78, b_tint, false)
+	_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_b.png", Vector3(1.60, 0.32, 0.32), 0.70, b_tint, true)
+	_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_b.png", Vector3(-1.98, 0.24, -0.04), 0.54, b_tint.darkened(0.08), false)
+	_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_a.png", Vector3(1.96, 0.24, -0.06), 0.54, b_tint.darkened(0.08), true)
+
+	# Half-buried weathered Braille marker stone leaning beside the cave mouth
 	var tab_path := "res://assets/tiles/legendary_domains/prop_braille_tablet.png"
 	if ResourceLoader.exists(tab_path):
 		var tab_tex := ResourceLoader.load(tab_path) as Texture2D
 		if tab_tex != null:
-			for tsx: float in [-1.24, 1.24]:
-				var tsp := Sprite3D.new()
-				tsp.texture = tab_tex
-				tsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-				tsp.shaded = false
-				tsp.transparent = true
-				tsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-				tsp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-				tsp.pixel_size = 1.05 / maxf(1.0, float(tab_tex.get_height()))
-				tsp.position = Vector3(tsx, 0.68, 0.44)
-				tsp.modulate = accent.lerp(Color.WHITE, 0.65)
-				root.add_child(tsp)
+			var tsp := Sprite3D.new()
+			tsp.texture = tab_tex
+			tsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			tsp.shaded = true
+			tsp.transparent = true
+			tsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			tsp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			tsp.pixel_size = 0.72 / maxf(1.0, float(tab_tex.get_height()))
+			tsp.position = Vector3(-1.18, 0.40, 0.48)
+			tsp.modulate = (bp["rock_tint"] as Color).lerp(Color.WHITE, 0.36)
+			root.add_child(tsp)
 
-	# 8. Elemental Beacon Light & Grounded Shadow Decal
+	# Creeping cliff roots & hanging vines draping across the cave mouth brow!
+	if bool(bp["vines"]):
+		var vt: Color = bp["vine_tint"] as Color
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_cliff_roots_vines.png", Vector3(-1.08, 1.98, 0.36), 0.96, vt, false)
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_cliff_roots_vines.png", Vector3(1.06, 2.02, 0.36), 0.90, vt, true)
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_cliff_roots_vines.png", Vector3(0.0, 2.44, 0.28), 0.62, vt, false)
+
+	# Lush prehistoric ferns sprouting around the cave entrance & hillside top
+	if bool(bp["ferns"]):
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_triassic_fern.png", Vector3(-1.88, 0.36, 0.56), 0.74, Color("#8CC278"), false)
+		_add_vault_deco_sprite(root, "res://assets/props/mesozoic_fern.png", Vector3(1.82, 0.34, 0.54), 0.70, Color("#86BC72"), true)
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_triassic_fern.png", Vector3(0.84, 2.74, -0.32), 0.56, Color("#84BC6E"), true)
+		_add_vault_deco_sprite(root, "res://assets/props/mesozoic_fern.png", Vector3(-0.92, 2.70, -0.44), 0.52, Color("#80B66A"), false)
+
+	# Wildflower meadow tufts for Route 1, Fernhollow, and Tideglass Cove
+	if bool(bp["flowers"]):
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_wildflower_cluster.png", Vector3(-1.32, 0.22, 0.68), 0.44, Color.WHITE, false)
+		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_wildflower_cluster.png", Vector3(1.28, 0.22, 0.66), 0.42, Color.WHITE, true)
+
+	# Grounded elemental crystal outcrops glowing beside the rocky cave entrance
+	if bool(bp["crystals"]):
+		var ct: Color = bp["crystal_tint"] as Color
+		_add_vault_deco_sprite(root, "res://assets/props/grounded_amber_crystal_cluster.png", Vector3(1.22, 0.34, 0.46), 0.68, ct, false)
+		_add_vault_deco_sprite(root, "res://assets/props/grounded_amber_crystal_cluster.png", Vector3(-1.74, 0.26, 0.10), 0.52, ct.darkened(0.08), true)
+
+	# 9. Warm/Elemental Light Spilling Out From Inside The Cave Mouth + Grounded Shadow
 	var lt := OmniLight3D.new()
-	lt.light_color = Color("#FFD868") if caught else (accent if opened else accent.darkened(0.25))
-	lt.light_energy = 0.95 if caught else (2.05 if opened else 0.85)
-	lt.omni_range = 5.6
-	lt.position = Vector3(0.0, 1.68, 0.62)
+	lt.light_color = Color("#FFD868") if caught else (accent if opened else accent.darkened(0.18))
+	lt.light_energy = 0.90 if caught else (2.15 if opened else 0.95)
+	lt.omni_range = 5.4
+	lt.position = Vector3(0.0, 1.25, 0.18)
 	root.add_child(lt)
 	_living_glow_lights.append({ "light": lt, "base_e": lt.light_energy, "phase": pos.x * 0.25 })
-	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z + 0.05), Vector2(3.8, 2.9), 0.54)
+	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.014, pos.z + 0.02), Vector2(4.2, 3.1), 0.46)
 	vault.link_3d_visuals(root, seal_root, open_portal, lt)
 	return root
 

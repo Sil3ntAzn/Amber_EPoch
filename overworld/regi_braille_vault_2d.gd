@@ -50,7 +50,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "lead_type",
 		"braille_phrase": "FIRST FLAME",
 		"riddle": "FIRST IN THY LINE, BRING THE LIVING FLAME.\nONLY EMBER-BLOOD WAKES THE CINDER VAULT.",
-		"stele_clue": "Ashcradle's southern volcanic terrace hides a scorched stone arch...",
+		"stele_clue": "Carved into Ashcradle's southwestern volcanic cliff corner sleeps a lava-veined cave...",
 		"accent": Color("#FF5A24"),
 		"secondary": Color("#FFD24C"),
 		"stone_tint": Color("#382A2A"),
@@ -63,7 +63,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "wait_still",
 		"braille_phrase": "WAIT IN TIDE",
 		"riddle": "STOP AND WAIT BEFORE THESE CARVED DOORS.\nLET FOUR HEARTBEATS OF SILENT TIDE PASS WITHOUT A STEP.",
-		"stele_clue": "On Tideglass Cove's quiet southwestern coastal terrace waits a wave-carved monolith...",
+		"stele_clue": "Tucked into Tideglass Cove's western coastal cliffside waits a sea-carved cave...",
 		"accent": Color("#1EB8FF"),
 		"secondary": Color("#86F8FF"),
 		"stone_tint": Color("#283948"),
@@ -76,7 +76,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "lead_type",
 		"braille_phrase": "FIRST LEAF",
 		"riddle": "FIRST IN THY LINE, WALK WITH THE PRIMEVAL LEAF.\nTHE ANCIENT ROOTS WILL PART FOR VERDANT KIN.",
-		"stele_clue": "Beyond Fernhollow's north bank promenade, living moss cloaks seven dots...",
+		"stele_clue": "Along Fernhollow's northern moss cliff wall, ivy conceals a hidden cave mouth...",
 		"accent": Color("#38D66C"),
 		"secondary": Color("#C8FF84"),
 		"stone_tint": Color("#2E3E30"),
@@ -89,7 +89,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "lead_held_item",
 		"braille_phrase": "FIST RELIC",
 		"riddle": "FIRST IN THY LINE: ONE OF MARTIAL SPIRIT,\nOR A SEASONED CHAMPION BEARING A HELD RELIC.",
-		"stele_clue": "South of Rimwatch Camp's glowing campfire clearing stands a battered ironstone gate...",
+		"stele_clue": "Carved into Rimwatch Camp's eastern crater cliff wall stands an ironstone cave...",
 		"accent": Color("#E84E38"),
 		"secondary": Color("#FFB662"),
 		"stone_tint": Color("#46322C"),
@@ -102,7 +102,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "last_type",
 		"braille_phrase": "LAST VENOM",
 		"riddle": "PLACE THE SERPENT OF VENOM LAST IN THY LINE.\nAT THE TAIL OF THY MARCH, THE CRUCIBLE SEAL UNLOCKS.",
-		"stele_clue": "Out upon Bogstilt's far northeastern stilt-pier rises a fume-stained monolith...",
+		"stele_clue": "Against Bogstilt's far-eastern cypress bayou cliff hides a vine-draped swamp cavern...",
 		"accent": Color("#B64CE8"),
 		"secondary": Color("#64FF8C"),
 		"stone_tint": Color("#33283E"),
@@ -115,7 +115,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "lead_type",
 		"braille_phrase": "FIRST EARTH",
 		"riddle": "FIRST IN THY LINE, STAND WITH ONE BORN OF LIVING EARTH.\nTHE TECTONIC SLABS ANSWER ONLY THE SOIL.",
-		"stele_clue": "East of Ochre Basin's turquoise desert oasis stands a sandstone Braille vault...",
+		"stele_clue": "Carved into Ochre Basin's southwestern canyon cliff wall waits a sandstone cave...",
 		"accent": Color("#DF9844"),
 		"secondary": Color("#FFE088"),
 		"stone_tint": Color("#4D3B2A"),
@@ -128,7 +128,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "lead_type",
 		"braille_phrase": "FIRST GALE",
 		"riddle": "FIRST IN THY LINE, BRING ONE WHO RIDES THE HIGH GALE.\nLET WINGS STRIKE THE WIND-CARVED MARBLE.",
-		"stele_clue": "Atop Storm Crest Highlands' windswept northern ridge stands a white marble cairn...",
+		"stele_clue": "In Storm Crest Highlands' northwestern mountain corner lies a storm-slate cave...",
 		"accent": Color("#68D8FF"),
 		"secondary": Color("#FFFFFF"),
 		"stone_tint": Color("#444D5A"),
@@ -141,7 +141,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "twin_or_fused",
 		"braille_phrase": "MIND OR FUSE",
 		"riddle": "FIRST IN THY LINE, PRESENT A MIND OF THE STARS —\nOR TWO SOULS SPLICED INTO A SINGLE FUSED FORM.",
-		"stele_clue": "Beyond Geyserwind Hall's eastern geyser causeway gleams a quartz astrolabe arch...",
+		"stele_clue": "In Geyserwind Hall's northeastern summit cliff corner gleams a crystal astrolabe cave...",
 		"accent": Color("#EC64D8"),
 		"secondary": Color("#A0E8FF"),
 		"stone_tint": Color("#3A304A"),
@@ -154,7 +154,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "last_type",
 		"braille_phrase": "LAST AMBER",
 		"riddle": "PLACE ONE OF CARAPACE AND HIVE LAST IN THY LINE.\nTHE FOSSIL AMBER HUMS FOR THE TAIL GUARDIAN.",
-		"stele_clue": "In Cycad Spire's quiet southeastern canopy clearing sleeps a resin-sealed amber vault...",
+		"stele_clue": "Hidden along Cycad Spire's northern jungle cliff wall sleeps an amber-sealed cave...",
 		"accent": Color("#A8D82C"),
 		"secondary": Color("#FFE658"),
 		"stone_tint": Color("#3A3D28"),
@@ -167,7 +167,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "wait_still",
 		"braille_phrase": "STILL TOMB",
 		"riddle": "STAND STILL BEFORE THIS SEPULCHER FOR FOUR SILENT SECONDS,\nOR LEAD WITH A SPIRIT BEYOND THE VEIL.",
-		"stele_clue": "Across Caldera Flats' quiet western ash plain flickers a pale lantern sepulcher...",
+		"stele_clue": "Carved into Caldera Flats' northern volcanic ash cliff flickers a pale lantern cave...",
 		"accent": Color("#56E8FF"),
 		"secondary": Color("#B894FF"),
 		"stone_tint": Color("#262836"),
@@ -180,7 +180,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "held_relic_or_dark",
 		"braille_phrase": "SHADOW FIRST",
 		"riddle": "FIRST IN THY LINE, BRING ONE OF ECLIPSE AND SHADOW.\nONLY DARKNESS PARTS THE OBSIDIAN VEIL.",
-		"stele_clue": "Along Drakeperch's shadowed southern fortress courtyard looms a jagged eclipse gate...",
+		"stele_clue": "Carved into Drakeperch's northern citadel cliff wall looms an eclipse-lit cavern...",
 		"accent": Color("#C83868"),
 		"secondary": Color("#FFD088"),
 		"stone_tint": Color("#221E2A"),
@@ -193,7 +193,7 @@ const VAULT_CONFIGS: Dictionary = {
 		"puzzle_kind": "lead_type",
 		"braille_phrase": "STARLIGHT",
 		"riddle": "FIRST IN THY LINE, BRING ONE OF STARLIGHT AND CHARM.\nTHE QUARTZ CHIMES OPEN ONLY TO FAIRY GRACE.",
-		"stele_clue": "Tucked in a quiet western clearing off Route 1 waits a rose-quartz Braille door...",
+		"stele_clue": "Tucked into Route 1's quiet northeastern cliff corner waits a mossy rose-quartz cave...",
 		"accent": Color("#FF86D4"),
 		"secondary": Color("#FFF0AA"),
 		"stone_tint": Color("#463848"),
@@ -1134,67 +1134,60 @@ static func build_braille_tablet_texture(
 	return ImageTexture.create_from_image(img)
 
 
-static func build_lintel_visor_texture(visor_dots: Array, accent: Color, sec: Color, stone_tint: Color, opened: bool, caught: bool) -> ImageTexture:
-	## Crisp 48x20 pixel-art carved stone lintel plaque showing this Regi's 7 glowing Braille visor dots!
+static func build_lintel_visor_texture(visor_dots: Array, accent: Color, sec: Color, _stone_tint: Color, opened: bool, caught: bool) -> ImageTexture:
+	## Transparent carved-in-stone 48x20 Braille visor inlay (zero pasted-on gray box!).
+	## Renders subtle dark chiseled dot sockets + glowing elemental Braille dots directly on the biome rock.
 	const W := 48
 	const H := 20
 	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
-	var bg := stone_tint.darkened(0.22)
-	var hi := stone_tint.lightened(0.20)
-	var lo := stone_tint.darkened(0.55)
-	var ink := Color("#121018")
+	img.fill(Color(0, 0, 0, 0))
+	var chisel := Color(0.06, 0.05, 0.08, 0.72)
 	var glow := Color("#FFE074") if caught else (sec if opened else accent)
-	for y in range(H):
-		for x in range(W):
-			if x == 0 or x == W - 1 or y == 0 or y == H - 1:
-				img.set_pixel(x, y, ink)
-			elif x == 1 or y == 1:
-				img.set_pixel(x, y, hi)
-			elif x == W - 2 or y == H - 2:
-				img.set_pixel(x, y, lo)
-			else:
-				img.set_pixel(x, y, bg)
-	# Center 7-dot Braille crest
+	# Subtle weathered chiseled horizontal hairline border framing the 7-dot glyph
+	for x in range(10, W - 10):
+		if ((x * 13) % 7) != 0:
+			img.set_pixel(x, 2, Color(0.06, 0.05, 0.08, 0.42))
+			img.set_pixel(x, H - 3, Color(0.06, 0.05, 0.08, 0.42))
+	# Center 7-dot Braille crest carved directly into stone
 	for d_entry in visor_dots:
 		if d_entry is Array and (d_entry as Array).size() >= 2:
 			var gx := int((d_entry as Array)[0])
 			var gy := int((d_entry as Array)[1])
 			var cx := 15 + gx * 6
 			var cy := 5 + gy * 5
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
+			# Dark chiseled socket rim
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
 					var px := cx + dx
 					var py := cy + dy
-					if px > 1 and px < W - 2 and py > 1 and py < H - 2:
-						if dx == 0 and dy == 0:
-							img.set_pixel(px, py, Color("#FFFDF4") if opened else glow.lightened(0.25))
-						elif abs(dx) + abs(dy) == 1:
-							img.set_pixel(px, py, glow)
+					if px <= 0 or px >= W - 1 or py <= 0 or py >= H - 1:
+						continue
+					var manh := absi(dx) + absi(dy)
+					if manh == 2:
+						img.set_pixel(px, py, chisel)
+					elif manh == 1:
+						img.set_pixel(px, py, glow)
+					elif manh == 0:
+						img.set_pixel(px, py, Color("#FFFDF4") if opened else glow.lightened(0.32))
 	return ImageTexture.create_from_image(img)
 
 
-static func build_door_seal_texture(accent: Color, sec: Color, stone_tint: Color) -> ImageTexture:
-	## Bold, crisp 48x24 pixel-art carved Braille door seal plate for 3D overworld stone doors!
+static func build_door_seal_texture(accent: Color, sec: Color, _stone_tint: Color) -> ImageTexture:
+	## Transparent carved-in-stone 48x24 Braille rune door engraving (blends straight into biome masonry!).
 	const W := 48
 	const H := 24
 	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
-	var bg := stone_tint.darkened(0.32)
-	var hi := stone_tint.lightened(0.22)
-	var lo := stone_tint.darkened(0.60)
-	var ink := Color("#121018")
-	var lit := accent.lightened(0.22)
-	var core := sec.lightened(0.18)
-	for y in range(H):
-		for x in range(W):
-			if x == 0 or x == W - 1 or y == 0 or y == H - 1:
-				img.set_pixel(x, y, ink)
-			elif x == 1 or y == 1:
-				img.set_pixel(x, y, hi)
-			elif x == W - 2 or y == H - 2:
-				img.set_pixel(x, y, lo)
-			else:
-				img.set_pixel(x, y, bg)
-	# Stamp 4 bold ancient 2x3 Braille rune columns cleanly readable at 384x240 HD-2D!
+	img.fill(Color(0, 0, 0, 0))
+	var chisel := Color(0.05, 0.04, 0.07, 0.72)
+	var dim_socket := Color(0.05, 0.04, 0.07, 0.46)
+	var lit := accent.lightened(0.18)
+	var core := sec.lightened(0.22)
+	# Weathered recessed hairline frame etched into the stone slab
+	for x in range(3, W - 3):
+		if ((x * 11) % 9) != 0:
+			img.set_pixel(x, 2, Color(0.05, 0.04, 0.07, 0.45))
+			img.set_pixel(x, H - 3, Color(0.05, 0.04, 0.07, 0.45))
+	# Stamp 4 carved ancient 2x3 Braille rune columns directly on the rock face!
 	var masks := [27, 19, 30, 29]
 	for idx in range(4):
 		var bx := 6 + idx * 10
@@ -1206,12 +1199,20 @@ static func build_door_seal_texture(accent: Color, sec: Color, stone_tint: Color
 				var cy := 6 + r * 6
 				for dy in range(-1, 2):
 					for dx in range(-1, 2):
-						if abs(dx) == 1 and abs(dy) == 1:
+						var px := cx + dx
+						var py := cy + dy
+						if px < 1 or px >= W - 1 or py < 1 or py >= H - 1:
 							continue
+						var manh := absi(dx) + absi(dy)
 						if on:
-							img.set_pixel(cx + dx, cy + dy, core if (dx == 0 and dy == 0) else lit)
-						elif dx == 0 and dy == 0:
-							img.set_pixel(cx, cy, lo)
+							if manh == 0:
+								img.set_pixel(px, py, core)
+							elif manh == 1:
+								img.set_pixel(px, py, lit)
+							else:
+								img.set_pixel(px, py, chisel)
+						elif manh == 0:
+							img.set_pixel(px, py, dim_socket)
 	return ImageTexture.create_from_image(img)
 
 
