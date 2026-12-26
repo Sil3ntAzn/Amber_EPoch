@@ -324,8 +324,8 @@ static func _add_bookshelf_unit(stage: Node3D, pos: Vector3, pal: Dictionary, pl
 	stage.add_child(sp)
 
 
-static func _add_pc_terminal(stage: Node3D, pos: Vector3, _pal: Dictionary, _anims: Array[Dictionary]) -> void:
-	HD2DFurnitureKit.build_wall_pc_terminal(stage, pos, 0.0, null)
+static func _add_pc_terminal(stage: Node3D, pos: Vector3, _pal: Dictionary, _anims: Array[Dictionary], yaw_deg: float = 0.0) -> void:
+	HD2DFurnitureKit.build_wall_pc_terminal(stage, pos, yaw_deg, null)
 
 
 static func _add_amber_showcase(stage: Node3D, pos: Vector3, _pal: Dictionary) -> void:
@@ -453,9 +453,9 @@ static func _build_sparkcrag_guildhall(stage: Node3D, anims: Array[Dictionary]) 
 	_add_woven_rug(stage, Vector3(0.0, 0.0, 0.65), Vector2(3.9, 2.35), pal, "crimson", "res://assets/interiors/house_1f/living_rug_red_orange.png")
 	_add_woven_rug(stage, Vector3(0.0, 0.0, 2.50), Vector2(1.25, 1.50), pal, "crimson")
 
-	# Roaring Stone Forge Hearth tucked cleanly into North Wall + Hanging Guild Crests
-	_add_stone_hearth(stage, Vector3(0.0, 0.0, -3.32), pal, anims)
-	_add_framed_art(stage, Vector3(0.0, 2.52, -3.38), Vector2(1.02, 0.72), "res://assets/interiors/guild_crest_plaque.png", pal)
+	# Hanging Guild Crest Banner cleanly behind Center Clerk Sera + Roaring Stone Forge Hearth tucked cleanly on West-North Wall!
+	_add_stone_hearth(stage, Vector3(-1.95, 0.0, -3.32), pal, anims)
+	_add_framed_art(stage, Vector3(0.0, 2.24, -3.38), Vector2(1.28, 0.90), "res://assets/interiors/guild_crest_plaque.png", pal)
 	_add_framed_art(stage, Vector3(-4.65, 2.02, -3.38), Vector2(0.96, 0.70), "res://assets/interiors/guild_notice_board_flyers.png", pal)
 	_add_framed_art(stage, Vector3(4.65, 2.02, -3.38), Vector2(0.96, 0.70), "res://assets/interiors/posters/poster_triassic_volcano.png", pal)
 
@@ -480,16 +480,13 @@ static func _build_sparkcrag_guildhall(stage: Node3D, anims: Array[Dictionary]) 
 	_add_brass_desk_lamp(stage, _m(Vector2(104, -36)) + Vector3(0.66, 0.72, -0.04), pal, Color("#A2ECFF"))
 	_add_bookshelf_unit(stage, Vector3(4.55, 0.0, -2.55), pal, true)
 
-	# 4. SW Rotom Catalog & Vintage Appliance Console (-118, 44) — crisp pixel CRT TV screen + brass antenna (zero raw yellow cube!)
+	# 4. SW Rotom Catalog & Vintage Appliance Console (-118, 44) — crisp hand-crafted HD-2D Retro CRT TV Console!
 	var rc_p := _m(Vector2(-118, 44))
-	HD2DEnvironment.add_box(stage, Vector3(0.96, 0.72, 0.70), rc_p + Vector3(0.0, 0.36, 0.0), pal["walnut"])
-	HD2DEnvironment.add_box(stage, Vector3(1.02, 0.08, 0.76), rc_p + Vector3(0.0, 0.74, 0.0), pal["brass"])
-	HD2DEnvironment.add_box(stage, Vector3(0.66, 0.50, 0.44), rc_p + Vector3(0.0, 1.03, -0.02), pal["obsidian"])
-	var rot_tv_mat := HD2DEnvironment.make_tv_broadcast_mat()
-	HD2DEnvironment.add_quad_screen(stage, Vector2(0.52, 0.36), rc_p + Vector3(0.0, 1.04, 0.21), rot_tv_mat)
-	HD2DEnvironment.add_box(stage, Vector3(0.03, 0.24, 0.03), rc_p + Vector3(-0.14, 1.38, -0.04), pal["brass"], false, Vector3(0.0, 0.0, 24.0))
-	HD2DEnvironment.add_box(stage, Vector3(0.03, 0.24, 0.03), rc_p + Vector3(0.14, 1.38, -0.04), pal["brass"], false, Vector3(0.0, 0.0, -24.0))
-	HD2DEnvironment.add_omni_glow(stage, rc_p + Vector3(0.0, 1.20, 0.32), Color("#FF9844"), 0.72, 3.4)
+	HD2DFurnitureKit.make_hd2d_prop_sprite(
+		stage, "tv_console_retro.png", rc_p + Vector3(0.0, 0.0, 0.06),
+		1.36, 1.38, -8.0, false, Vector2(1.24, 0.76), 0.42, "GuildhallRotomTVHD2D"
+	)
+	HD2DEnvironment.add_omni_glow(stage, rc_p + Vector3(0.0, 1.12, 0.34), Color("#FF9844"), 0.56, 3.0)
 
 	# 5. SE Competitive Tuning Bench (118, 44)
 	var tb_p := _m(Vector2(118, 44))
@@ -791,12 +788,13 @@ static func _build_fossil_nursery(stage: Node3D, anims: Array[Dictionary], extra
 				anims.append({ "kind": "bob_node", "node": psp, "base_y": 0.86, "amp": 0.05, "speed": 2.4, "phase": float(idx) * 1.5 })
 		HD2DEnvironment.add_omni_glow(stage, pod_base + Vector3(px, 1.32, 0.10), Color("#5EE6FF"), 0.85, 3.6)
 
-	# Central Incubating Egg Cradle between the twin pods
+	# Central Incubating Egg Cradle between the twin pods (clean nest cushion at idle; glowing amber egg only when an egg is ready!)
 	var has_egg := GameState != null and not GameState.nursery_egg_ready.is_empty()
-	_add_cyl(stage, 0.28, 0.34, 0.22, 12, pod_base + Vector3(0.0, 0.78, -0.10), pal["crimson"])
-	var egg_glow := HD2DEnvironment.make_emissive_mat(Color("#E8A438") if has_egg else Color("#7CA8B8"), 0.62 if has_egg else 0.30)
-	var egg_mesh := _add_cyl(stage, 0.14, 0.20, 0.34, 12, pod_base + Vector3(0.0, 1.08, -0.10), egg_glow, false)
-	anims.append({ "kind": "bob_node", "node": egg_mesh, "base_y": 1.08, "amp": 0.04 if has_egg else 0.015, "speed": 4.2, "phase": 0.3 })
+	_add_cyl(stage, 0.28, 0.34, 0.16, 12, pod_base + Vector3(0.0, 0.74, -0.10), pal["crimson"])
+	if has_egg:
+		var egg_glow := HD2DEnvironment.make_emissive_mat(Color("#E8A438"), 0.62)
+		var egg_mesh := _add_cyl(stage, 0.13, 0.18, 0.26, 12, pod_base + Vector3(0.0, 0.96, -0.10), egg_glow, false)
+		anims.append({ "kind": "bob_node", "node": egg_mesh, "base_y": 0.96, "amp": 0.03, "speed": 4.2, "phase": 0.3 })
 
 	# Caretaker Dr. Vera's Warm Oak Desk (0, -14)
 	_add_oak_counter(stage, _m(Vector2(0, -14)), Vector3(1.56, 0.76, 0.52), pal, Color("#FFB84D"))
@@ -901,17 +899,20 @@ static func _build_amber_preserve_lobby(stage: Node3D, anims: Array[Dictionary])
 	_add_oak_counter(stage, _m(Vector2(-54, -34)), Vector3(2.05, 0.82, 0.56), pal, Color("#FFB838"))
 	_add_sprite_prop(stage, "res://assets/interiors/mart_orbs_shelf.png", _m(Vector2(-74, -34), 0.88), 0.46, true, false, 0.0)
 
-	# Era & Weather Biome Console Terminal (72, -34) with live era-colored orb
+	# Era & Weather Biome Console Terminal (72, -34) with sculpted brass pedestal & faceted Era Crystal Cluster (zero raw cylinder!)
 	var bc_p := _m(Vector2(72, -34))
 	_add_oak_counter(stage, bc_p, Vector3(1.56, 0.82, 0.56), pal, Color("#36E4FF"))
 	var era_s := GameState.preserve_active_era if GameState != null else "Triassic"
-	var era_col := Color("#FF7432") if era_s == "Triassic" else (Color("#44E878") if era_s == "Jurassic" else Color("#36E4FF"))
-	var era_mat := HD2DEnvironment.make_emissive_mat(era_col, 0.72)
-	var era_orb := _add_cyl(stage, 0.22, 0.22, 0.36, 12, bc_p + Vector3(0.0, 1.06, 0.0), era_mat, false)
-	anims.append({ "kind": "bob_node", "node": era_orb, "base_y": 1.06, "amp": 0.04, "speed": 2.8, "phase": 0.0 })
+	var era_col := Color("#FF8638") if era_s == "Triassic" else (Color("#44E878") if era_s == "Jurassic" else Color("#36E4FF"))
+	HD2DEnvironment.add_box(stage, Vector3(0.46, 0.12, 0.34), bc_p + Vector3(0.0, 0.88, 0.0), pal["obsidian"])
+	_add_cyl(stage, 0.15, 0.19, 0.08, 10, bc_p + Vector3(0.0, 0.96, 0.0), pal["brass"], false)
+	var era_crystal := HD2DEnvironment.build_amber_crystal_cluster(bc_p + Vector3(0.0, 0.98, 0.0), 0.38, false)
+	stage.add_child(era_crystal)
+	anims.append({ "kind": "bob_node", "node": era_crystal, "base_y": 0.98, "amp": 0.03, "speed": 2.6, "phase": 0.0 })
+	HD2DEnvironment.add_omni_glow(stage, bc_p + Vector3(0.0, 1.32, 0.22), era_col, 0.72, 3.2)
 
-	# Far-Right AmberBox PC Terminal (124, 12) + Expedition Supply Crates + Side-Wall Posters + Potted Ferns
-	_add_pc_terminal(stage, _m(Vector2(124, 12)), pal, anims)
+	# North-East Wall-Mounted AmberBox PC Terminal (146, -54) flush along wall + Expedition Supply Crates + Side-Wall Posters + Potted Ferns
+	_add_pc_terminal(stage, Vector3(4.56, 0.0, -2.92), pal, anims, 0.0)
 	stage.add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(-4.25, 0.0, 1.65), 16.0))
 	_add_framed_art(stage, Vector3(-5.08, 1.98, -0.55), Vector2(1.10, 0.78), "res://assets/interiors/house_2f/map_kindle_isles.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(5.08, 1.98, -0.55), Vector2(1.10, 0.78), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, -90.0)
@@ -1683,7 +1684,8 @@ static func _build_obsidian_syndicate_hq(stage: Node3D, anims: Array[Dictionary]
 	HD2DEnvironment.add_box(stage, Vector3(0.54, 0.36, 0.10), rec_p + Vector3(0.44, 0.88, -0.06), pal["obsidian"], false)
 	HD2DEnvironment.add_quad_screen(stage, Vector2(0.44, 0.28), rec_p + Vector3(0.44, 0.89, 0.00), hq_pc_mat)
 	_add_brass_desk_lamp(stage, rec_p + Vector3(-0.58, 0.70, -0.02), pal, Color("#FFD274"))
-	_add_pc_terminal(stage, _m(Vector2(74, 86)), pal, anims)
+	# Flush East-Wall AmberBox PC Terminal (196, 72) — mounted against east wainscot, zero mid-carpet floating PC!
+	_add_pc_terminal(stage, Vector3(6.62, 0.0, 2.25), pal, anims, -90.0)
 
 	# 5. Flanking Corporate Potted Triassic Cycads & Corner Masonry Columns (100% clear of Holo-Map & Containment Bay!)
 	for side_c: float in [-1.0, 1.0]:

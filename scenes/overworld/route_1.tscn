@@ -243,7 +243,7 @@ berry_id = "amber_sitrus_berry"
 initial_stage = 0
 
 [node name="Route1TrailsideBench" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(336, 272)
+position = Vector2(316, 286)
 script = ExtResource("bench")
 bench_id = "route1_trail_bench_01"
 seat_facing = Vector2(0, 1)

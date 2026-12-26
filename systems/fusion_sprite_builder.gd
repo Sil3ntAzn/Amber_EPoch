@@ -233,6 +233,19 @@ const SPECIES_HEAD_ANCHORS: Dictionary = {
 	"tricerock":  { "head_rect": Rect2i(3, 26, 44, 40), "attach": Vector2i(24, 46), "erase_r": Vector2i(18, 17), "scale": 0.96 },
 	"spinosurge": { "head_rect": Rect2i(3, 18, 40, 36), "attach": Vector2i(22, 36), "erase_r": Vector2i(17, 15), "scale": 0.96 },
 	"gildodon":   { "head_rect": Rect2i(3, 24, 42, 38), "attach": Vector2i(24, 44), "erase_r": Vector2i(17, 16), "scale": 0.96 },
+	# 12 Elemental Regi Titans — centered monolith Braille-face anchor so procedural fusions replace the central head cleanly!
+	"regipyre":   { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regitide":   { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regiflora":  { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regibrawl":  { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regivenom":  { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regiterra":  { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regigale":   { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regipsyche": { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regichitin": { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regiwraith": { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regiumbra":  { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	"regifae":    { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
 }
 
 static var _composite_lru: Dictionary = {} # key -> ImageTexture

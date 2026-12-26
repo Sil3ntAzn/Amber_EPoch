@@ -181,7 +181,8 @@ func _build_chamber_hud() -> void:
 
 	var top := MarginContainer.new()
 	top.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top.offset_left = -220.0
+	top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	top.offset_left = -224.0
 	top.offset_right = -8.0
 	top.offset_top = 8.0
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE

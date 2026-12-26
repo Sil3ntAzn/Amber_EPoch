@@ -173,7 +173,7 @@ func start_round(level_override: int = -1, forced_board: Array[int] = []) -> voi
 
 	_refresh_grid_and_readouts()
 	_refresh_hud()
-	_set_status("Deduce safe Amber Shards! Avoid Volcanic Mines (0).", COLOR_CYAN)
+	_set_status("Deduce safe Amber Shards! Avoid Volcanic Mines (loses round pot!).", COLOR_CYAN)
 	if is_instance_valid(_next_btn):
 		_next_btn.visible = false
 	_wire_focus()

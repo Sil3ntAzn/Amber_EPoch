@@ -68,7 +68,7 @@ effect_area_size = Vector2(832, 576)
 [node name="Warps" type="Node2D" parent="."]
 
 [node name="RimwatchCampSpawn" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(416, 298)
+position = Vector2(416, 260)
 
 [node name="FromDrakeperch" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(756, 296)

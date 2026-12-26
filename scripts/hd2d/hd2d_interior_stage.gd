@@ -398,14 +398,15 @@ func setup_room(
 		abb.name = "HD2D_" + str(a_node.name)
 		var prop_role: Variant = a_node.get("character_role")
 		var role_s: String = str(prop_role) if prop_role != null else str(a_node.get_meta("character_role", "lab_assistant_m"))
-		var is_counter_npc: bool = kind == "med_bay_2f" and str(a_node.name) in ["KindleGuildClerk", "SparringRingAttendant", "TeaMasterNPC"]
+		var is_counter_npc: bool = kind == "med_bay_2f" and str(a_node.name) in ["KindleGuildClerk", "SparringRingAttendant"]
+		var is_fg_tea_master: bool = kind == "med_bay_2f" and str(a_node.name) == "TeaMasterNPC"
 		var is_dojo_master: bool = kind == "battle_dojo" and str(a_node.name) == "DojoMasterKenji"
-		var npc_h: float = 1.36 if (is_counter_npc or is_dojo_master) else 1.24
+		var npc_h: float = 1.12 if is_fg_tea_master else (1.36 if (is_counter_npc or is_dojo_master) else 1.24)
 		if not abb.set_character_role(role_s, npc_h):
 			abb.set_character_role("scientist", npc_h)
 		var ap2: Vector2 = (a_node as Node2D).position
 		var ap3 := _map_2d_to_3d(ap2)
-		ap3.y = get_lab_elevation_y(ap2) if kind == "valencius_lab" else (0.24 if is_counter_npc else (0.18 if is_dojo_master else 0.002))
+		ap3.y = get_lab_elevation_y(ap2) if kind == "valencius_lab" else (0.34 if is_fg_tea_master else (0.24 if is_counter_npc else (0.18 if is_dojo_master else 0.002)))
 		abb.position = ap3
 		abb.set_contact_shadow_style(Vector2(1.06, 0.94), 0.94, 0.0)
 		var bf: Variant = a_node.get("base_facing")
@@ -2673,10 +2674,11 @@ func _sync_actors(delta: float) -> void:
 		if not is_instance_valid(a2d) or not is_instance_valid(abb):
 			continue
 		var a3 := _map_2d_to_3d(a2d.position)
-		var is_counter_npc: bool = room_kind == "med_bay_2f" and str(a2d.name) in ["KindleGuildClerk", "SparringRingAttendant", "TeaMasterNPC"]
+		var is_counter_npc: bool = room_kind == "med_bay_2f" and str(a2d.name) in ["KindleGuildClerk", "SparringRingAttendant"]
+		var is_fg_tea_master: bool = room_kind == "med_bay_2f" and str(a2d.name) == "TeaMasterNPC"
 		var is_dojo_master: bool = room_kind == "battle_dojo" and str(a2d.name) == "DojoMasterKenji"
 		var meta_y: float = float(a2d.get_meta("hd2d_y_offset", 0.0))
-		a3.y = get_lab_elevation_y(a2d.position) if room_kind == "valencius_lab" else (meta_y if meta_y > 0.001 else (0.24 if is_counter_npc else (0.18 if is_dojo_master else 0.0)))
+		a3.y = get_lab_elevation_y(a2d.position) if room_kind == "valencius_lab" else (meta_y if meta_y > 0.001 else (0.34 if is_fg_tea_master else (0.24 if is_counter_npc else (0.18 if is_dojo_master else 0.0))))
 		abb.position = a3
 		var raw_w: Variant = a2d.get("is_walking")
 		var is_w: bool = (raw_w is bool) and bool(raw_w)

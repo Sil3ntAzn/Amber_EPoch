@@ -127,7 +127,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Summit Healing Shrine — Restores your party completely before the Championship!"] }
 
 [node name="GeyserwindHallDirectorySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(332, 336)
+position = Vector2(296, 360)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "geyserwind_hall_directory_sign"

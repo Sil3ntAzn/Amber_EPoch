@@ -190,15 +190,15 @@ static func resolve_field_for_habitat(habitat_id: String, zone_id: String = "", 
 		return FIELD_AMBER_CAVERN
 	if joined.find("basalt_stadium") >= 0 or joined.find("triassic_stadium") >= 0 or joined.find("ochre_basin") >= 0 or joined.find("ochre_quarry") >= 0 or joined.find("warden_taro") >= 0 or joined.find("trial_01_taro") >= 0 or joined.find("quarry") >= 0:
 		return FIELD_BASALT_STADIUM
-	if joined.find("glitch") >= 0 or joined.find("talon") >= 0 or joined.find("syndicate") >= 0 or joined.find("central_spire") >= 0 or joined.find("kpg_spire") >= 0 or joined.find("syndicate_spire") >= 0 or joined.find("crucible") >= 0 or joined.find("lab") >= 0:
+	if joined.find("glitch") >= 0 or joined.find("talon") >= 0 or joined.find("syndicate") >= 0 or joined.find("central_spire") >= 0 or joined.find("kpg_spire") >= 0 or joined.find("syndicate_spire") >= 0 or joined.find("crucible") >= 0 or joined.find("lab") >= 0 or joined.find("storm_glass") >= 0:
 		return FIELD_GLITCH_LAB
 	if joined.find("frost") >= 0 or joined.find("glaci") >= 0 or joined.find("snow") >= 0 or joined.find("ice") >= 0 or joined.find("rime") >= 0:
 		return FIELD_GLACIAL
-	if joined.find("cavern") >= 0 or joined.find("cave") >= 0 or joined.find("spine") >= 0 or joined.find("ridge") >= 0 or joined.find("ruin") >= 0 or joined.find("pass") >= 0:
-		return FIELD_AMBER_CAVERN
-	if joined.find("caldera") >= 0 or joined.find("volcan") >= 0 or joined.find("ash") >= 0 or joined.find("magma") >= 0 or joined.find("obsidian") >= 0 or joined.find("sparkcrag") >= 0:
+	if joined.find("caldera") >= 0 or joined.find("volcan") >= 0 or joined.find("ash") >= 0 or joined.find("magma") >= 0 or joined.find("obsidian") >= 0 or joined.find("sparkcrag") >= 0 or joined.find("kpg_crater") >= 0:
 		return FIELD_VOLCANIC
-	if joined.find("lagoon") >= 0 or joined.find("water") >= 0 or joined.find("coast") >= 0 or joined.find("strait") >= 0 or joined.find("pier") >= 0 or joined.find("dock") >= 0:
+	if joined.find("cavern") >= 0 or joined.find("cave") >= 0 or joined.find("spine") >= 0 or joined.find("ridge") >= 0 or joined.find("ruin") >= 0 or joined.find("pass") >= 0 or joined.find("observatory") >= 0:
+		return FIELD_AMBER_CAVERN
+	if joined.find("lagoon") >= 0 or joined.find("water") >= 0 or joined.find("coast") >= 0 or joined.find("strait") >= 0 or joined.find("pier") >= 0 or joined.find("dock") >= 0 or joined.find("shoreline") >= 0:
 		return FIELD_WATER_SURFACE
 	# Default outdoor Triassic / Route 1 / Cycad / Fernhollow / Basalt Haven meadow -> Grassy Arena
 	return FIELD_GRASSY
@@ -208,9 +208,9 @@ static func begin_battle_field(battle_context: Dictionary) -> String:
 	var explicit := str(battle_context.get("field_effect_id", "")).strip_edges().to_lower()
 	if not explicit.is_empty() and FIELD_CATALOG.has(explicit):
 		return set_active_field(explicit)
-	var hab := str(battle_context.get("habitat_id", ""))
+	var hab := str(battle_context.get("habitat_id", battle_context.get("habitat", "")))
 	var zid := str(battle_context.get("zone_id", GameState.current_zone_id if GameState != null else ""))
-	var theme := str(battle_context.get("arena_theme", "")) + " " + str(battle_context.get("trial_id", "")) + " " + str(battle_context.get("trainer_id", ""))
+	var theme := str(battle_context.get("arena_environment_id", "")) + " " + str(battle_context.get("arena_theme", "")) + " " + str(battle_context.get("trial_id", "")) + " " + str(battle_context.get("trainer_id", ""))
 	return set_active_field(resolve_field_for_habitat(hab, zid, theme))
 
 

@@ -248,7 +248,7 @@ func _build_expedition_hud() -> void:
 	pill.offset_left = -134
 	pill.offset_top = 6
 	pill.offset_right = -6
-	pill.offset_bottom = 66
+	pill.offset_bottom = 52
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 5.0, 8.0, 5.0))
 	root.add_child(pill)
@@ -383,7 +383,7 @@ func _refresh_hud_readout() -> void:
 		else:
 			_timer_label.add_theme_color_override("font_color", Color(0.45, 0.98, 1.0))
 	if is_instance_valid(_orbs_label):
-		_orbs_label.text = "x%d" % GameState.preserve_orbs_left
+		_orbs_label.text = "ORBS x%d" % GameState.preserve_orbs_left
 
 
 func _on_preserve_state_updated(_orbs_left: int, _time_left: float) -> void:

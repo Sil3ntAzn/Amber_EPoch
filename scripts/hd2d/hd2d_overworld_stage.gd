@@ -8201,12 +8201,15 @@ func _build_amberlink_hub_metropolis_setpieces() -> void:
 				for px_b: float in [br_x - 2.1, br_x, br_x + 2.1]:
 					HD2DEnvironment.add_box(self, Vector3(0.18, 0.68, 0.18), Vector3(px_b, 0.44, float(bz_s)), slate_m)
 
-	# 3. Urban Planters, Benches, Nimbasa-Style Skyrail Gantry Arches & Cyan Light Shaft!
-	for gz in [13.4, 24.4]:
-		for gx in [23.2, 28.8]:
-			HD2DEnvironment.add_box(self, Vector3(0.46, 3.2, 0.46), Vector3(gx, 1.6, gz), slate_m, true)
-		HD2DEnvironment.add_box(self, Vector3(6.2, 0.34, 0.48), Vector3(26.0, 3.25, gz), bronze_m, true)
-		HD2DEnvironment.add_box(self, Vector3(5.2, 0.14, 0.52), Vector3(26.0, 3.25, gz), cyan_m, false)
+	# 3. Urban Planters, Benches, Northern Skyrail Gantry Arch (behind fountain) & Sleek Southern Flanking Pylons (unobstructed fountain sightline!)
+	for gx in [23.2, 28.8]:
+		HD2DEnvironment.add_box(self, Vector3(0.46, 3.6, 0.46), Vector3(gx, 1.8, 13.4), slate_m, true)
+	HD2DEnvironment.add_box(self, Vector3(6.2, 0.34, 0.48), Vector3(26.0, 3.65, 13.4), bronze_m, true)
+	HD2DEnvironment.add_box(self, Vector3(5.2, 0.14, 0.52), Vector3(26.0, 3.65, 13.4), cyan_m, false)
+	for gx_s in [23.2, 28.8]:
+		HD2DEnvironment.add_box(self, Vector3(0.46, 1.35, 0.46), Vector3(gx_s, 0.68, 24.4), slate_m, true)
+		HD2DEnvironment.add_box(self, Vector3(0.54, 0.12, 0.54), Vector3(gx_s, 1.38, 24.4), bronze_m, true)
+		HD2DEnvironment.add_box(self, Vector3(0.32, 0.24, 0.32), Vector3(gx_s, 1.54, 24.4), cyan_m, false)
 	for flp in [Vector3(21.2, 0.0, 14.0), Vector3(30.8, 0.0, 14.0), Vector3(21.2, 0.0, 22.4), Vector3(30.8, 0.0, 22.4)]:
 		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.0, 1.0)))
 	for bp in [[Vector3(22.2, 0.06, 20.6), 0.0], [Vector3(29.8, 0.06, 20.6), 0.0]]:

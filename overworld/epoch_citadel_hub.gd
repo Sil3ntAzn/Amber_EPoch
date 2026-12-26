@@ -239,7 +239,8 @@ func _build_citadel_hud() -> void:
 
 	var top_right := MarginContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right.offset_left = -182.0
+	top_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	top_right.offset_left = -210.0
 	top_right.offset_right = -8.0
 	top_right.offset_top = 8.0
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -375,7 +376,7 @@ func enter_elevator() -> bool:
 	var total_count: int = GameState.CITADEL_COUNCILOR_IDS.size()
 	if not GameState.all_councilors_cleared():
 		BattleSFX.play_cue("cancel", self)
-		_show_toast("ELEVATOR LOCKED — EPOCH COUNCIL: %d / %d CLEARED" % [cleared_count, total_count], Color(1.0, 0.46, 0.36))
+		_show_toast("ELEVATOR LOCKED — CLEAR ALL %d COUNCILORS" % total_count, Color(1.0, 0.46, 0.36))
 		elevator_blocked.emit(cleared_count, total_count)
 		return false
 

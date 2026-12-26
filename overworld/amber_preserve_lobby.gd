@@ -128,7 +128,7 @@ func _populate_preset_contents() -> void:
 	box_term.name = "PreserveAmberBoxTerminal"
 	box_term.terminal_name = "PRESERVE AMBERBOX TERMINAL"
 	box_term.pixel_font = pixel_font
-	box_term.position = Vector2(124.0, 12.0)
+	box_term.position = Vector2(146.0, -54.0)
 	_attach_box_collider(box_term, Vector2(24.0, 18.0))
 	_attach_terminal_visual(box_term, secondary_accent, accent_color, "BOX")
 	props.add_child(box_term)

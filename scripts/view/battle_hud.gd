@@ -342,7 +342,7 @@ func _build_primal_hud_badge(label_txt: String, align: int) -> PanelContainer:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if align == HORIZONTAL_ALIGNMENT_LEFT else Control.SIZE_SHRINK_END
-	p.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 5.0, 1.0, 5.0, 1.0))
+	p.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 9.0, 2.0, 9.0, 2.0))
 	var lbl := Label.new()
 	lbl.text = label_txt
 	lbl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
@@ -990,9 +990,9 @@ func _build_ui() -> void:
 	prml_margin.name = "PrimalBadgeMarginHost"
 	prml_margin.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	prml_margin.offset_left = 10
-	prml_margin.offset_right = 178
+	prml_margin.offset_right = 198
 	prml_margin.offset_top = 34
-	prml_margin.offset_bottom = 52
+	prml_margin.offset_bottom = 54
 	prml_margin.z_index = 12
 	prml_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(prml_margin)

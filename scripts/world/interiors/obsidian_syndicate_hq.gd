@@ -108,11 +108,11 @@ func _populate_interior() -> void:
 	vault_chest_prop = add_hub_prop("SyndicateVaultChest", Vector2(188, -62), Vector2(24, 18), "plaque_lit", "VAULT CACHE", _on_interact_vault_chest)
 	east_grunt_npc = add_hub_npc("SyndicateHQLabGruntEast", Vector2(126, 54), "syndicate_grunt", Vector2.LEFT, "LAB GRUNT", _on_interact_east_grunt)
 
-	# 4. South Corporate Reception Lobby — Receptionist Desk & Security PC Terminal
+	# 4. South Corporate Reception Lobby — Receptionist Desk & East-Wall Security PC Terminal
 	add_hub_prop("SyndicateReceptionDesk", Vector2(-68, 86), Vector2(54, 16), "desk", "RECEPTION", _on_interact_receptionist)
-	receptionist_npc = add_hub_npc("SyndicateReceptionist", Vector2(-68, 66), "marla", Vector2.DOWN, "RECEPTION", _on_interact_receptionist)
+	receptionist_npc = add_hub_npc("SyndicateReceptionist", Vector2(-68, 66), "guild_clerk", Vector2.DOWN, "RECEPTION", _on_interact_receptionist)
 	receptionist_npc.set_meta("hd2d_y_offset", 0.30)
-	add_hub_prop("SyndicateLobbyPC", Vector2(74, 86), Vector2(34, 16), "pc_terminal", "AMBERBOX PC", _on_interact_lobby_pc)
+	add_hub_prop("SyndicateLobbyPC", Vector2(196, 72), Vector2(24, 28), "pc_terminal", "AMBERBOX PC", _on_interact_lobby_pc)
 
 	# 5. Ceremonial Bronze Braziers framing the Executive Command Dais
 	add_hub_prop("SyndicateBrazierNW", Vector2(-84, -64), Vector2(16, 14), "brazier", "")
