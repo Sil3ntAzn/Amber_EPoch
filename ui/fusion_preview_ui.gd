@@ -796,13 +796,21 @@ class _FusionPreviewCanvas extends Control:
 				draw_string(fnt, Vector2(pr.position.x + 2.0, pr.position.y + 8.5), t_str.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, pr.size.x - 4.0, 5, Color.WHITE)
 			tx += pill_w + 4.0
 
-		# Anomaly / Custom Art Status Badge (y = 48..59)
+		# Anomaly / Self-Fusion / Custom Art Status Badge (y = 48..59)
 		var anom_v := str(data.get("anomaly_variant", ""))
+		var is_self := bool(data.get("is_self_fusion", false)) or (
+			not str(data.get("head_species_id", "")).is_empty()
+			and str(data.get("head_species_id", "")).to_lower() == str(data.get("body_species_id", "")).to_lower()
+		)
 		if not anom_v.is_empty() and fnt != null:
 			var ar := Rect2(rx, rect.position.y + 48.0, rw, 11.0)
 			_draw_rounded_pill(ar, Color("#2D1342"), Color("#DF8EFF"))
 			var anom_lbl := ("★ %s · CUSTOM" if is_custom_art else "✦ %s INHERITED") % anom_v.to_upper()
 			draw_string(fnt, Vector2(ar.position.x + 4.0, ar.position.y + 8.5), anom_lbl, HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#F6CEFF"))
+		elif is_self and is_custom_art and fnt != null:
+			var sr := Rect2(rx, rect.position.y + 48.0, rw, 11.0)
+			_draw_rounded_pill(sr, Color("#33220B"), Color("#FFD25A"))
+			draw_string(fnt, Vector2(sr.position.x + 4.0, sr.position.y + 8.5), "★ APEX SELF-FUSION (+25% XP)", HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#FFF0A6"))
 		elif is_custom_art and fnt != null:
 			var cr := Rect2(rx, rect.position.y + 48.0, rw, 11.0)
 			_draw_rounded_pill(cr, Color("#2B1F0E"), Color("#FFB84D"))
@@ -810,7 +818,8 @@ class _FusionPreviewCanvas extends Control:
 		elif fnt != null:
 			var nr := Rect2(rx, rect.position.y + 48.0, rw, 11.0)
 			_draw_rounded_pill(nr, Color("#151B26"), Color("#567084"))
-			draw_string(fnt, Vector2(nr.position.x + 4.0, nr.position.y + 8.5), "◈ DUAL-RESONANCE FORM", HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#A2C8E0"))
+			var res_lbl := "◈ APEX SELF-FORM (+25% XP)" if is_self else "◈ DUAL-RESONANCE FORM"
+			draw_string(fnt, Vector2(nr.position.x + 4.0, nr.position.y + 8.5), res_lbl, HORIZONTAL_ALIGNMENT_LEFT, rw - 8.0, 5, Color("#A2C8E0"))
 
 		# Subtle carved divider below Variant Selector Pill (y = 97)
 		draw_line(Vector2(rect.position.x + 5.0, rect.position.y + 97.0), Vector2(rect.end.x - 5.0, rect.position.y + 97.0), Color("#4A3E2A"), 1.0)

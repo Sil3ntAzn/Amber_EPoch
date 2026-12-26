@@ -21,6 +21,16 @@ const REPEL_PRIORITY: Array[String] = [
 ]
 
 
+static func _is_apex_self_fusion(mon: Dictionary) -> bool:
+	if not bool(mon.get("is_fused", false)) or bool(mon.get("is_triple_fused", false)):
+		return false
+	if bool(mon.get("is_self_fusion", false)):
+		return true
+	var h := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
+	var b := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
+	return (not h.is_empty()) and (h == b)
+
+
 static func is_exp_share_enabled() -> bool:
 	if TrainerSettings != null:
 		return bool(TrainerSettings.exp_share_enabled)
@@ -53,8 +63,11 @@ static func distribute_battle_exp(
 	var cfg: BalanceConfig = BalanceConfig.get_active()
 	var clean_active := clampi(active_party_index, 0, GameState.party.size() - 1)
 	var clean_base := maxi(0, int(round(float(maxi(0, base_exp)) * DifficultyManager.get_xp_bonus_multiplier())))
-	var active_lv := int(GameState.party[clean_active].get("level", 1))
+	var active_mon: Dictionary = GameState.party[clean_active]
+	var active_lv := int(active_mon.get("level", 1))
 	var active_exp := cfg.compute_scaled_recipient_xp(clean_base, enemy_level, active_lv, false) if enemy_level > 0 else clean_base
+	if _is_apex_self_fusion(active_mon) and active_exp > 0:
+		active_exp = int(round(float(active_exp) * 1.25))
 	active_res = GameState.award_party_exp(clean_active, active_exp, false)
 
 	if exp_share_on and clean_base > 0:
@@ -69,6 +82,8 @@ static func distribute_battle_exp(
 				continue
 			var bench_lv := int(member.get("level", 1))
 			var bench_exp := cfg.compute_scaled_recipient_xp(clean_base, enemy_level, bench_lv, true) if enemy_level > 0 else maxi(1, int(round(float(clean_base) * bench_ratio)))
+			if _is_apex_self_fusion(member) and bench_exp > 0:
+				bench_exp = int(round(float(bench_exp) * 1.25))
 			shared_results[i] = GameState.award_party_exp(i, bench_exp, false)
 
 	if auto_save:

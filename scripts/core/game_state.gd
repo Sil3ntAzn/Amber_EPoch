@@ -9486,7 +9486,10 @@ func compute_fusion_stats(
 	var blended_name := ""
 	var h_low := h_name.to_lower()
 	var b_low := b_name.to_lower()
-	if h_low != b_low and h_low.ends_with("breon") and b_low.ends_with("breon") and h_name.length() > 5 and b_name.length() > 5:
+	var is_self_fusion: bool = (h_key == b_key)
+	if is_self_fusion:
+		blended_name = "Apex " + h_name
+	elif h_low != b_low and h_low.ends_with("breon") and b_low.ends_with("breon") and h_name.length() > 5 and b_name.length() > 5:
 		var h_stem := h_name.left(h_name.length() - 5)
 		var b_stem := b_name.left(b_name.length() - 5).to_lower()
 		var tail_end := "n" if b_stem.ends_with("o") else ("on" if not b_stem.ends_with("a") else "eon")
@@ -9543,6 +9546,7 @@ func compute_fusion_stats(
 		"head_dex_id": PortedDexLoader.get_dex_id_for_species(h_key),
 		"body_dex_id": PortedDexLoader.get_dex_id_for_species(b_key),
 		"display_name": blended_name,
+		"is_self_fusion": is_self_fusion,
 		"types": fused_types,
 		"base_stats": fused_base,
 		"ability": ab,
@@ -9591,6 +9595,7 @@ func fuse_party_members(
 		"display_name": str(calc["display_name"]),
 		"is_nicknamed": false,
 		"is_fused": true,
+		"is_self_fusion": (h_key == b_key),
 		"head_species_id": h_key,
 		"body_species_id": b_key,
 		"head_id": h_key,

@@ -52,9 +52,13 @@ var _status_lbl: Label = null
 # Dual UI refs
 var _pair_a_lbl: Label = null
 var _pair_b_lbl: Label = null
+var _custom_filter_btn: Button = null
+var _partner_strip_row: HBoxContainer = null
+var _custom_only_mode: bool = false
 var _fwd_sprite: TextureRect = null
 var _fwd_shiny_vfx: ShinySparkleVFX = null
 var _fwd_name_lbl: Label = null
+var _fwd_art_badge_lbl: Label = null
 var _fwd_info_lbl: Label = null
 var _fwd_alt_row: PanelContainer = null
 var _fwd_alt_lbl: Label = null
@@ -65,6 +69,7 @@ var _fwd_fuse_btn: Button = null
 var _rev_sprite: TextureRect = null
 var _rev_shiny_vfx: ShinySparkleVFX = null
 var _rev_name_lbl: Label = null
+var _rev_art_badge_lbl: Label = null
 var _rev_info_lbl: Label = null
 var _rev_alt_row: PanelContainer = null
 var _rev_alt_lbl: Label = null
@@ -136,6 +141,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						cycle_reversed_variant()
 					else:
 						cycle_forward_variant()
+				elif k.keycode == KEY_C:
+					get_viewport().set_input_as_handled()
+					toggle_custom_art_filter()
 				elif k.keycode == KEY_LEFT or k.keycode == KEY_A:
 					_focused_orientation = "forward"
 				elif k.keycode == KEY_RIGHT or k.keycode == KEY_D:
@@ -174,6 +182,10 @@ func _unhandled_input(event: InputEvent) -> void:
 							cycle_forward_variant()
 					else:
 						open_tricore_sprite_gallery()
+				JOY_BUTTON_X:
+					if _mode == "dual":
+						get_viewport().set_input_as_handled()
+						toggle_custom_art_filter()
 
 
 func get_mode() -> String:
@@ -240,8 +252,80 @@ func get_selected_party_pair() -> Vector2i:
 	return Vector2i(_eligible_indices[_slot_a_pos], _eligible_indices[_slot_b_pos])
 
 
+func _pair_has_custom_art(party_idx_a: int, party_idx_b: int) -> Dictionary:
+	if party_idx_a < 0 or party_idx_b < 0 or party_idx_a >= GameState.party.size() or party_idx_b >= GameState.party.size():
+		return { "fwd": false, "rev": false, "any": false }
+	var sp_a := str(GameState.party[party_idx_a].get("species_id", "")).strip_edges().to_lower()
+	var sp_b := str(GameState.party[party_idx_b].get("species_id", "")).strip_edges().to_lower()
+	var f_ok := FusionSpriteBuilder.has_custom_fusion_sprite(sp_a, sp_b)
+	var r_ok := FusionSpriteBuilder.has_custom_fusion_sprite(sp_b, sp_a)
+	return { "fwd": f_ok, "rev": r_ok, "any": f_ok or r_ok }
+
+
+func count_custom_art_pairs_in_party() -> int:
+	var cnt := 0
+	for i in range(_eligible_indices.size()):
+		for j in range(i + 1, _eligible_indices.size()):
+			var info := _pair_has_custom_art(_eligible_indices[i], _eligible_indices[j])
+			if bool(info["any"]):
+				cnt += 1
+	return cnt
+
+
+func jump_to_next_custom_pair() -> bool:
+	if _eligible_indices.size() < 2:
+		return false
+	var custom_pairs: Array[Vector2i] = []
+	for i in range(_eligible_indices.size()):
+		for j in range(i + 1, _eligible_indices.size()):
+			if bool(_pair_has_custom_art(_eligible_indices[i], _eligible_indices[j])["any"]):
+				custom_pairs.append(Vector2i(i, j))
+	if custom_pairs.is_empty():
+		return false
+	var cur_a := mini(_slot_a_pos, _slot_b_pos)
+	var cur_b := maxi(_slot_a_pos, _slot_b_pos)
+	var cur_idx := -1
+	for k in range(custom_pairs.size()):
+		if custom_pairs[k].x == cur_a and custom_pairs[k].y == cur_b:
+			cur_idx = k
+			break
+	var next_p: Vector2i = custom_pairs[(cur_idx + 1) % custom_pairs.size()]
+	_slot_a_pos = next_p.x
+	_slot_b_pos = next_p.y
+	_forward_variant_idx = 0
+	_reversed_variant_idx = 0
+	_refresh_previews()
+	return true
+
+
+func toggle_custom_art_filter() -> bool:
+	_custom_only_mode = not _custom_only_mode
+	if _custom_only_mode:
+		var jumped := jump_to_next_custom_pair()
+		if not jumped and is_instance_valid(_status_lbl):
+			_status_lbl.text = "No ★ Custom Art pairs currently in party — Dual-Resonance Forms ready!"
+	else:
+		_refresh_previews()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.02, -3.0)
+	return _custom_only_mode
+
+
+func select_partner_b_pos(pos_b: int) -> void:
+	if pos_b < 0 or pos_b >= _eligible_indices.size() or pos_b == _slot_a_pos:
+		return
+	_slot_b_pos = pos_b
+	_forward_variant_idx = 0
+	_reversed_variant_idx = 0
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.02, -3.0)
+	_refresh_previews()
+
+
 func cycle_slot_a(delta: int) -> void:
 	if _eligible_indices.size() < 2:
+		return
+	if _custom_only_mode and jump_to_next_custom_pair():
 		return
 	_slot_a_pos = posmod(_slot_a_pos + delta, _eligible_indices.size())
 	if _slot_a_pos == _slot_b_pos:
@@ -254,6 +338,22 @@ func cycle_slot_a(delta: int) -> void:
 func cycle_slot_b(delta: int) -> void:
 	if _eligible_indices.size() < 2:
 		return
+	if _custom_only_mode:
+		var tries := 0
+		var cand := _slot_b_pos
+		while tries < _eligible_indices.size():
+			cand = posmod(cand + (1 if delta >= 0 else -1), _eligible_indices.size())
+			tries += 1
+			if cand == _slot_a_pos:
+				continue
+			if bool(_pair_has_custom_art(_eligible_indices[_slot_a_pos], _eligible_indices[cand])["any"]):
+				_slot_b_pos = cand
+				_forward_variant_idx = 0
+				_reversed_variant_idx = 0
+				_refresh_previews()
+				return
+		if jump_to_next_custom_pair():
+			return
 	_slot_b_pos = posmod(_slot_b_pos + delta, _eligible_indices.size())
 	if _slot_b_pos == _slot_a_pos:
 		_slot_b_pos = posmod(_slot_b_pos + (1 if delta >= 0 else -1), _eligible_indices.size())
@@ -705,6 +805,18 @@ func _build_ui() -> void:
 	b_next.pressed.connect(cycle_slot_b.bind(1))
 	sel_row.add_child(b_next)
 
+	_custom_filter_btn = _make_btn("[C] ★ CUSTOM", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_AMBER_GOLD)
+	_custom_filter_btn.name = "CustomArtFilterButton"
+	MesozoicUIStyle.style_bronze_button(_custom_filter_btn, pixel_font, 5, false)
+	_custom_filter_btn.pressed.connect(func() -> void: toggle_custom_art_filter())
+	sel_row.add_child(_custom_filter_btn)
+
+	# Party Partner Quick-Strip showing ★ Custom Fusion Art vs ◈ Dual-Resonance BEFORE selecting Partner B!
+	_partner_strip_row = HBoxContainer.new()
+	_partner_strip_row.name = "PartnerCustomBadgeStrip"
+	_partner_strip_row.add_theme_constant_override("separation", 2)
+	_dual_container.add_child(_partner_strip_row)
+
 	var cards := HBoxContainer.new()
 	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cards.add_theme_constant_override("separation", 6)
@@ -715,6 +827,7 @@ func _build_ui() -> void:
 	_fwd_sprite = fwd_parts["sprite"] as TextureRect
 	_fwd_shiny_vfx = fwd_parts["shiny_vfx"] as ShinySparkleVFX
 	_fwd_name_lbl = fwd_parts["name"] as Label
+	_fwd_art_badge_lbl = fwd_parts["art_badge"] as Label
 	_fwd_info_lbl = fwd_parts["info"] as Label
 	_fwd_alt_row = fwd_parts["alt_row"] as PanelContainer
 	_fwd_alt_lbl = fwd_parts["alt_lbl"] as Label
@@ -728,6 +841,7 @@ func _build_ui() -> void:
 	_rev_sprite = rev_parts["sprite"] as TextureRect
 	_rev_shiny_vfx = rev_parts["shiny_vfx"] as ShinySparkleVFX
 	_rev_name_lbl = rev_parts["name"] as Label
+	_rev_art_badge_lbl = rev_parts["art_badge"] as Label
 	_rev_info_lbl = rev_parts["info"] as Label
 	_rev_alt_row = rev_parts["alt_row"] as PanelContainer
 	_rev_alt_lbl = rev_parts["alt_lbl"] as Label
@@ -1014,6 +1128,12 @@ func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> D
 	_style_label(name_l, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	v.add_child(name_l)
 
+	var art_badge_l := Label.new()
+	art_badge_l.name = "RevArtBadgeLabel" if is_reversed else "FwdArtBadgeLabel"
+	art_badge_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(art_badge_l, 5, Color("#FFE48A"))
+	v.add_child(art_badge_l)
+
 	var info_l := Label.new()
 	info_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1084,6 +1204,7 @@ func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> D
 		"sprite": spr,
 		"shiny_vfx": sh_vfx,
 		"name": name_l,
+		"art_badge": art_badge_l,
 		"info": info_l,
 		"alt_row": alt_row,
 		"alt_lbl": alt_lbl,
@@ -1154,7 +1275,15 @@ func _refresh_previews() -> void:
 		_fwd_alt_row.visible = fwd_alt_cnt > 1
 		if fwd_alt_cnt > 1 and is_instance_valid(_fwd_alt_lbl):
 			_fwd_alt_lbl.text = SpriteRegistry.get_alt_label(fwd_pair_k, _forward_variant_idx)
-	var fwd_src := "IF-CUSTOM" if bool(fwd_vis.get("from_if_manifest", false)) else ("CUSTOM" if bool(fwd_vis.get("is_custom_sprite", false)) else "SHADER")
+	var is_self_pair: bool = (sp_a == sp_b)
+	var fwd_is_custom := bool(fwd_vis.get("is_custom_sprite", false))
+	if is_instance_valid(_fwd_art_badge_lbl):
+		if is_self_pair:
+			_fwd_art_badge_lbl.text = "★ APEX SELF-FUSION (+25% XP)" if fwd_is_custom else "◈ APEX SELF-FORM (+25% XP)"
+		else:
+			_fwd_art_badge_lbl.text = "★ CUSTOM FUSION ART" if fwd_is_custom else "◈ DUAL-RESONANCE FORM"
+		_fwd_art_badge_lbl.add_theme_color_override("font_color", Color("#FFE48A") if fwd_is_custom else Color("#9AC4DE"))
+	var fwd_src := "★ CUSTOM" if fwd_is_custom else "◈ RESONANCE"
 	var fwd_v_lbl := "CLASSIC" if FusionSpriteBuilder.normalize_variant(_forward_variant) == FusionSpriteBuilder.VARIANT_REFERENCE else "APEX"
 	_fwd_var_btn.text = "[V] %s (%s)" % [fwd_v_lbl, fwd_src]
 
@@ -1178,9 +1307,59 @@ func _refresh_previews() -> void:
 		_rev_alt_row.visible = rev_alt_cnt > 1
 		if rev_alt_cnt > 1 and is_instance_valid(_rev_alt_lbl):
 			_rev_alt_lbl.text = SpriteRegistry.get_alt_label(rev_pair_k, _reversed_variant_idx)
-	var rev_src := "IF-CUSTOM" if bool(rev_vis.get("from_if_manifest", false)) else ("CUSTOM" if bool(rev_vis.get("is_custom_sprite", false)) else "SHADER")
+	var rev_is_custom := bool(rev_vis.get("is_custom_sprite", false))
+	if is_instance_valid(_rev_art_badge_lbl):
+		if is_self_pair:
+			_rev_art_badge_lbl.text = "★ APEX SELF-FUSION (+25% XP)" if rev_is_custom else "◈ APEX SELF-FORM (+25% XP)"
+		else:
+			_rev_art_badge_lbl.text = "★ CUSTOM FUSION ART" if rev_is_custom else "◈ DUAL-RESONANCE FORM"
+		_rev_art_badge_lbl.add_theme_color_override("font_color", Color("#FFE48A") if rev_is_custom else Color("#9AC4DE"))
+	var rev_src := "★ CUSTOM" if rev_is_custom else "◈ RESONANCE"
 	var rev_v_lbl := "CLASSIC" if FusionSpriteBuilder.normalize_variant(_reversed_variant) == FusionSpriteBuilder.VARIANT_REFERENCE else "APEX"
 	_rev_var_btn.text = "[V] %s (%s)" % [rev_v_lbl, rev_src]
+
+	_refresh_partner_custom_strip(pair.x)
+
+
+func _refresh_partner_custom_strip(party_idx_a: int) -> void:
+	if not is_instance_valid(_partner_strip_row):
+		return
+	for ch in _partner_strip_row.get_children():
+		ch.queue_free()
+	var total_custom := count_custom_art_pairs_in_party()
+	if is_instance_valid(_custom_filter_btn):
+		_custom_filter_btn.text = "[C] ★ ONLY (%d)" % total_custom if _custom_only_mode else "[C] ★ CUSTOM (%d)" % total_custom
+		MesozoicUIStyle.style_bronze_button(_custom_filter_btn, pixel_font, 5, _custom_only_mode)
+	var lbl := Label.new()
+	lbl.text = "PARTNERS:"
+	_style_label(lbl, 5, MesozoicUIStyle.COL_MUTED_SAND)
+	_partner_strip_row.add_child(lbl)
+	for pos_i in range(_eligible_indices.size()):
+		if pos_i == _slot_a_pos:
+			continue
+		var pidx := _eligible_indices[pos_i]
+		var pm: Dictionary = GameState.party[pidx]
+		var p_sp := str(pm.get("species_id", "")).to_lower()
+		var cinfo := _pair_has_custom_art(party_idx_a, pidx)
+		var has_c := bool(cinfo["any"])
+		if _custom_only_mode and not has_c:
+			continue
+		var b := Button.new()
+		b.name = "PartnerStripBtn_%d" % pos_i
+		var tag := "★ " if has_c else "◈ "
+		var short_nm := str(pm.get("display_name", p_sp.capitalize())).left(9).to_upper()
+		b.text = tag + short_nm
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var is_sel := (pos_i == _slot_b_pos)
+		MesozoicUIStyle.style_bronze_button(b, pixel_font, 5, is_sel)
+		b.add_theme_color_override("font_color", Color("#FFE48A") if has_c else Color("#A6C4D8"))
+		var cap_pos := pos_i
+		b.pressed.connect(func() -> void: select_partner_b_pos(cap_pos))
+		_partner_strip_row.add_child(b)
+	if is_instance_valid(_status_lbl):
+		_status_lbl.text = "[V] Variant  |  [C] ★ Custom Filter (%d custom pair%s in party)  |  [Q/E] Dual/Tri-Core" % [
+			total_custom, "" if total_custom == 1 else "s"
+		]
 
 
 func _refresh_tricore_preview() -> void:
