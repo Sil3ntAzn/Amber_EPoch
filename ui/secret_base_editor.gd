@@ -60,7 +60,7 @@ func _build_ui() -> void:
 	var frame := PanelContainer.new()
 	frame.position = Vector2(10.0, 8.0)
 	frame.size = Vector2(364.0, 224.0)
-	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(9, 8, true))
 	root.add_child(frame)
 
 	var vb := VBoxContainer.new()

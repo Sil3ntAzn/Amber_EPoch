@@ -2476,8 +2476,11 @@ func _validate_overworld_transition_portals() -> void:
 	ow_dir.list_dir_begin()
 	var fn := ow_dir.get_next()
 	while not fn.is_empty():
-		if not ow_dir.current_is_dir() and fn.ends_with(".tscn"):
-			scene_paths.append("res://scenes/overworld/" + fn)
+		var clean_fn := fn.trim_suffix(".remap")
+		if not ow_dir.current_is_dir() and clean_fn.ends_with(".tscn"):
+			var full_scn := "res://scenes/overworld/" + clean_fn
+			if not scene_paths.has(full_scn):
+				scene_paths.append(full_scn)
 		fn = ow_dir.get_next()
 	ow_dir.list_dir_end()
 

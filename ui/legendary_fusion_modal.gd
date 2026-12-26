@@ -811,6 +811,36 @@ func _refresh_preview() -> void:
 			_update_stat_bars(host_mon, tgt_stats_dict, host_mon.get("base_stats", {}) as Dictionary, prev.get("base_stats", {}) as Dictionary)
 			if is_instance_valid(_confirm_btn):
 				_confirm_btn.text = "[E] FUSE PAIR"
+	else:
+		# No host/donor in party yet — render authentic target form preview & real base stats instead of empty box / dummy 150s!
+		var rec_fb := LegendaryFormManager.get_fusion_recipe(_key_item_id)
+		var fb_fid := str(rec_fb.get("result_form_id", rec_fb.get("triple_result_form_id", "")))
+		if fb_fid.is_empty():
+			var dmap: Variant = rec_fb.get("donor_results", {})
+			if dmap is Dictionary and not (dmap as Dictionary).is_empty():
+				fb_fid = str((dmap as Dictionary).values()[0])
+		if fb_fid.is_empty():
+			fb_fid = "kyurem_white"
+		var fdata := LegendaryFormManager.get_form_data(fb_fid)
+		var fb_tex := BW2SpriteAtlas.get_species_texture(fb_fid)
+		if fb_tex == null and not str(rec_fb.get("host_species_id", "")).is_empty():
+			fb_tex = BW2SpriteAtlas.get_species_texture(str(rec_fb.get("host_species_id", "kyurem")))
+		_result_sprite.texture = fb_tex
+		_result_sprite.material = null
+		_result_sprite.modulate = Color(0.62, 0.66, 0.76, 0.92)
+		if not fdata.is_empty():
+			_result_name_lbl.text = str(fdata.get("display_name", fb_fid)).to_upper()
+			_result_types_lbl.text = " / ".join(fdata.get("types", ["Dragon", "Ice"])).to_upper()
+			var f_ab := str(fdata.get("ability_id", fdata.get("ability", "turboblaze"))).replace("_", " ").to_upper()
+			_result_ability_lbl.text = "ABILITY: %s" % f_ab
+			var fb_bs: Dictionary = fdata.get("base_stats", {}) as Dictionary
+			if not fb_bs.is_empty():
+				var bs_as_stats := {
+					"max_hp": int(fb_bs.get("hp", 125)), "atk": int(fb_bs.get("atk", 120)),
+					"def": int(fb_bs.get("def", 90)), "sp_atk": int(fb_bs.get("sp_atk", 170)),
+					"sp_def": int(fb_bs.get("sp_def", 100)), "spd": int(fb_bs.get("spd", 95)),
+				}
+				_update_stat_bars(bs_as_stats, bs_as_stats, fb_bs, fb_bs)
 
 	if is_instance_valid(_confirm_btn):
 		_confirm_btn.disabled = not can_confirm

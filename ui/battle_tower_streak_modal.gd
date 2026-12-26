@@ -103,7 +103,7 @@ func _build_ui() -> void:
 	mode_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mode_pill.custom_minimum_size = Vector2(0.0, 14.0)
 	mode_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	mode_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 9.0, 3.0, 9.0, 3.0))
+	mode_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 12.0, 3.0, 12.0, 3.0))
 	var mode_l := Label.new()
 	mode_l.text = mode_lbl
 	mode_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -9505,6 +9505,8 @@ static func play_signature_move_vfx(
 		charge_flashed = true
 	_spawn_pixel_burst(att_pos, colors[0], colors[2], 6, 18.0, charge_dur, burst_host)
 	await tree.create_timer(charge_dur, true, false, true).timeout
+	if not is_instance_valid(host):
+		return
 
 	# --- STAGE 2: TRAVEL ---
 	var travel: Dictionary = stages.get("travel", {}) as Dictionary if stages.get("travel") is Dictionary else {}
@@ -9512,6 +9514,8 @@ static func play_signature_move_vfx(
 	var archetype: String = str(entry.get("archetype", "cosmic_beam")).strip_edges().to_lower()
 	play_archetype_vfx(archetype, colors, att_pos, tgt_pos, host)
 	await tree.create_timer(travel_dur, true, false, true).timeout
+	if not is_instance_valid(host):
+		return
 
 	# --- STAGE 3: IMPACT + SCREEN SHAKE ---
 	var impact: Dictionary = stages.get("impact", {}) as Dictionary if stages.get("impact") is Dictionary else {}

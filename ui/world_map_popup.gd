@@ -1746,7 +1746,7 @@ func _build_ui() -> void:
 	_legend_panel.name = "MapLegendPanel"
 	_legend_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_legend_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_legend_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 8.0, 2.0, 8.0, 2.0))
+	_legend_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 10.0, 3.0, 10.0, 4.0))
 	vbox.add_child(_legend_panel)
 
 	var leg_row := HBoxContainer.new()

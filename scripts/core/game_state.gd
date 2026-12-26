@@ -9483,9 +9483,34 @@ func compute_fusion_stats(
 
 	var h_name := str(h_sp.get("display_name", h_key.capitalize()))
 	var b_name := str(b_sp.get("display_name", b_key.capitalize()))
-	var prefix_len := clampi(int(ceil(float(h_name.length()) * 0.5)), 2, maxi(2, h_name.length() - 1))
-	var suffix_len := clampi(int(ceil(float(b_name.length()) * 0.5)), 2, maxi(2, b_name.length() - 1))
-	var blended_name := h_name.left(prefix_len) + b_name.right(suffix_len).to_lower()
+	var blended_name := ""
+	var h_low := h_name.to_lower()
+	var b_low := b_name.to_lower()
+	if h_low != b_low and h_low.ends_with("breon") and b_low.ends_with("breon") and h_name.length() > 5 and b_name.length() > 5:
+		var h_stem := h_name.left(h_name.length() - 5)
+		var b_stem := b_name.left(b_name.length() - 5).to_lower()
+		var tail_end := "n" if b_stem.ends_with("o") else ("on" if not b_stem.ends_with("a") else "eon")
+		if b_stem.ends_with("a"):
+			b_stem = b_stem.left(b_stem.length() - 1)
+		blended_name = h_stem + b_stem + tail_end
+	elif h_low != b_low and h_low.begins_with("regi") and b_low.begins_with("regi") and h_name.length() > 4 and b_name.length() > 4:
+		var h_tail := h_name.substr(4).to_lower()
+		var b_tail := b_name.substr(4).to_lower()
+		var h_cut := maxi(2, int(ceil(float(h_tail.length()) * 0.5)))
+		var b_cut := maxi(2, int(ceil(float(b_tail.length()) * 0.55)))
+		blended_name = "Regi" + h_tail.left(h_cut) + b_tail.right(b_cut)
+	else:
+		var prefix_len := clampi(int(ceil(float(h_name.length()) * 0.5)), 2, maxi(2, h_name.length() - 1))
+		var suffix_len := clampi(int(ceil(float(b_name.length()) * 0.5)), 2, maxi(2, b_name.length() - 1))
+		var p_part := h_name.left(prefix_len)
+		var s_part := b_name.right(suffix_len).to_lower()
+		if not p_part.is_empty() and not s_part.is_empty() and p_part.right(1).to_lower() == s_part.left(1):
+			s_part = s_part.substr(1)
+		blended_name = p_part + s_part
+		if h_low != b_low and (blended_name.to_lower() == h_low or blended_name.to_lower() == b_low):
+			var alt_p := h_name.left(clampi(prefix_len, 3, maxi(3, h_name.length() - 2)))
+			var alt_s := b_name.left(clampi(int(ceil(float(b_name.length()) * 0.5)), 3, b_name.length())).to_lower()
+			blended_name = alt_p + alt_s
 
 	var combined_moves: Array[String] = []
 	var h_moves: Array = head_mon.get("moves", get_default_moves_for_level(h_key, level)) as Array

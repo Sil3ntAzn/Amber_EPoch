@@ -917,6 +917,223 @@
       "mode": "official",
       "pokedex_id": 800,
       "use_legacy": false
+    },
+    {
+      "id": "ambree",
+      "mode": "original",
+      "stage": "starter",
+      "type": "normal",
+      "seed_offset": 11
+    },
+    {
+      "id": "pyrobreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "fire",
+      "seed_offset": 20
+    },
+    {
+      "id": "maribreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "water",
+      "seed_offset": 21
+    },
+    {
+      "id": "voltabreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "electric",
+      "seed_offset": 22
+    },
+    {
+      "id": "florabreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "grass",
+      "seed_offset": 23
+    },
+    {
+      "id": "cryobreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "ice",
+      "seed_offset": 24
+    },
+    {
+      "id": "brawbreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "fighting",
+      "seed_offset": 25
+    },
+    {
+      "id": "venobreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "poison",
+      "seed_offset": 26
+    },
+    {
+      "id": "terrabreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "ground",
+      "seed_offset": 27
+    },
+    {
+      "id": "aerobreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "flying",
+      "seed_offset": 28
+    },
+    {
+      "id": "psibreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "psychic",
+      "seed_offset": 29
+    },
+    {
+      "id": "chitinbreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "bug",
+      "seed_offset": 30
+    },
+    {
+      "id": "lithobreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "rock",
+      "seed_offset": 31
+    },
+    {
+      "id": "spectbreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "ghost",
+      "seed_offset": 32
+    },
+    {
+      "id": "dracobreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "dragon",
+      "seed_offset": 33
+    },
+    {
+      "id": "umbrabreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "dark",
+      "seed_offset": 34
+    },
+    {
+      "id": "ferrobreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "steel",
+      "seed_offset": 35
+    },
+    {
+      "id": "sylphbreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "fairy",
+      "seed_offset": 36
+    },
+    {
+      "id": "primebreon",
+      "mode": "original",
+      "stage": "final",
+      "type": "normal",
+      "seed_offset": 37
+    },
+    {
+      "id": "regipyre",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regitide",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regiflora",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regibrawl",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regivenom",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regiterra",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regigale",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regipsyche",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regichitin",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regiwraith",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regiumbra",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "regifae",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
     }
   ],
   "signature_fusions": [
@@ -2223,6 +2440,544 @@
       "classification": "primal_apex_variant",
       "output_path": "res://assets/audio/cries/extinction_fossil_primal.ogg",
       "bytes": 26867
+    },
+    {
+      "id": "ambree",
+      "species_id": "ambree",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "normal",
+      "types": [
+        "Normal"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 597.1,
+      "duration_sec": 0.585,
+      "ds_rate_hz": 20000,
+      "seed": 3558956565,
+      "seed_offset": 11,
+      "is_primal_apex": false,
+      "display_name": "Ambree",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/ambree.ogg",
+      "bytes": 8605
+    },
+    {
+      "id": "pyrobreon",
+      "species_id": "pyrobreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "fire",
+      "types": [
+        "fire"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 192.0,
+      "duration_sec": 1.242,
+      "ds_rate_hz": 18000,
+      "seed": 643588317,
+      "seed_offset": 20,
+      "is_primal_apex": false,
+      "display_name": "Pyrobreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/pyrobreon.ogg",
+      "bytes": 14278
+    },
+    {
+      "id": "maribreon",
+      "species_id": "maribreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "water",
+      "types": [
+        "water"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 236.3,
+      "duration_sec": 1.2,
+      "ds_rate_hz": 18000,
+      "seed": 368783478,
+      "seed_offset": 21,
+      "is_primal_apex": false,
+      "display_name": "Maribreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/maribreon.ogg",
+      "bytes": 12268
+    },
+    {
+      "id": "voltabreon",
+      "species_id": "voltabreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "electric",
+      "types": [
+        "electric"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 148.5,
+      "duration_sec": 1.012,
+      "ds_rate_hz": 19000,
+      "seed": 2733800581,
+      "seed_offset": 22,
+      "is_primal_apex": false,
+      "display_name": "Voltabreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/voltabreon.ogg",
+      "bytes": 12341
+    },
+    {
+      "id": "florabreon",
+      "species_id": "florabreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "grass",
+      "types": [
+        "grass"
+      ],
+      "primary_timbre": "grass_flora",
+      "fundamental_hz": 171.8,
+      "duration_sec": 1.22,
+      "ds_rate_hz": 19000,
+      "seed": 4108961284,
+      "seed_offset": 23,
+      "is_primal_apex": false,
+      "display_name": "Florabreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/florabreon.ogg",
+      "bytes": 12705
+    },
+    {
+      "id": "cryobreon",
+      "species_id": "cryobreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "ice",
+      "types": [
+        "ice"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 224.2,
+      "duration_sec": 1.135,
+      "ds_rate_hz": 19000,
+      "seed": 3177220761,
+      "seed_offset": 24,
+      "is_primal_apex": false,
+      "display_name": "Cryobreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/cryobreon.ogg",
+      "bytes": 12219
+    },
+    {
+      "id": "brawbreon",
+      "species_id": "brawbreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "fighting",
+      "types": [
+        "fighting"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 211.7,
+      "duration_sec": 1.108,
+      "ds_rate_hz": 18000,
+      "seed": 2745362878,
+      "seed_offset": 25,
+      "is_primal_apex": false,
+      "display_name": "Brawbreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/brawbreon.ogg",
+      "bytes": 11563
+    },
+    {
+      "id": "venobreon",
+      "species_id": "venobreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "poison",
+      "types": [
+        "poison"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 173.4,
+      "duration_sec": 0.952,
+      "ds_rate_hz": 18000,
+      "seed": 3199391630,
+      "seed_offset": 26,
+      "is_primal_apex": false,
+      "display_name": "Venobreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/venobreon.ogg",
+      "bytes": 10606
+    },
+    {
+      "id": "terrabreon",
+      "species_id": "terrabreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "ground",
+      "types": [
+        "ground"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 214.5,
+      "duration_sec": 1.114,
+      "ds_rate_hz": 16000,
+      "seed": 1766633494,
+      "seed_offset": 27,
+      "is_primal_apex": false,
+      "display_name": "Terrabreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/terrabreon.ogg",
+      "bytes": 11732
+    },
+    {
+      "id": "aerobreon",
+      "species_id": "aerobreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "flying",
+      "types": [
+        "flying"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 184.5,
+      "duration_sec": 1.034,
+      "ds_rate_hz": 16000,
+      "seed": 227015057,
+      "seed_offset": 28,
+      "is_primal_apex": false,
+      "display_name": "Aerobreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/aerobreon.ogg",
+      "bytes": 11113
+    },
+    {
+      "id": "psibreon",
+      "species_id": "psibreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "psychic",
+      "types": [
+        "psychic"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 233.2,
+      "duration_sec": 1.05,
+      "ds_rate_hz": 18000,
+      "seed": 2892215727,
+      "seed_offset": 29,
+      "is_primal_apex": false,
+      "display_name": "Psibreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/psibreon.ogg",
+      "bytes": 11277
+    },
+    {
+      "id": "chitinbreon",
+      "species_id": "chitinbreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "bug",
+      "types": [
+        "bug"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 136.3,
+      "duration_sec": 1.12,
+      "ds_rate_hz": 18000,
+      "seed": 3071310225,
+      "seed_offset": 30,
+      "is_primal_apex": false,
+      "display_name": "Chitinbreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/chitinbreon.ogg",
+      "bytes": 13071
+    },
+    {
+      "id": "lithobreon",
+      "species_id": "lithobreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "rock",
+      "types": [
+        "rock"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 133.7,
+      "duration_sec": 1.058,
+      "ds_rate_hz": 18000,
+      "seed": 378831059,
+      "seed_offset": 31,
+      "is_primal_apex": false,
+      "display_name": "Lithobreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/lithobreon.ogg",
+      "bytes": 11129
+    },
+    {
+      "id": "spectbreon",
+      "species_id": "spectbreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "ghost",
+      "types": [
+        "ghost"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 210.0,
+      "duration_sec": 1.169,
+      "ds_rate_hz": 19000,
+      "seed": 4141065837,
+      "seed_offset": 32,
+      "is_primal_apex": false,
+      "display_name": "Spectbreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/spectbreon.ogg",
+      "bytes": 12358
+    },
+    {
+      "id": "dracobreon",
+      "species_id": "dracobreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "dragon",
+      "types": [
+        "dragon"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 224.1,
+      "duration_sec": 1.026,
+      "ds_rate_hz": 16000,
+      "seed": 4201874291,
+      "seed_offset": 33,
+      "is_primal_apex": false,
+      "display_name": "Dracobreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/dracobreon.ogg",
+      "bytes": 12578
+    },
+    {
+      "id": "umbrabreon",
+      "species_id": "umbrabreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "dark",
+      "types": [
+        "dark"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 213.7,
+      "duration_sec": 0.977,
+      "ds_rate_hz": 16000,
+      "seed": 2567549297,
+      "seed_offset": 34,
+      "is_primal_apex": false,
+      "display_name": "Umbrabreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/umbrabreon.ogg",
+      "bytes": 12027
+    },
+    {
+      "id": "ferrobreon",
+      "species_id": "ferrobreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "steel",
+      "types": [
+        "steel"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 229.3,
+      "duration_sec": 1.225,
+      "ds_rate_hz": 16000,
+      "seed": 2331330642,
+      "seed_offset": 35,
+      "is_primal_apex": false,
+      "display_name": "Ferrobreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/ferrobreon.ogg",
+      "bytes": 12584
+    },
+    {
+      "id": "sylphbreon",
+      "species_id": "sylphbreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "fairy",
+      "types": [
+        "fairy"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 178.5,
+      "duration_sec": 0.956,
+      "ds_rate_hz": 19000,
+      "seed": 1549452138,
+      "seed_offset": 36,
+      "is_primal_apex": false,
+      "display_name": "Sylphbreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/sylphbreon.ogg",
+      "bytes": 10807
+    },
+    {
+      "id": "primebreon",
+      "species_id": "primebreon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "normal",
+      "types": [
+        "normal"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 137.5,
+      "duration_sec": 1.019,
+      "ds_rate_hz": 19000,
+      "seed": 3732704711,
+      "seed_offset": 37,
+      "is_primal_apex": false,
+      "display_name": "Primebreon",
+      "classification": "original_mesozoic",
+      "output_path": "res://assets/audio/cries/primebreon.ogg",
+      "bytes": 11195
+    },
+    {
+      "id": "regipyre",
+      "species_id": "regipyre",
+      "display_name": "Regipyre",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regipyre.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regitide",
+      "species_id": "regitide",
+      "display_name": "Regitide",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regitide.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regiflora",
+      "species_id": "regiflora",
+      "display_name": "Regiflora",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regiflora.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regibrawl",
+      "species_id": "regibrawl",
+      "display_name": "Regibrawl",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regibrawl.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regivenom",
+      "species_id": "regivenom",
+      "display_name": "Regivenom",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regivenom.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regiterra",
+      "species_id": "regiterra",
+      "display_name": "Regiterra",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regiterra.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regigale",
+      "species_id": "regigale",
+      "display_name": "Regigale",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regigale.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regipsyche",
+      "species_id": "regipsyche",
+      "display_name": "Regipsyche",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regipsyche.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regichitin",
+      "species_id": "regichitin",
+      "display_name": "Regichitin",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regichitin.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regiwraith",
+      "species_id": "regiwraith",
+      "display_name": "Regiwraith",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regiwraith.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regiumbra",
+      "species_id": "regiumbra",
+      "display_name": "Regiumbra",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regiumbra.wav",
+      "bytes": 40616
+    },
+    {
+      "id": "regifae",
+      "species_id": "regifae",
+      "display_name": "Regifae",
+      "stage": "apex",
+      "type": "rock",
+      "classification": "elemental_regi",
+      "output_path": "res://assets/audio/cries/regifae.wav",
+      "bytes": 40616
     }
   ],
   "official_direct_species": [

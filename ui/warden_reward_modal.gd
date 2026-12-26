@@ -159,7 +159,7 @@ func _build_ui() -> void:
 	# TM / Move Manual & Outpost / Paleodex Notice
 	var rew_row := PanelContainer.new()
 	rew_row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	rew_row.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 7.0, 4.0, 7.0, 4.0))
+	rew_row.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 11.0, 5.0, 11.0, 5.0))
 	vb.add_child(rew_row)
 
 	var rvb := VBoxContainer.new()

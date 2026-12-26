@@ -246,6 +246,26 @@ const SPECIES_HEAD_ANCHORS: Dictionary = {
 	"regiwraith": { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
 	"regiumbra":  { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
 	"regifae":    { "head_rect": Rect2i(26, 12, 44, 38), "attach": Vector2i(48, 30), "erase_r": Vector2i(21, 18), "scale": 0.94 },
+	# Prehistoric Ambree + all 18 Dinosaur Evolutions — pixel-measured 96x96 head & neck anchors (including quadrupeds & winged flyers!)
+	"ambree":      { "head_rect": Rect2i(6, 24, 34, 30),  "attach": Vector2i(23, 39), "erase_r": Vector2i(15, 13), "scale": 0.96 },
+	"pyrobreon":   { "head_rect": Rect2i(6, 14, 38, 30),  "attach": Vector2i(25, 29), "erase_r": Vector2i(17, 13), "scale": 0.98 },
+	"maribreon":   { "head_rect": Rect2i(6, 20, 38, 28),  "attach": Vector2i(25, 34), "erase_r": Vector2i(17, 12), "scale": 0.96 },
+	"voltabreon":  { "head_rect": Rect2i(8, 12, 44, 38),  "attach": Vector2i(30, 31), "erase_r": Vector2i(18, 16), "scale": 0.94 },
+	"florabreon":  { "head_rect": Rect2i(6, 12, 42, 34),  "attach": Vector2i(25, 30), "erase_r": Vector2i(16, 14), "scale": 0.96 },
+	"cryobreon":   { "head_rect": Rect2i(6, 10, 38, 36),  "attach": Vector2i(24, 28), "erase_r": Vector2i(17, 15), "scale": 0.96 },
+	"brawbreon":   { "head_rect": Rect2i(14, 10, 38, 32), "attach": Vector2i(33, 26), "erase_r": Vector2i(17, 14), "scale": 0.96 },
+	"venobreon":   { "head_rect": Rect2i(8, 10, 42, 34),  "attach": Vector2i(27, 26), "erase_r": Vector2i(18, 15), "scale": 0.96 },
+	"terrabreon":  { "head_rect": Rect2i(8, 13, 44, 50),  "attach": Vector2i(35, 42), "erase_r": Vector2i(26, 31), "scale": 0.96 },
+	"aerobreon":   { "head_rect": Rect2i(24, 16, 30, 30), "attach": Vector2i(39, 31), "erase_r": Vector2i(13, 13), "scale": 1.06 },
+	"psibreon":    { "head_rect": Rect2i(12, 10, 32, 34), "attach": Vector2i(28, 27), "erase_r": Vector2i(14, 15), "scale": 0.96 },
+	"chitinbreon": { "head_rect": Rect2i(10, 14, 34, 32), "attach": Vector2i(27, 30), "erase_r": Vector2i(15, 14), "scale": 0.96 },
+	"lithobreon":  { "head_rect": Rect2i(6, 40, 34, 32),  "attach": Vector2i(23, 56), "erase_r": Vector2i(15, 14), "scale": 0.94 },
+	"spectbreon":  { "head_rect": Rect2i(6, 14, 38, 32),  "attach": Vector2i(24, 30), "erase_r": Vector2i(16, 14), "scale": 0.96 },
+	"dracobreon":  { "head_rect": Rect2i(10, 14, 38, 32), "attach": Vector2i(28, 30), "erase_r": Vector2i(17, 14), "scale": 0.96 },
+	"umbrabreon":  { "head_rect": Rect2i(6, 12, 36, 34),  "attach": Vector2i(24, 29), "erase_r": Vector2i(16, 15), "scale": 0.96 },
+	"ferrobreon":  { "head_rect": Rect2i(6, 14, 38, 32),  "attach": Vector2i(25, 30), "erase_r": Vector2i(17, 14), "scale": 0.96 },
+	"sylphbreon":  { "head_rect": Rect2i(24, 12, 30, 30), "attach": Vector2i(39, 27), "erase_r": Vector2i(13, 13), "scale": 1.08 },
+	"primebreon":  { "head_rect": Rect2i(6, 12, 38, 32),  "attach": Vector2i(25, 28), "erase_r": Vector2i(17, 14), "scale": 0.98 },
 }
 
 static var _composite_lru: Dictionary = {} # key -> ImageTexture
@@ -1232,8 +1252,8 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 				for cx in range(maxi(0, b_attach.x - int(erx) - 2), mini(bw, b_attach.x + int(erx) + 2)):
 					var dx := (float(cx - b_attach.x)) / erx
 					var dy := (float(cy - b_attach.y)) / ery
-					# Keep rear-right neck connection intact (dx > 0.35), clear front-left old head
-					if dx * dx + dy * dy <= 0.95 and dx < 0.42:
+					# Keep rear-right neck/shoulder intact below neck line (dx >= 0.42 && dy >= -0.25), clear full upper crest/horns & front snout
+					if dx * dx + dy * dy <= 0.95 and (dx < 0.42 or dy < -0.25):
 						out_img.set_pixel(cx, cy, Color(0.0, 0.0, 0.0, 0.0))
 
 			# Stamp Head's pixel-crisp head/crest patch (nearest-neighbor) with smooth elliptical neck blend
