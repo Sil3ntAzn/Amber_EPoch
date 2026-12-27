@@ -2247,7 +2247,7 @@ const FISHING_RODS: Dictionary = {
 		"shiny_mult": 2.0,
 		"held_relic_chance": 0.25,
 		"bonus_relic_chance": 0.18,
-		"desc": "Carbon-amber telescopic rod. Unlocks deeper Mesozoic reef predators & 2x fishing shiny odds.",
+		"desc": "Carbon-amber telescopic rod. Reaches deeper Mesozoic reef predators and rare shimmering catches.",
 	},
 	"super_paleo_rod": {
 		"display_name": "Super Paleo-Rod",
@@ -2256,7 +2256,7 @@ const FISHING_RODS: Dictionary = {
 		"shiny_mult": 3.5,
 		"held_relic_chance": 0.45,
 		"bonus_relic_chance": 0.25,
-		"desc": "Master-grade conduit reel. Attracts apex ancient marine predators, held relics & 3.5x shiny odds.",
+		"desc": "Master-grade conduit reel. Draws out apex ancient marine predators, held relics & prized rare catches.",
 	},
 }
 
@@ -2431,7 +2431,7 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"tidal_shell":   { "display_name": "Tidal Shell",   "price": 5200, "bp_cost": 0, "min_trials": 1, "desc": "Ancient ammonite shell (+20% Water power & 3% periodic HP recovery)." },
 	"focus_fossil":  { "display_name": "Focus Fossil",  "price": 5600, "bp_cost": 0, "min_trials": 2, "desc": "Endures one lethal hit from full HP and boosts Rock/Ground moves by 12%." },
 	# --- Classic Homage Signature Relics ---
-	"red_scale":        { "display_name": "Red Scale",        "price": 8000,  "bp_cost": 0, "min_trials": 4, "desc": "A gleaming crimson scale shed by the Shiny Gyarados of Tideglass Cove (+15% Water/Dragon power)." },
+	"red_scale":        { "display_name": "Red Scale",        "price": 8000,  "bp_cost": 0, "min_trials": 4, "desc": "A gleaming crimson scale shed by the legendary red serpent of Tideglass Cove (+15% Water/Dragon power)." },
 	"sun_forged_relic": { "display_name": "Sun-Forged Relic", "price": 12000, "bp_cost": 0, "min_trials": 8, "desc": "Champion Alder's blazing keepsake (+15% Fire/Bug power and +12% Primal Charge)." },
 	# --- Ambree (#494) Held Evolution Items (+20% Type Power & Level 30 Evolution Catalyst) ---
 	"black_belt":    { "display_name": "Black Belt",    "price": 2200, "bp_cost": 12, "min_trials": 1, "desc": "+20% Fighting power. Evolves Ambree into Brawbreon at Level 30+." },
@@ -2832,17 +2832,17 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"shortcut_ids": [],
 		"route_tags": ["R1 -> Basalt Haven"],
 		"facilities": ["LAB", "MED", "CAMP", "HOUSES", "PRESERVE"],
-		"facility_list": ["Prof. Von Valencius's Field Station", "Med-Bay & Battle Dojo", "Basalt Wheelworks", "Amber Preserve Gate (Shiny Haxorus)", "Kindle Campfire Overlook"],
+		"facility_list": ["Prof. Von Valencius's Field Station", "Med-Bay & Battle Dojo", "Basalt Wheelworks", "Amber Preserve Sanctuary Gate", "Kindle Campfire Overlook"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Twin-bank river town housing Field Station, Med-Bay, Battle Dojo, Basalt Wheelworks & eastern trail gate to Amber Preserve Sanctuary (Lv. 60 Shiny Haxorus).",
+		"description": "Twin-bank river town housing Field Station, Med-Bay, Battle Dojo, Basalt Wheelworks & eastern trail gate to the secluded Amber Preserve Sanctuary.",
 	},
 	{
 		"zone_id": "basalt_haven",
 		"region_id": "mesozoic_basin",
 		"display_name": "Basalt Haven",
 		"short_label": "BASALT HAVEN",
-		"subtitle": "Southwest Harbor Metropolis",
+		"subtitle": "Coastal Starter Village",
 		"node_kind": "major_city",
 		"act": 1,
 		"era": "Triassic",
@@ -2858,11 +2858,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": ["tideglass_cove"],
 		"shortcut_ids": [],
 		"route_tags": ["R1", "R2", "FERRY -> Tideglass Cove"],
-		"facilities": ["LAB", "HOME", "RIVAL", "SHINY", "FERRY"],
+		"facilities": ["LAB", "HOME", "RIVAL", "TRAIL", "FERRY"],
 		"facility_list": ["Prof. Von Valencius's Lab", "Player's & Rival Vex's Houses", "Village Cottages & Fishing Pier", "Gilded Anomaly Outskirts Gate", "North Arch -> Route 1"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Peaceful coastal starter village featuring Prof. Von Valencius's Lab, Player's & Rival Vex's Houses, unique cottages & the western Gilded Trail gate to a guaranteed Static Shiny.",
+		"description": "Peaceful coastal starter village featuring Prof. Von Valencius's Lab, Player's & Rival Vex's Houses, unique cottages & the western Gilded Trail rumored to shimmer at dusk.",
 	},
 	{
 		"zone_id": "ochrebasin",
@@ -2994,11 +2994,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": ["basalt_haven"],
 		"shortcut_ids": [],
 		"route_tags": ["R7", "R8", "FERRY -> Basalt Haven"],
-		"facilities": ["TRIAL", "DOJO", "CYNTHIA", "ALDER", "GYARADOS", "FERRY"],
-		"facility_list": ["Reef Arena (Trial V) & Kyogre Sea-Cave", "Cynthia's Seaside Villa (Lv. 75-78)", "Alder's Beach Cottage & Red Gyarados Lagoon", "Battle Dojo, Maritime Museum & Harbor Mart", "Ferry Dock -> Basalt Haven & Preserve Boatman"],
+		"facilities": ["TRIAL", "DOJO", "CYNTHIA", "ALDER", "LAGOON", "FERRY"],
+		"facility_list": ["Reef Arena (Trial V) & Deep-Tide Sea-Cave", "Seaside Villa & Harbor Overlook", "Beach Cottage & Crimson Lagoon", "Battle Dojo, Maritime Museum & Harbor Mart", "Ferry Dock -> Basalt Haven & Preserve Boatman"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Major northeast coastal harbor hosting Reef Arena (Trial V), Cynthia's Seaside Villa, Alder's Beach Cottage, Red Gyarados Lagoon, Kyogre Shrine & Battle Dojo.",
+		"description": "Major northeast coastal harbor hosting Reef Arena (Trial V), Seaside Villa, Beach Cottage, storm-churned Crimson Lagoon, Deep-Tide Shrine & Battle Dojo.",
 	},
 	{
 		"zone_id": "frosthearth",
@@ -19420,7 +19420,7 @@ class _ShinyCharmRewardPopup extends CanvasLayer:
 		vbox.add_child(reward_lbl)
 
 		var desc_lbl := Label.new()
-		desc_lbl.text = "PLACED IN YOUR BAG. WILD SHINY ODDS ARE NOW TRIPLED (~1 IN 85)!"
+		desc_lbl.text = "PLACED IN YOUR BAG. SAID TO GREATLY INCREASE THE CHANCE OF FINDING RARE SHINY CREATURES!"
 		desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_style_label(desc_lbl, 7, Color(0.82, 0.88, 0.98))

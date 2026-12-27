@@ -20,12 +20,13 @@ var _last_toast: String = ""
 func _ready() -> void:
 	landmark_id = "amber_preserve_sanctuary"
 	landmark_title = "AMBER PRESERVE SANCTUARY"
-	landmark_subtitle = "PALEODEX COMPLETION CLEARING · SHINY HAXORUS"
+	landmark_subtitle = "SECLUDED PALEODEX CLEARING"
 	super._ready()
 	if GameState != null and not GameState.homage_event_resolved.is_connected(_on_homage_resolved):
 		GameState.homage_event_resolved.connect(_on_homage_resolved)
 	refresh_haxorus_state()
-	add_action_hint_bar("[E] CHALLENGE SHINY HAXORUS  ·  [ESC] SAIL TO TIDEGLASS COVE")
+	var resolved_now := GameState != null and GameState.shiny_haxorus_resolved
+	add_action_hint_bar("[E] SPEAK WITH BOATMAN  ·  [ESC] SAIL TO TIDEGLASS COVE" if resolved_now else "[E] APPROACH GUARDIAN  ·  [ESC] SAIL TO TIDEGLASS COVE")
 
 
 func _exit_tree() -> void:
@@ -37,7 +38,8 @@ func _exit_tree() -> void:
 func _on_homage_resolved(event_id: String, _outcome: String, _summary: Dictionary) -> void:
 	if event_id == "shiny_haxorus":
 		refresh_haxorus_state()
-	add_action_hint_bar("[E] CHALLENGE SHINY HAXORUS  ·  [ESC] SAIL TO TIDEGLASS COVE")
+	var resolved_now := GameState != null and GameState.shiny_haxorus_resolved
+	add_action_hint_bar("[E] SPEAK WITH BOATMAN  ·  [ESC] SAIL TO TIDEGLASS COVE" if resolved_now else "[E] APPROACH GUARDIAN  ·  [ESC] SAIL TO TIDEGLASS COVE")
 
 
 func _get_default_camera_pose() -> Dictionary:

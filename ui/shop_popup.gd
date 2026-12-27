@@ -123,6 +123,7 @@ func _ready() -> void:
 		HUDToastManager.dismiss_all()
 	layer = 78
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	MesozoicUIStyle.push_modal_overlay(self)
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
 	_build_ui()
@@ -450,10 +451,15 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(_list_scroll)
 	list_tray.add_child(_list_scroll)
 
+	var list_pad := MarginContainer.new()
+	list_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_pad.add_theme_constant_override("margin_right", 5)
+	_list_scroll.add_child(list_pad)
+
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 3)
-	_list_scroll.add_child(_list_box)
+	list_pad.add_child(_list_box)
 
 	_feedback_lbl = Label.new()
 	_feedback_lbl.text = "[W/S] Browse  •  [A/D] Mode  •  [E/Enter] Pick Qty (1-99)  •  [TAB] Quick x5/x10"
@@ -572,7 +578,7 @@ func _populate_buy_list(trials: int) -> void:
 		info.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
-		desc_lbl.text = str(entry["desc"]) if unlocked else "LOCKED — Clear %d Crest(s) to unlock." % req
+		desc_lbl.text = str(entry["desc"]) if unlocked else ("LOCKED — Clear 1 Apex Trial to unlock." if req == 1 else "LOCKED — Clear %d Apex Trials to unlock." % req)
 		_configure_row_desc_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.68, 0.44, 0.44))
 		info.add_child(desc_lbl)
 

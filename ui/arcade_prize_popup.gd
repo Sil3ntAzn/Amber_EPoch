@@ -499,7 +499,7 @@ func _build_ui() -> void:
 	footer.add_child(claim_pill)
 
 	var tab_pill := InputPromptPill.new()
-	tab_pill.configure("ui_page_down", "TAB", COLOR_CYAN, "Q/E", "LB/RB", true, pixel_font)
+	tab_pill.configure("", "TAB", COLOR_CYAN, "Q/E", "LB/RB", true, pixel_font)
 	footer.add_child(tab_pill)
 
 	var back_pill := InputPromptPill.new()

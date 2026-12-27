@@ -1192,7 +1192,7 @@ func _refresh_sidebar() -> void:
 		var msp := str(mass_ob.get("display_name", str(mass_ob.get("species_id", "???")).capitalize())).to_upper()
 		var mrem := int(mass_ob.get("remaining", 6))
 		_outbreak_card.visible = true
-		_outbreak_lbl.text = "MASS OUTBREAK!\n%s (%d left • 4x Shiny)" % [msp, mrem]
+		_outbreak_lbl.text = "MASS OUTBREAK!\n%s (%d sighted · Rare Glow)" % [msp, mrem]
 	elif not outbreak.is_empty():
 		var sp_name := str(outbreak.get("display_name", str(outbreak.get("species_id", "???")).capitalize())).to_upper()
 		var lo := int(outbreak.get("min_lvl", 65))
@@ -1202,7 +1202,7 @@ func _refresh_sidebar() -> void:
 	else:
 		_outbreak_card.visible = false
 
-	# Active Triggered Quest / Mission Banner (compact 2-line plaque — never clips footer!)
+	# Active Triggered Quest / Mission Banner (or zone expedition summary when no trial/outbreak/quest fills the slot!)
 	var zone_quests := GameState.get_triggered_map_quests_for_zone(_selected_zone_id)
 	if not zone_quests.is_empty():
 		var q_top: Dictionary = zone_quests[0] as Dictionary
@@ -1210,7 +1210,20 @@ func _refresh_sidebar() -> void:
 		if q_det.length() > 46:
 			q_det = q_det.left(45) + "…"
 		_objective_card.visible = true
+		_objective_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 2.0, 7.0, 2.0))
+		_objective_lbl.max_lines_visible = 2
+		_objective_lbl.add_theme_color_override("font_color", COL_AMBER_BRIGHT)
 		_objective_lbl.text = "★ %s\n%s" % [str(q_top.get("title", "ACTIVE MISSION")), q_det]
+	elif (not _trial_card.visible) and (not _outbreak_card.visible):
+		var z_desc := str(node.get("description", "")).strip_edges()
+		if not z_desc.is_empty():
+			_objective_card.visible = true
+			_objective_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 8.0, 2.0, 8.0, 2.0))
+			_objective_lbl.max_lines_visible = 2
+			_objective_lbl.add_theme_color_override("font_color", Color("#DDD2BC"))
+			_objective_lbl.text = z_desc
+		else:
+			_objective_card.visible = false
 	else:
 		_objective_card.visible = false
 

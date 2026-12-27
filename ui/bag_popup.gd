@@ -132,6 +132,8 @@ func _ready() -> void:
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	layer = 78
+	if not in_battle_mode:
+		MesozoicUIStyle.push_modal_overlay(self)
 	if process_mode == Node.PROCESS_MODE_INHERIT:
 		process_mode = Node.PROCESS_MODE_WHEN_PAUSED if in_battle_mode else Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
@@ -2117,9 +2119,11 @@ func _rebuild_item_details_panel(item: Dictionary, holders: Array[String]) -> vo
 func _make_detail_stat_box(title_txt: String, val_txt: String, accent: Color) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 1.5, 4.0, 1.5))
+	p.custom_minimum_size = Vector2(0.0, 24.0)
+	p.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 3.0, 5.0, 3.0))
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 1)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
 	p.add_child(vb)
 	var tl := Label.new()
 	tl.text = title_txt
@@ -2149,7 +2153,7 @@ func _make_telemetry_pill(txt: String, accent: Color) -> PanelContainer:
 
 
 func _make_micro_pill_style(_bg: Color, _border: Color) -> StyleBoxTexture:
-	return MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 1.5, 6.0, 1.5)
+	return MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 8.0, 2.5, 8.0, 2.5)
 
 
 func _make_primary_cta_btn(label_text: String, key_str: String = "E") -> Button:

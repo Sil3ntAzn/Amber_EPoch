@@ -855,7 +855,9 @@ func _refresh_header() -> void:
 		_wallet_label.text = _format_credits(GameState.wallet)
 	if is_instance_valid(_dex_label):
 		var counts: Dictionary = GameState.get_paleodex_counts()
-		_dex_label.text = "DEX %d/%d" % [int(counts["caught"]), int(counts["seen"])]
+		var caught_n: int = int(counts["caught"])
+		var basin_total: int = GameState.get_basin_paleodex_catalog().size()
+		_dex_label.text = "DEX %d/%d" % [caught_n, maxi(basin_total, caught_n)]
 	if is_instance_valid(_emblem_row):
 		for ch in _emblem_row.get_children():
 			_emblem_row.remove_child(ch)

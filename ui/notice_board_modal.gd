@@ -704,11 +704,29 @@ func _make_facility_button(idx: int, label_txt: String, accent: Color, fnt: Font
 
 static func compact_facility_pill_meta(raw_entry: String) -> Dictionary:
 	var lo := raw_entry.strip_edges().to_lower()
-	if lo.contains("lab") or lo.contains("crucible"):
+	if lo.contains("splicer") or lo.contains("crucible"):
+		return {
+			"label": "SPLICER",
+			"accent": Color("#F4A236"),
+			"desc": "Amber Resonance Splicer — fuse, customize & reverse partners!",
+		}
+	if lo.contains("lab"):
 		return {
 			"label": "LAB",
 			"accent": Color("#4CC8E0"),
 			"desc": "Paleo-Tech research laboratory & fossil revival bay.",
+		}
+	if lo.contains("healing"):
+		return {
+			"label": "HEALING",
+			"accent": Color("#E8657A"),
+			"desc": "Sacred healing oasis — restores full party HP & PP.",
+		}
+	if lo.contains("accord"):
+		return {
+			"label": "ACCORD",
+			"accent": Color("#D4A4FF"),
+			"desc": "Ancient Accord monument chronicling the Kindle Isles pact.",
 		}
 	if lo.contains("med-bay") or lo.contains("medbay") or lo.contains("shrine") or lo.contains("rest"):
 		return {
@@ -744,8 +762,12 @@ static func compact_facility_pill_meta(raw_entry: String) -> Dictionary:
 		return { "label": "MART", "accent": Color("#62D289"), "desc": "Standard Poké Balls, potions & field expedition gear." }
 	if lo.contains("museum") or lo.contains("appraiser"):
 		return { "label": "MUSEUM", "accent": Color("#E8C468"), "desc": "Prehistoric specimen exhibits & rare shard appraisal." }
+	if lo.contains("guildhall"):
+		return { "label": "GUILDHALL", "accent": Color("#E0A852"), "desc": "Sparkcrag Guildhall — move, ability & held-relic tuning." }
 	if lo.contains("excavation") or lo.contains("guild"):
 		return { "label": "DIG GUILD", "accent": Color("#D69C54"), "desc": "Paleo-Excavation headquarters & cavern dig supplies." }
+	if lo.contains("apricorn"):
+		return { "label": "APRICORN", "accent": Color("#F49336"), "desc": "Apricorn Island workshop — craft custom specialty Poké Balls." }
 	if lo.contains("stadium") or lo.contains("arena") or lo.contains("league"):
 		return { "label": "ARENA", "accent": Color("#FF6B52"), "desc": "Official Apex Trial stadium & Warden challenge floor." }
 	if lo.contains("sanctum") or lo.contains("council") or lo.contains("lodge"):

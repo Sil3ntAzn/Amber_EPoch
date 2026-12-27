@@ -69,10 +69,22 @@ func _ready() -> void:
 	_rng.randomize()
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
+	if GameState != null and not GameState.tokens_changed.is_connected(_on_tokens_changed):
+		GameState.tokens_changed.connect(_on_tokens_changed)
 	_refresh_ui()
 	if is_instance_valid(_btn_deal):
 		_btn_deal.grab_focus()
+
+
+func _exit_tree() -> void:
+	if GameState != null and GameState.tokens_changed.is_connected(_on_tokens_changed):
+		GameState.tokens_changed.disconnect(_on_tokens_changed)
+
+
+func _on_tokens_changed(_new_total: int) -> void:
+	_refresh_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -546,50 +558,124 @@ class _DinoCardTableView extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color("#123926"), true)
-		draw_rect(r.grow(-3.0), Color("#194D34"), false, 2.0)
-		draw_rect(r.grow(-6.0), Color(0.84, 0.68, 0.30, 0.45), false, 1.0)
+		# Deep woven casino-emerald felt backing with subtle recessed rail & diagonal pixel weave
+		draw_rect(r, Color("#0E2D1F"), true)
+		var inner := r.grow(-3.0)
+		draw_rect(inner, Color("#133D29"), true)
+		# Subtle woven felt diagonal grain + soft center spotlight
+		var step := 6
+		var gx := 4
+		while gx < int(size.x) - 4:
+			draw_line(Vector2(float(gx), 4.0), Vector2(float(gx), size.y - 4.0), Color(1.0, 1.0, 1.0, 0.025), 1.0)
+			gx += step
+		var gy := 4
+		while gy < int(size.y) - 4:
+			draw_line(Vector2(4.0, float(gy)), Vector2(size.x - 4.0, float(gy)), Color(0.0, 0.0, 0.0, 0.055), 1.0)
+			gy += step
+		draw_rect(Rect2(inner.position + Vector2(18.0, 10.0), inner.size - Vector2(36.0, 20.0)), Color(0.18, 0.56, 0.36, 0.14), true)
+		# Gilded inner trim + brass corner filigree brackets
+		draw_rect(inner, Color("#246245"), false, 1.5)
+		var trim := r.grow(-6.0)
+		draw_rect(trim, Color(0.88, 0.72, 0.34, 0.45), false, 1.0)
+		for cp in [
+			trim.position,
+			Vector2(trim.end.x - 4.0, trim.position.y),
+			Vector2(trim.position.x, trim.end.y - 4.0),
+			trim.end - Vector2(4.0, 4.0),
+		]:
+			draw_rect(Rect2(cp, Vector2(4.0, 4.0)), Color(0.92, 0.74, 0.34, 0.50), false, 1.0)
+
+		# Subtle gilded tabletop motto stamped across felt center
+		if pixel_font != null and _phase != "double_up":
+			var motto := "DINO 21  •  NATURAL PAYS 2.5x  •  DOUBLE-UP 2x"
+			draw_string(pixel_font, Vector2(0.0, size.y * 0.5 + 2.0), motto, HORIZONTAL_ALIGNMENT_CENTER, size.x, 4, Color(0.94, 0.80, 0.42, 0.26))
 
 		if _phase == "double_up" and not _hl_card.is_empty():
-			_draw_card(Vector2(size.x * 0.5 - 24.0, size.y * 0.5 - 30.0), _hl_card, false, true)
-			_draw_card(Vector2(size.x * 0.5 + 10.0, size.y * 0.5 - 30.0), {}, true, true)
+			_draw_card(Vector2(size.x * 0.5 - 38.0, size.y * 0.5 - 26.0), _hl_card, false, true)
+			_draw_card(Vector2(size.x * 0.5 + 4.0, size.y * 0.5 - 26.0), {}, true, true)
+			if pixel_font != null:
+				draw_string(pixel_font, Vector2(size.x * 0.5 - 10.0, size.y * 0.5 + 3.0), "VS", HORIZONTAL_ALIGNMENT_CENTER, 20.0, 6, Color("#FFD468"))
 			return
 
 		if _dealer.is_empty() and _player.is_empty():
 			# Decorative fanned deck in center when idle
 			for fi in range(3):
-				_draw_card(Vector2(size.x * 0.5 - 26.0 + float(fi) * 14.0, size.y * 0.5 - 22.0), {}, true, false)
+				_draw_card(Vector2(size.x * 0.5 - 28.0 + float(fi) * 14.0, size.y * 0.5 - 22.0 + float(absi(fi - 1)) * 2.0), {}, true, false)
 			return
 
-		var d_start_x := size.x * 0.5 - (float(_dealer.size()) * 32.0) * 0.5
+		var d_step := 33.0
+		var d_start_x := size.x * 0.5 - (float(_dealer.size() - 1) * d_step + 30.0) * 0.5
 		for i in range(_dealer.size()):
 			var face_down := (_hide_hole and i == 1)
-			_draw_card(Vector2(d_start_x + float(i) * 32.0, 8.0), _dealer[i], face_down, false)
+			_draw_card(Vector2(d_start_x + float(i) * d_step, 7.0), _dealer[i], face_down, false)
 
-		var p_start_x := size.x * 0.5 - (float(_player.size()) * 32.0) * 0.5
+		var p_step := 33.0
+		var p_start_x := size.x * 0.5 - (float(_player.size() - 1) * p_step + 30.0) * 0.5
 		for j in range(_player.size()):
-			_draw_card(Vector2(p_start_x + float(j) * 32.0, size.y - 50.0), _player[j], false, false)
+			_draw_card(Vector2(p_start_x + float(j) * p_step, size.y - 49.0), _player[j], false, false)
 
 	func _draw_card(pos: Vector2, card: Dictionary, face_down: bool, big: bool) -> void:
-		var cw := 36.0 if big else 28.0
-		var ch := 52.0 if big else 40.0
+		var cw := 36.0 if big else 30.0
+		var ch := 52.0 if big else 42.0
 		var rc := Rect2(pos, Vector2(cw, ch))
-		draw_rect(Rect2(pos + Vector2(2.0, 2.0), Vector2(cw, ch)), Color(0.0, 0.0, 0.0, 0.45), true)
+		var center := pos + Vector2(cw * 0.5, ch * 0.5)
+		# Crisp cast drop shadow onto felt
+		draw_rect(Rect2(pos + Vector2(2.0, 2.0), Vector2(cw, ch)), Color(0.0, 0.0, 0.0, 0.48), true)
 		if face_down:
-			draw_rect(rc, Color("#8A2622"), true)
-			draw_rect(rc, Color("#F4D498"), false, 1.5)
-			draw_rect(rc.grow(-4.0), Color("#D89E3C"), false, 1.0)
-			draw_circle(pos + Vector2(cw * 0.5, ch * 0.5), 6.0 if big else 4.5, Color("#F4A236"))
+			# Ornate Paleo-Tech Crimson & Gold Card Back with filigree lattice & amber ammonite seal
+			draw_rect(rc, Color("#F6ECCE"), true)
+			draw_rect(rc, Color("#24150E"), false, 1.0)
+			var inner := rc.grow(-2.0)
+			draw_rect(inner, Color("#7A1F1D"), true)
+			draw_rect(inner, Color("#D89B3C"), false, 1.0)
+			var fil := rc.grow(-4.0)
+			draw_rect(fil, Color("#5A1414"), true)
+			draw_rect(fil, Color("#F2C258"), false, 1.0)
+			# Subtle diamond filigree cross lines
+			draw_line(Vector2(center.x, fil.position.y + 1.0), Vector2(fil.end.x - 1.0, center.y), Color(0.95, 0.74, 0.30, 0.35), 1.0)
+			draw_line(Vector2(fil.end.x - 1.0, center.y), Vector2(center.x, fil.end.y - 1.0), Color(0.95, 0.74, 0.30, 0.35), 1.0)
+			draw_line(Vector2(center.x, fil.end.y - 1.0), Vector2(fil.position.x + 1.0, center.y), Color(0.95, 0.74, 0.30, 0.35), 1.0)
+			draw_line(Vector2(fil.position.x + 1.0, center.y), Vector2(center.x, fil.position.y + 1.0), Color(0.95, 0.74, 0.30, 0.35), 1.0)
+			# 4 gold corner pips
+			for cp in [
+				fil.position + Vector2(2.0, 2.0),
+				Vector2(fil.end.x - 3.0, fil.position.y + 2.0),
+				Vector2(fil.position.x + 2.0, fil.end.y - 3.0),
+				fil.end - Vector2(3.0, 3.0),
+			]:
+				draw_rect(Rect2(cp, Vector2(1.5, 1.5)), Color("#FFE088"), true)
+			# Centered amber fossil medallion
+			var rad := 7.0 if big else 5.5
+			draw_circle(center, rad + 1.0, Color("#2E140B"))
+			draw_circle(center, rad, Color("#E89B2E"))
+			draw_arc(center, rad, 0.0, TAU, 16, Color("#FFE48F"), 1.0)
+			draw_arc(center + Vector2(0.5, 0.0), rad * 0.55, 0.2, PI * 1.65, 12, Color("#6E3208"), 1.2)
+			draw_circle(center - Vector2(1.5, 1.5), 1.2, Color("#FFF7D0"))
 			return
-		draw_rect(rc, Color("#F8F2E4"), true)
-		draw_rect(rc, Color("#2A1D16"), false, 1.5)
+
+		# Crisp Vintage Ivory Playing Card Face
+		draw_rect(rc, Color("#FAF4E6"), true)
+		# Subtle bottom-right parchment shading strip for tactile card thickness
+		draw_rect(Rect2(pos.x + 1.0, pos.y + ch - 3.0, cw - 2.0, 2.0), Color("#E5D8BD"), true)
+		draw_rect(Rect2(pos.x + cw - 2.0, pos.y + 1.0, 1.0, ch - 2.0), Color("#E5D8BD"), true)
+		draw_rect(rc, Color("#2A1D16"), false, 1.2)
 		var suit: int = int(card.get("suit", 0))
 		var rank: int = int(card.get("rank", 1))
 		var is_red := (suit == 0 or suit == 1)
-		var col := Color("#C82E2E") if is_red else Color("#1D2636")
+		var col := Color("#C92A2A") if is_red else Color("#1A2438")
 		var rtxt := RANK_LABELS[clampi(rank, 1, 13)]
 		var stxt := SUIT_GLYPHS[clampi(suit, 0, 3)]
+		var is_royal := (rank == 1 or rank >= 11)
+		if is_royal:
+			# Ornate gilded inner court frame inset cleanly clear of corner rank/suit indices!
+			var court_rc := Rect2(pos.x + 8.0, pos.y + 8.0, cw - 16.0, ch - 16.0)
+			draw_rect(court_rc, Color(0.95, 0.85, 0.58, 0.28), true)
+			draw_rect(court_rc, Color("#D69E3A"), false, 1.0)
 		if pixel_font != null:
-			draw_string(pixel_font, pos + Vector2(3.0, 11.0), rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, col)
-			draw_string(pixel_font, pos + Vector2(cw * 0.5 - 5.0, ch * 0.5 + 5.0), stxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10 if big else 8, col)
-			draw_string(pixel_font, pos + Vector2(cw - 11.0, ch - 4.0), rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 5, col)
+			# Top-left rank + mini suit pip
+			draw_string(pixel_font, pos + Vector2(3.0, 9.0), rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 5, col)
+			draw_string(pixel_font, pos + Vector2(3.0, 15.0), stxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 5, col)
+			# Center hero suit emblem
+			draw_string(pixel_font, Vector2(pos.x, center.y + (5.0 if big else 4.0)), stxt, HORIZONTAL_ALIGNMENT_CENTER, cw, 11 if big else 9, col)
+			# Bottom-right rank properly right-aligned inside card (even for "10"!)
+			draw_string(pixel_font, Vector2(pos.x, pos.y + ch - 3.5), rtxt, HORIZONTAL_ALIGNMENT_RIGHT, cw - 3.0, 5, col)

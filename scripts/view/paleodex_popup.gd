@@ -527,7 +527,7 @@ func _build_ui() -> void:
 	_play_cry_btn.add_theme_constant_override("h_separation", 3)
 	_play_cry_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_play_cry_btn.size_flags_stretch_ratio = 0.94
-	_style_compact_button(_play_cry_btn, true, 4, 1)
+	_style_compact_button(_play_cry_btn, true, 6, 1)
 	_play_cry_btn.pressed.connect(play_selected_cry)
 	btn_row.add_child(_play_cry_btn)
 
@@ -538,7 +538,7 @@ func _build_ui() -> void:
 	_change_sprite_btn.add_theme_constant_override("h_separation", 3)
 	_change_sprite_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_change_sprite_btn.size_flags_stretch_ratio = 1.16
-	_style_compact_button(_change_sprite_btn, false, 4, 1)
+	_style_compact_button(_change_sprite_btn, false, 6, 1)
 	_change_sprite_btn.pressed.connect(func() -> void: open_sprite_gallery())
 	btn_row.add_child(_change_sprite_btn)
 
@@ -549,7 +549,7 @@ func _build_ui() -> void:
 	_shiny_toggle_btn.add_theme_constant_override("h_separation", 3)
 	_shiny_toggle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shiny_toggle_btn.size_flags_stretch_ratio = 0.90
-	_style_compact_button(_shiny_toggle_btn, false, 4, 1)
+	_style_compact_button(_shiny_toggle_btn, false, 6, 1)
 	_shiny_toggle_btn.disabled = true
 	_shiny_toggle_btn.pressed.connect(toggle_shiny_preview)
 	btn_row.add_child(_shiny_toggle_btn)
@@ -589,12 +589,12 @@ func _build_ui() -> void:
 	lore_frame.name = "PaleodexLoreBox"
 	lore_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lore_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	lore_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 6.0, 3.0, 6.0, 3.0))
+	lore_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 6.0, 2.0, 6.0, 2.0))
 	detail_vbox.add_child(lore_frame)
 
 	var lore_vb := VBoxContainer.new()
 	lore_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lore_vb.add_theme_constant_override("separation", 2)
+	lore_vb.add_theme_constant_override("separation", 1)
 	lore_frame.add_child(lore_vb)
 
 	var lore_hdr := Label.new()
@@ -605,14 +605,14 @@ func _build_ui() -> void:
 	_detail_blurb = Label.new()
 	_detail_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_blurb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_style_label(_detail_blurb, FONT_SZ_BODY, MesozoicUIStyle.COL_CREAM_TEXT, false)
+	_style_label(_detail_blurb, 5, MesozoicUIStyle.COL_CREAM_TEXT, false)
 	lore_vb.add_child(_detail_blurb)
 
 	# Structured HABITAT & ABILITY field-dossier strip (fills the vertical space cleanly!)
 	var meta_strip := PanelContainer.new()
 	meta_strip.name = "DexFieldMetaStrip"
 	meta_strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	meta_strip.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0))
+	meta_strip.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.5, 5.0, 1.5))
 	lore_vb.add_child(meta_strip)
 
 	var meta_vb := VBoxContainer.new()
@@ -622,19 +622,20 @@ func _build_ui() -> void:
 	_detail_habitat_lbl = Label.new()
 	_detail_habitat_lbl.visible = false
 	_detail_habitat_lbl.clip_text = true
-	_style_label(_detail_habitat_lbl, FONT_SZ_BODY, Color("#DECAA4"), false)
+	_style_label(_detail_habitat_lbl, 5, Color("#DECAA4"), false)
 	meta_vb.add_child(_detail_habitat_lbl)
 
 	_detail_location_lbl = Label.new()
 	_detail_location_lbl.name = "PaleodexWhereToCatchLabel"
-	_detail_location_lbl.clip_text = true
+	_detail_location_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_location_lbl.max_lines_visible = 2
 	_detail_location_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_style_label(_detail_location_lbl, FONT_SZ_BODY, Color("#7CE8D8"), false)
+	_style_label(_detail_location_lbl, 5, Color("#7CE8D8"), false)
 	meta_vb.add_child(_detail_location_lbl)
 
 	_detail_ability_lbl = Label.new()
 	_detail_ability_lbl.clip_text = true
-	_style_label(_detail_ability_lbl, FONT_SZ_BODY, Color("#A8D8EC"), false)
+	_style_label(_detail_ability_lbl, 5, Color("#A8D8EC"), false)
 	meta_vb.add_child(_detail_ability_lbl)
 
 	_detail_evo = Label.new()

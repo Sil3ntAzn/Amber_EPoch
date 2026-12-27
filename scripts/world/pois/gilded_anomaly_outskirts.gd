@@ -220,8 +220,8 @@ func trigger_gilded_shiny_encounter(instant_showcase: bool = false, do_scene_cha
 			"Gildodon",
 			"gildodon",
 			26,
-			"[GILDED SHINY ANOMALY]",
-			"SHING-RAAWR!! Following the glowing golden footprints paid off—a guaranteed Shiny Gilded Anomaly gleams before you!",
+			"[GILDED ANOMALY]",
+			"SHING-RAAWR!! Following the glowing golden footprints paid off—a dazzling, golden-hued Gildodon gleams before you!",
 			true,
 			gilded_encounter_data
 		)
@@ -240,7 +240,7 @@ func stage_gilded_anomaly_showcase() -> void:
 	if QuestManager != null:
 		QuestManager.show_quest_toast_pinned(
 			"THE GILDED ANOMALY",
-			"Glowing trail followed — Guaranteed Static Shiny encountered!",
+			"Glowing trail followed — a dazzling golden Gildodon appeared!",
 			"SHINY",
 			true
 		)

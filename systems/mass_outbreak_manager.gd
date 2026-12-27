@@ -94,7 +94,7 @@ static func trigger_mass_outbreak(
 		"shiny_mult": OUTBREAK_SHINY_MULT,
 		"announced": false,
 	}
-	var announcement := "MASS OUTBREAK! Wild %s spotted on %s! (4x Shiny)" % [disp_name, str(route_spec["label"])]
+	var announcement := "MASS OUTBREAK! Wild %s spotted on %s! (Rare Glimmer)" % [disp_name, str(route_spec["label"])]
 	GameState.mass_outbreak_changed.emit(GameState.active_mass_outbreak.duplicate(true), announcement)
 	return GameState.active_mass_outbreak.duplicate(true)
 

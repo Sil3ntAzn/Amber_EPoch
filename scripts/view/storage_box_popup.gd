@@ -2467,7 +2467,7 @@ func _refresh_status_hint() -> void:
 		_status_lbl.text = "MULTI-SELECT: Move [WASD] to expand box, press [E] to lift group! [ESC] Cancel"
 		_status_lbl.add_theme_color_override("font_color", Color("#8CF0B8"))
 	else:
-		_status_lbl.text = "[WASD]/Mouse Move  [E]/Drag Pick & Drop  [TAB] Hand Mode  [B] Box List  [O] Box Menu  [ESC] Close"
+		_status_lbl.text = "[WASD]/Mouse Move  [E]/Drag Pick  [Q/]] Box  [TAB] Hand  [B] Boxes  [O] Menu  [ESC] Close"
 		_status_lbl.add_theme_color_override("font_color", Color("#F2CA78"))
 
 

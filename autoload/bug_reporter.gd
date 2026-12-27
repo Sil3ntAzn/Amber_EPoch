@@ -93,6 +93,12 @@ func _ready() -> void:
 	_set_drawer_visible(false, false)
 
 
+func _exit_tree() -> void:
+	if _is_open and get_tree() != null:
+		get_tree().paused = _paused_before_open
+		_is_open = false
+
+
 func is_open() -> bool:
 	return _is_open
 

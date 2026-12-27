@@ -709,20 +709,30 @@ class _AmberFlipTile extends Button:
 		var alpha := 0.55 if dimmed else 1.0
 
 		if not is_flipped:
-			draw_rect(rect, Color(0.09, 0.13, 0.19, 0.96))
-			# Subtle diagonal storm-glass reflection
-			draw_line(Vector2(2, 2), Vector2(size.x - 3, 2), Color(0.24, 0.42, 0.56, 0.45), 1.0)
-			var bcol := Color("#F4A236") if focused else Color("#6E5030")
+			# Carved basalt-and-bronze stone tablet with beveled rim & etched amber diamond inlay
+			draw_rect(rect, Color("#171E2B"))
+			draw_rect(rect.grow(-2.0), Color("#1E2838"))
+			draw_line(Vector2(1, 1), Vector2(size.x - 2, 1), Color("#364B66"), 1.0)
+			draw_line(Vector2(1, 1), Vector2(1, size.y - 2), Color("#364B66"), 1.0)
+			draw_line(Vector2(1, size.y - 2), Vector2(size.x - 2, size.y - 2), Color("#0C1018"), 1.0)
+			draw_line(Vector2(size.x - 2, 1), Vector2(size.x - 2, size.y - 2), Color("#0C1018"), 1.0)
+			var bcol := Color("#F4A236") if focused else Color("#7A5B36")
 			draw_rect(rect, bcol, false, 2.0 if focused else 1.0)
 
 			# Memo Pin Badge (Mine, 1, 2, 3)
 			if memo != 0:
 				var m_txt := "☢" if memo == 1 else str(memo - 1)
 				var m_col := Color(1.0, 0.34, 0.38) if memo == 1 else (Color(0.68, 0.90, 1.0) if memo == 2 else Color(1.0, 0.78, 0.24))
-				draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color(m_col.r, m_col.g, m_col.b, 0.18))
+				draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color(m_col.r, m_col.g, m_col.b, 0.20))
 				draw_string(font, Vector2(0, size.y * 0.68), m_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, m_col)
 			else:
-				draw_circle(size * 0.5, 2.0, Color(0.22, 0.55, 0.70, 0.45))
+				var c := size * 0.5
+				var inlay := PackedVector2Array([
+					c + Vector2(0, -4.5), c + Vector2(4.5, 0), c + Vector2(0, 4.5), c + Vector2(-4.5, 0),
+				])
+				draw_colored_polygon(inlay, Color(0.88, 0.64, 0.28, 0.24 if not focused else 0.42))
+				draw_polyline(inlay + PackedVector2Array([inlay[0]]), Color(0.95, 0.74, 0.36, 0.45 if not focused else 0.85), 1.0)
+				draw_rect(Rect2(c.x - 1.0, c.y - 1.0, 2.0, 2.0), Color("#FFE288") if focused else Color("#7A6848"))
 			return
 
 		# Flipped Tile
@@ -770,8 +780,12 @@ class _EdgeReadout extends Control:
 		draw_rect(Rect2(0, 0, size.x, half_h), Color(0.18, 0.13, 0.05, 0.96))
 		draw_rect(Rect2(0, 0, size.x, half_h), Color(1.0, 0.69, 0.125, 0.9), false, 1.0)
 		draw_string(font, Vector2(0, half_h - 2.0), "%02d" % points, HORIZONTAL_ALIGNMENT_CENTER, size.x, 7, Color(1.0, 0.86, 0.36))
-		# Bottom half: Volcanic Mine Count
+		# Bottom half: Volcanic Mine Count with crisp pixel bomb/mine emblem
 		draw_rect(Rect2(0, half_h, size.x, half_h), Color(0.22, 0.06, 0.08, 0.96))
 		draw_rect(Rect2(0, half_h, size.x, half_h), Color(0.98, 0.32, 0.36, 0.9), false, 1.0)
-		draw_circle(Vector2(6.5, half_h + half_h * 0.5), 2.5, Color(1.0, 0.34, 0.34))
-		draw_string(font, Vector2(10.0, size.y - 2.5), str(mines), HORIZONTAL_ALIGNMENT_CENTER, size.x - 10.0, 7, Color(1.0, 0.66, 0.66))
+		var mc := Vector2(6.5, half_h + half_h * 0.5 + 0.5)
+		draw_circle(mc, 3.0, Color("#241214"))
+		draw_circle(mc, 2.2, Color("#E63838"))
+		draw_rect(Rect2(mc.x - 0.8, mc.y - 0.8, 1.6, 1.6), Color("#FFD25C"))
+		draw_rect(Rect2(mc.x - 0.5, mc.y - 4.0, 1.5, 1.5), Color("#FFF2A0"))
+		draw_string(font, Vector2(10.0, size.y - 2.5), str(mines), HORIZONTAL_ALIGNMENT_CENTER, size.x - 10.0, 7, Color(1.0, 0.72, 0.72))

@@ -670,12 +670,14 @@ class _SlotsReelViewport extends Control:
 		var cell_h: float = inner_h / 3.0
 		var font := pixel_font if pixel_font != null else ThemeDB.fallback_font
 
-		# Draw 3 independent reels
+		# Draw 3 independent curved-drum reels
 		for r in range(3):
 			var rx: float = pad_x + float(r) * (reel_w + 4.0)
 			var r_rect := Rect2(rx, pad_y, reel_w, inner_h)
-			draw_rect(r_rect, Color(0.08, 0.11, 0.16, 1.0))
-			draw_rect(r_rect, Color(0.24, 0.36, 0.48, 0.8), false, 1.0)
+			# Curved arcade drum shading: brighter cream-slate center, deeper shadow top & bottom
+			draw_rect(r_rect, Color("#111722"))
+			draw_rect(Rect2(rx + 1.0, pad_y + cell_h * 0.72, reel_w - 2.0, cell_h * 1.56), Color("#192232"))
+			draw_rect(Rect2(rx + 1.0, pad_y + cell_h * 1.05, reel_w - 2.0, cell_h * 0.90), Color("#1F2A3D"))
 
 			var strip: Array = ConduitSlotsPopup.REEL_STRIPS[r]
 			var sz: int = strip.size()
@@ -692,12 +694,18 @@ class _SlotsReelViewport extends Control:
 					continue
 				_draw_symbol(Vector2(rx + reel_w * 0.5, cy), sym_id, font)
 
+			# Top & bottom drum-curvature shadow bands + brass drum frame
+			draw_rect(Rect2(rx, pad_y, reel_w, 12.0), Color(0.02, 0.03, 0.05, 0.55))
+			draw_rect(Rect2(rx, pad_y + inner_h - 12.0, reel_w, 12.0), Color(0.02, 0.03, 0.05, 0.55))
+			draw_rect(r_rect, Color("#7A5834"), false, 1.2)
+			draw_line(Vector2(rx + 1.0, pad_y + 1.0), Vector2(rx + reel_w - 1.0, pad_y + 1.0), Color("#C99B52"), 1.0)
+
 		# Active & Winning Payline Bars
 		var active_lines: int = owner_popup.get_active_payline_count()
 		for l_idx in range(active_lines):
 			var offsets: Array = ConduitSlotsPopup.PAYLINE_OFFSETS[l_idx]
 			var is_win: bool = owner_popup._winning_lines.has(l_idx)
-			var col: Color = Color(1.0, 0.84, 0.22, 0.95) if is_win else Color(0.0, 0.90, 1.0, 0.30)
+			var col: Color = Color(1.0, 0.84, 0.22, 0.95) if is_win else Color(0.32, 0.88, 1.0, 0.34)
 			var width: float = 2.5 if is_win else 1.0
 			var y0: float = pad_y + cell_h * (1.5 + float(int(offsets[0])))
 			var y2: float = pad_y + cell_h * (1.5 + float(int(offsets[2])))
@@ -708,38 +716,92 @@ class _SlotsReelViewport extends Control:
 	func _draw_symbol(center: Vector2, sym_id: int, font: Font) -> void:
 		match sym_id:
 			ConduitSlotsPopup.SymbolId.AMBER_SHARD:
-				var pts := PackedVector2Array([
-					center + Vector2(0, -11), center + Vector2(9, 0),
-					center + Vector2(0, 11), center + Vector2(-9, 0),
+				# Multi-faceted golden-amber gemstone with warm bevel shading & inner sparkle
+				var outer := PackedVector2Array([
+					center + Vector2(0, -12), center + Vector2(9, -3), center + Vector2(7, 8),
+					center + Vector2(0, 12), center + Vector2(-7, 8), center + Vector2(-9, -3),
 				])
-				draw_colored_polygon(pts, Color(1.0, 0.69, 0.125))
-				draw_polyline(pts + PackedVector2Array([pts[0]]), Color(1.0, 0.94, 0.60), 1.0)
-				draw_circle(center + Vector2(-2, -3), 2.0, Color(1.0, 0.96, 0.82))
+				draw_colored_polygon(outer, Color("#3B1B06"))
+				var body := PackedVector2Array([
+					center + Vector2(0, -11), center + Vector2(8, -3), center + Vector2(6, 7),
+					center + Vector2(0, 11), center + Vector2(-6, 7), center + Vector2(-8, -3),
+				])
+				draw_colored_polygon(body, Color("#F0931E"))
+				# Upper-left lit facet & lower-right deep amber facet
+				draw_colored_polygon(PackedVector2Array([
+					center + Vector2(0, -11), center + Vector2(-8, -3), center + Vector2(0, 0),
+				]), Color("#FFD154"))
+				draw_colored_polygon(PackedVector2Array([
+					center + Vector2(8, -3), center + Vector2(6, 7), center + Vector2(0, 11), center + Vector2(0, 0),
+				]), Color("#C45D0E"))
+				draw_polyline(body + PackedVector2Array([body[0]]), Color("#FFF1A8"), 1.0)
+				draw_rect(Rect2(center.x - 3.5, center.y - 5.5, 2.5, 2.5), Color("#FFFCE0"))
 
 			ConduitSlotsPopup.SymbolId.CYAN_CONDUIT:
-				draw_circle(center, 10.0, Color(0.06, 0.22, 0.32))
-				draw_arc(center, 9.5, 0.0, TAU, 20, Color(0.0, 0.90, 1.0), 2.0)
-				draw_arc(center, 5.0, 0.0, TAU, 16, Color(0.68, 0.98, 1.0), 1.5)
-				draw_line(center + Vector2(-9, 0), center + Vector2(9, 0), Color(0.0, 0.90, 1.0), 1.5)
+				# Paleo-Tech storm-glass capacitor orb with bronze collar & plasma glow
+				draw_rect(Rect2(center.x - 11, center.y - 3, 22, 6), Color("#5E3E1E"))
+				draw_rect(Rect2(center.x - 11, center.y - 3, 22, 6), Color("#D8A658"), false, 1.0)
+				draw_circle(center, 10.0, Color("#0E2230"))
+				draw_circle(center, 8.5, Color("#125B78"))
+				draw_circle(center, 5.5, Color("#3AD8F4"))
+				draw_circle(center - Vector2(2.0, 2.0), 2.4, Color("#D8FCFF"))
+				draw_arc(center, 9.5, 0.0, TAU, 20, Color("#78F2FF"), 1.5)
+				draw_line(center + Vector2(-8, 0), center + Vector2(-4, -2), Color("#B8FFFF"), 1.0)
+				draw_line(center + Vector2(4, 2), center + Vector2(8, 0), Color("#B8FFFF"), 1.0)
 
 			ConduitSlotsPopup.SymbolId.FOSSIL_SKULL:
-				draw_rect(Rect2(center.x - 9, center.y - 8, 18, 11), Color(0.86, 0.82, 0.74))
-				draw_rect(Rect2(center.x - 6, center.y + 3, 12, 5), Color(0.76, 0.72, 0.64))
-				draw_rect(Rect2(center.x - 6, center.y - 4, 4, 4), Color(0.08, 0.10, 0.14))
-				draw_rect(Rect2(center.x + 2, center.y - 4, 4, 4), Color(0.08, 0.10, 0.14))
-				draw_line(center + Vector2(-3, 4), center + Vector2(-3, 8), Color(0.12, 0.12, 0.16), 1.0)
-				draw_line(center + Vector2(0, 4), center + Vector2(0, 8), Color(0.12, 0.12, 0.16), 1.0)
-				draw_line(center + Vector2(3, 4), center + Vector2(3, 8), Color(0.12, 0.12, 0.16), 1.0)
+				# Shaded prehistoric dinosaur skull with brow ridges, glowing amber sockets & jaw
+				draw_rect(Rect2(center.x - 10, center.y - 9, 20, 12), Color("#261F18"))
+				draw_rect(Rect2(center.x - 9, center.y - 8, 18, 10), Color("#E6DEC8"))
+				draw_rect(Rect2(center.x - 9, center.y - 8, 18, 3), Color("#FAF5E6"))
+				draw_rect(Rect2(center.x - 7, center.y + 2, 14, 6), Color("#C9BEA4"))
+				draw_rect(Rect2(center.x - 7, center.y + 2, 14, 6), Color("#261F18"), false, 1.0)
+				# Eye sockets with warm amber gleam
+				draw_rect(Rect2(center.x - 6, center.y - 4, 4, 4), Color("#151214"))
+				draw_rect(Rect2(center.x + 2, center.y - 4, 4, 4), Color("#151214"))
+				draw_rect(Rect2(center.x - 5, center.y - 3, 2, 2), Color("#F4A236"))
+				draw_rect(Rect2(center.x + 3, center.y - 3, 2, 2), Color("#F4A236"))
+				# Nasal notch & carved fangs
+				draw_rect(Rect2(center.x - 1, center.y, 2, 2), Color("#382E26"))
+				for tx in [-4.0, -1.0, 2.0, 5.0]:
+					draw_line(center + Vector2(tx, 3), center + Vector2(tx, 7.5), Color("#2B231C"), 1.0)
 
 			ConduitSlotsPopup.SymbolId.STARTER_CREST:
-				# Tri-elemental Fire / Water / Grass crest
-				draw_circle(center + Vector2(0, -5), 5.0, Color(1.0, 0.42, 0.16))
-				draw_circle(center + Vector2(-6, 4), 5.0, Color(0.16, 0.88, 1.0))
-				draw_circle(center + Vector2(6, 4), 5.0, Color(0.28, 0.92, 0.48))
-				draw_arc(center, 10.5, 0.0, TAU, 20, Color(1.0, 0.86, 0.34), 1.2)
+				# Ornate tri-elemental heraldic shield crest (Flame / Wave / Leaf)
+				var shield := PackedVector2Array([
+					center + Vector2(0, -11), center + Vector2(10, -7), center + Vector2(9, 4),
+					center + Vector2(0, 11), center + Vector2(-9, 4), center + Vector2(-10, -7),
+				])
+				draw_colored_polygon(shield, Color("#241910"))
+				# Top Flame panel
+				draw_colored_polygon(PackedVector2Array([
+					center + Vector2(0, -10), center + Vector2(9, -6), center + Vector2(0, 0), center + Vector2(-9, -6),
+				]), Color("#E85428"))
+				# Bottom-left Wave panel
+				draw_colored_polygon(PackedVector2Array([
+					center + Vector2(-9, -6), center + Vector2(0, 0), center + Vector2(0, 10), center + Vector2(-8, 3),
+				]), Color("#229CE6"))
+				# Bottom-right Leaf panel
+				draw_colored_polygon(PackedVector2Array([
+					center + Vector2(9, -6), center + Vector2(8, 3), center + Vector2(0, 10), center + Vector2(0, 0),
+				]), Color("#34B864"))
+				# Gold shield frame & center star boss
+				draw_polyline(shield + PackedVector2Array([shield[0]]), Color("#FFD868"), 1.5)
+				draw_line(center + Vector2(-9, -6), center, Color("#FFD868"), 1.0)
+				draw_line(center + Vector2(9, -6), center, Color("#FFD868"), 1.0)
+				draw_line(center, center + Vector2(0, 10), Color("#FFD868"), 1.0)
+				draw_circle(center, 3.0, Color("#FFF3B0"))
+				draw_circle(center, 1.5, Color("#E68A1E"))
 
 			ConduitSlotsPopup.SymbolId.APEX_777:
-				draw_rect(Rect2(center.x - 16, center.y - 10, 32, 20), Color(0.26, 0.12, 0.04))
-				draw_rect(Rect2(center.x - 16, center.y - 10, 32, 20), Color(1.0, 0.82, 0.22), false, 1.5)
-				draw_string(font, Vector2(center.x - 16, center.y + 4), "777", HORIZONTAL_ALIGNMENT_CENTER, 32.0, 10, Color(1.0, 0.90, 0.32))
-				draw_line(center + Vector2(-14, 7), center + Vector2(14, 7), Color(0.0, 0.90, 1.0), 1.2)
+				# Gleaming beveled crimson-and-gold jackpot plaque
+				var rc := Rect2(center.x - 18, center.y - 11, 36, 22)
+				draw_rect(rc, Color("#1D0A06"))
+				draw_rect(rc.grow(-1.0), Color("#5E1812"))
+				draw_rect(Rect2(rc.position.x + 2, rc.position.y + 2, rc.size.x - 4, 8), Color("#7D2218"))
+				draw_rect(rc, Color("#FFD868"), false, 1.5)
+				draw_rect(rc.grow(-2.5), Color("#B87624"), false, 1.0)
+				draw_string(font, Vector2(center.x - 17, center.y + 5), "777", HORIZONTAL_ALIGNMENT_CENTER, 36.0, 10, Color("#240C04"))
+				draw_string(font, Vector2(center.x - 18, center.y + 4), "777", HORIZONTAL_ALIGNMENT_CENTER, 36.0, 10, Color("#FFE266"))
+				draw_rect(Rect2(center.x - 15, center.y - 8, 2, 2), Color("#FFF7C4"))
+				draw_rect(Rect2(center.x + 13, center.y - 8, 2, 2), Color("#FFF7C4"))
