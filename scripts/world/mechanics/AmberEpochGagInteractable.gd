@@ -160,11 +160,16 @@ func _handle_fossil_salesman(auto_choice: String = "") -> void:
 		return
 
 	var complete_purchase := func() -> void:
+		if _has_flag("bought_scam_rock"):
+			return
+		var cur_gold: int = int(GameState.wallet) if GameState != null else 0
+		if cur_gold < 500:
+			return
 		GameState.gold -= 500
 		if GameState.has_method("add_item"):
 			GameState.add_item("slightly_warm_rock", 1)
 		_set_flag("bought_scam_rock", true)
-		_toast("Paid 500G for an 'Apex Fossil'... Received Slightly Warm Rock! (It's a regular rock. You got scammed. Hint: Show it to Prof. Von Valencius's Fossil Revival Matrix!)")
+		_toast("Paid 500G for an 'Apex Fossil'... Received Slightly Warm Rock! (Show Prof. Von Valencius's Lab!)")
 
 	var decline_purchase := func() -> void:
 		_toast("Shady Salesman: \"Tch! Your loss, kid! Come back when you recognize a genuine 500G bargain!\"")
@@ -182,7 +187,7 @@ func _handle_fossil_salesman(auto_choice: String = "") -> void:
 		self,
 		"SHADY SALESMAN",
 		"SUSPICIOUS DEAL · 500G",
-		"\"Psst! Hey kid! Keep it down... I've got a 100% genuine, super-rare Apex Fossil right here! Only 500G — once-in-a-lifetime deal! What do you say?\"\n\nYour Wallet: %dG" % gold,
+		"\"Psst! Hey kid! Keep it down... I've got a 100%% genuine, super-rare Apex Fossil right here! Only 500G — once-in-a-lifetime deal! What do you say?\"\n\nYour Wallet: %dG" % gold,
 		"BUY (500G)",
 		"NO THANKS",
 		func() -> void:

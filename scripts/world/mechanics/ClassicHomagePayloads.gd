@@ -350,6 +350,7 @@ static func show_choice_modal(
 
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	layer.add_child(root)
 
@@ -431,28 +432,64 @@ static func show_choice_modal(
 	no_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
 	btn_row.add_child(no_btn)
 
-	yes_btn.pressed.connect(func() -> void:
-		if Time.get_ticks_msec() - opened_msec < 160:
+	var state := { "resolved": false }
+	var finish_choice := func(accepted: bool) -> void:
+		if bool(state["resolved"]):
 			return
+		state["resolved"] = true
+		yes_btn.disabled = true
+		no_btn.disabled = true
 		if is_instance_valid(layer):
 			if MesozoicUIStyle != null:
 				MesozoicUIStyle.unregister_active_dialogue(layer)
 			layer.queue_free()
-		if on_accept.is_valid():
-			on_accept.call()
+		if accepted:
+			if on_accept.is_valid():
+				on_accept.call()
+		else:
+			if on_decline.is_valid():
+				on_decline.call()
+
+	yes_btn.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() - opened_msec < 160:
+			return
+		finish_choice.call(true)
 	)
 	no_btn.pressed.connect(func() -> void:
 		if Time.get_ticks_msec() - opened_msec < 160:
 			return
-		if is_instance_valid(layer):
-			if MesozoicUIStyle != null:
-				MesozoicUIStyle.unregister_active_dialogue(layer)
-			layer.queue_free()
-		if on_decline.is_valid():
-			on_decline.call()
+		finish_choice.call(false)
 	)
+	var esc_catcher := _ChoiceModalEscHandler.new()
+	esc_catcher.opened_msec = opened_msec
+	esc_catcher.on_cancel = func() -> void: finish_choice.call(false)
+	layer.add_child(esc_catcher)
 	yes_btn.call_deferred("grab_focus")
 	return layer
+
+
+class _ChoiceModalEscHandler extends Node:
+	var opened_msec: int = 0
+	var on_cancel: Callable = Callable()
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _unhandled_input(event: InputEvent) -> void:
+		var is_cancel := event.is_action_pressed("ui_cancel")
+		if not is_cancel and event is InputEventKey:
+			var k := event as InputEventKey
+			if k.pressed and not k.echo and k.keycode == KEY_ESCAPE:
+				is_cancel = true
+		if not is_cancel:
+			return
+		if Time.get_ticks_msec() - opened_msec < 160:
+			return
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+		if on_cancel.is_valid():
+			on_cancel.call()
 
 
 static func _load_hd2d_item_png(res_path: String) -> Texture2D:

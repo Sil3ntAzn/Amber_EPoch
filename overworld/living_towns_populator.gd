@@ -161,7 +161,7 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 		"apex_trial_2_cleared",
 		PackedStringArray(["Von Valencius Field Station", "Med-Bay", "Battle Dojo", "Basalt Wheelworks", "Fernhollow Scout Lodge", "Twin River Bridges"]))
 	_add_sky_gliders(zone, "seabird", 2)
-	_add_legendary_shrine_portal(zone, "PortalAmberPreserve", "amber_preserve_sanctuary", "AMBER PRESERVE (SHINY HAXORUS)",
+	_add_legendary_shrine_portal(zone, "PortalAmberPreserve", "amber_preserve_sanctuary", "AMBER PRESERVE SANCTUARY",
 		"res://scenes/pois/AmberPreserveSanctuary.tscn", Vector2(520.0, 240.0), "", Color("#48D87C"), Color("#FFD868"))
 	_add_regi_braille_vault(zone, "RegiVaultRegiflora", "regiflora", Vector2(248.0, 56.0))
 
@@ -199,7 +199,7 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 		"apex_trial_1_cleared",
 		PackedStringArray(["Von Valencius Lab", "Player's House", "Rival Vex's House", "Village Cottages", "Fishing Pier"]))
 	_add_sky_gliders(zone, "seabird", 2)
-	_add_legendary_shrine_portal(zone, "PortalGildedAnomaly", "gilded_anomaly_outskirts", "GILDED TRAIL (STATIC SHINY)",
+	_add_legendary_shrine_portal(zone, "PortalGildedAnomaly", "gilded_anomaly_outskirts", "GILDED TRAIL (GOLDEN GLIMMER)",
 		"res://scenes/pois/GildedAnomalyOutskirts.tscn", Vector2(108.0, 296.0), "", Color("#FFD254"), Color("#FFF2B8"))
 	_add_regi_braille_vault(zone, "SealedChamberBrailleStele", "", Vector2(276.0, 56.0), "sealed_chamber_stele")
 	if OperationSynapseManager.is_unlocked() and OperationSynapseManager.get_current_act() >= 1:

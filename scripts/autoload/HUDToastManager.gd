@@ -258,11 +258,11 @@ func show_banner(
 		_toast_panel.anchor_right = 1.0
 		_toast_panel.anchor_top = 0.0
 		_toast_panel.anchor_bottom = 0.0
-		_toast_panel.offset_left = -168.0
+		_toast_panel.offset_left = -176.0
 		_toast_panel.offset_right = -6.0
 		_toast_panel.offset_top = 6.0
-		_toast_panel.offset_bottom = 42.0
-		_toast_panel.custom_minimum_size = Vector2(162.0, 32.0)
+		_toast_panel.offset_bottom = 38.0
+		_toast_panel.custom_minimum_size = Vector2(170.0, 30.0)
 		_toast_panel.visible = false
 		_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 7.0, 8.0, 6.0))
 		_root.add_child(_toast_panel)
@@ -276,9 +276,9 @@ func show_banner(
 		_toast_title_lbl = Label.new()
 		_toast_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_toast_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_toast_title_lbl.max_lines_visible = 2
+		_toast_title_lbl.max_lines_visible = 4
 		_toast_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_toast_title_lbl.custom_minimum_size = Vector2(146.0, 0.0)
+		_toast_title_lbl.custom_minimum_size = Vector2(154.0, 0.0)
 		_toast_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_toast_title_lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
 		_toast_title_lbl.add_theme_font_size_override("font_size", 6)
@@ -288,9 +288,9 @@ func show_banner(
 		_toast_sub_lbl = Label.new()
 		_toast_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_toast_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_toast_sub_lbl.max_lines_visible = 2
+		_toast_sub_lbl.max_lines_visible = 3
 		_toast_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_toast_sub_lbl.custom_minimum_size = Vector2(146.0, 0.0)
+		_toast_sub_lbl.custom_minimum_size = Vector2(154.0, 0.0)
 		_toast_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_toast_sub_lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
 		_toast_sub_lbl.add_theme_font_size_override("font_size", 5)
@@ -303,6 +303,10 @@ func show_banner(
 	_toast_title_lbl.add_theme_color_override("font_color", accent_color.lerp(Color("#FFF6D8"), 0.55))
 	_toast_sub_lbl.text = subtitle.strip_edges()
 	_toast_sub_lbl.visible = not _toast_sub_lbl.text.is_empty()
+	_toast_panel.reset_size()
+	_toast_panel.offset_left = -176.0
+	_toast_panel.offset_right = -6.0
+	_toast_panel.offset_top = 6.0
 	_toast_panel.visible = true
 	_toast_panel.modulate.a = 0.0
 	if is_inside_tree():

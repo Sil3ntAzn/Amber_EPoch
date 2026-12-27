@@ -3562,7 +3562,9 @@ var bag: Dictionary = {
 	"revive": 1,
 	"amber_orb": 5,
 }
-var wallet: int = 1000
+var wallet: int = 1000:
+	set(value):
+		wallet = clampi(value, 0, MAX_CURRENCY)
 const MAX_GOLD: int = 999999
 const MAX_CURRENCY: int = 999999
 const CURRENCY_SYMBOL: String = "₽"

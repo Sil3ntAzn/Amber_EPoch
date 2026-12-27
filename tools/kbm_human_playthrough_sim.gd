@@ -458,11 +458,13 @@ func _k02_bedroom_basalt_haven_movement_and_notice_board() -> void:
 		var hud_hidden := (not is_instance_valid(eco_box)) or (not eco_box.visible)
 		var pd_lbl := modal.find_child("RewardPokedollarChip_Label", true, false) as Label if is_instance_valid(modal) else null
 		var pd_ok := is_instance_valid(pd_lbl) and pd_lbl.text == "₽600"
-		# Click SMITHY directory button with REAL mouse!
-		var smithy_btn := modal.find_child("FacilityBtn_SMITHY", true, false) as Button if is_instance_valid(modal) else null
-		var clicked_smithy := await _click_control(smithy_btn)
+		# Click VEX'S directory button (idx 2) with REAL mouse!
+		var fac2_btn := modal.find_child("FacilityBtn_VEX'S", true, false) as Button if is_instance_valid(modal) else null
+		if fac2_btn == null and is_instance_valid(modal) and modal._facility_buttons.size() >= 3:
+			fac2_btn = modal._facility_buttons[2]
+		var clicked_smithy := await _click_control(fac2_btn)
 		var idx_after_click := modal.get_selected_facility_index() if is_instance_valid(modal) else -1
-		# Step to FERRY with Right Arrow key!
+		# Step to COTTAGES (idx 3) with Right Arrow key!
 		board._lockout = 0.0
 		await _key_tap(KEY_RIGHT, 2, 2)
 		var idx_after_arrow := modal.get_selected_facility_index() if is_instance_valid(modal) else -1
@@ -497,6 +499,7 @@ func _k03_lab_starter_selection_and_rival_spacing() -> void:
 	GameState.player_starter_id = ""
 	GameState.set_flag(GameState.StoryFlags.HAS_STARTER, false, false)
 	GameState.set_flag("starter_chosen", false, false)
+	GameState.set_flag(GameState.StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, true, false)
 
 	var lab_ps := load("res://overworld/valencius_lab_interior.tscn") as PackedScene
 	var lab := lab_ps.instantiate() as ValenciusLabInterior
@@ -504,6 +507,8 @@ func _k03_lab_starter_selection_and_rival_spacing() -> void:
 	lab.auto_save_on_choice = false
 	add_child(lab)
 	await _tick(6)
+	lab.dismiss_lab_banner(false)
+	await _tick(2)
 
 	lab.open_starter_popup("kindlony")
 	await _tick(3)
@@ -536,6 +541,7 @@ func _k03_lab_starter_selection_and_rival_spacing() -> void:
 	# Walk south with [S]
 	GameState.mark_trainer_defeated(ValenciusLabInterior.RIVAL_LAB_TRAINER_ID, false)
 	lab._sync_pedestal_and_rival_states()
+	lab.player.global_position = Vector2(0.0, 28.0)
 	lab._is_exiting = true
 	var p0 := lab.player.global_position
 	await _key_hold_move(KEY_S, 16)
@@ -648,11 +654,11 @@ func _k04_wild_battle_mouse_keyboard_combat_and_catch() -> void:
 		"REAL Mouse Click on BattleHUD Move Card [1] fires move cleanly",
 		"clicked=%s fired=%s" % [str(clicked_m0), str(kb_fired[0])])
 
-	# 4. Dodge [SHIFT] & Guard [G]
+	# 4. Dodge [SPACE] & Guard [G]
 	arena.pb_engine.player_dodge_cd = 0.0
 	arena.pb_engine.player_guard_cd = 0.0
 	_key_press(KEY_A)
-	await _key_tap(KEY_SHIFT, 2, 2)
+	await _key_tap(KEY_SPACE, 2, 2)
 	var dodged := arena.pb_engine.player_dodge_iframe > 0.0 or arena.pb_engine.player_dodge_cd > 0.0
 	_key_release(KEY_A)
 	# Wait past dodge i-frames (0.22s) + end-lag (0.20s) + frame quantization / transient hitstun before pressing [G]
@@ -664,7 +670,7 @@ func _k04_wild_battle_mouse_keyboard_combat_and_catch() -> void:
 		await _tick(1)
 	await _key_tap(KEY_G, 2, 3)
 	var guarded := arena.pb_engine.player_guard_timer > 0.0 or arena.pb_engine.player_guard_cd > 0.0
-	_check(dodged and guarded, "Keyboard [SHIFT] Dodge & [G] Guard trigger cleanly",
+	_check(dodged and guarded, "Keyboard [SPACE] Dodge & [G] Guard trigger cleanly",
 		"dodge=%s guard=%s" % [str(dodged), str(guarded)])
 
 	# 5. [TAB] Creature Switch pauses combat & switches to Finnyx (slot 1) cleanly!
@@ -807,14 +813,14 @@ func _k05_hubs_mart_apricorn_amberbox_summary_paleodex_trophy() -> void:
 	add_child(box)
 	await _tick(4)
 	var page0 := box.current_box_page
-	await _key_tap(KEY_TAB, 2, 2)
+	await _key_tap(KEY_BRACKETRIGHT, 2, 2)
 	var page1 := box.current_box_page
 	await _key_tap(KEY_Q, 2, 2)
 	var page_back := box.current_box_page
 	await _key_tap(KEY_ESCAPE, 2, 3)
 	var box_closed := not is_instance_valid(box) or box.is_queued_for_deletion()
 	_check(page1 != page0 and page_back == page0 and box_closed,
-		"AmberBox Matrix flips pages via [TAB]/[Q] & closes via [ESC]",
+		"AmberBox Matrix flips pages via []]/[Q] & closes via [ESC]",
 		"page=%d->%d->%d closed=%s" % [page0, page1, page_back, str(box_closed)])
 	if is_instance_valid(box) and not box.is_queued_for_deletion():
 		box.queue_free()
@@ -1300,6 +1306,7 @@ func _k13_live_legendary_pokemon_hunt_capture_and_defeat() -> void:
 	var kyu_ins: Dictionary = await kyu_shrine.static_interactable.call("interact", kyu_shrine.player)
 	await _tick(2)
 	var kyu_ins_open := bool(kyu_shrine.static_interactable.call("is_inscription_open")) and not bool(kyu_ins.get("ok", true))
+	await get_tree().create_timer(0.18).timeout
 	await _key_tap(KEY_E, 2, 2)
 	var kyu_ins_closed := not bool(kyu_shrine.static_interactable.call("is_inscription_open"))
 
