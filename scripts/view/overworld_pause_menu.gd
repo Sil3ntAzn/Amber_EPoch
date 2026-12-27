@@ -2451,6 +2451,7 @@ class MoveReminderPopup extends CanvasLayer:
 	var _feedback_label: Label
 	var _preview_label: Label
 	var _list_box: VBoxContainer
+	var _close_btn: Button
 	var _busy: bool = false
 
 	func _init(party_index: int, font: Font = null) -> void:
@@ -2460,13 +2461,18 @@ class MoveReminderPopup extends CanvasLayer:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 
 	func _ready() -> void:
+		MesozoicUIStyle.push_modal_overlay(self)
 		_build_ui()
 		_refresh_list()
+
+	func _exit_tree() -> void:
+		MesozoicUIStyle.pop_modal_overlay(self)
 
 	func _unhandled_input(event: InputEvent) -> void:
 		if _busy:
 			return
-		if event.is_action_pressed("ui_cancel"):
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
 			get_viewport().set_input_as_handled()
 			closed.emit()
 
@@ -2523,18 +2529,27 @@ class MoveReminderPopup extends CanvasLayer:
 		_style_label(_preview_label, 7, HD2DMenuIcons.COL_MUTED_TEXT)
 		vbox.add_child(_preview_label)
 
-		var close_btn := _make_button("CLOSE")
-		close_btn.pressed.connect(func() -> void:
+		_close_btn = _make_button("CLOSE")
+		_close_btn.pressed.connect(func() -> void:
 			if not _busy:
 				closed.emit()
 		)
-		vbox.add_child(close_btn)
+		vbox.add_child(_close_btn)
 
 	func _refresh_list() -> void:
 		for child in _list_box.get_children():
 			_list_box.remove_child(child)
 			child.queue_free()
 		if _party_index < 0 or _party_index >= GameState.party.size():
+			_header_label.text = "MOVE REMINDER"
+			var empty_party_lbl := Label.new()
+			empty_party_lbl.text = "NO PARTY MEMBERS YET"
+			empty_party_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_style_label(empty_party_lbl, 8, HD2DMenuIcons.COL_MUTED_TEXT)
+			_list_box.add_child(empty_party_lbl)
+			_preview_label.text = ""
+			if is_instance_valid(_close_btn):
+				_close_btn.call_deferred("grab_focus")
 			return
 		var member: Dictionary = GameState.party[_party_index]
 		_header_label.text = "%s  —  MOVE REMINDER" % str(member.get("display_name", "???")).to_upper()
@@ -2546,6 +2561,8 @@ class MoveReminderPopup extends CanvasLayer:
 			_style_label(empty_lbl, 8, HD2DMenuIcons.COL_MUTED_TEXT)
 			_list_box.add_child(empty_lbl)
 			_preview_label.text = ""
+			if is_instance_valid(_close_btn):
+				_close_btn.call_deferred("grab_focus")
 			return
 		var first_btn: Button = null
 		for move_id in relearnable:

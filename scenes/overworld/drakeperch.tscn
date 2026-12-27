@@ -73,7 +73,7 @@ position = Vector2(432, 76)
 position = Vector2(76, 296)
 
 [node name="FromApexColosseum" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(628, 184)
+position = Vector2(628, 194)
 
 [node name="NorthToCycadSpire" type="Area2D" parent="Warps"]
 position = Vector2(432, 18)

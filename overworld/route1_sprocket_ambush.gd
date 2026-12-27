@@ -139,6 +139,10 @@ func _ready() -> void:
 	refresh_spawn_state()
 
 
+func _exit_tree() -> void:
+	_close_dialogue_ui(true)
+
+
 func refresh_spawn_state() -> void:
 	_is_active_encounter = are_requirements_met()
 	visible = _is_active_encounter
@@ -372,6 +376,9 @@ func _input(event: InputEvent) -> void:
 func _close_dialogue_ui(unlock_player: bool) -> void:
 	_is_typing = false
 	if is_instance_valid(_dlg_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_dlg_layer)
+			MesozoicUIStyle.mark_dialogue_just_closed()
 		_dlg_layer.queue_free()
 		_dlg_layer = null
 	_speaker_lbl = null

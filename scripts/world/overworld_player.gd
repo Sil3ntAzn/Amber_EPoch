@@ -58,6 +58,7 @@ var _indoor_bike_toast_layer: CanvasLayer = null
 var _indoor_bike_toast_tween: Tween = null
 var active_liquid_type: String = ""
 var is_grappling: bool = false
+var is_ice_sliding: bool = false
 var is_sitting: bool = false
 var is_sleeping: bool = false
 var active_bench: Node = null
@@ -1069,8 +1070,12 @@ func get_detected_interactable() -> Object:
 			continue
 		var dot_val := to_obj.normalized().dot(fdir) if dist > 1.0 else 1.0
 		if is_follower:
-			# Require player to intentionally face the follower so talking to NPCs/doors never misfires!
-			if dot_val < 0.35:
+			# Require follower to be separated from player's tile and intentionally faced so spawn overlap never triggers a phantom [E] prompt!
+			if dist < 6.0 or dot_val < 0.55:
+				continue
+		elif n2 is OverworldWarp:
+			# Never target an exit/door warp behind the player's back on entering a room!
+			if dot_val < 0.45:
 				continue
 		elif dot_val < 0.15 and dist > 20.0:
 			continue
@@ -1154,6 +1159,18 @@ func _physics_process(delta: float) -> void:
 		is_running = false
 		if is_instance_valid(_char_sprite):
 			_char_sprite.update_locomotion(facing_dir, false, false, delta)
+		return
+
+	if is_ice_sliding:
+		is_running = false
+		if is_instance_valid(_char_sprite):
+			_char_sprite.position.y = 0.0
+			_char_sprite.scale.y = 1.0
+			_char_sprite.update_locomotion(facing_dir, false, false, delta)
+		if breadcrumb_trail.is_empty() or global_position.distance_to(breadcrumb_trail[0]) >= maxf(2.0, breadcrumb_spacing_px):
+			breadcrumb_trail.push_front(global_position)
+			while breadcrumb_trail.size() > maxi(4, max_breadcrumbs):
+				breadcrumb_trail.pop_back()
 		return
 
 	_sync_sneak_state()

@@ -210,9 +210,14 @@ func transition_to_zone(
 	# 1. Lock player input cleanly before fade
 	_lock_scene_players(prev_scene, true)
 
-	# Dismiss any prior banner before fading
+	# Dismiss any active roaming cutscene or lingering toasts/banners before fading
+	if RoamingCutsceneDirector != null and RoamingCutsceneDirector.has_method("abort_active_cutscene"):
+		RoamingCutsceneDirector.abort_active_cutscene()
 	if HUDToastManager != null:
-		HUDToastManager.dismiss_zone_banner()
+		if HUDToastManager.has_method("dismiss_all"):
+			HUDToastManager.dismiss_all()
+		else:
+			HUDToastManager.dismiss_zone_banner()
 
 	# 2. 0.18s pixel-stepped fade-to-black
 	await _run_pixel_stepped_fade(true, PIXEL_FADE_SEC)

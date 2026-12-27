@@ -66,6 +66,20 @@ var _move_rng := RandomNumberGenerator.new()
 var _look_dirs: Array[Vector2] = []
 var _look_idx: int = 0
 var _owner_zone: OverworldZone2D = null
+var _active_dlg_layer: CanvasLayer = null
+var _active_challenge_player: OverworldPlayer = null
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_active_dlg_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_active_dlg_layer)
+		_active_dlg_layer.queue_free()
+		_active_dlg_layer = null
+	if is_instance_valid(_active_challenge_player):
+		_active_challenge_player.set_movement_locked(false)
+		_active_challenge_player = null
+	_is_challenging = false
 
 
 func _ready() -> void:
@@ -505,11 +519,13 @@ func interact(player: OverworldPlayer = null) -> void:
 		dialogue_requested.emit(display_name, post_lines)
 		_spawn_callout(post_lines[0] if not post_lines.is_empty() else "Good battle!", Color(0.84, 0.90, 0.98))
 		if DisplayServer.get_name() != "headless" and is_inside_tree() and not post_lines.is_empty():
+			_active_challenge_player = player
 			if is_instance_valid(player):
 				player.set_movement_locked(true)
 			await _show_trainer_dialogue_and_wait(display_name, post_lines)
 			if is_instance_valid(player):
 				player.set_movement_locked(false)
+			_active_challenge_player = null
 		return
 
 	_start_challenge_sequence(player, false)
@@ -524,6 +540,7 @@ func trigger_sight_challenge(player: OverworldPlayer) -> void:
 
 func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 	_is_challenging = true
+	_active_challenge_player = player
 	is_patrolling = false
 	is_walking = false
 	if is_instance_valid(_char_sprite):
@@ -625,6 +642,7 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 		if is_instance_valid(player):
 			player.set_movement_locked(false)
 
+	_active_challenge_player = null
 	_is_challenging = false
 
 
@@ -721,6 +739,7 @@ func _show_trainer_dialogue_and_wait(speaker: String, lines: Array[String]) -> v
 	layer.name = "TrainerChallengeDialogueLayer"
 	layer.layer = 68
 	add_child(layer)
+	_active_dlg_layer = layer
 	if MesozoicUIStyle != null:
 		MesozoicUIStyle.register_active_dialogue(layer)
 
@@ -888,7 +907,12 @@ func _show_trainer_dialogue_and_wait(speaker: String, lines: Array[String]) -> v
 						AudioManager.play_ui_sfx("confirm")
 
 	if is_instance_valid(layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(layer)
+			MesozoicUIStyle.mark_dialogue_just_closed()
 		layer.queue_free()
+	if _active_dlg_layer == layer:
+		_active_dlg_layer = null
 
 
 class _BeaconRematchCue2D extends Node2D:

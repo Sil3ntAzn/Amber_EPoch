@@ -72,7 +72,7 @@ position = Vector2(416, 504)
 position = Vector2(756, 296)
 
 [node name="FromApricornWorkshop" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(656, 204)
+position = Vector2(656, 212)
 
 [node name="SouthToAshcradle" type="Area2D" parent="Warps"]
 position = Vector2(416, 558)

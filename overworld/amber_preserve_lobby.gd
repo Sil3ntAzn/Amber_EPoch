@@ -134,12 +134,22 @@ func _populate_preset_contents() -> void:
 	props.add_child(box_term)
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(_active_overlay):
+		MesozoicUIStyle.pop_modal_overlay(_active_overlay)
+		_active_overlay.queue_free()
+		_active_overlay = null
+	if is_instance_valid(player):
+		player.set_movement_locked(false)
+
+
 func has_open_overlay() -> bool:
 	return is_instance_valid(_active_overlay)
 
 
 func close_active_overlay() -> void:
 	if is_instance_valid(_active_overlay):
+		MesozoicUIStyle.pop_modal_overlay(_active_overlay)
 		_active_overlay.queue_free()
 	_active_overlay = null
 	if is_instance_valid(player) and not _is_entering_dome:
@@ -162,6 +172,7 @@ func open_expedition_pass_dialog(interacting_player: OverworldPlayer = null) -> 
 	_active_overlay.layer = 88
 	_active_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_active_overlay)
+	MesozoicUIStyle.push_modal_overlay(_active_overlay)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -240,6 +251,7 @@ func confirm_expedition_pass() -> bool:
 
 	_is_entering_dome = true
 	if is_instance_valid(_active_overlay):
+		MesozoicUIStyle.pop_modal_overlay(_active_overlay)
 		_active_overlay.queue_free()
 	_active_overlay = null
 
@@ -489,7 +501,10 @@ func is_blocking_pause_menu() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if has_open_overlay() and event.is_action_pressed("ui_cancel"):
+	if not has_open_overlay():
+		return
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_active_overlay()
 

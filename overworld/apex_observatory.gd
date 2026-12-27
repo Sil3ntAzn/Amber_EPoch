@@ -71,6 +71,16 @@ func _ready() -> void:
 	call_deferred("check_pending_champion_victory")
 
 
+func _exit_tree() -> void:
+	_waiting_for_advance = false
+	_cutscene_running = false
+	if is_instance_valid(_vs_flash):
+		_vs_flash.queue_free()
+		_vs_flash = null
+	if is_instance_valid(player):
+		player.set_movement_locked(false)
+
+
 func _get_extra_diorama_refs() -> Dictionary:
 	var npcs: Array[Node] = []
 	if is_instance_valid(aurelius_actor):

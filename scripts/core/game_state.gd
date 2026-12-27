@@ -15456,6 +15456,10 @@ func transition_to_scene(target_scene_path: String, spawn_id: String = "", fade_
 		return
 	_is_transitioning = true
 	pending_warp_spawn_id = spawn_id
+	if RoamingCutsceneDirector != null and RoamingCutsceneDirector.has_method("abort_active_cutscene"):
+		RoamingCutsceneDirector.abort_active_cutscene()
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 
 	if is_inside_tree():
 		_ensure_transition_layer()

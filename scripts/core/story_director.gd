@@ -776,7 +776,7 @@ static func _populate_fernhollow_live(zone: OverworldZone2D) -> int:
 		"StoryNPC_WardenMireiFernhollow",
 		"Warden Mirei",
 		"warden_mirei",
-		Vector2(410.0, 174.0),
+		Vector2(410.0, 194.0),
 		Color(0.98, 0.88, 0.24),
 		{
 			1: [
@@ -896,7 +896,7 @@ static func _populate_bogstilt_live(zone: OverworldZone2D) -> int:
 		"StoryNPC_ValenciusBogstilt",
 		"Prof. Von Valencius",
 		"valencius",
-		Vector2(416.0, 252.0),
+		Vector2(416.0, 276.0),
 		COLOR_VALENCIUS,
 		{
 			1: [

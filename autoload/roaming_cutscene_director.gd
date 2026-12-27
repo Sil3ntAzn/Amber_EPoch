@@ -29,6 +29,7 @@ var _defs_by_id: Dictionary = {}
 var _def_order: Array[String] = []
 var _loaded: bool = false
 var _is_playing: bool = false
+var _play_seq: int = 0
 
 # Active runtime scene context
 var _active_scene: Node = null
@@ -226,7 +227,35 @@ func _set_all_players_locked(scene_node: Node, locked: bool) -> Array[Node]:
 # PIXEL-SNAPPED CUTSCENE PRIMITIVES
 # ==============================================================================
 
+func _disconnect_scene_exit_watch() -> void:
+	if is_instance_valid(_active_scene) and _active_scene.tree_exiting.is_connected(_on_active_scene_exiting):
+		_active_scene.tree_exiting.disconnect(_on_active_scene_exiting)
+
+
+func _on_active_scene_exiting() -> void:
+	abort_active_cutscene()
+
+
+func abort_active_cutscene() -> void:
+	_play_seq += 1
+	_disconnect_scene_exit_watch()
+	close_cutscene_dialogue()
+	_dismiss_weather_layer()
+	dismiss_roamer_unlocked_toast()
+	_cleanup_vfx()
+	if is_instance_valid(_active_scene):
+		_set_scene_hud_visible(_active_scene, true)
+		_set_all_players_locked(_active_scene, false)
+	_active_scene = null
+	_active_stage_3d = null
+	_active_stage_2d = null
+	_active_cam_3d = null
+	_active_cam_2d = null
+	_is_playing = false
+
+
 func _bind_scene_context(scene_node: Node) -> void:
+	_disconnect_scene_exit_watch()
 	_active_scene = scene_node
 	_active_stage_3d = null
 	_active_stage_2d = null
@@ -234,6 +263,8 @@ func _bind_scene_context(scene_node: Node) -> void:
 	_active_cam_2d = null
 	if scene_node == null or not is_instance_valid(scene_node):
 		return
+	if not scene_node.tree_exiting.is_connected(_on_active_scene_exiting):
+		scene_node.tree_exiting.connect(_on_active_scene_exiting, CONNECT_ONE_SHOT)
 	if "stage_root" in scene_node and scene_node.get("stage_root") is Node3D:
 		_active_stage_3d = scene_node.get("stage_root") as Node3D
 	elif scene_node is Node3D:
@@ -1084,6 +1115,8 @@ func show_cutscene_dialogue(
 	_dialogue_layer.layer = 86
 	_dialogue_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_dialogue_layer)
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.register_active_dialogue(_dialogue_layer)
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
 	var margin := MarginContainer.new()
@@ -1192,18 +1225,25 @@ func show_cutscene_dialogue(
 		_dlg_arrow_lbl.visible = true
 		return
 
-	while _dlg_open and not _dlg_confirmed and is_inside_tree():
+	var my_seq := _play_seq
+	while _dlg_open and not _dlg_confirmed and is_inside_tree() and my_seq == _play_seq:
 		await get_tree().process_frame
-	close_cutscene_dialogue()
+	if my_seq == _play_seq:
+		close_cutscene_dialogue()
 
 
 func close_cutscene_dialogue() -> void:
+	var was_open := _dlg_open or is_instance_valid(_dialogue_layer)
 	_dlg_open = false
 	_dlg_typing = false
 	_dlg_confirmed = false
 	if is_instance_valid(_dialogue_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_dialogue_layer)
 		_dialogue_layer.queue_free()
 		_dialogue_layer = null
+	if was_open and MesozoicUIStyle != null:
+		MesozoicUIStyle.mark_dialogue_just_closed()
 	_dlg_body_lbl = null
 	_dlg_arrow_lbl = null
 
@@ -1324,12 +1364,17 @@ func play_cutscene(event_id: String, scene_node: Node = null, options: Dictionar
 	var on_climax_capture: Callable = options.get("on_climax_capture", Callable()) as Callable
 
 	if _is_playing:
-		return { "ok": false, "reason": "busy" }
+		if not is_instance_valid(_active_scene):
+			abort_active_cutscene()
+		else:
+			return { "ok": false, "reason": "busy" }
 	var elig := can_trigger_cutscene(eid, sub_key, ignore_gates)
 	if not bool(elig.get("ok", false)):
 		return elig
 
 	var def := get_cutscene_def(eid)
+	_play_seq += 1
+	var my_seq := _play_seq
 	_is_playing = true
 	_bind_scene_context(scene_node)
 	_set_all_players_locked(scene_node, true)
@@ -1376,6 +1421,9 @@ func play_cutscene(event_id: String, scene_node: Node = null, options: Dictionar
 			if GameState != null:
 				GameState.set_flag("act2_ash_squall_triggered", true, false)
 
+	if my_seq != _play_seq:
+		return { "ok": false, "reason": "aborted" }
+
 	# Grant Key Items (lunar_feather / old_amber_chart) cleanly in GameState!
 	if not granted_key_item.is_empty() and GameState != null:
 		GameState.add_item(granted_key_item, 1, false)
@@ -1402,6 +1450,9 @@ func play_cutscene(event_id: String, scene_node: Node = null, options: Dictionar
 		show_roamer_unlocked_toast(toast_names, unlocked_species, 0.35 if fast_mode else 2.6, false)
 
 	await restore_camera(0.12 if fast_mode else 0.32)
+	if my_seq != _play_seq:
+		return { "ok": false, "reason": "aborted" }
+	_disconnect_scene_exit_watch()
 	_cleanup_vfx()
 	close_cutscene_dialogue()
 	_set_scene_hud_visible(scene_node, true)
@@ -1433,11 +1484,15 @@ func _run_johto_beasts(def: Dictionary, t_scale: float, auto_advance: float, on_
 
 	trigger_weather_flash("volcanic_spark", 0.65 * t_scale)
 	await camera_pan_and_shake(Vector3(0.0, 1.3, -1.8), 0.45 * t_scale, 5.5)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	var dlgs: Array = def.get("dialogue", []) as Array
 	if dlgs.size() >= 1:
 		var d0: Dictionary = dlgs[0] as Dictionary
 		await show_cutscene_dialogue(str(d0.get("speaker", "")), str(d0.get("subtitle", "")), str(d0.get("text", "")), str(d0.get("portrait", "")), auto_advance)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	# Raikou & Entei vault out in dramatic elemental arcs; Suicune pauses 0.8s facing the player!
 	if on_climax_capture.is_valid():
@@ -1460,10 +1515,16 @@ func _run_johto_beasts(def: Dictionary, t_scale: float, auto_advance: float, on_
 		await leap_arc_out(suicune, Vector3(0.0, 1.8, -6.5), 2.9, 0.45 * t_scale, 0.12, true, Color("#56E0FF"))
 	else:
 		await leap_arc_out(raikou, Vector3(-6.2, 0.8, -2.8), 2.8, 0.55 * t_scale, 0.0, false, Color("#FFE044"))
+		if not _is_playing:
+			return { "species": [], "names": [] }
 		await leap_arc_out(entei, Vector3(6.2, 0.8, -2.8), 2.8, 0.55 * t_scale, 0.0, false, Color("#FF6A32"))
+		if not _is_playing:
+			return { "species": [], "names": [] }
 		if dlgs.size() >= 2:
 			var d1: Dictionary = dlgs[1] as Dictionary
 			await show_cutscene_dialogue(str(d1.get("speaker", "")), str(d1.get("subtitle", "")), str(d1.get("text", "")), str(d1.get("portrait", "")), auto_advance)
+		if not _is_playing:
+			return { "species": [], "names": [] }
 		var pause_s := float(def.get("suicune_pause_sec", 0.8)) * t_scale
 		await leap_arc_out(suicune, Vector3(0.0, 1.4, -7.2), 3.0, 0.60 * t_scale, pause_s, true, Color("#56E0FF"))
 
@@ -1476,6 +1537,8 @@ func _run_kanto_birds(def: Dictionary, t_scale: float, auto_advance: float) -> D
 
 	var contrails: Array = def.get("contrails", []) as Array
 	for entry in contrails:
+		if not _is_playing:
+			return { "species": [], "names": [] }
 		var cd := entry as Dictionary
 		var sp := str(cd.get("species_id", "articuno"))
 		var col := Color(str(cd.get("color", "#78EEFF")))
@@ -1483,6 +1546,8 @@ func _run_kanto_birds(def: Dictionary, t_scale: float, auto_advance: float) -> D
 		await sky_flyby_shadow(sp, Vector3(-8.8, 3.2 + y_off, -2.4), Vector3(8.8, 3.9 + y_off, -2.4), col, 0.45 * t_scale)
 
 	for raw_d in (def.get("dialogue", []) as Array):
+		if not _is_playing:
+			return { "species": [], "names": [] }
 		var d := raw_d as Dictionary
 		await show_cutscene_dialogue(str(d.get("speaker", "")), str(d.get("subtitle", "")), str(d.get("text", "")), str(d.get("portrait", "")), auto_advance)
 
@@ -1492,14 +1557,22 @@ func _run_kanto_birds(def: Dictionary, t_scale: float, auto_advance: float) -> D
 func _run_eon_duo(def: Dictionary, t_scale: float, auto_advance: float) -> Dictionary:
 	trigger_weather_flash("eon_prism", 0.65 * t_scale)
 	await camera_pan_and_shake(Vector3(0.0, 2.4, -2.4), 0.36 * t_scale, 3.2)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	var dlgs: Array = def.get("dialogue", []) as Array
 	if dlgs.size() >= 1:
 		var d0: Dictionary = dlgs[0] as Dictionary
 		await show_cutscene_dialogue(str(d0.get("speaker", "")), str(d0.get("subtitle", "")), str(d0.get("text", "")), str(d0.get("portrait", "")), auto_advance)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	await sky_flyby_shadow("latios", Vector3(-8.5, 3.3, -2.0), Vector3(8.5, 3.8, -2.6), Color("#4CAEFF"), 0.46 * t_scale)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 	await sky_flyby_shadow("latias", Vector3(8.5, 2.9, -2.6), Vector3(-8.5, 3.5, -2.0), Color("#FF5A6E"), 0.46 * t_scale)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	if dlgs.size() >= 2:
 		var d1: Dictionary = dlgs[1] as Dictionary
@@ -1552,8 +1625,12 @@ func _run_sinnoh_roamers(def: Dictionary, sub_key: String, t_scale: float, auto_
 
 		var actor := spawn_overworld_roamer(sk, Vector3(0.0, 0.65, -2.1), 1.95, rcol)
 		await blink_teleport_out(actor, rcol, 0.68 * t_scale, false)
+		if not _is_playing:
+			return { "species": [], "names": [], "granted_key_item": "" }
 
 		for raw_d in (sub.get("dialogue", []) as Array):
+			if not _is_playing:
+				return { "species": [], "names": [], "granted_key_item": "" }
 			var d := raw_d as Dictionary
 			await show_cutscene_dialogue(str(d.get("speaker", "")), str(d.get("subtitle", "")), str(d.get("text", "")), str(d.get("portrait", "")), auto_advance)
 
@@ -1594,10 +1671,14 @@ func _run_forces_of_nature(def: Dictionary, t_scale: float, auto_advance: float,
 			dismiss_roamer_unlocked_toast()
 
 	await storm_clash_and_scatter(tornadus, thundurus, Vector3(0.0, 1.15, -2.0), 1.05 * t_scale, clash_cb)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	if not on_climax_capture.is_valid() and dlgs.size() >= 2:
 		var d1: Dictionary = dlgs[1] as Dictionary
 		await show_cutscene_dialogue(str(d1.get("speaker", "")), str(d1.get("subtitle", "")), str(d1.get("text", "")), str(d1.get("portrait", "")), auto_advance)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	# Activate live route-weather overrides right as Forces of Nature scatter!
 	if RoamingLegendaryManager != null:
@@ -1621,6 +1702,8 @@ func _run_mew_clearing(def: Dictionary, t_scale: float, auto_advance: float) -> 
 	# Mew peeks out from behind the ancient cycad frond, then blinks out in rose-gold bubbles!
 	var mew := spawn_overworld_roamer("mew", Vector3(2.15, 0.55, -2.35), 1.65, Color("#FFA6E8"))
 	await blink_teleport_out(mew, Color("#FFA6E8"), 0.72 * t_scale, true)
+	if not _is_playing:
+		return { "species": [], "names": [], "granted_key_item": "" }
 
 	if dlgs.size() >= 2:
 		var d1: Dictionary = dlgs[1] as Dictionary
@@ -1632,11 +1715,17 @@ func _run_mew_clearing(def: Dictionary, t_scale: float, auto_advance: float) -> 
 func _run_fulguiraptor_squall(def: Dictionary, t_scale: float, auto_advance: float) -> Dictionary:
 	trigger_weather_flash("ash_squall", 0.65 * t_scale)
 	await camera_pan_and_shake(Vector3(0.0, 1.2, 0.2), 0.34 * t_scale, 5.5)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	var fulg := spawn_overworld_roamer("fulguiraptor", Vector3(-7.6, 0.0, 1.5), 2.05, Color("#FFE24A"))
 	await ash_sprint_past(fulg, Vector3(-7.6, 0.0, 1.5), Vector3(8.2, 0.0, 1.5), 0.48 * t_scale)
+	if not _is_playing:
+		return { "species": [], "names": [] }
 
 	for raw_d in (def.get("dialogue", []) as Array):
+		if not _is_playing:
+			return { "species": [], "names": [] }
 		var d := raw_d as Dictionary
 		await show_cutscene_dialogue(str(d.get("speaker", "")), str(d.get("subtitle", "")), str(d.get("text", "")), str(d.get("portrait", "")), auto_advance)
 

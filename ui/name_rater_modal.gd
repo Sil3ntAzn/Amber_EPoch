@@ -24,10 +24,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	_build_ui()
 	_refresh_party()
+
+
+func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 
 
 func _input(event: InputEvent) -> void:
@@ -38,6 +43,7 @@ func _input(event: InputEvent) -> void:
 
 
 func close_modal() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 	closed.emit()
 	queue_free()
 

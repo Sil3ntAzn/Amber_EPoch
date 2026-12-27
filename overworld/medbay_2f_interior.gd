@@ -319,6 +319,7 @@ class _ScoutRaidBoardInteractable extends StaticBody2D:
 	var _modal: CanvasLayer = null
 
 	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 		collision_layer = 2
 		collision_mask = 0
 		if not is_in_group("interactables"):
@@ -448,12 +449,14 @@ class _ScoutRaidBoardInteractable extends StaticBody2D:
 		close_b.add_theme_font_size_override("font_size", 6)
 		close_b.pressed.connect(close_board_ui)
 		vb.add_child(close_b)
+		close_b.call_deferred("grab_focus")
 
 		if get_tree() != null:
 			get_tree().paused = true
 
 	func _exit_tree() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 			_modal = null
 			if get_tree() != null:
@@ -461,13 +464,17 @@ class _ScoutRaidBoardInteractable extends StaticBody2D:
 
 	func close_board_ui() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 		_modal = null
 		if get_tree() != null:
 			get_tree().paused = false
 
 	func _unhandled_input(event: InputEvent) -> void:
-		if is_instance_valid(_modal) and event.is_action_pressed("ui_cancel"):
+		if not is_instance_valid(_modal):
+			return
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
 			get_viewport().set_input_as_handled()
 			close_board_ui()
 
@@ -477,6 +484,7 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 	var _modal: CanvasLayer = null
 
 	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 		collision_layer = 2
 		collision_mask = 0
 		if not is_in_group("interactables"):
@@ -631,12 +639,14 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 		close_b.add_theme_font_size_override("font_size", 6)
 		close_b.pressed.connect(close_modal)
 		vb.add_child(close_b)
+		close_b.call_deferred("grab_focus")
 
 		if get_tree() != null:
 			get_tree().paused = true
 
 	func _exit_tree() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 			_modal = null
 			if get_tree() != null:
@@ -644,13 +654,17 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 		_modal = null
 		if get_tree() != null:
 			get_tree().paused = false
 
 	func _unhandled_input(event: InputEvent) -> void:
-		if is_instance_valid(_modal) and event.is_action_pressed("ui_cancel"):
+		if not is_instance_valid(_modal):
+			return
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
 			get_viewport().set_input_as_handled()
 			close_modal()
 
@@ -661,6 +675,7 @@ class _DailyChallengerNPC extends StaticBody2D:
 	var _modal: CanvasLayer = null
 
 	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 		collision_layer = 2
 		collision_mask = 0
 		if not is_in_group("interactables"):
@@ -792,12 +807,17 @@ class _DailyChallengerNPC extends StaticBody2D:
 		cancel_b.add_theme_font_size_override("font_size", 6)
 		cancel_b.pressed.connect(close_modal)
 		row.add_child(cancel_b)
+		if has_party:
+			fight_b.call_deferred("grab_focus")
+		else:
+			cancel_b.call_deferred("grab_focus")
 
 		if get_tree() != null:
 			get_tree().paused = true
 
 	func _exit_tree() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 			_modal = null
 			if get_tree() != null:
@@ -805,13 +825,17 @@ class _DailyChallengerNPC extends StaticBody2D:
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 		_modal = null
 		if get_tree() != null:
 			get_tree().paused = false
 
 	func _unhandled_input(event: InputEvent) -> void:
-		if is_instance_valid(_modal) and event.is_action_pressed("ui_cancel"):
+		if not is_instance_valid(_modal):
+			return
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
 			get_viewport().set_input_as_handled()
 			close_modal()
 
@@ -822,6 +846,7 @@ class _RelicAppraiserNPC extends StaticBody2D:
 	var _feedback_lbl: Label = null
 
 	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 		collision_layer = 2
 		collision_mask = 0
 		if not is_in_group("interactables"):
@@ -1001,11 +1026,13 @@ class _RelicAppraiserNPC extends StaticBody2D:
 			)
 			rh.add_child(tb)
 
+		close_b.call_deferred("grab_focus")
 		if get_tree() != null:
 			get_tree().paused = true
 
 	func _exit_tree() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 			_modal = null
 			if get_tree() != null:
@@ -1013,13 +1040,17 @@ class _RelicAppraiserNPC extends StaticBody2D:
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 		_modal = null
 		if get_tree() != null:
 			get_tree().paused = false
 
 	func _unhandled_input(event: InputEvent) -> void:
-		if is_instance_valid(_modal) and event.is_action_pressed("ui_cancel"):
+		if not is_instance_valid(_modal):
+			return
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
 			get_viewport().set_input_as_handled()
 			close_modal()
 
@@ -1036,6 +1067,7 @@ class _TeaMasterNPC extends StaticBody2D:
 	]
 
 	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 		collision_layer = 2
 		collision_mask = 0
 		if not is_in_group("interactables"):
@@ -1185,11 +1217,13 @@ class _TeaMasterNPC extends StaticBody2D:
 			)
 			rh.add_child(b)
 
+		close_b.call_deferred("grab_focus")
 		if get_tree() != null:
 			get_tree().paused = true
 
 	func _exit_tree() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 			_modal = null
 			if get_tree() != null:
@@ -1197,13 +1231,17 @@ class _TeaMasterNPC extends StaticBody2D:
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 		_modal = null
 		if get_tree() != null:
 			get_tree().paused = false
 
 	func _unhandled_input(event: InputEvent) -> void:
-		if is_instance_valid(_modal) and event.is_action_pressed("ui_cancel"):
+		if not is_instance_valid(_modal):
+			return
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
 			get_viewport().set_input_as_handled()
 			close_modal()
 
@@ -1213,6 +1251,7 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 	var _modal: CanvasLayer = null
 
 	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 		collision_layer = 2
 		collision_mask = 0
 		if not is_in_group("interactables"):
@@ -1339,12 +1378,14 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 		close_b.add_theme_font_size_override("font_size", 6)
 		close_b.pressed.connect(close_modal)
 		vb.add_child(close_b)
+		close_b.call_deferred("grab_focus")
 
 		if get_tree() != null:
 			get_tree().paused = true
 
 	func _exit_tree() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 			_modal = null
 			if get_tree() != null:
@@ -1352,12 +1393,16 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
+			MesozoicUIStyle.pop_modal_overlay(_modal)
 			_modal.queue_free()
 		_modal = null
 		if get_tree() != null:
 			get_tree().paused = false
 
 	func _unhandled_input(event: InputEvent) -> void:
-		if is_instance_valid(_modal) and event.is_action_pressed("ui_cancel"):
+		if not is_instance_valid(_modal):
+			return
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
 			get_viewport().set_input_as_handled()
 			close_modal()

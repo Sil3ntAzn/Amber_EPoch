@@ -248,7 +248,7 @@ func _build_expedition_hud() -> void:
 	pill.offset_left = -134
 	pill.offset_top = 6
 	pill.offset_right = -6
-	pill.offset_bottom = 52
+	pill.offset_bottom = 66
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 5.0, 8.0, 5.0))
 	root.add_child(pill)

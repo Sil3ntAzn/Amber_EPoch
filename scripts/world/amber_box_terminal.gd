@@ -40,6 +40,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_active_popup):
+		MesozoicUIStyle.pop_modal_overlay(_active_popup)
+		_active_popup.queue_free()
+		_active_popup = null
 	if is_instance_valid(_sub_modal_layer):
 		MesozoicUIStyle.pop_modal_overlay(_sub_modal_layer)
 	if is_instance_valid(_prompt_layer):
@@ -482,6 +486,10 @@ func _open_box_from_menu(box_mode: String) -> void:
 func log_off_pc() -> void:
 	if AudioManager != null:
 		AudioManager.play_ui_sfx("cancel")
+	if is_instance_valid(_active_popup):
+		MesozoicUIStyle.pop_modal_overlay(_active_popup)
+		_active_popup.queue_free()
+		_active_popup = null
 	_close_sub_modal()
 	if is_instance_valid(_prompt_layer):
 		MesozoicUIStyle.pop_modal_overlay(_prompt_layer)

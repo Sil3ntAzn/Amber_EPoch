@@ -211,9 +211,9 @@ static func _build_sanctum_terrace_and_stairs(stage: Node3D, deck_mat: Material,
 	HD2DEnvironment.add_omni_glow(stage, wp + Vector3(0.0, 1.85, 0.20), glow_col, 1.45, 7.6)
 
 
-static func _add_gym_welcome_mat(stage: Node3D, z_pos: float, _border_mat: Material, _core_mat: Material) -> void:
+static func _add_gym_welcome_mat(stage: Node3D, z_pos: float, _border_mat: Material, _core_mat: Material, y_pos: float = 0.028) -> void:
 	## Crisp 256px HD-2D crimson & antique-gold embroidered woven welcome doormat (replaces flat 2-box rectangles!).
-	HD2DFurnitureKit.make_hd2d_flat_rug(stage, "rug_welcome_doormat.png", Vector3(0.0, 0.028, z_pos), Vector2(2.14, 1.28), "GymWelcomeMatHD2D")
+	HD2DFurnitureKit.make_hd2d_flat_rug(stage, "rug_welcome_doormat.png", Vector3(0.0, y_pos, z_pos), Vector2(2.14, 1.28), "GymWelcomeMatHD2D")
 
 
 static func _add_entry_statues(stage: Node3D, _base_mat: Material, _trim_mat: Material, _glow_mat: Material, z_pos: float = 6.625) -> void:
@@ -556,7 +556,7 @@ static func _build_gym_04_mire_bayou(stage: Node3D, anims: Array[Dictionary]) ->
 		stage.add_child(HD2DEnvironment.build_hd2d_tree("cycad", p_loc, 1.05, int(absf(p_loc.x * 10.0)) % 5))
 		HD2DEnvironment.add_omni_glow(stage, p_loc + Vector3(0.0, 1.15, 0.0), Color("#B868FF") if p_loc.x < 0.0 else Color("#58F48C"), 0.85, 4.2)
 	# Hand-Crafted HD-2D Cypress Swamp Lantern Posts + Water Lilies & Reeds across the marsh pools!
-	for lp_pt: Vector3 in [Vector3(-3.8, 0.0, 4.45), Vector3(3.0, 0.0, 2.05), Vector3(3.0, 0.0, -0.05), Vector3(-1.5, 0.0, -2.55), Vector3(1.5, 0.0, -2.55)]:
+	for lp_pt: Vector3 in [Vector3(-4.35, 0.0, 4.15), Vector3(3.0, 0.0, 2.05), Vector3(3.0, 0.0, -0.05), Vector3(-1.5, 0.0, -2.55), Vector3(1.5, 0.0, -2.55)]:
 		HD2DFurnitureKit.make_hd2d_prop_sprite(
 			stage, "gym4_bayou_lantern.png", lp_pt,
 			1.04, 1.72, -8.0, lp_pt.x > 0.0, Vector2(0.84, 0.64), 0.44, "Gym4BayouLantern"
@@ -683,7 +683,7 @@ static func _build_gym_06_frosthearth_glacier(stage: Node3D, anims: Array[Dictio
 		HD2DEnvironment.add_box(stage, Vector3(ww + 0.24, 2.60, 0.18), Vector3(wx, 3.05, -8.46), frost_bronze)
 		HD2DEnvironment.add_quad_screen(stage, Vector2(ww, 2.34), Vector3(wx, 3.05, -8.35), aurora_win)
 	_add_entry_statues(stage, frost_bronze, ice_crystal, aurora_glow, 6.625)
-	_add_gym_welcome_mat(stage, 7.90, frost_bronze, glacier_wall)
+	_add_gym_welcome_mat(stage, 7.90, frost_bronze, glacier_wall, 0.092)
 
 
 # ==============================================================================
@@ -772,19 +772,19 @@ static func _build_gym_08_apex_dragon_vault(stage: Node3D, anims: Array[Dictiona
 
 	# Hand-Crafted HD-2D Ornate Bronze & Rune Dragon Epoch Warp Pads (1:1 synced with ElementalTrialGym warp pads!)
 	for wp_spec in [
-		[Vector2(-32.0, 124.0), dragon_gold, Color("#F4B22C")],    # Center -> West Triassic Wing
+		[Vector2(-42.0, 124.0), dragon_gold, Color("#F4B22C")],    # Center -> West Triassic Wing
 		[Vector2(-168.0, 108.0), dragon_gold, Color("#F4B22C")],   # West Wing -> Center
 		[Vector2(-168.0, -68.0), warp_cyan, Color("#54EEFF")],     # West North -> East Cretaceous Wing!
 		[Vector2(168.0, 108.0), warp_cyan, Color("#54EEFF")],      # East South -> West Wing
 		[Vector2(168.0, -68.0), dragon_crimson, Color("#FF4C44")], # East North -> Central North Apex Altar!
-		[Vector2(32.0, 124.0), dragon_crimson, Color("#FF4C44")],  # Center -> East Wing
+		[Vector2(42.0, 124.0), dragon_crimson, Color("#FF4C44")],  # Center -> East Wing
 	]:
 		var wp2 := wp_spec[0] as Vector2
 		var wmat := wp_spec[1] as Material
 		var wcol := wp_spec[2] as Color
 		var wp3 := Vector3(wp2.x * PX_TO_M, 0.02, wp2.y * PX_TO_M)
-		_add_cyl(stage, 0.66, 0.72, 0.03, 16, wp3, wmat, false)
-		HD2DFurnitureKit.make_hd2d_flat_rug(stage, "gym8_warp_pad.png", wp3 + Vector3(0.0, 0.025, 0.0), Vector2(1.42, 1.42), "Gym8EpochWarpPad")
+		_add_cyl(stage, 0.54, 0.60, 0.03, 16, wp3, wmat, false)
+		HD2DFurnitureKit.make_hd2d_flat_rug(stage, "gym8_warp_pad.png", wp3 + Vector3(0.0, 0.025, 0.0), Vector2(1.18, 1.18), "Gym8EpochWarpPad")
 		HD2DEnvironment.add_omni_glow(stage, wp3 + Vector3(0.0, 0.45, 0.0), wcol, 0.72, 2.8)
 	anims.append({ "kind": "pulse_emissive", "mat": dragon_gold, "base": 0.62, "amp": 0.22, "speed": 3.4, "phase": 0.0 })
 	anims.append({ "kind": "pulse_emissive", "mat": warp_cyan, "base": 0.72, "amp": 0.24, "speed": 4.0, "phase": 1.0 })

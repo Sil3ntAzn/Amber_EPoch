@@ -75,9 +75,13 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if not _is_playing:
-		_cleanup_local_layers()
-		_restore_overworld_huds()
+	_waiting_dialogue_confirm = false
+	_is_playing = false
+	_cleanup_local_layers()
+	_restore_overworld_huds()
+	if is_instance_valid(_active_player):
+		_active_player.set_movement_locked(false)
+		_active_player = null
 
 
 func get_encounter_spec(legendary_id: String) -> Dictionary:

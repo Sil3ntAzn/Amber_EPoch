@@ -64,6 +64,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_close_gym_dialogue()
 	if GagEncounterManager != null and GagEncounterManager.has_method("dismiss_npc_reaction_banner"):
 		GagEncounterManager.dismiss_npc_reaction_banner()
 
@@ -452,6 +453,7 @@ func _show_gym_dialogue_line() -> void:
 func _close_gym_dialogue() -> void:
 	if is_instance_valid(_gym_dlg_layer):
 		MesozoicUIStyle.unregister_active_dialogue(_gym_dlg_layer)
+		MesozoicUIStyle.mark_dialogue_just_closed()
 		_gym_dlg_layer.queue_free()
 		_gym_dlg_layer = null
 	if is_instance_valid(player):
@@ -536,7 +538,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var rjb := event as InputEventJoypadButton
 		reset_hit = rjb.pressed and rjb.button_index == JOY_BUTTON_RIGHT_STICK
 	if reset_hit:
-		if not MesozoicUIStyle.is_any_dialogue_open() and (GameState == null or not GameState.is_pause_menu_open):
+		if not MesozoicUIStyle.is_any_dialogue_open() and (GameState == null or not GameState.is_pause_menu_open) and (not is_instance_valid(player) or not player.movement_locked):
 			get_viewport().set_input_as_handled()
 			reset_unsolved_boulders(true)
 

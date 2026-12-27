@@ -29,6 +29,7 @@ var _nurse_modal_opened_msec: int = 0
 var _nurse_yes_btn: Button = null
 var _nurse_no_btn: Button = null
 var _nurse_pokerus_next_btn: Button = null
+var _heal_guard_node: Node = null
 
 
 func _ready() -> void:
@@ -42,6 +43,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_close_nurse_modal()
+	_clear_heal_guard()
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(false)
 		_active_player = null
@@ -100,6 +102,7 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
 
+	var party_count := MedBayHealer.get_active_party_count()
 	var already_healthy := MedBayHealer.is_party_already_healthy()
 	_close_nurse_modal()
 	_nurse_modal_layer = CanvasLayer.new()
@@ -165,7 +168,9 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 
 	var prompt_lbl := Label.new()
 	prompt_lbl.name = "NursePromptLabel"
-	if already_healthy:
+	if party_count == 0:
+		prompt_lbl.text = "Welcome! Visit Prof. Von Valencius at his Lab for your first partner—bring your team back anytime for a free heal!"
+	elif already_healthy:
 		prompt_lbl.text = "Welcome! Restore your party? (Already in top shape!)"
 	else:
 		prompt_lbl.text = "Welcome! Shall I restore your tired partners to full health?"
@@ -179,6 +184,22 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 	var btn_row := HBoxContainer.new()
 	btn_row.add_theme_constant_override("separation", 8)
 	vb.add_child(btn_row)
+
+	if party_count == 0:
+		var ok_btn := _make_nurse_btn("GOT IT! [E]", true)
+		ok_btn.name = "HealNoButton"
+		btn_row.add_child(ok_btn)
+		_nurse_yes_btn = null
+		_nurse_no_btn = ok_btn
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("dialogue")
+		ok_btn.call_deferred("grab_focus")
+		ok_btn.pressed.connect(func() -> void:
+			if AudioManager != null:
+				AudioManager.play_ui_sfx("confirm")
+			_finish_nurse_session()
+		)
+		return
 
 	var yes_btn := _make_nurse_btn("YES — HEAL", true)
 	yes_btn.name = "HealYesButton"
@@ -201,6 +222,11 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 		if AudioManager != null:
 			AudioManager.play_ui_sfx("confirm")
 		_close_nurse_modal()
+		_clear_heal_guard()
+		_heal_guard_node = Node.new()
+		_heal_guard_node.name = "MedBayHealSequenceGuard"
+		add_child(_heal_guard_node)
+		MesozoicUIStyle.push_modal_overlay(_heal_guard_node)
 		var healer := _ensure_healer()
 		var stage := MedBayHealer.find_interior_stage(self)
 		var res := await healer.run_fast_heal_sequence(
@@ -212,6 +238,9 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 			callout_font,
 			false
 		)
+		_clear_heal_guard()
+		if not is_inside_tree():
+			return
 		if bool(res.get("pokerus_alert", false)):
 			pokerus_nurse_alert_triggered.emit(POKERUS_NURSE_LINES)
 			_show_one_time_pokerus_notice()
@@ -356,8 +385,16 @@ func _close_nurse_modal() -> void:
 		_nurse_modal_layer = null
 
 
+func _clear_heal_guard() -> void:
+	if is_instance_valid(_heal_guard_node):
+		MesozoicUIStyle.pop_modal_overlay(_heal_guard_node)
+		_heal_guard_node.queue_free()
+		_heal_guard_node = null
+
+
 func _finish_nurse_session() -> void:
 	_close_nurse_modal()
+	_clear_heal_guard()
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(false)
 		_active_player = null

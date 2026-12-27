@@ -2608,8 +2608,19 @@ func _setup_player_and_follower() -> void:
 			entities_layer.add_child(follower)
 		follower.player_path = follower.get_path_to(player)
 		follower.sync_with_lead_party_member()
-		follower.global_position = player.global_position + Vector2(0.0, 14.0)
+		var f_back := -player.facing_dir.normalized() if player.facing_dir.length_squared() > 0.01 else Vector2.DOWN
+		var desired_fpos := player.global_position + f_back * 14.0
+		var r_safe := get_room_rect().grow(-6.0)
+		if not r_safe.has_point(desired_fpos):
+			desired_fpos = player.global_position + Vector2(-16.0, 0.0)
+		follower.global_position = desired_fpos
+		if player.has_method("_reset_breadcrumbs"):
+			player.call("_reset_breadcrumbs")
+		if follower.has_method("reset_trail"):
+			follower.call("reset_trail", player.global_position)
 	else:
+		if is_instance_valid(player) and player.has_method("_reset_breadcrumbs"):
+			player.call("_reset_breadcrumbs")
 		if is_instance_valid(follower):
 			follower.visible = false
 			follower.set_physics_process(false)
@@ -3623,6 +3634,9 @@ class _TechMartClerk extends StaticBody2D:
 	var _active_shop: ShopPopup = null
 	var _greeting_layer: CanvasLayer = null
 	var _player: OverworldPlayer = null
+	var _greeting_opened_msec: int = 0
+	var _shop_btn: Button = null
+	var _bye_btn: Button = null
 
 	func _ready() -> void:
 		if not is_in_group("interactables"):
@@ -3632,6 +3646,15 @@ class _TechMartClerk extends StaticBody2D:
 		shape.size = Vector2(26.0, 52.0) if use_warm_greeting else Vector2(52.0, 20.0)
 		col.shape = shape
 		add_child(col)
+
+	func _exit_tree() -> void:
+		_close_greeting_only()
+		if is_instance_valid(_active_shop):
+			_active_shop.queue_free()
+			_active_shop = null
+		if is_instance_valid(_player):
+			_player.set_movement_locked(false)
+			_player = null
 
 	func _draw() -> void:
 		# Holographic sales counter + clerk behind it
@@ -3656,12 +3679,15 @@ class _TechMartClerk extends StaticBody2D:
 	func _open_mart_greeting() -> void:
 		if AudioManager != null:
 			AudioManager.play_ui_sfx("dialogue")
+		_greeting_opened_msec = Time.get_ticks_msec()
 		var dlg := DialogueDatabase.get_dialogue("medbay_mart_clerk")
 		var lines: PackedStringArray = dlg.get("lines", PackedStringArray(["Welcome! Stocking up on Capture Orbs or Medicine before heading out to Route 1?"])) as PackedStringArray
 		var msg := str(lines[0]) if not lines.is_empty() else "Welcome! Stocking up on Capture Orbs or Medicine before heading out to Route 1?"
 		_greeting_layer = CanvasLayer.new()
+		_greeting_layer.name = "TechMartGreetingLayer"
 		_greeting_layer.layer = 66
 		add_child(_greeting_layer)
+		MesozoicUIStyle.push_modal_overlay(_greeting_layer)
 		var panel := PanelContainer.new()
 		panel.position = Vector2(18.0, 158.0)
 		panel.size = Vector2(348.0, 72.0)
@@ -3697,24 +3723,72 @@ class _TechMartClerk extends StaticBody2D:
 		row.add_theme_constant_override("separation", 6)
 		vb.add_child(row)
 		var shop_btn := _make_clerk_btn("BROWSE SHOP", Color("#FFB84D"))
-		var bye_btn := _make_clerk_btn("MAYBE LATER", Color(0.62, 0.66, 0.72))
+		var bye_btn := _make_clerk_btn("MAYBE LATER [ESC]", Color(0.62, 0.66, 0.72))
 		row.add_child(shop_btn)
 		row.add_child(bye_btn)
+		_shop_btn = shop_btn
+		_bye_btn = bye_btn
+		var nav_row: Array[Control] = [shop_btn, bye_btn]
+		UIFocusHelper.ensure_focus_mode_all(nav_row)
+		UIFocusHelper.wire_horizontal_row(nav_row, true)
 		shop_btn.call_deferred("grab_focus")
 		shop_btn.pressed.connect(func() -> void:
-			if is_instance_valid(_greeting_layer):
-				_greeting_layer.queue_free()
-				_greeting_layer = null
+			_close_greeting_only()
 			_launch_shop_popup()
 		)
 		bye_btn.pressed.connect(func() -> void:
 			if AudioManager != null:
 				AudioManager.play_ui_sfx("cancel")
-			if is_instance_valid(_greeting_layer):
-				_greeting_layer.queue_free()
-				_greeting_layer = null
+			_close_greeting_only()
 			_on_shop_closed()
 		)
+
+	func _close_greeting_only() -> void:
+		_shop_btn = null
+		_bye_btn = null
+		if is_instance_valid(_greeting_layer):
+			MesozoicUIStyle.pop_modal_overlay(_greeting_layer)
+			_greeting_layer.queue_free()
+			_greeting_layer = null
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if not is_instance_valid(_greeting_layer):
+			return
+		if Time.get_ticks_msec() - _greeting_opened_msec < 120:
+			return
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
+			get_viewport().set_input_as_handled()
+			if is_instance_valid(_bye_btn):
+				_bye_btn.pressed.emit()
+			else:
+				_close_greeting_only()
+				_on_shop_closed()
+			return
+		if event is InputEventKey:
+			var k := event as InputEventKey
+			if k.pressed and not k.echo:
+				if k.keycode in [KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT]:
+					if is_instance_valid(_shop_btn) and is_instance_valid(_bye_btn):
+						get_viewport().set_input_as_handled()
+						if _shop_btn.has_focus():
+							_bye_btn.grab_focus()
+						else:
+							_shop_btn.grab_focus()
+				elif k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+					get_viewport().set_input_as_handled()
+					if is_instance_valid(_bye_btn) and _bye_btn.has_focus():
+						_bye_btn.pressed.emit()
+					elif is_instance_valid(_shop_btn):
+						_shop_btn.pressed.emit()
+		elif event is InputEventJoypadButton:
+			var jb := event as InputEventJoypadButton
+			if jb.pressed and jb.button_index == JOY_BUTTON_A:
+				get_viewport().set_input_as_handled()
+				if is_instance_valid(_bye_btn) and _bye_btn.has_focus():
+					_bye_btn.pressed.emit()
+				elif is_instance_valid(_shop_btn):
+					_shop_btn.pressed.emit()
 
 	func _make_clerk_btn(txt: String, border_col: Color) -> Button:
 		var b := Button.new()
@@ -4154,6 +4228,9 @@ class _MedBayMoveNameSpecialist extends StaticBody2D:
 		col.shape = shape
 		add_child(col)
 
+	func _exit_tree() -> void:
+		_close_all()
+
 	func get_interact_prompt() -> String:
 		return "Talk to Specialist Maren (Moves & Names)"
 
@@ -4219,8 +4296,9 @@ class _MedBayMoveNameSpecialist extends StaticBody2D:
 		sp.add_theme_color_override("font_color", Color("#76F0C8"))
 		vb.add_child(sp)
 
+		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		var body := Label.new()
-		body.text = "Welcome! I can help your partners recall forgotten techniques or give them a brand-new nickname!"
+		body.text = "Welcome! I can help your partners recall forgotten techniques or give them a brand-new nickname!" if has_party else "Welcome! Once you receive your first partner from Prof. Von Valencius, stop by anytime to relearn moves or bestow nicknames!"
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -4233,6 +4311,14 @@ class _MedBayMoveNameSpecialist extends StaticBody2D:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 5)
 		vb.add_child(row)
+
+		if not has_party:
+			var b_ok := _make_btn("GOT IT! [E]", true, fnt)
+			row.add_child(b_ok)
+			_btns = [b_ok]
+			b_ok.call_deferred("grab_focus")
+			b_ok.pressed.connect(_close_all)
+			return
 
 		var b_move := _make_btn("MOVE RELEARNER", true, fnt)
 		var b_name := _make_btn("NAME RATER", true, fnt)
@@ -4283,13 +4369,39 @@ class _MedBayMoveNameSpecialist extends StaticBody2D:
 			return
 		if Time.get_ticks_msec() - _opened_msec < 120:
 			return
-		if event.is_action_pressed("ui_cancel"):
+		var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+		if event.is_action_pressed("ui_cancel") or is_joy_b:
 			get_viewport().set_input_as_handled()
 			_close_all()
 			return
 		if event is InputEventKey:
 			var k := event as InputEventKey
-			if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			if k.pressed and not k.echo:
+				if k.keycode in [KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT] and _btns.size() > 1:
+					get_viewport().set_input_as_handled()
+					var cur_idx := 0
+					for i in range(_btns.size()):
+						if is_instance_valid(_btns[i]) and _btns[i].has_focus():
+							cur_idx = i
+							break
+					var step := -1 if k.keycode in [KEY_A, KEY_LEFT] else 1
+					var nxt := posmod(cur_idx + step, _btns.size())
+					if is_instance_valid(_btns[nxt]):
+						_btns[nxt].grab_focus()
+					return
+				if k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+					for b in _btns:
+						if is_instance_valid(b) and b.has_focus():
+							get_viewport().set_input_as_handled()
+							b.pressed.emit()
+							return
+					if not _btns.is_empty() and is_instance_valid(_btns[0]):
+						get_viewport().set_input_as_handled()
+						_btns[0].pressed.emit()
+						return
+		elif event is InputEventJoypadButton:
+			var jb := event as InputEventJoypadButton
+			if jb.pressed and jb.button_index == JOY_BUTTON_A:
 				for b in _btns:
 					if is_instance_valid(b) and b.has_focus():
 						get_viewport().set_input_as_handled()

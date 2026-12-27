@@ -83,7 +83,7 @@ position = Vector2(720, 288)
 position = Vector2(484, 418)
 
 [node name="FromSyndicateHQ" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(516, 188)
+position = Vector2(516, 196)
 
 [node name="SouthToRoute1" type="Area2D" parent="Warps"]
 position = Vector2(400, 528)

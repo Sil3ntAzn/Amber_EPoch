@@ -379,12 +379,12 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			Rect2(62.0, -138.0, 178.0, 26.0),   # North-East Chasm
 		],
 		"warp_pads": [
-			{ "id": "wp_c_to_w", "pos": Vector2(-32.0, 124.0),  "dest": Vector2(-168.0, 76.0),  "label": "TRIASSIC WING" },
-			{ "id": "wp_w_to_c", "pos": Vector2(-168.0, 108.0), "dest": Vector2(-32.0, 88.0),   "label": "CENTRAL NAVE" },
+			{ "id": "wp_c_to_w", "pos": Vector2(-42.0, 124.0),  "dest": Vector2(-168.0, 76.0),  "label": "TRIASSIC WING" },
+			{ "id": "wp_w_to_c", "pos": Vector2(-168.0, 108.0), "dest": Vector2(-42.0, 88.0),   "label": "CENTRAL NAVE" },
 			{ "id": "wp_w_to_e", "pos": Vector2(-168.0, -68.0), "dest": Vector2(168.0, 76.0),   "label": "CRETACEOUS WING" },
 			{ "id": "wp_e_to_w", "pos": Vector2(168.0, 108.0),  "dest": Vector2(-168.0, -34.0), "label": "TRIASSIC WING" },
 			{ "id": "wp_e_to_n", "pos": Vector2(168.0, -68.0),  "dest": Vector2(0.0, -36.0),    "label": "APEX ALTAR" },
-			{ "id": "wp_c_to_e", "pos": Vector2(32.0, 124.0),   "dest": Vector2(168.0, 76.0),   "label": "CRETACEOUS WING" },
+			{ "id": "wp_c_to_e", "pos": Vector2(42.0, 124.0),   "dest": Vector2(168.0, 76.0),   "label": "CRETACEOUS WING" },
 		],
 		"subgates": [],
 		"guide_hint": "Ice, Fairy, Fighting, and Ground moves pierce Warden Draka's Dragon & Steel Apex squad! Step onto the glowing Epoch Warp Pads to cross the cathedral chasms and ignite all 4 Dragon Runes in chronological order: TRIASSIC (West) -> JURASSIC (Center) -> CRETACEOUS (East) -> APEX SEAL (North)!",
@@ -437,6 +437,8 @@ var is_puzzle_solved: bool = false
 # Gym #6 True Sliding-Ice state + Gym #8 Epoch Warp Pad cooldown!
 var _ice_slide_dir: Vector2 = Vector2.ZERO
 var _ice_slide_active: bool = false
+var _ice_wait_for_new_input: bool = false
+var _ice_last_blocked_dir: Vector2 = Vector2.ZERO
 var _warp_cooldown: float = 0.0
 var _warp_pads_data: Array = []
 
@@ -707,9 +709,19 @@ func _get_extra_diorama_refs() -> Dictionary:
 	}
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(player):
+		player.is_ice_sliding = false
+	super._exit_tree()
+
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player) or player.movement_locked or MesozoicUIStyle.is_any_dialogue_open():
 		_ice_slide_active = false
+		_ice_wait_for_new_input = false
+		_ice_last_blocked_dir = Vector2.ZERO
+		if is_instance_valid(player):
+			player.is_ice_sliding = false
 		return
 
 	# 1. Gym #8 Epoch Warp Pads (Saffron / Blackthorn-style glowing floor teleporters across chasms!)
@@ -742,25 +754,54 @@ func _physics_process(delta: float) -> void:
 					break
 		if on_ice:
 			var inp := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-			if not _ice_slide_active:
-				var start_d := inp if inp.length_squared() > 0.08 else player.facing_dir
+			var inp_card := Vector2.ZERO
+			if inp.length_squared() > 0.08:
+				if absf(inp.x) >= absf(inp.y):
+					inp_card = Vector2(signf(inp.x), 0.0)
+				else:
+					inp_card = Vector2(0.0, signf(inp.y))
+
+			if _ice_wait_for_new_input:
+				player.is_ice_sliding = false
+				player.velocity = Vector2.ZERO
+				if inp_card == Vector2.ZERO:
+					_ice_last_blocked_dir = Vector2.ZERO
+				elif inp_card != _ice_last_blocked_dir:
+					_ice_wait_for_new_input = false
+					_ice_slide_dir = inp_card
+					_ice_slide_active = true
+					player.is_ice_sliding = true
+					if AudioManager != null:
+						AudioManager.play_sfx("ledge_hop", 0.08, -6.0)
+			elif not _ice_slide_active:
+				var start_d := inp_card if inp_card != Vector2.ZERO else player.facing_dir
 				if absf(start_d.x) >= absf(start_d.y):
 					_ice_slide_dir = Vector2(signf(start_d.x), 0.0)
 				else:
 					_ice_slide_dir = Vector2(0.0, signf(start_d.y))
 				if _ice_slide_dir.length_squared() > 0.5:
 					_ice_slide_active = true
+					player.is_ice_sliding = true
 					if AudioManager != null:
 						AudioManager.play_sfx("ledge_hop", 0.08, -6.0)
+
 			if _ice_slide_active:
+				player.is_ice_sliding = true
 				var prev_p := player.global_position
 				player.velocity = _ice_slide_dir * (player.move_speed * 1.48)
 				player.set_facing(_ice_slide_dir)
 				player.move_and_slide()
 				if player.global_position.distance_to(prev_p) < 0.35 or player.get_slide_collision_count() > 0:
 					_ice_slide_active = false
+					_ice_wait_for_new_input = true
+					_ice_last_blocked_dir = _ice_slide_dir
+					player.is_ice_sliding = false
+					player.velocity = Vector2.ZERO
 		else:
 			_ice_slide_active = false
+			_ice_wait_for_new_input = false
+			_ice_last_blocked_dir = Vector2.ZERO
+			player.is_ice_sliding = false
 
 
 func _are_all_switches_lit() -> bool:

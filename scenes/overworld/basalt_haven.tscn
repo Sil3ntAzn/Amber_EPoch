@@ -67,7 +67,7 @@ effect_area_size = Vector2(704, 512)
 position = Vector2(352, 296)
 
 [node name="FromPlayerHouse" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(176, 412)
+position = Vector2(176, 434)
 
 [node name="FromRoute1" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(176, 84)
@@ -100,7 +100,7 @@ exit_tile_offset = Vector2(0, 22)
 hologram_icon = "dna"
 
 [node name="ValenciusLabPlaque" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(323, 200)
+position = Vector2(292, 226)
 script = ExtResource("lore")
 npc_id = "basalt_lab_plaque"
 dialogue_id = "basalt_lab_plaque"

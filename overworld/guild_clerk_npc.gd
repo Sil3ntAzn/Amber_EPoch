@@ -22,6 +22,7 @@ var _alert_bubble_3d: Sprite3D = null
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	collision_layer = 2
 	collision_mask = 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -207,11 +208,13 @@ func open_clerk_ui() -> CanvasLayer:
 	if get_tree() != null:
 		get_tree().paused = true
 	_refresh_modal()
+	close_btn.call_deferred("grab_focus")
 	return cl
 
 
 func _exit_tree() -> void:
 	if is_instance_valid(_modal_layer):
+		MesozoicUIStyle.pop_modal_overlay(_modal_layer)
 		_modal_layer.queue_free()
 		_modal_layer = null
 		if get_tree() != null:
@@ -220,6 +223,7 @@ func _exit_tree() -> void:
 
 func close_clerk_ui() -> void:
 	if is_instance_valid(_modal_layer):
+		MesozoicUIStyle.pop_modal_overlay(_modal_layer)
 		_modal_layer.queue_free()
 	_modal_layer = null
 	if get_tree() != null:
@@ -228,7 +232,10 @@ func close_clerk_ui() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_instance_valid(_modal_layer) and event.is_action_pressed("ui_cancel"):
+	if not is_instance_valid(_modal_layer):
+		return
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
 		get_viewport().set_input_as_handled()
 		close_clerk_ui()
 
