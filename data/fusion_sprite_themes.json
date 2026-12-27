@@ -435,6 +435,104 @@
       "glow": "#64FFAC",
       "eye_color": "#FF3C44",
       "accent_mode": "mecha_plates"
+    },
+    "mh_glavenus_wyvern": {
+      "label": "MOLTEN BLADE WYVERN",
+      "tag": "HUNTER",
+      "nod": "Scorching Greatsword-Tail Flame Brute Wyvern Homage",
+      "ramp": [
+        "#1E141C",
+        "#8E2228",
+        "#D8442C",
+        "#FF9C2E"
+      ],
+      "glow": "#FF6A28",
+      "eye_color": "#FFE048",
+      "accent_mode": "kaiju_fins"
+    },
+    "mh_abyssal_lagiacrus": {
+      "label": "ABYSSAL LEVIATHAN",
+      "tag": "HUNTER",
+      "nod": "Deep-Trench Indigo-Black Storm Sea-Dragon Homage",
+      "ramp": [
+        "#0C1222",
+        "#1E3C6C",
+        "#3884D4",
+        "#66F4FF"
+      ],
+      "glow": "#5CF4FF",
+      "eye_color": "#FF4438",
+      "accent_mode": "kaiju_fins"
+    },
+    "mh_white_fatalis": {
+      "label": "ANCESTRAL DRAGON",
+      "tag": "HUNTER",
+      "nod": "Shining White Elder Sovereign with Crimson-Gold Lightning",
+      "ramp": [
+        "#221C24",
+        "#948EA0",
+        "#EEF2FA",
+        "#FF3E52"
+      ],
+      "glow": "#FF5668",
+      "eye_color": "#FF3242",
+      "accent_mode": "aura_crest"
+    },
+    "mh_alatreon_abyss": {
+      "label": "BLAZING BLACK DRAGON",
+      "tag": "HUNTER",
+      "nod": "Obsidian Crowned Elemental-Shift Elder Dragon Homage",
+      "ramp": [
+        "#0E0E18",
+        "#362E4C",
+        "#6E6488",
+        "#8C62FF"
+      ],
+      "glow": "#56E8FF",
+      "eye_color": "#FF4C38",
+      "accent_mode": "kaiju_fins"
+    },
+    "xd001_eclipse_classic": {
+      "label": "XD001 ECLIPSE",
+      "tag": "RETRO",
+      "nod": "2005 Shadow Storm Sovereign Tribute",
+      "ramp": [
+        "#100E1C",
+        "#3A2C5E",
+        "#785CB0",
+        "#FF4868"
+      ],
+      "glow": "#B478FF",
+      "eye_color": "#FF3C58",
+      "accent_mode": "aura_crest"
+    },
+    "pmd_cyber_armor_classic": {
+      "label": "CHRONO-MECH CLASSIC",
+      "tag": "RETRO",
+      "nod": "2008 Primal Time-Tower x Armored Cyber Tribute",
+      "ramp": [
+        "#121828",
+        "#3A5078",
+        "#9AB0CC",
+        "#FF742E"
+      ],
+      "glow": "#FF8C38",
+      "eye_color": "#58F4FF",
+      "accent_mode": "mecha_plates"
+    },
+    "kiryu_mechakaiju": {
+      "label": "KIRYU MECHAKAIJU",
+      "tag": "MECHA",
+      "nod": "Type-3 Absolute-Zero Titanium Cyber-Kaiju Homage",
+      "ramp": [
+        "#161C26",
+        "#586A80",
+        "#C4D2E4",
+        "#48F0FF"
+      ],
+      "glow": "#58F4FF",
+      "eye_color": "#FFE048",
+      "accent_mode": "mecha_plates"
     }
   },
   "pair_overrides": {
@@ -583,7 +681,10 @@
     "groudon_pyrodon": {
       "archetype": "mesozoic_flagship_v1820",
       "title": "Groudon-Pyrodon Volcanic Raptor Sovereign",
-      "badass_path": "res://assets/sprites/fusions/groudon_pyrodon_badass.png"
+      "badass_path": "res://assets/sprites/fusions/groudon_pyrodon_badass.png",
+      "ref_archetype": "mh_glavenus_wyvern",
+      "ref_title": "Molten Greatsword Wyvern Classic Alt",
+      "ref_path": "res://assets/sprites/fusions/groudon_pyrodon_ref.png"
     },
     "tyranitar_tricerock": {
       "archetype": "mesozoic_flagship_v1820",
@@ -593,17 +694,26 @@
     "gyarados_spinosurge": {
       "archetype": "mesozoic_flagship_v1820",
       "title": "Gyarados-Spinosurge Hydrothermal Sea-Dragon",
-      "badass_path": "res://assets/sprites/fusions/gyarados_spinosurge_badass.png"
+      "badass_path": "res://assets/sprites/fusions/gyarados_spinosurge_badass.png",
+      "ref_archetype": "mh_abyssal_lagiacrus",
+      "ref_title": "Abyssal Storm Leviathan Classic Alt",
+      "ref_path": "res://assets/sprites/fusions/gyarados_spinosurge_ref.png"
     },
     "reshiram_calderex": {
       "archetype": "mesozoic_flagship_v1820",
       "title": "Reshiram-Calderex Angelic Mantle Sovereign",
-      "badass_path": "res://assets/sprites/fusions/reshiram_calderex_badass.png"
+      "badass_path": "res://assets/sprites/fusions/reshiram_calderex_badass.png",
+      "ref_archetype": "mh_white_fatalis",
+      "ref_title": "Shining White Sovereign Dragon Classic Alt",
+      "ref_path": "res://assets/sprites/fusions/reshiram_calderex_ref.png"
     },
     "zekrom_thalassor": {
       "archetype": "mesozoic_flagship_v1820",
       "title": "Zekrom-Thalassor Storm-Abyss Leviathan",
-      "badass_path": "res://assets/sprites/fusions/zekrom_thalassor_badass.png"
+      "badass_path": "res://assets/sprites/fusions/zekrom_thalassor_badass.png",
+      "ref_archetype": "mh_alatreon_abyss",
+      "ref_title": "Blazing-Black Storm Dragon Classic Alt",
+      "ref_path": "res://assets/sprites/fusions/zekrom_thalassor_ref.png"
     },
     "groudon_regipyre": {
       "archetype": "mesozoic_flagship_v1820",
@@ -628,7 +738,10 @@
     "shadow_lugia_shadow_ho_oh": {
       "archetype": "mesozoic_flagship_v1820",
       "title": "Shadow Lugia-Ho-Oh Eclipse Guardian",
-      "badass_path": "res://assets/sprites/fusions/shadow_lugia_shadow_ho_oh_badass.png"
+      "badass_path": "res://assets/sprites/fusions/shadow_lugia_shadow_ho_oh_badass.png",
+      "ref_archetype": "xd001_eclipse_classic",
+      "ref_title": "Gale of Darkness XD001 Classic Alt",
+      "ref_path": "res://assets/sprites/fusions/shadow_lugia_shadow_ho_oh_ref.png"
     },
     "shadow_ho_oh_shadow_lugia": {
       "archetype": "mesozoic_flagship_v1820",
@@ -638,7 +751,10 @@
     "primal_dialga_armored_mewtwo": {
       "archetype": "mesozoic_flagship_v1820",
       "title": "Primal Dialga-Armored Mewtwo Chrono-Mech",
-      "badass_path": "res://assets/sprites/fusions/primal_dialga_armored_mewtwo_badass.png"
+      "badass_path": "res://assets/sprites/fusions/primal_dialga_armored_mewtwo_badass.png",
+      "ref_archetype": "pmd_cyber_armor_classic",
+      "ref_title": "Explorers x Cyber-Armor Classic Alt",
+      "ref_path": "res://assets/sprites/fusions/primal_dialga_armored_mewtwo_ref.png"
     },
     "armored_mewtwo_primal_dialga": {
       "archetype": "mesozoic_flagship_v1820",
@@ -663,12 +779,98 @@
     "conduit_fossil_extinction_fossil": {
       "archetype": "mesozoic_flagship_v1820",
       "title": "Voltrax-K-Pg Storm-Meteor Sovereign",
-      "badass_path": "res://assets/sprites/fusions/conduit_fossil_extinction_fossil_badass.png"
+      "badass_path": "res://assets/sprites/fusions/conduit_fossil_extinction_fossil_badass.png",
+      "ref_archetype": "kiryu_mechakaiju",
+      "ref_title": "Kiryu Storm-Meteor Cyber-Kaiju Classic Alt",
+      "ref_path": "res://assets/sprites/fusions/conduit_fossil_extinction_fossil_ref.png"
     },
     "extinction_fossil_conduit_fossil": {
       "archetype": "mesozoic_flagship_v1820",
       "title": "K-Pg-Voltrax Extinction-Conduit Sovereign",
       "badass_path": "res://assets/sprites/fusions/extinction_fossil_conduit_fossil_badass.png"
+    },
+    "tidalyx_blastoise": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Tidalyx-Blastoise Hydro-Cannon Mosasaur",
+      "badass_path": "res://assets/sprites/fusions/tidalyx_blastoise_badass.png"
+    },
+    "blastoise_tidalyx": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Blastoise-Tidalyx Torpedo Shell Leviathan",
+      "badass_path": "res://assets/sprites/fusions/blastoise_tidalyx_badass.png"
+    },
+    "verdalo_venusaur": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Verdalo-Venusaur Primeval World-Bloom",
+      "badass_path": "res://assets/sprites/fusions/verdalo_venusaur_badass.png"
+    },
+    "venusaur_verdalo": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Venusaur-Verdalo Living Canopy Sauropod",
+      "badass_path": "res://assets/sprites/fusions/venusaur_verdalo_badass.png"
+    },
+    "ambree_eevee": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Ambree-Eevee Golden Amber Fox-Dino",
+      "badass_path": "res://assets/sprites/fusions/ambree_eevee_badass.png",
+      "ref_archetype": "retro_gbc",
+      "ref_title": "Game Boy Color Gen-2 Retro Classic Alt",
+      "ref_path": "res://assets/sprites/fusions/ambree_eevee_ref.png"
+    },
+    "eevee_ambree": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Eevee-Ambree Fluffy Amber Raptor",
+      "badass_path": "res://assets/sprites/fusions/eevee_ambree_badass.png"
+    },
+    "ambree_pikachu": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Ambree-Pikachu Amber Spark Dino-Mouse",
+      "badass_path": "res://assets/sprites/fusions/ambree_pikachu_badass.png"
+    },
+    "pikachu_ambree": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Pikachu-Ambree Lightning Mini-Raptor",
+      "badass_path": "res://assets/sprites/fusions/pikachu_ambree_badass.png"
+    },
+    "pyrodon_garchomp": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Pyrodon-Garchomp Volcanic Jet-Shark",
+      "badass_path": "res://assets/sprites/fusions/pyrodon_garchomp_badass.png"
+    },
+    "garchomp_pyrodon": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Garchomp-Pyrodon Hammerhead Magma-Rex",
+      "badass_path": "res://assets/sprites/fusions/garchomp_pyrodon_badass.png"
+    },
+    "spinosurge_feraligatr": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Spinosurge-Feraligatr Hydrothermal Gator-Spino",
+      "badass_path": "res://assets/sprites/fusions/spinosurge_feraligatr_badass.png"
+    },
+    "feraligatr_spinosurge": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Feraligatr-Spinosurge Steaming Jaw Leviathan",
+      "badass_path": "res://assets/sprites/fusions/feraligatr_spinosurge_badass.png"
+    },
+    "tricerock_aggron": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Tricerock-Aggron Fortress Horned Juggernaut",
+      "badass_path": "res://assets/sprites/fusions/tricerock_aggron_badass.png"
+    },
+    "aggron_tricerock": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Aggron-Tricerock Siege-Ram Ceratopsian",
+      "badass_path": "res://assets/sprites/fusions/aggron_tricerock_badass.png"
+    },
+    "swarmlord_mewtwo": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Swarmlord-Mewtwo Hive-Mind Bio-Psychic",
+      "badass_path": "res://assets/sprites/fusions/swarmlord_mewtwo_badass.png"
+    },
+    "mewtwo_swarmlord": {
+      "archetype": "fan_favorite_v1821",
+      "title": "Mewtwo-Swarmlord Four-Armed Psionic Tyrant",
+      "badass_path": "res://assets/sprites/fusions/mewtwo_swarmlord_badass.png"
     }
   },
   "handcrafted_flagships": [
@@ -970,7 +1172,23 @@
     "tricerock.crystal_onix",
     "armored_mewtwo.calderex",
     "conduit_fossil.extinction_fossil",
-    "extinction_fossil.conduit_fossil"
+    "extinction_fossil.conduit_fossil",
+    "tidalyx.blastoise",
+    "blastoise.tidalyx",
+    "verdalo.venusaur",
+    "venusaur.verdalo",
+    "ambree.eevee",
+    "eevee.ambree",
+    "ambree.pikachu",
+    "pikachu.ambree",
+    "pyrodon.garchomp",
+    "garchomp.pyrodon",
+    "spinosurge.feraligatr",
+    "feraligatr.spinosurge",
+    "tricerock.aggron",
+    "aggron.tricerock",
+    "swarmlord.mewtwo",
+    "mewtwo.swarmlord"
   ],
   "signature_pairs": [
     [
@@ -1476,6 +1694,70 @@
     [
       "extinction_fossil",
       "conduit_fossil"
+    ],
+    [
+      "tidalyx",
+      "blastoise"
+    ],
+    [
+      "blastoise",
+      "tidalyx"
+    ],
+    [
+      "verdalo",
+      "venusaur"
+    ],
+    [
+      "venusaur",
+      "verdalo"
+    ],
+    [
+      "ambree",
+      "eevee"
+    ],
+    [
+      "eevee",
+      "ambree"
+    ],
+    [
+      "ambree",
+      "pikachu"
+    ],
+    [
+      "pikachu",
+      "ambree"
+    ],
+    [
+      "pyrodon",
+      "garchomp"
+    ],
+    [
+      "garchomp",
+      "pyrodon"
+    ],
+    [
+      "spinosurge",
+      "feraligatr"
+    ],
+    [
+      "feraligatr",
+      "spinosurge"
+    ],
+    [
+      "tricerock",
+      "aggron"
+    ],
+    [
+      "aggron",
+      "tricerock"
+    ],
+    [
+      "swarmlord",
+      "mewtwo"
+    ],
+    [
+      "mewtwo",
+      "swarmlord"
     ]
   ]
 }

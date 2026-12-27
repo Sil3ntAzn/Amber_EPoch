@@ -325,7 +325,13 @@ static func get_reference_theme_info(head_ref: Variant, body_ref: Variant) -> Di
 	var pair_key := "%s_%s" % [h_slug, b_slug]
 	var archetypes: Dictionary = _cached_themes_data.get("reference_archetypes", {}) as Dictionary
 	var overrides: Dictionary = _cached_themes_data.get("pair_overrides", {}) as Dictionary
-	var theme_key := str(overrides.get(pair_key, ""))
+	var raw_override: Variant = overrides.get(pair_key, "")
+	var theme_key := ""
+	if raw_override is Dictionary:
+		var ov_dict := raw_override as Dictionary
+		theme_key = str(ov_dict.get("ref_archetype", ov_dict.get("theme_key", "")))
+	else:
+		theme_key = str(raw_override)
 	if theme_key.is_empty() or not archetypes.has(theme_key):
 		var keys: Array = archetypes.keys()
 		keys.sort()
