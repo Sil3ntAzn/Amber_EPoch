@@ -41,8 +41,8 @@ enum CinematicStyle {
 @export_multiline var sealed_inscription_text: String = ""
 
 @export_group("Shiny Encounter Settings")
-## Base shiny roll denominator (default 1/256; Paleodex Shiny Charm grants +2 extra rolls -> 3 rolls total, ~1/85).
-@export_range(1, 8192) var shiny_odds_denominator: int = 256
+## Base shiny roll denominator (authentic Pokemon 1/4096; Shiny Charm grants +2 extra rolls -> 3 rolls total, ~1/1365).
+@export_range(1, 8192) var shiny_odds_denominator: int = 4096
 ## Optional dedicated shiny SpriteFrames or Texture2D used during Stage 1 overworld cutscene.
 @export var shiny_sprite_frames: Resource = null
 ## Optional custom shiny palette-swap Shader fallback when no dedicated shiny PNG exists.
@@ -67,12 +67,10 @@ func get_shiny_roll_count() -> int:
 
 
 func roll_encounter_shiny(rng: RandomNumberGenerator = null, force_override: bool = false) -> Dictionary:
-	## Soft-reset friendly shiny roll evaluated fresh on interaction — NEVER baked into save data!
-	var sp_low := species_id.strip_edges().to_lower()
-	var is_fifty_pct := GameState != null and GameState.FIFTY_PERCENT_SHINY_LEGENDARIES.has(sp_low)
-	var denom := 2 if is_fifty_pct else maxi(1, shiny_odds_denominator)
+	## Soft-reset friendly authentic Pokemon shiny roll (1/4096 base, 3/4096 with Shiny Charm) — NEVER baked into save data!
+	var denom := maxi(1, shiny_odds_denominator)
 	var charm := has_player_shiny_charm()
-	var rolls := 1 if is_fifty_pct else get_shiny_roll_count()
+	var rolls := get_shiny_roll_count()
 	if debug_force_shiny or force_override:
 		return {
 			"is_shiny": true,
@@ -288,7 +286,7 @@ static func from_shrine_spec(spec: Dictionary) -> Resource:
 	d.encounter_flag = str(spec.get("sanctuary_id", "shrine_" + d.species_id)).strip_edges().to_lower()
 	d.arena_hazard_preset = str(spec.get("hazard_preset", "tectonic_pulses"))
 	d.roar_dialogue_line = str(spec.get("cry_line", ""))
-	d.shiny_odds_denominator = maxi(1, int(spec.get("shiny_odds_denominator", 256)))
+	d.shiny_odds_denominator = maxi(1, int(spec.get("shiny_odds_denominator", 4096)))
 	if ResourceLoader.exists("res://shaders/ShinyPaletteSwap.gdshader"):
 		d.shiny_palette_shader = ResourceLoader.load("res://shaders/ShinyPaletteSwap.gdshader") as Shader
 	var rear_sh := "res://assets/sprites/legendaries/%s_rearing_roar_shiny.png" % d.species_id

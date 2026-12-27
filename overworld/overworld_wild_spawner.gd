@@ -476,8 +476,8 @@ func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool 
 		var alpha_chance := get_effective_wild_alpha_chance(hab_id)
 		if alpha_eligible and (want_forced or (alpha_chance > 0.0 and randf() < alpha_chance)):
 			var zone_cap := HabitatEncounterTables.get_zone_wild_level_cap(hab_id, maxi(5, int(enc.get("level", 5))))
-			# Roll Alpha shininess independently (1/256 base, ~1/85 with Shiny Charm) while preserving force_shiny!
-			var alpha_shiny := force_shiny or bool(enc.get("is_shiny", false)) or cfg_bal.roll_alpha_is_shiny(GameState.has_shiny_charm() if GameState != null else false, false)
+			# Preserve authentic single 1/4096 shiny roll (3/4096 with Shiny Charm) — never double-roll Alphas!
+			var alpha_shiny := force_shiny or bool(enc.get("is_shiny", false))
 			enc["is_shiny"] = alpha_shiny
 			enc["is_static_alpha"] = false
 			enc["alpha_zone_id"] = _get_effective_zone_key(hab_id)

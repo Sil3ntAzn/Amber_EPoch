@@ -867,20 +867,20 @@ func _audit_botany_and_honey_species(errors: Array[String], _warnings: Array[Str
 			if DialogueDatabase.allows_ambient_bark(did) or not bk.is_empty():
 				errors.append("[ERROR] Signpost entry '%s' must NEVER allow ambient barks" % did)
 
-	# Starter Lv. 5 2-Move Kits & Level-Up Learnsets Audit
+	# Starter Lv. 5 3-Move Kits (with immediate STAB move!) & Level-Up Learnsets Audit
 	var starter_lv5_specs: Dictionary = {
-		"kindlony": { "lv5": ["scratch", "growl"], "lv6": "ember", "lv9": "quick_attack", "lv12": "flame_charge", "lv16": "fire_fang" },
-		"finnyx":   { "lv5": ["tackle", "tail_whip"], "lv6": "water_gun", "lv9": "aqua_jet", "lv12": "bite", "lv16": "water_pulse" },
-		"cycylo":   { "lv5": ["pound", "leer"], "lv6": "leafage", "lv9": "vine_whip", "lv12": "synthesis", "lv16": "razor_leaf" },
+		"kindlony": { "lv5": ["scratch", "growl", "ember"], "lv9": "quick_attack", "lv12": "flame_charge", "lv15": "fire_fang" },
+		"finnyx":   { "lv5": ["tackle", "tail_whip", "water_gun"], "lv9": "aqua_jet", "lv12": "water_pulse", "lv15": "bite" },
+		"cycylo":   { "lv5": ["pound", "leer", "leafage"], "lv9": "vine_whip", "lv12": "razor_leaf", "lv15": "synthesis" },
 	}
 	for sp_id in starter_lv5_specs.keys():
 		var spec: Dictionary = starter_lv5_specs[sp_id] as Dictionary
 		var lv5_moves := GameState.get_default_moves_for_level(str(sp_id), 5)
 		var exp_lv5: Array = spec["lv5"] as Array
 		checks += 1
-		if lv5_moves.size() != 2 or lv5_moves[0] != str(exp_lv5[0]) or lv5_moves[1] != str(exp_lv5[1]):
+		if lv5_moves.size() != exp_lv5.size() or lv5_moves[0] != str(exp_lv5[0]) or lv5_moves[1] != str(exp_lv5[1]) or lv5_moves[2] != str(exp_lv5[2]):
 			errors.append("[ERROR] Starter '%s' Lv.5 moves=%s (expected %s)" % [str(sp_id), str(lv5_moves), str(exp_lv5)])
-		for lv_k in [6, 9, 12, 16]:
+		for lv_k in [9, 12, 15]:
 			var req_m := str(spec["lv%d" % lv_k])
 			checks += 1
 			if not MoveDatabase.has_move(req_m):

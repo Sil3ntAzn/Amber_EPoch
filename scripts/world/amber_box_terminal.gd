@@ -39,6 +39,17 @@ func _ready() -> void:
 		add_to_group("amber_box_terminals")
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(_sub_modal_layer):
+		MesozoicUIStyle.pop_modal_overlay(_sub_modal_layer)
+	if is_instance_valid(_prompt_layer):
+		MesozoicUIStyle.pop_modal_overlay(_prompt_layer)
+	MesozoicUIStyle.pop_modal_overlay(self)
+	if is_instance_valid(_interacting_player):
+		_interacting_player.set_movement_locked(false)
+		_interacting_player = null
+
+
 func get_pc_system_owner_title() -> String:
 	var knows_prof := false
 	if GameState != null:
@@ -67,6 +78,7 @@ func interact(player: OverworldPlayer = null) -> void:
 
 func open_pc_boot_menu() -> void:
 	if is_instance_valid(_prompt_layer):
+		MesozoicUIStyle.pop_modal_overlay(_prompt_layer)
 		_prompt_layer.queue_free()
 		_prompt_layer = null
 	if pixel_font == null:
@@ -134,7 +146,7 @@ func open_pc_boot_menu() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	MesozoicUIStyle.apply_theme(root)
 	_prompt_layer.add_child(root)
-	MesozoicUIStyle.attach_modal_scrim(root, self, 0.56)
+	MesozoicUIStyle.attach_modal_scrim(root, _prompt_layer, 0.56)
 
 	# Left/Top Vertical Pokemon PC Menu Box (Carved Aged-Bronze 9-slice, ZERO StyleBoxFlat!)
 	var menu_card := PanelContainer.new()
@@ -472,13 +484,16 @@ func log_off_pc() -> void:
 		AudioManager.play_ui_sfx("cancel")
 	_close_sub_modal()
 	if is_instance_valid(_prompt_layer):
+		MesozoicUIStyle.pop_modal_overlay(_prompt_layer)
 		_prompt_layer.queue_free()
 		_prompt_layer = null
+	MesozoicUIStyle.pop_modal_overlay(self)
 	_on_popup_closed()
 
 
 func _close_sub_modal() -> void:
 	if is_instance_valid(_sub_modal_layer):
+		MesozoicUIStyle.pop_modal_overlay(_sub_modal_layer)
 		_sub_modal_layer.queue_free()
 		_sub_modal_layer = null
 
@@ -508,7 +523,7 @@ func _open_hall_of_fame_viewer(reset_page: bool = true) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	MesozoicUIStyle.apply_theme(root)
 	_sub_modal_layer.add_child(root)
-	MesozoicUIStyle.attach_modal_scrim(root, self, 0.72)
+	MesozoicUIStyle.attach_modal_scrim(root, _sub_modal_layer, 0.72)
 
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -655,7 +670,7 @@ func _open_paleodex_eval_modal() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	MesozoicUIStyle.apply_theme(root)
 	_sub_modal_layer.add_child(root)
-	MesozoicUIStyle.attach_modal_scrim(root, self, 0.72)
+	MesozoicUIStyle.attach_modal_scrim(root, _sub_modal_layer, 0.72)
 
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -781,6 +796,10 @@ func _style_lbl(lbl: Label, sz: int, col: Color) -> void:
 
 
 func _launch_storage_popup(initial_mode: String = "quick", return_to_boot_menu: bool = false) -> void:
+	if is_instance_valid(_active_popup):
+		MesozoicUIStyle.pop_modal_overlay(_active_popup)
+		_active_popup.queue_free()
+		_active_popup = null
 	BattleSFX.play_cue("confirm", self)
 	var popup := StorageBoxPopup.new()
 	popup.pixel_font = pixel_font

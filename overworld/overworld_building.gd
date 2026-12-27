@@ -614,10 +614,17 @@ func enter_building(player: Node2D = null, perform_scene_change: bool = true) ->
 		GameState.current_gym_trial_id = canon_tid if not canon_tid.is_empty() else entered_tid
 		# Never pre-arm active_trial_id on door entry (only the Warden boss battle sets active_trial_id!).
 		GameState.active_trial_id = ""
-		# Classic Pokémon Gym rule: walking in from outside BEFORE defeating the Warden starts the puzzle fresh!
-		if not GameState.is_trial_cleared(GameState.current_gym_trial_id):
-			GameState.set_flag(StoryFlags.get_gym_puzzle_flag(GameState.current_gym_trial_id), {}, false)
-			if GameState.current_gym_trial_id == "trial_01_taro":
+		# Keep COMPLETED gym puzzles permanently solved when stepping out to heal and re-entering,
+		# while resetting unfinished/partial puzzles cleanly so players never hit stale partial states!
+		var tid_now: String = GameState.current_gym_trial_id
+		var puzzle_already_solved: bool = (
+			GameState.is_trial_cleared(tid_now)
+			or bool(GameState.get_flag(StoryFlags.get_gym_puzzle_solved_flag(tid_now), false))
+			or (tid_now == "trial_01_taro" and bool(GameState.get_flag("apex_trial_1_puzzle_solved", false)))
+		)
+		if not puzzle_already_solved:
+			GameState.set_flag(StoryFlags.get_gym_puzzle_flag(tid_now), {}, false)
+			if tid_now == "trial_01_taro":
 				GameState.set_flag("apex_trial_1_puzzle_solved", false, false)
 
 	building_entered.emit(building_id, interior_scene_path)

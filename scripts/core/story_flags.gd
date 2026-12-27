@@ -69,6 +69,10 @@ static func get_gym_puzzle_flag(trial_id_str: String) -> String:
 	return "%s_%s" % [GYM_PUZZLE_SWITCHES_KEY, trial_id_str.strip_edges().to_lower()]
 
 
+static func get_gym_puzzle_solved_flag(trial_id_str: String) -> String:
+	return "gym_puzzle_solved_%s" % trial_id_str.strip_edges().to_lower()
+
+
 static func get_gym_guide_gift_flag(trial_id_str: String) -> String:
 	return "%s%s" % [GYM_GUIDE_GIFT_PREFIX, trial_id_str.strip_edges().to_lower()]
 

@@ -2088,19 +2088,60 @@ static func is_attack_unblockable(atk: Dictionary, src_f: BattleFighterNode, mv:
 	return false
 
 
-func _get_enemy_damage_scale(src_f: BattleFighterNode, def_f: BattleFighterNode) -> float:
+func _get_enemy_damage_scale(src_f: BattleFighterNode, def_f: BattleFighterNode, mv: MoveVFXData = null) -> float:
 	if not is_instance_valid(src_f) or not is_instance_valid(def_f):
 		return 1.0
+	if not is_instance_valid(src_f.battler) or not is_instance_valid(def_f.battler):
+		return 1.0
+
+	var src_lv: int = maxi(1, src_f.battler.level)
+	var def_lv: int = maxi(1, def_f.battler.level)
+	var is_hard: bool = DifficultyManager.is_hard_mode()
+
+	# 1. Player Attacking Enemy: reward level advantage (+4.5%/level up to 1.45x) and crisp type-advantage dominance!
+	if src_f.is_player() and not def_f.is_player():
+		var p_mult: float = 1.0
+		if src_lv > def_lv:
+			var lv_gain: float = float(src_lv - def_lv)
+			p_mult *= clampf(1.0 + lv_gain * (0.025 if is_hard else 0.048), 1.0, 1.48)
+		if (not is_hard) and mv != null and mv.category != MoveVFXData.Category.STATUS and mv.power > 0:
+			var eff: float = src_f.battler.get_type_effectiveness(src_f.battler.get_effective_move_type(mv), def_f.battler)
+			if eff >= 2.0:
+				p_mult *= 1.25
+		return p_mult
+
 	if src_f.is_player() or not def_f.is_player():
 		return 1.0
+
+	# 2. Enemy Attacking Player: smooth fair pacing + strong level-superiority protection so lower-level foes
+	#    (e.g. 6 levels below the player) NEVER shred a higher-level Pokemon!
+	var is_super_tier := enemy_ai_profile != null and enemy_ai_profile.tier >= BossAIProfile.Tier.SUPERBOSS_APEX
 	var is_boss_tier := enemy_ai_profile != null and enemy_ai_profile.tier >= BossAIProfile.Tier.WARDEN_TACTICAL
-	var is_alpha_foe := is_instance_valid(src_f.battler) and src_f.battler.is_alpha
+	var is_alpha_foe := src_f.battler.is_alpha
 	var is_standard_wild := is_wild_relaxed_timer and (not is_boss_tier) and (not is_alpha_foe)
 	var mult := DifficultyManager.get_enemy_damage_multiplier(is_boss_tier, is_standard_wild)
-	if is_standard_wild and is_instance_valid(def_f.battler):
-		mult *= DifficultyManager.get_wild_level_damage_scale(def_f.battler.level)
-	elif (not is_boss_tier) and (not is_alpha_foe) and is_instance_valid(def_f.battler) and def_f.battler.level <= 12:
-		mult *= 0.88
+
+	if is_standard_wild:
+		mult *= DifficultyManager.get_wild_level_damage_scale(def_lv)
+	elif not is_hard:
+		if is_super_tier:
+			mult *= 0.90
+		elif is_boss_tier:
+			# Smooth Warden progression cushion (0.50x in early Act 1 -> 0.78x by Act 3) so same-level type advantage wins cleanly!
+			var t_w := clampf(float(def_lv - 10) / 45.0, 0.0, 1.0)
+			mult *= lerpf(0.50, 0.78, t_w)
+		elif not is_alpha_foe:
+			# Standard Gym / Route Trainers: fair 0.58x early -> 0.78x mid/late
+			var t_tr := clampf(float(def_lv - 10) / 26.0, 0.0, 1.0)
+			mult *= lerpf(0.58, 0.78, t_tr)
+
+	# Level-advantage defense cushion: when player's Pokemon outlevels the foe, enemy damage falls off sharply!
+	if def_lv > src_lv:
+		var lv_adv: float = float(def_lv - src_lv)
+		if is_hard:
+			mult *= clampf(1.0 - lv_adv * 0.035, 0.62, 1.0)
+		else:
+			mult *= clampf(1.0 - lv_adv * 0.068, 0.40, 1.0)
 	return mult
 
 
@@ -2139,7 +2180,7 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 	if is_triple_boss_target:
 		def_f.battler.types = [triple_boss_controller.get_active_head_element_type()]
 
-	var eff_damage_scale := damage_scale * _get_enemy_damage_scale(src_f, def_f)
+	var eff_damage_scale := damage_scale * _get_enemy_damage_scale(src_f, def_f, mv)
 
 	var res := src_f.battler.resolve_pb_ranked_hit(mv, def_f.battler, eff_damage_scale, is_followup_beam_tick, uid)
 	def_f.battler.pb_guard_active = prev_guard_flag

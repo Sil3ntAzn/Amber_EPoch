@@ -69,23 +69,23 @@ static func create_for_tier(p_tier: int, p_id: String = "") -> BossAIProfile:
 	match p_tier:
 		Tier.WARDEN_TACTICAL:
 			p.profile_id = p_id if not p_id.is_empty() else "warden_tactical"
-			p.think_min_sec = 0.36
-			p.think_max_sec = 0.64
-			p.dodge_heavy_chance = 0.64
+			p.think_min_sec = 0.72
+			p.think_max_sec = 1.15
+			p.dodge_heavy_chance = 0.22
 			p.reactive_parry_chance = 0.0
-			p.auto_guard_chance = 0.38
+			p.auto_guard_chance = 0.16
 			p.prefers_early_setup = true
-			p.allows_tactical_swap = true
+			p.allows_tactical_swap = false
 			p.swap_weakness_threshold = 2.0
 			p.uses_combo_splicing = false
 			p.saves_primal_for_ace = false
 		Tier.SUPERBOSS_APEX:
 			p.profile_id = p_id if not p_id.is_empty() else "superboss_apex"
-			p.think_min_sec = 0.24
-			p.think_max_sec = 0.44
-			p.dodge_heavy_chance = 0.78
+			p.think_min_sec = 0.36
+			p.think_max_sec = 0.62
+			p.dodge_heavy_chance = 0.56
 			p.reactive_parry_chance = 0.48
-			p.auto_guard_chance = 0.52
+			p.auto_guard_chance = 0.38
 			p.prefers_early_setup = true
 			p.allows_tactical_swap = true
 			p.swap_weakness_threshold = 2.0
@@ -93,11 +93,11 @@ static func create_for_tier(p_tier: int, p_id: String = "") -> BossAIProfile:
 			p.saves_primal_for_ace = true
 		_:
 			p.profile_id = p_id if not p_id.is_empty() else "wild_instinct"
-			p.think_min_sec = 0.95
-			p.think_max_sec = 1.45
-			p.dodge_heavy_chance = 0.10
+			p.think_min_sec = 1.25
+			p.think_max_sec = 1.85
+			p.dodge_heavy_chance = 0.05
 			p.reactive_parry_chance = 0.0
-			p.auto_guard_chance = 0.10
+			p.auto_guard_chance = 0.05
 			p.prefers_early_setup = false
 			p.allows_tactical_swap = false
 			p.swap_weakness_threshold = 99.0
@@ -118,6 +118,7 @@ static func _apply_difficulty_scaling(prof: BossAIProfile, battle_context: Dicti
 	prof.dodge_heavy_chance = clampf(prof.dodge_heavy_chance * ddg_m, 0.05, 0.88)
 	prof.auto_guard_chance = clampf(prof.auto_guard_chance * grd_m, 0.05, 0.72)
 	if DifficultyManager.is_hard_mode() and prof.tier >= Tier.WARDEN_TACTICAL:
+		prof.allows_tactical_swap = true
 		var parry_add := 0.18 if prof.tier == Tier.WARDEN_TACTICAL else 0.12
 		prof.reactive_parry_chance = clampf(prof.reactive_parry_chance + parry_add, 0.0, 0.62)
 	elif DifficultyManager.is_story_mode():
@@ -229,10 +230,23 @@ func should_dodge_incoming_attack(atk: Dictionary, actor: ArenaBattler) -> bool:
 		or str(atk.get("kind", "")) == "beam"
 		or (mv != null and mv.power >= 75)
 	)
-	var base_chance := actor.get_pb_ranked_auto_dodge_chance() if actor != null else 0.25
-	if is_heavy and tier >= Tier.WARDEN_TACTICAL:
-		return randf() < maxf(base_chance, dodge_heavy_chance)
-	return randf() < base_chance
+	var raw_spd_dodge := actor.get_pb_ranked_auto_dodge_chance() if actor != null else 0.12
+	var eff_chance: float
+	if tier == Tier.WILD_INSTINCT:
+		# Wilds & casual trainers should NEVER input-read/dodge 30-55% of player attacks!
+		eff_chance = minf(raw_spd_dodge * 0.22, dodge_heavy_chance)
+	elif tier == Tier.WARDEN_TACTICAL:
+		eff_chance = minf(raw_spd_dodge * 0.42, dodge_heavy_chance) if not is_heavy else dodge_heavy_chance
+	else:
+		eff_chance = maxf(raw_spd_dodge * 0.70, dodge_heavy_chance) if is_heavy else minf(raw_spd_dodge * 0.70, 0.36)
+	# On Story & Standard (non-Superboss), don't let enemies constantly dodge the player's earned Super-Effective counters!
+	if tier < Tier.SUPERBOSS_APEX and not DifficultyManager.is_hard_mode() and mv != null and actor != null:
+		var src_f: BattleFighterNode = atk.get("attacker") as BattleFighterNode
+		if is_instance_valid(src_f) and is_instance_valid(src_f.battler):
+			var eff := src_f.battler.get_type_effectiveness(src_f.battler.get_effective_move_type(mv), actor)
+			if eff >= 2.0:
+				eff_chance *= 0.45
+	return randf() < clampf(eff_chance, 0.0, 0.75)
 
 
 func should_reactive_parry(atk: Dictionary) -> bool:

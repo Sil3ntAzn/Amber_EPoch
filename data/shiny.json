@@ -1,7 +1,7 @@
 {
   "spec": "AmberEpoch-Shinies-HiddenGrass-1.0",
-  "shiny_odds": 128,
-  "primal_shiny_odds": 32,
+  "shiny_odds": 4096,
+  "primal_shiny_odds": 4096,
   "hidden_odds": 0.05,
   "double_shiny_atk_bonus": 1,
   "overworld_cue": {

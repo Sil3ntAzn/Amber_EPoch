@@ -544,8 +544,8 @@ func _populate_preset_contents() -> void:
 	build_trial_statue("TrialStatueEast", Vector2(86.0, 212.0), props)
 	build_reset_puzzle_pedestal(Vector2(160.0, 206.0), props)
 
-	# 2. Check if Gym is legitimately cleared (already beat the Warden!)
-	var already_cleared := _is_this_gym_cleared()
+	# 2. Check if Gym is legitimately cleared OR its puzzle was already fully solved!
+	var already_cleared := _is_this_gym_cleared() or (GameState != null and bool(GameState.get_flag(StoryFlags.get_gym_puzzle_solved_flag(trial_id), false)))
 	var sw_arr: Array = _active_spec.get("switches", []) as Array
 	if already_cleared:
 		for sw_raw in sw_arr:
@@ -820,6 +820,8 @@ func activate_elemental_switch(switch_id: String, display_label: String = "") ->
 
 	if _are_all_switches_lit():
 		is_puzzle_solved = true
+		if GameState != null:
+			GameState.set_flag(StoryFlags.get_gym_puzzle_solved_flag(trial_id), true, true)
 		if is_instance_valid(_puzzle_barrier_col):
 			_puzzle_barrier_col.set_deferred("disabled", true)
 			_puzzle_barrier_col.disabled = true

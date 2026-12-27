@@ -42,6 +42,7 @@ func _ready() -> void:
 	room_size = Vector2(360.0, 448.0)
 	allow_follower = true
 	super._ready()
+	_sync_initial_hd2d_puzzle_state()
 	if is_instance_valid(player):
 		player.global_position = Vector2(0.0, 184.0)
 		player.set_facing(Vector2.UP)
@@ -77,6 +78,7 @@ func _populate_preset_contents() -> void:
 			GameState.is_trial_cleared(TRIAL_1_ID)
 			or bool(GameState.get_flag(StoryFlags.APEX_TRIAL_1_CLEARED, false))
 			or bool(GameState.get_flag("apex_trial_1_puzzle_solved", false))
+			or bool(GameState.get_flag(StoryFlags.get_gym_puzzle_solved_flag(TRIAL_1_ID), false))
 		)
 	)
 	if legacy_solved:
@@ -197,7 +199,7 @@ func _populate_preset_contents() -> void:
 			"facing": Vector2.RIGHT,
 			"sight": 62.0,
 			"prize": 380,
-			"roster": [{ "species_id": "trilobug", "level": 8 }, { "species_id": "sapshell", "level": 9 }],
+			"roster": [{ "species_id": "geodude", "level": 8 }, { "species_id": "trilobug", "level": 9 }],
 			"intro": ["Think you can haul quarry boulders past the West Ledge? Let's test your Rock-solid footing!"],
 			"defeat": ["Whoa, solid balance! Shove that West boulder into the glowing socket to raise half the summit bridge."],
 		},
@@ -209,7 +211,7 @@ func _populate_preset_contents() -> void:
 			"facing": Vector2.LEFT,
 			"sight": 62.0,
 			"prize": 420,
-			"roster": [{ "species_id": "tricerock", "level": 9 }, { "species_id": "ankylith", "level": 10 }],
+			"roster": [{ "species_id": "sandshrew", "level": 9 }, { "species_id": "geodude", "level": 10 }],
 			"intro": ["Warden Taro carved this whole quarry by hand! Show me your Fossil-grade resolve!"],
 			"defeat": ["Not a scratch left standing! Lock the East boulder onto its Amber Plate to lift the rest of the bridge."],
 		},
@@ -221,7 +223,7 @@ func _populate_preset_contents() -> void:
 			"facing": Vector2.RIGHT,
 			"sight": 50.0,
 			"prize": 460,
-			"roster": [{ "species_id": "ankylith", "level": 10 }],
+			"roster": [{ "species_id": "onix", "level": 10 }],
 			"intro": ["One last tectonic test before you cross the dual-slab bridge to Warden Taro's Sanctum!"],
 			"defeat": ["You've earned your shot at the summit. Watch out for Taro's Primal Awakening!"],
 		},
@@ -233,7 +235,7 @@ func _populate_preset_contents() -> void:
 			"facing": Vector2.LEFT,
 			"sight": 50.0,
 			"prize": 480,
-			"roster": [{ "species_id": "trilobug", "level": 9 }, { "species_id": "tricerock", "level": 10 }],
+			"roster": [{ "species_id": "rhyhorn", "level": 9 }, { "species_id": "trilobug", "level": 10 }],
 			"intro": ["We unearthed these ancient amber plates straight from Ochre Basin's quarry floor! Let's test your mettle!"],
 			"defeat": ["Rock-solid battle! Lock both quarry sockets and climb right up to Warden Taro!"],
 		},
@@ -273,9 +275,9 @@ func _populate_preset_contents() -> void:
 	warden_taro.trial_id = TRIAL_1_ID
 	warden_taro.required_previous_trial_id = ""
 	warden_taro.warden_roster = [
-		{ "species_id": "sapshell",  "level": 10, "nature": "impish" },
+		{ "species_id": "geodude",   "level": 10, "nature": "impish" },
 		{ "species_id": "trilobug",  "level": 11, "nature": "adamant" },
-		{ "species_id": "tricerock", "level": 12, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+		{ "species_id": "tricerock", "level": 12, "nature": "adamant", "held_item": "oran_sap_berry", "is_boss_ace": true },
 	]
 	warden_taro.pre_battle_lines = PackedStringArray([
 		"You raised the tectonic quarry bridges and stood firm against every tremor—steady hands, challenger.",
@@ -350,6 +352,7 @@ func activate_pressure_plate(plate_id: String) -> bool:
 		is_puzzle_solved = true
 		if GameState != null:
 			GameState.set_flag("apex_trial_1_puzzle_solved", true, false)
+			GameState.set_flag(StoryFlags.get_gym_puzzle_solved_flag(TRIAL_1_ID), true, true)
 		_apply_gate_state(true)
 		trigger_stone_rumble_feedback(0.32, 0.18)
 		if AudioManager != null:
@@ -361,6 +364,27 @@ func activate_pressure_plate(plate_id: String) -> bool:
 	if is_instance_valid(_conduit_visual):
 		_conduit_visual.queue_redraw()
 	return true
+
+
+func _sync_initial_hd2d_puzzle_state() -> void:
+	## Ensures 3D plates, conduit inlays, and raised stone bridges visually match persisted solved state on re-entry!
+	for pid in activated_plates.keys():
+		if is_instance_valid(_trial_hd2d_stage) and _trial_hd2d_stage.has_method("set_gym_plate_lit"):
+			_trial_hd2d_stage.call("set_gym_plate_lit", str(pid), true)
+	if activated_plates.has("plate_center") or is_puzzle_solved:
+		set_gym_bridge_raised("bridge_tier1", true)
+	if activated_plates.has("plate_west") or is_puzzle_solved:
+		if is_instance_valid(_trial_hd2d_stage) and _trial_hd2d_stage.has_method("set_gym_bridge_visual_raised"):
+			_trial_hd2d_stage.call("set_gym_bridge_visual_raised", "bridge_tier2_west", true)
+	if activated_plates.has("plate_east") or is_puzzle_solved:
+		if is_instance_valid(_trial_hd2d_stage) and _trial_hd2d_stage.has_method("set_gym_bridge_visual_raised"):
+			_trial_hd2d_stage.call("set_gym_bridge_visual_raised", "bridge_tier2_east", true)
+	if (activated_plates.has("plate_west") and activated_plates.has("plate_east")) or is_puzzle_solved:
+		set_gym_bridge_raised("bridge_tier2_west", true)
+		set_gym_bridge_raised("bridge_tier2_east", true)
+	if is_puzzle_solved:
+		_apply_gate_state(true)
+	_refresh_gym_progress_pill(PLATE_IDS.size())
 
 
 func _apply_gate_state(open: bool) -> void:

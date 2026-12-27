@@ -43,9 +43,9 @@ namespace AmberEpochUninstaller
 
             // Delete game files inside installDir (except running uninstaller itself)
             string[] toRemove = new string[] {
-                "AmberEpoch.exe", "AmberEpoch.exe.bak", "AmberEpochLauncher.exe",
-                "AmberEpochLauncher.exe.new", "Install_AmberEpoch.exe", "app_icon.ico",
-                "version.txt", "updater_config.json", "README.txt"
+                "AmberEpoch.exe", "AmberEpoch.exe.bak", "ported_dex_sprites.pak", "ported_dex_sprites.pak.tmp",
+                "AmberEpochLauncher.exe", "AmberEpochLauncher.exe.new", "Install_AmberEpoch.exe",
+                "app_icon.ico", "version.txt", "updater_config.json", "README.txt"
             };
             for (int i = 0; i < toRemove.Length; i++)
             {

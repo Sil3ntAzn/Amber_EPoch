@@ -147,11 +147,7 @@ func _create_default_roamer_state(species_id: String) -> Dictionary:
 
 	var is_sh := false
 	if GameState != null:
-		if GameState.has_method("is_destined_shiny_legendary") and GameState.is_destined_shiny_legendary(species_id):
-			is_sh = true
-		else:
-			var has_charm: bool = GameState.has_shiny_charm() if GameState.has_method("has_shiny_charm") else false
-			is_sh = GameState.roll_is_shiny(256, has_charm, false, species_id, 2 if has_charm else 0)
+		is_sh = GameState.roll_shiny_odds(0, true, GameState.SHINY_BASE_ODDS)
 
 	return {
 		"species_id": species_id,

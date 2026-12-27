@@ -74,16 +74,16 @@
   Jurassic, and Cretaceous), challenge 8 Wardens, and unlock the
   Grand Accord.
 * 150+ Legendaries, 14 Roamers & Grounded HD-2D Canon Domains:
-  Every playthrough rolls a random guaranteed Shiny Legendary across
-  the full Legendary/Mythical roster.
-* Shiny Hunting & Shiny Charm: Wild shinies sparkle and chime in the
-  overworld and never despawn until caught or defeated.
-* Resonance Splicer & Official Infinite Fusion Library:
-  683/683 official Pokemon base sprites and 8,400+ iconic community
-  Infinite Fusion custom sprites (plus handcrafted Mesozoic & Regi art)
-  are built directly into AmberEpoch.exe. Placing an optional
-  ported_dex\sprites\ sidecar folder next to AmberEpoch.exe unlocks the
-  full 242,000+ Infinite Fusion sprite archive automatically.
+  Hunt iconic Legendaries and Mythicals across bespoke HD-2D domains
+  with authentic 1/4096 Pokémon shiny odds (3/4096 with Shiny Charm).
+* Shiny Hunting & Shiny Charm: Authentic modern Pokémon shiny odds
+  (1/4096 base, ~1/1365 with Shiny Charm, Masuda Method up to 1/512).
+  Wild shinies sparkle and chime in the overworld and never despawn.
+* Resonance Splicer & Bundled 244,390-Sprite Infinite Fusion Archive:
+  All 683 official Pokemon base sprites, 244,000+ Infinite Fusion custom
+  sprites, and handcrafted Mesozoic & Regi art are bundled right inside
+  ported_dex_sprites.pak next to AmberEpoch.exe — zero separate sprite
+  pack download required!
 * Apex Battle Colosseum & Amber Hollows: Test your team in the Battle
   Tower, Battle Dojo, and daily Amber Hollows.
 

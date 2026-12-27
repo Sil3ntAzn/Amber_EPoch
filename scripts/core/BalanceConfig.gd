@@ -59,8 +59,8 @@ static var _cached_active: BalanceConfig = null
 @export_group("XP & Level Curve")
 @export var base_xp_scale: float = 2.40
 @export var xp_level_exponent: float = 1.71
-@export var wild_xp_multiplier: float = 0.85
-@export var trainer_xp_multiplier: float = 1.35
+@export var wild_xp_multiplier: float = 1.05
+@export var trainer_xp_multiplier: float = 1.54
 @export var warden_xp_multiplier: float = 1.75
 @export var legendary_xp_multiplier: float = 1.80
 @export var superboss_xp_multiplier: float = 1.85
@@ -134,7 +134,7 @@ static var _cached_active: BalanceConfig = null
 @export var alpha_min_perfect_ivs: int = 3
 @export var alpha_relic_shards_min: int = 1
 @export var alpha_relic_shards_max: int = 2
-@export var alpha_shiny_odds_denominator: int = 1024
+@export var alpha_shiny_odds_denominator: int = 4096
 @export var alpha_shiny_charm_extra_rolls: int = 2
 
 
@@ -228,7 +228,7 @@ func get_wild_alpha_spawn_chance(zone_id: String, cleared_trials: Array) -> floa
 
 
 func roll_alpha_is_shiny(has_shiny_charm: bool = false, force_shiny: bool = false) -> bool:
-	## Independent Shiny roll for Wild Alphas: 1/256 base, or 3 rolls (~1/85) with Shiny Charm.
+	## Authentic Pokemon Shiny roll for Wild Alphas: 1/4096 base, or 3 rolls (~1/1365) with Shiny Charm.
 	if force_shiny:
 		return true
 	var denom := maxi(1, alpha_shiny_odds_denominator)

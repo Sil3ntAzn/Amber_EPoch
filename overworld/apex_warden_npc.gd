@@ -210,9 +210,9 @@ func _start_trial_challenge(is_rematch: bool) -> void:
 
 const CANONICAL_WARDEN_ROSTERS: Dictionary = {
 	"trial_01_taro": [
-		{ "species_id": "sapshell",   "level": 12, "nature": "impish" },
+		{ "species_id": "geodude",    "level": 12, "nature": "impish" },
 		{ "species_id": "trilobug",   "level": 13, "nature": "adamant" },
-		{ "species_id": "tricerock",  "level": 14, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+		{ "species_id": "tricerock",  "level": 14, "nature": "adamant", "held_item": "oran_sap_berry", "is_boss_ace": true },
 	],
 	"trial_02_mirei": [
 		{ "species_id": "pteravolt",  "level": 19, "nature": "timid" },
@@ -273,7 +273,22 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 		var base_lv := scale_lv if is_rematch else int(spec.get("level", scale_lv))
 		var lv := clampi(base_lv + diff_lv_offset, 5, GameState.MAX_LEVEL)
 		var mon := GameState.create_creature(sp_id, lv, str(spec.get("nature", "adamant")))
-		mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
+		var mlist: Array[String] = GameState.get_default_moves_for_level(sp_id, lv)
+		# On Standard/Story first-time Gym clears, replace raw 110-120 BP instant-OHKO nukes on Aces
+		# with crisp 80-90 BP STAB moves so on-level starters never get unfairly 1-shotted (Hard/Rematch keep full kit!)
+		if (not is_rematch) and (not DifficultyManager.is_hard_mode()) and bool(spec.get("is_boss_ace", false)):
+			var swap_map: Dictionary = {
+				"fossil_clamp": "rock_slide",
+				"hydro_pump": "surf",
+				"outrage": "dragon_claw",
+			}
+			for mi in range(mlist.size()):
+				var old_m := str(mlist[mi])
+				if swap_map.has(old_m):
+					var rep_m := str(swap_map[old_m])
+					if MoveDatabase.has_move(rep_m) and not mlist.has(rep_m):
+						mlist[mi] = rep_m
+		mon["moves"] = mlist
 		if spec.has("held_item"):
 			mon["held_item"] = str(spec["held_item"])
 		if DifficultyManager.is_hard_mode():

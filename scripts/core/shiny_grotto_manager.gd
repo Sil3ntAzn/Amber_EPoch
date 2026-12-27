@@ -24,8 +24,8 @@ func _ready() -> void:
 			cfg = parsed
 
 func roll_wild_traits(is_primal_or_legendary: bool = false, has_hidden_trait: bool = true) -> Dictionary:
-	var odds: int = int(cfg.get("primal_shiny_odds", 32)) if is_primal_or_legendary else int(cfg.get("shiny_odds", 128))
-	var is_shiny: bool = (randi() % max(1, odds)) == 0
+	var odds: int = int(cfg.get("primal_shiny_odds", 4096)) if is_primal_or_legendary else int(cfg.get("shiny_odds", 4096))
+	var is_shiny: bool = GameState.roll_shiny_odds(0, true, maxi(1, odds)) if GameState != null else ((randi() % max(1, odds)) == 0)
 	var hidden_odds: float = float(cfg.get("hidden_odds", 0.05))
 	var is_hidden: bool = is_primal_or_legendary or (has_hidden_trait and randf() < hidden_odds)
 	var scheme_names: Array = cfg.get("schemes", {}).keys()
@@ -36,10 +36,9 @@ func roll_wild_traits(is_primal_or_legendary: bool = false, has_hidden_trait: bo
 ## Returns EITHER Rare Shiny (shiny=true, hidden=false) OR Hidden Ability Rare (hidden=true, shiny=false) OR rare item.
 func roll_hidden_grotto_outcome() -> Dictionary:
 	var r := randf()
-	if r < 0.35:
-		return {"kind": "battle", "shiny": true, "hidden": false, "label": "Rare Shiny Grotto Encounter!"}
-	elif r < 0.75:
-		return {"kind": "battle", "shiny": false, "hidden": true, "label": "Hidden Ability Grotto Encounter!"}
+	if r < 0.70:
+		var rolled_sh := GameState.roll_is_shiny() if GameState != null else ((randi() % 4096) == 0)
+		return {"kind": "battle", "shiny": rolled_sh, "hidden": not rolled_sh, "label": "Hidden Grotto Encounter!"}
 	else:
 		var items := ["amber_splicer", "prime_splicer", "helix_reverser", "epoch_orb"]
 		return {"kind": "item", "item_id": items[randi() % items.size()], "label": "Hidden Grotto Treasure!"}

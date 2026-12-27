@@ -175,7 +175,7 @@ func _roll_daily_reward() -> Dictionary:
 	var eff_pool := get_effective_ha_species_pool()
 	if roll < 0.45 and not eff_pool.is_empty():
 		var species_id: String = eff_pool[rng.randi() % eff_pool.size()]
-		var shiny: bool = GameState.roll_is_shiny(1) if (GameState != null and GameState.has_method("roll_is_shiny")) else false
+		var shiny: bool = GameState.roll_shiny_odds(0, true, GameState.SHINY_BASE_ODDS) if (GameState != null and GameState.has_method("roll_shiny_odds")) else false
 		return {
 			"kind": "encounter",
 			"payload": {

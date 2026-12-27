@@ -444,15 +444,9 @@ static func roll_aquatic_encounter(zone_id: String, rod_id: String, force_bonus_
 	var max_lv := int(chosen.get("max_lv", 7))
 	var lv := randi_range(min_lv, maxi(min_lv, max_lv))
 
-	# Scale shiny odds & held-relic chance cleanly by Rod tier + Amber Lure 2x + Nighttime +10% held-item bonus!
-	var shiny_mult: float = float(rod_meta.get("shiny_mult", 1.0))
-	if GameState != null and GameState.is_amber_lure_active():
-		shiny_mult *= 2.0
-	var base_prob: float = (1.0 / maxf(1.0, float(GameState.BASE_SHINY_ODDS))) if GameState != null else 0.01
-	var shiny_odds: float = base_prob * shiny_mult
-	if GameState != null and GameState.has_shiny_charm():
-		shiny_odds *= 3.0
-	var is_shiny: bool = randf() < clampf(shiny_odds, 0.0, 0.50)
+	# Authentic Pokemon shiny chance: 1/4096 base (+2 Shiny Charm rolls -> 3/4096, +1 Amber Lure roll)
+	var extra_fish_rolls: int = 1 if (GameState != null and GameState.is_amber_lure_active()) else 0
+	var is_shiny: bool = GameState.roll_shiny_odds(extra_fish_rolls, true, GameState.SHINY_BASE_ODDS) if GameState != null else ((randi() % 4096) == 0)
 
 	var mon: Dictionary = GameState.create_creature(sp_id, lv)
 	mon["is_shiny"] = is_shiny

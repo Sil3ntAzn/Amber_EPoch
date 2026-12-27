@@ -35,12 +35,12 @@ const ZONE_ID_ALIASES: Dictionary = {
 	"route_5_coastal_lagoon": "tidepool_coast",
 	"route_6": "basalt_caldera",
 	"route_6_volcanic_caldera": "basalt_caldera",
-	"route_7": "amber_marsh",
-	"route_7_storm_glass_caverns": "amber_marsh",
+	"route_7": "storm_caverns",
+	"route_7_storm_glass_caverns": "storm_caverns",
 	"route_8": "obsidian_peak",
 	"route_8_obsidian_badlands": "obsidian_peak",
-	"route_9": "obsidian_peak",
-	"route_9_glacial_ridge": "obsidian_peak",
+	"route_9": "glacial_ridge",
+	"route_9_glacial_ridge": "glacial_ridge",
 	"route_10": "obsidian_peak",
 	"route_10_rimwatch_trail": "obsidian_peak",
 	"route_11": "obsidian_peak",
@@ -51,7 +51,7 @@ const ZONE_ID_ALIASES: Dictionary = {
 	"amber_canopy": "sunlit_canopy",
 	"coastal_lagoon": "tidepool_coast",
 	"obsidian_badlands": "obsidian_peak",
-	"glacial_ridge": "obsidian_peak",
+	"glacial_ridge": "glacial_ridge",
 	"sunken_reef": "tidepool_coast",
 	"chrono_ossuary": "obsidian_peak",
 	# Hubs, Landmarks & Sanctuaries
@@ -62,25 +62,25 @@ const ZONE_ID_ALIASES: Dictionary = {
 	"ochrebasin": "amber_marsh",
 	"ochre_basin": "amber_marsh",
 	"tideglass_cove": "tidepool_coast",
-	"frosthearth": "obsidian_peak",
-	"sparkcrag": "amber_marsh",
-	"sparkcrag_city": "amber_marsh",
-	"sparkcrag_guildhall": "amber_marsh",
+	"frosthearth": "glacial_ridge",
+	"sparkcrag": "storm_caverns",
+	"sparkcrag_city": "storm_caverns",
+	"sparkcrag_guildhall": "storm_caverns",
 	"caldera_flats": "basalt_caldera",
 	"fernwood_canopy": "sunlit_canopy",
 	"canopy_basin": "sunlit_canopy",
 	"cycad_spire": "sunlit_canopy",
 	"amberlink_hub": "sunlit_canopy",
-	"drakeperch": "obsidian_peak",
-	"drakeperch_spire": "obsidian_peak",
+	"drakeperch": "drakeperch_spire",
+	"drakeperch_spire": "drakeperch_spire",
 	"rimwatch_camp": "obsidian_peak",
 	"geyserwind_hall": "obsidian_peak",
 	"worldhearth_observatory": "obsidian_peak",
 	"the_worldhearth": "basalt_caldera",
 	"obsidian_ossuary": "obsidian_peak",
 	"stormcrest_highlands": "obsidian_peak",
-	"storm_glass_lattice": "obsidian_peak",
-	"kpg_central_spire": "obsidian_peak",
+	"storm_glass_lattice": "storm_caverns",
+	"kpg_central_spire": "drakeperch_spire",
 	"epoch_citadel": "obsidian_peak",
 }
 
@@ -148,6 +148,7 @@ const ZONE_TO_ROUTE_ENCOUNTER_KEYS: Dictionary = {
 	# Route 7 (Storm-Glass Caverns & Mire Marsh)
 	"route_7": ["route_7_storm_glass_caverns"],
 	"route_7_storm_glass_caverns": ["route_7_storm_glass_caverns"],
+	"storm_caverns": ["route_7_storm_glass_caverns"],
 	"amber_marsh": ["route_7_storm_glass_caverns"],
 	"bogstilt": ["route_7_storm_glass_caverns"],
 	"sparkcrag": ["route_7_storm_glass_caverns"],
@@ -319,14 +320,35 @@ const NOCTURNAL_HABITAT_POOLS: Dictionary = {
 		{ "species_id": "velorix",   "min_lvl": 21, "max_lvl": 28, "weight": 24, "time_filter": "night" },
 		{ "species_id": "amberglow", "min_lvl": 21, "max_lvl": 27, "weight": 14, "time_filter": "night" },
 		{ "species_id": "houndour",  "min_lvl": 21, "max_lvl": 27, "weight": 22, "time_filter": "night" },
-		{ "species_id": "gastly",    "min_lvl": 21, "max_lvl": 27, "weight": 16, "time_filter": "night" },
+		{ "species_id": "litwick",   "min_lvl": 21, "max_lvl": 27, "weight": 16, "time_filter": "night" },
+	],
+	"storm_caverns": [
+		{ "species_id": "amberglow",  "min_lvl": 38, "max_lvl": 46, "weight": 22, "time_filter": "night" },
+		{ "species_id": "voltraptor", "min_lvl": 38, "max_lvl": 46, "weight": 18, "time_filter": "night" },
+		{ "species_id": "rotom",      "min_lvl": 39, "max_lvl": 46, "weight": 18, "time_filter": "night" },
+		{ "species_id": "honedge",    "min_lvl": 39, "max_lvl": 46, "weight": 16, "time_filter": "night" },
+		{ "species_id": "sableye",    "min_lvl": 39, "max_lvl": 46, "weight": 14, "time_filter": "night" },
+	],
+	"glacial_ridge": [
+		{ "species_id": "cryodon",    "min_lvl": 45, "max_lvl": 52, "weight": 24, "time_filter": "night" },
+		{ "species_id": "sneasel",    "min_lvl": 45, "max_lvl": 52, "weight": 22, "time_filter": "night" },
+		{ "species_id": "snorunt",    "min_lvl": 44, "max_lvl": 51, "weight": 18, "time_filter": "night" },
+		{ "species_id": "froslass",   "min_lvl": 46, "max_lvl": 52, "weight": 16, "time_filter": "night" },
+		{ "species_id": "amaura",     "min_lvl": 45, "max_lvl": 51, "weight": 16, "time_filter": "night" },
+	],
+	"drakeperch_spire": [
+		{ "species_id": "pyroraptor", "min_lvl": 55, "max_lvl": 63, "weight": 20, "time_filter": "night" },
+		{ "species_id": "gildodon",   "min_lvl": 55, "max_lvl": 63, "weight": 18, "time_filter": "night" },
+		{ "species_id": "deino",      "min_lvl": 54, "max_lvl": 62, "weight": 20, "time_filter": "night" },
+		{ "species_id": "noibat",     "min_lvl": 54, "max_lvl": 62, "weight": 18, "time_filter": "night" },
+		{ "species_id": "druddigon",  "min_lvl": 56, "max_lvl": 63, "weight": 16, "time_filter": "night" },
 	],
 	"obsidian_peak": [
-		{ "species_id": "velorix",   "min_lvl": 35, "max_lvl": 44, "weight": 22, "time_filter": "night" },
-		{ "species_id": "pteravolt", "min_lvl": 35, "max_lvl": 44, "weight": 20, "time_filter": "night" },
-		{ "species_id": "cryodon",   "min_lvl": 36, "max_lvl": 45, "weight": 18, "time_filter": "night" },
-		{ "species_id": "sneasel",   "min_lvl": 35, "max_lvl": 44, "weight": 20, "time_filter": "night" },
-		{ "species_id": "deino",     "min_lvl": 36, "max_lvl": 44, "weight": 18, "time_filter": "night" },
+		{ "species_id": "velorix",   "min_lvl": 34, "max_lvl": 42, "weight": 22, "time_filter": "night" },
+		{ "species_id": "pteravolt", "min_lvl": 34, "max_lvl": 42, "weight": 20, "time_filter": "night" },
+		{ "species_id": "cryodon",   "min_lvl": 35, "max_lvl": 42, "weight": 18, "time_filter": "night" },
+		{ "species_id": "sneasel",   "min_lvl": 34, "max_lvl": 42, "weight": 20, "time_filter": "night" },
+		{ "species_id": "deino",     "min_lvl": 35, "max_lvl": 42, "weight": 18, "time_filter": "night" },
 	],
 }
 
@@ -384,7 +406,15 @@ static func is_starter_species(species_id: String) -> bool:
 
 static func is_original_mesozoic_species(species_id: String) -> bool:
 	var key := species_id.strip_edges().to_lower()
-	return GameState != null and GameState.SPECIES_BASE_DATA.has(key)
+	if key.is_empty() or GameState == null:
+		return false
+	if GameState.SPECIES_BASE_DATA.has(key):
+		return true
+	if GameState.has_species(key) and not is_canon_pokemon_species(key):
+		if TyranidSpeciesDB.is_tyranid(key):
+			return false
+		return true
+	return false
 
 
 static func is_canon_pokemon_species(species_id: String) -> bool:
@@ -854,7 +884,7 @@ static func roll_shaking_grass_encounter(
 	## Guaranteed Gen 5 BW2 Shaking Grass Phenomenon Encounter:
 	## - XP-Pinata / Rare Pool (Audino, Chansey, rare amber-infused Mesozoic natives; zero starters)
 	## - At least 2 guaranteed max IVs (31)
-	## - 1/25 pre-Charm (1/12 with Shiny Charm) boosted Shiny odds + Pity support
+	## - Authentic 1/4096 modern Pokémon Shiny odds (3/4096 with Shiny Charm)
 	## - >= 1.5x bonus EXP yield
 	PortedDexLoader.ensure_loaded()
 	var key := resolve_habitat_id(zone_id)

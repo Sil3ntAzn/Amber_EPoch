@@ -118,17 +118,17 @@ const LEGACY_SAVE_PATH: String = "user://amber_epoch_game_state.json"
 const CITADEL_COUNCILOR_IDS: Array[String] = ["kaelen", "lyra", "vance", "petra"]
 const PRESERVE_ERAS: Array[String] = ["Triassic", "Jurassic", "Cretaceous"]
 const PRESERVE_WEATHERS: Array[String] = ["clear", "sun", "rain", "sandstorm"]
-const PRESERVE_SHINY_MULT: float = 1.5
+const PRESERVE_SHINY_MULT: float = 1.0
 const GROTTO_REGEN_STEPS: int = 256
 const GROTTO_REGEN_CHANCE: float = 0.25
 const MAX_GAME_TOKENS: int = 99999
 const MIN_AMBER_FLIP_LEVEL: int = 1
 const MAX_AMBER_FLIP_LEVEL: int = 8
 const MAX_SAVED_EXPEDITION_ROUTES: int = 3
-const EXPEDITION_SHINY_ODDS_BASE: int = 1024
-const EXPEDITION_SHINY_ODDS_CHARM: int = 512
+const EXPEDITION_SHINY_ODDS_BASE: int = 4096
+const EXPEDITION_SHINY_ODDS_CHARM: int = 1365
 const GROTTO_POSTGAME_REGEN_CHANCE: float = 0.45
-const GROTTO_SHINY_MULT: float = 2.0
+const GROTTO_SHINY_MULT: float = 1.0
 const GROTTO_IV_FLOOR: int = 20
 const VALID_GROTTO_STATUSES: Array[String] = ["empty", "creature", "visible_item", "hidden_item"]
 
@@ -588,15 +588,15 @@ const MAX_PARTY_SIZE: int = 6
 const MAX_SPIKES_LAYERS: int = 3
 const MAX_TOXIC_SPIKES_LAYERS: int = 2
 const BASE_SHINY_ODDS: int = 4096
-const BOOSTED_SHINY_ODDS: int = 512
+const BOOSTED_SHINY_ODDS: int = 4096
 const CHARM_BASE_SHINY_ODDS: int = 1365
-const CHARM_BOOSTED_SHINY_ODDS: int = 256
+const CHARM_BOOSTED_SHINY_ODDS: int = 1365
 const SHINY_BASE_ODDS: int = 4096
 const SHINY_CHARM_EXTRA_ROLLS: int = 2
-const SHINY_PITY_RAMP_START: int = 1024
-const SHINY_PITY_GUARANTEE: int = 2048
-const CHARM_SHINY_PITY_RAMP_START: int = 512
-const CHARM_SHINY_PITY_GUARANTEE: int = 1024
+const SHINY_PITY_RAMP_START: int = 0
+const SHINY_PITY_GUARANTEE: int = 0
+const CHARM_SHINY_PITY_RAMP_START: int = 0
+const CHARM_SHINY_PITY_GUARANTEE: int = 0
 const MAX_EV_PER_STAT: int = 252
 const MAX_TOTAL_EV: int = 510
 const EV_STAT_KEYS: Array[String] = ["hp", "atk", "def", "sp_atk", "sp_def", "spd"]
@@ -1212,10 +1212,10 @@ const SPECIES_LEARNSETS: Dictionary = {
 	"kindlony": [
 		{ "level": 1,  "move_id": "scratch" },
 		{ "level": 1,  "move_id": "growl" },
-		{ "level": 6,  "move_id": "ember" },
+		{ "level": 5,  "move_id": "ember" },
 		{ "level": 9,  "move_id": "quick_attack" },
 		{ "level": 12, "move_id": "flame_charge" },
-		{ "level": 16, "move_id": "fire_fang" },
+		{ "level": 15, "move_id": "fire_fang" },
 		{ "level": 19, "move_id": "slash" },
 		{ "level": 24, "move_id": "flamethrower" },
 		{ "level": 28, "move_id": "sunny_day" },
@@ -1236,10 +1236,10 @@ const SPECIES_LEARNSETS: Dictionary = {
 	"finnyx": [
 		{ "level": 1,  "move_id": "tackle" },
 		{ "level": 1,  "move_id": "tail_whip" },
-		{ "level": 6,  "move_id": "water_gun" },
+		{ "level": 5,  "move_id": "water_gun" },
 		{ "level": 9,  "move_id": "aqua_jet" },
-		{ "level": 12, "move_id": "bite" },
-		{ "level": 16, "move_id": "water_pulse" },
+		{ "level": 12, "move_id": "water_pulse" },
+		{ "level": 15, "move_id": "bite" },
 		{ "level": 21, "move_id": "rain_dance" },
 		{ "level": 26, "move_id": "surf" },
 		{ "level": 32, "move_id": "ice_beam" },
@@ -1260,10 +1260,10 @@ const SPECIES_LEARNSETS: Dictionary = {
 	"cycylo": [
 		{ "level": 1,  "move_id": "pound" },
 		{ "level": 1,  "move_id": "leer" },
-		{ "level": 6,  "move_id": "leafage" },
+		{ "level": 5,  "move_id": "leafage" },
 		{ "level": 9,  "move_id": "vine_whip" },
-		{ "level": 12, "move_id": "synthesis" },
-		{ "level": 16, "move_id": "razor_leaf" },
+		{ "level": 12, "move_id": "razor_leaf" },
+		{ "level": 15, "move_id": "synthesis" },
 		{ "level": 20, "move_id": "iron_defense" },
 		{ "level": 25, "move_id": "giga_drain" },
 		{ "level": 30, "move_id": "body_slam" },
@@ -1735,23 +1735,23 @@ const SPECIES_EVOLUTIONS: Dictionary = {
 	},
 }
 
-# Overworld Habitat Encounter Tables: zone_id -> 50/50 Mixed Original Amber Epoch + Canon Pokémon pools (ZERO Starters!)
+# Overworld Habitat Encounter Tables: zone_id -> Mixed Original Amber Epoch + Canon Pokémon pools (ZERO Starters!)
 const HABITAT_ENCOUNTERS: Dictionary = {
 	"fernhollow_camp": {
 		"display_name": "Fernhollow Camp",
 		"arena_theme": "forest",
 		"weather_odds": { Weather.NONE: 75, Weather.SUN: 15, Weather.RAIN: 10 },
 		"pool": [
-			# Original Amber Epoch Triassic Basin (70% protected Act 1 weight)
+			# Original Amber Epoch Triassic Basin (70% protected Act 1 weight — fair early BSTs!)
 			{ "species_id": "microrapt",   "min_lvl": 3, "max_lvl": 5, "weight": 26 },
-			{ "species_id": "sapshell",    "min_lvl": 3, "max_lvl": 5, "weight": 20 },
-			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 5, "weight": 14 },
-			{ "species_id": "archaoplume", "min_lvl": 4, "max_lvl": 5, "weight": 10 },
+			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 5, "weight": 20 },
+			{ "species_id": "ambree",      "min_lvl": 3, "max_lvl": 5, "weight": 14 },
+			{ "species_id": "ottebble",    "min_lvl": 4, "max_lvl": 5, "weight": 10 },
 			# Ported Gen 1-9 Pokémon (30% shared pool)
 			{ "species_id": "pidgey",      "min_lvl": 3, "max_lvl": 5, "weight": 9 },
 			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 5, "weight": 9 },
 			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 6 },
-			{ "species_id": "ekans",       "min_lvl": 3, "max_lvl": 5, "weight": 6 },
+			{ "species_id": "shinx",       "min_lvl": 3, "max_lvl": 5, "weight": 6 },
 		],
 	},
 	"cycad_trail": {
@@ -1761,15 +1761,15 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"pool": [
 			# Original Amber Epoch Triassic Basin (70% Day — Routes 1-2 protected prehistoric weight)
 			{ "species_id": "microrapt",   "min_lvl": 3, "max_lvl": 6, "weight": 26, "time_filter": "day" },
-			{ "species_id": "sapshell",    "min_lvl": 3, "max_lvl": 6, "weight": 20, "time_filter": "day" },
-			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 6, "weight": 14, "time_filter": "day" },
-			{ "species_id": "archaoplume", "min_lvl": 4, "max_lvl": 6, "weight": 10, "time_filter": "day" },
+			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 6, "weight": 20, "time_filter": "day" },
+			{ "species_id": "ambree",      "min_lvl": 3, "max_lvl": 6, "weight": 14, "time_filter": "day" },
+			{ "species_id": "ottebble",    "min_lvl": 4, "max_lvl": 6, "weight": 10, "time_filter": "day" },
 			# Ported Gen 1-9 Pokémon (30% Day — Routes 1-2 shared pool)
 			{ "species_id": "pidgey",      "min_lvl": 3, "max_lvl": 6, "weight": 8,  "time_filter": "day" },
-			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 6, "weight": 8,  "time_filter": "day" },
-			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 6,  "time_filter": "day" },
-			{ "species_id": "tyrunt",      "min_lvl": 4, "max_lvl": 6, "weight": 4,  "time_filter": "day" },
-			{ "species_id": "sandshrew",   "min_lvl": 3, "max_lvl": 6, "weight": 4,  "time_filter": "day" },
+			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 6, "weight": 7,  "time_filter": "day" },
+			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 5,  "time_filter": "day" },
+			{ "species_id": "tyrunt",      "min_lvl": 4, "max_lvl": 6, "weight": 5,  "time_filter": "day" },
+			{ "species_id": "sandshrew",   "min_lvl": 3, "max_lvl": 6, "weight": 5,  "time_filter": "day" },
 		],
 	},
 	"amber_marsh": {
@@ -1778,16 +1778,17 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"weather_odds": { Weather.RAIN: 55, Weather.NONE: 45 },
 		"pool": [
 			# Original Amber Epoch (Lilypools & Ochrebasin Outskirts — smooth Lv. 6-9 ramp!)
-			{ "species_id": "sapshell",    "min_lvl": 6,  "max_lvl": 9,  "weight": 18 },
+			{ "species_id": "sapshell",    "min_lvl": 6,  "max_lvl": 9,  "weight": 16 },
 			{ "species_id": "ottebble",    "min_lvl": 6,  "max_lvl": 9,  "weight": 16 },
 			{ "species_id": "trilobug",    "min_lvl": 6,  "max_lvl": 9,  "weight": 14 },
-			{ "species_id": "nautilore",   "min_lvl": 7,  "max_lvl": 9,  "weight": 8 },
+			{ "species_id": "nautilore",   "min_lvl": 7,  "max_lvl": 9,  "weight": 10 },
 			{ "species_id": "ankylith",    "min_lvl": 7,  "max_lvl": 9,  "weight": 6 },
 			# Canon Pokémon (50%)
-			{ "species_id": "wooper",      "min_lvl": 6,  "max_lvl": 9,  "weight": 14 },
-			{ "species_id": "lotad",       "min_lvl": 6,  "max_lvl": 9,  "weight": 14 },
-			{ "species_id": "yanma",       "min_lvl": 7,  "max_lvl": 9,  "weight": 10 },
-			{ "species_id": "oddish",      "min_lvl": 6,  "max_lvl": 8,  "weight": 10 },
+			{ "species_id": "wooper",      "min_lvl": 6,  "max_lvl": 9,  "weight": 12 },
+			{ "species_id": "lotad",       "min_lvl": 6,  "max_lvl": 9,  "weight": 12 },
+			{ "species_id": "yanma",       "min_lvl": 7,  "max_lvl": 9,  "weight": 8 },
+			{ "species_id": "oddish",      "min_lvl": 6,  "max_lvl": 8,  "weight": 8 },
+			{ "species_id": "poliwag",     "min_lvl": 6,  "max_lvl": 9,  "weight": 8 },
 		],
 	},
 	"tidepool_coast": {
@@ -1800,13 +1801,15 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 			{ "species_id": "lutrickle",   "min_lvl": 14, "max_lvl": 18, "weight": 14 },
 			{ "species_id": "ottebble",    "min_lvl": 12, "max_lvl": 15, "weight": 8 },
 			{ "species_id": "thalassor",   "min_lvl": 12, "max_lvl": 16, "weight": 12 },
-			{ "species_id": "spinosurge",  "min_lvl": 13, "max_lvl": 17, "weight": 8 },
-			{ "species_id": "pteravolt",   "min_lvl": 13, "max_lvl": 17, "weight": 5 },
+			{ "species_id": "spinosurge",  "min_lvl": 13, "max_lvl": 17, "weight": 6 },
+			{ "species_id": "pteravolt",   "min_lvl": 13, "max_lvl": 17, "weight": 6 },
 			# Canon Pokémon (50%)
-			{ "species_id": "krabby",      "min_lvl": 12, "max_lvl": 16, "weight": 15 },
-			{ "species_id": "anorith",     "min_lvl": 13, "max_lvl": 17, "weight": 15 },
+			{ "species_id": "krabby",      "min_lvl": 12, "max_lvl": 16, "weight": 12 },
+			{ "species_id": "anorith",     "min_lvl": 13, "max_lvl": 17, "weight": 12 },
 			{ "species_id": "omanyte",     "min_lvl": 12, "max_lvl": 16, "weight": 10 },
 			{ "species_id": "kabuto",      "min_lvl": 12, "max_lvl": 16, "weight": 10 },
+			{ "species_id": "staryu",      "min_lvl": 12, "max_lvl": 16, "weight": 10 },
+			{ "species_id": "wingull",     "min_lvl": 12, "max_lvl": 16, "weight": 8 },
 		],
 	},
 	"sunlit_canopy": {
@@ -1820,10 +1823,11 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 			{ "species_id": "pteravolt",   "min_lvl": 16, "max_lvl": 20, "weight": 14, "time_filter": "day" },
 			{ "species_id": "sapshell",    "min_lvl": 15, "max_lvl": 19, "weight": 14, "time_filter": "day" },
 			# Ported Gen 1-9 Pokémon (30% Day — Route 3 shared pool)
-			{ "species_id": "yanma",       "min_lvl": 15, "max_lvl": 19, "weight": 9,  "time_filter": "day" },
-			{ "species_id": "shroomish",   "min_lvl": 15, "max_lvl": 19, "weight": 9,  "time_filter": "day" },
+			{ "species_id": "yanma",       "min_lvl": 15, "max_lvl": 19, "weight": 8,  "time_filter": "day" },
+			{ "species_id": "shroomish",   "min_lvl": 15, "max_lvl": 19, "weight": 8,  "time_filter": "day" },
 			{ "species_id": "swablu",      "min_lvl": 16, "max_lvl": 20, "weight": 6,  "time_filter": "day" },
-			{ "species_id": "tropius",     "min_lvl": 16, "max_lvl": 20, "weight": 6,  "time_filter": "day" },
+			{ "species_id": "tropius",     "min_lvl": 16, "max_lvl": 20, "weight": 4,  "time_filter": "day" },
+			{ "species_id": "ralts",       "min_lvl": 15, "max_lvl": 19, "weight": 4,  "time_filter": "day" },
 		],
 	},
 	"basalt_caldera": {
@@ -1834,13 +1838,71 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 			# Original Amber Epoch (50% — Lv. 20-27)
 			{ "species_id": "velorix",     "min_lvl": 20, "max_lvl": 26, "weight": 15 },
 			{ "species_id": "ankylith",    "min_lvl": 20, "max_lvl": 26, "weight": 15 },
-			{ "species_id": "tricerock",   "min_lvl": 21, "max_lvl": 27, "weight": 15 },
-			{ "species_id": "trilobug",    "min_lvl": 20, "max_lvl": 25, "weight": 5 },
+			{ "species_id": "tricerock",   "min_lvl": 21, "max_lvl": 27, "weight": 14 },
+			{ "species_id": "trilobug",    "min_lvl": 20, "max_lvl": 25, "weight": 6 },
 			# Canon Pokémon (50%)
-			{ "species_id": "larvitar",    "min_lvl": 20, "max_lvl": 26, "weight": 15 },
-			{ "species_id": "torkoal",     "min_lvl": 21, "max_lvl": 27, "weight": 15 },
+			{ "species_id": "larvitar",    "min_lvl": 20, "max_lvl": 26, "weight": 12 },
+			{ "species_id": "torkoal",     "min_lvl": 21, "max_lvl": 27, "weight": 12 },
 			{ "species_id": "houndour",    "min_lvl": 20, "max_lvl": 26, "weight": 10 },
-			{ "species_id": "larvesta",    "min_lvl": 21, "max_lvl": 26, "weight": 10 },
+			{ "species_id": "larvesta",    "min_lvl": 21, "max_lvl": 26, "weight": 8 },
+			{ "species_id": "numel",       "min_lvl": 20, "max_lvl": 26, "weight": 8 },
+		],
+	},
+	"storm_caverns": {
+		"display_name": "Storm-Glass Caverns",
+		"arena_theme": "storm_glass_deck",
+		"weather_odds": { Weather.RAIN: 40, Weather.NONE: 60 },
+		"pool": [
+			# Original Amber Epoch Electric/Steel/Prehistoric Caverns (50%)
+			{ "species_id": "voltraptor",  "min_lvl": 38, "max_lvl": 46, "weight": 16 },
+			{ "species_id": "amberglow",   "min_lvl": 38, "max_lvl": 46, "weight": 14 },
+			{ "species_id": "pteravolt",   "min_lvl": 39, "max_lvl": 46, "weight": 12 },
+			{ "species_id": "ankylosteel", "min_lvl": 39, "max_lvl": 46, "weight": 8 },
+			# Canon Electric/Steel/Cave Crystal Pokémon (50%)
+			{ "species_id": "magnemite",   "min_lvl": 38, "max_lvl": 45, "weight": 12 },
+			{ "species_id": "aron",        "min_lvl": 38, "max_lvl": 45, "weight": 10 },
+			{ "species_id": "beldum",      "min_lvl": 39, "max_lvl": 46, "weight": 8 },
+			{ "species_id": "pikachu",     "min_lvl": 38, "max_lvl": 45, "weight": 8 },
+			{ "species_id": "rotom",       "min_lvl": 40, "max_lvl": 46, "weight": 6 },
+			{ "species_id": "mawile",      "min_lvl": 39, "max_lvl": 46, "weight": 6 },
+		],
+	},
+	"glacial_ridge": {
+		"display_name": "Glacial Ridge",
+		"arena_theme": "storm_glass_deck",
+		"weather_odds": { Weather.NONE: 70, Weather.RAIN: 30 },
+		"pool": [
+			# Original Amber Epoch Ice-Age Prehistoric Natives (50%)
+			{ "species_id": "cryodon",     "min_lvl": 44, "max_lvl": 52, "weight": 20 },
+			{ "species_id": "ankylosteel", "min_lvl": 44, "max_lvl": 51, "weight": 12 },
+			{ "species_id": "nautilore",   "min_lvl": 44, "max_lvl": 50, "weight": 10 },
+			{ "species_id": "tricerock",   "min_lvl": 45, "max_lvl": 52, "weight": 8 },
+			# Canon Ice-Age & Glacial Pokémon (50%)
+			{ "species_id": "snorunt",     "min_lvl": 44, "max_lvl": 50, "weight": 10 },
+			{ "species_id": "swinub",      "min_lvl": 44, "max_lvl": 50, "weight": 10 },
+			{ "species_id": "amaura",      "min_lvl": 44, "max_lvl": 51, "weight": 10 },
+			{ "species_id": "sneasel",     "min_lvl": 45, "max_lvl": 52, "weight": 8 },
+			{ "species_id": "spheal",      "min_lvl": 44, "max_lvl": 50, "weight": 6 },
+			{ "species_id": "jynx",        "min_lvl": 46, "max_lvl": 52, "weight": 6 },
+		],
+	},
+	"drakeperch_spire": {
+		"display_name": "Drakeperch Spire",
+		"arena_theme": "ruins",
+		"weather_odds": { Weather.SANDSTORM: 35, Weather.SUN: 35, Weather.NONE: 30 },
+		"pool": [
+			# Original Amber Epoch Apex Prehistoric Predators (50%)
+			{ "species_id": "pyroraptor",  "min_lvl": 54, "max_lvl": 62, "weight": 14 },
+			{ "species_id": "nectaraptor", "min_lvl": 54, "max_lvl": 62, "weight": 12 },
+			{ "species_id": "gildodon",    "min_lvl": 55, "max_lvl": 63, "weight": 12 },
+			{ "species_id": "spinosurge",  "min_lvl": 55, "max_lvl": 63, "weight": 12 },
+			# Canon Dragon & Fossil Apex Pokémon (50%)
+			{ "species_id": "dratini",     "min_lvl": 54, "max_lvl": 60, "weight": 10 },
+			{ "species_id": "bagon",       "min_lvl": 54, "max_lvl": 60, "weight": 10 },
+			{ "species_id": "gible",       "min_lvl": 54, "max_lvl": 61, "weight": 10 },
+			{ "species_id": "axew",        "min_lvl": 55, "max_lvl": 61, "weight": 8 },
+			{ "species_id": "deino",       "min_lvl": 55, "max_lvl": 62, "weight": 6 },
+			{ "species_id": "druddigon",   "min_lvl": 56, "max_lvl": 63, "weight": 6 },
 		],
 	},
 	"obsidian_peak": {
@@ -14269,37 +14331,24 @@ func get_shiny_pity_ramp_start() -> int:
 	return CHARM_SHINY_PITY_RAMP_START if has_shiny_charm() else SHINY_PITY_RAMP_START
 
 
-func get_effective_shiny_odds_denominator(shiny_odds: int = BASE_SHINY_ODDS, is_boosted_source: bool = false) -> int:
+func get_effective_shiny_odds_denominator(shiny_odds: int = BASE_SHINY_ODDS, _is_boosted_source: bool = false) -> int:
 	if shiny_odds <= 0:
 		return 0
 	var charm: bool = has_shiny_charm()
-	if is_boosted_source or shiny_odds <= BOOSTED_SHINY_ODDS:
-		return CHARM_BOOSTED_SHINY_ODDS if charm else BOOSTED_SHINY_ODDS
-	if shiny_odds == BASE_SHINY_ODDS:
-		return CHARM_BASE_SHINY_ODDS if charm else BASE_SHINY_ODDS
-	return maxi(1, int(floor(float(shiny_odds) * 0.5))) if charm else shiny_odds
+	var base_d: int = BASE_SHINY_ODDS if (shiny_odds == BASE_SHINY_ODDS or shiny_odds == BOOSTED_SHINY_ODDS) else shiny_odds
+	if charm:
+		return maxi(1, int(round(float(base_d) / float(1 + SHINY_CHARM_EXTRA_ROLLS))))
+	return base_d
 
 
-func get_effective_shiny_probability(shiny_odds: int = BASE_SHINY_ODDS, is_boosted_source: bool = false, pity_count_override: int = -1) -> float:
-	## Generous pre-Charm shiny odds + smooth Main-Story Bad-Luck Protection ramp:
-	## - Base Wild (no Charm): 1/100; Boosted (Shaking Grass / Honey / Weather): 1/25
-	## - With Shiny Charm:     1/50 base; 1/12 boosted; pity cap halved (120 -> 60)
-	## - Pity ramp starts at 75 (38 w/ Charm) and guarantees 100% shiny at spawn 120 (60 w/ Charm).
+func get_effective_shiny_probability(shiny_odds: int = BASE_SHINY_ODDS, is_boosted_source: bool = false, _pity_count_override: int = -1) -> float:
+	## Authentic modern Pokemon shiny probability:
+	## - Base Wild / Legendary / Alpha (no Charm): 1 / 4096 (0.0244%)
+	## - With Shiny Charm (+2 extra rolls):        3 / 4096 (~1 / 1365, 0.0732%)
 	var denom := get_effective_shiny_odds_denominator(shiny_odds, is_boosted_source)
 	if denom <= 0:
 		return 0.0
-	var base_p: float = clampf(1.0 / float(denom), 0.0, 1.0)
-	var pity: int = shiny_pity_counter if pity_count_override < 0 else maxi(0, pity_count_override)
-	var pity_cap: int = get_shiny_pity_cap()
-	var ramp_start: int = get_shiny_pity_ramp_start()
-	# Spawn number (1-indexed) is pity + 1 -> reaching pity_cap guarantees a Shiny!
-	if pity + 1 >= pity_cap:
-		return 1.0
-	if pity >= ramp_start:
-		var span: float = maxf(1.0, float(pity_cap - ramp_start))
-		var t: float = clampf(float(pity - ramp_start + 1) / span, 0.0, 1.0)
-		return clampf(lerpf(base_p, 1.0, t * t), base_p, 1.0)
-	return base_p
+	return clampf(1.0 / float(denom), 0.0, 1.0)
 
 
 const LEGENDARY_SHINY_POOL: Array[String] = [
@@ -14417,33 +14466,18 @@ func get_destined_shiny_legendary() -> String:
 	return chosen
 
 
-func is_destined_shiny_legendary(species_id: String) -> bool:
+func is_destined_shiny_legendary(_species_id: String) -> bool:
+	## Authentic Pokemon rules: no free guaranteed shiny legendaries — all legendaries roll standard 1/4096 odds!
+	return false
+
+
+func roll_legendary_shiny(species_id: String, bonus_rolls: int = 0) -> bool:
 	var key := _normalize_legendary_shiny_id(species_id)
-	if key.is_empty() or FIFTY_PERCENT_SHINY_LEGENDARIES.has(key):
-		return false
-	return key == _normalize_legendary_shiny_id(get_destined_shiny_legendary())
-
-
-func roll_legendary_shiny(species_id: String, bonus_rolls: int = 2) -> bool:
-	var key := _normalize_legendary_shiny_id(species_id)
-	# 0. Rayquaza & Quetzalquaza: dedicated exact 50% shiny roll (independent of random guaranteed pool!)
-	if FIFTY_PERCENT_SHINY_LEGENDARIES.has(key):
-		if has_flag("shiny_locked_legendary_" + key):
-			return true
-		var rng := RandomNumberGenerator.new()
-		rng.randomize()
-		return rng.randf() < 0.50
-
-	# 1. Guaranteed random shiny for this save file
-	if is_destined_shiny_legendary(species_id):
-		return true
-
-	# 1b. Previously encountered/revealed Shiny Legendary stays Shiny until caught or defeated!
+	# Previously encountered/revealed Shiny Legendary stays Shiny until caught or defeated!
 	if not key.is_empty() and has_flag("shiny_locked_legendary_" + key):
 		return true
-
-	# 2. Every other legendary still rolls shiny odds normally on top of it
-	return roll_is_shiny(bonus_rolls) if has_method("roll_is_shiny") else false
+	# Authentic modern Pokemon odds: 1/4096 base (3/4096 ~ 1/1365 with Shiny Charm)
+	return roll_shiny_odds(maxi(0, bonus_rolls), true, SHINY_BASE_ODDS)
 
 
 func roll_is_shiny(
@@ -14454,11 +14488,9 @@ func roll_is_shiny(
 	extra_rerolls: int = 0,
 	allow_shiny: bool = true
 ) -> bool:
-	## Dual-signature shiny roller preserving full backward compatibility:
-	##  - 0-arg wild call:        roll_is_shiny() -> uses BASE_SHINY_ODDS + Shiny Charm + Pity Ramp
-	##  - Bonus-roll encounter:   roll_is_shiny(bonus_rolls: int [0..10], allow_shiny: bool)
-	##                            -> delegates to roll_shiny_odds(bonus_rolls, allow_shiny, SHINY_BASE_ODDS)
-	##  - Legacy denominator:     roll_is_shiny(shiny_odds >= 12, is_boosted_source, track_pity, species_hint, extra_rerolls, allow_shiny)
+	## Dual-signature shiny roller using authentic modern Pokemon odds:
+	##  - Base rate: 1 / 4096 (1 roll)
+	##  - With Shiny Charm: +2 extra rolls -> 3 / 4096 (~1 / 1365)
 	if not allow_shiny:
 		return false
 
@@ -14467,21 +14499,16 @@ func roll_is_shiny(
 		var eff_allow: bool = true if is_boosted_or_allow_shiny == null else bool(is_boosted_or_allow_shiny)
 		return roll_shiny_odds(shiny_odds_or_bonus_rolls, eff_allow, SHINY_BASE_ODDS)
 
-	var shiny_odds: int = BASE_SHINY_ODDS if shiny_odds_or_bonus_rolls < 0 else shiny_odds_or_bonus_rolls
-	var is_boosted_source: bool = false if is_boosted_or_allow_shiny == null else bool(is_boosted_or_allow_shiny)
+	var shiny_odds: int = BASE_SHINY_ODDS if shiny_odds_or_bonus_rolls < 0 else maxi(BASE_SHINY_ODDS, shiny_odds_or_bonus_rolls)
 	if shiny_odds <= 0:
 		return false
-	var prob: float = get_effective_shiny_probability(shiny_odds, is_boosted_source)
-	var charm_extra := SHINY_CHARM_EXTRA_ROLLS if (has_shiny_charm() and extra_rerolls == 0 and shiny_odds >= 256) else 0
-	var total_rolls: int = maxi(1, 1 + extra_rerolls + charm_extra)
+	var charm_extra := SHINY_CHARM_EXTRA_ROLLS if has_shiny_charm() else 0
+	var total_rolls: int = maxi(1, 1 + maxi(0, extra_rerolls) + charm_extra)
 	var rolled_shiny: bool = false
-	if prob >= 1.0:
-		rolled_shiny = true
-	else:
-		for _r in range(total_rolls):
-			if randf() < prob:
-				rolled_shiny = true
-				break
+	for _r in range(total_rolls):
+		if randi_range(0, shiny_odds - 1) == 0:
+			rolled_shiny = true
+			break
 	if rolled_shiny:
 		var prev_pity: int = shiny_pity_counter
 		if track_pity:

@@ -35,7 +35,7 @@ namespace AmberEpochInstaller
                 try { return File.ReadAllText(vf, Encoding.UTF8).Trim(); }
                 catch { }
             }
-            return "v1.6.9";
+            return "v1.8.25";
         }
 
         public static string DefaultInstallDir()
@@ -106,6 +106,7 @@ namespace AmberEpochInstaller
 
             string[] files = new string[] {
                 "AmberEpoch.exe",
+                "ported_dex_sprites.pak",
                 "AmberEpochLauncher.exe",
                 "Uninstall_AmberEpoch.exe",
                 "app_icon.ico",

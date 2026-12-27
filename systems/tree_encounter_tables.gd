@@ -180,9 +180,9 @@ static func roll_honey_tree_encounter(
 		"level": lv,
 	}
 
-	# Honey-Tree-Exclusive Bonus 1: Boosted 1/25 pre-Charm (1/12 with Shiny Charm) + Pity Counter!
-	var boosted_odds: int = GameState.get_effective_shiny_odds_denominator(GameState.BOOSTED_SHINY_ODDS, true) if GameState != null else 25
-	enc["is_shiny"] = GameState.roll_is_shiny(GameState.BOOSTED_SHINY_ODDS, true, true, sid) if GameState != null else ((randi() % 25) == 0)
+	# Authentic modern Pokemon shiny roll (1/4096 base, 3/4096 ~ 1/1365 with Shiny Charm)
+	var boosted_odds: int = GameState.get_effective_shiny_odds_denominator(GameState.BASE_SHINY_ODDS, false) if GameState != null else 4096
+	enc["is_shiny"] = GameState.roll_is_shiny(GameState.BASE_SHINY_ODDS, false, true, sid) if GameState != null else ((randi() % 4096) == 0)
 
 	# Honey-Tree-Exclusive Bonus 2: Gildodon always holds Lum-Amber Berry; others have 50% Rare Berry hold!
 	if sid == HONEY_ULTRA_RARE_SPECIES:

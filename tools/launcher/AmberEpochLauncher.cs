@@ -853,6 +853,45 @@ namespace AmberEpochLauncher
                     throw;
                 }
 
+                // Update bundled 244k sprite archive (ported_dex_sprites.pak) if shipped in this update
+                string newPak = Path.Combine(sourceRoot, "ported_dex_sprites.pak");
+                if (File.Exists(newPak))
+                {
+                    string livePak = Path.Combine(appDir, "ported_dex_sprites.pak");
+                    bool needsPakCopy = !File.Exists(livePak);
+                    if (!needsPakCopy)
+                    {
+                        try
+                        {
+                            FileInfo nf = new FileInfo(newPak);
+                            FileInfo lf = new FileInfo(livePak);
+                            if (nf.Length != lf.Length ||
+                                !string.Equals(ComputeSha256(newPak), ComputeSha256(livePak), StringComparison.OrdinalIgnoreCase))
+                            {
+                                needsPakCopy = true;
+                            }
+                        }
+                        catch { needsPakCopy = true; }
+                    }
+                    if (needsPakCopy)
+                    {
+                        if (onProgress != null) onProgress(97, "Installing bundled 244k sprite library (ported_dex_sprites.pak)...");
+                        string tmpPak = Path.Combine(appDir, "ported_dex_sprites.pak.tmp");
+                        try
+                        {
+                            if (File.Exists(tmpPak)) File.Delete(tmpPak);
+                            File.Copy(newPak, tmpPak, true);
+                            if (File.Exists(livePak)) File.Delete(livePak);
+                            File.Move(tmpPak, livePak);
+                        }
+                        catch
+                        {
+                            try { if (File.Exists(tmpPak)) File.Delete(tmpPak); } catch { }
+                            throw;
+                        }
+                    }
+                }
+
                 // Update auxiliary files cleanly (NEVER overwrite user's updater_config.json!)
                 string[] auxFiles = new string[] { "README.txt", "app_icon.ico", "Uninstall_AmberEpoch.exe", "Install_AmberEpoch.exe" };
                 for (int i = 0; i < auxFiles.Length; i++)

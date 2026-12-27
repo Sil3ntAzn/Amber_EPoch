@@ -377,6 +377,7 @@ func _flash_status(msg: String, duration: float = 2.4) -> void:
 func close() -> void:
 	_close_sub_overlay()
 	_cancel_held()
+	MesozoicUIStyle.pop_modal_overlay(self)
 	closed.emit()
 	queue_free()
 

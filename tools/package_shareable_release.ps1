@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Compiles Amber Epoch's native Windows Auto-Updater Launcher, Installer, and Uninstaller,
     then builds a ready-to-share installable ZIP and update_manifest.json in D:\Amber Epoch\release\.
@@ -15,7 +15,8 @@ param(
     [string]$ManifestUrl   = "",
     [string]$SourceMode    = "auto",
     [string]$ExePath       = "",
-    [string]$ReleaseOutDir = ""
+    [string]$ReleaseOutDir = "",
+    [string]$SpritePakPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -110,6 +111,22 @@ Copy-Item -Force $ExePath (Join-Path $StageGameDir "AmberEpoch.exe")
 if (Test-Path $IconPath)  { Copy-Item -Force $IconPath  (Join-Path $StageGameDir "app_icon.ico") }
 if (Test-Path $ReadmeSrc) { Copy-Item -Force $ReadmeSrc (Join-Path $StageGameDir "README.txt") }
 
+# Resolve & stage bundled 244k sprite archive (ported_dex_sprites.pak) directly alongside AmberEpoch.exe!
+if ([string]::IsNullOrWhiteSpace($SpritePakPath)) {
+    $SpritePakPath = Join-Path $ReleaseOutDir "ported_dex_sprites.pak"
+}
+$StagedPak = ""
+$PakHash   = ""
+if (Test-Path $SpritePakPath) {
+    $pakSizeMB = [math]::Round((Get-Item $SpritePakPath).Length / 1MB, 2)
+    Write-Host "  Bundling 244k sprite archive: $SpritePakPath ($pakSizeMB MB)..." -ForegroundColor Yellow
+    $StagedPak = Join-Path $StageGameDir "ported_dex_sprites.pak"
+    Copy-Item -Force $SpritePakPath $StagedPak
+    $PakHash = (Get-FileHash -Algorithm SHA256 $StagedPak).Hash
+} else {
+    Write-Host "  [WARN] Sprite archive not found at '$SpritePakPath' — building without bundled .pak." -ForegroundColor Yellow
+}
+
 # Write version.txt
 Set-Content -Path (Join-Path $StageGameDir "version.txt") -Value $Version -Encoding UTF8
 
@@ -146,12 +163,27 @@ $ZipPath = Join-Path $ReleaseOutDir $ZipName
 if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
 
 Write-Host "  Compressing shareable ZIP: $ZipPath ..." -ForegroundColor Yellow
-[System.IO.Compression.ZipFile]::CreateFromDirectory(
-    $StageRoot,
-    $ZipPath,
-    [System.IO.Compression.CompressionLevel]::Optimal,
-    $false
-)
+$zipStream = [System.IO.File]::Open($ZipPath, [System.IO.FileMode]::Create)
+try {
+    $zipArchive = New-Object System.IO.Compression.ZipArchive($zipStream, [System.IO.Compression.ZipArchiveMode]::Create, $false)
+    try {
+        $stageFiles = Get-ChildItem -Path $StageRoot -File -Recurse
+        foreach ($sf in $stageFiles) {
+            $relEntry = $sf.FullName.Substring($StageRoot.Length).TrimStart('\', '/').Replace('\', '/')
+            # Store already-compressed PNG .pak with NoCompression for instant 4-second pack & extract; Optimal for EXEs/docs
+            $compLevel = if ($sf.Extension -ieq ".pak") {
+                [System.IO.Compression.CompressionLevel]::NoCompression
+            } else {
+                [System.IO.Compression.CompressionLevel]::Optimal
+            }
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zipArchive, $sf.FullName, $relEntry, $compLevel) | Out-Null
+        }
+    } finally {
+        $zipArchive.Dispose()
+    }
+} finally {
+    $zipStream.Dispose()
+}
 
 $ExeHash = (Get-FileHash -Algorithm SHA256 (Join-Path $StageGameDir "AmberEpoch.exe")).Hash
 $ZipHash = (Get-FileHash -Algorithm SHA256 $ZipPath).Hash
@@ -165,6 +197,7 @@ $manObj = [ordered]@{
     installer_file = $ZipName
     sha256         = $ZipHash
     exe_sha256     = $ExeHash
+    pak_sha256     = $PakHash
     size           = $ZipSize
     published_utc  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
     notes          = $Notes

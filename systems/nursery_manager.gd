@@ -489,15 +489,20 @@ static func generate_egg_from_parents(parent_a: Dictionary, parent_b: Dictionary
 			if bonus_egg_moves.size() >= 2:
 				break
 
-	# 4. Shiny Roll (Shiny Charm + Masuda-style bonus for Ported x Original or cross-region)
+	# 4. Authentic Modern Pokemon Breeding Shiny Roll (1/4096 base, +2 Shiny Charm -> ~1/1365, +5 Masuda -> ~1/683, both -> 1/512!)
 	var is_masuda: bool = bool(compat.get("is_masuda", false))
-	var odds_denom: float = float(GameState.BASE_SHINY_ODDS) if GameState != null else 256.0
+	var base_denom: int = GameState.BASE_SHINY_ODDS if GameState != null else 4096
+	var total_rolls: int = 1
 	if GameState != null and GameState.has_shiny_charm():
-		odds_denom /= 3.0
+		total_rolls += GameState.SHINY_CHARM_EXTRA_ROLLS
 	if is_masuda:
-		odds_denom /= 4.0
-	var final_denom: int = maxi(1, int(round(odds_denom)))
-	var is_shiny: bool = force_shiny or ((randi() % final_denom) == 0)
+		total_rolls += 5
+	var is_shiny: bool = force_shiny
+	if not is_shiny:
+		for _sr in range(total_rolls):
+			if randi_range(0, maxi(1, base_denom) - 1) == 0:
+				is_shiny = true
+				break
 
 	var accent_col := _pick_egg_accent_color(offspring_types)
 	var egg_dict: Dictionary = {

@@ -3267,7 +3267,7 @@ func _resolve_encounter_shininess(encounter_data: Dictionary, ctx: Dictionary = 
 	if ctx.has("is_shiny"):
 		return bool(ctx["is_shiny"])
 	if sp_id == ChonkSpeciesDB.SPECIES_ID and (bool(encounter_data.get("is_static", false)) or bool(ctx.get("is_static", false))):
-		return ChonkSpeciesDB.roll_static_shiny()
+		return GameState.roll_shiny_odds(0, not shiny_locked, GameState.SHINY_BASE_ODDS) if GameState != null else false
 	var bonus_rolls: int = int(encounter_data.get("bonus_shiny_rolls", ctx.get("bonus_shiny_rolls", 0)))
 	var is_leg: bool = (
 		bool(encounter_data.get("is_legendary", false))
@@ -3276,7 +3276,7 @@ func _resolve_encounter_shininess(encounter_data: Dictionary, ctx: Dictionary = 
 		or (not sp_id.is_empty() and GameState != null and (GameState.LEGENDARY_SHINY_POOL.has(sp_id) or GameState.is_legendary_species(sp_id)))
 	)
 	if is_leg and GameState != null and GameState.has_method("roll_legendary_shiny"):
-		return GameState.roll_legendary_shiny(sp_id, maxi(bonus_rolls, 2))
+		return GameState.roll_legendary_shiny(sp_id, 0)
 	return GameState.roll_is_shiny(bonus_rolls, not shiny_locked)
 
 
@@ -3296,7 +3296,7 @@ func setup_enemy_battler(encounter_data: Dictionary) -> void:
 	elif encounter_data.has("is_shiny"):
 		is_shiny = bool(encounter_data["is_shiny"])
 	elif GameState != null and GameState.has_method("roll_legendary_shiny") and (bool(encounter_data.get("is_legendary", false)) or GameState.LEGENDARY_SHINY_POOL.has(species_id) or GameState.is_legendary_species(species_id)):
-		is_shiny = GameState.roll_legendary_shiny(species_id, maxi(bonus_rolls, 2))
+		is_shiny = GameState.roll_legendary_shiny(species_id, 0)
 	else:
 		is_shiny = GameState.roll_is_shiny(bonus_rolls, not shiny_locked)
 

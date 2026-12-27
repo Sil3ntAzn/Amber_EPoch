@@ -6,8 +6,8 @@
 script = ExtResource("1_balance_cfg")
 base_xp_scale = 2.4
 xp_level_exponent = 1.71
-wild_xp_multiplier = 0.85
-trainer_xp_multiplier = 1.35
+wild_xp_multiplier = 1.05
+trainer_xp_multiplier = 1.54
 warden_xp_multiplier = 1.75
 legendary_xp_multiplier = 1.8
 superboss_xp_multiplier = 1.85
@@ -70,5 +70,5 @@ alpha_sprite_scale = 1.35
 alpha_min_perfect_ivs = 3
 alpha_relic_shards_min = 1
 alpha_relic_shards_max = 2
-alpha_shiny_odds_denominator = 1024
+alpha_shiny_odds_denominator = 4096
 alpha_shiny_charm_extra_rolls = 2

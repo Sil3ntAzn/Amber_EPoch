@@ -21,9 +21,20 @@ static var fusion_sprites_dir: String = DEFAULT_FUSION_SPRITES_DIR
 static var triple_sprites_dir: String = DEFAULT_TRIPLE_SPRITES_DIR
 static var fusion_manifest_path: String = DEFAULT_FUSION_MANIFEST_PATH
 static var sidecar_root_override: String = ""
+static var sidecar_pak_override: String = ""
+
+const SPRITE_PAK_MAGIC: String = "AESPK001"
+const SPRITE_PAK_HEADER_BYTES: int = 16
+const SPRITE_PAK_PATH_BYTES: int = 36
+const SPRITE_PAK_RECORD_BYTES: int = 48
 
 static var _sidecar_checked: bool = false
 static var _resolved_sidecar_sprites_root: String = ""
+static var _pak_checked: bool = false
+static var _pak_path: String = ""
+static var _pak_file: FileAccess = null
+static var _pak_entry_count: int = 0
+static var _pak_index_bytes: PackedByteArray = PackedByteArray()
 static var _is_loaded: bool = false
 static var _manifest_loaded: bool = false
 static var _species_by_id: Dictionary = {}      # species_id -> normalized species dict
@@ -58,6 +69,8 @@ static func reset_loader() -> void:
 	_sidecar_checked = false
 	_resolved_sidecar_sprites_root = ""
 	sidecar_root_override = ""
+	sidecar_pak_override = ""
+	_close_pak()
 	_species_by_id.clear()
 	_species_by_dex_id.clear()
 	_fusion_manifest.clear()
@@ -75,6 +88,164 @@ static func set_sidecar_root_override(dir_path: String) -> void:
 	sidecar_root_override = dir_path.strip_edges()
 	_sidecar_checked = false
 	_resolved_sidecar_sprites_root = ""
+
+
+static func set_sidecar_pak_override(pak_path: String) -> void:
+	sidecar_pak_override = pak_path.strip_edges()
+	_close_pak()
+
+
+static func _close_pak() -> void:
+	if _pak_file != null:
+		_pak_file.close()
+		_pak_file = null
+	_pak_checked = false
+	_pak_path = ""
+	_pak_entry_count = 0
+	_pak_index_bytes = PackedByteArray()
+
+
+static func _ensure_pak_loaded() -> bool:
+	if _pak_checked:
+		return _pak_file != null and _pak_entry_count > 0
+	_pak_checked = true
+	_pak_path = ""
+	_pak_entry_count = 0
+	_pak_index_bytes = PackedByteArray()
+
+	var candidates: Array[String] = []
+	if not sidecar_pak_override.is_empty():
+		candidates.append(sidecar_pak_override)
+	else:
+		var exe_dir := OS.get_executable_path().get_base_dir()
+		if not exe_dir.is_empty():
+			candidates.append(exe_dir.path_join("ported_dex_sprites.pak"))
+			candidates.append(exe_dir.path_join("ported_dex/ported_dex_sprites.pak"))
+			candidates.append(exe_dir.path_join("assets/ported_dex/ported_dex_sprites.pak"))
+
+	var chosen := ""
+	for cand in candidates:
+		if not cand.is_empty() and FileAccess.file_exists(cand):
+			chosen = cand
+			break
+	if chosen.is_empty():
+		return false
+
+	var f := FileAccess.open(chosen, FileAccess.READ)
+	if f == null:
+		return false
+	if f.get_length() < SPRITE_PAK_HEADER_BYTES:
+		f.close()
+		return false
+	var magic := f.get_buffer(8).get_string_from_ascii()
+	if magic != SPRITE_PAK_MAGIC:
+		f.close()
+		return false
+	var count := int(f.get_32())
+	var path_bytes := int(f.get_32())
+	if count <= 0 or path_bytes != SPRITE_PAK_PATH_BYTES:
+		f.close()
+		return false
+	var idx_len := count * SPRITE_PAK_RECORD_BYTES
+	if f.get_length() < SPRITE_PAK_HEADER_BYTES + idx_len:
+		f.close()
+		return false
+	var idx_buf := f.get_buffer(idx_len)
+	if idx_buf.size() != idx_len:
+		f.close()
+		return false
+
+	_pak_file = f
+	_pak_path = chosen
+	_pak_entry_count = count
+	_pak_index_bytes = idx_buf
+	return true
+
+
+static func _pak_read_path_at(index: int) -> String:
+	var base_off := index * SPRITE_PAK_RECORD_BYTES
+	var end_off := base_off
+	var limit := base_off + SPRITE_PAK_PATH_BYTES
+	while end_off < limit and _pak_index_bytes[end_off] != 0:
+		end_off += 1
+	if end_off == base_off:
+		return ""
+	return _pak_index_bytes.slice(base_off, end_off).get_string_from_ascii()
+
+
+static func _pak_find_entry(rel_sub: String) -> PackedInt64Array:
+	if not _ensure_pak_loaded():
+		return PackedInt64Array()
+	var key := rel_sub.strip_edges().replace("\\", "/").to_lower()
+	if key.is_empty() or key.length() > SPRITE_PAK_PATH_BYTES:
+		return PackedInt64Array()
+	var lo := 0
+	var hi := _pak_entry_count - 1
+	while lo <= hi:
+		var mid := (lo + hi) >> 1
+		var mid_key := _pak_read_path_at(mid)
+		if mid_key == key:
+			var rec_off := mid * SPRITE_PAK_RECORD_BYTES
+			var data_offset := _pak_index_bytes.decode_u64(rec_off + SPRITE_PAK_PATH_BYTES)
+			var data_len := _pak_index_bytes.decode_u32(rec_off + SPRITE_PAK_PATH_BYTES + 8)
+			return PackedInt64Array([data_offset, data_len])
+		elif mid_key < key:
+			lo = mid + 1
+		else:
+			hi = mid - 1
+	return PackedInt64Array()
+
+
+static func _pak_has_path(path: String) -> bool:
+	var rel_sub := _extract_sprites_rel_subpath(path)
+	if rel_sub.is_empty():
+		return false
+	return not _pak_find_entry(rel_sub).is_empty()
+
+
+static func _pak_read_bytes(path: String) -> PackedByteArray:
+	var rel_sub := _extract_sprites_rel_subpath(path)
+	if rel_sub.is_empty():
+		return PackedByteArray()
+	var meta := _pak_find_entry(rel_sub)
+	if meta.size() < 2 or _pak_file == null:
+		return PackedByteArray()
+	var data_offset: int = meta[0]
+	var data_len: int = meta[1]
+	if data_len <= 0:
+		return PackedByteArray()
+	_pak_file.seek(data_offset)
+	return _pak_file.get_buffer(data_len)
+
+
+static func _pak_list_prefix(prefix_rel: String) -> Array[String]:
+	var results: Array[String] = []
+	if not _ensure_pak_loaded():
+		return results
+	var pref := prefix_rel.strip_edges().replace("\\", "/").to_lower()
+	if pref.is_empty():
+		return results
+	# Binary search lower bound for prefix
+	var lo := 0
+	var hi := _pak_entry_count
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		if _pak_read_path_at(mid) < pref:
+			lo = mid + 1
+		else:
+			hi = mid
+	var idx := lo
+	while idx < _pak_entry_count:
+		var k := _pak_read_path_at(idx)
+		if not k.begins_with(pref):
+			break
+		results.append(k)
+		idx += 1
+	return results
+
+
+static func get_pak_entry_count() -> int:
+	return _pak_entry_count if _ensure_pak_loaded() else 0
 
 
 static func _normalize_dir_trailing(path: String) -> String:
@@ -108,7 +279,7 @@ static func get_sidecar_sprites_root() -> String:
 
 
 static func is_using_sidecar_sprites() -> bool:
-	return not get_sidecar_sprites_root().is_empty()
+	return (not get_sidecar_sprites_root().is_empty()) or _ensure_pak_loaded()
 
 
 static func _extract_sprites_rel_subpath(path: String) -> String:
@@ -458,21 +629,27 @@ static func resolve_unfused_alt_sprites(species_ref: Variant) -> Array[Dictionar
 
 	var abs_dir := resolve_external_dir_path(base_sprites_dir)
 	var dir := DirAccess.open(abs_dir)
-	if dir == null:
-		return out
-
 	var matched_files: Array[String] = []
-	dir.list_dir_begin()
-	var fname := dir.get_next()
-	while not fname.is_empty():
-		if not dir.current_is_dir() and fname.to_lower().ends_with(".png"):
-			var lower_f := fname.to_lower()
-			for pref in prefixes:
-				if lower_f.begins_with(pref):
-					matched_files.append(fname)
-					break
-		fname = dir.get_next()
-	dir.list_dir_end()
+	if dir != null:
+		dir.list_dir_begin()
+		var fname := dir.get_next()
+		while not fname.is_empty():
+			if not dir.current_is_dir() and fname.to_lower().ends_with(".png"):
+				var lower_f := fname.to_lower()
+				for pref in prefixes:
+					if lower_f.begins_with(pref):
+						matched_files.append(fname)
+						break
+			fname = dir.get_next()
+		dir.list_dir_end()
+	if _ensure_pak_loaded():
+		for pref in prefixes:
+			for pak_rel in _pak_list_prefix("base/" + pref):
+				var pak_fn := pak_rel.get_file()
+				if pak_fn.to_lower().ends_with(".png") and not matched_files.has(pak_fn):
+					matched_files.append(pak_fn)
+	if matched_files.is_empty():
+		return out
 	matched_files.sort()
 
 	var seen_keys: Dictionary = {}
@@ -863,6 +1040,8 @@ static func _path_exists_on_disk(path: String) -> bool:
 		return true
 	if not resolve_external_sprite_path(path).is_empty():
 		return true
+	if _pak_has_path(path):
+		return true
 	if FileAccess.file_exists(path):
 		return true
 	return false
@@ -879,6 +1058,12 @@ static func _load_texture_from_path(path: String) -> Texture2D:
 		var img: Image = Image.load_from_file(external_path)
 		if img != null and not img.is_empty():
 			return ImageTexture.create_from_image(img)
+
+	var pak_bytes := _pak_read_bytes(path)
+	if not pak_bytes.is_empty():
+		var pak_img := Image.new()
+		if pak_img.load_png_from_buffer(pak_bytes) == OK and not pak_img.is_empty():
+			return ImageTexture.create_from_image(pak_img)
 
 	var fallback_res := external_path if not external_path.is_empty() else path
 	if FileAccess.file_exists(fallback_res):
