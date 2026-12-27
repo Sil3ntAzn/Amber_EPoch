@@ -597,6 +597,10 @@ const SHINY_PITY_RAMP_START: int = 0
 const SHINY_PITY_GUARANTEE: int = 0
 const CHARM_SHINY_PITY_RAMP_START: int = 0
 const CHARM_SHINY_PITY_GUARANTEE: int = 0
+const LEGENDARY_SHINY_PITY_RAMP_START: int = 1024
+const LEGENDARY_SHINY_PITY_GUARANTEE: int = 2048
+const CHARM_LEGENDARY_SHINY_PITY_RAMP_START: int = 512
+const CHARM_LEGENDARY_SHINY_PITY_GUARANTEE: int = 1024
 const MAX_EV_PER_STAT: int = 252
 const MAX_TOTAL_EV: int = 510
 const EV_STAT_KEYS: Array[String] = ["hp", "atk", "def", "sp_atk", "sp_def", "spd"]
@@ -3710,6 +3714,7 @@ var anomaly_dex: Dictionary = {}
 var anomaly_trophies: Dictionary = {}
 var shiny_charm_awarded: bool = false
 var shiny_pity_counter: int = 0
+var legendary_shiny_pity_counter: int = 0
 # Overworld Shiny persistence: active shiny creatures never despawn across timers, warps,
 # saves, flees, or blackouts until explicitly caught or defeated!
 # uid -> { "uid", "zone_id", "habitat_id", "pos": [x, y], "home_rect": [x, y, w, h], "encounter": Dictionary, "created_at_playtime": float }
@@ -4591,6 +4596,7 @@ func to_save_dict() -> Dictionary:
 		"has_shiny_charm": has_shiny_charm() or shiny_charm_awarded,
 		"shiny_charm_awarded": shiny_charm_awarded,
 		"shiny_pity_counter": maxi(0, shiny_pity_counter),
+		"legendary_shiny_pity_counter": maxi(0, legendary_shiny_pity_counter),
 		"catch_combo_species": catch_combo_species,
 		"catch_combo_count": maxi(0, catch_combo_count),
 		"active_mass_outbreak": active_mass_outbreak.duplicate(true),
@@ -4838,6 +4844,7 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	var loaded_charm := bool(data.get("has_shiny_charm", data.get("shiny_charm_awarded", false)))
 	shiny_charm_awarded = loaded_charm or bool(data.get("shiny_charm_awarded", false))
 	shiny_pity_counter = maxi(0, int(data.get("shiny_pity_counter", 0)))
+	legendary_shiny_pity_counter = maxi(0, int(data.get("legendary_shiny_pity_counter", 0)))
 	catch_combo_species = str(data.get("catch_combo_species", "")).strip_edges().to_lower()
 	catch_combo_count = maxi(0, int(data.get("catch_combo_count", 0)))
 	var raw_mob: Variant = data.get("active_mass_outbreak", {})
@@ -6418,6 +6425,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 	anomaly_trophies.clear()
 	shiny_charm_awarded = false
 	shiny_pity_counter = 0
+	legendary_shiny_pity_counter = 0
 	catch_combo_species = ""
 	catch_combo_count = 0
 	active_mass_outbreak.clear()
@@ -14471,13 +14479,67 @@ func is_destined_shiny_legendary(_species_id: String) -> bool:
 	return false
 
 
-func roll_legendary_shiny(species_id: String, bonus_rolls: int = 0) -> bool:
+func get_legendary_shiny_pity_count() -> int:
+	return maxi(0, legendary_shiny_pity_counter)
+
+
+func set_legendary_shiny_pity_count(count: int) -> void:
+	legendary_shiny_pity_counter = maxi(0, count)
+
+
+func get_legendary_shiny_pity_ramp_start() -> int:
+	return CHARM_LEGENDARY_SHINY_PITY_RAMP_START if has_shiny_charm() else LEGENDARY_SHINY_PITY_RAMP_START
+
+
+func get_legendary_shiny_pity_cap() -> int:
+	return CHARM_LEGENDARY_SHINY_PITY_GUARANTEE if has_shiny_charm() else LEGENDARY_SHINY_PITY_GUARANTEE
+
+
+func get_legendary_shiny_probability(pity_count_override: int = -1, base_denom: int = SHINY_BASE_ODDS, extra_rolls: int = 0) -> float:
+	## Authentic 1/4096 (3/4096 with Shiny Charm) Legendary shiny odds + dedicated Legendary Bad-Luck Pity:
+	## - No Charm: ramps smoothly from encounter 1024 -> 100% guarantee at 2048.
+	## - With Shiny Charm: ramps smoothly from encounter 512 -> 100% guarantee at 1024.
+	var denom: int = maxi(1, base_denom)
+	var total_rolls: int = get_shiny_charm_total_rolls(maxi(0, extra_rolls))
+	var base_p: float = clampf(1.0 - pow(1.0 - (1.0 / float(denom)), float(total_rolls)), 0.0, 1.0)
+	var pity: int = get_legendary_shiny_pity_count() if pity_count_override < 0 else maxi(0, pity_count_override)
+	var pity_cap: int = get_legendary_shiny_pity_cap()
+	var ramp_start: int = get_legendary_shiny_pity_ramp_start()
+	if pity_cap > 0 and pity + 1 >= pity_cap:
+		return 1.0
+	if pity_cap > ramp_start and pity >= ramp_start:
+		var span: float = maxf(1.0, float(pity_cap - ramp_start))
+		var t: float = clampf(float(pity - ramp_start + 1) / span, 0.0, 1.0)
+		return clampf(lerpf(base_p, 1.0, t * t), base_p, 1.0)
+	return base_p
+
+
+func roll_legendary_shiny(species_id: String, bonus_rolls: int = 0, base_denom: int = SHINY_BASE_ODDS, track_pity: bool = true) -> bool:
 	var key := _normalize_legendary_shiny_id(species_id)
-	# Previously encountered/revealed Shiny Legendary stays Shiny until caught or defeated!
+	# 0. Rayquaza & Quetzalquaza: dedicated exact 50% shiny roll (independent of Legendary pity!)
+	if FIFTY_PERCENT_SHINY_LEGENDARIES.has(key):
+		if has_flag("shiny_locked_legendary_" + key):
+			return true
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		return rng.randf() < 0.50
+
+	# 1. Previously encountered/revealed Shiny Legendary stays Shiny until caught or defeated!
 	if not key.is_empty() and has_flag("shiny_locked_legendary_" + key):
 		return true
-	# Authentic modern Pokemon odds: 1/4096 base (3/4096 ~ 1/1365 with Shiny Charm)
-	return roll_shiny_odds(maxi(0, bonus_rolls), true, SHINY_BASE_ODDS)
+
+	# 2. Authentic 1/4096 (3/4096 w/ Shiny Charm) + dedicated Legendary Shiny Pity (1024->2048 / 512->1024 w/ Charm)
+	var prev_pity: int = get_legendary_shiny_pity_count()
+	var prob: float = get_legendary_shiny_probability(prev_pity, base_denom, maxi(0, bonus_rolls))
+	var rolled_shiny: bool = (prob >= 1.0) or (randf() < prob)
+	if rolled_shiny:
+		if track_pity:
+			set_legendary_shiny_pity_count(0)
+		shiny_rolled.emit(key, prev_pity)
+		return true
+	if track_pity:
+		set_legendary_shiny_pity_count(prev_pity + 1)
+	return false
 
 
 func roll_is_shiny(

@@ -67,10 +67,14 @@ func get_shiny_roll_count() -> int:
 
 
 func roll_encounter_shiny(rng: RandomNumberGenerator = null, force_override: bool = false) -> Dictionary:
-	## Soft-reset friendly authentic Pokemon shiny roll (1/4096 base, 3/4096 with Shiny Charm) — NEVER baked into save data!
-	var denom := maxi(1, shiny_odds_denominator)
+	## Soft-reset friendly Legendary shiny roll:
+	## - Rayquaza / Quetzalquaza: dedicated exact 50% shiny chance (1/2).
+	## - All other Legendaries: authentic 1/4096 base (3/4096 w/ Shiny Charm) + Legendary Pity (1024->2048; 512->1024 w/ Charm).
+	var sp_low := species_id.strip_edges().to_lower()
+	var is_fifty_pct := GameState != null and GameState.FIFTY_PERCENT_SHINY_LEGENDARIES.has(sp_low)
+	var denom := 2 if is_fifty_pct else maxi(1, shiny_odds_denominator)
 	var charm := has_player_shiny_charm()
-	var rolls := get_shiny_roll_count()
+	var rolls := 1 if is_fifty_pct else get_shiny_roll_count()
 	if debug_force_shiny or force_override:
 		return {
 			"is_shiny": true,
@@ -86,14 +90,35 @@ func roll_encounter_shiny(rng: RandomNumberGenerator = null, force_override: boo
 		roller.randomize()
 	var is_sh := false
 	var win_idx := 0
-	for i in range(rolls):
-		if roller.randi_range(1, denom) == 1:
+	var pity_triggered := false
+	if is_fifty_pct:
+		if roller.randi_range(1, 2) == 1:
 			is_sh = true
-			win_idx = i + 1
-			break
+			win_idx = 1
+	elif GameState != null and GameState.has_method("get_legendary_shiny_probability"):
+		var prev_pity: int = GameState.get_legendary_shiny_pity_count()
+		var prob: float = GameState.get_legendary_shiny_probability(prev_pity, denom, 0)
+		if prob >= 1.0:
+			is_sh = true
+			win_idx = 1
+			pity_triggered = true
+		elif roller.randf() < prob:
+			is_sh = true
+			win_idx = 1
+		if is_sh:
+			GameState.set_legendary_shiny_pity_count(0)
+		else:
+			GameState.set_legendary_shiny_pity_count(prev_pity + 1)
+	else:
+		for i in range(rolls):
+			if roller.randi_range(1, denom) == 1:
+				is_sh = true
+				win_idx = i + 1
+				break
 	return {
 		"is_shiny": is_sh,
 		"forced": false,
+		"pity_triggered": pity_triggered,
 		"rolls_used": rolls,
 		"odds_denominator": denom,
 		"has_shiny_charm": charm,

@@ -147,7 +147,7 @@ func _create_default_roamer_state(species_id: String) -> Dictionary:
 
 	var is_sh := false
 	if GameState != null:
-		is_sh = GameState.roll_shiny_odds(0, true, GameState.SHINY_BASE_ODDS)
+		is_sh = GameState.roll_legendary_shiny(species_id, 0)
 
 	return {
 		"species_id": species_id,

@@ -3267,7 +3267,7 @@ func _resolve_encounter_shininess(encounter_data: Dictionary, ctx: Dictionary = 
 	if ctx.has("is_shiny"):
 		return bool(ctx["is_shiny"])
 	if sp_id == ChonkSpeciesDB.SPECIES_ID and (bool(encounter_data.get("is_static", false)) or bool(ctx.get("is_static", false))):
-		return GameState.roll_shiny_odds(0, not shiny_locked, GameState.SHINY_BASE_ODDS) if GameState != null else false
+		return ChonkSpeciesDB.roll_static_shiny()
 	var bonus_rolls: int = int(encounter_data.get("bonus_shiny_rolls", ctx.get("bonus_shiny_rolls", 0)))
 	var is_leg: bool = (
 		bool(encounter_data.get("is_legendary", false))

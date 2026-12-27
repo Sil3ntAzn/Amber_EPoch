@@ -126,8 +126,8 @@ func _poke_chonk() -> void:
 
 	await get_tree().create_timer(0.55).timeout
 
-	# Authentic Pokemon shiny chance (1/4096 base, 3/4096 with Shiny Charm).
-	var shiny: bool = GameState.roll_shiny_odds(0, true, GameState.SHINY_BASE_ODDS) if GameState != null else ((randi() % 4096) == 0)
+	# Dedicated 50% shiny chance for static Chonk 2.0 encounters.
+	var shiny: bool = ChonkSpeciesDB.roll_static_shiny()
 
 	var ret_path := get_tree().current_scene.scene_file_path if (is_inside_tree() and get_tree().current_scene != null) else ""
 	var payload := {

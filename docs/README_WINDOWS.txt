@@ -75,7 +75,9 @@
   Grand Accord.
 * 150+ Legendaries, 14 Roamers & Grounded HD-2D Canon Domains:
   Hunt iconic Legendaries and Mythicals across bespoke HD-2D domains
-  with authentic 1/4096 Pokémon shiny odds (3/4096 with Shiny Charm).
+  with authentic 1/4096 shiny odds (3/4096 w/ Shiny Charm) plus
+  dedicated Legendary Shiny Pity (ramps at 1,024 -> guaranteed at 2,048;
+  512 -> 1,024 w/ Shiny Charm), and 50% Shiny odds on Rayquaza & Chonk!
 * Shiny Hunting & Shiny Charm: Authentic modern Pokémon shiny odds
   (1/4096 base, ~1/1365 with Shiny Charm, Masuda Method up to 1/512).
   Wild shinies sparkle and chime in the overworld and never despawn.

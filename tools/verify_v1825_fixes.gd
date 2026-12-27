@@ -190,7 +190,7 @@ func _run_all() -> void:
 	await get_tree().process_frame
 
 	# ------------------------------------------------------------------
-	# PILLAR 4: Authentic Modern Pokémon Shiny Odds (1/4096 base, 3/4096 Charm)
+	# PILLAR 4: Authentic 1/4096 Wild Odds + 50% Rayquaza & Chonk + Legendary Pity
 	# ------------------------------------------------------------------
 	GameState.reset_new_game(false)
 	var bcfg := BalanceConfig.get_active()
@@ -201,24 +201,74 @@ func _run_all() -> void:
 		and GameState.CHARM_BASE_SHINY_ODDS == 1365
 		and GameState.EXPEDITION_SHINY_ODDS_BASE == 4096
 		and GameState.EXPEDITION_SHINY_ODDS_CHARM == 1365
+		and GameState.SHINY_PITY_GUARANTEE == 0
+		and GameState.LEGENDARY_SHINY_PITY_RAMP_START == 1024
+		and GameState.LEGENDARY_SHINY_PITY_GUARANTEE == 2048
+		and GameState.CHARM_LEGENDARY_SHINY_PITY_RAMP_START == 512
+		and GameState.CHARM_LEGENDARY_SHINY_PITY_GUARANTEE == 1024
 		and bcfg.alpha_shiny_odds_denominator == 4096
 		and leg_d.shiny_odds_denominator == 4096
-		and not GameState.is_destined_shiny_legendary("rayquaza")
-		and not GameState.is_destined_shiny_legendary("quetzalquaza")
 	)
+	# 4a. Wild authentic 1/4096 base & 3/4096 Shiny Charm
 	var hits_base := 0
 	for _i in range(40960):
 		if GameState.roll_is_shiny(4096, true, false, "rattata", 0):
 			hits_base += 1
+
+	# 4b. Rayquaza & Chonk exact 50% shiny chance (both GameState & LegendaryEncounterData / ChonkSpeciesDB)
+	var ray_hits := 0
+	var ray_shrine_hits := 0
+	var chonk_hits := 0
+	var ray_data := LegendaryEncounterData.new()
+	ray_data.species_id = "rayquaza"
+	GameState.set_legendary_shiny_pity_count(77)
+	for _i in range(2000):
+		if GameState.roll_legendary_shiny("rayquaza"):
+			ray_hits += 1
+		if bool(ray_data.roll_encounter_shiny().get("is_shiny", false)):
+			ray_shrine_hits += 1
+		if ChonkSpeciesDB.roll_static_shiny():
+			chonk_hits += 1
+	var ray_preserved_pity := GameState.get_legendary_shiny_pity_count() == 77
+
+	# 4c. Legendary Pity (no Charm: ramps after 1024, 100% guarantee at 2048; resets to 0 on hit)
+	var base_leg_p := GameState.get_legendary_shiny_probability(0, 4096, 0)
+	var ramp_leg_p := GameState.get_legendary_shiny_probability(1536, 4096, 0)
+	var cap_leg_p := GameState.get_legendary_shiny_probability(2047, 4096, 0)
+	GameState.set_legendary_shiny_pity_count(2047)
+	var pity_hit_no_charm := GameState.roll_legendary_shiny("groudon")
+	var pity_reset_no_charm := GameState.get_legendary_shiny_pity_count() == 0
+
+	# 4d. With Shiny Charm: wild 3/4096 + Legendary Pity guarantee at 1024 (including via LegendaryEncounterData!)
 	GameState.add_item("shiny_charm", 1, false)
 	var hits_charm := 0
 	for _i in range(40960):
 		if GameState.roll_is_shiny(4096, true, false, "rattata", 0):
 			hits_charm += 1
+	var mewtwo_d := LegendaryEncounterData.new()
+	mewtwo_d.species_id = "mewtwo"
+	GameState.set_legendary_shiny_pity_count(1023)
+	var shrine_pity_res := mewtwo_d.roll_encounter_shiny()
+	var pity_hit_charm := bool(shrine_pity_res.get("is_shiny", false)) and bool(shrine_pity_res.get("pity_triggered", false))
+	var pity_reset_charm := GameState.get_legendary_shiny_pity_count() == 0
+
 	_check(
-		consts_ok and hits_base >= 1 and hits_base <= 30 and hits_charm >= 12 and hits_charm <= 60,
-		"Pillar 4: Authentic 1/4096 base & 3/4096 Shiny Charm odds (no hidden 1/256 or 50% overrides)",
-		"base_hits_of_40960=%d (~10) charm_hits_of_40960=%d (~30)" % [hits_base, hits_charm]
+		consts_ok
+		and hits_base >= 1 and hits_base <= 30
+		and hits_charm >= 12 and hits_charm <= 60
+		and ray_hits >= 880 and ray_hits <= 1120
+		and ray_shrine_hits >= 880 and ray_shrine_hits <= 1120
+		and chonk_hits >= 880 and chonk_hits <= 1120
+		and ray_preserved_pity
+		and ramp_leg_p > base_leg_p * 50.0 and is_equal_approx(cap_leg_p, 1.0)
+		and pity_hit_no_charm and pity_reset_no_charm
+		and pity_hit_charm and pity_reset_charm,
+		"Pillar 4: 1/4096 wilds + 50% Rayquaza & Chonk + Legendary Pity (1024->2048; 512->1024 w/ Charm)",
+		"wild=%d/%d ray=%d/2000 ray_shrine=%d/2000 chonk=%d/2000 pity_no_charm=%s/%s pity_charm=%s/%s ray_kept_pity=%s" % [
+			hits_base, hits_charm, ray_hits, ray_shrine_hits, chonk_hits,
+			str(pity_hit_no_charm), str(pity_reset_no_charm),
+			str(pity_hit_charm), str(pity_reset_charm), str(ray_preserved_pity)
+		]
 	)
 
 	# ------------------------------------------------------------------
