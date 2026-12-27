@@ -190,7 +190,7 @@ func open_expedition_pass_dialog(interacting_player: OverworldPlayer = null) -> 
 	vbox.add_child(title)
 
 	var info := Label.new()
-	info.text = "PASS FEE: %s  |  WALLET: %s\nINCLUDES: %d PRESERVE BALLS + 05:00 TIMER\nACTIVE BIO-DOME: %s (%s)  |  1.5x SHINY ODDS" % [
+	info.text = "PASS FEE: %s  |  WALLET: %s\nINCLUDES: %d PRESERVE BALLS + 05:00 TIMER\nACTIVE BIO-DOME: %s (%s)  |  ✦ PRISMATIC RESONANCE" % [
 		GameState.format_pokedollars(EXPEDITION_FEE),
 		GameState.format_pokedollars(GameState.wallet),
 		EXPEDITION_ORBS,
@@ -377,7 +377,7 @@ func _refresh_biome_console_labels() -> void:
 	if is_instance_valid(_console_desc_lbl):
 		_console_desc_lbl.text = str(active_spec["desc"])
 	if is_instance_valid(_console_weather_lbl):
-		_console_weather_lbl.text = "WEATHER OVERRIDE: %s  |  SHINY ODDS: 1.5x" % GameState.preserve_active_weather.to_upper()
+		_console_weather_lbl.text = "WEATHER OVERRIDE: %s  |  ✦ PRISMATIC RESONANCE ACTIVE" % GameState.preserve_active_weather.to_upper()
 
 
 # ==============================================================================

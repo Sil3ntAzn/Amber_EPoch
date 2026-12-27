@@ -279,9 +279,10 @@ func _build_ui() -> void:
 	_style_label(_header_lbl, 8, COLOR_AMBER if is_win else COLOR_CYAN)
 	hdr.add_child(_header_lbl)
 
+	var odds_denom := int(summary.get("shiny_odds_denominator", 100))
 	_odds_lbl = Label.new()
 	_odds_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_odds_lbl.text = "SHINY ODDS: 1/%d" % int(summary.get("shiny_odds_denominator", 100))
+	_odds_lbl.text = "✦ PRISMATIC RESONANCE: PEAK" if odds_denom <= 512 else "✦ PRISMATIC RESONANCE: HIGH"
 	_style_label(_odds_lbl, 6, COLOR_EMERALD)
 	hdr.add_child(_odds_lbl)
 

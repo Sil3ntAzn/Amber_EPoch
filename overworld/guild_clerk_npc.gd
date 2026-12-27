@@ -210,6 +210,14 @@ func open_clerk_ui() -> CanvasLayer:
 	return cl
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(_modal_layer):
+		_modal_layer.queue_free()
+		_modal_layer = null
+		if get_tree() != null:
+			get_tree().paused = false
+
+
 func close_clerk_ui() -> void:
 	if is_instance_valid(_modal_layer):
 		_modal_layer.queue_free()

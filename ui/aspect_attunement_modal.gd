@@ -328,7 +328,8 @@ func _refresh_all() -> void:
 
 	var shiny_info := AspectAttunementManager.get_live_shiny_odds_summary()
 	if is_instance_valid(_shiny_odds_lbl):
-		_shiny_odds_lbl.text = "✦ SHINY ODDS: %s (%s)" % [str(shiny_info["label"]), str(shiny_info["bonuses"])]
+		var bonus_txt := str(shiny_info.get("bonuses", "")).strip_edges()
+		_shiny_odds_lbl.text = "✦ PRISMATIC RESONANCE: %s" % (bonus_txt if not bonus_txt.is_empty() else "ACTIVE")
 
 	if GameState != null and not GameState.party.is_empty():
 		party_index = clampi(party_index, 0, GameState.party.size() - 1)

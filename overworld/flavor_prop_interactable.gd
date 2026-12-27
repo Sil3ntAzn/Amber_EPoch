@@ -10,7 +10,7 @@ signal prop_inspected(prop_kind: String, line_text: String)
 const BOOKSHELF_TIPS: PackedStringArray = [
 	"Type Matchup Chart: Fire melts Grass & Ice, Water douses Fire & Rock, and Grass grounds Water & Earth — build a balanced team!",
 	"Pokérus (Amber-Strain): A rare beneficial micro-flora that permanently doubles EV & Dojo stat gains — even after it cures!",
-	"Shaking Grass Guide: Watch for rustling golden-tinted tall grass! It holds rarer species, higher EXP yields, and 4x Shiny odds!",
+	"Shaking Grass Guide: Watch for rustling golden-tinted tall grass! It holds rarer species, higher EXP yields, and a strange prismatic shimmer!",
 	"Field Note: Press [G] or Right-Click in battle for a 0.5s Guard — a Manual Parry resets Guard cooldown to 0s!",
 	"Tactical Manual: Press [SPACE] to Dodge incoming beams & projectiles with 0.28s of i-frames (1.5s cooldown).",
 	"Botany Journal: Harvested Berry Trees sprout fresh fruit after 3 battles, 10 minutes, or a cozy nap in bed!",
@@ -177,7 +177,7 @@ static func get_story_tv_bulletin() -> String:
 	if not outbreak.is_empty() and not str(outbreak.get("species_id", "")).is_empty():
 		var sp_name := str(outbreak.get("species_name", str(outbreak.get("species_id", "")).capitalize()))
 		var z_name := str(outbreak.get("zone_name", str(outbreak.get("zone_id", "Route 1")).replace("_", " ").capitalize()))
-		return "OUTBREAK FLASH: A massive herd of %s was just spotted roaming %s — boosted Shiny odds reported!%s" % [sp_name, z_name, weather_tag]
+		return "OUTBREAK FLASH: A massive herd of %s was just spotted roaming %s — unusually luminous specimens sighted among them!%s" % [sp_name, z_name, weather_tag]
 	if GameState.is_prime_sovereign or bool(GameState.get_flag(GameState.StoryFlags.EPOCH_COUNCIL_CLEARED, false)):
 		return "SPECIAL REPORT: Celebrations sweep the Kindle Isles as the new Champion opens ferries to the Fusion Archipelago!" + weather_tag
 	if bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)):

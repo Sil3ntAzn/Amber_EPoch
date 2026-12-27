@@ -357,7 +357,7 @@ func _inspect_entry(idx: int) -> void:
 			var sp_id: String = str(entry["species_id"])
 			var owned_dex: bool = bool(GameState.paleodex.get(sp_id, {}).get("caught", false))
 			var dex_tag := "PALEODEX: REGISTERED" if owned_dex else "PALEODEX: NEW SPECIES"
-			_detail_body.text = "%s\nOrigin: %s | Lv.%d+\nCost: %d Tokens\n%s\nRolls live Shiny odds!" % [
+			_detail_body.text = "%s\nOrigin: %s | Lv.%d+\nCost: %d Tokens\n%s\nRumors say rare prismatic specimens occasionally appear!" % [
 				str(entry.get("blurb", "")),
 				str(entry.get("era", "RARE")),
 				int(entry.get("level", 20)),

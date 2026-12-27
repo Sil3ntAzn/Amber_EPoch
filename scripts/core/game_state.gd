@@ -9791,6 +9791,25 @@ static func _clean_fusion_name_part(raw_name: String) -> String:
 	return s
 
 
+static func _title_case_fusion_name(raw: String) -> String:
+	var s := raw.strip_edges()
+	if s.is_empty():
+		return s
+	var out := ""
+	var cap_next := true
+	for i in range(s.length()):
+		var ch := s.substr(i, 1)
+		if ch == " " or ch == "-":
+			out += ch
+			cap_next = true
+		elif cap_next:
+			out += ch.to_upper()
+			cap_next = false
+		else:
+			out += ch
+	return out
+
+
 func compute_fusion_stats(
 	head_species_id: String,
 	body_species_id: String,
@@ -9861,9 +9880,22 @@ func compute_fusion_stats(
 		var prefix_len := clampi(int(ceil(float(h_name.length()) * 0.5)), 2, maxi(2, h_name.length() - 1))
 		var suffix_len := clampi(int(ceil(float(b_name.length()) * 0.5)), 2, maxi(2, b_name.length() - 1))
 		var p_part := h_name.left(prefix_len)
+		# Preserve clean English digraph onsets (e.g. Pyrodon + Garchomp -> Pyrochomp)
+		var cut_idx := b_name.length() - suffix_len
+		if cut_idx > 0 and cut_idx < b_name.length():
+			var pair2 := b_name.substr(cut_idx - 1, 2).to_lower()
+			if pair2 in ["ch", "sh", "th", "ph", "tr", "dr", "cr", "gr", "pr", "st", "sp", "fl", "bl", "cl", "gl", "pl"]:
+				suffix_len += 1
 		var s_part := b_name.right(suffix_len).to_lower()
-		if not p_part.is_empty() and not s_part.is_empty() and p_part.right(1).to_lower() == s_part.left(1):
-			s_part = s_part.substr(1)
+		if not p_part.is_empty() and not s_part.is_empty():
+			var p_last := p_part.right(1).to_lower()
+			var s_first := s_part.left(1)
+			if p_last == s_first:
+				s_part = s_part.substr(1)
+			elif p_last in ["a", "e", "i", "o", "u"] and s_first in ["a", "e", "i", "o", "u"] and s_part.length() >= 3 and not (s_part.substr(1, 1) in ["a", "e", "i", "o", "u"]):
+				s_part = s_part.substr(1)
+			elif p_last == "q" and s_first != "u":
+				p_part = p_part.left(p_part.length() - 1)
 		blended_name = p_part + s_part
 		if h_low != b_low and (blended_name.to_lower() == h_low or blended_name.to_lower() == b_low):
 			var alt_p := h_name.left(clampi(prefix_len, 3, maxi(3, h_name.length() - 2)))
@@ -9871,6 +9903,7 @@ func compute_fusion_stats(
 			blended_name = alt_p + alt_s
 	if not shared_prefix.is_empty():
 		blended_name = shared_prefix + blended_name
+	blended_name = _title_case_fusion_name(blended_name)
 
 	var combined_moves: Array[String] = []
 	var h_moves: Array = head_mon.get("moves", get_default_moves_for_level(h_key, level)) as Array

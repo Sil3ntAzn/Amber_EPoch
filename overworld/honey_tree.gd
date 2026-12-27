@@ -410,7 +410,7 @@ func _open_slather_modal(player: OverworldPlayer) -> void:
 	vb.add_child(hdr)
 
 	var body := Label.new()
-	body.text = "The fragrant conifer bark catches warm amber resin. Slather honey to lure Honey-Tree-exclusive Mesozoic species (+2x Shiny odds)?"
+	body.text = "The fragrant conifer bark catches warm amber resin. Slather honey to lure Honey-Tree-exclusive Mesozoic species — scouts whisper of rare shimmering visitors!"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 7)
 	body.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))

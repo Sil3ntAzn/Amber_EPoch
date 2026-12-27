@@ -452,6 +452,13 @@ class _ScoutRaidBoardInteractable extends StaticBody2D:
 		if get_tree() != null:
 			get_tree().paused = true
 
+	func _exit_tree() -> void:
+		if is_instance_valid(_modal):
+			_modal.queue_free()
+			_modal = null
+			if get_tree() != null:
+				get_tree().paused = false
+
 	func close_board_ui() -> void:
 		if is_instance_valid(_modal):
 			_modal.queue_free()
@@ -527,6 +534,9 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 		}
 
 	func launch_sparring_bout(is_doubles: bool = false, archetype: String = "triassic", perform_scene_change: bool = true) -> Dictionary:
+		if GameState == null or GameState.party.is_empty():
+			close_modal()
+			return { "ok": false, "reason": "no_party" }
 		var ctx := build_sparring_battle_context(is_doubles, archetype)
 		close_modal()
 		if GameState != null:
@@ -572,11 +582,6 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(290.0, 144.0)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.07, 0.09, 0.14, 0.98)
-		sb.border_color = Color("#FFB020")
-		sb.set_border_width_all(2)
-		sb.set_content_margin_all(8)
 		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 		MesozoicUIStyle.push_modal_overlay(cl)
 		center.add_child(panel)
@@ -593,8 +598,9 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 		hdr.add_theme_color_override("font_color", Color("#FFD26A"))
 		vb.add_child(hdr)
 
+		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		var info := Label.new()
-		info.text = "No-stakes simulation: zero item loss, zero blackout penalty, and automatic full heal afterward!"
+		info.text = "No-stakes simulation: zero item loss, zero blackout penalty, and automatic full heal afterward!" if has_party else "Visit Prof. Von Valencius's Lab to receive your first partner before stepping into the Sparring Ring!"
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if pixel_font != null:
 			info.add_theme_font_override("font", pixel_font)
@@ -609,6 +615,7 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 		]:
 			var btn := Button.new()
 			btn.text = str(spec[0])
+			btn.disabled = not has_party
 			if pixel_font != null:
 				btn.add_theme_font_override("font", pixel_font)
 			btn.add_theme_font_size_override("font_size", 6)
@@ -627,6 +634,13 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 
 		if get_tree() != null:
 			get_tree().paused = true
+
+	func _exit_tree() -> void:
+		if is_instance_valid(_modal):
+			_modal.queue_free()
+			_modal = null
+			if get_tree() != null:
+				get_tree().paused = false
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
@@ -717,11 +731,6 @@ class _DailyChallengerNPC extends StaticBody2D:
 
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(280.0, 118.0)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.07, 0.09, 0.14, 0.98)
-		sb.border_color = Color("#4AC8E8")
-		sb.set_border_width_all(2)
-		sb.set_content_margin_all(8)
 		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 		MesozoicUIStyle.push_modal_overlay(cl)
 		center.add_child(panel)
@@ -738,8 +747,9 @@ class _DailyChallengerNPC extends StaticBody2D:
 		hdr.add_theme_color_override("font_color", Color("#FFD26A"))
 		vb.add_child(hdr)
 
+		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		var msg := Label.new()
-		msg.text = str(challenger_data.get("blurb", "Care for an exhibition bout?"))
+		msg.text = str(challenger_data.get("blurb", "Care for an exhibition bout?")) if has_party else "Come back once you've received your first partner from Prof. Von Valencius's Lab — then we'll have an exhibition match!"
 		msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if pixel_font != null:
 			msg.add_theme_font_override("font", pixel_font)
@@ -753,10 +763,14 @@ class _DailyChallengerNPC extends StaticBody2D:
 
 		var fight_b := Button.new()
 		fight_b.text = "ACCEPT EXHIBITION!"
+		fight_b.disabled = not has_party
 		if pixel_font != null:
 			fight_b.add_theme_font_override("font", pixel_font)
 		fight_b.add_theme_font_size_override("font_size", 6)
 		fight_b.pressed.connect(func() -> void:
+			if GameState == null or GameState.party.is_empty():
+				close_modal()
+				return
 			var ctx := build_exhibition_context()
 			close_modal()
 			if GameState != null:
@@ -781,6 +795,13 @@ class _DailyChallengerNPC extends StaticBody2D:
 
 		if get_tree() != null:
 			get_tree().paused = true
+
+	func _exit_tree() -> void:
+		if is_instance_valid(_modal):
+			_modal.queue_free()
+			_modal = null
+			if get_tree() != null:
+				get_tree().paused = false
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
@@ -983,6 +1004,13 @@ class _RelicAppraiserNPC extends StaticBody2D:
 		if get_tree() != null:
 			get_tree().paused = true
 
+	func _exit_tree() -> void:
+		if is_instance_valid(_modal):
+			_modal.queue_free()
+			_modal = null
+			if get_tree() != null:
+				get_tree().paused = false
+
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
 			_modal.queue_free()
@@ -1037,6 +1065,8 @@ class _TeaMasterNPC extends StaticBody2D:
 		if item.is_empty() or GameState == null:
 			return { "ok": false, "reason": "unknown_treat" }
 		var cost: int = int(item["price"])
+		if GameState == null or GameState.party.is_empty():
+			return { "ok": false, "reason": "no_party" }
 		if not GameState.spend_currency(cost, false):
 			return { "ok": false, "reason": "insufficient_funds" }
 
@@ -1089,11 +1119,6 @@ class _TeaMasterNPC extends StaticBody2D:
 
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(316.0, 148.0)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.07, 0.11, 0.98)
-		sb.border_color = Color("#FFB020")
-		sb.set_border_width_all(2)
-		sb.set_content_margin_all(8)
 		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 		MesozoicUIStyle.push_modal_overlay(cl)
 		center.add_child(panel)
@@ -1120,8 +1145,9 @@ class _TeaMasterNPC extends StaticBody2D:
 		close_b.pressed.connect(close_modal)
 		hdr.add_child(close_b)
 
+		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		_feedback_lbl = Label.new()
-		_feedback_lbl.text = "Grab a warm brew or biscuit! Pull up a bar stool with your partner."
+		_feedback_lbl.text = "Grab a warm brew or biscuit! Pull up a bar stool with your partner." if has_party else "Visit Prof. Von Valencius's Lab for your first partner, then stop by for a warm brew!"
 		if pixel_font != null:
 			_feedback_lbl.add_theme_font_override("font", pixel_font)
 		_feedback_lbl.add_theme_font_size_override("font_size", 5)
@@ -1142,19 +1168,32 @@ class _TeaMasterNPC extends StaticBody2D:
 			rh.add_child(info)
 			var b := Button.new()
 			b.text = "ORDER"
+			b.disabled = not has_party
 			if pixel_font != null:
 				b.add_theme_font_override("font", pixel_font)
 			b.add_theme_font_size_override("font_size", 6)
 			var cid := str(entry["id"])
 			b.pressed.connect(func() -> void:
 				var res := purchase_treat(cid, false)
-				_feedback_lbl.text = ("Served %s! Your partner looks delighted!" % str(res.get("name", "Treat"))) if bool(res.get("ok", false)) else "Not enough Pokédollars!"
+				if bool(res.get("ok", false)):
+					_feedback_lbl.text = "Served %s! Your partner looks delighted!" % str(res.get("name", "Treat"))
+				elif str(res.get("reason", "")) == "no_party":
+					_feedback_lbl.text = "Come back once you have a partner to share tea with!"
+				else:
+					_feedback_lbl.text = "Not enough Pokédollars!"
 				title.text = "COZY AMBER-TEA COUNTER  (%s)" % GameState.format_pokedollars(GameState.wallet if GameState != null else 0)
 			)
 			rh.add_child(b)
 
 		if get_tree() != null:
 			get_tree().paused = true
+
+	func _exit_tree() -> void:
+		if is_instance_valid(_modal):
+			_modal.queue_free()
+			_modal = null
+			if get_tree() != null:
+				get_tree().paused = false
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):
@@ -1252,11 +1291,6 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(292.0, 134.0)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.06, 0.09, 0.14, 0.98)
-		sb.border_color = Color("#4AC8E8")
-		sb.set_border_width_all(2)
-		sb.set_content_margin_all(8)
 		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 		MesozoicUIStyle.push_modal_overlay(cl)
 		center.add_child(panel)
@@ -1273,7 +1307,8 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 		hdr.add_theme_color_override("font_color", Color("#4AC8E8"))
 		vb.add_child(hdr)
 
-		var dojo_ok := is_dojo_unlocked()
+		var has_party: bool = GameState != null and not GameState.party.is_empty()
+		var dojo_ok := is_dojo_unlocked() and has_party
 		var dojo_btn := Button.new()
 		dojo_btn.text = "LAUNCH BATTLE DOJO REMATCHES" if dojo_ok else "🔒 BATTLE DOJO (Clear 2 Apex Trials)"
 		dojo_btn.disabled = not dojo_ok
@@ -1285,7 +1320,7 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 		)
 		vb.add_child(dojo_btn)
 
-		var tower_ok := is_tower_unlocked()
+		var tower_ok := is_tower_unlocked() and has_party
 		var tower_btn := Button.new()
 		tower_btn.text = "LAUNCH BATTLE TOWER RUN" if tower_ok else "🔒 BATTLE TOWER (Clear 6 Apex Trials)"
 		tower_btn.disabled = not tower_ok
@@ -1307,6 +1342,13 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 
 		if get_tree() != null:
 			get_tree().paused = true
+
+	func _exit_tree() -> void:
+		if is_instance_valid(_modal):
+			_modal.queue_free()
+			_modal = null
+			if get_tree() != null:
+				get_tree().paused = false
 
 	func close_modal() -> void:
 		if is_instance_valid(_modal):

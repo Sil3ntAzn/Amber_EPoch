@@ -852,7 +852,7 @@
       "location_id": "drakeperch",
       "required_key_items": ["KEY_TIDE_RAFT"],
       "required_flags": ["apex_trial_5_cleared"],
-      "description": "Ancient amber resonance chamber seized by the Obsidian Syndicate; stage for the scripted 2v2 Double Battle with Rival Vex against two Syndicate Admins and the 1v1 clash with Syndicate Director Vespera."
+      "description": "Ancient amber resonance chamber seized by the Obsidian Syndicate; stage for a high-stakes 2v2 Double Battle alongside Rival Vex against two Syndicate Admins and a 1v1 clash with Syndicate Director Vespera."
     },
     {
       "id": "the_worldhearth",
@@ -1087,7 +1087,7 @@
       "flag": "act2_vex_crucible_2v2_cleared",
       "location_id": "fuse_crucible",
       "title": "Fuse Crucible — Tag Team with Rival Vex (2v2)",
-      "summary": "Partner with Rival Vex in a scripted 2v2 Double Battle against Syndicate Admins Korr & Sera inside the Fuse Crucible.",
+      "summary": "Partner with Rival Vex in a high-stakes 2v2 Double Battle against Syndicate Admins Korr & Sera inside the Fuse Crucible.",
       "battle_format": "DOUBLES_2V2"
     },
     {
