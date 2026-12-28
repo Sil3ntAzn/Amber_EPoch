@@ -2658,10 +2658,11 @@ func trigger_enemy_boss_primal_awakening() -> bool:
 	return true
 
 
-func trigger_primal_awakening() -> bool:
-	if _battle_over or not is_instance_valid(player_battler):
+func trigger_primal_awakening(target_battler: ArenaBattler = null) -> bool:
+	var tb: ArenaBattler = target_battler if is_instance_valid(target_battler) else player_battler
+	if _battle_over or not is_instance_valid(tb):
 		return false
-	if not player_battler.activate_primal_awakening():
+	if not tb.activate_primal_awakening():
 		return false
 	_primal_freeze_timer = 0.28
 	_primal_shockwave_t = 0.0
@@ -2670,30 +2671,30 @@ func trigger_primal_awakening() -> bool:
 		combat_juice.impact_signature(pb_engine.get_focused_player_fighter() if is_instance_valid(pb_engine) else null, Vector2(1.0, 0.0))
 	if is_instance_valid(hd2d_stage):
 		var p_pos := pb_engine.player_pos if is_instance_valid(pb_engine) else Vector2(-3.5, 0.0)
-		var p_col: Color = MoveDatabase.TYPE_COLORS.get(player_battler.types[0], Color("#F4A236")) as Color if not player_battler.types.is_empty() else Color("#F4A236")
+		var p_col: Color = MoveDatabase.TYPE_COLORS.get(tb.types[0], Color("#F4A236")) as Color if not tb.types.is_empty() else Color("#F4A236")
 		hd2d_stage.spawn_primal_shockwave(p_pos, p_col)
 	if is_instance_valid(battle_hud):
 		battle_hud.set_primal_awakened_badge(true, true)
-	var p_prml_form := LegendaryFormManager.check_prml_transform(player_battler)
+	var p_prml_form := LegendaryFormManager.check_prml_transform(tb)
 	var did_mega_transform := false
 	if not p_prml_form.is_empty():
-		var tf_res := apply_live_legendary_form_transform(player_battler, true, p_prml_form, true)
+		var tf_res := apply_live_legendary_form_transform(tb, true, p_prml_form, true)
 		did_mega_transform = bool(tf_res.get("ok", false))
-	elif not LegendaryFormManager.get_prml_stat_boosts(player_battler.species_id).is_empty():
-		LegendaryFormManager.apply_prml_flat_stat_boosts(player_battler, GameState)
+	elif not LegendaryFormManager.get_prml_stat_boosts(tb.species_id).is_empty():
+		LegendaryFormManager.apply_prml_flat_stat_boosts(tb, GameState)
 		if is_instance_valid(battle_hud):
 			battle_hud.bind_battlers(player_battler, enemy_battler)
-	EpochMedalManager.notify_event("primal_awakening", { "species_id": player_battler.species_id })
+	EpochMedalManager.notify_event("primal_awakening", { "species_id": tb.species_id })
 	if AudioManager != null:
 		AudioManager.play_combat_sfx("primal_awaken", 0.5)
-		var cry_payload: Variant = GameState.party[player_battler.party_index] if (player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size()) else player_battler.species_id
+		var cry_payload: Variant = GameState.party[tb.party_index] if (tb.party_index >= 0 and tb.party_index < GameState.party.size()) else tb.species_id
 		AudioManager.play_cry(cry_payload, 0.92)
 	if is_instance_valid(enemy_battler) and enemy_battler.boss_shield_active:
 		enemy_battler.break_boss_shield_bars(1)
 	if did_mega_transform:
-		_set_log("★ MEGA EVOLUTION! %s ascended in a surge of emerald-gold energy!" % player_battler.display_name.to_upper())
+		_set_log("★ MEGA EVOLUTION! %s ascended in a surge of emerald-gold energy!" % tb.display_name.to_upper())
 	else:
-		_set_log("⚡ PRIMAL AWAKENING! %s surged to 1.25x Paleo-Tech Overclock!" % player_battler.display_name.to_upper())
+		_set_log("⚡ PRIMAL AWAKENING! %s surged to 1.25x Paleo-Tech Overclock!" % tb.display_name.to_upper())
 	queue_redraw()
 	return true
 
@@ -6831,14 +6832,7 @@ func _on_catch_orb_pressed() -> void:
 	fade_out_encounter_banner(0.20)
 
 	# Populate live battle context so all 23 canonical ball formulas (Quick, Timer, Dive, Level, Love, etc.) are exact!
-	var roll_ctx: Dictionary = _battle_context.duplicate(true)
-	roll_ctx["battle_elapsed_sec"] = _battle_elapsed_sec
-	roll_ctx["weather"] = GameState.current_weather if GameState != null else "clear"
-	if is_instance_valid(player_battler):
-		roll_ctx["active_player_level"] = player_battler.level
-		roll_ctx["active_player_species_id"] = player_battler.species_id
-	if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
-		roll_ctx["active_player_gender"] = str(GameState.party[_active_party_idx].get("gender", "M"))
+	var roll_ctx: Dictionary = _build_live_catch_context()
 
 	var caught_mon: Dictionary
 	if not _active_enemy_dict.is_empty() and bool(_active_enemy_dict.get("is_fused", false)):
@@ -6904,6 +6898,8 @@ func _on_catch_orb_pressed() -> void:
 			pb_engine.battle_active = false
 		if is_instance_valid(battle_hud):
 			battle_hud.set_capture_sequence_active(true)
+		if is_turn_based_mode():
+			classic_turn_controller.set_capture_sequence_hidden(true)
 		var impact_screen := Vector2(262.0, 126.0)
 		var target_xz := Vector2(3.6, -1.2)
 		if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
@@ -6973,6 +6969,7 @@ func _on_catch_orb_pressed() -> void:
 			var wild_disp := str(caught_mon["display_name"])
 			_set_log("%s broke free from the %s!" % [wild_disp, ball_disp])
 			if is_turn_based_mode():
+				classic_turn_controller.set_capture_sequence_hidden(false)
 				classic_turn_controller.on_player_ball_broke_free(ball_disp, wild_disp)
 			return
 		played_catch_fanfare = true
@@ -6981,6 +6978,25 @@ func _on_catch_orb_pressed() -> void:
 		if is_instance_valid(battle_hud) and not battle_hud.is_bottom_bar_hidden_for_catch():
 			battle_hud.hide_bottom_bar_for_catch_celebration(0.20)
 	else:
+		# Non-animated / headless path: still honor explicit force_catch_outcome < 0 break-free cleanly!
+		if force_catch_outcome < 0:
+			_capture_throw_in_progress = false
+			if is_instance_valid(_catch_btn):
+				_catch_btn.disabled = false
+			var ball_disp_na := CaptureSequence.get_ball_display_name(used_orb_id)
+			var wild_disp_na := str(caught_mon["display_name"])
+			last_capture_summary = {
+				"ball_id": used_orb_id,
+				"caught": false,
+				"wobbles": 2,
+				"is_critical_capture": false,
+				"crit_air_stall": false,
+				"species_id": enemy_battler.species_id,
+			}
+			_set_log("%s broke free from the %s!" % [wild_disp_na, ball_disp_na])
+			if is_turn_based_mode():
+				classic_turn_controller.on_player_ball_broke_free(ball_disp_na, wild_disp_na)
+			return
 		if is_instance_valid(battle_hud):
 			battle_hud.hide_bottom_bar_for_catch_celebration(0.20)
 		if AudioManager != null:
@@ -10591,13 +10607,31 @@ func set_battle_pause_reason(reason: String, paused: bool) -> void:
 func _build_live_catch_context() -> Dictionary:
 	var roll_ctx: Dictionary = _battle_context.duplicate(true)
 	roll_ctx["elapsed_sec"] = _battle_elapsed_sec
-	roll_ctx["weather"] = GameState.active_weather if GameState != null else 0
+	roll_ctx["battle_elapsed_sec"] = _battle_elapsed_sec
+	if is_turn_based_mode():
+		roll_ctx["is_turn_based"] = true
+		roll_ctx["turn_based_turn"] = classic_turn_controller.turn_number
+		roll_ctx["turns_elapsed"] = maxi(0, classic_turn_controller.turn_number - 1)
+	var w_str := "clear"
+	if GameState != null:
+		match GameState.active_weather:
+			GameState.Weather.SUN: w_str = "sun"
+			GameState.Weather.RAIN: w_str = "rain"
+			GameState.Weather.SANDSTORM: w_str = "sandstorm"
+			GameState.Weather.SNOW: w_str = "snow"
+			_:
+				w_str = str(GameState.current_weather) if not str(GameState.current_weather).is_empty() else "clear"
+	roll_ctx["weather"] = w_str
 	roll_ctx["habitat_id"] = str(_battle_context.get("habitat_id", GameState.current_habitat_id if GameState != null else ""))
 	if is_instance_valid(player_battler):
 		roll_ctx["player_level"] = player_battler.level
+		roll_ctx["active_player_level"] = player_battler.level
 		roll_ctx["player_species_id"] = player_battler.species_id
+		roll_ctx["active_player_species_id"] = player_battler.species_id
 		if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
-			roll_ctx["player_gender"] = str(GameState.party[_active_party_idx].get("gender", "M"))
+			var g_str := str(GameState.party[_active_party_idx].get("gender", "M"))
+			roll_ctx["player_gender"] = g_str
+			roll_ctx["active_player_gender"] = g_str
 	if back_strike_catch_mult > 1.01:
 		roll_ctx["is_back_strike"] = true
 	return roll_ctx
@@ -10739,7 +10773,7 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 	_battle_bag_popup.battle_can_catch = catch_ok
 	_battle_bag_popup.battle_medicine_allowed = not is_competitive_battle
 	_battle_bag_popup.battle_medicine_cap = med_cap
-	_battle_bag_popup.battle_medicine_uses_left = 0 if is_competitive_battle else maxi(0, med_cap - _battle_bag_med_uses)
+	_battle_bag_popup.battle_medicine_uses_left = 0 if is_competitive_battle else (-1 if is_turn_based_mode() else maxi(0, med_cap - _battle_bag_med_uses))
 	_battle_bag_popup.battle_medicine_cooldown_left = 0.0 if is_turn_based_mode() else _battle_bag_med_cd
 	_battle_bag_popup.battle_medicine_block_reason = "NO BAG ITEMS IN BATTLE TOWER" if bool(_battle_context.get("is_battle_tower", false)) else ("NO BAG ITEMS IN RANKED DOJO" if bool(_battle_context.get("is_dojo_training", false)) else "")
 	_battle_bag_popup.battle_catch_chance_provider = Callable(self, "get_live_catch_chance_pct")
@@ -10753,13 +10787,14 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 			"max_hp": maxi(1, enemy_battler.max_hp),
 			"hp_ratio": clampf(float(enemy_battler.hp) / float(maxi(1, enemy_battler.max_hp)), 0.0, 1.0),
 			"status": enemy_battler.status,
-			"is_first_throw": _catch_orb_throws_used == 0,
+			"is_first_throw": (classic_turn_controller.turn_number <= 1) if is_turn_based_mode() else (_catch_orb_throws_used == 0),
 			"is_stun_catch": is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0,
 		}
 	_battle_bag_popup.active_pocket = initial_pocket if initial_pocket >= 0 else (1 if catch_ok else 0)
 	_battle_bag_popup.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	_battle_bag_popup.item_used.connect(func(iid: String, p_idx: int) -> void:
-		var used_non_orb := p_idx >= 0 and not GameState.is_orb_item(iid)
+		var clean_iid := iid.strip_edges().to_lower()
+		var used_non_orb := p_idx >= 0 and not GameState.is_orb_item(clean_iid)
 		if used_non_orb:
 			_battle_bag_med_uses += 1
 			if not is_turn_based_mode():
@@ -10770,17 +10805,30 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 					var pf := pb_engine.get_focused_player_fighter()
 					if is_instance_valid(pf) and pf.is_alive():
 						pf.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, rec_sec)
+		# Sync ALL active player battlers whose party_index matches p_idx (1v1 AND 2v2 Doubles!)
+		var synced_battlers: Array[ArenaBattler] = []
 		if p_idx == _active_party_idx and is_instance_valid(player_battler) and _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
 			player_battler.sync_from_party(_active_party_idx)
 			_player_hp_trail = float(player_battler.hp)
 			_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
+			synced_battlers.append(player_battler)
+		if is_instance_valid(pb_engine):
+			for pf_s in pb_engine.player_fighters:
+				if is_instance_valid(pf_s) and is_instance_valid(pf_s.battler) and pf_s.battler.party_index == p_idx and not synced_battlers.has(pf_s.battler):
+					pf_s.battler.sync_from_party(p_idx)
+					synced_battlers.append(pf_s.battler)
+		if is_turn_based_mode():
+			for sb in synced_battlers:
+				classic_turn_controller.on_battler_vitals_synced(sb)
+			if clean_iid == "amber_elixir" and p_idx >= 0:
+				classic_turn_controller.restore_all_pp_for_party(p_idx)
 		_rebuild_bench_switch_strip()
 		_refresh_ball_quick_throw_slot()
 		_refresh_quick_heal_slot()
 		if is_instance_valid(_battle_bag_popup):
 			_battle_bag_popup.close_popup()
 		if used_non_orb and is_turn_based_mode():
-			classic_turn_controller.call_deferred("on_player_bag_item_used", iid, p_idx)
+			classic_turn_controller.call_deferred("on_player_bag_item_used", clean_iid, p_idx)
 	)
 	_battle_bag_popup.ball_throw_requested.connect(func(ball_id: String) -> void:
 		_battle_bag_popup = null
@@ -12455,6 +12503,7 @@ func perform_classic_party_switch(slot_idx: int, target_party_idx: int, is_faint
 		pf.bind_battler(target_b, target_party_idx, slot_idx)
 		_used_tactical_swap_this_battle = true
 		_refresh_sprites()
+		_check_battle_entry_primal_reversions(true, false)
 		_rebuild_bench_switch_strip()
 		if DisplayServer.get_name() != "headless" and AudioManager != null and not target_b.species_id.is_empty():
 			AudioManager.play_cry(target_b.species_id, 1.0)

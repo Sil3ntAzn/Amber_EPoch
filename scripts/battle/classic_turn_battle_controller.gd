@@ -174,6 +174,50 @@ func on_battle_ended() -> void:
 	visible = false
 
 
+func set_capture_sequence_hidden(hidden: bool) -> void:
+	if not active:
+		return
+	visible = not hidden
+
+
+func on_battler_vitals_synced(b: ArenaBattler) -> void:
+	if not is_instance_valid(b):
+		return
+	var bs := _get_bstate(b)
+	if b.status != ArenaBattler.StatusCondition.SLEEP:
+		bs["sleep_turns"] = 0
+	if b.status != ArenaBattler.StatusCondition.BADLY_POISONED:
+		bs["toxic_n"] = 1
+	if active and not is_executing_turn and menu_state == MenuState.FIGHT:
+		_refresh_move_grid()
+
+
+func restore_all_pp_for_party(party_idx: int) -> void:
+	if party_idx < 0:
+		return
+	if _pp_by_party_idx.has(party_idx):
+		var map: Dictionary = _pp_by_party_idx[party_idx] as Dictionary
+		map.clear()
+	for i in range(_get_active_player_battlers().size()):
+		var pb := _get_active_player_battlers()[i]
+		if is_instance_valid(pb) and pb.party_index == party_idx:
+			_ensure_pp_initialized(pb, true, i)
+
+
+func _sync_entry_field_turn_counters(b: ArenaBattler) -> void:
+	if not is_instance_valid(b):
+		return
+	var hitem := b.get_held_item_id()
+	if GameState.active_weather != GameState.Weather.NONE and _weather_turns_left <= 0:
+		var ext_w := (GameState.active_weather == GameState.Weather.SUN and hitem == "heat_rock") \
+			or (GameState.active_weather == GameState.Weather.RAIN and hitem == "damp_rock") \
+			or (GameState.active_weather == GameState.Weather.SANDSTORM and hitem == "smooth_rock") \
+			or (GameState.active_weather == GameState.Weather.SNOW and hitem == "icy_rock")
+		_weather_turns_left = 8 if ext_w else 5
+	if GameState.active_terrain != GameState.Terrain.NONE and _terrain_turns_left <= 0:
+		_terrain_turns_left = 8 if hitem == "terrain_extender" else 5
+
+
 func on_battler_switched_in(b: ArenaBattler, is_player_side: bool, slot_idx: int = 0) -> void:
 	if not is_instance_valid(b):
 		return
@@ -181,6 +225,7 @@ func on_battler_switched_in(b: ArenaBattler, is_player_side: bool, slot_idx: int
 	b.pb_ranked_rules_enabled = not active
 	_reset_battler_turn_state(b)
 	_ensure_pp_initialized(b, is_player_side, slot_idx)
+	_sync_entry_field_turn_counters(b)
 	if is_executing_turn:
 		if is_player_side:
 			_player_replaced_this_turn[slot_idx] = true
@@ -324,6 +369,7 @@ func _get_bstate(b: ArenaBattler) -> Dictionary:
 			"encore_move_id": "",
 			"perish_count": 0,
 			"destiny_bond": false,
+			"monarch_haste_turns": 0,
 		}
 	return _battler_state[bid] as Dictionary
 
@@ -345,6 +391,7 @@ func _reset_battler_turn_state(b: ArenaBattler) -> void:
 		"encore_move_id": "",
 		"perish_count": 0,
 		"destiny_bond": false,
+		"monarch_haste_turns": 0,
 	}
 
 
@@ -358,6 +405,7 @@ func _ensure_all_battlers_initialized() -> void:
 		b.pb_ranked_rules_enabled = false
 		_ensure_pp_initialized(b, true, i)
 		_get_bstate(b)
+		_sync_entry_field_turn_counters(b)
 	var e_list := _get_active_enemy_battlers()
 	for j in range(e_list.size()):
 		var eb := e_list[j]
@@ -365,6 +413,7 @@ func _ensure_all_battlers_initialized() -> void:
 		eb.pb_ranked_rules_enabled = false
 		_ensure_pp_initialized(eb, false, j)
 		_get_bstate(eb)
+		_sync_entry_field_turn_counters(eb)
 
 
 func _get_active_player_battlers() -> Array[ArenaBattler]:
@@ -890,6 +939,26 @@ func _highlight_move_cursor() -> void:
 		mb.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected" if i == _move_cursor else "plaque_slate_row", 4.0, 1.5))
 
 
+func _is_move_locked_in_classic(b: ArenaBattler, is_player_side: bool, slot_idx: int, mv: MoveVFXData) -> bool:
+	if not is_instance_valid(b) or mv == null:
+		return true
+	if get_current_pp(b, is_player_side, slot_idx, mv) <= 0:
+		return true
+	if b.is_move_blocked_by_assault_vest(mv):
+		return true
+	var bs := _get_bstate(b)
+	var choice_lock := b._choice_locked_move_id if "_choice_locked_move_id" in b else ""
+	if not choice_lock.is_empty() and mv.move_id != choice_lock:
+		return true
+	var encore_lock := str(bs.get("encore_move_id", "")) if int(bs.get("encore_turns", 0)) > 0 else ""
+	if not encore_lock.is_empty() and mv.move_id != encore_lock:
+		return true
+	var taunted := int(bs.get("taunt_turns", 0)) > 0
+	if taunted and mv.category == MoveVFXData.Category.STATUS:
+		return true
+	return false
+
+
 func _open_fight_menu() -> void:
 	var pb := _current_selecting_battler()
 	if not is_instance_valid(pb):
@@ -900,10 +969,10 @@ func _open_fight_menu() -> void:
 		var locked_mv: MoveVFXData = bs["two_turn_move"] as MoveVFXData
 		_queue_player_move_action(locked_mv, true)
 		return
-	# Check if ALL moves are at 0 PP -> immediate Struggle!
+	# Check if ANY move is usable (respecting PP, Assault Vest, Choice Lock, Taunt, Encore) -> else Struggle!
 	var has_usable := false
 	for mv in pb.moves:
-		if mv != null and get_current_pp(pb, true, _selecting_player_slot, mv) > 0:
+		if mv != null and not _is_move_locked_in_classic(pb, true, _selecting_player_slot, mv):
 			has_usable = true
 			break
 	if not has_usable:
@@ -912,7 +981,11 @@ func _open_fight_menu() -> void:
 
 	_refresh_move_grid()
 	_set_menu_state(MenuState.FIGHT)
-	_move_cursor = clampi(_move_cursor, 0, maxi(0, pb.moves.size() - 1))
+	_move_cursor = 0
+	for k in range(mini(4, pb.moves.size())):
+		if not _move_buttons[k].disabled:
+			_move_cursor = k
+			break
 	_highlight_move_cursor()
 	_refresh_move_inspector(_move_cursor)
 
@@ -922,10 +995,6 @@ func _refresh_move_grid() -> void:
 	var tgt := _current_target_enemy()
 	if not is_instance_valid(pb):
 		return
-	var bs := _get_bstate(pb)
-	var choice_lock := pb._choice_locked_move_id if "_choice_locked_move_id" in pb else ""
-	var encore_lock := str(bs.get("encore_move_id", "")) if int(bs.get("encore_turns", 0)) > 0 else ""
-	var taunted := int(bs.get("taunt_turns", 0)) > 0
 
 	for i in range(4):
 		var mb := _move_buttons[i]
@@ -941,12 +1010,7 @@ func _refresh_move_grid() -> void:
 			continue
 		var cur_pp := get_current_pp(pb, true, _selecting_player_slot, mv)
 		var max_pp := get_max_pp_for_move(mv)
-		var locked_out := (
-			cur_pp <= 0
-			or (not choice_lock.is_empty() and mv.move_id != choice_lock)
-			or (not encore_lock.is_empty() and mv.move_id != encore_lock)
-			or (taunted and mv.category == MoveVFXData.Category.STATUS)
-		)
+		var locked_out := _is_move_locked_in_classic(pb, true, _selecting_player_slot, mv)
 		mb.disabled = locked_out
 		var eff_type := pb.get_effective_move_type(mv)
 		var tcol: Color = MoveDatabase.TYPE_COLORS.get(eff_type, Color("#E8E0CC")) as Color
@@ -988,21 +1052,23 @@ func _refresh_move_grid() -> void:
 		_target_cycle_btn.visible = alive_enemies >= 2
 		_target_cycle_btn.text = "T%d" % (_selected_target_enemy_slot + 1)
 
-	# Primal Awaken toggle button
+	# Mega Evolution / Ultra Burst / Primal Awakening toggle button (Turn-1 ready for all 45 Mega Stones & Ultranecrozium Z!)
 	if is_instance_valid(_primal_toggle_btn):
-		var can_primal := pb.primal_charge >= ArenaBattler.PRIMAL_MAX_CHARGE and not pb.is_primal_awakened
+		var is_mega_ready := pb.can_mega_evolve()
+		var can_awaken := pb.can_primal_awaken()
 		var armed := bool(_queued_primal_for_slot.get(_selecting_player_slot, false))
-		_primal_toggle_btn.disabled = not can_primal
+		var is_ultra_z := is_mega_ready and pb.get_held_item_id() in ["ultranecrozium_z", "ultranecrozium_relic"]
+		_primal_toggle_btn.disabled = not can_awaken
 		if pb.is_primal_awakened:
-			_primal_toggle_btn.text = "PRML★"
-			_primal_toggle_btn.add_theme_color_override("font_color", Color("#FFD84D"))
+			_primal_toggle_btn.text = "MEGA★" if pb.is_mega_evolved() else ("ULTRA★" if pb.current_form_id == "necrozma_ultra" else "PRML★")
+			_primal_toggle_btn.add_theme_color_override("font_color", Color("#64F8A8") if pb.is_mega_evolved() else Color("#FFD84D"))
 		elif armed:
-			_primal_toggle_btn.text = "PRML!"
+			_primal_toggle_btn.text = "ULTRA!" if is_ultra_z else ("MEGA!" if is_mega_ready else "PRML!")
 			_primal_toggle_btn.add_theme_color_override("font_color", Color("#FFF6C8"))
 			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("btn_crimson_bronze_focus", 3.0, 1.0))
-		elif can_primal:
-			_primal_toggle_btn.text = "[R]PRML"
-			_primal_toggle_btn.add_theme_color_override("font_color", Color("#FFE28A"))
+		elif can_awaken:
+			_primal_toggle_btn.text = "[R]ULTRA" if is_ultra_z else ("[R]MEGA" if is_mega_ready else "[R]PRML")
+			_primal_toggle_btn.add_theme_color_override("font_color", Color("#76FFBA") if is_mega_ready else Color("#FFE28A"))
 			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected", 3.0, 1.0))
 		else:
 			_primal_toggle_btn.text = "PRML %d%%" % int(round(pb.primal_charge))
@@ -1042,6 +1108,10 @@ func _refresh_move_inspector(slot_idx: int) -> void:
 		extras.append("FOE DEBUFF")
 	elif mv.heal_percent > 0.0:
 		extras.append("HEAL %d%%" % int(round(mv.heal_percent * 100.0)))
+	if pb.is_move_blocked_by_assault_vest(mv):
+		extras.insert(0, "ASSAULT VEST")
+	elif not pb._choice_locked_move_id.is_empty() and mv.move_id != pb._choice_locked_move_id:
+		extras.insert(0, "CHOICE LOCK")
 	if extras.is_empty() and mv.category != MoveVFXData.Category.STATUS and pb.types.has(eff_t):
 		extras.append("STAB ×1.5")
 	_info_extra_lbl.text = " · ".join(extras)
@@ -1049,7 +1119,7 @@ func _refresh_move_inspector(slot_idx: int) -> void:
 
 func _on_primal_toggle_pressed() -> void:
 	var pb := _current_selecting_battler()
-	if not is_instance_valid(pb) or pb.primal_charge < ArenaBattler.PRIMAL_MAX_CHARGE or pb.is_primal_awakened:
+	if not is_instance_valid(pb) or not pb.can_primal_awaken():
 		return
 	var cur := bool(_queued_primal_for_slot.get(_selecting_player_slot, false))
 	_queued_primal_for_slot[_selecting_player_slot] = not cur
@@ -1505,13 +1575,34 @@ func _compute_effective_speed(b: ArenaBattler) -> float:
 		s *= 0.5
 	elif b.status != ArenaBattler.StatusCondition.NONE and b.has_ability("quick_feet"):
 		s *= 1.5
-	if b.get_held_item_id() == "choice_scarf":
+	# Held Relics: Choice Scarf (classic 1.5x), Speed/Tempo Relics, Macho Brace, Monarch Haste, Booster Energy & Unburden!
+	var hitem := b.get_held_item_id()
+	if hitem == "choice_scarf":
 		s *= 1.5
-	if b.is_primal_awakened:
+	elif not hitem.is_empty():
+		var rdata := RelicManager.get_relic_data(hitem)
+		var ms_m := float(rdata.get("move_speed_mult", 1.0))
+		if not is_equal_approx(ms_m, 1.0):
+			s *= ms_m
+		var cd_m := float(rdata.get("cooldown_mult", 1.0))
+		if cd_m > 0.0 and cd_m < 0.99:
+			# Translate real-time cooldown haste relics (Chrono Capacitor, Chrono Treads, Kanto Badge Case, Grand Champion's Seal, Apex Scarf) into Speed!
+			s *= (1.0 + (1.0 - cd_m) * 0.5)
+	var bs := _get_bstate(b)
+	if int(bs.get("monarch_haste_turns", 0)) > 0:
+		s *= 1.20
+	if b.protosynthesis_active and b.protosynthesis_stat == "spd":
+		s *= 1.50
+	if b._unburden_active:
+		s *= 2.0
+	if b._sticky_web_debuffed:
+		s *= 0.80
+	if b.is_pure_primal_awakened():
 		s *= ArenaBattler.PRIMAL_STAT_MULT
 	var w := GameState.active_weather
+	var rain_or_damp := (w == GameState.Weather.RAIN) or RelicManager.has_damp_amber_shard(b)
 	if (w == GameState.Weather.SUN and b.has_ability("chlorophyll")) \
-		or (w == GameState.Weather.RAIN and b.has_ability("swift_swim")) \
+		or (rain_or_damp and b.has_ability("swift_swim")) \
 		or (w == GameState.Weather.SANDSTORM and b.has_ability("sand_rush")) \
 		or (w == GameState.Weather.SNOW and b.has_ability("slush_rush")):
 		s *= 2.0
@@ -1549,7 +1640,7 @@ func _build_enemy_actions() -> Array[Dictionary]:
 		if mv == null:
 			mv = eb.get_struggle_move()
 		var prio := AbilityManager.get_effective_move_priority(eb, mv)
-		var wants_primal := eb.primal_charge >= ArenaBattler.PRIMAL_MAX_CHARGE and not eb.is_primal_awakened
+		var wants_primal := eb.can_primal_awaken()
 		out.append({
 			"kind": "move",
 			"is_player": false,
@@ -1566,20 +1657,11 @@ func _build_enemy_actions() -> Array[Dictionary]:
 
 func _choose_enemy_classic_move(eb: ArenaBattler, target: ArenaBattler, slot_idx: int) -> MoveVFXData:
 	var bs := _get_bstate(eb)
-	var encore_id := str(bs.get("encore_move_id", "")) if int(bs.get("encore_turns", 0)) > 0 else ""
-	var choice_id := eb._choice_locked_move_id if "_choice_locked_move_id" in eb else ""
-	var taunted := int(bs.get("taunt_turns", 0)) > 0
 	var candidates: Array[MoveVFXData] = []
 	for mv in eb.moves:
 		if mv == null:
 			continue
-		if get_current_pp(eb, false, slot_idx, mv) <= 0:
-			continue
-		if not encore_id.is_empty() and mv.move_id != encore_id:
-			continue
-		if not choice_id.is_empty() and mv.move_id != choice_id:
-			continue
-		if taunted and mv.category == MoveVFXData.Category.STATUS:
+		if _is_move_locked_in_classic(eb, false, slot_idx, mv):
 			continue
 		if mv.requires_fresh_switch_in_sec > 0.0 and int(bs.get("turns_on_field", 0)) > 0:
 			continue
@@ -1670,16 +1752,45 @@ func _execute_full_turn() -> void:
 		return float(a.get("tie_roll", 0.0)) > float(b.get("tie_roll", 0.0))
 	)
 
-	# Execute Primal Awakening before attacks (just like Mega Evolution!)
+	# Execute Mega Evolution / Ultra Burst / Primal Awakening BEFORE turn order (Gen 7+ Mega Speed recalculates!)
+	var any_transformed := false
 	for a in all_actions:
 		if str(a.get("kind", "")) == "move" and bool(a.get("primal", false)):
 			var pb_act: ArenaBattler = a.get("battler") as ArenaBattler
-			if is_instance_valid(pb_act) and pb_act.hp > 0 and not pb_act.is_primal_awakened and pb_act.primal_charge >= ArenaBattler.PRIMAL_MAX_CHARGE:
+			if is_instance_valid(pb_act) and pb_act.hp > 0 and pb_act.can_primal_awaken():
+				var was_mega := pb_act.can_mega_evolve()
+				var was_ultra := was_mega and pb_act.get_held_item_id() in ["ultranecrozium_z", "ultranecrozium_relic"]
+				var ok_tr := false
 				if bool(a.get("is_player", true)):
-					arena_scene.trigger_primal_awakening()
+					ok_tr = bool(arena_scene.trigger_primal_awakening(pb_act))
 				else:
-					arena_scene.trigger_enemy_boss_primal_awakening()
-				await _show_turn_message("%s underwent PRIMAL AWAKENING!" % pb_act.display_name.to_upper(), 0.78)
+					ok_tr = bool(arena_scene.trigger_enemy_boss_primal_awakening())
+				if ok_tr:
+					any_transformed = true
+					_ensure_pp_initialized(pb_act, bool(a.get("is_player", true)), int(a.get("slot", 0)))
+					var tr_lbl := _format_battler_label(pb_act, bool(a.get("is_player", true)))
+					if was_ultra:
+						await _show_turn_message("%s triggered ULTRA BURST!" % tr_lbl, 0.78)
+					elif was_mega:
+						await _show_turn_message("%s MEGA EVOLVED!" % tr_lbl, 0.78)
+					else:
+						await _show_turn_message("%s underwent PRIMAL AWAKENING!" % tr_lbl, 0.78)
+	if any_transformed:
+		for a in all_actions:
+			var b_ref2: ArenaBattler = a.get("battler") as ArenaBattler
+			if is_instance_valid(b_ref2):
+				a["eff_speed"] = _compute_effective_speed(b_ref2)
+		all_actions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var pa := int(a.get("priority", 0))
+			var pb := int(b.get("priority", 0))
+			if pa != pb:
+				return pa > pb
+			var sa := float(a.get("eff_speed", 1.0))
+			var sb := float(b.get("eff_speed", 1.0))
+			if absf(sa - sb) > 0.01:
+				return (sa < sb) if trick_room else (sa > sb)
+			return float(a.get("tie_roll", 0.0)) > float(b.get("tie_roll", 0.0))
+		)
 
 	# Execute each action sequentially in classic Pokémon turn order!
 	for idx in range(all_actions.size()):
@@ -1697,7 +1808,17 @@ func _execute_full_turn() -> void:
 			continue
 
 		if kind == "bag_item":
-			await _show_turn_message("Used %s on %s!" % [str(a.get("item_label", "ITEM")), str(a.get("target_name", "PARTNER"))], 0.65)
+			var b_iid := str(a.get("item_id", "")).strip_edges().to_lower()
+			var b_lbl := str(a.get("item_label", "ITEM"))
+			var b_tgt := str(a.get("target_name", "PARTNER"))
+			if b_iid in ["revive", "max_revive"]:
+				await _show_turn_message("%s was revived with %s!" % [b_tgt, b_lbl], 0.68)
+			elif b_iid == "amber_elixir":
+				await _show_turn_message("Used %s on %s! HP, Status & PP fully restored!" % [b_lbl, b_tgt], 0.72)
+			elif GameState.is_berry_item(b_iid):
+				await _show_turn_message("Fed %s to %s!" % [b_lbl, b_tgt], 0.65)
+			else:
+				await _show_turn_message("Used %s on %s!" % [b_lbl, b_tgt], 0.65)
 			continue
 
 		if kind == "ball_failed":
@@ -1891,7 +2012,10 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var pre_target_hp := target.hp
 	var pre_target_status := target.status
 	var pre_target_species := target.species_id
+	var pre_target_item := target.get_held_item_id()
+	var pre_target_monarch_used := target._monarch_endure_used
 	var pre_attacker_hp := attacker.hp
+	var pre_attacker_item := attacker.get_held_item_id()
 	var pre_weather := GameState.active_weather
 	var pre_terrain := GameState.active_terrain
 
@@ -2038,6 +2162,29 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			else:
 				lines.append("%s was afflicted with %s!" % [tgt_label, st_nm.to_upper()])
 
+		# Held Item Proc Narration (Focus Sash, Monarch's Band, Weakness Policy, Pinch/Status Berries, Life Orb, Rocky Helmet!)
+		if is_instance_valid(target) and target.hp > 0:
+			var post_target_item := target.get_held_item_id()
+			if not pre_target_item.is_empty() and post_target_item.is_empty():
+				var td := RelicManager.get_relic_data(pre_target_item)
+				var t_iname := str(td.get("name", pre_target_item.replace("_", " ").capitalize())).to_upper()
+				if bool(td.get("survive_full_hp", false)) and target.hp == 1:
+					lines.append("%s hung on using its %s!" % [tgt_label, t_iname])
+				elif pre_target_item == "weakness_policy":
+					lines.append("%s's WEAKNESS POLICY sharply boosted its Attack and Sp. Atk!" % tgt_label)
+				elif bool(td.get("is_berry", false)) or GameState.is_berry_item(pre_target_item):
+					lines.append("%s ate its %s!" % [tgt_label, t_iname])
+			if not pre_target_monarch_used and target._monarch_endure_used:
+				_get_bstate(target)["monarch_haste_turns"] = 3
+				lines.append("%s endured the hit with its MONARCH'S BAND!" % tgt_label)
+		if dealt > 0 and is_instance_valid(attacker):
+			if pre_attacker_item in ["life_orb", "sovereign_heart"] and not attacker.has_ability("magic_guard") and attacker.hp < pre_attacker_hp and recoil == 0:
+				var lo_nm := "LIFE ORB" if pre_attacker_item == "life_orb" else "SOVEREIGN HEART"
+				lines.append("%s lost some of its HP from its %s!" % [atk_label, lo_nm])
+			if mv.is_contact and pre_target_item in ["rocky_helmet", "volcanic_carapace"] and not attacker.has_ability("magic_guard"):
+				var rh_nm := "ROCKY HELMET" if pre_target_item == "rocky_helmet" else "VOLCANIC CARAPACE"
+				lines.append("%s was hurt by %s's %s!" % [atk_label, tgt_label, rh_nm])
+
 		for ln in lines:
 			await _show_turn_message(ln, 0.62)
 
@@ -2081,7 +2228,7 @@ func _resolve_end_of_turn() -> void:
 					continue
 				var chip := maxi(1, int(floor(float(b.max_hp) / 16.0)))
 				_apply_eot_damage(b, chip)
-				var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+				var lbl := _format_battler_label(b, b.is_player)
 				await _show_turn_message("%s is buffeted by the sandstorm!" % lbl, 0.58)
 				if not active or arena_scene._battle_over or _forced_faint_switch:
 					return
@@ -2104,7 +2251,7 @@ func _resolve_end_of_turn() -> void:
 				if is_instance_valid(b) and b.hp > 0 and b.hp < b.max_hp and b.is_grounded():
 					var h_amt := maxi(1, int(floor(float(b.max_hp) / 16.0)))
 					_apply_eot_heal(b, h_amt)
-					var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+					var lbl := _format_battler_label(b, b.is_player)
 					await _show_turn_message("%s restored HP from the Grassy Terrain!" % lbl, 0.52)
 		if _terrain_turns_left > 0:
 			_terrain_turns_left -= 1
@@ -2112,15 +2259,19 @@ func _resolve_end_of_turn() -> void:
 				GameState.clear_terrain()
 				await _show_turn_message("The terrain returned to normal.", 0.52)
 
-	# 3. Leftovers, Black Sludge, Speed Boost, Shed Skin
+	# 3. Held Regen Relics (Leftovers, Aegis Root, Tidal Shell, Black Sludge), Speed Boost, Shed Skin
 	for b in all_b:
 		if not is_instance_valid(b) or b.hp <= 0:
 			continue
-		var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+		var lbl := _format_battler_label(b, b.is_player)
 		var hitem := b.get_held_item_id()
-		if hitem == "leftovers" and b.hp < b.max_hp:
+		if hitem in ["leftovers", "aegis_root"] and b.hp < b.max_hp:
 			_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
-			await _show_turn_message("%s restored a little HP using its Leftovers!" % lbl, 0.52)
+			var r_nm := "Leftovers" if hitem == "leftovers" else "Aegis Root"
+			await _show_turn_message("%s restored a little HP using its %s!" % [lbl, r_nm], 0.52)
+		elif hitem == "tidal_shell" and b.hp < b.max_hp:
+			_apply_eot_heal(b, maxi(1, int(round(float(b.max_hp) * 0.03))))
+			await _show_turn_message("%s restored HP using its Tidal Shell!" % lbl, 0.52)
 		elif hitem == "black_sludge":
 			if b.types.has("Poison") and b.hp < b.max_hp:
 				_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
@@ -2137,11 +2288,11 @@ func _resolve_end_of_turn() -> void:
 			b.clear_status()
 			await _show_turn_message("%s cured its status with Shed Skin!" % lbl, 0.55)
 
-	# 4. Classic Status Damage (Burn 1/16, Poison 1/8, Toxic N/16)
+	# 4. Classic Status Damage (Burn 1/16, Poison 1/8, Toxic N/16) + Post-Chip Berry Trigger Check!
 	for b in all_b:
 		if not is_instance_valid(b) or b.hp <= 0 or b.has_ability("magic_guard"):
 			continue
-		var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+		var lbl := _format_battler_label(b, b.is_player)
 		var bs := _get_bstate(b)
 		if b.status == ArenaBattler.StatusCondition.BURN:
 			_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
@@ -2156,13 +2307,24 @@ func _resolve_end_of_turn() -> void:
 			await _show_turn_message("%s was badly hurt by poison!" % lbl, 0.58)
 		if not active or arena_scene._battle_over or _forced_faint_switch:
 			return
+	for b in all_b:
+		if is_instance_valid(b) and b.hp > 0:
+			var pre_b_item := b.get_held_item_id()
+			if not pre_b_item.is_empty() and b.try_trigger_held_berry():
+				var bd := RelicManager.get_relic_data(pre_b_item)
+				var b_nm := str(bd.get("name", pre_b_item.replace("_", " ").capitalize())).to_upper()
+				await _show_turn_message("%s ate its %s!" % [_format_battler_label(b, b.is_player), b_nm], 0.55)
 
-	# 5. Perish Song, Taunt, Encore, Screens, Trick Room & Wish Countdowns
+	# 5. Perish Song, Taunt, Encore, Monarch Haste, Screens, Trick Room & Wish Countdowns
 	for b in all_b:
 		if not is_instance_valid(b) or b.hp <= 0:
 			continue
-		var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+		var lbl := _format_battler_label(b, b.is_player)
 		var bs := _get_bstate(b)
+		if int(bs.get("monarch_haste_turns", 0)) > 0:
+			bs["monarch_haste_turns"] = int(bs["monarch_haste_turns"]) - 1
+			if int(bs["monarch_haste_turns"]) <= 0:
+				b._monarch_haste_timer = 0.0
 		var pc := int(bs.get("perish_count", 0))
 		if pc > 0:
 			pc -= 1

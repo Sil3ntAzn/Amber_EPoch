@@ -1958,13 +1958,31 @@ func try_trigger_held_berry() -> bool:
 		_emit_callout(lbl, Color(0.45, 0.96, 0.64), Vector2(0, -12))
 		return true
 
-	# 6. Swift-Salac Berry: boosts Move Speed & Cooldown Haste by +20% for 8s when HP drops below 35%
+	# 6. Swift-Salac Berry: boosts Move Speed & Cooldown Haste by +20% (and +1 Speed stage in Classic Turn-Based!) below 35% HP
 	if item_id == "swift_salac_berry":
-		if float(hp) / float(maxi(1, max_hp)) >= 0.35:
+		var salac_thresh := 0.50 if has_ability("gluttony") else 0.35
+		if float(hp) / float(maxi(1, max_hp)) >= salac_thresh:
 			return false
 		consume_held_item()
 		_salac_haste_timer = 8.0
-		_emit_callout("SWIFT-SALAC +20% HASTE!", Color(0.36, 0.94, 1.0), Vector2(0, -14))
+		if turn_based_mode:
+			modify_stat_stage("spd", 1, true)
+			_emit_callout("SWIFT-SALAC +1 SPD!", Color(0.36, 0.94, 1.0), Vector2(0, -14))
+		else:
+			_emit_callout("SWIFT-SALAC +20% HASTE!", Color(0.36, 0.94, 1.0), Vector2(0, -14))
+		return true
+
+	# 7. Sweet Strawberry: Chonk 2.0's prized pinch berry (33% max HP heal at <= 33% HP, or <= 50% HP with Gluttony!)
+	if item_id == "sweet_strawberry":
+		var sb_thresh := 0.50 if has_ability("gluttony") else 0.33
+		if float(hp) / float(maxi(1, max_hp)) > sb_thresh:
+			return false
+		consume_held_item()
+		var heal_amt := maxi(1, int(round(float(max_hp) * 0.33)))
+		hp = mini(max_hp, hp + heal_amt)
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		_emit_callout("SWEET STRAWBERRY +%d!" % heal_amt, Color(0.96, 0.25, 0.37), Vector2(0, -12))
 		return true
 
 	return false

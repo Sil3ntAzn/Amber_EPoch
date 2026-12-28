@@ -447,6 +447,9 @@ static func compute_ball_multiplier(
 			return 255.0
 		"quick_ball":
 			var is_bs: bool = bool(battle_context.get("back_strike", false)) or bool(battle_context.get("is_back_strike", false))
+			if bool(battle_context.get("is_turn_based", false)):
+				var tb_turn := int(battle_context.get("turn_based_turn", 1))
+				return 5.0 if (tb_turn <= 1 or is_bs) else 1.0
 			return 5.0 if (is_first_throw or elapsed_sec <= 15.0 or is_bs) else 1.0
 		"dusk_ball":
 			var is_night: bool = (TimeOfDayManager != null and TimeOfDayManager.current_phase == "night") or bool(battle_context.get("is_night", false))
@@ -459,7 +462,7 @@ static func compute_ball_multiplier(
 						break
 			return bal_cfg.dusk_ball_mult if (is_night or is_cave) else 1.0
 		"timer_ball":
-			var turn_equiv := maxf(elapsed_sec / 6.0, float(battle_context.get("turns_elapsed", 0)))
+			var turn_equiv: float = float(battle_context.get("turns_elapsed", 0)) if bool(battle_context.get("is_turn_based", false)) else maxf(elapsed_sec / 6.0, float(battle_context.get("turns_elapsed", 0)))
 			return clampf(1.0 + turn_equiv * 0.3, 1.0, 4.0)
 		"net_ball":
 			var types_arr: Array = enc.get("types", sp_data.get("types", [])) as Array

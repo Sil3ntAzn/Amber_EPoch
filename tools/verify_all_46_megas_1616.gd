@@ -205,6 +205,9 @@ func _run() -> void:
 	var a_cx := arena_ps.instantiate()
 	add_child(a_cx)
 	await _tick(12)
+	if is_instance_valid(a_cx.enemy_battler):
+		a_cx.enemy_battler.max_hp = maxi(a_cx.enemy_battler.max_hp, 1200)
+		a_cx.enemy_battler.hp = a_cx.enemy_battler.max_hp
 	var pb_cx := a_cx.player_battler as ArenaBattler
 	var pre_cx_atk := pb_cx.atk
 	var pbtn_cx := a_cx.get("_primal_hud_btn") as Button
@@ -268,6 +271,9 @@ func _run() -> void:
 	var a_sg := arena_ps.instantiate()
 	add_child(a_sg)
 	await _tick(12)
+	if is_instance_valid(a_sg.enemy_battler):
+		a_sg.enemy_battler.max_hp = maxi(a_sg.enemy_battler.max_hp, 1200)
+		a_sg.enemy_battler.hp = a_sg.enemy_battler.max_hp
 	await _tap_key(KEY_R)
 	await get_tree().create_timer(1.15).timeout
 	await _tick(6)
@@ -296,6 +302,9 @@ func _run() -> void:
 	var a_mx := arena_ps.instantiate()
 	add_child(a_mx)
 	await _tick(12)
+	if is_instance_valid(a_mx.enemy_battler):
+		a_mx.enemy_battler.max_hp = maxi(a_mx.enemy_battler.max_hp, 1200)
+		a_mx.enemy_battler.hp = a_mx.enemy_battler.max_hp
 	await _tap_key(KEY_R)
 	await get_tree().create_timer(1.15).timeout
 	await _tick(6)

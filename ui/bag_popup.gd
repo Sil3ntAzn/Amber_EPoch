@@ -1754,7 +1754,11 @@ func _refresh_selected_preview() -> void:
 
 	var allow_use: bool = bool(item.get("can_use", false))
 	var med_blocked_reason := ""
-	if in_battle_mode and kind in ["bicycle", "rod", "escape_rope", "running_shoes", "challenger_beacon", "mount_whistle", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "fusion_splicer", "fusion_reverser", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch"]:
+	var is_exp_candy_or_rc := false
+	if kind == "recovery":
+		var rec_sp: Dictionary = GameState.RECOVERY_ITEMS.get(str(item.get("id", "")).strip_edges().to_lower(), {}) as Dictionary
+		is_exp_candy_or_rc = bool(rec_sp.get("level_up", false)) or int(rec_sp.get("exp_grant", 0)) > 0
+	if in_battle_mode and (is_exp_candy_or_rc or kind in ["bicycle", "rod", "escape_rope", "running_shoes", "challenger_beacon", "mount_whistle", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "fusion_splicer", "fusion_reverser", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch"]):
 		allow_use = false
 	if in_battle_mode and kind in ["recovery", "berry"]:
 		if not battle_medicine_allowed:
@@ -1942,7 +1946,7 @@ func _refresh_selected_preview() -> void:
 		if _primary_action_btn == null:
 			_primary_action_btn = use_b
 
-	if bool(item.get("can_give", false)):
+	if not in_battle_mode and bool(item.get("can_give", false)):
 		var is_primary_give := not allow_use
 		var give_b := _make_primary_cta_btn("GIVE TO PARTY", "E") if is_primary_give else _make_btn("GIVE", false)
 		give_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1953,7 +1957,7 @@ func _refresh_selected_preview() -> void:
 		if _primary_action_btn == null:
 			_primary_action_btn = give_b
 
-	if holder_party_idx >= 0:
+	if not in_battle_mode and holder_party_idx >= 0:
 		var take_b := _make_btn("TAKE BACK", false)
 		take_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var cap_hi := holder_party_idx
@@ -2248,9 +2252,16 @@ func _refresh_party_target_list() -> void:
 	var is_evo_use := (_party_target_mode == "use" and (target_kind == "evo_relic" or target_kind == "plate_relic"))
 	var is_med_use := (_party_target_mode == "use" and (target_kind == "recovery" or target_kind == "berry"))
 	var tm_move_sel := str(_party_target_item.get("move_id", "")).strip_edges().to_lower()
-	var med_spec: Dictionary = GameState.RECOVERY_ITEMS.get(target_iid, GameState.BOTANY_ITEMS.get(target_iid, {})) as Dictionary if is_med_use else {}
+	var med_spec: Dictionary = {}
+	if is_med_use:
+		if target_kind == "berry":
+			med_spec = GameState.BERRIES.get(target_iid, {}) as Dictionary
+		else:
+			med_spec = GameState.RECOVERY_ITEMS.get(target_iid, GameState.BOTANY_ITEMS.get(target_iid, {})) as Dictionary
 	var med_is_revive := bool(med_spec.get("revive", false))
-	var med_heal := int(med_spec.get("heal", med_spec.get("heal_hp", 0)))
+	var med_heal := int(med_spec.get("heal", med_spec.get("heal_hp", med_spec.get("heal_flat", 0))))
+	if med_heal <= 0 and float(med_spec.get("heal_pct", 0.0)) > 0.0:
+		med_heal = 1
 	var med_cures := bool(med_spec.get("cure_status", false)) or not (med_spec.get("cures_statuses", []) as Array).is_empty()
 	var med_is_exp := bool(med_spec.get("level_up", false)) or int(med_spec.get("exp_grant", 0)) > 0
 
@@ -2452,6 +2463,12 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 		ok = bool(res.get("ok", false))
 		msg = ("Gave %s to %s!" % [str(item["name"]), _target_name()]) if ok else "Could not equip item."
 	else:
+		if in_battle_mode and kind == "recovery":
+			var b_rec: Dictionary = GameState.RECOVERY_ITEMS.get(iid.strip_edges().to_lower(), {}) as Dictionary
+			if bool(b_rec.get("level_up", false)) or int(b_rec.get("exp_grant", 0)) > 0:
+				_feedback_lbl.text = "Can't use EXP Candies mid-battle!"
+				_close_party_target_drawer()
+				return
 		if in_battle_mode and kind in ["recovery", "berry"]:
 			if not battle_medicine_allowed:
 				_feedback_lbl.text = battle_medicine_block_reason if not battle_medicine_block_reason.is_empty() else "Medicine locked in competitive battle!"
