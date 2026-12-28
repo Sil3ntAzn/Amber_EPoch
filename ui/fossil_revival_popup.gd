@@ -582,7 +582,7 @@ class _RevivalChamberCanvas extends Control:
 		queue_redraw()
 
 	func reveal_revived_species(species_id: String, is_shiny: bool) -> void:
-		_tex = BW2SpriteAtlas.get_species_texture(species_id)
+		_tex = EvolutionCutscene.resolve_species_evo_texture(species_id, is_shiny)
 		_silhouette_mode = false
 		_is_shiny_reveal = is_shiny
 		_is_animating = false
@@ -620,7 +620,7 @@ class _RevivalChamberCanvas extends Control:
 		# Holographic silhouette or revealed revived creature
 		if _tex != null:
 			var sz := Vector2(54.0, 54.0)
-			var tint := Color(0.08, 0.16, 0.24, 0.90).lerp(_accent, 0.30 * pulse) if _silhouette_mode else (Color(1.18, 1.08, 0.72) if _is_shiny_reveal else Color.WHITE)
+			var tint := Color(0.08, 0.16, 0.24, 0.90).lerp(_accent, 0.30 * pulse) if _silhouette_mode else Color.WHITE
 			draw_texture_rect(_tex, Rect2(center - sz * 0.5 + Vector2(0.0, sin(_t * 3.0) * 2.0), sz), false, tint)
 
 		# Converging white-amber burst flash

@@ -1048,6 +1048,44 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	_check(piv_no_clone and mega_y_turns_ok and distinct_ports and prev_ok,
 		"I8.16 2v2 pivot skips Slot-1 ally (idx=%d), Mega Zard Y Drought syncs SUN (5T), same-head fusion portraits separate, & Save Preview preserves Fusions/Shinies" % chosen_piv_idx)
 
+	# I8.17 v1.8.39 Fixes: Stealth Rock KO on forced faint switch does NOT soft-lock into MenuState.MAIN with 0 HP lead,
+	#       Desolate Land is not overwritten to 5T on switch-in, and Shiny Evolution resolves authentic shiny texture!
+	var hz0 := GameState.create_creature("blastoise", 50)
+	var hz1 := GameState.create_creature("charizard", 50); hz1["hp"] = 1
+	var hz2 := GameState.create_creature("tyranitar", 50)
+	_reset_party([hz0, hz1, hz2])
+	var hz_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "garchomp",
+		"level": 50,
+		"is_simulated": true,
+	})
+	var hz_ctrl := hz_arena.classic_turn_controller
+	GameState.add_entry_hazard("player", "stealth_rock")
+	# Simulate forced faint switch into 1-HP Charizard -> Stealth Rock KOs Charizard on entry!
+	hz_arena.player_battler.hp = 0
+	GameState.party[0]["hp"] = 0
+	hz_ctrl.open_forced_faint_switch(0)
+	hz_ctrl._on_party_slot_chosen(1) # Picks 1-HP Charizard -> dies to Stealth Rock on entry!
+	await _wait_turn_done(hz_ctrl)
+	var reopened_party_ok := (hz_ctrl.menu_state == ClassicTurnBattleController.MenuState.PARTY) and hz_ctrl.is_forced_faint_switch() and hz_arena.player_battler.hp <= 0
+	# Now select healthy Tyranitar (idx=2) -> survives Stealth Rock and resumes MAIN cleanly!
+	hz_ctrl._on_party_slot_chosen(2)
+	await _wait_turn_done(hz_ctrl)
+	var resumed_main_ok := (hz_ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN) and (not hz_ctrl.is_forced_faint_switch()) and hz_arena.player_battler.species_id == "tyranitar" and hz_arena.player_battler.hp > 0
+	# Verify Desolate Land is NOT overwritten to 5T on switch-in!
+	hz_arena.player_battler.ability = "desolate_land"
+	GameState.set_weather(GameState.Weather.SUN, 99.0)
+	hz_ctrl._weather_turns_left = 0
+	hz_ctrl._sync_entry_field_turn_counters(hz_arena.player_battler)
+	var extreme_weather_kept := (hz_ctrl._weather_turns_left == 0)
+	await _despawn(hz_arena)
+	var evo_norm := EvolutionCutscene.resolve_species_evo_texture("charizard", false)
+	var evo_shiny := EvolutionCutscene.resolve_species_evo_texture("charizard", true)
+	var evo_shiny_ok := (evo_norm != null and evo_shiny != null and evo_norm != evo_shiny)
+	_check(reopened_party_ok and resumed_main_ok and extreme_weather_kept and evo_shiny_ok,
+		"I8.17 Stealth Rock KO on switch-in cleanly reopens PARTY (zero 0-HP soft-lock), Desolate Land stays infinite, & Shiny Evolution resolves real shiny sprite")
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

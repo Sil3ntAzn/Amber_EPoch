@@ -288,11 +288,22 @@ func restore_all_pp_for_party(party_idx: int) -> void:
 			_ensure_pp_initialized(pb, true, i)
 
 
+func _is_any_extreme_weather_active() -> bool:
+	for b in _get_active_player_battlers() + _get_active_enemy_battlers():
+		if is_instance_valid(b) and b.hp > 0:
+			var ab := b.ability.strip_edges().to_lower()
+			if ab in ["desolate_land", "primordial_sea", "delta_stream"]:
+				return true
+	return false
+
+
 func _sync_entry_field_turn_counters(b: ArenaBattler) -> void:
 	if not is_instance_valid(b):
 		return
 	var hitem := b.get_held_item_id()
-	if GameState.active_weather != GameState.Weather.NONE and _weather_turns_left <= 0:
+	if _is_any_extreme_weather_active():
+		_weather_turns_left = 0
+	elif GameState.active_weather != GameState.Weather.NONE and _weather_turns_left <= 0:
 		var ext_w := (GameState.active_weather == GameState.Weather.SUN and hitem == "heat_rock") \
 			or (GameState.active_weather == GameState.Weather.RAIN and hitem == "damp_rock") \
 			or (GameState.active_weather == GameState.Weather.SANDSTORM and hitem == "smooth_rock") \
@@ -341,7 +352,35 @@ func open_forced_faint_switch(slot_idx: int = 0) -> void:
 		return
 	_forced_faint_switch = true
 	_forced_faint_slot = slot_idx
-	_open_party_menu(true)
+	# If mid-turn narration is actively playing, defer opening the party overlay until the beat finishes
+	# so faint/sendout text is never hidden and the player cannot trigger concurrent switch coroutines!
+	if not is_executing_turn:
+		_open_party_menu(true)
+
+
+func _find_next_fainted_player_slot_needing_replacement() -> int:
+	if not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return -1
+	var p_list := _get_active_player_battlers()
+	var active_p_idxs: Array[int] = []
+	for pb in p_list:
+		if is_instance_valid(pb) and pb.hp > 0 and pb.party_index >= 0:
+			active_p_idxs.append(pb.party_index)
+	var has_bench := false
+	for pi in range(GameState.party.size()):
+		if active_p_idxs.has(pi):
+			continue
+		if bool(GameState.party[pi].get("is_egg", false)):
+			continue
+		if int(GameState.party[pi].get("hp", 0)) > 0:
+			has_bench = true
+			break
+	if not has_bench:
+		return -1
+	for si in range(p_list.size()):
+		if is_instance_valid(p_list[si]) and p_list[si].hp <= 0:
+			return si
+	return -1
 
 
 func on_player_bag_item_used(item_id: String, party_idx: int) -> void:
@@ -1780,17 +1819,33 @@ func _perform_forced_switch_and_continue(party_idx: int) -> void:
 	is_executing_turn = true
 	_set_menu_state(MenuState.EXECUTING)
 	arena_scene._awaiting_faint_switch = false
-	arena_scene.perform_classic_party_switch(_forced_faint_slot, party_idx, true)
+	var target_slot := _forced_faint_slot
+	arena_scene.perform_classic_party_switch(target_slot, party_idx, true)
 	var p_list := _get_active_player_battlers()
-	var pb: ArenaBattler = p_list[_forced_faint_slot] if (_forced_faint_slot >= 0 and _forced_faint_slot < p_list.size()) else (arena_scene.player_battler as ArenaBattler)
+	var pb: ArenaBattler = p_list[target_slot] if (target_slot >= 0 and target_slot < p_list.size()) else (arena_scene.player_battler as ArenaBattler)
 	if is_instance_valid(pb):
-		on_battler_switched_in(pb, true, _forced_faint_slot)
+		on_battler_switched_in(pb, true, target_slot)
 		await _show_turn_message("Go! %s!" % pb.display_name.to_upper(), 0.72)
+		if pb.hp <= 0:
+			await _show_turn_message("%s fainted from the entry hazards!" % pb.display_name.to_upper(), 0.72)
+			if is_instance_valid(arena_scene) and arena_scene._faint_transition_in_progress:
+				var hw := 0.0
+				while arena_scene._faint_transition_in_progress and hw < 4.5:
+					await get_tree().process_frame
+					hw += get_process_delta_time()
 	is_executing_turn = false
-	if is_instance_valid(arena_scene) and not arena_scene._battle_over:
-		turn_completed.emit(turn_number)
-		turn_number += 1
-		_begin_next_turn(_default_prompt_text())
+	if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	# Handle entry-hazard KO on the incoming replacement OR a second fainted 2v2 Doubles ally!
+	var next_faint_slot := _forced_faint_slot if _forced_faint_switch else _find_next_fainted_player_slot_needing_replacement()
+	if next_faint_slot >= 0:
+		_forced_faint_switch = true
+		_forced_faint_slot = next_faint_slot
+		_open_party_menu(true)
+		return
+	turn_completed.emit(turn_number)
+	turn_number += 1
+	_begin_next_turn(_default_prompt_text())
 
 
 func _on_run_command_pressed() -> void:
@@ -2109,6 +2164,20 @@ func _execute_full_turn() -> void:
 				if is_instance_valid(new_b):
 					on_battler_switched_in(new_b, true, sw_slot)
 					await _show_turn_message("Go! %s!" % new_b.display_name.to_upper(), 0.65)
+					if new_b.hp <= 0:
+						await _show_turn_message("%s fainted from the entry hazards!" % new_b.display_name.to_upper(), 0.72)
+						if arena_scene._faint_transition_in_progress:
+							var sw_hw := 0.0
+							while arena_scene._faint_transition_in_progress and sw_hw < 4.5:
+								await get_tree().process_frame
+								sw_hw += get_process_delta_time()
+						if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+							is_executing_turn = false
+							return
+						if _forced_faint_switch:
+							is_executing_turn = false
+							_open_party_menu(true)
+							return
 			continue
 
 		if kind == "move":
@@ -2131,6 +2200,7 @@ func _execute_full_turn() -> void:
 				await _show_turn_message(s_line, 0.65)
 			if _forced_faint_switch:
 				is_executing_turn = false
+				_open_party_menu(true)
 				return
 
 	# End-of-Turn Classic Pokémon Phase!
@@ -2138,7 +2208,10 @@ func _execute_full_turn() -> void:
 		await _resolve_end_of_turn()
 
 	is_executing_turn = false
-	if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over or _forced_faint_switch:
+	if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	if _forced_faint_switch:
+		_open_party_menu(true)
 		return
 
 	turn_completed.emit(turn_number)

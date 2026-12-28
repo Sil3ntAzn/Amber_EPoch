@@ -477,15 +477,51 @@ func _restore_bgm() -> void:
 			AudioManager.play_bgm(restore_id, 0.50, true)
 
 
+static func resolve_species_evo_texture(sp_id: String, is_sh: bool) -> Texture2D:
+	var key := sp_id.strip_edges().to_lower()
+	if is_sh:
+		var ded := ShinyVisuals.load_dedicated_shiny_texture(key)
+		if ded != null:
+			return ded
+	var base_tex := FusionSpriteBuilder._resolve_base_texture(key)
+	if base_tex == null:
+		base_tex = BW2SpriteAtlas.get_species_texture(key)
+	if is_sh and base_tex != null:
+		var img := base_tex.get_image()
+		if img != null and not img.is_empty():
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			return ImageTexture.create_from_image(ShinyVisuals.apply_palette_to_image(img, key))
+	return base_tex
+
+
 func _load_textures() -> void:
+	var is_sh := bool(_plan.get("is_shiny", false))
 	if bool(_plan.get("is_fused", false)):
-		var old_v := FusionSpriteBuilder.build_fusion_visual(str(_plan.get("old_head", "kindlony")), str(_plan.get("old_body", "finnyx")), bool(_plan.get("is_shiny", false)))
-		var new_v := FusionSpriteBuilder.build_fusion_visual(str(_plan.get("new_head", "pyrodon")), str(_plan.get("new_body", "finnyx")), bool(_plan.get("is_shiny", false)))
+		var old_v := FusionSpriteBuilder.build_fusion_visual(str(_plan.get("old_head", "kindlony")), str(_plan.get("old_body", "finnyx")), is_sh)
+		var new_v := FusionSpriteBuilder.build_fusion_visual(str(_plan.get("new_head", "pyrodon")), str(_plan.get("new_body", "finnyx")), is_sh)
 		_old_tex = old_v.get("texture") as Texture2D
 		_new_tex = new_v.get("texture") as Texture2D
+		if is_sh:
+			var old_key := "%s_%s" % [str(_plan.get("old_head", "")), str(_plan.get("old_body", ""))]
+			var new_key := "%s_%s" % [str(_plan.get("new_head", "")), str(_plan.get("new_body", ""))]
+			for pair in [[_old_tex, old_key, true], [_new_tex, new_key, false]]:
+				var t: Texture2D = pair[0] as Texture2D
+				if t != null:
+					var ti := t.get_image()
+					if ti != null and not ti.is_empty():
+						if ti.is_compressed():
+							ti.decompress()
+						ti.convert(Image.FORMAT_RGBA8)
+						var sh_t := ImageTexture.create_from_image(ShinyVisuals.apply_palette_to_image(ti, str(pair[1])))
+						if bool(pair[2]):
+							_old_tex = sh_t
+						else:
+							_new_tex = sh_t
 	else:
-		_old_tex = BW2SpriteAtlas.get_species_texture(str(_plan.get("from_species", "kindlony")))
-		_new_tex = BW2SpriteAtlas.get_species_texture(str(_plan.get("to_species", "pyrodon")))
+		_old_tex = resolve_species_evo_texture(str(_plan.get("from_species", "kindlony")), is_sh)
+		_new_tex = resolve_species_evo_texture(str(_plan.get("to_species", "pyrodon")), is_sh)
 
 
 func _init_particles() -> void:

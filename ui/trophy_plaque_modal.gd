@@ -543,7 +543,12 @@ func _build_ui() -> void:
 			var sp_key := str(party_list[slot_i]).strip_edges().to_lower()
 			var ico := TextureRect.new()
 			ico.name = "SquadIcon_%d_%s" % [slot_i, sp_key.replace(".", "_")]
-			ico.texture = SpriteRegistry.get_menu_icon(sp_key)
+			var sq_tex := SpriteRegistry.get_menu_icon(sp_key)
+			if sq_tex == null:
+				sq_tex = FusionSpriteBuilder._resolve_base_texture(sp_key)
+			if sq_tex == null:
+				sq_tex = BW2SpriteAtlas.get_species_texture(sp_key)
+			ico.texture = sq_tex
 			ico.custom_minimum_size = Vector2(32.0, 32.0)
 			ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

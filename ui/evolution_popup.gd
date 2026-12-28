@@ -155,8 +155,8 @@ func _ready() -> void:
 		_new_tex = new_vis.get("texture") as Texture2D
 		_new_mat = new_vis.get("material") as ShaderMaterial
 	else:
-		_old_tex = BW2SpriteAtlas.get_species_texture(old_species_id)
-		_new_tex = BW2SpriteAtlas.get_species_texture(new_species_id)
+		_old_tex = EvolutionCutscene.resolve_species_evo_texture(old_species_id, is_shiny)
+		_new_tex = EvolutionCutscene.resolve_species_evo_texture(new_species_id, is_shiny)
 		_old_mat = null
 		_new_mat = null
 	_silhouette_mat = EvolutionCutscene.create_silhouette_shader_material()
@@ -586,12 +586,12 @@ func _finish_evolution() -> void:
 				FusionSpriteBuilder.apply_creature_visual(_sprite, GameState.party[party_index])
 				_base_sprite_scale = _compute_sprite_scale(_sprite.texture)
 		else:
-			_new_tex = BW2SpriteAtlas.get_species_texture(new_species_id)
+			_new_tex = EvolutionCutscene.resolve_species_evo_texture(new_species_id, is_shiny)
 			_new_mat = null
 			if is_instance_valid(_sprite):
 				_sprite.texture = _new_tex
 				_sprite.material = null
-				_sprite.modulate = Color(1.16, 1.08, 0.72) if is_shiny else Color.WHITE
+				_sprite.modulate = Color.WHITE
 				_base_sprite_scale = _compute_sprite_scale(_new_tex)
 
 	if is_instance_valid(_sprite):
