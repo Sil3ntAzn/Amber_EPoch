@@ -694,6 +694,12 @@ func _run_part_c_all_regions_and_interiors() -> void:
 		{ "name": "res_foundry_smithy",       "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "ashcradle_forge_smithy" },
 		{ "name": "res_nordic_longhouse",     "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "frosthearth_alpine_teahouse" },
 		{ "name": "res_dragon_citadel",       "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "drakeperch_dragon_shrine" },
+		{ "name": "res_fossil_researcher",    "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "basalt_cottage_ne" },
+		{ "name": "res_fisherman_cottage",    "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "basalt_cottage_cove" },
+		{ "name": "res_cartographer_studio",  "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "basalt_cottage_east" },
+		{ "name": "res_hearth_bakery",        "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "basalt_cottage_green" },
+		{ "name": "res_maritime_museum",      "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "ochrebasin_excavation_guildhouse" },
+		{ "name": "res_canopy_treehouse",     "path": "res://overworld/interiors/residence_workshop_interior.tscn", "bid": "cycad_treehouse_west" },
 	]
 	for spec in bespoke_interiors:
 		var iname := str(spec["name"])

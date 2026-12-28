@@ -63,6 +63,8 @@ var _hub_hud_layer: CanvasLayer = null
 var _status_banner_panel: PanelContainer = null
 var _status_label: Label = null
 var _toast_label: Label = null
+var _toast_tween: Tween = null
+var _hub_triggers_armed: bool = false
 var _confirm_layer: CanvasLayer = null
 var _confirm_yes_btn: Button = null
 var _confirm_no_btn: Button = null
@@ -92,6 +94,18 @@ func _ready() -> void:
 	if not GameState.citadel_run_changed.is_connected(_on_citadel_run_changed):
 		GameState.citadel_run_changed.connect(_on_citadel_run_changed)
 	refresh_hub_state()
+	call_deferred("_arm_hub_triggers")
+
+
+func _arm_hub_triggers() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	await get_tree().physics_frame
+	if is_inside_tree():
+		_hub_triggers_armed = true
 
 
 func _exit_tree() -> void:
@@ -175,7 +189,7 @@ func _populate_preset_contents() -> void:
 		},
 		{
 			"name": "CitadelChallengerBram", "id": "citadel_challenger_bram", "display": "Veteran Bram",
-			"role": "flint", "pos": Vector2(-144.0, 58.0), "facing": Vector2.RIGHT,
+			"role": "flint", "pos": Vector2(-102.0, 102.0), "facing": Vector2.RIGHT,
 			"lines": ["Phew! Kaelen's Volcanic Cathedral scorched half my party, and Petra's Monolith Vault hits like an asteroid! Stock Full Restores at the right kiosk before stepping through!"],
 		},
 		{
@@ -208,7 +222,7 @@ func _populate_preset_contents() -> void:
 	cit_pet.behavior = "nap"
 	cit_pet.sprite_height_m = 0.84
 	cit_pet.facing_flip_h = true
-	cit_pet.position = Vector2(146.0, 58.0)
+	cit_pet.position = Vector2(106.0, 104.0)
 	cit_pet.flavor_lines = PackedStringArray([
 		"The Epoch Citadel's ceremonial golden Gildodon gleams warmly under the cathedral lights and lets out a dignified hum!",
 	])
@@ -240,47 +254,50 @@ func _build_citadel_hud() -> void:
 	var top_right := MarginContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	top_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	top_right.offset_left = -210.0
-	top_right.offset_right = -8.0
-	top_right.offset_top = 8.0
+	top_right.offset_left = -168.0
+	top_right.offset_right = -6.0
+	top_right.offset_top = 6.0
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_right.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hub_hud_layer.add_child(top_right)
 
 	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_END
+	vbox.alignment = BoxContainer.ALIGNMENT_BEGIN
+	vbox.size_flags_horizontal = Control.SIZE_SHRINK_END
 	vbox.add_theme_constant_override("separation", 3)
 	top_right.add_child(vbox)
 
 	_status_banner_panel = PanelContainer.new()
+	_status_banner_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_status_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_banner_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_status_banner_panel.add_theme_stylebox_override(
 		"panel",
-		MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 5.0, 10.0, 5.0)
+		MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 4.0, 9.0, 4.0)
 	)
 	vbox.add_child(_status_banner_panel)
 
 	_status_label = Label.new()
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_status_label, 8, Color(1.0, 0.90, 0.42))
+	_style_label(_status_label, 7, Color(1.0, 0.90, 0.42))
 	_status_banner_panel.add_child(_status_label)
 
 	var toast_panel := PanelContainer.new()
 	toast_panel.name = "CitadelToastPanel"
+	toast_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	toast_panel.visible = false
 	toast_panel.add_theme_stylebox_override(
 		"panel",
-		MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 8.0, 3.0, 8.0, 3.0)
+		MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 7.0, 3.0, 7.0, 3.0)
 	)
 	vbox.add_child(toast_panel)
 
 	_toast_label = Label.new()
 	_toast_label.visible = false
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_toast_label, 7, Color(0.55, 0.96, 1.0))
+	_style_label(_toast_label, 6, Color(0.55, 0.96, 1.0))
 	_toast_label.visibility_changed.connect(func() -> void:
 		if is_instance_valid(toast_panel):
 			toast_panel.visible = _toast_label.visible
@@ -317,9 +334,18 @@ func refresh_hub_state() -> void:
 func _show_toast(msg: String, col: Color = Color(0.55, 0.96, 1.0)) -> void:
 	if not is_instance_valid(_toast_label):
 		return
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
 	_toast_label.text = msg
 	_toast_label.add_theme_color_override("font_color", col)
 	_toast_label.visible = true
+	if is_inside_tree():
+		_toast_tween = create_tween()
+		_toast_tween.tween_interval(3.4)
+		_toast_tween.tween_callback(func() -> void:
+			if is_instance_valid(_toast_label):
+				_toast_label.visible = false
+		)
 
 
 func enter_chamber(councilor_id: String) -> bool:
@@ -631,8 +657,9 @@ class _ChamberPortalNode extends Area2D:
 			owner_hub.enter_chamber(councilor_id)
 
 	func _on_body_entered(body: Node) -> void:
-		if body is Node2D and body.is_in_group("player") and is_instance_valid(owner_hub):
-			owner_hub.enter_chamber(councilor_id)
+		if body is Node2D and body.is_in_group("player") and is_instance_valid(owner_hub) and owner_hub._hub_triggers_armed:
+			if (body as Node2D).global_position.distance_to(global_position) <= 36.0:
+				owner_hub.enter_chamber(councilor_id)
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -697,8 +724,9 @@ class _CitadelElevatorNode extends Area2D:
 			owner_hub.enter_elevator()
 
 	func _on_body_entered(body: Node) -> void:
-		if body is Node2D and body.is_in_group("player") and is_instance_valid(owner_hub):
-			owner_hub.enter_elevator()
+		if body is Node2D and body.is_in_group("player") and is_instance_valid(owner_hub) and owner_hub._hub_triggers_armed:
+			if (body as Node2D).global_position.distance_to(global_position) <= 36.0:
+				owner_hub.enter_elevator()
 
 	func _process(delta: float) -> void:
 		_t += delta

@@ -501,8 +501,8 @@ static func build_tv_console(
 static func build_retro_fridge(
 	parent: Node3D,
 	center: Vector3,
-	_cream_mat: Material,
-	_trim_mat: Material
+	_cream_mat: Material = null,
+	_trim_mat: Material = null
 ) -> Node3D:
 	return make_hd2d_prop_sprite(
 		parent, "retro_fridge_cream.png", center + Vector3(0.0, 0.0, 0.08),

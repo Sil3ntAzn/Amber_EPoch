@@ -377,6 +377,7 @@ func _open_slather_modal(player: OverworldPlayer) -> void:
 	_ui_layer.name = "HoneyTreeModalLayer"
 	_ui_layer.layer = 82
 	add_child(_ui_layer)
+	MesozoicUIStyle.push_modal_overlay(_ui_layer)
 
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -388,15 +389,8 @@ func _open_slather_modal(player: OverworldPlayer) -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(34.0, 114.0)
 	panel.size = Vector2(316.0, 110.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.10, 0.94)
-	sb.border_color = Color(0.98, 0.72, 0.18)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(1)
-	sb.border_width_left = 3
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(7)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 7, true))
 	root.add_child(panel)
 
 	var vb := VBoxContainer.new()
@@ -449,32 +443,31 @@ func _make_btn(txt: String, col: Color) -> Button:
 	var b := Button.new()
 	b.text = txt
 	b.custom_minimum_size = Vector2(0.0, 18.0)
-	b.add_theme_font_size_override("font_size", 7)
-	var sn := StyleBoxFlat.new()
-	sn.bg_color = Color(0.10, 0.13, 0.19, 0.94)
-	sn.border_color = col.darkened(0.18)
-	sn.set_border_width_all(1)
-	sn.set_corner_radius_all(2)
-	sn.set_content_margin_all(3)
-	sn.anti_aliasing = false
-	var sf := sn.duplicate() as StyleBoxFlat
-	sf.bg_color = Color(0.17, 0.21, 0.29, 0.98)
-	sf.border_color = Color(1.0, 0.82, 0.32)
-	sf.set_border_width_all(2)
-	b.add_theme_stylebox_override("normal", sn)
-	b.add_theme_stylebox_override("hover", sf)
-	b.add_theme_stylebox_override("focus", sf)
-	b.add_theme_stylebox_override("pressed", sf)
-	b.add_theme_color_override("font_color", Color(0.97, 0.96, 0.90))
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var is_accent := (col.r > 0.85 and col.g > 0.40)
+	MesozoicUIStyle.style_bronze_button(b, fnt, 6, is_accent, false)
 	return b
 
 
 func _close_modal(unlock_player: bool) -> void:
 	if is_instance_valid(_ui_layer):
+		MesozoicUIStyle.pop_modal_overlay(_ui_layer)
 		_ui_layer.queue_free()
 		_ui_layer = null
 	if unlock_player and is_instance_valid(_active_player):
 		_active_player.set_movement_locked(false)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_instance_valid(_ui_layer):
+		return
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
+		get_viewport().set_input_as_handled()
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("cancel")
+		_close_modal(true)
 
 
 func _spawn_2d_leaf_rustle() -> void:
@@ -512,15 +505,7 @@ func _show_banner(text: String, accent: Color) -> void:
 	panel.position = Vector2(22.0, 178.0)
 	panel.size = Vector2(340.0, 48.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.10, 0.94)
-	sb.border_color = accent
-	sb.anti_aliasing = false
-	sb.set_border_width_all(1)
-	sb.border_width_left = 3
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(6)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 6.0, 10.0, 6.0))
 	_banner_layer.add_child(panel)
 
 	var lbl := Label.new()

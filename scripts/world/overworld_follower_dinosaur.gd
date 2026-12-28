@@ -19,7 +19,7 @@ const OBSTACLE_COLLISION_MASK: int = 1 | 2 | 4
 const STUCK_WARP_TIMEOUT_SEC: float = 0.40
 
 @export var player_path: NodePath
-@export var follow_distance_px: float = 20.0
+@export var follow_distance_px: float = 22.0
 @export var follow_speed: float = 110.0
 @export var max_catchup_tiles: float = 4.0
 @export var obstacle_avoid_radius_px: float = 5.0
@@ -942,7 +942,7 @@ func _find_clean_behind_player_pos(prefer_trail: bool = true) -> Vector2:
 				candidates.append(trail[i])
 
 	candidates.append(ppos + back_dir * follow_distance_px)
-	candidates.append(ppos + back_dir * 14.0)
+	candidates.append(ppos + back_dir * 18.0)
 	for deg in [35.0, -35.0, 70.0, -70.0, 110.0, -110.0]:
 		var ang := deg_to_rad(deg)
 		var dir_rot := back_dir.rotated(ang)

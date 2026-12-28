@@ -144,7 +144,12 @@ func _walk_test_building(
 	var ret_player := ZoneManager._find_player(returned_hub)
 	_assert_ok(
 		returned_hub != null and returned_hub.scene_file_path == hub_scene_path and ret_marker != null and is_instance_valid(ret_player) and ret_player.global_position == ret_marker.global_position.round(),
-		"%s: Exit returned player cleanly to %s:%s" % [label, hub_scene_path.get_file(), expected_return_spawn]
+		"%s: Exit returned player cleanly to %s:%s (got scene=%s pos=%s marker=%s)" % [
+			label, hub_scene_path.get_file(), expected_return_spawn,
+			returned_hub.scene_file_path.get_file() if returned_hub != null else "null",
+			str(ret_player.global_position) if is_instance_valid(ret_player) else "null",
+			str(ret_marker.global_position.round()) if ret_marker != null else "null",
+		]
 	)
 
 

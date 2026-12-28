@@ -245,12 +245,14 @@ func _build_expedition_hud() -> void:
 	# Top-right Carved Aged-Bronze Expedition Telemetry Pill
 	var pill := PanelContainer.new()
 	pill.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pill.offset_left = -134
+	pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	pill.grow_vertical = Control.GROW_DIRECTION_END
+	pill.offset_left = -132
 	pill.offset_top = 6
 	pill.offset_right = -6
-	pill.offset_bottom = 66
+	pill.offset_bottom = 0
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 5.0, 8.0, 5.0))
+	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 4.0, 8.0, 4.0))
 	root.add_child(pill)
 
 	var vbox := VBoxContainer.new()
@@ -278,17 +280,9 @@ func _build_expedition_hud() -> void:
 
 	var recall_btn := Button.new()
 	recall_btn.text = "RECALL [ESC]"
-	if pixel_font != null:
-		recall_btn.add_theme_font_override("font", pixel_font)
-	recall_btn.add_theme_font_size_override("font_size", 6)
-	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = Color(0.24, 0.10, 0.12)
-	bsb.border_color = Color(1.0, 0.44, 0.36)
-	bsb.anti_aliasing = false
-	bsb.set_border_width_all(1)
-	bsb.set_content_margin_all(2)
-	recall_btn.add_theme_stylebox_override("normal", bsb)
-	recall_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.82))
+	recall_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var rfnt: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.style_bronze_button(recall_btn, rfnt, 5, false, true)
 	recall_btn.pressed.connect(request_recall.bind("manual_recall"))
 	vbox.add_child(recall_btn)
 

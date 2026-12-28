@@ -187,7 +187,8 @@ func open_expedition_pass_dialog(interacting_player: OverworldPlayer = null) -> 
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(296.0, 0.0)
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.09, 0.16, 0.98), Color(1.0, 0.76, 0.24), 2, 8))
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 7, true))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -519,16 +520,14 @@ func _make_style(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:
 	return sb
 
 
-func _make_btn(text: String, bg: Color, border: Color) -> Button:
+func _make_btn(text: String, _bg: Color, border: Color) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	if pixel_font != null:
-		btn.add_theme_font_override("font", pixel_font)
-	btn.add_theme_font_size_override("font_size", 7)
-	btn.add_theme_stylebox_override("normal", _make_style(bg, border.darkened(0.20), 1, 3))
-	btn.add_theme_stylebox_override("hover", _make_style(bg.lightened(0.14), border, 2, 3))
-	btn.add_theme_stylebox_override("focus", _make_style(bg.lightened(0.18), Color(1.0, 0.88, 0.30), 2, 3))
-	btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var fnt: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
+	var is_danger := (border.r > 0.75 and border.g < 0.50)
+	var is_accent := (border.r > 0.85 and border.g > 0.60)
+	MesozoicUIStyle.style_bronze_button(btn, fnt, 6, is_accent, is_danger)
 	return btn
 
 

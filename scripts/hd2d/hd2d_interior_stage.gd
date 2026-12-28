@@ -3611,7 +3611,7 @@ func _build_residence_diorama() -> void:
 	# 3. Hand-Crafted HD-2D Furnished Props Synced 1:1 with BuildingInterior's Colliders + Simmering Hearth Stove!
 	HD2DFurnitureKit.build_bookshelf_3d(self, Vector3(-2.625, 0.0, -1.50), 1.02, 1.54, 0.50, wainscot, walnut, 2, 0.0)
 	HD2DFurnitureKit.build_study_desk(self, Vector3(-1.72, 0.0, -1.06), 1.12, 0.62, 0.72, wainscot, walnut)
-	if not (theme_key in ["metropolis_office_tower", "obsidian_foundry_smithy", "nordic_longhouse"]):
+	if not (theme_key in ["metropolis_office_tower", "obsidian_foundry_smithy", "nordic_longhouse", "hearth_bakery", "maritime_museum_hall"]):
 		HD2DFurnitureKit.build_kitchen_hearth_stove(self, Vector3(2.05, 0.0, -2.26), 1.66, true)
 	# Warm Framed Side-Wall Posters & Glowing Brass Wall Sconces!
 	ExtendedRooms._add_framed_art(self, Vector3(-3.62, 1.88, -0.35), Vector2(1.04, 0.76), "res://assets/interiors/house_2f/map_kindle_isles.png", res_full_pal, 90.0)
@@ -3627,38 +3627,23 @@ func _build_residence_diorama() -> void:
 	theme_root.name = "ResidenceTheme_" + theme_key
 	add_child(theme_root)
 	if theme_key == "trainer_home":
-		# PB Ranked Wall Trophy Shelf (gold/silver/bronze cups + crimson league banner above hearth)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.42, 0.09, 0.28), Vector3(2.05, 1.92, -2.52), walnut)
-		var silver_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.84, 0.86, 0.90), Vector3.ONE, 0.36, true)
-		var bronze_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.76, 0.48, 0.26), Vector3.ONE, 0.42, true)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.18, 0.32, 0.18), Vector3(2.05, 2.12, -2.50), brass)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.15, 0.25, 0.15), Vector3(1.66, 2.08, -2.50), silver_mat)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.14, 0.22, 0.14), Vector3(2.44, 2.07, -2.50), bronze_mat)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.46, 0.82, 0.05), Vector3(3.58, 1.88, -0.95), rug_main)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.10, 0.84, 0.08), Vector3(3.58, 2.30, -0.95), brass)
+		# Hand-Crafted HD-2D League Poster, Brass Floor Lamp, Oak Bookcase & Bonsai!
+		ExtendedRooms._add_framed_art(theme_root, Vector3(2.05, 1.98, -2.58), Vector2(1.24, 0.82), "res://assets/interiors/posters/poster_bedroom_league.png", res_full_pal, 0.0)
+		HD2DFurnitureKit.build_floor_lamp(theme_root, Vector3(3.26, 0.0, -1.78), 0.94, true)
+		HD2DFurnitureKit.build_bookshelf_3d(theme_root, Vector3(3.36, 0.0, -0.58), 1.18, 1.54, 0.42, wainscot, walnut, 1, -90.0)
+		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.22, 0.0, 0.45), 2, 0.92)
 	elif theme_key == "fossil_researcher":
-		# Glowing Amber Fossil Display Case on East Wall + Cluttered Parchment Scrolls on Desk!
-		var amber_glass := StandardMaterial3D.new()
-		amber_glass.albedo_color = Color(0.95, 0.72, 0.26, 0.45)
-		amber_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		amber_glass.roughness = 0.24
-		HD2DEnvironment.add_box(theme_root, Vector3(1.38, 0.10, 0.32), Vector3(2.05, 1.86, -2.50), walnut)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.42, 0.48, 0.28), Vector3(1.74, 2.15, -2.48), amber_glass, false)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.42, 0.48, 0.28), Vector3(2.36, 2.15, -2.48), amber_glass, false)
-		theme_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(1.74, 1.94, -2.48), 0.22, true))
-		theme_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(2.36, 1.94, -2.48), 0.20, true))
-		# Parchment field notes scattered on desk
-		HD2DEnvironment.add_box(theme_root, Vector3(0.28, 0.02, 0.22), Vector3(-1.42, 0.78, -0.96), pillow_cream, false)
+		# Hand-Crafted Paleo-Research Chart, Illuminated Fossil Vitrine, Oak Bookcase & Glowing Amber Specimen!
+		ExtendedRooms._add_framed_art(theme_root, Vector3(2.05, 1.98, -2.58), Vector2(1.26, 0.82), "res://assets/interiors/posters/poster_lab_fossils.png", res_full_pal, 0.0)
+		HD2DFurnitureKit.build_fossil_vitrine(theme_root, Vector3(3.24, 0.0, -1.48), 1.62, "ResearcherFossilVitrine")
+		HD2DFurnitureKit.build_bookshelf_3d(theme_root, Vector3(3.36, 0.0, -0.22), 1.20, 1.54, 0.42, wainscot, walnut, 3, -90.0)
+		theme_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(-1.42, 0.74, -0.96), 0.18, true))
 	elif theme_key == "fisherman_cottage":
-		# Hung Coastal Fishing Net on Back Wall, Wooden Rod & Prehistoric Coelacanth Plaque!
-		var net_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.74, 0.64, 0.48), Vector3(3.0, 2.0, 1.0), 0.94, false)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.52, 0.88, 0.05), Vector3(2.05, 2.05, -2.60), net_mat, false)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.24, 0.56, 0.07), Vector3(2.05, 2.05, -2.56), walnut)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.92, 0.34, 0.08), Vector3(2.05, 2.05, -2.51), HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.26, 0.58, 0.66), Vector3.ONE, 0.62, false))
-		# Fishing rod leaning against East wall + brass tackle box
-		var rod := HD2DEnvironment.add_box(theme_root, Vector3(0.06, 1.72, 0.06), Vector3(3.52, 0.88, -1.68), wainscot)
-		rod.rotation_degrees = Vector3(0.0, 0.0, 11.0)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.36, 0.22, 0.24), Vector3(3.32, 0.11, -1.52), brass)
+		# Hand-Crafted Coastal Chart, Wooden Bait Barrel, Warm Brass Lamp & Coastal Foliage!
+		ExtendedRooms._add_framed_art(theme_root, Vector3(2.05, 1.98, -2.58), Vector2(1.28, 0.82), "res://assets/interiors/house_2f/map_kindle_isles.png", res_full_pal, 0.0)
+		ExtendedRooms._add_sprite_prop(theme_root, "res://assets/interiors/dojo_water_barrel.png", Vector3(3.22, 0.0, -1.68), 0.96, true, false, 0.42)
+		HD2DFurnitureKit.build_floor_lamp(theme_root, Vector3(3.28, 0.0, -0.82), 0.92, true)
+		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.22, 0.0, 0.15), 1, 0.94)
 	elif theme_key == "botanist_cottage":
 		# Hand-Crafted HD-2D Hanging Herb Shelf, Bonsai-Amber Terrarium & Lush Potted Plants!
 		HD2DFurnitureKit.make_hd2d_wall_prop(theme_root, "herb_wall_shelf.png", Vector3(2.05, 1.98, -2.54), 1.44, 0.0, "BotanistHerbWallShelf")
@@ -3666,35 +3651,17 @@ func _build_residence_diorama() -> void:
 		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(-3.20, 0.0, 1.98), 1, 0.98)
 		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.26, 0.0, -2.06), 0, 0.94)
 	elif theme_key == "cartographer_studio":
-		# Framed Kindle Isles Expedition Chart Board with Glowing Amber Pins & Brass Tabletop Astrolabe!
-		var chart_parch := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.86, 0.79, 0.62), Vector3(2.0, 1.5, 1.0), 0.90, false)
-		var pin_glow := HD2DEnvironment.make_emissive_mat(Color("#FFD25A"), 1.35)
-		var blue_pin := HD2DEnvironment.make_emissive_mat(Color("#5AC8FF"), 1.25)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.64, 0.98, 0.08), Vector3(2.05, 1.98, -2.58), walnut)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.48, 0.82, 0.09), Vector3(2.05, 1.98, -2.55), chart_parch, false)
-		for pt in [Vector3(1.62, 2.12, -2.49), Vector3(2.05, 1.94, -2.49), Vector3(2.44, 2.08, -2.49)]:
-			HD2DEnvironment.add_box(theme_root, Vector3(0.08, 0.08, 0.06), pt, pin_glow, false)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.08, 0.08, 0.06), Vector3(2.18, 1.76, -2.49), blue_pin, false)
-		# Brass astrolabe ring stand on East wall ledge + rolled map tubes
-		HD2DEnvironment.add_box(theme_root, Vector3(0.16, 0.42, 0.16), Vector3(3.38, 0.96, -1.18), brass)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.46, 0.46, 0.08), Vector3(3.38, 1.34, -1.18), brass)
-		HD2DEnvironment.add_omni_glow(theme_root, Vector3(3.22, 1.38, -1.18), Color("#80B8FF"), 0.58, 3.2)
-		for ti in range(3):
-			HD2DEnvironment.add_box(theme_root, Vector3(0.12, 0.64, 0.12), Vector3(3.38, 0.32, -0.45 + float(ti) * 0.18), pillow_cream)
+		# Hand-Crafted Kindle Isles Expedition Map, Archival Oak Bookcase, Reading Floor Lamp & Bonsai!
+		ExtendedRooms._add_framed_art(theme_root, Vector3(2.05, 1.98, -2.58), Vector2(1.36, 0.86), "res://assets/interiors/house_2f/map_kindle_isles.png", res_full_pal, 0.0)
+		HD2DFurnitureKit.build_bookshelf_3d(theme_root, Vector3(3.36, 0.0, -1.24), 1.24, 1.56, 0.42, wainscot, walnut, 5, -90.0)
+		HD2DFurnitureKit.build_floor_lamp(theme_root, Vector3(3.24, 0.0, -0.10), 0.96, true)
+		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.24, 0.0, 0.60), 2, 0.92)
 	elif theme_key == "hearth_bakery":
-		# Brick Baking Oven with Glowing Ember Grate & Wooden Pastry Display Rack of Amber-Berry Loaves!
-		var brick_red := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.68, 0.32, 0.22), Vector3(2.2, 2.0, 1.0), 0.88, true)
-		var ember_glow := HD2DEnvironment.make_emissive_mat(Color("#FF7A28"), 1.55)
-		var loaf_gold := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.86, 0.58, 0.24), Vector3.ONE, 0.82, false)
-		var jar_honey := HD2DEnvironment.make_emissive_mat(Color("#F6B838"), 0.72)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.52, 1.24, 0.58), Vector3(2.05, 1.48, -2.32), brick_red)
-		HD2DEnvironment.add_box(theme_root, Vector3(0.74, 0.46, 0.10), Vector3(2.05, 1.32, -2.02), ember_glow, false)
-		HD2DEnvironment.add_omni_glow(theme_root, Vector3(2.05, 1.32, -1.78), Color("#FF9438"), 1.05, 4.4)
-		# East-wall wooden bakery shelf stacked with berry loaves & amber honey jars
-		HD2DEnvironment.add_box(theme_root, Vector3(0.42, 1.36, 1.48), Vector3(3.44, 0.68, -0.88), wainscot)
-		for lz in [-1.32, -0.88, -0.44]:
-			HD2DEnvironment.add_box(theme_root, Vector3(0.28, 0.18, 0.32), Vector3(3.38, 1.45, lz), loaf_gold)
-			HD2DEnvironment.add_box(theme_root, Vector3(0.16, 0.22, 0.16), Vector3(3.38, 0.96, lz), jar_honey, false)
+		# Hand-Crafted Crackling Stone Baking Hearth, Retro Pantry Fridge, Hanging Herb Shelf & Bonsai!
+		HD2DFurnitureKit.build_stone_fireplace(theme_root, Vector3(2.05, 0.0, -2.44), 1.98, _extended_anims)
+		HD2DFurnitureKit.build_retro_fridge(theme_root, Vector3(3.22, 0.0, -1.68), null, null)
+		HD2DFurnitureKit.make_hd2d_wall_prop(theme_root, "herb_wall_shelf.png", Vector3(3.56, 1.88, -0.58), 1.24, -90.0, "BakerySpiceShelf")
+		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.22, 0.0, 0.35), 2, 0.94)
 	elif theme_key == "metropolis_office_tower":
 		# Castelia / Jubilife Skyscraper Office: Hand-crafted Paleo-Tech PC Workstation, Mainframe Server Rack, Floor Lamp & Skyline Fern!
 		HD2DFurnitureKit.build_wall_pc_terminal(theme_root, Vector3(1.56, 0.0, -2.52), 0.0, null)
@@ -3708,20 +3675,11 @@ func _build_residence_diorama() -> void:
 		HD2DFurnitureKit.build_bookshelf_3d(theme_root, Vector3(3.36, 0.0, -0.92), 1.24, 1.56, 0.42, walnut, cast_iron, 4, -90.0)
 		HD2DFurnitureKit.build_fossil_vitrine(theme_root, Vector3(3.26, 0.0, 0.30), 1.52, "SmithyRelicCase")
 	elif theme_key == "maritime_museum_hall":
-		# Slateport Oceanic & Pewter Fossil Museum: Illuminated Glass Relic Pedestals, Leviathan Banner & Brass Stanchions!
-		var museum_glass := StandardMaterial3D.new()
-		museum_glass.albedo_color = Color(0.56, 0.92, 1.0, 0.42)
-		museum_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		museum_glass.roughness = 0.18
-		var sea_banner := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#1C5882"), Vector3.ONE, 0.84, false)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.56, 0.92, 0.08), Vector3(2.05, 2.02, -2.56), sea_banner)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.36, 0.10, 0.10), Vector3(2.05, 2.48, -2.54), brass)
-		# East-wall illuminated marine-fossil glass exhibit cases
-		for ez in [-1.32, -0.44]:
-			HD2DEnvironment.add_box(theme_root, Vector3(0.54, 0.78, 0.54), Vector3(3.36, 0.39, ez), stone_hearth)
-			HD2DEnvironment.add_box(theme_root, Vector3(0.46, 0.56, 0.46), Vector3(3.36, 1.06, ez), museum_glass, false)
-			theme_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(3.36, 0.84, ez), 0.24, true))
-		HD2DEnvironment.add_omni_glow(theme_root, Vector3(3.05, 1.24, -0.88), Color("#7CE6FF"), 0.75, 3.6)
+		# Slateport Oceanic & Pewter Fossil Museum: Hand-crafted Cyan Cryo-Specimen Cylinder, Fossil Vitrine, Archive Bookcase & Foliage!
+		HD2DFurnitureKit.build_lab_cryo_cylinder(theme_root, Vector3(1.52, 0.0, -2.26), true, 1.96)
+		HD2DFurnitureKit.build_fossil_vitrine(theme_root, Vector3(2.74, 0.0, -2.18), 1.68, "MarineMuseumVitrine")
+		HD2DFurnitureKit.build_bookshelf_3d(theme_root, Vector3(3.36, 0.0, -0.78), 1.24, 1.56, 0.42, wainscot, walnut, 7, -90.0)
+		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.24, 0.0, 0.38), 1, 0.94)
 	elif theme_key == "nordic_longhouse":
 		# Snowpoint / Frosthearth Thermal Longhouse: Carved Stone Hearth, Faceted Aurora Crystal Prism, Timber Bookcase & Bonsai!
 		HD2DFurnitureKit.build_stone_fireplace(theme_root, Vector3(2.05, 0.0, -2.44), 1.96, _extended_anims)
@@ -3730,17 +3688,12 @@ func _build_residence_diorama() -> void:
 		HD2DFurnitureKit.build_bookshelf_3d(theme_root, Vector3(3.36, 0.0, -0.68), 1.24, 1.56, 0.42, wainscot, walnut, 6, -90.0)
 		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.24, 0.0, 0.42), 2, 0.94)
 	elif theme_key == "canopy_treehouse":
-		# Fortree / Cycad Spire Suspended Treehouse: Hanging Vine Curtains, Glowing Amber-Sap Lanterns & Woven Tapestry!
-		var vine_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#286634"), Vector3.ONE, 0.88, false)
-		var sap_glow := HD2DEnvironment.make_emissive_mat(Color("#FFB438"), 1.35)
-		HD2DEnvironment.add_box(theme_root, Vector3(1.66, 0.12, 0.24), Vector3(2.05, 2.24, -2.52), wainscot)
-		for vx in [1.46, 1.78, 2.12, 2.46]:
-			HD2DEnvironment.add_box(theme_root, Vector3(0.14, 0.72, 0.08), Vector3(vx, 1.84, -2.48), vine_mat, false)
-		for sl_p in [Vector3(1.52, 1.48, -2.44), Vector3(2.52, 1.48, -2.44)]:
-			HD2DEnvironment.add_box(theme_root, Vector3(0.18, 0.24, 0.18), sl_p, sap_glow, false)
-		HD2DEnvironment.add_omni_glow(theme_root, Vector3(2.05, 1.62, -2.02), Color("#FFCC64"), 0.84, 4.0)
-		_spawn_potted_fern_sprite(Vector3(3.26, 0.32, -1.62), 0.96)
-		_spawn_potted_fern_sprite(Vector3(3.26, 0.32, -0.32), 0.92)
+		# Fortree / Cycad Spire Suspended Treehouse: Hand-crafted Hanging Herb Shelf, Bayou Glow Lantern & Lush Canopy Ferns!
+		HD2DFurnitureKit.make_hd2d_wall_prop(theme_root, "herb_wall_shelf.png", Vector3(2.05, 1.98, -2.54), 1.44, 0.0, "CanopyHerbShelf")
+		HD2DFurnitureKit.make_hd2d_prop_sprite(theme_root, "gym4_bayou_lantern.png", Vector3(3.20, 0.0, -1.96), 0.78, 1.38, -8.0, false, Vector2(0.68, 0.52), 0.38, "CanopyLantern")
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(3.04, 1.05, -1.86), Color("#FFCC64"), 0.62, 3.2)
+		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.24, 0.0, -0.95), 0, 1.02)
+		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.22, 0.0, 0.12), 2, 0.98)
 	elif theme_key == "dragon_citadel_keep":
 		# Blackthorn / Opelucid Dragon-Clan Hall: Sculpted Imperial Dragon Crest, Swaying Honor Banner, Stone Brazier, Oak Archive & Relic Vitrine!
 		HD2DFurnitureKit.make_hd2d_wall_prop(theme_root, "gym8_dragon_crest.png", Vector3(2.15, 2.02, -2.54), 1.48, 0.0, "DragonShrineCrest")

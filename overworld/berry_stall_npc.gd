@@ -418,6 +418,7 @@ func open_stall_ui(player: OverworldPlayer = null) -> void:
 	_ui_layer.name = "BerryStallUILayer"
 	_ui_layer.layer = 84
 	add_child(_ui_layer)
+	MesozoicUIStyle.push_modal_overlay(_ui_layer)
 
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -428,21 +429,15 @@ func open_stall_ui(player: OverworldPlayer = null) -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.02, 0.04, 0.52)
+	dim.color = Color(0.01, 0.02, 0.04, 0.56)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(dim)
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18.0, 14.0)
 	panel.size = Vector2(348.0, 212.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.10, 0.96)
-	sb.border_color = Color(0.96, 0.74, 0.24)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(1)
-	sb.border_width_left = 3
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(7)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 7, true))
 	root.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -512,12 +507,22 @@ func close_stall_ui(unlock_player: bool = true) -> void:
 		_qty_modal.queue_free()
 		_qty_modal = null
 	if is_instance_valid(_ui_layer):
+		MesozoicUIStyle.pop_modal_overlay(_ui_layer)
 		_ui_layer.queue_free()
 		_ui_layer = null
 	if unlock_player and is_instance_valid(_active_player):
 		_active_player.set_movement_locked(false)
 	if unlock_player:
 		stall_closed.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_instance_valid(_ui_layer) or is_instance_valid(_qty_modal):
+		return
+	var is_joy_b := event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if event.is_action_pressed("ui_cancel") or is_joy_b:
+		get_viewport().set_input_as_handled()
+		close_stall_ui(true)
 
 
 func _open_qty_modal(cfg: Dictionary) -> void:
@@ -693,14 +698,8 @@ func _refresh_stall_ui() -> void:
 
 func _add_row(title_txt: String, desc_txt: String, action_txt: String, accent: Color, enabled: bool, cb: Callable) -> void:
 	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.10, 0.16, 0.92)
-	sb.border_color = accent.darkened(0.25) if enabled else Color(0.28, 0.30, 0.36)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(1)
-	sb.border_width_left = 2
-	sb.set_content_margin_all(4)
-	pc.add_theme_stylebox_override("panel", sb)
+	pc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pc.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 4.0, 6.0, 4.0))
 	_list_box.add_child(pc)
 
 	var hb := HBoxContainer.new()
@@ -735,23 +734,11 @@ func _add_row(title_txt: String, desc_txt: String, action_txt: String, accent: C
 func _make_btn(txt: String, accent: Color) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.add_theme_font_size_override("font_size", 6)
-	var sn := StyleBoxFlat.new()
-	sn.bg_color = Color(0.11, 0.14, 0.21, 0.95)
-	sn.border_color = accent.darkened(0.20)
-	sn.set_border_width_all(1)
-	sn.set_corner_radius_all(2)
-	sn.set_content_margin_all(3)
-	sn.anti_aliasing = false
-	var sf := sn.duplicate() as StyleBoxFlat
-	sf.bg_color = Color(0.18, 0.22, 0.30, 0.98)
-	sf.border_color = Color(1.0, 0.84, 0.32)
-	sf.set_border_width_all(2)
-	b.add_theme_stylebox_override("normal", sn)
-	b.add_theme_stylebox_override("hover", sf)
-	b.add_theme_stylebox_override("focus", sf)
-	b.add_theme_stylebox_override("pressed", sf)
-	b.add_theme_color_override("font_color", Color(0.97, 0.96, 0.90))
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var is_danger := (accent.r > 0.60 and accent.g < 0.42)
+	var is_accent := (accent.r > 0.85 and accent.g > 0.62)
+	MesozoicUIStyle.style_bronze_button(b, fnt, 6, is_accent, is_danger)
 	return b
 
 

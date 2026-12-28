@@ -200,11 +200,11 @@ func _build_sanctuary_hud(table: Dictionary) -> void:
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	top_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	top_bar.offset_left = -124.0
+	top_bar.offset_left = -134.0
 	top_bar.offset_right = -8.0
 	top_bar.offset_top = 8.0
 	top_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	top_bar.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 4.0, 8.0, 4.0))
+	top_bar.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 4.0, 10.0, 4.0))
 	_hud_layer.add_child(top_bar)
 
 	_header_lbl = Label.new()
@@ -216,20 +216,28 @@ func _build_sanctuary_hud(table: Dictionary) -> void:
 	_header_lbl.add_theme_color_override("font_color", Color("#FFE082"))
 	top_bar.add_child(_header_lbl)
 
+	var note_center := CenterContainer.new()
+	note_center.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	note_center.offset_left = 12.0
+	note_center.offset_right = -12.0
+	note_center.offset_top = -40.0
+	note_center.offset_bottom = -22.0
+	note_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_layer.add_child(note_center)
+
+	var note_pill := PanelContainer.new()
+	note_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	note_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 9.0, 2.0, 9.0, 2.0))
+	note_center.add_child(note_pill)
+
 	_ambient_note_lbl = Label.new()
-	_ambient_note_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_ambient_note_lbl.offset_left = 18.0
-	_ambient_note_lbl.offset_right = -18.0
-	_ambient_note_lbl.offset_top = -28.0
-	_ambient_note_lbl.offset_bottom = -8.0
 	_ambient_note_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if pixel_font != null:
 		_ambient_note_lbl.add_theme_font_override("font", pixel_font)
-	_ambient_note_lbl.add_theme_font_size_override("font_size", 7)
-	_ambient_note_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 0.94, 0.90))
-	_ambient_note_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.08))
-	_ambient_note_lbl.add_theme_constant_override("outline_size", 2)
-	_hud_layer.add_child(_ambient_note_lbl)
+	_ambient_note_lbl.add_theme_font_size_override("font_size", 5)
+	_ambient_note_lbl.add_theme_color_override("font_color", Color("#F2EAD3"))
+	note_pill.add_child(_ambient_note_lbl)
 
 
 func _refresh_ambient_note() -> void:

@@ -1622,52 +1622,27 @@ static func _build_obsidian_syndicate_hq(stage: Node3D, anims: Array[Dictionary]
 	_add_framed_art(stage, Vector3(-6.88, 2.20, 1.60), Vector2(1.42, 1.12), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)
 	_add_wall_sconce(stage, Vector3(-6.88, 2.20, 0.50), 90.0, pal, Color("#FFAA4A"), true)
 
-	# 3. East Paleo-Tech R&D Wing — 3 Translucent Cryo-Amber Containment Tubes (138, -64) with inner crystal cores & bronze struts!
+	# 3. East Paleo-Tech R&D Wing — 3 Hand-Crafted HD-2D Cryo-Specimen Cylinders (138, -64) on Carved Obsidian-Brass Plinth!
 	var tube_base := _m(Vector2(138, -64))
-	HD2DEnvironment.add_box(stage, Vector3(2.26, 0.42, 0.72), tube_base + Vector3(0.0, 0.21, 0.0), obs_dark)
-	HD2DEnvironment.add_box(stage, Vector3(2.34, 0.08, 0.78), tube_base + Vector3(0.0, 0.44, 0.0), pal["brass"])
-	var tube_glass_amber := StandardMaterial3D.new()
-	tube_glass_amber.albedo_color = Color(0.96, 0.74, 0.34, 0.28)
-	tube_glass_amber.emission_enabled = true
-	tube_glass_amber.emission = Color("#FFAE36")
-	tube_glass_amber.emission_energy_multiplier = 0.28
-	tube_glass_amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	tube_glass_amber.roughness = 0.14
-	var tube_glass_crimson := StandardMaterial3D.new()
-	tube_glass_crimson.albedo_color = Color(0.94, 0.34, 0.32, 0.30)
-	tube_glass_crimson.emission_enabled = true
-	tube_glass_crimson.emission = Color("#E84238")
-	tube_glass_crimson.emission_energy_multiplier = 0.32
-	tube_glass_crimson.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	tube_glass_crimson.roughness = 0.14
+	HD2DEnvironment.add_box(stage, Vector3(2.38, 0.24, 0.78), tube_base + Vector3(0.0, 0.12, 0.0), obs_dark)
+	HD2DEnvironment.add_box(stage, Vector3(2.46, 0.06, 0.84), tube_base + Vector3(0.0, 0.27, 0.0), pal["brass"])
 	for ti in range(3):
-		var tx := -0.72 + float(ti) * 0.72
-		_add_cyl(stage, 0.26, 0.28, 0.10, 12, tube_base + Vector3(tx, 0.52, 0.0), obs_dark)
-		_add_cyl(stage, 0.23, 0.23, 1.26, 14, tube_base + Vector3(tx, 1.18, 0.0), tube_glass_amber if ti != 1 else tube_glass_crimson, false)
-		# Internal glowing prehistoric fossil/amber specimen suspended inside each glass containment tube!
-		var core_sp := _add_sprite_prop(stage, "res://assets/interiors/lab_amber_showcase_fossil.png", tube_base + Vector3(tx, 0.78, 0.0), 0.74, true, ti == 1, 0.0)
-		if core_sp != null:
-			anims.append({ "kind": "bob_node", "node": core_sp, "base_y": 0.78, "amp": 0.04, "speed": 2.2, "phase": float(ti) * 1.1 })
-		# Vertical bronze containment ribs & top cap
-		for rib_x in [-0.22, 0.22]:
-			HD2DEnvironment.add_box(stage, Vector3(0.035, 1.30, 0.04), tube_base + Vector3(tx + rib_x, 1.18, 0.10), pal["brass"], false)
-		_add_cyl(stage, 0.27, 0.27, 0.12, 12, tube_base + Vector3(tx, 1.86, 0.0), pal["brass"])
-		_add_cyl(stage, 0.18, 0.22, 0.08, 12, tube_base + Vector3(tx, 1.94, 0.0), obs_dark)
-	HD2DEnvironment.add_omni_glow(stage, tube_base + Vector3(0.0, 1.35, 0.45), Color("#FFB448"), 0.85, 4.2)
+		var tx := -0.76 + float(ti) * 0.76
+		HD2DFurnitureKit.build_lab_cryo_cylinder(stage, tube_base + Vector3(tx, 0.30, -0.02), ti == 1, 1.84)
 
-	# Syndicate Recovery Med-Pod (174, 10) — Multi-Ring Sculpted Emerald-Brass Healing Cradle!
+	# Syndicate Recovery Med-Pod (174, 10) — Carved Obsidian & Brushed-Brass Emerald Restoration Cradle!
 	var med_p := _m(Vector2(174, 10))
-	HD2DEnvironment.add_box(stage, Vector3(1.18, 0.62, 0.82), med_p + Vector3(0.0, 0.31, 0.0), obs_dark)
-	HD2DEnvironment.add_box(stage, Vector3(1.26, 0.08, 0.90), med_p + Vector3(0.0, 0.64, 0.0), pal["brass"])
-	_add_cyl(stage, 0.42, 0.46, 0.10, 16, med_p + Vector3(0.0, 0.71, 0.0), obs_dark)
-	_add_cyl(stage, 0.34, 0.34, 0.06, 16, med_p + Vector3(0.0, 0.76, 0.0), emerald_med, false)
-	var med_dome := StandardMaterial3D.new()
-	med_dome.albedo_color = Color(0.32, 0.94, 0.66, 0.28)
-	med_dome.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	med_dome.roughness = 0.12
-	_add_cyl(stage, 0.30, 0.36, 0.32, 14, med_p + Vector3(0.0, 0.92, 0.0), med_dome, false)
-	_add_cyl(stage, 0.16, 0.20, 0.06, 12, med_p + Vector3(0.0, 1.10, 0.0), pal["brass"], false)
-	HD2DEnvironment.add_omni_glow(stage, med_p + Vector3(0.0, 1.18, 0.0), Color("#58EC9A"), 0.78, 3.8)
+	HD2DEnvironment.add_box(stage, Vector3(1.16, 0.56, 0.80), med_p + Vector3(0.0, 0.28, 0.0), obs_dark)
+	HD2DEnvironment.add_box(stage, Vector3(1.24, 0.08, 0.88), med_p + Vector3(0.0, 0.58, 0.0), pal["brass"])
+	HD2DEnvironment.add_box(stage, Vector3(0.96, 0.04, 0.06), med_p + Vector3(0.0, 0.42, 0.41), emerald_med, false)
+	_add_cyl(stage, 0.38, 0.44, 0.09, 16, med_p + Vector3(0.0, 0.65, 0.0), obs_dark)
+	_add_cyl(stage, 0.30, 0.32, 0.05, 16, med_p + Vector3(0.0, 0.70, 0.0), pal["brass"])
+	_add_cyl(stage, 0.24, 0.24, 0.04, 16, med_p + Vector3(0.0, 0.73, 0.0), emerald_med, false)
+	var med_core := _add_sprite_prop(stage, "res://assets/interiors/lab_amber_showcase_fossil.png", med_p + Vector3(0.0, 0.76, 0.0), 0.52, true, false, 0.0)
+	if med_core != null:
+		med_core.modulate = Color("#72F8B4")
+		anims.append({ "kind": "bob_node", "node": med_core, "base_y": 0.76, "amp": 0.04, "speed": 2.4, "phase": 0.6 })
+	HD2DEnvironment.add_omni_glow(stage, med_p + Vector3(0.0, 1.16, 0.0), Color("#58EC9A"), 0.74, 3.6)
 
 	# Reinforced Obsidian & Gold Vault Supply Chest (188, -62) + East Wall Posters & Sconce
 	var v_p := _m(Vector2(188, -62))

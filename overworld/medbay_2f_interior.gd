@@ -444,9 +444,8 @@ class _ScoutRaidBoardInteractable extends StaticBody2D:
 
 		var close_b := Button.new()
 		close_b.text = "CLOSE [ESC]"
-		if pixel_font != null:
-			close_b.add_theme_font_override("font", pixel_font)
-		close_b.add_theme_font_size_override("font_size", 6)
+		close_b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(close_b, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, false, true)
 		close_b.pressed.connect(close_board_ui)
 		vb.add_child(close_b)
 		close_b.call_deferred("grab_focus")
@@ -624,9 +623,8 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 			var btn := Button.new()
 			btn.text = str(spec[0])
 			btn.disabled = not has_party
-			if pixel_font != null:
-				btn.add_theme_font_override("font", pixel_font)
-			btn.add_theme_font_size_override("font_size", 6)
+			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			MesozoicUIStyle.style_bronze_button(btn, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, true, false)
 			var is_d := bool(spec[1])
 			var arch := str(spec[2])
 			btn.pressed.connect(func() -> void: launch_sparring_bout(is_d, arch, true))
@@ -634,9 +632,8 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 
 		var close_b := Button.new()
 		close_b.text = "CANCEL [ESC]"
-		if pixel_font != null:
-			close_b.add_theme_font_override("font", pixel_font)
-		close_b.add_theme_font_size_override("font_size", 6)
+		close_b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(close_b, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, false, true)
 		close_b.pressed.connect(close_modal)
 		vb.add_child(close_b)
 		close_b.call_deferred("grab_focus")
@@ -779,9 +776,9 @@ class _DailyChallengerNPC extends StaticBody2D:
 		var fight_b := Button.new()
 		fight_b.text = "ACCEPT EXHIBITION!"
 		fight_b.disabled = not has_party
-		if pixel_font != null:
-			fight_b.add_theme_font_override("font", pixel_font)
-		fight_b.add_theme_font_size_override("font_size", 6)
+		fight_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fight_b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(fight_b, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, true, false)
 		fight_b.pressed.connect(func() -> void:
 			if GameState == null or GameState.party.is_empty():
 				close_modal()
@@ -802,9 +799,9 @@ class _DailyChallengerNPC extends StaticBody2D:
 
 		var cancel_b := Button.new()
 		cancel_b.text = "MAYBE LATER"
-		if pixel_font != null:
-			cancel_b.add_theme_font_override("font", pixel_font)
-		cancel_b.add_theme_font_size_override("font_size", 6)
+		cancel_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cancel_b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(cancel_b, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, false, true)
 		cancel_b.pressed.connect(close_modal)
 		row.add_child(cancel_b)
 		if has_party:
@@ -966,9 +963,8 @@ class _RelicAppraiserNPC extends StaticBody2D:
 		hdr.add_child(title)
 		var close_b := Button.new()
 		close_b.text = "CLOSE"
-		if pixel_font != null:
-			close_b.add_theme_font_override("font", pixel_font)
-		close_b.add_theme_font_size_override("font_size", 6)
+		close_b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(close_b, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, false, true)
 		close_b.pressed.connect(close_modal)
 		hdr.add_child(close_b)
 
@@ -1015,9 +1011,8 @@ class _RelicAppraiserNPC extends StaticBody2D:
 
 			var tb := Button.new()
 			tb.text = "TRADE"
-			if pixel_font != null:
-				tb.add_theme_font_override("font", pixel_font)
-			tb.add_theme_font_size_override("font_size", 5)
+			tb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			MesozoicUIStyle.style_bronze_button(tb, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 5, true, false)
 			var rid := str(spec["item_id"])
 			tb.pressed.connect(func() -> void:
 				var tr := trade_for_relic(rid, false)
@@ -1171,9 +1166,8 @@ class _TeaMasterNPC extends StaticBody2D:
 		hdr.add_child(title)
 		var close_b := Button.new()
 		close_b.text = "CLOSE"
-		if pixel_font != null:
-			close_b.add_theme_font_override("font", pixel_font)
-		close_b.add_theme_font_size_override("font_size", 6)
+		close_b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(close_b, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, false, true)
 		close_b.pressed.connect(close_modal)
 		hdr.add_child(close_b)
 
@@ -1201,9 +1195,8 @@ class _TeaMasterNPC extends StaticBody2D:
 			var b := Button.new()
 			b.text = "ORDER"
 			b.disabled = not has_party
-			if pixel_font != null:
-				b.add_theme_font_override("font", pixel_font)
-			b.add_theme_font_size_override("font_size", 6)
+			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			MesozoicUIStyle.style_bronze_button(b, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, true, false)
 			var cid := str(entry["id"])
 			b.pressed.connect(func() -> void:
 				var res := purchase_treat(cid, false)
@@ -1351,9 +1344,8 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 		var dojo_btn := Button.new()
 		dojo_btn.text = "LAUNCH BATTLE DOJO REMATCHES" if dojo_ok else "🔒 BATTLE DOJO (Clear 2 Apex Trials)"
 		dojo_btn.disabled = not dojo_ok
-		if pixel_font != null:
-			dojo_btn.add_theme_font_override("font", pixel_font)
-		dojo_btn.add_theme_font_size_override("font_size", 6)
+		dojo_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(dojo_btn, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, dojo_ok, false)
 		dojo_btn.pressed.connect(func() -> void:
 			launch_dojo_bout(true)
 		)
@@ -1363,9 +1355,8 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 		var tower_btn := Button.new()
 		tower_btn.text = "LAUNCH BATTLE TOWER RUN" if tower_ok else "🔒 BATTLE TOWER (Clear 6 Apex Trials)"
 		tower_btn.disabled = not tower_ok
-		if pixel_font != null:
-			tower_btn.add_theme_font_override("font", pixel_font)
-		tower_btn.add_theme_font_size_override("font_size", 6)
+		tower_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(tower_btn, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, tower_ok, false)
 		tower_btn.pressed.connect(func() -> void:
 			launch_tower_bout(true)
 		)
@@ -1373,9 +1364,8 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 
 		var close_b := Button.new()
 		close_b.text = "CLOSE [ESC]"
-		if pixel_font != null:
-			close_b.add_theme_font_override("font", pixel_font)
-		close_b.add_theme_font_size_override("font_size", 6)
+		close_b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(close_b, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, false, true)
 		close_b.pressed.connect(close_modal)
 		vb.add_child(close_b)
 		close_b.call_deferred("grab_focus")

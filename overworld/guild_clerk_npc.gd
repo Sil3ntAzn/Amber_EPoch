@@ -294,7 +294,8 @@ func _refresh_modal() -> void:
 			var is_done := claimed_arr.has(th)
 			var can_claim := (tot >= th) and not is_done
 			var card := PanelContainer.new()
-			card.add_theme_stylebox_override("panel", _make_box(Color(0.10, 0.12, 0.18), Color("#FFD26A") if can_claim else (Color(0.45, 0.78, 0.52) if is_done else Color(0.32, 0.38, 0.48)), 1, 5))
+			card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if can_claim else "recessed_slate_pill", 7.0, 5.0, 7.0, 5.0))
 			_list_box.add_child(card)
 			var h := HBoxContainer.new()
 			h.add_theme_constant_override("separation", 6)
@@ -340,7 +341,8 @@ func _refresh_modal() -> void:
 
 func _add_mission_row(m: Dictionary, btn_txt: String, bg: Color, border: Color, cb: Callable) -> void:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _make_box(Color(0.10, 0.12, 0.18), border.darkened(0.20), 1, 5))
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 7.0, 5.0, 7.0, 5.0))
 	_list_box.add_child(card)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
@@ -383,14 +385,12 @@ func _make_btn(txt: String, bg: Color, border: Color) -> Button:
 	return b
 
 
-func _style_btn(b: Button, bg: Color, border: Color) -> void:
-	if pixel_font != null:
-		b.add_theme_font_override("font", pixel_font)
-	b.add_theme_font_size_override("font_size", 6)
-	b.add_theme_stylebox_override("normal", _make_box(bg, border.darkened(0.22), 1, 3))
-	b.add_theme_stylebox_override("hover", _make_box(bg.lightened(0.14), border, 1, 3))
-	b.add_theme_stylebox_override("focus", _make_box(bg.lightened(0.14), border, 1, 3))
-	b.add_theme_color_override("font_color", Color("#F5EFE6"))
+func _style_btn(b: Button, _bg: Color, border: Color) -> void:
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var fnt: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
+	var is_danger := (border.r > 0.75 and border.g < 0.50)
+	var is_accent := (border.r > 0.85 and border.g > 0.65) or (border.g > 0.80)
+	MesozoicUIStyle.style_bronze_button(b, fnt, 6, is_accent, is_danger)
 
 
 func _make_box(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:

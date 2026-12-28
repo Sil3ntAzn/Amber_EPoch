@@ -393,8 +393,8 @@ static func _populate_bogstilt(zone: OverworldZone2D) -> void:
 	_add_walker(zone, "BogstiltBayouFisher", "Bayou Fisher Mako", "reef_diver", Vector2(168.0, 352.0),
 		PackedVector2Array([Vector2(148.0, 352.0), Vector2(204.0, 352.0)]), "crests", "Bogstilt",
 		"[mood=happy]I cast straight off our SW cypress deck every morning—reminds me of floating villages built over sunlit shoals!", 20.0)
-	_add_walker(zone, "BogstiltApricornFan", "Artisan Fan Tovi", "apricorn_artisan", Vector2(648.0, 212.0),
-		PackedVector2Array([Vector2(616.0, 212.0), Vector2(688.0, 212.0)]), "both", "Bogstilt",
+	_add_walker(zone, "BogstiltApricornFan", "Artisan Fan Tovi", "apricorn_artisan", Vector2(620.0, 212.0),
+		PackedVector2Array([Vector2(616.0, 212.0), Vector2(634.0, 212.0)]), "both", "Bogstilt",
 		"The NE Apricorn Workshop pier smells like cured amber cedar—best Lure and Friend Orbs in the Jurassic Basin!", 21.0)
 	_add_dino(zone, "BogstiltMarshSapshell", "sapshell", "Bayou Sapshell", Vector2(448.0, 344.0), "sniff",
 		PackedVector2Array([Vector2(424.0, 344.0), Vector2(476.0, 344.0)]), 16.0)

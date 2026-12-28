@@ -337,12 +337,14 @@ func _build_arcade_hud() -> void:
 
 	var pill := PanelContainer.new()
 	pill.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pill.offset_left = -168.0
-	pill.offset_top = 6.0
-	pill.offset_right = -6.0
+	pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	pill.offset_left = -132.0
+	pill.offset_top = 8.0
+	pill.offset_right = -8.0
 	pill.offset_bottom = 28.0
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_END
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 4.0, 8.0, 4.0))
+	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 4.0, 9.0, 4.0))
 	root.add_child(pill)
 
 	var row := HBoxContainer.new()

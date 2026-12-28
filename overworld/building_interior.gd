@@ -3689,41 +3689,54 @@ class _TechMartClerk extends StaticBody2D:
 		add_child(_greeting_layer)
 		MesozoicUIStyle.push_modal_overlay(_greeting_layer)
 		var panel := PanelContainer.new()
-		panel.position = Vector2(18.0, 158.0)
-		panel.size = Vector2(348.0, 72.0)
+		panel.position = Vector2(22.0, 154.0)
+		panel.size = Vector2(340.0, 76.0)
 		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.09, 0.12, 0.96)
-		sb.border_color = Color("#C89B4B")
-		sb.anti_aliasing = false
-		sb.set_border_width_all(2)
-		sb.set_content_margin_all(7)
-		panel.add_theme_stylebox_override("panel", sb)
+		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0))
 		_greeting_layer.add_child(panel)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		panel.add_child(hb)
+		var clerk_tex := BW2CharacterSprite.load_portrait("mart_clerk")
+		if clerk_tex != null:
+			var pb := PanelContainer.new()
+			pb.custom_minimum_size = Vector2(44.0, 44.0)
+			pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pb.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_bronze", 4.0, 4.0, 4.0, 4.0))
+			hb.add_child(pb)
+			var tr := TextureRect.new()
+			tr.texture = clerk_tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(36.0, 36.0)
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			pb.add_child(tr)
 		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vb.add_theme_constant_override("separation", 4)
-		panel.add_child(vb)
+		hb.add_child(vb)
+		var fnt: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
 		var sp := Label.new()
 		sp.text = "TECH-MART CLERK"
-		if pixel_font != null:
-			sp.add_theme_font_override("font", pixel_font)
-		sp.add_theme_font_size_override("font_size", 7)
-		sp.add_theme_color_override("font_color", Color("#FFB84D"))
+		if fnt != null:
+			sp.add_theme_font_override("font", fnt)
+		sp.add_theme_font_size_override("font_size", 6)
+		sp.add_theme_color_override("font_color", Color("#FFE28A"))
 		vb.add_child(sp)
 		var body := Label.new()
 		body.text = msg
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		if pixel_font != null:
-			body.add_theme_font_override("font", pixel_font)
-		body.add_theme_font_size_override("font_size", 6)
+		if fnt != null:
+			body.add_theme_font_override("font", fnt)
+		body.add_theme_font_size_override("font_size", 5)
 		body.add_theme_color_override("font_color", Color("#F5EFE6"))
 		vb.add_child(body)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		vb.add_child(row)
-		var shop_btn := _make_clerk_btn("BROWSE SHOP", Color("#FFB84D"))
-		var bye_btn := _make_clerk_btn("MAYBE LATER [ESC]", Color(0.62, 0.66, 0.72))
+		var shop_btn := _make_clerk_btn("BROWSE SHOP", Color("#FFB84D"), true)
+		var bye_btn := _make_clerk_btn("MAYBE LATER [ESC]", Color(0.62, 0.66, 0.72), false)
 		row.add_child(shop_btn)
 		row.add_child(bye_btn)
 		_shop_btn = shop_btn
@@ -3790,27 +3803,14 @@ class _TechMartClerk extends StaticBody2D:
 				elif is_instance_valid(_shop_btn):
 					_shop_btn.pressed.emit()
 
-	func _make_clerk_btn(txt: String, border_col: Color) -> Button:
+	func _make_clerk_btn(txt: String, _border_col: Color, is_primary: bool = false) -> Button:
 		var b := Button.new()
 		b.text = txt
+		b.custom_minimum_size = Vector2(0.0, 16.0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if pixel_font != null:
-			b.add_theme_font_override("font", pixel_font)
-		b.add_theme_font_size_override("font_size", 6)
-		var nsb := StyleBoxFlat.new()
-		nsb.bg_color = Color(0.11, 0.13, 0.18, 0.96)
-		nsb.border_color = border_col.darkened(0.25)
-		nsb.set_border_width_all(1)
-		nsb.set_content_margin_all(4)
-		nsb.anti_aliasing = false
-		var fsb := nsb.duplicate() as StyleBoxFlat
-		fsb.bg_color = Color(0.18, 0.16, 0.12, 0.98)
-		fsb.border_color = border_col
-		b.add_theme_stylebox_override("normal", nsb)
-		b.add_theme_stylebox_override("hover", fsb)
-		b.add_theme_stylebox_override("focus", fsb)
-		b.add_theme_color_override("font_color", Color("#F5EFE6"))
+		var fnt: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
+		MesozoicUIStyle.style_bronze_button(b, fnt, 5, is_primary, false)
 		return b
 
 	func _launch_shop_popup() -> void:
