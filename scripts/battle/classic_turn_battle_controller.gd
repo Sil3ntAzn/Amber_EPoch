@@ -1,0 +1,2270 @@
+class_name ClassicTurnBattleController
+extends CanvasLayer
+
+## Authentic Classic Pokémon / Pokémon Infinite Fusion Turn-Based Battle Engine & Carved-Bronze UI
+## (res://scripts/battle/classic_turn_battle_controller.gd).
+##
+## Mounted inside ArenaBattleScene when TrainerSettings.is_turn_based_battle() is enabled
+## (or toggled live mid-battle via the [TB/RT] button). Shares 100% of ArenaBattleScene's
+## HD-2D 3D stage, sprites (including custom Infinite Fusion sprites & shinies), move VFX,
+## signature animations, audio/cries, catching, Bag, XP/Level-Up/Evolution, and story hooks.
+##
+## Classic Pokémon Rules Implemented:
+##  - 4-option command menu: FIGHT / BAG / POKéMON / RUN + 2x2 Move Grid with Type, Category, PP & Effectiveness
+##  - Full PP tracking per party member & Struggle when all moves reach 0 PP
+##  - Official Priority brackets (+6 Switch/Item/Run, +4 Protect, +3 Fake Out, +2 Extreme Speed, +1 Quick Attack/Prankster, 0 Normal, -6 Roar)
+##  - Speed order with Stat Stages (-6..+6), Paralysis (0.5x), Tailwind (2x), Weather Speed Abilities (2x), Choice Scarf (1.5x), Trick Room reversal & 50/50 speed ties
+##  - Turn-based Status Checks: Sleep (1-3 turns), Freeze (20% thaw / Fire move instant thaw), Paralysis (25% full para), Flinch (same-turn interrupt)
+##  - Two-turn moves (Fly / Dig / Dive / Phantom Force), Fake Out (turn 1 only), Sucker Punch (foe attacking move), Protect consecutive decay
+##  - End-of-Turn classic order: Weather (5/8 turns) -> Terrain (5/8 turns) -> Leftovers/Black Sludge/Speed Boost/Shed Skin -> Burn/Poison/Toxic ramp -> Perish Song -> Wish -> Primal Charge
+##  - Full 1v1 Singles, 2v2 Doubles (per-slot actions + target cycling), and 1v3 Story Trio Boss support
+##  - Authentic Gen 3-9 Wild Run formula (Speed + attempts + Run Away / Smoke Ball + trap checks)
+
+signal turn_started(turn_number: int)
+signal turn_completed(turn_number: int)
+signal menu_state_changed(state_name: String)
+
+enum MenuState {
+	HIDDEN,
+	MAIN,
+	FIGHT,
+	PARTY,
+	EXECUTING,
+}
+
+const CLASSIC_PP_BY_ID: Dictionary = {
+	"tackle": 35, "scratch": 35, "pound": 35, "quick_attack": 30, "growl": 40, "leer": 30, "tail_whip": 30,
+	"ember": 25, "water_gun": 25, "vine_whip": 25, "thunder_shock": 30, "gust": 35, "bite": 25,
+	"aqua_jet": 20, "bullet_punch": 30, "ice_shard": 30, "mach_punch": 30, "shadow_sneak": 30,
+	"extreme_speed": 5, "fake_out": 10, "sucker_punch": 5, "protect": 10, "detect": 5,
+	"spiky_shield": 10, "burning_bulwark": 10, "endure": 10, "substitute": 10,
+	"swords_dance": 20, "dragon_dance": 20, "calm_mind": 20, "nasty_plot": 20, "shell_smash": 15,
+	"bulk_up": 20, "iron_defense": 15, "amnesia": 20, "agility": 30, "focus_energy": 30,
+	"recover": 5, "roost": 5, "synthesis": 5, "moonlight": 5, "morning_sun": 5, "soft_boiled": 5, "wish": 10,
+	"will_o_wisp": 15, "thunder_wave": 20, "toxic": 10, "sleep_powder": 15, "spore": 15, "hypnosis": 20,
+	"stealth_rock": 20, "spikes": 20, "toxic_spikes": 20, "sticky_web": 20, "rapid_spin": 40, "defog": 15,
+	"reflect": 20, "light_screen": 30, "aurora_veil": 20, "tailwind": 15, "trick_room": 5,
+	"sunny_day": 5, "rain_dance": 5, "sandstorm": 10, "snowscape": 10, "hail": 10,
+	"taunt": 20, "encore": 5, "haze": 30, "perish_song": 5, "destiny_bond": 5, "heal_bell": 5,
+	"u_turn": 20, "volt_switch": 20, "flip_turn": 20, "parting_shot": 20, "baton_pass": 40, "roar": 20, "whirlwind": 20,
+	"flamethrower": 15, "surf": 15, "thunderbolt": 15, "ice_beam": 15, "energy_ball": 10, "psychic": 10,
+	"shadow_ball": 15, "dark_pulse": 15, "flash_cannon": 10, "moonblast": 15, "sludge_bomb": 10,
+	"earth_power": 10, "aura_sphere": 20, "air_slash": 15, "bug_buzz": 10, "dragon_pulse": 10,
+	"earthquake": 10, "stone_edge": 5, "rock_slide": 10, "close_combat": 5, "flare_blitz": 15,
+	"dragon_claw": 15, "outrage": 10, "crunch": 15, "iron_head": 15, "play_rough": 10,
+	"knock_off": 20, "x_scissor": 15, "leaf_blade": 15, "waterfall": 15, "liquidation": 10,
+	"fire_blast": 5, "hydro_pump": 5, "thunder": 10, "blizzard": 5, "draco_meteor": 5, "hyper_beam": 5,
+	"fly": 15, "dig": 10, "dive": 10, "phantom_force": 10,
+}
+
+var arena_scene: Node = null
+var active: bool = false
+var menu_state: int = MenuState.HIDDEN
+var turn_number: int = 1
+var is_executing_turn: bool = false
+var instant_turn_pacing: bool = false
+
+# Per-battle classic Pokémon trackers
+var _pp_by_party_idx: Dictionary = {}        # party_idx -> { move_id: int }
+var _enemy_pp_by_slot: Dictionary = {}       # enemy_slot_key -> { move_id: int }
+var _battler_state: Dictionary = {}          # instance_id -> { turns_on_field, sleep_turns, flinched, protect_active, two_turn_move, two_turn_target, toxic_n, taunt_turns, encore_turns, encore_move_id, perish_count }
+var _weather_turns_left: int = 0
+var _terrain_turns_left: int = 0
+var _trick_room_turns_left: int = 0
+var _side_screens_turns: Dictionary = { "player": {}, "enemy": {} } # screen_name -> turns_left
+var _side_wish_turns: Dictionary = { "player": {}, "enemy": {} }    # { turns: int, heal: int }
+var _escape_attempts: int = 0
+
+# Doubles (2v2) action selection buffer
+var _selecting_player_slot: int = 0
+var _queued_player_actions: Array[Dictionary] = []
+var _queued_primal_for_slot: Dictionary = {} # slot_idx -> bool
+var _selected_target_enemy_slot: int = 0
+var _forced_faint_switch: bool = false
+var _forced_faint_slot: int = 0
+var _enemy_replaced_this_turn: Dictionary = {}
+var _player_replaced_this_turn: Dictionary = {}
+var _pending_sendout_announce: Array[String] = []
+
+# Selection cursor indices for crisp keyboard/gamepad navigation
+var _main_cursor: int = 0
+var _move_cursor: int = 0
+var _party_cursor: int = 0
+var _advance_requested: bool = false
+var _blink_t: float = 0.0
+
+# UI nodes (Carved-Bronze HD-2D 9-slice, strict TEXTURE_FILTER_NEAREST)
+var _root: Control = null
+var _dock_main: Control = null
+var _msg_panel: PanelContainer = null
+var _msg_label: Label = null
+var _msg_arrow: Label = null
+var _cmd_panel: PanelContainer = null
+var _cmd_buttons: Array[Button] = []
+
+var _dock_fight: Control = null
+var _move_grid_panel: PanelContainer = null
+var _move_buttons: Array[Button] = []
+var _move_meta: Array[Dictionary] = []
+var _info_panel: PanelContainer = null
+var _info_type_lbl: Label = null
+var _info_stats_lbl: Label = null
+var _info_extra_lbl: Label = null
+var _primal_toggle_btn: Button = null
+var _fight_back_btn: Button = null
+var _target_cycle_btn: Button = null
+
+var _dock_exec: PanelContainer = null
+var _exec_label: Label = null
+var _exec_arrow: Label = null
+
+var _party_overlay: PanelContainer = null
+var _party_title_lbl: Label = null
+var _party_buttons: Array[Button] = []
+var _party_indices: Array[int] = []
+var _party_cancel_btn: Button = null
+
+
+func _ready() -> void:
+	layer = 34
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	instant_turn_pacing = DisplayServer.get_name() == "headless"
+	_build_ui()
+	visible = false
+
+
+func bind_scene(scene: Node) -> void:
+	arena_scene = scene
+
+
+func activate(initial_message: String = "") -> void:
+	if arena_scene == null or not is_instance_valid(arena_scene):
+		return
+	active = true
+	visible = true
+	is_executing_turn = false
+	_forced_faint_switch = false
+	_queued_player_actions.clear()
+	_queued_primal_for_slot.clear()
+	_selecting_player_slot = 0
+	_selected_target_enemy_slot = _first_alive_enemy_slot()
+	_ensure_all_battlers_initialized()
+	if is_instance_valid(arena_scene.battle_hud):
+		arena_scene.battle_hud.set_turn_based_mode(true, turn_number)
+	var prompt := initial_message.strip_edges()
+	if prompt.is_empty():
+		prompt = _default_prompt_text()
+	_show_main_menu(prompt)
+
+
+func deactivate() -> void:
+	active = false
+	visible = false
+	is_executing_turn = false
+	_forced_faint_switch = false
+	_set_menu_state(MenuState.HIDDEN)
+	if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.battle_hud):
+		arena_scene.battle_hud.set_turn_based_mode(false, turn_number)
+
+
+func on_battle_ended() -> void:
+	is_executing_turn = false
+	_forced_faint_switch = false
+	_set_menu_state(MenuState.HIDDEN)
+	visible = false
+
+
+func on_battler_switched_in(b: ArenaBattler, is_player_side: bool, slot_idx: int = 0) -> void:
+	if not is_instance_valid(b):
+		return
+	b.turn_based_mode = active
+	b.pb_ranked_rules_enabled = not active
+	_reset_battler_turn_state(b)
+	_ensure_pp_initialized(b, is_player_side, slot_idx)
+	if is_executing_turn:
+		if is_player_side:
+			_player_replaced_this_turn[slot_idx] = true
+		else:
+			_enemy_replaced_this_turn[slot_idx] = true
+	if active and not is_executing_turn and menu_state in [MenuState.MAIN, MenuState.FIGHT]:
+		_refresh_move_grid()
+		_set_main_message(_default_prompt_text())
+
+
+func on_enemy_trainer_sendout_finished(sent_name: String, slot_idx: int = 0) -> void:
+	if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	_ensure_all_battlers_initialized()
+	_selected_target_enemy_slot = _first_alive_enemy_slot()
+	if is_executing_turn:
+		_enemy_replaced_this_turn[slot_idx] = true
+		var t_nm := str(arena_scene._battle_context.get("trainer_name", "Trainer")).strip_edges()
+		if t_nm.is_empty():
+			t_nm = "Foe"
+		_pending_sendout_announce.append("%s sent out %s!" % [t_nm, sent_name.to_upper()])
+	else:
+		_begin_next_turn("Foe sent out %s! %s" % [sent_name.to_upper(), _default_prompt_text()])
+
+
+func open_forced_faint_switch(slot_idx: int = 0) -> void:
+	if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	_forced_faint_switch = true
+	_forced_faint_slot = slot_idx
+	_open_party_menu(true)
+
+
+func on_player_bag_item_used(item_id: String, party_idx: int) -> void:
+	if not active or is_executing_turn or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	var item_label := item_id.replace("_", " ").to_upper()
+	var mon_name := "your partner"
+	if party_idx >= 0 and party_idx < GameState.party.size():
+		mon_name = str(GameState.party[party_idx].get("display_name", "partner")).to_upper()
+	var act := {
+		"kind": "bag_item",
+		"is_player": true,
+		"slot": _selecting_player_slot,
+		"item_id": item_id,
+		"item_label": item_label,
+		"target_name": mon_name,
+		"priority": 6,
+	}
+	_submit_player_action(act)
+
+
+func on_player_ball_broke_free(ball_name: String, wild_name: String) -> void:
+	if not active or is_executing_turn or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	var act := {
+		"kind": "ball_failed",
+		"is_player": true,
+		"slot": _selecting_player_slot,
+		"ball_name": ball_name,
+		"wild_name": wild_name,
+		"priority": 6,
+	}
+	_submit_player_action(act)
+
+
+func get_max_pp_for_move(mv: MoveVFXData) -> int:
+	if mv == null:
+		return 15
+	var mid := mv.move_id.strip_edges().to_lower()
+	if CLASSIC_PP_BY_ID.has(mid):
+		return int(CLASSIC_PP_BY_ID[mid])
+	if mv.category == MoveVFXData.Category.STATUS:
+		return 10 if mv.heal_percent > 0.0 else 15
+	if mv.power >= 110:
+		return 5
+	if mv.power >= 85:
+		return 10
+	if mv.power >= 65:
+		return 15
+	return 25
+
+
+func get_current_pp(b: ArenaBattler, is_player_side: bool, slot_idx: int, mv: MoveVFXData) -> int:
+	if mv == null:
+		return 0
+	if mv.move_id == "struggle":
+		return 1
+	var map := _get_pp_map(b, is_player_side, slot_idx)
+	var mid := mv.move_id.strip_edges().to_lower()
+	if not map.has(mid):
+		map[mid] = get_max_pp_for_move(mv)
+	return int(map[mid])
+
+
+func _consume_pp(b: ArenaBattler, is_player_side: bool, slot_idx: int, mv: MoveVFXData, target: ArenaBattler = null) -> void:
+	if mv == null or mv.move_id == "struggle":
+		return
+	var map := _get_pp_map(b, is_player_side, slot_idx)
+	var mid := mv.move_id.strip_edges().to_lower()
+	var cur := get_current_pp(b, is_player_side, slot_idx, mv)
+	var cost := 2 if (is_instance_valid(target) and target.has_ability("pressure")) else 1
+	map[mid] = maxi(0, cur - cost)
+
+
+func _get_pp_map(b: ArenaBattler, is_player_side: bool, slot_idx: int) -> Dictionary:
+	if is_player_side and is_instance_valid(b) and b.party_index >= 0:
+		if not _pp_by_party_idx.has(b.party_index):
+			_pp_by_party_idx[b.party_index] = {}
+		return _pp_by_party_idx[b.party_index] as Dictionary
+	var key := "%s_%d_%s" % ["p" if is_player_side else "e", slot_idx, b.species_id if is_instance_valid(b) else "x"]
+	if not _enemy_pp_by_slot.has(key):
+		_enemy_pp_by_slot[key] = {}
+	return _enemy_pp_by_slot[key] as Dictionary
+
+
+func _ensure_pp_initialized(b: ArenaBattler, is_player_side: bool, slot_idx: int) -> void:
+	if not is_instance_valid(b):
+		return
+	var map := _get_pp_map(b, is_player_side, slot_idx)
+	for mv in b.moves:
+		if mv != null:
+			var mid := mv.move_id.strip_edges().to_lower()
+			if not map.has(mid):
+				map[mid] = get_max_pp_for_move(mv)
+
+
+func _get_bstate(b: ArenaBattler) -> Dictionary:
+	var bid := b.get_instance_id()
+	if not _battler_state.has(bid):
+		_battler_state[bid] = {
+			"turns_on_field": 0,
+			"sleep_turns": 0,
+			"flinched": false,
+			"protect_active": false,
+			"two_turn_move": null,
+			"two_turn_target": null,
+			"toxic_n": 1,
+			"taunt_turns": 0,
+			"encore_turns": 0,
+			"encore_move_id": "",
+			"perish_count": 0,
+			"destiny_bond": false,
+		}
+	return _battler_state[bid] as Dictionary
+
+
+func _reset_battler_turn_state(b: ArenaBattler) -> void:
+	if not is_instance_valid(b):
+		return
+	var bid := b.get_instance_id()
+	_battler_state[bid] = {
+		"turns_on_field": 0,
+		"sleep_turns": (randi_range(1, 3) if b.status == ArenaBattler.StatusCondition.SLEEP else 0),
+		"flinched": false,
+		"protect_active": false,
+		"two_turn_move": null,
+		"two_turn_target": null,
+		"toxic_n": 1,
+		"taunt_turns": 0,
+		"encore_turns": 0,
+		"encore_move_id": "",
+		"perish_count": 0,
+		"destiny_bond": false,
+	}
+
+
+func _ensure_all_battlers_initialized() -> void:
+	if not is_instance_valid(arena_scene):
+		return
+	var p_list := _get_active_player_battlers()
+	for i in range(p_list.size()):
+		var b := p_list[i]
+		b.turn_based_mode = true
+		b.pb_ranked_rules_enabled = false
+		_ensure_pp_initialized(b, true, i)
+		_get_bstate(b)
+	var e_list := _get_active_enemy_battlers()
+	for j in range(e_list.size()):
+		var eb := e_list[j]
+		eb.turn_based_mode = true
+		eb.pb_ranked_rules_enabled = false
+		_ensure_pp_initialized(eb, false, j)
+		_get_bstate(eb)
+
+
+func _get_active_player_battlers() -> Array[ArenaBattler]:
+	var out: Array[ArenaBattler] = []
+	if not is_instance_valid(arena_scene):
+		return out
+	if is_instance_valid(arena_scene.pb_engine) and arena_scene.pb_engine.is_doubles():
+		for pf in arena_scene.pb_engine.player_fighters:
+			if is_instance_valid(pf) and is_instance_valid(pf.battler):
+				out.append(pf.battler)
+		if not out.is_empty():
+			return out
+	if is_instance_valid(arena_scene.player_battler):
+		out.append(arena_scene.player_battler)
+	return out
+
+
+func _get_active_enemy_battlers() -> Array[ArenaBattler]:
+	var out: Array[ArenaBattler] = []
+	if not is_instance_valid(arena_scene):
+		return out
+	if is_instance_valid(arena_scene.pb_engine) and arena_scene.pb_engine.is_multi_enemy_format():
+		for ef in arena_scene.pb_engine.enemy_fighters:
+			if is_instance_valid(ef) and is_instance_valid(ef.battler):
+				out.append(ef.battler)
+		if not out.is_empty():
+			return out
+	if is_instance_valid(arena_scene.enemy_battler):
+		out.append(arena_scene.enemy_battler)
+	return out
+
+
+func _first_alive_player_slot() -> int:
+	var list := _get_active_player_battlers()
+	for i in range(list.size()):
+		if is_instance_valid(list[i]) and list[i].hp > 0:
+			return i
+	return 0
+
+
+func _first_alive_enemy_slot() -> int:
+	var list := _get_active_enemy_battlers()
+	for i in range(list.size()):
+		if is_instance_valid(list[i]) and list[i].hp > 0:
+			return i
+	return 0
+
+
+func _current_selecting_battler() -> ArenaBattler:
+	var list := _get_active_player_battlers()
+	if _selecting_player_slot >= 0 and _selecting_player_slot < list.size():
+		return list[_selecting_player_slot]
+	return arena_scene.player_battler if is_instance_valid(arena_scene) else null
+
+
+func _current_target_enemy() -> ArenaBattler:
+	var list := _get_active_enemy_battlers()
+	if _selected_target_enemy_slot >= 0 and _selected_target_enemy_slot < list.size():
+		var cand := list[_selected_target_enemy_slot]
+		if is_instance_valid(cand) and cand.hp > 0:
+			return cand
+	_selected_target_enemy_slot = _first_alive_enemy_slot()
+	if _selected_target_enemy_slot < list.size():
+		return list[_selected_target_enemy_slot]
+	return arena_scene.enemy_battler if is_instance_valid(arena_scene) else null
+
+
+func _clean_mon_name(b: ArenaBattler) -> String:
+	if not is_instance_valid(b):
+		return "POKéMON"
+	var raw := b.display_name.strip_edges()
+	if raw.to_lower().begins_with("wild "):
+		raw = raw.substr(5).strip_edges()
+	return raw.to_upper()
+
+
+func _format_battler_label(b: ArenaBattler, is_player_side: bool) -> String:
+	var nm := _clean_mon_name(b)
+	if is_player_side:
+		return nm
+	var is_wild := true
+	if is_instance_valid(arena_scene):
+		var mode := str(arena_scene._battle_context.get("mode", "wild")).strip_edges().to_lower()
+		is_wild = (mode != "trainer") and not bool(arena_scene._battle_context.get("is_trainer_battle", false))
+	return ("Wild " + nm) if is_wild else ("Foe " + nm)
+
+
+func _default_prompt_text() -> String:
+	var pb := _current_selecting_battler()
+	var nm := _clean_mon_name(pb) if is_instance_valid(pb) else "PARTNER"
+	var p_list := _get_active_player_battlers()
+	if p_list.size() > 1:
+		return "Slot %d — What will %s do?" % [_selecting_player_slot + 1, nm]
+	return "What will %s do?" % nm
+
+
+# ==============================================================================
+# UI CONSTRUCTION (384x240 Carved-Bronze HD-2D Classic Pokémon Battle Bar)
+# ==============================================================================
+
+func _pt_sb(asset_stem: String, pad_h: float = 5.0, pad_v: float = 3.0) -> StyleBoxTexture:
+	return MesozoicUIStyle.load_paleo_tech_stylebox(asset_stem, pad_h, pad_v, pad_h, pad_v)
+
+
+func _build_ui() -> void:
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	_root = Control.new()
+	_root.name = "ClassicTurnBattleRoot"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_root)
+
+	# --- 1. MAIN MENU DOCK (Left Message Box + Right 2x2 FIGHT/BAG/POKéMON/RUN) ---
+	_dock_main = Control.new()
+	_dock_main.name = "ClassicMainDock"
+	_dock_main.position = Vector2(4.0, 172.0)
+	_dock_main.size = Vector2(376.0, 64.0)
+	_dock_main.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_dock_main)
+
+	_msg_panel = PanelContainer.new()
+	_msg_panel.name = "ClassicMessagePanel"
+	_msg_panel.position = Vector2(0.0, 0.0)
+	_msg_panel.size = Vector2(232.0, 64.0)
+	_msg_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 10.0, 7.0))
+	_dock_main.add_child(_msg_panel)
+
+	var msg_rel := Control.new()
+	msg_rel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	msg_rel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_msg_panel.add_child(msg_rel)
+
+	_msg_label = Label.new()
+	_msg_label.name = "ClassicMainMessageLabel"
+	_msg_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_msg_label.offset_right = -10.0
+	_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_msg_label.add_theme_font_override("font", fnt)
+	_msg_label.add_theme_font_size_override("font_size", 7)
+	_msg_label.add_theme_color_override("font_color", Color("#FAF3E0"))
+	_msg_label.add_theme_color_override("font_shadow_color", Color("#0C0906"))
+	_msg_label.add_theme_constant_override("shadow_offset_x", 1)
+	_msg_label.add_theme_constant_override("shadow_offset_y", 1)
+	msg_rel.add_child(_msg_label)
+
+	_msg_arrow = Label.new()
+	_msg_arrow.text = "▼"
+	_msg_arrow.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_msg_arrow.offset_left = -10.0
+	_msg_arrow.offset_top = -10.0
+	_msg_arrow.add_theme_font_override("font", fnt)
+	_msg_arrow.add_theme_font_size_override("font_size", 6)
+	_msg_arrow.add_theme_color_override("font_color", Color("#F4A236"))
+	msg_rel.add_child(_msg_arrow)
+
+	_cmd_panel = PanelContainer.new()
+	_cmd_panel.name = "ClassicCommandPanel"
+	_cmd_panel.position = Vector2(234.0, 0.0)
+	_cmd_panel.size = Vector2(142.0, 64.0)
+	_cmd_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 7.0, 6.0))
+	_dock_main.add_child(_cmd_panel)
+
+	var cmd_grid := GridContainer.new()
+	cmd_grid.columns = 2
+	cmd_grid.add_theme_constant_override("h_separation", 4)
+	cmd_grid.add_theme_constant_override("v_separation", 4)
+	_cmd_panel.add_child(cmd_grid)
+
+	var cmd_specs: Array[Dictionary] = [
+		{ "id": "fight",   "label": "FIGHT",   "style": "btn_crimson_bronze",    "focus": "btn_crimson_bronze_focus", "col": Color("#FFF2D8") },
+		{ "id": "bag",     "label": "BAG",     "style": "plaque_amber_selected", "focus": "header_bronze_bar",        "col": Color("#FFE699") },
+		{ "id": "pokemon", "label": "POKéMON", "style": "plaque_slate_row",      "focus": "plaque_slate_hover",       "col": Color("#76F4A8") },
+		{ "id": "run",     "label": "RUN",     "style": "plaque_slate_row",      "focus": "plaque_slate_hover",       "col": Color("#74DCFF") },
+	]
+	_cmd_buttons.clear()
+	for ci in range(cmd_specs.size()):
+		var cs := cmd_specs[ci]
+		var b := Button.new()
+		b.name = "ClassicCmd_" + str(cs["id"])
+		b.text = str(cs["label"])
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_override("font", fnt)
+		b.add_theme_font_size_override("font_size", 7)
+		b.add_theme_color_override("font_color", cs["col"] as Color)
+		b.add_theme_color_override("font_hover_color", Color("#FFF8E0"))
+		b.add_theme_stylebox_override("normal", _pt_sb(str(cs["style"]), 4.0, 2.0))
+		b.add_theme_stylebox_override("hover", _pt_sb(str(cs["focus"]), 4.0, 2.0))
+		b.add_theme_stylebox_override("pressed", _pt_sb("plaque_amber_selected", 4.0, 2.0))
+		var idx := ci
+		b.mouse_entered.connect(func() -> void:
+			_main_cursor = idx
+			_highlight_main_cursor()
+		)
+		b.pressed.connect(_on_main_cmd_pressed.bind(idx))
+		cmd_grid.add_child(b)
+		_cmd_buttons.append(b)
+
+	# --- 2. FIGHT MOVE DOCK (Left 2x2 Move Cards + Right Move Inspector & Primal/Back) ---
+	_dock_fight = Control.new()
+	_dock_fight.name = "ClassicFightDock"
+	_dock_fight.position = Vector2(4.0, 172.0)
+	_dock_fight.size = Vector2(376.0, 64.0)
+	_dock_fight.visible = false
+	_dock_fight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_dock_fight)
+
+	_move_grid_panel = PanelContainer.new()
+	_move_grid_panel.name = "ClassicMoveGridPanel"
+	_move_grid_panel.position = Vector2(0.0, 0.0)
+	_move_grid_panel.size = Vector2(256.0, 64.0)
+	_move_grid_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 7.0, 6.0))
+	_dock_fight.add_child(_move_grid_panel)
+
+	var mv_grid := GridContainer.new()
+	mv_grid.columns = 2
+	mv_grid.add_theme_constant_override("h_separation", 4)
+	mv_grid.add_theme_constant_override("v_separation", 2)
+	_move_grid_panel.add_child(mv_grid)
+
+	_move_buttons.clear()
+	_move_meta.clear()
+	for mi in range(4):
+		var mb := Button.new()
+		mb.name = "ClassicMoveBtn_%d" % mi
+		mb.focus_mode = Control.FOCUS_NONE
+		mb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		mb.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 4.0, 2.0))
+		mb.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 4.0, 2.0))
+		mb.add_theme_stylebox_override("pressed", _pt_sb("plaque_amber_selected", 4.0, 2.0))
+		mb.add_theme_stylebox_override("disabled", _pt_sb("recessed_slate_pill", 4.0, 2.0))
+
+		var vb := VBoxContainer.new()
+		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vb.offset_left = 6.0
+		vb.offset_right = -6.0
+		vb.offset_top = 4.0
+		vb.offset_bottom = -3.0
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 1)
+		mb.add_child(vb)
+
+		var row_top := HBoxContainer.new()
+		row_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_top.add_theme_constant_override("separation", 2)
+		vb.add_child(row_top)
+
+		var name_lbl := Label.new()
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name_lbl.add_theme_font_override("font", fnt)
+		name_lbl.add_theme_font_size_override("font_size", 6)
+		name_lbl.add_theme_color_override("font_color", Color("#FAF3E0"))
+		row_top.add_child(name_lbl)
+
+		var eff_lbl := Label.new()
+		eff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		eff_lbl.add_theme_font_override("font", fnt)
+		eff_lbl.add_theme_font_size_override("font_size", 5)
+		eff_lbl.add_theme_color_override("font_color", Color("#FFD84D"))
+		row_top.add_child(eff_lbl)
+
+		var row_bot := HBoxContainer.new()
+		row_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_bot.add_theme_constant_override("separation", 3)
+		vb.add_child(row_bot)
+
+		var type_lbl := Label.new()
+		type_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		type_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		type_lbl.add_theme_font_override("font", fnt)
+		type_lbl.add_theme_font_size_override("font_size", 5)
+		row_bot.add_child(type_lbl)
+
+		var pp_lbl := Label.new()
+		pp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pp_lbl.add_theme_font_override("font", fnt)
+		pp_lbl.add_theme_font_size_override("font_size", 5)
+		pp_lbl.add_theme_color_override("font_color", Color("#DCD4C0"))
+		row_bot.add_child(pp_lbl)
+
+		var m_idx := mi
+		mb.mouse_entered.connect(func() -> void:
+			_move_cursor = m_idx
+			_highlight_move_cursor()
+			_refresh_move_inspector(m_idx)
+		)
+		mb.pressed.connect(_on_move_card_pressed.bind(m_idx))
+		mv_grid.add_child(mb)
+		_move_buttons.append(mb)
+		_move_meta.append({ "name": name_lbl, "eff": eff_lbl, "type": type_lbl, "pp": pp_lbl, "move": null })
+
+	_info_panel = PanelContainer.new()
+	_info_panel.name = "ClassicMoveInfoPanel"
+	_info_panel.position = Vector2(258.0, 0.0)
+	_info_panel.size = Vector2(118.0, 64.0)
+	_info_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 8.0, 6.0))
+	_dock_fight.add_child(_info_panel)
+
+	var ivb := VBoxContainer.new()
+	ivb.add_theme_constant_override("separation", 2)
+	_info_panel.add_child(ivb)
+
+	_info_type_lbl = Label.new()
+	_info_type_lbl.add_theme_font_override("font", fnt)
+	_info_type_lbl.add_theme_font_size_override("font_size", 6)
+	_info_type_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
+	ivb.add_child(_info_type_lbl)
+
+	_info_stats_lbl = Label.new()
+	_info_stats_lbl.add_theme_font_override("font", fnt)
+	_info_stats_lbl.add_theme_font_size_override("font_size", 5)
+	_info_stats_lbl.add_theme_color_override("font_color", Color("#EDE4CE"))
+	ivb.add_child(_info_stats_lbl)
+
+	_info_extra_lbl = Label.new()
+	_info_extra_lbl.clip_text = true
+	_info_extra_lbl.custom_minimum_size = Vector2(0.0, 8.0)
+	_info_extra_lbl.add_theme_font_override("font", fnt)
+	_info_extra_lbl.add_theme_font_size_override("font_size", 5)
+	_info_extra_lbl.add_theme_color_override("font_color", Color("#98DCFF"))
+	ivb.add_child(_info_extra_lbl)
+
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 3)
+	act_row.custom_minimum_size = Vector2(0.0, 15.0)
+	ivb.add_child(act_row)
+
+	_primal_toggle_btn = Button.new()
+	_primal_toggle_btn.name = "ClassicPrimalToggleBtn"
+	_primal_toggle_btn.text = "PRML"
+	_primal_toggle_btn.focus_mode = Control.FOCUS_NONE
+	_primal_toggle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_primal_toggle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_primal_toggle_btn.add_theme_font_override("font", fnt)
+	_primal_toggle_btn.add_theme_font_size_override("font_size", 5)
+	_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("recessed_slate_pill", 3.0, 1.0))
+	_primal_toggle_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_amber_selected", 3.0, 1.0))
+	_primal_toggle_btn.pressed.connect(_on_primal_toggle_pressed)
+	act_row.add_child(_primal_toggle_btn)
+
+	_target_cycle_btn = Button.new()
+	_target_cycle_btn.name = "ClassicTargetBtn"
+	_target_cycle_btn.text = "TGT"
+	_target_cycle_btn.visible = false
+	_target_cycle_btn.focus_mode = Control.FOCUS_NONE
+	_target_cycle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_target_cycle_btn.add_theme_font_override("font", fnt)
+	_target_cycle_btn.add_theme_font_size_override("font_size", 5)
+	_target_cycle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 3.0, 1.0))
+	_target_cycle_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 3.0, 1.0))
+	_target_cycle_btn.pressed.connect(_cycle_target_enemy)
+	act_row.add_child(_target_cycle_btn)
+
+	_fight_back_btn = Button.new()
+	_fight_back_btn.name = "ClassicFightBackBtn"
+	_fight_back_btn.text = "BACK"
+	_fight_back_btn.focus_mode = Control.FOCUS_NONE
+	_fight_back_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_fight_back_btn.add_theme_font_override("font", fnt)
+	_fight_back_btn.add_theme_font_size_override("font_size", 5)
+	_fight_back_btn.add_theme_color_override("font_color", Color("#E6DCC6"))
+	_fight_back_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 4.0, 1.0))
+	_fight_back_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 4.0, 1.0))
+	_fight_back_btn.pressed.connect(func() -> void:
+		_play_ui_sfx("ui_cancel")
+		_show_main_menu(_default_prompt_text())
+	)
+	act_row.add_child(_fight_back_btn)
+
+	# --- 3. FULL-WIDTH EXECUTION MESSAGE BOX (Classic Pokémon Narration) ---
+	_dock_exec = PanelContainer.new()
+	_dock_exec.name = "ClassicExecutionMessageBox"
+	_dock_exec.position = Vector2(4.0, 172.0)
+	_dock_exec.size = Vector2(376.0, 64.0)
+	_dock_exec.visible = false
+	_dock_exec.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 10.0, 7.0))
+	_root.add_child(_dock_exec)
+
+	var erel := Control.new()
+	erel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	erel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_dock_exec.add_child(erel)
+
+	_exec_label = Label.new()
+	_exec_label.name = "ClassicExecutionLabel"
+	_exec_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_exec_label.offset_right = -12.0
+	_exec_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_exec_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_exec_label.add_theme_font_override("font", fnt)
+	_exec_label.add_theme_font_size_override("font_size", 7)
+	_exec_label.add_theme_color_override("font_color", Color("#FAF3E0"))
+	_exec_label.add_theme_color_override("font_shadow_color", Color("#0C0906"))
+	_exec_label.add_theme_constant_override("shadow_offset_x", 1)
+	_exec_label.add_theme_constant_override("shadow_offset_y", 1)
+	erel.add_child(_exec_label)
+
+	_exec_arrow = Label.new()
+	_exec_arrow.text = "▼"
+	_exec_arrow.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_exec_arrow.offset_left = -10.0
+	_exec_arrow.offset_top = -10.0
+	_exec_arrow.add_theme_font_override("font", fnt)
+	_exec_arrow.add_theme_font_size_override("font_size", 6)
+	_exec_arrow.add_theme_color_override("font_color", Color("#F4A236"))
+	erel.add_child(_exec_arrow)
+
+	# --- 4. PARTY SWITCH OVERLAY (2x3 Carved-Bronze Classic Switch Screen) ---
+	_party_overlay = PanelContainer.new()
+	_party_overlay.name = "ClassicPartySwitchOverlay"
+	_party_overlay.position = Vector2(18.0, 62.0)
+	_party_overlay.size = Vector2(348.0, 118.0)
+	_party_overlay.visible = false
+	_party_overlay.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 10.0, 7.0))
+	_root.add_child(_party_overlay)
+
+	var pvb := VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 5)
+	_party_overlay.add_child(pvb)
+
+	var phdr := HBoxContainer.new()
+	pvb.add_child(phdr)
+
+	_party_title_lbl = Label.new()
+	_party_title_lbl.text = "CHOOSE A POKéMON TO SEND OUT"
+	_party_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_party_title_lbl.add_theme_font_override("font", fnt)
+	_party_title_lbl.add_theme_font_size_override("font_size", 7)
+	_party_title_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
+	phdr.add_child(_party_title_lbl)
+
+	_party_cancel_btn = Button.new()
+	_party_cancel_btn.name = "ClassicPartyCancelBtn"
+	_party_cancel_btn.text = "BACK [ESC]"
+	_party_cancel_btn.focus_mode = Control.FOCUS_NONE
+	_party_cancel_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_party_cancel_btn.add_theme_font_override("font", fnt)
+	_party_cancel_btn.add_theme_font_size_override("font_size", 5)
+	_party_cancel_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 5.0, 1.5))
+	_party_cancel_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 5.0, 1.5))
+	_party_cancel_btn.pressed.connect(func() -> void:
+		if not _forced_faint_switch:
+			_play_ui_sfx("ui_cancel")
+			_show_main_menu(_default_prompt_text())
+	)
+	phdr.add_child(_party_cancel_btn)
+
+	var pgrid := GridContainer.new()
+	pgrid.name = "ClassicPartyGrid"
+	pgrid.columns = 2
+	pgrid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pgrid.add_theme_constant_override("h_separation", 4)
+	pgrid.add_theme_constant_override("v_separation", 3)
+	pvb.add_child(pgrid)
+
+
+func _process(delta: float) -> void:
+	if not active:
+		return
+	_blink_t += delta
+	var show_arr := sin(_blink_t * 6.5) > -0.15
+	if is_instance_valid(_msg_arrow):
+		_msg_arrow.visible = show_arr and menu_state == MenuState.MAIN
+	if is_instance_valid(_exec_arrow):
+		_exec_arrow.visible = show_arr and menu_state == MenuState.EXECUTING
+
+
+func _play_ui_sfx(cue: String) -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx(cue, 0.02, -3.5)
+
+
+func _set_menu_state(st: int) -> void:
+	menu_state = st
+	if is_instance_valid(_dock_main):
+		_dock_main.visible = (st == MenuState.MAIN)
+	if is_instance_valid(_dock_fight):
+		_dock_fight.visible = (st == MenuState.FIGHT)
+	if is_instance_valid(_dock_exec):
+		_dock_exec.visible = (st == MenuState.EXECUTING)
+	if is_instance_valid(_party_overlay):
+		_party_overlay.visible = (st == MenuState.PARTY)
+	var st_names: Array[String] = ["HIDDEN", "MAIN", "FIGHT", "PARTY", "EXECUTING"]
+	var st_name: String = st_names[clampi(st, 0, 4)]
+	menu_state_changed.emit(st_name)
+
+
+func _set_main_message(txt: String) -> void:
+	if is_instance_valid(_msg_label):
+		_msg_label.text = txt
+
+
+func _show_main_menu(prompt_txt: String) -> void:
+	_set_main_message(prompt_txt)
+	_set_menu_state(MenuState.MAIN)
+	_highlight_main_cursor()
+
+
+func _highlight_main_cursor() -> void:
+	for i in range(_cmd_buttons.size()):
+		var b := _cmd_buttons[i]
+		if not is_instance_valid(b):
+			continue
+		var base_styles := ["btn_crimson_bronze", "plaque_amber_selected", "plaque_slate_row", "plaque_slate_row"]
+		var hi_styles := ["btn_crimson_bronze_focus", "header_bronze_bar", "plaque_slate_hover", "plaque_slate_hover"]
+		b.add_theme_stylebox_override("normal", _pt_sb(hi_styles[i] if i == _main_cursor else base_styles[i], 4.0, 2.0))
+
+
+func _highlight_move_cursor() -> void:
+	for i in range(_move_buttons.size()):
+		var mb := _move_buttons[i]
+		if not is_instance_valid(mb) or mb.disabled:
+			continue
+		mb.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected" if i == _move_cursor else "plaque_slate_row", 4.0, 1.5))
+
+
+func _open_fight_menu() -> void:
+	var pb := _current_selecting_battler()
+	if not is_instance_valid(pb):
+		return
+	# If locked in two-turn move (Fly / Dig / Dive / Phantom Force) -> auto-execute!
+	var bs := _get_bstate(pb)
+	if bs.get("two_turn_move") is MoveVFXData:
+		var locked_mv: MoveVFXData = bs["two_turn_move"] as MoveVFXData
+		_queue_player_move_action(locked_mv, true)
+		return
+	# Check if ALL moves are at 0 PP -> immediate Struggle!
+	var has_usable := false
+	for mv in pb.moves:
+		if mv != null and get_current_pp(pb, true, _selecting_player_slot, mv) > 0:
+			has_usable = true
+			break
+	if not has_usable:
+		_queue_player_move_action(pb.get_struggle_move(), false)
+		return
+
+	_refresh_move_grid()
+	_set_menu_state(MenuState.FIGHT)
+	_move_cursor = clampi(_move_cursor, 0, maxi(0, pb.moves.size() - 1))
+	_highlight_move_cursor()
+	_refresh_move_inspector(_move_cursor)
+
+
+func _refresh_move_grid() -> void:
+	var pb := _current_selecting_battler()
+	var tgt := _current_target_enemy()
+	if not is_instance_valid(pb):
+		return
+	var bs := _get_bstate(pb)
+	var choice_lock := pb._choice_locked_move_id if "_choice_locked_move_id" in pb else ""
+	var encore_lock := str(bs.get("encore_move_id", "")) if int(bs.get("encore_turns", 0)) > 0 else ""
+	var taunted := int(bs.get("taunt_turns", 0)) > 0
+
+	for i in range(4):
+		var mb := _move_buttons[i]
+		var meta := _move_meta[i]
+		var mv: MoveVFXData = pb.moves[i] if i < pb.moves.size() else null
+		meta["move"] = mv
+		if mv == null:
+			mb.disabled = true
+			(meta["name"] as Label).text = "—"
+			(meta["eff"] as Label).text = ""
+			(meta["type"] as Label).text = ""
+			(meta["pp"] as Label).text = ""
+			continue
+		var cur_pp := get_current_pp(pb, true, _selecting_player_slot, mv)
+		var max_pp := get_max_pp_for_move(mv)
+		var locked_out := (
+			cur_pp <= 0
+			or (not choice_lock.is_empty() and mv.move_id != choice_lock)
+			or (not encore_lock.is_empty() and mv.move_id != encore_lock)
+			or (taunted and mv.category == MoveVFXData.Category.STATUS)
+		)
+		mb.disabled = locked_out
+		var eff_type := pb.get_effective_move_type(mv)
+		var tcol: Color = MoveDatabase.TYPE_COLORS.get(eff_type, Color("#E8E0CC")) as Color
+		(meta["name"] as Label).text = "%d.%s" % [i + 1, mv.display_name]
+		var cat_s := "PHYS" if mv.category == MoveVFXData.Category.PHYSICAL else ("SPEC" if mv.category == MoveVFXData.Category.SPECIAL else "STAT")
+		var type_lbl := meta["type"] as Label
+		type_lbl.text = "%s · %s" % [eff_type.to_upper(), cat_s]
+		type_lbl.add_theme_color_override("font_color", tcol)
+		var pp_lbl := meta["pp"] as Label
+		pp_lbl.text = "%d/%d" % [cur_pp, max_pp]
+		pp_lbl.add_theme_color_override("font_color", Color("#FF5A4A") if cur_pp == 0 else (Color("#FFD24C") if cur_pp * 2 <= max_pp else Color("#DCD4C0")))
+
+		var eff_lbl := meta["eff"] as Label
+		if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(tgt):
+			var mult := pb.get_type_effectiveness(eff_type, tgt)
+			if mult >= 3.9:
+				eff_lbl.text = "4x!"
+				eff_lbl.add_theme_color_override("font_color", Color("#FF6A28"))
+			elif mult >= 1.9:
+				eff_lbl.text = "2x"
+				eff_lbl.add_theme_color_override("font_color", Color("#FFD84D"))
+			elif mult <= 0.01:
+				eff_lbl.text = "0x"
+				eff_lbl.add_theme_color_override("font_color", Color("#FF4E4E"))
+			elif mult < 0.95:
+				eff_lbl.text = "½x"
+				eff_lbl.add_theme_color_override("font_color", Color("#8E9CB2"))
+			else:
+				eff_lbl.text = ""
+		else:
+			eff_lbl.text = ""
+
+	# Target button visible when 2+ live enemies (2v2 Doubles / 1v3 Trio Boss)
+	var alive_enemies := 0
+	for eb in _get_active_enemy_battlers():
+		if is_instance_valid(eb) and eb.hp > 0:
+			alive_enemies += 1
+	if is_instance_valid(_target_cycle_btn):
+		_target_cycle_btn.visible = alive_enemies >= 2
+		_target_cycle_btn.text = "T%d" % (_selected_target_enemy_slot + 1)
+
+	# Primal Awaken toggle button
+	if is_instance_valid(_primal_toggle_btn):
+		var can_primal := pb.primal_charge >= ArenaBattler.PRIMAL_MAX_CHARGE and not pb.is_primal_awakened
+		var armed := bool(_queued_primal_for_slot.get(_selecting_player_slot, false))
+		_primal_toggle_btn.disabled = not can_primal
+		if pb.is_primal_awakened:
+			_primal_toggle_btn.text = "PRML★"
+			_primal_toggle_btn.add_theme_color_override("font_color", Color("#FFD84D"))
+		elif armed:
+			_primal_toggle_btn.text = "PRML!"
+			_primal_toggle_btn.add_theme_color_override("font_color", Color("#FFF6C8"))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("btn_crimson_bronze_focus", 3.0, 1.0))
+		elif can_primal:
+			_primal_toggle_btn.text = "[R]PRML"
+			_primal_toggle_btn.add_theme_color_override("font_color", Color("#FFE28A"))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected", 3.0, 1.0))
+		else:
+			_primal_toggle_btn.text = "PRML %d%%" % int(round(pb.primal_charge))
+			_primal_toggle_btn.add_theme_color_override("font_color", Color("#98A0B0"))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("recessed_slate_pill", 3.0, 1.0))
+
+
+func _refresh_move_inspector(slot_idx: int) -> void:
+	if slot_idx < 0 or slot_idx >= _move_meta.size():
+		return
+	var mv: MoveVFXData = _move_meta[slot_idx].get("move") as MoveVFXData
+	var pb := _current_selecting_battler()
+	if mv == null or not is_instance_valid(pb):
+		_info_type_lbl.text = "—"
+		_info_stats_lbl.text = ""
+		_info_extra_lbl.text = ""
+		return
+	var eff_t := pb.get_effective_move_type(mv)
+	var cat_s := "PHYSICAL" if mv.category == MoveVFXData.Category.PHYSICAL else ("SPECIAL" if mv.category == MoveVFXData.Category.SPECIAL else "STATUS")
+	_info_type_lbl.text = "%s · %s" % [eff_t.to_upper(), cat_s]
+	_info_type_lbl.add_theme_color_override("font_color", MoveDatabase.TYPE_COLORS.get(eff_t, Color("#FFE28A")) as Color)
+	var pwr_txt := str(mv.power) if mv.category != MoveVFXData.Category.STATUS else "—"
+	var acc_txt := "∞" if mv.accuracy <= 0.0 else ("%d%%" % int(round(mv.accuracy * 100.0)))
+	_info_stats_lbl.text = "PWR %s  ACC %s" % [pwr_txt, acc_txt]
+	var extras: Array[String] = []
+	var prio := AbilityManager.get_effective_move_priority(pb, mv)
+	if prio != 0:
+		extras.append("PRIO %+d" % prio)
+	var tgt := _current_target_enemy()
+	if is_instance_valid(tgt) and _get_active_enemy_battlers().size() > 1:
+		extras.append("TGT:%s" % tgt.display_name.left(8).to_upper())
+	elif mv.inflicts_status != ArenaBattler.StatusCondition.NONE:
+		extras.append("%s %d%%" % [ArenaBattler.status_to_string(mv.inflicts_status).to_upper(), int(round(mv.status_chance * 100.0))])
+	elif not mv.self_stat_changes.is_empty():
+		extras.append("SELF BOOST")
+	elif not mv.target_stat_changes.is_empty():
+		extras.append("FOE DEBUFF")
+	elif mv.heal_percent > 0.0:
+		extras.append("HEAL %d%%" % int(round(mv.heal_percent * 100.0)))
+	if extras.is_empty() and mv.category != MoveVFXData.Category.STATUS and pb.types.has(eff_t):
+		extras.append("STAB ×1.5")
+	_info_extra_lbl.text = " · ".join(extras)
+
+
+func _on_primal_toggle_pressed() -> void:
+	var pb := _current_selecting_battler()
+	if not is_instance_valid(pb) or pb.primal_charge < ArenaBattler.PRIMAL_MAX_CHARGE or pb.is_primal_awakened:
+		return
+	var cur := bool(_queued_primal_for_slot.get(_selecting_player_slot, false))
+	_queued_primal_for_slot[_selecting_player_slot] = not cur
+	_play_ui_sfx("ui_confirm" if not cur else "ui_cancel")
+	_refresh_move_grid()
+
+
+func _cycle_target_enemy() -> void:
+	var list := _get_active_enemy_battlers()
+	if list.size() <= 1:
+		return
+	for step in range(1, list.size() + 1):
+		var cand := (_selected_target_enemy_slot + step) % list.size()
+		if is_instance_valid(list[cand]) and list[cand].hp > 0:
+			_selected_target_enemy_slot = cand
+			if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.pb_engine):
+				arena_scene.pb_engine.targeted_enemy_slot = cand
+			_play_ui_sfx("ui_cursor")
+			_refresh_move_grid()
+			_refresh_move_inspector(_move_cursor)
+			return
+
+
+func _open_party_menu(forced: bool) -> void:
+	_forced_faint_switch = forced
+	if not forced:
+		var pb := _current_selecting_battler()
+		if is_instance_valid(pb):
+			var trap := pb.get_trapping_ability_name()
+			if not trap.is_empty():
+				_play_ui_sfx("ui_cancel")
+				_show_main_menu("Can't switch! %s is trapped by %s!" % [pb.display_name.to_upper(), trap.to_upper()])
+				return
+
+	var pgrid := _party_overlay.find_child("ClassicPartyGrid", true, false) as GridContainer
+	if pgrid == null:
+		return
+	for ch in pgrid.get_children():
+		ch.queue_free()
+	_party_buttons.clear()
+	_party_indices.clear()
+	_party_cancel_btn.visible = not forced
+	_party_title_lbl.text = "CHOOSE NEXT POKéMON!" if forced else "SWITCH TO WHICH POKéMON?"
+
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var active_p_idxs: Array[int] = []
+	for pb in _get_active_player_battlers():
+		if is_instance_valid(pb) and pb.hp > 0 and pb.party_index >= 0:
+			active_p_idxs.append(pb.party_index)
+	# Also exclude indices already queued by earlier slot in Doubles
+	for qa in _queued_player_actions:
+		if str(qa.get("kind", "")) == "switch":
+			active_p_idxs.append(int(qa.get("target_party_idx", -1)))
+
+	for i in range(GameState.party.size()):
+		var m: Dictionary = GameState.party[i]
+		var is_egg := bool(m.get("is_egg", false))
+		var cur_hp := int(m.get("hp", 0))
+		var m_hp := maxi(1, int(m.get("max_hp", 1)))
+		var is_act := active_p_idxs.has(i)
+		var disabled := is_egg or cur_hp <= 0 or is_act
+		var b := Button.new()
+		b.name = "ClassicPartySlot_%d" % i
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.custom_minimum_size = Vector2(0.0, 27.0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = disabled
+		b.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected" if is_act else "plaque_slate_row", 4.0, 2.0))
+		b.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 4.0, 2.0))
+		b.add_theme_stylebox_override("disabled", _pt_sb("recessed_slate_pill", 4.0, 2.0))
+
+		var hb := HBoxContainer.new()
+		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hb.offset_left = 6.0
+		hb.offset_right = -6.0
+		hb.offset_top = 2.0
+		hb.offset_bottom = -2.0
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_theme_constant_override("separation", 5)
+		b.add_child(hb)
+
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(20.0, 20.0)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ico.texture = BW2SpriteAtlas.get_species_texture(str(m.get("species_id", "kindlony")))
+		if cur_hp <= 0:
+			ico.modulate = Color(0.45, 0.45, 0.50, 0.7)
+		hb.add_child(ico)
+
+		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 2)
+		hb.add_child(vb)
+
+		var top_l := Label.new()
+		var st_str := ArenaBattler.status_to_string(ArenaBattler.parse_status_value(m.get("status", 0))).to_upper()
+		var tag := " [OUT]" if is_act else (" [FNT]" if cur_hp <= 0 else ((" [%s]" % st_str.left(3)) if not st_str.is_empty() else ""))
+		top_l.text = "%s Lv.%d%s" % [str(m.get("display_name", "?")).left(11), int(m.get("level", 1)), tag]
+		top_l.clip_text = true
+		top_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_l.add_theme_font_override("font", fnt)
+		top_l.add_theme_font_size_override("font_size", 5)
+		top_l.add_theme_color_override("font_color", Color("#FFE28A") if is_act else (Color("#E85848") if cur_hp <= 0 else Color("#FAF3E0")))
+		vb.add_child(top_l)
+
+		var hp_row := HBoxContainer.new()
+		hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp_row.add_theme_constant_override("separation", 4)
+		vb.add_child(hp_row)
+
+		var r := clampf(float(cur_hp) / float(m_hp), 0.0, 1.0)
+		var bar_col := Color("#4AE078") if r > 0.5 else (Color("#FFD24C") if r > 0.22 else Color("#FF5244"))
+		var bar_bg := ColorRect.new()
+		bar_bg.custom_minimum_size = Vector2(58.0, 4.0)
+		bar_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar_bg.color = Color("#12151C")
+		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp_row.add_child(bar_bg)
+
+		var bar_fill := ColorRect.new()
+		bar_fill.position = Vector2(1.0, 1.0)
+		bar_fill.size = Vector2(maxf(0.0, 56.0 * r), 2.0)
+		bar_fill.color = bar_col
+		bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar_bg.add_child(bar_fill)
+
+		var bot_l := Label.new()
+		bot_l.text = "%d/%d" % [cur_hp, m_hp]
+		bot_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bot_l.add_theme_font_override("font", fnt)
+		bot_l.add_theme_font_size_override("font_size", 5)
+		bot_l.add_theme_color_override("font_color", bar_col)
+		hp_row.add_child(bot_l)
+
+		var p_idx := i
+		b.pressed.connect(_on_party_slot_chosen.bind(p_idx))
+		pgrid.add_child(b)
+		_party_buttons.append(b)
+		_party_indices.append(i)
+
+	_party_cursor = 0
+	for k in range(_party_buttons.size()):
+		if not _party_buttons[k].disabled:
+			_party_cursor = k
+			break
+	_set_menu_state(MenuState.PARTY)
+
+
+# ==============================================================================
+# INPUT HANDLING (KEYBOARD, MOUSE & GAMEPAD)
+# ==============================================================================
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not active or not visible:
+		return
+	if BugReporter != null and BugReporter.is_open():
+		return
+	if not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	if arena_scene.is_battle_paused():
+		return
+
+	# Allow clicking / pressing Confirm to speed through narration beats cleanly
+	if menu_state == MenuState.EXECUTING:
+		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+			var kc := (event as InputEventKey).keycode
+			if kc in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]:
+				_advance_requested = true
+				get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_advance_requested = true
+			get_viewport().set_input_as_handled()
+		elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+			_advance_requested = true
+			get_viewport().set_input_as_handled()
+		return
+
+	if menu_state == MenuState.MAIN:
+		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+			match (event as InputEventKey).keycode:
+				KEY_1:
+					_on_main_cmd_pressed(0)
+					get_viewport().set_input_as_handled()
+				KEY_2, KEY_B:
+					_on_main_cmd_pressed(1)
+					get_viewport().set_input_as_handled()
+				KEY_3:
+					_on_main_cmd_pressed(2)
+					get_viewport().set_input_as_handled()
+				KEY_4:
+					_on_main_cmd_pressed(3)
+					get_viewport().set_input_as_handled()
+				KEY_LEFT, KEY_A:
+					_main_cursor = (_main_cursor ^ 1)
+					_play_ui_sfx("ui_cursor")
+					_highlight_main_cursor()
+					get_viewport().set_input_as_handled()
+				KEY_RIGHT, KEY_D:
+					_main_cursor = (_main_cursor ^ 1)
+					_play_ui_sfx("ui_cursor")
+					_highlight_main_cursor()
+					get_viewport().set_input_as_handled()
+				KEY_UP, KEY_W, KEY_DOWN, KEY_S:
+					_main_cursor = (_main_cursor ^ 2)
+					_play_ui_sfx("ui_cursor")
+					_highlight_main_cursor()
+					get_viewport().set_input_as_handled()
+				KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+					_on_main_cmd_pressed(_main_cursor)
+					get_viewport().set_input_as_handled()
+		elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+			match (event as InputEventJoypadButton).button_index:
+				JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT:
+					_main_cursor = (_main_cursor ^ 1)
+					_play_ui_sfx("ui_cursor")
+					_highlight_main_cursor()
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN:
+					_main_cursor = (_main_cursor ^ 2)
+					_play_ui_sfx("ui_cursor")
+					_highlight_main_cursor()
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_A:
+					_on_main_cmd_pressed(_main_cursor)
+					get_viewport().set_input_as_handled()
+		return
+
+	if menu_state == MenuState.FIGHT:
+		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+			match (event as InputEventKey).keycode:
+				KEY_1:
+					_on_move_card_pressed(0)
+					get_viewport().set_input_as_handled()
+				KEY_2:
+					_on_move_card_pressed(1)
+					get_viewport().set_input_as_handled()
+				KEY_3:
+					_on_move_card_pressed(2)
+					get_viewport().set_input_as_handled()
+				KEY_4:
+					_on_move_card_pressed(3)
+					get_viewport().set_input_as_handled()
+				KEY_R:
+					_on_primal_toggle_pressed()
+					get_viewport().set_input_as_handled()
+				KEY_TAB:
+					_cycle_target_enemy()
+					get_viewport().set_input_as_handled()
+				KEY_ESCAPE, KEY_BACKSPACE:
+					_play_ui_sfx("ui_cancel")
+					_show_main_menu(_default_prompt_text())
+					get_viewport().set_input_as_handled()
+				KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D:
+					_move_cursor = (_move_cursor ^ 1)
+					_play_ui_sfx("ui_cursor")
+					_highlight_move_cursor()
+					_refresh_move_inspector(_move_cursor)
+					get_viewport().set_input_as_handled()
+				KEY_UP, KEY_W, KEY_DOWN, KEY_S:
+					_move_cursor = (_move_cursor ^ 2)
+					_play_ui_sfx("ui_cursor")
+					_highlight_move_cursor()
+					_refresh_move_inspector(_move_cursor)
+					get_viewport().set_input_as_handled()
+				KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+					_on_move_card_pressed(_move_cursor)
+					get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+			_play_ui_sfx("ui_cancel")
+			_show_main_menu(_default_prompt_text())
+			get_viewport().set_input_as_handled()
+		elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+			match (event as InputEventJoypadButton).button_index:
+				JOY_BUTTON_B:
+					_play_ui_sfx("ui_cancel")
+					_show_main_menu(_default_prompt_text())
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_A:
+					_on_move_card_pressed(_move_cursor)
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_Y:
+					_on_primal_toggle_pressed()
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT:
+					_move_cursor = (_move_cursor ^ 1)
+					_play_ui_sfx("ui_cursor")
+					_highlight_move_cursor()
+					_refresh_move_inspector(_move_cursor)
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN:
+					_move_cursor = (_move_cursor ^ 2)
+					_play_ui_sfx("ui_cursor")
+					_highlight_move_cursor()
+					_refresh_move_inspector(_move_cursor)
+					get_viewport().set_input_as_handled()
+		return
+
+	if menu_state == MenuState.PARTY:
+		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+			if (event as InputEventKey).keycode in [KEY_ESCAPE, KEY_BACKSPACE] and not _forced_faint_switch:
+				_play_ui_sfx("ui_cancel")
+				_show_main_menu(_default_prompt_text())
+				get_viewport().set_input_as_handled()
+
+
+# ==============================================================================
+# COMMAND DISPATCHERS
+# ==============================================================================
+
+func _on_main_cmd_pressed(cmd_idx: int) -> void:
+	if not active or is_executing_turn or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	match cmd_idx:
+		0: # FIGHT
+			_play_ui_sfx("ui_confirm")
+			_open_fight_menu()
+		1: # BAG
+			_play_ui_sfx("ui_confirm")
+			arena_scene.open_battle_bag()
+		2: # POKéMON
+			_play_ui_sfx("ui_confirm")
+			_open_party_menu(false)
+		3: # RUN
+			_on_run_command_pressed()
+
+
+func _on_move_card_pressed(slot_idx: int) -> void:
+	if not active or is_executing_turn or slot_idx < 0 or slot_idx >= _move_meta.size():
+		return
+	if _move_buttons[slot_idx].disabled:
+		_play_ui_sfx("ui_cancel")
+		return
+	var mv: MoveVFXData = _move_meta[slot_idx].get("move") as MoveVFXData
+	if mv == null:
+		return
+	_play_ui_sfx("ui_confirm")
+	_queue_player_move_action(mv, false)
+
+
+func _queue_player_move_action(mv: MoveVFXData, is_two_turn_release: bool) -> void:
+	var pb := _current_selecting_battler()
+	var prio := AbilityManager.get_effective_move_priority(pb, mv) if (is_instance_valid(pb) and mv != null) else 0
+	var act := {
+		"kind": "move",
+		"is_player": true,
+		"slot": _selecting_player_slot,
+		"battler": pb,
+		"move": mv,
+		"target_slot": _selected_target_enemy_slot,
+		"priority": prio,
+		"primal": bool(_queued_primal_for_slot.get(_selecting_player_slot, false)),
+		"two_turn_release": is_two_turn_release,
+	}
+	_submit_player_action(act)
+
+
+func _on_party_slot_chosen(party_idx: int) -> void:
+	if not active or not is_instance_valid(arena_scene):
+		return
+	if party_idx < 0 or party_idx >= GameState.party.size():
+		return
+	if int(GameState.party[party_idx].get("hp", 0)) <= 0:
+		_play_ui_sfx("ui_cancel")
+		return
+	_play_ui_sfx("ui_confirm")
+	if _forced_faint_switch:
+		_forced_faint_switch = false
+		_perform_forced_switch_and_continue(party_idx)
+		return
+	var act := {
+		"kind": "switch",
+		"is_player": true,
+		"slot": _selecting_player_slot,
+		"target_party_idx": party_idx,
+		"priority": 6,
+	}
+	_submit_player_action(act)
+
+
+func _perform_forced_switch_and_continue(party_idx: int) -> void:
+	is_executing_turn = true
+	_set_menu_state(MenuState.EXECUTING)
+	arena_scene._awaiting_faint_switch = false
+	arena_scene.perform_classic_party_switch(_forced_faint_slot, party_idx, true)
+	var p_list := _get_active_player_battlers()
+	var pb: ArenaBattler = p_list[_forced_faint_slot] if (_forced_faint_slot >= 0 and _forced_faint_slot < p_list.size()) else (arena_scene.player_battler as ArenaBattler)
+	if is_instance_valid(pb):
+		on_battler_switched_in(pb, true, _forced_faint_slot)
+		await _show_turn_message("Go! %s!" % pb.display_name.to_upper(), 0.72)
+	is_executing_turn = false
+	if is_instance_valid(arena_scene) and not arena_scene._battle_over:
+		turn_completed.emit(turn_number)
+		turn_number += 1
+		_begin_next_turn(_default_prompt_text())
+
+
+func _on_run_command_pressed() -> void:
+	if not is_instance_valid(arena_scene):
+		return
+	var mode := str(arena_scene._battle_context.get("mode", "wild")).strip_edges().to_lower()
+	var is_trainer := (mode == "trainer") or bool(arena_scene._battle_context.get("is_trainer_battle", false)) or bool(arena_scene._battle_context.get("is_apex_trial", false)) or bool(arena_scene._battle_context.get("is_epoch_council", false)) or bool(arena_scene._battle_context.get("is_champion_battle", false)) or bool(arena_scene._battle_context.get("is_superboss", false))
+	if is_trainer:
+		_play_ui_sfx("ui_cancel")
+		_show_main_menu("No! There's no running from a Trainer battle!")
+		return
+	var pb := _current_selecting_battler()
+	if is_instance_valid(pb):
+		var trap := pb.get_trapping_ability_name()
+		if not trap.is_empty():
+			_play_ui_sfx("ui_cancel")
+			_show_main_menu("Can't escape! %s is trapped by %s!" % [pb.display_name.to_upper(), trap.to_upper()])
+			return
+	_play_ui_sfx("ui_confirm")
+	var act := {
+		"kind": "run",
+		"is_player": true,
+		"slot": _selecting_player_slot,
+		"priority": 6,
+	}
+	_submit_player_action(act)
+
+
+func _submit_player_action(act: Dictionary) -> void:
+	_queued_player_actions.append(act)
+	# In 2v2 Doubles, ask for the second alive player slot's action too (unless Running!)
+	var p_list := _get_active_player_battlers()
+	if str(act.get("kind", "")) != "run" and p_list.size() > 1:
+		for next_slot in range(_selecting_player_slot + 1, p_list.size()):
+			if is_instance_valid(p_list[next_slot]) and p_list[next_slot].hp > 0:
+				_selecting_player_slot = next_slot
+				_show_main_menu(_default_prompt_text())
+				return
+	_execute_full_turn()
+
+
+# ==============================================================================
+# AUTHENTIC CLASSIC POKÉMON TURN RESOLUTION ENGINE
+# ==============================================================================
+
+func _compute_effective_speed(b: ArenaBattler) -> float:
+	if not is_instance_valid(b):
+		return 1.0
+	var s := float(b.spd)
+	var stg := int(b.stat_stages.get("spd", 0))
+	s *= b.get_stage_multiplier_from_value(stg)
+	if b.status == ArenaBattler.StatusCondition.PARALYSIS and not b.has_ability("quick_feet"):
+		s *= 0.5
+	elif b.status != ArenaBattler.StatusCondition.NONE and b.has_ability("quick_feet"):
+		s *= 1.5
+	if b.get_held_item_id() == "choice_scarf":
+		s *= 1.5
+	if b.is_primal_awakened:
+		s *= ArenaBattler.PRIMAL_STAT_MULT
+	var w := GameState.active_weather
+	if (w == GameState.Weather.SUN and b.has_ability("chlorophyll")) \
+		or (w == GameState.Weather.RAIN and b.has_ability("swift_swim")) \
+		or (w == GameState.Weather.SANDSTORM and b.has_ability("sand_rush")) \
+		or (w == GameState.Weather.SNOW and b.has_ability("slush_rush")):
+		s *= 2.0
+	var side := b.get_battle_side()
+	if int((_side_screens_turns.get(side, {}) as Dictionary).get("tailwind", 0)) > 0:
+		s *= 2.0
+	return maxf(1.0, s)
+
+
+func _build_enemy_actions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var e_list := _get_active_enemy_battlers()
+	var p_list := _get_active_player_battlers()
+	var alive_p_slots: Array[int] = []
+	for pi in range(p_list.size()):
+		if is_instance_valid(p_list[pi]) and p_list[pi].hp > 0:
+			alive_p_slots.append(pi)
+	if alive_p_slots.is_empty():
+		return out
+
+	for ei in range(e_list.size()):
+		var eb := e_list[ei]
+		if not is_instance_valid(eb) or eb.hp <= 0:
+			continue
+		var t_slot: int = alive_p_slots[randi() % alive_p_slots.size()]
+		var tgt_p: ArenaBattler = p_list[t_slot]
+		var bs := _get_bstate(eb)
+		var mv: MoveVFXData = null
+		var two_turn_rel := false
+		if bs.get("two_turn_move") is MoveVFXData:
+			mv = bs["two_turn_move"] as MoveVFXData
+			two_turn_rel = true
+		else:
+			mv = _choose_enemy_classic_move(eb, tgt_p, ei)
+		if mv == null:
+			mv = eb.get_struggle_move()
+		var prio := AbilityManager.get_effective_move_priority(eb, mv)
+		var wants_primal := eb.primal_charge >= ArenaBattler.PRIMAL_MAX_CHARGE and not eb.is_primal_awakened
+		out.append({
+			"kind": "move",
+			"is_player": false,
+			"slot": ei,
+			"battler": eb,
+			"move": mv,
+			"target_slot": t_slot,
+			"priority": prio,
+			"primal": wants_primal,
+			"two_turn_release": two_turn_rel,
+		})
+	return out
+
+
+func _choose_enemy_classic_move(eb: ArenaBattler, target: ArenaBattler, slot_idx: int) -> MoveVFXData:
+	var bs := _get_bstate(eb)
+	var encore_id := str(bs.get("encore_move_id", "")) if int(bs.get("encore_turns", 0)) > 0 else ""
+	var choice_id := eb._choice_locked_move_id if "_choice_locked_move_id" in eb else ""
+	var taunted := int(bs.get("taunt_turns", 0)) > 0
+	var candidates: Array[MoveVFXData] = []
+	for mv in eb.moves:
+		if mv == null:
+			continue
+		if get_current_pp(eb, false, slot_idx, mv) <= 0:
+			continue
+		if not encore_id.is_empty() and mv.move_id != encore_id:
+			continue
+		if not choice_id.is_empty() and mv.move_id != choice_id:
+			continue
+		if taunted and mv.category == MoveVFXData.Category.STATUS:
+			continue
+		if mv.requires_fresh_switch_in_sec > 0.0 and int(bs.get("turns_on_field", 0)) > 0:
+			continue
+		candidates.append(mv)
+	if candidates.is_empty():
+		return eb.get_struggle_move()
+	# Smart classic Pokémon scoring: prefers super-effective STAB damage, heals when low HP, uses status early
+	var best_mv: MoveVFXData = candidates[0]
+	var best_score := -9999.0
+	var hp_ratio := float(eb.hp) / float(maxi(1, eb.max_hp))
+	for mv in candidates:
+		var score := randf_range(0.0, 14.0)
+		if mv.category == MoveVFXData.Category.STATUS:
+			if mv.heal_percent > 0.0:
+				score += 95.0 if hp_ratio < 0.45 else -30.0
+			elif mv.inflicts_status != ArenaBattler.StatusCondition.NONE and is_instance_valid(target) and target.status == ArenaBattler.StatusCondition.NONE:
+				score += 52.0
+			elif not mv.self_stat_changes.is_empty() and hp_ratio > 0.60:
+				score += 48.0
+			elif mv.grants_protect:
+				score += 20.0 if int(bs.get("turns_on_field", 0)) > 0 else -15.0
+			else:
+				score += 24.0
+		else:
+			var eff_t := eb.get_effective_move_type(mv)
+			var mult := eb.get_type_effectiveness(eff_t, target) if is_instance_valid(target) else 1.0
+			var stab := 1.5 if eb.types.has(eff_t) else 1.0
+			var eff_pwr := float(maxi(20, mv.power)) * mult * stab
+			score += eff_pwr
+			if mult <= 0.01:
+				score -= 200.0
+		if score > best_score:
+			best_score = score
+			best_mv = mv
+	return best_mv
+
+
+func _execute_full_turn() -> void:
+	if is_executing_turn or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return
+	is_executing_turn = true
+	_enemy_replaced_this_turn.clear()
+	_player_replaced_this_turn.clear()
+	_pending_sendout_announce.clear()
+	_set_menu_state(MenuState.EXECUTING)
+	turn_started.emit(turn_number)
+
+	# Clear per-turn transient flags (flinch & protect reset at start of every turn)
+	for b in _get_active_player_battlers() + _get_active_enemy_battlers():
+		if is_instance_valid(b):
+			var bs := _get_bstate(b)
+			bs["flinched"] = false
+			bs["protect_active"] = false
+			b._protect_timer = 0.0
+			b._flinch_timer = 0.0
+
+	var all_actions: Array[Dictionary] = []
+	for pa in _queued_player_actions:
+		all_actions.append(pa)
+	_queued_player_actions.clear()
+	_queued_primal_for_slot.clear()
+
+	var enemy_actions := _build_enemy_actions()
+	for ea in enemy_actions:
+		all_actions.append(ea)
+
+	# Assign speed + random tie-breaker for authentic Priority -> Speed sorting (with Trick Room reversal!)
+	var trick_room := _trick_room_turns_left > 0
+	for a in all_actions:
+		var b_ref: ArenaBattler = a.get("battler") as ArenaBattler
+		if b_ref == null:
+			var pl := _get_active_player_battlers()
+			var sl := int(a.get("slot", 0))
+			if bool(a.get("is_player", true)) and sl < pl.size():
+				b_ref = pl[sl]
+		a["eff_speed"] = _compute_effective_speed(b_ref)
+		a["tie_roll"] = randf()
+
+	all_actions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa := int(a.get("priority", 0))
+		var pb := int(b.get("priority", 0))
+		if pa != pb:
+			return pa > pb
+		var sa := float(a.get("eff_speed", 1.0))
+		var sb := float(b.get("eff_speed", 1.0))
+		if absf(sa - sb) > 0.01:
+			return (sa < sb) if trick_room else (sa > sb)
+		return float(a.get("tie_roll", 0.0)) > float(b.get("tie_roll", 0.0))
+	)
+
+	# Execute Primal Awakening before attacks (just like Mega Evolution!)
+	for a in all_actions:
+		if str(a.get("kind", "")) == "move" and bool(a.get("primal", false)):
+			var pb_act: ArenaBattler = a.get("battler") as ArenaBattler
+			if is_instance_valid(pb_act) and pb_act.hp > 0 and not pb_act.is_primal_awakened and pb_act.primal_charge >= ArenaBattler.PRIMAL_MAX_CHARGE:
+				if bool(a.get("is_player", true)):
+					arena_scene.trigger_primal_awakening()
+				else:
+					arena_scene.trigger_enemy_boss_primal_awakening()
+				await _show_turn_message("%s underwent PRIMAL AWAKENING!" % pb_act.display_name.to_upper(), 0.78)
+
+	# Execute each action sequentially in classic Pokémon turn order!
+	for idx in range(all_actions.size()):
+		if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+			is_executing_turn = false
+			return
+		var a: Dictionary = all_actions[idx]
+		var kind := str(a.get("kind", ""))
+
+		if kind == "run":
+			var escaped := await _resolve_run_attempt()
+			if escaped:
+				is_executing_turn = false
+				return
+			continue
+
+		if kind == "bag_item":
+			await _show_turn_message("Used %s on %s!" % [str(a.get("item_label", "ITEM")), str(a.get("target_name", "PARTNER"))], 0.65)
+			continue
+
+		if kind == "ball_failed":
+			await _show_turn_message("Oh no! The wild %s broke free!" % str(a.get("wild_name", "POKéMON")).to_upper(), 0.75)
+			continue
+
+		if kind == "switch":
+			var sw_slot := int(a.get("slot", 0))
+			var target_p_idx := int(a.get("target_party_idx", -1))
+			var p_list_sw := _get_active_player_battlers()
+			var old_b: ArenaBattler = p_list_sw[sw_slot] if (sw_slot >= 0 and sw_slot < p_list_sw.size()) else (arena_scene.player_battler as ArenaBattler)
+			var old_name: String = old_b.display_name.to_upper() if is_instance_valid(old_b) else "PARTNER"
+			await _show_turn_message("%s, come back!" % old_name, 0.50)
+			if arena_scene.perform_classic_party_switch(sw_slot, target_p_idx, false):
+				var p_list_after := _get_active_player_battlers()
+				var new_b: ArenaBattler = p_list_after[sw_slot] if (sw_slot >= 0 and sw_slot < p_list_after.size()) else (arena_scene.player_battler as ArenaBattler)
+				if is_instance_valid(new_b):
+					on_battler_switched_in(new_b, true, sw_slot)
+					await _show_turn_message("Go! %s!" % new_b.display_name.to_upper(), 0.65)
+			continue
+
+		if kind == "move":
+			var mv_is_p := bool(a.get("is_player", true))
+			var mv_slot := int(a.get("slot", 0))
+			if (not mv_is_p and bool(_enemy_replaced_this_turn.get(mv_slot, false))) or (mv_is_p and bool(_player_replaced_this_turn.get(mv_slot, false))):
+				continue
+			await _resolve_move_action(a, all_actions, idx)
+			if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+				is_executing_turn = false
+				return
+			# If trainer is mid-sendout after a foe fainted, pause briefly until sendout completes
+			if arena_scene._faint_transition_in_progress:
+				var wait_s := 0.0
+				while arena_scene._faint_transition_in_progress and wait_s < 4.5:
+					await get_tree().process_frame
+					wait_s += get_process_delta_time()
+			while not _pending_sendout_announce.is_empty():
+				var s_line: String = str(_pending_sendout_announce.pop_front())
+				await _show_turn_message(s_line, 0.65)
+			if _forced_faint_switch:
+				is_executing_turn = false
+				return
+
+	# End-of-Turn Classic Pokémon Phase!
+	if active and is_instance_valid(arena_scene) and not arena_scene._battle_over and not _forced_faint_switch:
+		await _resolve_end_of_turn()
+
+	is_executing_turn = false
+	if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over or _forced_faint_switch:
+		return
+
+	turn_completed.emit(turn_number)
+	turn_number += 1
+	_begin_next_turn(_default_prompt_text())
+
+
+func _begin_next_turn(prompt_txt: String) -> void:
+	_selecting_player_slot = _first_alive_player_slot()
+	_selected_target_enemy_slot = _first_alive_enemy_slot()
+	_queued_player_actions.clear()
+	_queued_primal_for_slot.clear()
+	if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.battle_hud):
+		arena_scene.battle_hud.set_turn_based_turn_number(turn_number)
+	_show_main_menu(prompt_txt)
+
+
+func _resolve_run_attempt() -> bool:
+	_escape_attempts += 1
+	var pb := _current_selecting_battler()
+	var eb := _current_target_enemy()
+	var guaranteed := false
+	if is_instance_valid(pb):
+		if pb.has_ability("run_away") or pb.get_held_item_id() == "smoke_ball" or pb.types.has("Ghost"):
+			guaranteed = true
+	var p_spd := _compute_effective_speed(pb)
+	var e_spd := _compute_effective_speed(eb)
+	if not guaranteed and p_spd >= e_spd:
+		guaranteed = true
+	var escaped := guaranteed
+	if not escaped:
+		var odds := int(floor((p_spd * 128.0) / maxf(1.0, e_spd))) + 30 * _escape_attempts
+		escaped = (odds >= 256) or (randi() % 256 < odds)
+	if escaped:
+		if AudioManager != null:
+			AudioManager.play_sfx("ledge_hop", 0.02, -2.0)
+		await _show_turn_message("Got away safely!", 0.72)
+		arena_scene._finish_and_exit_battle("flee")
+		return true
+	await _show_turn_message("Can't escape!", 0.75)
+	return false
+
+
+func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], action_idx: int) -> void:
+	var is_p := bool(action.get("is_player", true))
+	var slot_i := int(action.get("slot", 0))
+	var attacker: ArenaBattler = action.get("battler") as ArenaBattler
+	var mv: MoveVFXData = action.get("move") as MoveVFXData
+	if not is_instance_valid(attacker) or attacker.hp <= 0 or mv == null:
+		return
+
+	# Resolve target (retarget alive foe if primary target already fainted in 2v2 / 1v3!)
+	var opp_list := _get_active_enemy_battlers() if is_p else _get_active_player_battlers()
+	var t_slot := int(action.get("target_slot", 0))
+	var target: ArenaBattler = opp_list[t_slot] if (t_slot >= 0 and t_slot < opp_list.size()) else null
+	if not is_instance_valid(target) or target.hp <= 0:
+		target = null
+		for cand in opp_list:
+			if is_instance_valid(cand) and cand.hp > 0:
+				target = cand
+				break
+	if not is_instance_valid(target):
+		return
+
+	var bs := _get_bstate(attacker)
+	var atk_label := _format_battler_label(attacker, is_p)
+	var tgt_label := _format_battler_label(target, not is_p)
+
+	# 1. Pre-Move Classic Pokémon Status Checks: Flinch -> Sleep -> Freeze -> Paralysis!
+	if bool(bs.get("flinched", false)):
+		bs["flinched"] = false
+		bs["two_turn_move"] = null
+		await _show_turn_message("%s flinched and couldn't move!" % atk_label, 0.75)
+		return
+
+	if attacker.status == ArenaBattler.StatusCondition.SLEEP:
+		var st := int(bs.get("sleep_turns", 0))
+		if st <= 0:
+			st = randi_range(1, 3)
+		st -= 1
+		bs["sleep_turns"] = st
+		if st > 0:
+			await _show_turn_message("%s is fast asleep." % atk_label, 0.72)
+			return
+		attacker.clear_status()
+		await _show_turn_message("%s woke up!" % atk_label, 0.65)
+
+	if attacker.status == ArenaBattler.StatusCondition.FREEZE:
+		var thaw_by_fire := mv.move_id in ["flame_wheel", "sacred_fire", "sacred_fire_plus", "flare_blitz", "scald", "steam_eruption"]
+		if thaw_by_fire or randf() < 0.20:
+			attacker.clear_status()
+			await _show_turn_message("%s thawed out!" % atk_label, 0.65)
+		else:
+			await _show_turn_message("%s is frozen solid!" % atk_label, 0.72)
+			return
+
+	if attacker.status == ArenaBattler.StatusCondition.PARALYSIS:
+		if randf() < 0.25:
+			await _show_turn_message("%s is paralyzed! It can't move!" % atk_label, 0.75)
+			return
+
+	# 2. Classic Conditional Checks (Fake Out turn-1, Sucker Punch target attacking)
+	if mv.requires_fresh_switch_in_sec > 0.0 and int(bs.get("turns_on_field", 0)) > 0:
+		_consume_pp(attacker, is_p, slot_i, mv, target)
+		await _show_turn_message("%s used %s! But it failed!" % [atk_label, mv.display_name.to_upper()], 0.72)
+		return
+
+	if mv.requires_target_winding_up:
+		var foe_attacking_later := false
+		for rem_i in range(action_idx + 1, all_actions.size()):
+			var ra := all_actions[rem_i]
+			if ra.get("battler") == target and str(ra.get("kind", "")) == "move":
+				var rmv := ra.get("move") as MoveVFXData
+				if rmv != null and rmv.category != MoveVFXData.Category.STATUS:
+					foe_attacking_later = true
+					break
+		if not foe_attacking_later:
+			_consume_pp(attacker, is_p, slot_i, mv, target)
+			await _show_turn_message("%s used %s! But it failed!" % [atk_label, mv.display_name.to_upper()], 0.72)
+			return
+
+	# 3. Two-Turn Semi-Invulnerable Moves (Fly / Dig / Dive / Phantom Force)
+	if mv.untargetable_duration > 0.0 and not bool(action.get("two_turn_release", false)):
+		bs["two_turn_move"] = mv
+		bs["two_turn_target"] = target
+		attacker._untargetable_timer = 99.0
+		var v_txt := "%s vanished!" % atk_label
+		match mv.move_id:
+			"fly": v_txt = "%s flew up high!" % atk_label
+			"dig": v_txt = "%s burrowed its way under the ground!" % atk_label
+			"dive": v_txt = "%s hid underwater!" % atk_label
+			"phantom_force": v_txt = "%s vanished instantly!" % atk_label
+		await _show_turn_message(v_txt, 0.72)
+		return
+	elif bool(action.get("two_turn_release", false)):
+		bs["two_turn_move"] = null
+		bs["two_turn_target"] = null
+		attacker._untargetable_timer = 0.0
+
+	# 4. Consume PP & Announce Move!
+	_consume_pp(attacker, is_p, slot_i, mv, target)
+	var pre_target_hp := target.hp
+	var pre_target_status := target.status
+	var pre_target_species := target.species_id
+	var pre_attacker_hp := attacker.hp
+	var pre_weather := GameState.active_weather
+	var pre_terrain := GameState.active_terrain
+
+	# Play full HD-2D move animation + signature VFX + audio using exact fighter slot coordinates!
+	var orig_xz := Vector2(-3.45, 0.35) if is_p else Vector2(3.45, -0.35)
+	var dst_xz := Vector2(3.45, -0.35) if is_p else Vector2(-3.45, 0.35)
+	if is_instance_valid(arena_scene.pb_engine):
+		var pbe: PBRankedArenaEngine = arena_scene.pb_engine as PBRankedArenaEngine
+		var src_arr: Array[BattleFighterNode] = pbe.player_fighters if is_p else pbe.enemy_fighters
+		var dst_arr: Array[BattleFighterNode] = pbe.enemy_fighters if is_p else pbe.player_fighters
+		if slot_i >= 0 and slot_i < src_arr.size() and is_instance_valid(src_arr[slot_i]):
+			orig_xz = src_arr[slot_i].arena_pos_xz
+		else:
+			orig_xz = pbe.player_pos if is_p else pbe.enemy_pos
+		var actual_t_slot := opp_list.find(target)
+		if actual_t_slot >= 0 and actual_t_slot < dst_arr.size() and is_instance_valid(dst_arr[actual_t_slot]):
+			dst_xz = dst_arr[actual_t_slot].arena_pos_xz
+		else:
+			dst_xz = pbe.enemy_pos if is_p else pbe.player_pos
+	var dir_xz := (dst_xz - orig_xz).normalized()
+	if dir_xz.length_squared() < 0.001:
+		dir_xz = Vector2.RIGHT if is_p else Vector2.LEFT
+	var atk_kind := ArenaBattler.get_move_attack_kind(mv)
+
+	_set_exec_message("%s used %s!" % [atk_label, mv.display_name.to_upper()])
+	if TrainerSettings == null or TrainerSettings.battle_animations_enabled:
+		arena_scene._on_pb_move_launched(is_p, mv, atk_kind, orig_xz, dir_xz)
+		await _wait_beat(0.36)
+	else:
+		await _wait_beat(0.18)
+
+	# 5. Execute Move via ArenaBattler's full Pokémon formula!
+	var res: Dictionary = attacker.use_move(mv, target)
+	var dealt := int(res.get("damage", 0))
+	var eff := float(res.get("effectiveness", 1.0))
+	var is_crit := bool(res.get("crit", false))
+	var hits := int(res.get("hits", 1))
+	var recoil := int(res.get("recoil", 0))
+	var drained := int(res.get("drained", 0))
+
+	# Track field durations on classic turn counters whenever weather / terrain / screens / Trick Room changed!
+	if mv.sets_weather != GameState.Weather.NONE and GameState.active_weather == mv.sets_weather:
+		var rock_id := attacker.get_held_item_id()
+		var ext := (mv.sets_weather == GameState.Weather.SUN and rock_id == "heat_rock") \
+			or (mv.sets_weather == GameState.Weather.RAIN and rock_id == "damp_rock") \
+			or (mv.sets_weather == GameState.Weather.SANDSTORM and rock_id == "smooth_rock") \
+			or (mv.sets_weather == GameState.Weather.SNOW and rock_id == "icy_rock")
+		_weather_turns_left = 8 if ext else 5
+	if mv.sets_terrain != GameState.Terrain.NONE and GameState.active_terrain == mv.sets_terrain:
+		_terrain_turns_left = 8 if attacker.get_held_item_id() == "terrain_extender" else 5
+	if not mv.sets_screen.is_empty():
+		var side := attacker.get_battle_side()
+		var s_turns := 4 if mv.sets_screen == "tailwind" else (8 if attacker.get_held_item_id() == "light_clay" else 5)
+		(_side_screens_turns[side] as Dictionary)[mv.sets_screen] = s_turns
+	if mv.toggles_trick_room:
+		_trick_room_turns_left = 5 if _trick_room_turns_left <= 0 else 0
+	if mv.wish_delay > 0.0:
+		var w_pct := mv.heal_percent if mv.heal_percent > 0.0 else 0.5
+		_side_wish_turns[attacker.get_battle_side()] = { "turns": 2, "heal": maxi(1, int(round(float(attacker.max_hp) * w_pct))) }
+	if mv.grants_protect and bool(res.get("protected", false)):
+		bs["protect_active"] = true
+	if mv.applies_taunt and is_instance_valid(target):
+		_get_bstate(target)["taunt_turns"] = 3
+	if mv.applies_encore_duration > 0.0 and is_instance_valid(target) and not target._last_used_move_id.is_empty():
+		var tbs := _get_bstate(target)
+		tbs["encore_turns"] = 3
+		tbs["encore_move_id"] = target._last_used_move_id
+	if mv.applies_perish_song:
+		for pb_ps in _get_active_player_battlers() + _get_active_enemy_battlers():
+			if is_instance_valid(pb_ps) and pb_ps.hp > 0:
+				var ps_bs := _get_bstate(pb_ps)
+				if int(ps_bs.get("perish_count", 0)) <= 0:
+					ps_bs["perish_count"] = 3
+	if mv.destiny_bond_duration > 0.0:
+		bs["destiny_bond"] = true
+
+	# Classic Flinch check (only interrupts targets that haven't acted yet this turn!)
+	if dealt > 0 and mv.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
+		if not target.has_ability("inner_focus"):
+			var fl_ch := clampf(mv.flinch_chance * AbilityManager.get_secondary_chance_multiplier(attacker), 0.0, 1.0)
+			if randf() <= fl_ch:
+				_get_bstate(target)["flinched"] = true
+
+	# Charge Primal meter steadily in Classic Turn-Based Mode (+15% on attacking, +10% on taking a hit)
+	attacker.add_primal_charge(15.0)
+	if dealt > 0 and is_instance_valid(target) and target.hp > 0:
+		target.add_primal_charge(12.0)
+
+	# Fire HD-2D impact bursts, camera punch, floating damage & audio!
+	if dealt > 0 or bool(res.get("blocked_by_protect", false)):
+		arena_scene._on_pb_attack_landed(is_p, mv, res, dst_xz, bool(res.get("blocked_by_protect", false)))
+
+	# 6. Classic Pokémon Narration Messages!
+	if bool(res.get("missed", false)):
+		await _show_turn_message("%s's attack missed!" % atk_label, 0.70)
+	elif bool(res.get("evaded_untargetable", false)):
+		await _show_turn_message("%s avoided the attack!" % tgt_label, 0.70)
+	elif bool(res.get("blocked_by_protect", false)):
+		await _show_turn_message("%s protected itself!" % tgt_label, 0.70)
+	elif bool(res.get("immune", false)) or (mv.category != MoveVFXData.Category.STATUS and eff <= 0.01 and dealt == 0):
+		await _show_turn_message("It doesn't affect %s..." % tgt_label, 0.72)
+	elif mv.grants_protect:
+		await _show_turn_message("%s protected itself!" % atk_label if bool(res.get("protected", false)) else "But it failed!", 0.68)
+	elif mv.creates_substitute:
+		await _show_turn_message("%s put in a substitute!" % atk_label if bool(res.get("substitute_created", false)) else "Not enough HP for a substitute!", 0.68)
+	else:
+		var lines: Array[String] = []
+		if dealt > 0:
+			if is_crit:
+				lines.append("A critical hit!")
+			if eff >= 1.95:
+				lines.append("It's super effective!")
+			elif eff > 0.01 and eff < 0.95:
+				lines.append("It's not very effective...")
+			if hits > 1:
+				lines.append("Hit %d time(s)!" % hits)
+			if drained > 0:
+				lines.append("%s had its energy drained!" % tgt_label)
+			if recoil > 0:
+				lines.append("%s was damaged by the recoil!" % atk_label)
+		elif mv.category == MoveVFXData.Category.STATUS:
+			if attacker.hp > pre_attacker_hp:
+				lines.append("%s restored its HP!" % atk_label)
+			elif GameState.active_weather != pre_weather:
+				lines.append("The weather shifted across the arena!")
+			elif GameState.active_terrain != pre_terrain:
+				lines.append("The terrain resonated across the battlefield!")
+			elif not mv.self_stat_changes.is_empty():
+				lines.append("%s's stats rose!" % atk_label)
+			elif not mv.target_stat_changes.is_empty() or not mv.timed_target_debuff.is_empty():
+				lines.append("%s's stats fell!" % tgt_label)
+
+		if is_instance_valid(target) and target.hp > 0 and target.status != pre_target_status and target.status != ArenaBattler.StatusCondition.NONE:
+			var st_nm := ArenaBattler.status_to_string(target.status)
+			if target.status == ArenaBattler.StatusCondition.SLEEP:
+				_get_bstate(target)["sleep_turns"] = randi_range(1, 3)
+				lines.append("%s fell asleep!" % tgt_label)
+			elif target.status == ArenaBattler.StatusCondition.PARALYSIS:
+				lines.append("%s is paralyzed! It may be unable to move!" % tgt_label)
+			elif target.status == ArenaBattler.StatusCondition.BURN:
+				lines.append("%s was burned!" % tgt_label)
+			elif target.status == ArenaBattler.StatusCondition.FREEZE:
+				lines.append("%s was frozen solid!" % tgt_label)
+			else:
+				lines.append("%s was afflicted with %s!" % [tgt_label, st_nm.to_upper()])
+
+		for ln in lines:
+			await _show_turn_message(ln, 0.62)
+
+	# 7. Check for Faint / Destiny Bond!
+	var target_replaced_sync := (not is_p and bool(_player_replaced_this_turn.get(opp_list.find(target), false))) \
+		or (is_p and bool(_enemy_replaced_this_turn.get(opp_list.find(target), false))) \
+		or (is_instance_valid(target) and target.species_id != pre_target_species)
+	if is_instance_valid(target) and pre_target_hp > 0 and (target.hp <= 0 or target_replaced_sync):
+		await _show_turn_message("%s fainted!" % tgt_label, 0.78)
+		if target.hp <= 0 and bool(_get_bstate(target).get("destiny_bond", false)) and is_instance_valid(attacker) and attacker.hp > 0:
+			attacker.hp = 0
+			attacker.state = ArenaBattler.State.FAINT
+			attacker._sync_hp_to_party()
+			attacker.hp_changed.emit(0, attacker.max_hp)
+			attacker.fainted.emit(attacker)
+			await _show_turn_message("%s took its attacker down with it!" % tgt_label, 0.78)
+
+	if is_instance_valid(attacker) and pre_attacker_hp > 0 and attacker.hp <= 0:
+		await _show_turn_message("%s fainted!" % atk_label, 0.78)
+
+
+func _resolve_end_of_turn() -> void:
+	var all_b := _get_active_player_battlers() + _get_active_enemy_battlers()
+	# Increment turns_on_field & Primal passive turn charge
+	for b in all_b:
+		if is_instance_valid(b) and b.hp > 0:
+			var bs := _get_bstate(b)
+			bs["turns_on_field"] = int(bs.get("turns_on_field", 0)) + 1
+			bs["protect_active"] = false
+			bs["destiny_bond"] = false
+			b._protect_timer = 0.0
+			b.add_primal_charge(15.0)
+
+	# 1. Weather tick & countdown
+	if GameState.active_weather != GameState.Weather.NONE:
+		if GameState.active_weather == GameState.Weather.SANDSTORM:
+			for b in all_b:
+				if not is_instance_valid(b) or b.hp <= 0:
+					continue
+				if b.types.has("Rock") or b.types.has("Ground") or b.types.has("Steel") or b.has_ability("magic_guard") or b.has_ability("sand_veil") or b.has_ability("sand_rush") or b.has_ability("sand_force") or b.has_ability("overcoat"):
+					continue
+				var chip := maxi(1, int(floor(float(b.max_hp) / 16.0)))
+				_apply_eot_damage(b, chip)
+				var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+				await _show_turn_message("%s is buffeted by the sandstorm!" % lbl, 0.58)
+				if not active or arena_scene._battle_over or _forced_faint_switch:
+					return
+		if _weather_turns_left > 0:
+			_weather_turns_left -= 1
+			if _weather_turns_left <= 0:
+				var w_end := "The weather returned to normal."
+				match GameState.active_weather:
+					GameState.Weather.SUN: w_end = "The harsh sunlight faded."
+					GameState.Weather.RAIN: w_end = "The rain stopped."
+					GameState.Weather.SANDSTORM: w_end = "The sandstorm subsided."
+					GameState.Weather.SNOW: w_end = "The snow stopped."
+				GameState.clear_weather()
+				await _show_turn_message(w_end, 0.58)
+
+	# 2. Grassy Terrain healing & Terrain countdown
+	if GameState.active_terrain != GameState.Terrain.NONE:
+		if GameState.active_terrain == GameState.Terrain.GRASSY:
+			for b in all_b:
+				if is_instance_valid(b) and b.hp > 0 and b.hp < b.max_hp and b.is_grounded():
+					var h_amt := maxi(1, int(floor(float(b.max_hp) / 16.0)))
+					_apply_eot_heal(b, h_amt)
+					var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+					await _show_turn_message("%s restored HP from the Grassy Terrain!" % lbl, 0.52)
+		if _terrain_turns_left > 0:
+			_terrain_turns_left -= 1
+			if _terrain_turns_left <= 0:
+				GameState.clear_terrain()
+				await _show_turn_message("The terrain returned to normal.", 0.52)
+
+	# 3. Leftovers, Black Sludge, Speed Boost, Shed Skin
+	for b in all_b:
+		if not is_instance_valid(b) or b.hp <= 0:
+			continue
+		var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+		var hitem := b.get_held_item_id()
+		if hitem == "leftovers" and b.hp < b.max_hp:
+			_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+			await _show_turn_message("%s restored a little HP using its Leftovers!" % lbl, 0.52)
+		elif hitem == "black_sludge":
+			if b.types.has("Poison") and b.hp < b.max_hp:
+				_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+				await _show_turn_message("%s restored HP using its Black Sludge!" % lbl, 0.52)
+			elif not b.types.has("Poison") and not b.has_ability("magic_guard"):
+				_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) / 8.0))))
+				await _show_turn_message("%s was hurt by its Black Sludge!" % lbl, 0.55)
+				if not active or arena_scene._battle_over or _forced_faint_switch:
+					return
+		if b.has_ability("speed_boost"):
+			if b.modify_stat_stage("spd", 1, true) > 0:
+				await _show_turn_message("%s's Speed Boost raised its Speed!" % lbl, 0.52)
+		if b.has_ability("shed_skin") and b.status != ArenaBattler.StatusCondition.NONE and randf() < 0.33:
+			b.clear_status()
+			await _show_turn_message("%s cured its status with Shed Skin!" % lbl, 0.55)
+
+	# 4. Classic Status Damage (Burn 1/16, Poison 1/8, Toxic N/16)
+	for b in all_b:
+		if not is_instance_valid(b) or b.hp <= 0 or b.has_ability("magic_guard"):
+			continue
+		var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+		var bs := _get_bstate(b)
+		if b.status == ArenaBattler.StatusCondition.BURN:
+			_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+			await _show_turn_message("%s was hurt by its burn!" % lbl, 0.58)
+		elif b.status == ArenaBattler.StatusCondition.POISON:
+			_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) / 8.0))))
+			await _show_turn_message("%s was hurt by poison!" % lbl, 0.58)
+		elif b.status == ArenaBattler.StatusCondition.BADLY_POISONED:
+			var n := maxi(1, int(bs.get("toxic_n", 1)))
+			bs["toxic_n"] = mini(15, n + 1)
+			_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) * float(n) / 16.0))))
+			await _show_turn_message("%s was badly hurt by poison!" % lbl, 0.58)
+		if not active or arena_scene._battle_over or _forced_faint_switch:
+			return
+
+	# 5. Perish Song, Taunt, Encore, Screens, Trick Room & Wish Countdowns
+	for b in all_b:
+		if not is_instance_valid(b) or b.hp <= 0:
+			continue
+		var lbl := b.display_name.to_upper() if b.is_player else ("Foe " + b.display_name.to_upper())
+		var bs := _get_bstate(b)
+		var pc := int(bs.get("perish_count", 0))
+		if pc > 0:
+			pc -= 1
+			bs["perish_count"] = pc
+			if pc <= 0:
+				_apply_eot_damage(b, b.hp)
+				await _show_turn_message("%s's perish count fell to 0!" % lbl, 0.65)
+				if not active or arena_scene._battle_over or _forced_faint_switch:
+					return
+			else:
+				await _show_turn_message("%s's perish count fell to %d!" % [lbl, pc], 0.52)
+		if int(bs.get("taunt_turns", 0)) > 0:
+			bs["taunt_turns"] = int(bs["taunt_turns"]) - 1
+			if int(bs["taunt_turns"]) <= 0:
+				b._taunt_timer = 0.0
+				await _show_turn_message("%s's taunt wore off!" % lbl, 0.48)
+		if int(bs.get("encore_turns", 0)) > 0:
+			bs["encore_turns"] = int(bs["encore_turns"]) - 1
+			if int(bs["encore_turns"]) <= 0:
+				bs["encore_move_id"] = ""
+				b._encore_timer = 0.0
+				b._encore_move_id = ""
+				await _show_turn_message("%s's encore ended!" % lbl, 0.48)
+
+	for side_k in ["player", "enemy"]:
+		var scr_map: Dictionary = _side_screens_turns[side_k] as Dictionary
+		var expired_scr: Array[String] = []
+		for sname in scr_map.keys():
+			var rem := int(scr_map[sname]) - 1
+			if rem <= 0:
+				expired_scr.append(str(sname))
+			else:
+				scr_map[sname] = rem
+		for sname in expired_scr:
+			scr_map.erase(sname)
+			GameState.set_side_screen(side_k, sname, 0.0)
+			var side_lbl := "Your team's" if side_k == "player" else "The opposing team's"
+			await _show_turn_message("%s %s wore off!" % [side_lbl, sname.replace("_", " ").capitalize()], 0.48)
+
+		var w_dict: Dictionary = _side_wish_turns[side_k] as Dictionary
+		if not w_dict.is_empty():
+			var wt := int(w_dict.get("turns", 0)) - 1
+			if wt <= 0:
+				var wheal := int(w_dict.get("heal", 0))
+				_side_wish_turns[side_k] = {}
+				var target_b: ArenaBattler = (arena_scene.player_battler as ArenaBattler) if side_k == "player" else (arena_scene.enemy_battler as ArenaBattler)
+				if is_instance_valid(target_b) and target_b.hp > 0 and wheal > 0:
+					_apply_eot_heal(target_b, wheal)
+					await _show_turn_message("A wish came true for %s!" % target_b.display_name.to_upper(), 0.55)
+			else:
+				w_dict["turns"] = wt
+
+	if _trick_room_turns_left > 0:
+		_trick_room_turns_left -= 1
+		if _trick_room_turns_left <= 0:
+			GameState.toggle_trick_room(0.0)
+			await _show_turn_message("The twisted dimensions returned to normal!", 0.55)
+
+
+func _apply_eot_damage(b: ArenaBattler, dmg: int) -> void:
+	if not is_instance_valid(b) or b.hp <= 0 or dmg <= 0:
+		return
+	b.hp = maxi(0, b.hp - dmg)
+	b._sync_hp_to_party()
+	b.hp_changed.emit(b.hp, b.max_hp)
+	if b.hp <= 0:
+		b.state = ArenaBattler.State.FAINT
+		b.fainted.emit(b)
+
+
+func _apply_eot_heal(b: ArenaBattler, amt: int) -> void:
+	if not is_instance_valid(b) or b.hp <= 0 or amt <= 0:
+		return
+	b.hp = mini(b.max_hp, b.hp + amt)
+	b._sync_hp_to_party()
+	b.hp_changed.emit(b.hp, b.max_hp)
+
+
+func _set_exec_message(txt: String) -> void:
+	if is_instance_valid(_exec_label):
+		_exec_label.text = txt
+	if is_instance_valid(arena_scene):
+		arena_scene._set_log(txt)
+
+
+func _show_turn_message(txt: String, hold_sec: float = 0.70) -> void:
+	_set_exec_message(txt)
+	await _wait_beat(hold_sec)
+
+
+func _wait_beat(base_sec: float) -> void:
+	if not is_inside_tree():
+		return
+	if instant_turn_pacing:
+		await get_tree().process_frame
+		return
+	var speed_mult := TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
+	var text_mult := 0.55 if (TrainerSettings != null and TrainerSettings.is_instant_text_active()) else 1.0
+	var dur := maxf(0.10, (base_sec * text_mult) / maxf(1.0, speed_mult))
+	_advance_requested = false
+	var t := 0.0
+	while t < dur and not _advance_requested and is_inside_tree():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_advance_requested = false

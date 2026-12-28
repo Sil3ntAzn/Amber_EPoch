@@ -9,6 +9,7 @@ extends Node
 signal settings_loaded
 signal settings_saved(path: String)
 signal settings_changed
+signal battle_style_changed(new_style: String)
 signal game_speed_changed(multiplier: float)
 signal controls_changed(action_name: String)
 signal input_device_changed(device: String)
@@ -19,6 +20,7 @@ const VALID_TEXT_SPEEDS: Array[String] = ["slow", "normal", "fast", "instant"]
 const DIALOGUE_ADVANCE_DEBOUNCE_SEC: float = 0.12
 const DIALOGUE_FAST_FORWARD_MULT: float = 2.5
 const VALID_WINDOW_MODES: Array[String] = ["fullscreen", "borderless", "windowed"]
+const VALID_BATTLE_STYLES: Array[String] = ["realtime", "turn_based"]
 const VALID_BOX_MODES: Array[String] = ["manual", "automatic"]
 const PRESET_STANDARD: String = "standard"
 const PRESET_RH_ARROWS: String = "right_handed_arrows"
@@ -79,7 +81,8 @@ var game_speed_multiplier: float = 1.0 # 1.0 or 2.0 (toggled via Options or F2)
 var instant_text_enabled: bool = false
 var debug_force_dialogue_fast_forward: bool = false
 
-# --- [battle] (PB Ranked Real-Time 1v1 & 2v2 Controls / Camera) ---
+# --- [battle] (PB Ranked Real-Time 1v1 & 2v2 / Classic Turn-Based Toggle) ---
+var battle_style: String = "realtime" # "realtime" | "turn_based"
 var dont_queue_presses: bool = false
 var auto_attacks_enabled: bool = true
 var auto_guard_enabled: bool = true
@@ -801,6 +804,7 @@ func reset_all_to_defaults(auto_save: bool = true) -> void:
 	battle_camera_mode = "side"
 	calm_camera = false
 	battle_animations_enabled = true
+	battle_style = "realtime"
 	window_mode = "windowed"
 	vsync_enabled = true
 	show_control_bar = true
@@ -912,6 +916,26 @@ func set_battle_animations_enabled(enabled: bool, auto_save: bool = false) -> vo
 	settings_changed.emit()
 	if auto_save:
 		save_settings()
+
+
+func is_turn_based_battle() -> bool:
+	return battle_style == "turn_based"
+
+
+func set_battle_style(style_name: String, auto_save: bool = false) -> void:
+	var clean := style_name.strip_edges().to_lower()
+	var next_style := "turn_based" if clean in ["turn_based", "classic", "turn", "tb"] else "realtime"
+	if battle_style != next_style:
+		battle_style = next_style
+		battle_style_changed.emit(battle_style)
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func toggle_battle_style(auto_save: bool = false) -> String:
+	set_battle_style("realtime" if battle_style == "turn_based" else "turn_based", auto_save)
+	return battle_style
 
 
 func is_instant_text_active() -> bool:
@@ -1487,6 +1511,7 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 	cfg.set_value("battle", "battle_camera_mode", battle_camera_mode)
 	cfg.set_value("battle", "calm_camera", calm_camera)
 	cfg.set_value("battle", "battle_animations_enabled", battle_animations_enabled)
+	cfg.set_value("battle", "battle_style", battle_style)
 
 	# [display]
 	cfg.set_value("display", "window_mode", window_mode)
@@ -1571,6 +1596,8 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	battle_camera_mode = "behind" if loaded_cam == "behind" else "side"
 	calm_camera = bool(cfg.get_value("battle", "calm_camera", false))
 	battle_animations_enabled = bool(cfg.get_value("battle", "battle_animations_enabled", true))
+	var loaded_bs := str(cfg.get_value("battle", "battle_style", "realtime")).strip_edges().to_lower()
+	battle_style = "turn_based" if loaded_bs in ["turn_based", "classic", "turn", "tb"] else "realtime"
 
 	# [display]
 	var loaded_wm := str(cfg.get_value("display", "window_mode", "windowed")).strip_edges().to_lower()

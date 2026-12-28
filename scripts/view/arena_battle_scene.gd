@@ -15,6 +15,7 @@ signal chimera_phase_changed(phase: int, hazard_preset_id: String)
 ## from BW2SpriteAtlas, tiled BW2 battleground, weather VFX, HP lag trails, and Paleodex.
 
 const OfficialAudioLoaderScript := preload("res://scripts/audio/official_audio_loader.gd")
+const ClassicTurnBattleControllerScript := preload("res://scripts/battle/classic_turn_battle_controller.gd")
 
 const HELD_ITEM_CYCLE: Array[String] = [
 	"",
@@ -72,6 +73,7 @@ var _extinction_run_over_panel: PanelContainer = null
 static var _battle_dialogue_db_cache: Dictionary = {}
 var preserve_capture_mode: PreserveCaptureMode = null
 var blackout_perform_scene_change: bool = true
+var perform_exit_scene_change: bool = true
 @export var enable_stun_to_catch: bool = true
 @export var stun_to_catch_duration: float = 4.0
 var is_enemy_stunned_for_catch: bool = false
@@ -137,7 +139,10 @@ var active_battle_format: int = BattleConfig.BattleFormat.SINGLES_1V1
 var _trio_boss_title: String = "TRI-CORE SOVEREIGN"
 var _trio_boss_role_labels: Array[String] = ["LEFT HEAD", "CENTER CORE", "RIGHT HEAD"]
 var pb_engine: PBRankedArenaEngine = null
+var classic_turn_controller: ClassicTurnBattleControllerScript = null
 var hd2d_stage: HD2DBattleStage = null
+var _battle_style_btn: Button = null
+var _battle_style_dropdown_btn: Button = null
 var _mode_btn: Button = null
 var _swap_btn: Button = null
 var _auto_atk_btn: Button = null
@@ -564,6 +569,17 @@ func _ready() -> void:
 
 	_build_utility_overlay()
 	_start_new_encounter()
+	classic_turn_controller = ClassicTurnBattleControllerScript.new()
+	classic_turn_controller.name = "ClassicTurnBattleController"
+	classic_turn_controller.bind_scene(self)
+	add_child(classic_turn_controller)
+	if TrainerSettings != null and not TrainerSettings.battle_style_changed.is_connected(_on_trainer_battle_style_changed):
+		TrainerSettings.battle_style_changed.connect(_on_trainer_battle_style_changed)
+	var start_turn_based := TrainerSettings != null and TrainerSettings.is_turn_based_battle() and preserve_capture_mode == null
+	if start_turn_based:
+		apply_battle_style_mode(true, _build_classic_opening_message())
+	else:
+		_refresh_battle_style_buttons()
 	if AudioManager != null and not is_instance_valid(triple_boss_intro_cutin):
 		if is_instance_valid(enemy_battler) and not enemy_battler.species_id.is_empty():
 			var e_cry_id := enemy_battler.current_form_id if not enemy_battler.current_form_id.is_empty() else enemy_battler.species_id
@@ -572,7 +588,7 @@ func _ready() -> void:
 	_on_terrain_changed(GameState.active_terrain, 0.0)
 	var rival_tut_active := is_instance_valid(battle_tutorial_controller) and battle_tutorial_controller.is_active
 	var any_tut_done := bool(GameState.get_flag("battle_tutorial_complete", false)) or bool(GameState.get_flag("battle_tutorial_completed", false))
-	if not rival_tut_active and preserve_capture_mode == null and TrainerSettings.battle_tutorial_prompts and not any_tut_done:
+	if not start_turn_based and not rival_tut_active and preserve_capture_mode == null and TrainerSettings.battle_tutorial_prompts and not any_tut_done:
 		battle_tutorial = BattleTutorialOverlay.new()
 		battle_tutorial.pause_handler = func(p: bool) -> void: set_battle_pause_reason("tutorial_overlay", p)
 		add_child(battle_tutorial)
@@ -582,6 +598,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if TrainerSettings != null and TrainerSettings.controls_changed.is_connected(_on_battle_controls_preset_changed):
 		TrainerSettings.controls_changed.disconnect(_on_battle_controls_preset_changed)
+	if TrainerSettings != null and TrainerSettings.battle_style_changed.is_connected(_on_trainer_battle_style_changed):
+		TrainerSettings.battle_style_changed.disconnect(_on_trainer_battle_style_changed)
 	clear_all_battle_pauses()
 	_clear_superboss_ace_toast()
 	_restore_simulated_vitals_if_needed()
@@ -1089,7 +1107,7 @@ func _process(delta: float) -> void:
 			_dodge_radial_overlay.queue_redraw()
 
 	var combat_hitstop_frozen := is_instance_valid(combat_juice) and combat_juice.is_hitstop_active()
-	if not _battle_over and _switch_pause_timer <= 0.0 and not combat_hitstop_frozen and is_instance_valid(pb_engine) and pb_engine.battle_active:
+	if not _battle_over and not is_turn_based_mode() and _switch_pause_timer <= 0.0 and not combat_hitstop_frozen and is_instance_valid(pb_engine) and pb_engine.battle_active:
 		# Read WASD / Arrow Keys & Left-Click floor steering in BOTH Manual AND Auto (seamless Assist-Steer!)
 		var manual_inp := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if manual_inp.length_squared() < 0.01 and _drag_active:
@@ -1111,9 +1129,11 @@ func _process(delta: float) -> void:
 			if triple_boss_controller.is_apex_overdrive and is_instance_valid(ef_tb.billboard) and is_instance_valid(ef_tb.billboard.sprite):
 				var pulse_ov := 0.5 + 0.5 * sin(_anim_time * 9.0)
 				ef_tb.billboard.sprite.modulate = Color(1.0, 0.72 + 0.18 * pulse_ov, 0.55 + 0.15 * pulse_ov, 1.0)
-		if is_instance_valid(_top_right_util_bar) and _top_right_util_bar.offset_top < 180:
-			_top_right_util_bar.offset_top = 192
-			_top_right_util_bar.offset_bottom = 204
+		if is_instance_valid(_top_right_util_bar):
+			var want_tb_top := 44 if is_turn_based_mode() else 192
+			if int(_top_right_util_bar.offset_top) != want_tb_top:
+				_top_right_util_bar.offset_top = want_tb_top
+				_top_right_util_bar.offset_bottom = want_tb_top + 12
 
 	# Tick PB Ranked per-side move banners, trainer callouts, pop-in combat numbers, K.O.! stamps, and speedlines
 	if is_instance_valid(pb_engine):
@@ -1180,7 +1200,9 @@ func _process(delta: float) -> void:
 	if _speedline_timer > 0.0:
 		_speedline_timer = maxf(0.0, _speedline_timer - delta)
 	if is_instance_valid(_toast_panel):
-		if _toast_fading_out:
+		if is_turn_based_mode():
+			_toast_panel.visible = false
+		elif _toast_fading_out:
 			pass
 		elif _aura_reader_timer > 0.0:
 			_toast_panel.visible = false
@@ -1211,6 +1233,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if BugReporter != null and BugReporter.is_open():
 		return
 	if not is_instance_valid(pb_engine):
+		return
+	# In Classic Turn-Based Mode, let ClassicTurnBattleController cleanly own all live battle inputs!
+	if is_turn_based_mode() and not _battle_over:
 		return
 
 	# Allow Throw Ball action ([T] in Standard / [H] in RH JKLI), [N], or Gamepad [D-UP] even during Stun-Catch window!
@@ -2491,6 +2516,7 @@ func _refresh_pb_control_buttons() -> void:
 	if is_instance_valid(_audio_mute_btn):
 		var is_muted := AudioServer.is_bus_mute(0)
 		_audio_mute_btn.text = "Audio: MUTE" if is_muted else "Audio: ON"
+	_refresh_battle_style_buttons()
 
 	if is_instance_valid(_focus_btn):
 		_focus_btn.visible = false
@@ -3468,10 +3494,14 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 			fainted_b.sync_from_party(next_p)
 			fainted_b.reset_move_cooldowns()
 			fainted_b.moves = _build_moves_for_battler(fainted_b)
+			fainted_b.turn_based_mode = is_turn_based_mode()
+			fainted_b.pb_ranked_rules_enabled = not is_turn_based_mode()
 			fainted_b.on_switch_in()
 			if slot_idx < pb_engine.player_fighters.size():
 				pb_engine.player_fighters[slot_idx].bind_battler(fainted_b, next_p, slot_idx)
 				pb_engine.start_slot_switch_cooldown(pb_engine.player_fighters[slot_idx])
+			if is_turn_based_mode():
+				classic_turn_controller.on_battler_switched_in(fainted_b, true, slot_idx)
 			_refresh_sprites()
 			if pb_engine.focused_player_slot == slot_idx:
 				_on_pb_focus_slot_changed(slot_idx)
@@ -3496,10 +3526,15 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 			var hydrated := _load_enemy_into_battler(fainted_b, next_mon, "")
 			if slot_idx < _enemy_slot_dicts.size():
 				_enemy_slot_dicts[slot_idx] = hydrated
+			fainted_b.turn_based_mode = is_turn_based_mode()
+			fainted_b.pb_ranked_rules_enabled = not is_turn_based_mode()
 			fainted_b.on_switch_in()
 			if slot_idx < pb_engine.enemy_fighters.size():
 				pb_engine.enemy_fighters[slot_idx].bind_battler(fainted_b, -1, slot_idx)
 				pb_engine.start_slot_switch_cooldown(pb_engine.enemy_fighters[slot_idx])
+			if is_turn_based_mode():
+				classic_turn_controller.on_battler_switched_in(fainted_b, false, slot_idx)
+				classic_turn_controller.on_enemy_trainer_sendout_finished(fainted_b.display_name, slot_idx)
 			_refresh_sprites()
 			if _is_major_boss_battle() and _trainer_next_reserve_idx >= _trainer_roster.size():
 				if AudioManager != null:
@@ -3583,13 +3618,18 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 			ch_mon["ability"] = str(ch_cfg["ability"]).strip_edges().to_lower()
 		ch_mon["is_boss"] = true
 		_load_enemy_from_dict(ch_mon, "")
+		enemy_battler.turn_based_mode = is_turn_based_mode()
+		enemy_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 		enemy_battler.on_switch_in()
 		if is_instance_valid(pb_engine):
 			if not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
 				pb_engine.enemy_fighters[0].bind_battler(enemy_battler, -1, 0)
 			pb_engine.active_enemy_roster_index = 0
 			pb_engine.apply_enemy_attack_grace(PBRankedArenaEngine.ENEMY_ATTACK_GRACE_SEC)
-			pb_engine.battle_active = true
+			pb_engine.battle_active = not is_turn_based_mode()
+		if is_turn_based_mode():
+			classic_turn_controller.on_battler_switched_in(enemy_battler, false, 0)
+			classic_turn_controller.on_enemy_trainer_sendout_finished(enemy_battler.display_name, 0)
 		_enemy_ai_timer = maxf(_enemy_ai_timer, 2.0)
 		_set_wild_target_absorbed_hidden(false)
 		battle_hud.bind_battlers(player_battler, enemy_battler)
@@ -3610,6 +3650,8 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		return
 
 	_battle_over = true
+	if is_instance_valid(classic_turn_controller):
+		classic_turn_controller.on_battle_ended()
 	victory_celebration_active = true
 	_victory_sequence_token += 1
 	_wild_ko_post_stun_pending = false
@@ -3693,9 +3735,9 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		_show_expedition_catch_and_swap_bar()
 		return
 
-	# Stun-to-Catch at 0 HP for catchable wild / legendary encounters
+	# Stun-to-Catch at 0 HP for catchable wild / legendary encounters (Real-Time Mode only; Classic Turn-Based faints cleanly)
 	var catch_check := GameState.can_use_catch_orb_in_battle(_battle_context)
-	if enable_stun_to_catch and not simulated and bool(catch_check.get("allowed", false)):
+	if enable_stun_to_catch and not simulated and not is_turn_based_mode() and bool(catch_check.get("allowed", false)):
 		is_enemy_stunned_for_catch = true
 		stun_to_catch_timer = maxf(0.5, stun_to_catch_duration)
 		if is_instance_valid(_catch_btn):
@@ -3946,6 +3988,8 @@ func _on_battle_defeat(wiped: bool) -> void:
 
 	if wiped:
 		_battle_over = true
+		if is_instance_valid(classic_turn_controller):
+			classic_turn_controller.on_battle_ended()
 		_revert_all_active_prml_forms()
 		clear_all_battle_pauses()
 		AudioManager.set_low_hp_alert(false)
@@ -4062,6 +4106,8 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 		_faint_transition_in_progress = false
 
 	_load_enemy_from_dict(next_mon, "")
+	enemy_battler.turn_based_mode = is_turn_based_mode()
+	enemy_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 	enemy_battler.on_switch_in()
 	# Re-bind the 3D BattleFighterNode AFTER loading the new enemy so fighter_state resets from FAINTED -> IDLE_MOVE,
 	# overhead HP bar refreshes, and pb_engine resumes simulation cleanly!
@@ -4071,7 +4117,7 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 			target_ef.bind_battler(enemy_battler, -1, next_roster_idx)
 		pb_engine.active_enemy_roster_index = next_roster_idx
 		pb_engine.apply_enemy_attack_grace(PBRankedArenaEngine.ENEMY_ATTACK_GRACE_SEC)
-		pb_engine.battle_active = true
+		pb_engine.battle_active = not is_turn_based_mode()
 	_enemy_ai_timer = maxf(_enemy_ai_timer, 2.0)
 	_set_wild_target_absorbed_hidden(false)
 	battle_hud.bind_battlers(player_battler, enemy_battler)
@@ -4088,7 +4134,12 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 	if enemy_battler.is_unstable_chimera:
 		_enter_chimera_phase(1)
 	_set_log("%s sent out %s!" % [trainer_name, enemy_battler.display_name])
-	if _has_boss_ace_toast_eligible() and next_roster_idx == _trainer_roster.size() - 1:
+	if is_turn_based_mode():
+		_clear_switch_pause()
+		_apply_combat_freeze_state(false)
+		classic_turn_controller.on_battler_switched_in(enemy_battler, false, 0)
+		classic_turn_controller.on_enemy_trainer_sendout_finished(enemy_battler.display_name, 0)
+	elif _has_boss_ace_toast_eligible() and next_roster_idx == _trainer_roster.size() - 1:
 		_clear_switch_pause()
 		_apply_combat_freeze_state(false)
 		trigger_boss_ace_toast(false)
@@ -4136,6 +4187,17 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 		_faint_transition_in_progress = false
 
 	_last_faint_was_player_ko = true
+	if is_turn_based_mode() and not alive_bench_indices.is_empty():
+		_awaiting_faint_switch = true
+		_clear_switch_pause()
+		_apply_combat_freeze_state(false)
+		if is_instance_valid(pb_engine):
+			pb_engine.battle_active = false
+		if is_instance_valid(_switch_pause_banner):
+			_switch_pause_banner.visible = false
+		classic_turn_controller.open_forced_faint_switch(0)
+		_set_log("%s fainted! Choose your next Pokémon!" % prev_name)
+		return
 	if alive_bench_indices.size() >= 2 and not is_headless and is_instance_valid(tactical_swap_wheel):
 		_awaiting_faint_switch = true
 		if is_instance_valid(pb_engine):
@@ -4202,6 +4264,8 @@ func _switch_to_party_member(new_idx: int) -> void:
 	player_battler.sync_from_party(new_idx)
 	player_battler.reset_move_cooldowns()
 	player_battler.moves = _build_moves_for_battler(player_battler)
+	player_battler.turn_based_mode = is_turn_based_mode()
+	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 	player_battler.on_switch_in()
 	_player_hp_trail = float(player_battler.hp)
 	_last_player_hp_target = player_battler.hp
@@ -4210,9 +4274,11 @@ func _switch_to_party_member(new_idx: int) -> void:
 		var pf := pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
 			pf.bind_battler(player_battler, new_idx, pf.slot_index)
-			if not came_from_faint:
+			if not came_from_faint and not is_turn_based_mode():
 				tag_in_momentum_res = pb_engine.trigger_tag_in_momentum(pf, pb_engine.get_targeted_enemy_fighter())
-		pb_engine.battle_active = true
+		pb_engine.battle_active = not is_turn_based_mode()
+	if is_turn_based_mode():
+		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
 	_set_player_absorbed_hidden(false)
 	battle_hud.bind_player_battler(player_battler)
 	if is_instance_valid(tactical_swap_wheel):
@@ -4256,6 +4322,8 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#FFB020"))
 	_set_log("Baton Pass! Go, %s!" % player_battler.display_name)
+	if is_turn_based_mode():
+		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
@@ -4278,6 +4346,8 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
 	_set_log("Pivot Switch! Go, %s!" % player_battler.display_name)
+	if is_turn_based_mode():
+		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
@@ -4300,6 +4370,8 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color(0.96, 0.44, 0.42))
 	_set_log("Forced switch! %s was dragged onto the field!" % player_battler.display_name)
+	if is_turn_based_mode():
+		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
@@ -4308,6 +4380,8 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 		return
 	_active_party_idx = new_party_index
 	player_battler.moves = _build_moves_for_battler(player_battler)
+	player_battler.turn_based_mode = is_turn_based_mode()
+	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 	_player_hp_trail = float(player_battler.hp)
 	_swap_conduit_t = 0.0
 	if is_instance_valid(pb_engine):
@@ -5018,11 +5092,11 @@ func _build_utility_overlay() -> void:
 	_log_label.add_theme_constant_override("shadow_offset_y", 1)
 	_toast_panel.add_child(_log_label)
 
-	# 2. Top-Right Utility Icons Cluster (Controls [H] | Inspect [I] | Bag [B] | Surrender/Run | Fullscreen | Settings)
+	# 2. Top-Right Utility Icons Cluster (Battle Style [TB/RT] | Controls [H] | Inspect [I] | Bag [B] | Surrender/Run | Fullscreen | Settings)
 	_top_right_util_bar = HBoxContainer.new()
 	_top_right_util_bar.name = "TopRightUtilityBar"
 	_top_right_util_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_top_right_util_bar.offset_left = -100
+	_top_right_util_bar.offset_left = -124
 	_top_right_util_bar.offset_right = -4
 	_top_right_util_bar.offset_top = 32
 	_top_right_util_bar.offset_bottom = 44
@@ -5039,6 +5113,30 @@ func _build_utility_overlay() -> void:
 	var icon_btn_sb_press := _make_pill_btn_style(Color("#362814"), Color("#F4A236"), 3)
 	icon_btn_sb_press.border_width_bottom = 1
 	icon_btn_sb_press.set_content_margin_all(1)
+
+	_battle_style_btn = _make_util_btn("RT", Color("#1A1B20"), Color("#8C6239"))
+	_battle_style_btn.name = "BattleStyleToggleButton"
+	_battle_style_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	_battle_style_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_battle_style_btn.custom_minimum_size = Vector2(20.0, 12.0)
+	_battle_style_btn.tooltip_text = "Switch Battle Style: Real-Time Arena ↔ Classic Pokémon Turn-Based"
+	_battle_style_btn.add_theme_font_size_override("font_size", 5)
+	_battle_style_btn.add_theme_color_override("font_color", Color("#76DCFF"))
+	_battle_style_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
+	_battle_style_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
+	_battle_style_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
+	_battle_style_btn.mouse_entered.connect(func() -> void:
+		if is_instance_valid(battle_hud) and not is_turn_based_mode():
+			battle_hud.show_dock_inspect("BATTLE STYLE  •  CLICK TO SWITCH BETWEEN REAL-TIME ARENA & CLASSIC POKÉMON TURN-BASED", Color("#FFE28A"))
+	)
+	_battle_style_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
+	_battle_style_btn.pressed.connect(func() -> void:
+		toggle_battle_style_live(true)
+	)
+	_top_right_util_bar.add_child(_battle_style_btn)
 
 	_help_util_btn = _make_util_btn("?", Color("#1A1B20"), Color("#8C6239"))
 	_help_util_btn.name = "BattleControlsHelpButton"
@@ -5215,6 +5313,15 @@ func _build_utility_overlay() -> void:
 	var dd_vb := VBoxContainer.new()
 	dd_vb.add_theme_constant_override("separation", 2)
 	_settings_dropdown.add_child(dd_vb)
+
+	_battle_style_dropdown_btn = _make_util_btn("Battle Style: Real-Time", Color("#221C14"), Color("#C89B4B"))
+	_battle_style_dropdown_btn.name = "BattleStyleDropdownButton"
+	_battle_style_dropdown_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_battle_style_dropdown_btn.add_theme_color_override("font_color", Color("#FFE28A"))
+	_battle_style_dropdown_btn.pressed.connect(func() -> void:
+		toggle_battle_style_live(true)
+	)
+	dd_vb.add_child(_battle_style_dropdown_btn)
 
 	_auto_atk_btn = _make_util_btn("Auto Attacks: ON", Color("#14151A"), Color("#8C6239"))
 	_auto_atk_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -6859,10 +6966,14 @@ func _on_catch_orb_pressed() -> void:
 			if is_instance_valid(battle_hud):
 				battle_hud.set_capture_sequence_active(false)
 			if is_instance_valid(pb_engine):
-				pb_engine.battle_active = was_engine_active
+				pb_engine.battle_active = was_engine_active and not is_turn_based_mode()
 			if is_instance_valid(_catch_btn):
 				_catch_btn.disabled = false
-			_set_log("%s broke free from the %s!" % [str(caught_mon["display_name"]), CaptureSequence.get_ball_display_name(used_orb_id)])
+			var ball_disp := CaptureSequence.get_ball_display_name(used_orb_id)
+			var wild_disp := str(caught_mon["display_name"])
+			_set_log("%s broke free from the %s!" % [wild_disp, ball_disp])
+			if is_turn_based_mode():
+				classic_turn_controller.on_player_ball_broke_free(ball_disp, wild_disp)
 			return
 		played_catch_fanfare = true
 		# Keep enemy & bottom command bar cleanly hidden once caught!
@@ -6913,6 +7024,8 @@ func _on_catch_orb_pressed() -> void:
 	var dest_str := str(res.get("destination", "party"))
 	_capture_throw_in_progress = false
 	_battle_over = true
+	if is_instance_valid(classic_turn_controller):
+		classic_turn_controller.on_battle_ended()
 	victory_celebration_active = true
 	_victory_sequence_token += 1
 	_wild_ko_post_stun_pending = false
@@ -7319,6 +7432,8 @@ func get_active_relic_combat_summary(battler: ArenaBattler) -> Dictionary:
 
 
 func _finish_and_exit_battle(outcome: String) -> void:
+	if is_instance_valid(classic_turn_controller):
+		classic_turn_controller.on_battle_ended()
 	_revert_all_active_prml_forms()
 	clear_all_battle_pauses()
 	if AnomalyAudioManager != null:
@@ -7356,7 +7471,8 @@ func _finish_and_exit_battle(outcome: String) -> void:
 		if outcome == "victory" and is_instance_valid(enemy_battler) and GameState.is_ancient_paradox(enemy_battler.species_id):
 			GameState.roll_ancient_paradox_wild_drop(enemy_battler.species_id, -1.0, false)
 		GameState.resolve_battle_exit(outcome, _battle_context)
-	GameState.return_from_battle(outcome, "res://scenes/overworld.tscn")
+	if perform_exit_scene_change:
+		GameState.return_from_battle(outcome, "res://scenes/overworld.tscn")
 	if GameState != null and GameState.defer_post_battle_popups:
 		GameState.call_deferred("flush_deferred_post_battle_popups")
 
@@ -7386,8 +7502,8 @@ func _rebuild_bench_switch_strip() -> void:
 		bench_indices.append(i)
 
 	if is_instance_valid(battle_hud):
-		battle_hud.set_bench_dock_visible(not bench_indices.is_empty())
-	_bench_strip.visible = not bench_indices.is_empty()
+		battle_hud.set_bench_dock_visible((not bench_indices.is_empty()) and (not is_turn_based_mode()))
+	_bench_strip.visible = (not bench_indices.is_empty()) and (not is_turn_based_mode())
 	_bench_strip.add_theme_constant_override("separation", 2 if bench_indices.size() <= 3 else 1)
 
 	var has_both_extra: bool = is_instance_valid(_catch_btn) and _catch_btn.visible and is_instance_valid(_quick_heal_btn) and _quick_heal_btn.visible
@@ -8403,6 +8519,8 @@ func _draw_text_shadow(canvas: CanvasItem, font: Font, pos: Vector2, text: Strin
 func _draw_player_defense_tempo_strip_on(canvas: CanvasItem, font: Font) -> void:
 	## Crisp carved-basalt Defense Tempo Strip tucked cleanly under the player's top-left HP plate:
 	## Displays Dodge Charge pips (DDG 1/2) & live Guard Strain bar (amber -> orange -> crimson)!
+	if is_turn_based_mode():
+		return
 	if not is_instance_valid(pb_engine):
 		return
 	var pf := pb_engine.get_focused_player_fighter()
@@ -10622,7 +10740,7 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 	_battle_bag_popup.battle_medicine_allowed = not is_competitive_battle
 	_battle_bag_popup.battle_medicine_cap = med_cap
 	_battle_bag_popup.battle_medicine_uses_left = 0 if is_competitive_battle else maxi(0, med_cap - _battle_bag_med_uses)
-	_battle_bag_popup.battle_medicine_cooldown_left = _battle_bag_med_cd
+	_battle_bag_popup.battle_medicine_cooldown_left = 0.0 if is_turn_based_mode() else _battle_bag_med_cd
 	_battle_bag_popup.battle_medicine_block_reason = "NO BAG ITEMS IN BATTLE TOWER" if bool(_battle_context.get("is_battle_tower", false)) else ("NO BAG ITEMS IN RANKED DOJO" if bool(_battle_context.get("is_dojo_training", false)) else "")
 	_battle_bag_popup.battle_catch_chance_provider = Callable(self, "get_live_catch_chance_pct")
 	_battle_bag_popup.battle_catch_info_provider = Callable(self, "get_live_catch_chance_info")
@@ -10641,15 +10759,17 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 	_battle_bag_popup.active_pocket = initial_pocket if initial_pocket >= 0 else (1 if catch_ok else 0)
 	_battle_bag_popup.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	_battle_bag_popup.item_used.connect(func(iid: String, p_idx: int) -> void:
-		if p_idx >= 0 and not GameState.is_orb_item(iid):
+		var used_non_orb := p_idx >= 0 and not GameState.is_orb_item(iid)
+		if used_non_orb:
 			_battle_bag_med_uses += 1
-			var b_cfg := BalanceConfig.get_active()
-			_battle_bag_med_cd = b_cfg.battle_bag_medicine_cooldown_sec if b_cfg != null else 8.0
-			var rec_sec: float = b_cfg.battle_bag_medicine_recovery_sec if b_cfg != null else 0.65
-			if is_instance_valid(pb_engine):
-				var pf := pb_engine.get_focused_player_fighter()
-				if is_instance_valid(pf) and pf.is_alive():
-					pf.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, rec_sec)
+			if not is_turn_based_mode():
+				var b_cfg := BalanceConfig.get_active()
+				_battle_bag_med_cd = b_cfg.battle_bag_medicine_cooldown_sec if b_cfg != null else 8.0
+				var rec_sec: float = b_cfg.battle_bag_medicine_recovery_sec if b_cfg != null else 0.65
+				if is_instance_valid(pb_engine):
+					var pf := pb_engine.get_focused_player_fighter()
+					if is_instance_valid(pf) and pf.is_alive():
+						pf.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, rec_sec)
 		if p_idx == _active_party_idx and is_instance_valid(player_battler) and _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
 			player_battler.sync_from_party(_active_party_idx)
 			_player_hp_trail = float(player_battler.hp)
@@ -10659,6 +10779,8 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 		_refresh_quick_heal_slot()
 		if is_instance_valid(_battle_bag_popup):
 			_battle_bag_popup.close_popup()
+		if used_non_orb and is_turn_based_mode():
+			classic_turn_controller.call_deferred("on_player_bag_item_used", iid, p_idx)
 	)
 	_battle_bag_popup.ball_throw_requested.connect(func(ball_id: String) -> void:
 		_battle_bag_popup = null
@@ -10726,7 +10848,7 @@ func _apply_combat_freeze_state(frozen: bool) -> void:
 
 
 func trigger_switch_pause(label_or_name: String = "", duration_sec: float = SWITCH_IN_PAUSE_SEC, force_in_headless: bool = false, is_full_text: bool = false) -> void:
-	if _battle_over or duration_sec <= 0.0:
+	if _battle_over or duration_sec <= 0.0 or is_turn_based_mode():
 		return
 	if not force_in_headless and DisplayServer.get_name() == "headless":
 		return
@@ -11146,8 +11268,9 @@ func _setup_triple_fusion_boss_if_applicable(enemy_lv: int) -> void:
 			battle_hud.set_triple_boss_hud_mode(true)
 		battle_hud.refresh_type_effectiveness_badges()
 	if is_instance_valid(_top_right_util_bar):
-		_top_right_util_bar.offset_top = 192
-		_top_right_util_bar.offset_bottom = 204
+		var tb_top := 44 if is_turn_based_mode() else 192
+		_top_right_util_bar.offset_top = tb_top
+		_top_right_util_bar.offset_bottom = tb_top + 12
 	# Immediately refresh fighter sprites so the Triple Fusion Boss displays its bespoke sprite at 2.92m boss scale!
 	call_deferred("_refresh_sprites")
 
@@ -12158,6 +12281,198 @@ func play_showcase_vfx(vfx_id: String, is_boss: bool = false, boss_id: String = 
 		return
 
 	await MesozoicVFXManager.play_archetype_vfx("prism_starburst", [Color("#FFFFFF"), Color("#68F4FF"), Color("#D458FF")], c_scr, t_scr, self, hold_stage2_sec, true)
+
+
+# ==============================================================================
+# CLASSIC POKÉMON TURN-BASED MODE INTEGRATION & LIVE TOGGLE
+# ==============================================================================
+
+func is_turn_based_mode() -> bool:
+	return is_instance_valid(classic_turn_controller) and classic_turn_controller.active
+
+
+func toggle_battle_style_live(persist_to_settings: bool = true) -> void:
+	if _battle_over or _capture_throw_in_progress or preserve_capture_mode != null:
+		return
+	if is_instance_valid(classic_turn_controller) and classic_turn_controller.is_executing_turn:
+		return
+	var next_tb := not is_turn_based_mode()
+	if TrainerSettings != null:
+		TrainerSettings.set_battle_style("turn_based" if next_tb else "realtime", persist_to_settings)
+	else:
+		apply_battle_style_mode(next_tb)
+
+
+func _on_trainer_battle_style_changed(new_style: String) -> void:
+	if _battle_over or _capture_throw_in_progress or preserve_capture_mode != null:
+		_refresh_battle_style_buttons()
+		return
+	var want_tb := new_style.strip_edges().to_lower() == "turn_based"
+	if want_tb == is_turn_based_mode():
+		_refresh_battle_style_buttons()
+		return
+	if is_instance_valid(classic_turn_controller) and classic_turn_controller.is_executing_turn:
+		_refresh_battle_style_buttons()
+		return
+	apply_battle_style_mode(want_tb)
+
+
+func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "") -> void:
+	if not is_instance_valid(classic_turn_controller):
+		return
+	if preserve_capture_mode != null and use_turn_based:
+		return
+	# Apply turn-based flags to every active battler (1v1, 2v2, 1v3)
+	var all_b: Array[ArenaBattler] = []
+	if is_instance_valid(player_battler):
+		all_b.append(player_battler)
+	if is_instance_valid(enemy_battler):
+		all_b.append(enemy_battler)
+	for b in player_battlers:
+		if is_instance_valid(b) and not all_b.has(b):
+			all_b.append(b)
+	for b in enemy_battlers:
+		if is_instance_valid(b) and not all_b.has(b):
+			all_b.append(b)
+	if is_instance_valid(pb_engine):
+		for f in pb_engine.get_all_fighters():
+			if is_instance_valid(f) and is_instance_valid(f.battler) and not all_b.has(f.battler):
+				all_b.append(f.battler)
+	for b in all_b:
+		b.turn_based_mode = use_turn_based
+		b.pb_ranked_rules_enabled = not use_turn_based
+		if use_turn_based:
+			b.reset_move_cooldowns()
+
+	if use_turn_based:
+		_clear_switch_pause()
+		_apply_combat_freeze_state(false)
+		_drag_active = false
+		_drag_move_vec = Vector2.ZERO
+		if is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
+			tactical_swap_wheel.close_wheel(true)
+		_dismiss_active_battle_tutorials()
+		if is_instance_valid(pb_engine):
+			pb_engine.battle_active = false
+			pb_engine.active_attacks.clear()
+			pb_engine.active_beam_clash.clear()
+			pb_engine.active_decoys.clear()
+		_snap_fighters_to_classic_stance()
+		var open_msg := initial_message.strip_edges()
+		if open_msg.is_empty():
+			var p_nm := player_battler.display_name.to_upper() if is_instance_valid(player_battler) else "PARTNER"
+			open_msg = "Classic Turn-Based Mode ON! What will %s do?" % p_nm
+		classic_turn_controller.activate(open_msg)
+	else:
+		classic_turn_controller.deactivate()
+		if is_instance_valid(pb_engine) and not _battle_over:
+			pb_engine.battle_active = true
+			pb_engine.apply_enemy_attack_grace(0.9)
+		_set_log("Real-Time Arena Mode ON!")
+
+	_rebuild_bench_switch_strip()
+	_refresh_battle_style_buttons()
+	if is_instance_valid(_hud_plates_canvas):
+		_hud_plates_canvas.queue_redraw()
+
+
+func _build_classic_opening_message() -> String:
+	var p_nm := player_battler.display_name.strip_edges().to_upper() if is_instance_valid(player_battler) else "PARTNER"
+	var e_raw := enemy_battler.display_name.strip_edges() if is_instance_valid(enemy_battler) else "FOE"
+	if e_raw.to_lower().begins_with("wild "):
+		e_raw = e_raw.substr(5).strip_edges()
+	var e_nm := e_raw.to_upper()
+	var mode := str(_battle_context.get("mode", "wild")).strip_edges().to_lower()
+	var t_nm := str(_battle_context.get("trainer_name", "")).strip_edges()
+	if mode == "trainer" and not t_nm.is_empty():
+		return "%s sent out %s! What will %s do?" % [t_nm, e_nm, p_nm]
+	return "A wild %s appeared! What will %s do?" % [e_nm, p_nm]
+
+
+func _snap_fighters_to_classic_stance() -> void:
+	if not is_instance_valid(pb_engine):
+		return
+	if pb_engine.is_doubles():
+		var p_spots: Array[Vector2] = [Vector2(-3.65, -0.55), Vector2(-2.65, 1.15)]
+		var e_spots: Array[Vector2] = [Vector2(3.65, 0.55), Vector2(2.65, -1.15)]
+		for i in range(mini(p_spots.size(), pb_engine.player_fighters.size())):
+			var pf := pb_engine.player_fighters[i]
+			if is_instance_valid(pf):
+				pf.sync_pos_from_xz(p_spots[i])
+				pf.facing_xz = Vector2.RIGHT
+		for j in range(mini(e_spots.size(), pb_engine.enemy_fighters.size())):
+			var ef := pb_engine.enemy_fighters[j]
+			if is_instance_valid(ef):
+				ef.sync_pos_from_xz(e_spots[j])
+				ef.facing_xz = Vector2.LEFT
+	else:
+		if not pb_engine.player_fighters.is_empty() and is_instance_valid(pb_engine.player_fighters[0]):
+			pb_engine.player_fighters[0].sync_pos_from_xz(Vector2(-3.45, 0.35))
+			pb_engine.player_fighters[0].facing_xz = Vector2.RIGHT
+		if not pb_engine.is_story_trio_boss() and not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
+			pb_engine.enemy_fighters[0].sync_pos_from_xz(Vector2(3.45, -0.35))
+			pb_engine.enemy_fighters[0].facing_xz = Vector2.LEFT
+
+
+func _refresh_battle_style_buttons() -> void:
+	var tb := is_turn_based_mode()
+	if is_instance_valid(_battle_style_btn):
+		_battle_style_btn.text = "TB" if tb else "RT"
+		_battle_style_btn.tooltip_text = "Battle Style: Classic Turn-Based (Click for Real-Time)" if tb else "Battle Style: Real-Time Arena (Click for Classic Turn-Based)"
+		_battle_style_btn.add_theme_color_override("font_color", Color("#FFE28A") if tb else Color("#76DCFF"))
+		var sb := _make_pill_btn_style(Color("#2D2212") if tb else Color("#1A1B20"), Color("#F4A236") if tb else Color("#8C6239"), 3)
+		sb.border_width_bottom = 2
+		sb.set_content_margin_all(1)
+		_battle_style_btn.add_theme_stylebox_override("normal", sb)
+	if is_instance_valid(_battle_style_dropdown_btn):
+		_battle_style_dropdown_btn.text = "Battle Style: Turn-Based" if tb else "Battle Style: Real-Time"
+		_battle_style_dropdown_btn.add_theme_color_override("font_color", Color("#FFE28A") if tb else Color("#8CE8FF"))
+
+
+func perform_classic_party_switch(slot_idx: int, target_party_idx: int, is_faint_replacement: bool = false) -> bool:
+	if target_party_idx < 0 or target_party_idx >= GameState.party.size():
+		return false
+	if bool(GameState.party[target_party_idx].get("is_egg", false)):
+		return false
+	if int(GameState.party[target_party_idx].get("hp", 0)) <= 0:
+		return false
+
+	# 2v2 Doubles non-lead slot (slot 1) switch
+	if slot_idx > 0 and is_instance_valid(pb_engine) and pb_engine.is_doubles() and slot_idx < pb_engine.player_fighters.size():
+		var pf := pb_engine.player_fighters[slot_idx]
+		if not is_instance_valid(pf) or not is_instance_valid(pf.battler):
+			return false
+		var target_b := pf.battler
+		if target_b.party_index == target_party_idx:
+			return false
+		target_b.party_index = target_party_idx
+		target_b.sync_from_party(target_party_idx)
+		target_b.reset_move_cooldowns()
+		target_b.moves = _build_moves_for_battler(target_b)
+		target_b.turn_based_mode = is_turn_based_mode()
+		target_b.pb_ranked_rules_enabled = not is_turn_based_mode()
+		target_b.on_switch_in()
+		pf.bind_battler(target_b, target_party_idx, slot_idx)
+		_used_tactical_swap_this_battle = true
+		_refresh_sprites()
+		_rebuild_bench_switch_strip()
+		if DisplayServer.get_name() != "headless" and AudioManager != null and not target_b.species_id.is_empty():
+			AudioManager.play_cry(target_b.species_id, 1.0)
+		return true
+
+	# Standard Lead / 1v1 switch (voluntary OR faint replacement)
+	if is_faint_replacement or (is_instance_valid(player_battler) and player_battler.hp <= 0):
+		_switch_to_party_member(target_party_idx)
+		return true
+
+	if battle_controller.request_manual_switch(true, target_party_idx):
+		_used_tactical_swap_this_battle = true
+		if is_instance_valid(pb_engine):
+			pb_engine.battle_active = not is_turn_based_mode()
+		_rebuild_bench_switch_strip()
+		return true
+	return false
+
 
 
 

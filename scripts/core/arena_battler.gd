@@ -159,6 +159,7 @@ const MIN_MOVE_COOLDOWN_SEC: float = 0.85
 
 # PB Ranked real-time 1v1 combat state
 var pb_ranked_rules_enabled: bool = false
+var turn_based_mode: bool = false
 var pb_damage_multiplier: float = 1.0 # Ramps up to 4.0x during Sudden Death
 var pb_guard_active: bool = false     # True during 0.5s Balanced Guard brace window (-65% dmg)
 var pb_perfect_parry_active: bool = false # True on exact <=0.18s Perfect Parry (0 dmg, blocks unblockables)
@@ -367,7 +368,7 @@ func load_species(p_species_id: String, p_is_shiny: bool = false, p_level: int =
 
 
 func _physics_process(delta: float) -> void:
-	if hp <= 0 or combat_paused:
+	if hp <= 0 or combat_paused or turn_based_mode:
 		return
 
 	# Tick move cooldowns
@@ -3374,12 +3375,13 @@ func _execute_heal_bell() -> int:
 
 func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool = false) -> Dictionary:
 	if move_data != null and not is_reflected:
-		if is_flinched():
-			_emit_callout("FLINCHED!", Color(1.0, 0.78, 0.34), Vector2(0, -14))
-			return { "ok": false, "damage": 0, "blocked_by_flinch": true }
-		if status == StatusCondition.SLEEP:
-			_emit_callout("FAST ASLEEP!", Color(0.65, 0.82, 1.0), Vector2(0, -14))
-			return { "ok": false, "damage": 0, "blocked_by_sleep": true }
+		if not turn_based_mode:
+			if is_flinched():
+				_emit_callout("FLINCHED!", Color(1.0, 0.78, 0.34), Vector2(0, -14))
+				return { "ok": false, "damage": 0, "blocked_by_flinch": true }
+			if status == StatusCondition.SLEEP:
+				_emit_callout("FAST ASLEEP!", Color(0.65, 0.82, 1.0), Vector2(0, -14))
+				return { "ok": false, "damage": 0, "blocked_by_sleep": true }
 		if move_data.move_id != "struggle":
 			if is_taunted() and move_data.category == MoveVFXData.Category.STATUS:
 				_emit_callout("TAUNTED — CAN'T USE STATUS!", Color(1.0, 0.38, 0.42), Vector2(0, -14))
@@ -3387,16 +3389,16 @@ func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool =
 			if is_encored() and move_data.move_id != _encore_move_id:
 				_emit_callout("LOCKED BY ENCORE!", Color(0.95, 0.65, 1.0), Vector2(0, -14))
 				return { "ok": false, "damage": 0, "blocked_by_encore": true }
-		if not can_use_move(move_data):
+		if not turn_based_mode and not can_use_move(move_data):
 			return { "ok": false, "damage": 0 }
 
-		# Fake Out: only usable within requires_fresh_switch_in_sec (3.0s) of switch-in
-		if move_data.requires_fresh_switch_in_sec > 0.0 and _time_since_switch_in > move_data.requires_fresh_switch_in_sec:
+		# Fake Out: only usable within requires_fresh_switch_in_sec (3.0s) of switch-in (turn-based checks turn 1 separately)
+		if not turn_based_mode and move_data.requires_fresh_switch_in_sec > 0.0 and _time_since_switch_in > move_data.requires_fresh_switch_in_sec:
 			_emit_callout("FAKE OUT FAILED!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
 			return { "ok": false, "damage": 0, "failed_condition": "fake_out_expired" }
 
-		# Sucker Punch: succeeds only if target is currently winding up an offensive attack
-		if move_data.requires_target_winding_up:
+		# Sucker Punch: succeeds only if target is currently winding up an offensive attack (turn-based checks queued move separately)
+		if not turn_based_mode and move_data.requires_target_winding_up:
 			if not is_instance_valid(target) or not target.is_winding_up_attack():
 				_emit_callout("SUCKER PUNCH FAILED!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
 				return { "ok": false, "damage": 0, "failed_condition": "target_not_winding_up" }
@@ -3410,12 +3412,12 @@ func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool =
 		return { "ok": false, "damage": 0 }
 
 	if not is_reflected:
-		if pb_ranked_rules_enabled and is_stat_boost_move(move_data):
+		if not turn_based_mode and pb_ranked_rules_enabled and is_stat_boost_move(move_data):
 			if pb_stat_boost_uses_this_switch >= PB_MAX_STAT_BOOST_USES_PER_SWITCH:
 				_emit_callout("BOOST CAP (2/2)!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
 				return { "ok": false, "damage": 0, "blocked_by_boost_cap": true }
 			pb_stat_boost_uses_this_switch += 1
-		if move_data.cooldown > 0.0 and not move_data.move_id.is_empty():
+		if not turn_based_mode and move_data.cooldown > 0.0 and not move_data.move_id.is_empty():
 			start_move_cooldown(move_data)
 		if move_data.move_id != "struggle":
 			if RelicManager.is_choice_item(held_item) and _choice_locked_move_id.is_empty():
@@ -3446,11 +3448,11 @@ func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool =
 		_emit_callout("MAGNET RISE!", Color(0.32, 0.92, 1.0), Vector2(0, -16))
 
 	# Priority Dash (0.12s rapid gap-close)
-	if move_data.dash_telegraph_sec > 0.0 and is_instance_valid(target):
+	if not turn_based_mode and move_data.dash_telegraph_sec > 0.0 and is_instance_valid(target):
 		_perform_priority_dash(target, move_data.dash_telegraph_sec)
 
-	# Two-Stage Invulnerable Reposition (Dig / Fly / Dive / Phantom Force)
-	if move_data.untargetable_duration > 0.0 and not is_reflected:
+	# Two-Stage Invulnerable Reposition (Dig / Fly / Dive / Phantom Force — turn-based handles 2-turn phase cleanly!)
+	if not turn_based_mode and move_data.untargetable_duration > 0.0 and not is_reflected:
 		if is_instance_valid(_flash_tween) and _flash_tween.is_running():
 			_flash_tween.kill()
 		_untargetable_timer = move_data.untargetable_duration
@@ -3764,16 +3766,20 @@ func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = nul
 	# 2. Target stat changes (timed % debuffs like Growl/Tail Whip/Leer OR standard stage changes)
 	if is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
 		var opponent_dropped_stat := false
-		if not move_data.timed_target_debuff.is_empty():
+		if not turn_based_mode and not move_data.timed_target_debuff.is_empty():
 			var d_stat := str(move_data.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
 			var d_mult := float(move_data.timed_target_debuff.get("mult", 0.85))
 			var d_dur := float(move_data.timed_target_debuff.get("duration", 8.0))
 			if target.apply_timed_stat_debuff(d_stat, d_mult, d_dur, true) and target != self:
 				opponent_dropped_stat = true
 		else:
-			for raw_key in move_data.target_stat_changes.keys():
+			var stage_changes_dict: Dictionary = move_data.target_stat_changes
+			if turn_based_mode and stage_changes_dict.is_empty() and not move_data.timed_target_debuff.is_empty():
+				var tb_stat := str(move_data.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
+				stage_changes_dict = { tb_stat: -1 }
+			for raw_key in stage_changes_dict.keys():
 				var key := str(raw_key).strip_edges().to_lower()
-				var delta := int(move_data.target_stat_changes[raw_key])
+				var delta := int(stage_changes_dict[raw_key])
 				if delta == 0:
 					continue
 

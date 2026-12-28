@@ -1,0 +1,564 @@
+extends Node
+
+## Comprehensive Automated Verification & Live-GPU Screenshot Suite for Classic Pokémon Turn-Based Mode (v1.8.31)
+## Usage:
+##   Headless full mechanics suite:
+##     godot --headless --path . res://tools/verify_classic_turn_based_battle.tscn
+##   Live-GPU visual capture suite:
+##     godot --path . res://tools/verify_classic_turn_based_battle.tscn -- --capture-gpu
+
+const ARENA_SCENE_PATH := "res://scenes/arena_battle.tscn"
+const SCREENSHOT_DIR := "C:/Users/hermb/.gemini/antigravity/brain/227908f9-bef2-4cf4-9652-f324d9d72630/scratch/turn_based_qc"
+
+var _passed: int = 0
+var _failed: int = 0
+var _failures: Array[String] = []
+var _capture_gpu: bool = false
+var _saved_battle_style: String = "realtime"
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a == "--capture-gpu":
+			_capture_gpu = true
+	if TrainerSettings != null:
+		_saved_battle_style = TrainerSettings.battle_style
+	call_deferred("_run_all")
+
+
+func _check(cond: bool, label: String) -> void:
+	if cond:
+		_passed += 1
+		print("[PASS] %s" % label)
+	else:
+		_failed += 1
+		_failures.append(label)
+		printerr("[FAIL] %s" % label)
+
+
+func _wait_frames(n: int = 3) -> void:
+	for _i in range(n):
+		await get_tree().process_frame
+
+
+func _make_test_party() -> void:
+	GameState.party.clear()
+	var m1: Dictionary = GameState.create_creature("tidalyx", 28)
+	m1["moves"] = ["water_gun", "quick_attack", "growl", "surf"]
+	m1["ability"] = "torrent"
+	var m2: Dictionary = GameState.create_creature("pyrodon", 28)
+	m2["moves"] = ["flamethrower", "will_o_wisp", "protect", "crunch"]
+	m2["ability"] = "blaze"
+	var m3: Dictionary = GameState.create_creature("verdalo", 28)
+	m3["moves"] = ["vine_whip", "energy_ball", "recover", "toxic"]
+	m3["ability"] = "overgrow"
+	GameState.party.append(m1)
+	GameState.party.append(m2)
+	GameState.party.append(m3)
+	GameState.bag["potion"] = 5
+	GameState.bag["amber_orb"] = 10
+	GameState.bag["poke_ball"] = 10
+	GameState.set_flag("battle_tutorial_complete", true)
+	GameState.set_flag("battle_tutorial_completed", true)
+	GameState.defer_post_battle_popups = true
+
+
+func _spawn_arena(ctx: Dictionary, turn_based: bool = true) -> ArenaBattleScene:
+	if TrainerSettings != null:
+		TrainerSettings.set_battle_style("turn_based" if turn_based else "realtime", false)
+	GameState.pending_battle_context = ctx.duplicate(true)
+	var packed := ResourceLoader.load(ARENA_SCENE_PATH) as PackedScene
+	var arena := packed.instantiate() as ArenaBattleScene
+	arena.show_level_up_ui = false
+	arena.animate_capture_sequence = false
+	arena.blackout_perform_scene_change = false
+	arena.perform_exit_scene_change = false
+	add_child(arena)
+	await _wait_frames(4)
+	if is_instance_valid(arena.classic_turn_controller):
+		arena.classic_turn_controller.instant_turn_pacing = not _capture_gpu
+	return arena
+
+
+func _despawn_arena(arena: ArenaBattleScene) -> void:
+	if is_instance_valid(arena):
+		arena.queue_free()
+	await _wait_frames(3)
+
+
+func _wait_turn_done(ctrl: ClassicTurnBattleController, max_frames: int = 240) -> void:
+	var f := 0
+	while is_instance_valid(ctrl) and ctrl.is_executing_turn and f < max_frames:
+		await get_tree().process_frame
+		f += 1
+	await _wait_frames(2)
+
+
+func _save_shot(filename: String) -> void:
+	if not _capture_gpu:
+		return
+	DirAccess.make_dir_recursive_absolute(SCREENSHOT_DIR)
+	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		var out_path := SCREENSHOT_DIR.path_join(filename)
+		var err := img.save_png(out_path)
+		_check(err == OK, "GPU screenshot saved: %s (%dx%d)" % [filename, img.get_width(), img.get_height()])
+	else:
+		_check(false, "GPU screenshot capture failed: %s" % filename)
+
+
+func _run_all() -> void:
+	print("=== Classic Pokémon Turn-Based Mode Verification (capture_gpu=%s) ===" % str(_capture_gpu))
+	if _capture_gpu:
+		await _run_gpu_capture_flow()
+	else:
+		await _test_settings_and_options_ui()
+		await _test_wild_boot_and_idle_no_dot()
+		await _test_fight_priority_stats_pp_and_burn()
+		await _test_bag_potion_and_ball_capture()
+		await _test_voluntary_switch_and_forced_faint_switch()
+		await _test_run_wild_and_trainer_refusal()
+		await _test_multi_mon_trainer_and_wild_ko()
+		await _test_doubles_2v2_turn_based()
+		await _test_live_mid_battle_toggle()
+
+	# Restore original battle style without overwriting user's saved settings file
+	if TrainerSettings != null:
+		TrainerSettings.set_battle_style(_saved_battle_style, false)
+
+	print("=== SUMMARY: %d PASSED / %d FAILED ===" % [_passed, _failed])
+	if _failed > 0:
+		for f in _failures:
+			printerr("  FAILED: %s" % f)
+		get_tree().quit(1)
+	else:
+		get_tree().quit(0)
+
+
+func _test_settings_and_options_ui() -> void:
+	print("--- T1: Settings, OptionsMenu & TrainerSettingsPopup toggles ---")
+	TrainerSettings.set_battle_style("realtime", false)
+	_check(not TrainerSettings.is_turn_based_battle(), "T1.1 Default/realtime reports is_turn_based_battle == false")
+	TrainerSettings.toggle_battle_style(false)
+	_check(TrainerSettings.is_turn_based_battle(), "T1.2 toggle_battle_style switches to turn_based")
+	TrainerSettings.set_battle_style("invalid_garbage", false)
+	_check(TrainerSettings.battle_style == "realtime", "T1.3 Invalid battle_style safely falls back to realtime")
+	TrainerSettings.set_battle_style("turn_based", false)
+
+	var opt := OptionsMenu.new()
+	add_child(opt)
+	opt.open_on_tab(OptionsMenu.Tab.GAMEPLAY)
+	await _wait_frames(2)
+	_check(opt.visible, "T1.4 OptionsMenu instantiated cleanly in turn_based mode")
+	# Check that OptionsMenu displays Classic Turn-Based in BOTH Gameplay & Battle tabs!
+	var found_tb_gp := false
+	for nd in opt.find_children("*", "Label", true, false) + opt.find_children("*", "Button", true, false):
+		if "text" in nd and str(nd.get("text")).to_lower().contains("turn-based"):
+			found_tb_gp = true
+			break
+	opt.open_on_tab(OptionsMenu.Tab.BATTLE)
+	await _wait_frames(2)
+	var found_tb_bat := false
+	for nd in opt.find_children("*", "Label", true, false) + opt.find_children("*", "Button", true, false):
+		if "text" in nd and str(nd.get("text")).to_lower().contains("turn-based"):
+			found_tb_bat = true
+			break
+	_check(found_tb_gp and found_tb_bat, "T1.5 OptionsMenu shows 'Classic Turn-Based' in both Gameplay & Battle tabs")
+	opt.queue_free()
+
+	var ts_pop := TrainerSettingsPopup.new()
+	add_child(ts_pop)
+	await _wait_frames(2)
+	var found_ts_btn := false
+	for nd in ts_pop.find_children("*", "Button", true, false):
+		var b := nd as Button
+		if b != null and b.text.to_upper().contains("CLASSIC TURN-BASED"):
+			found_ts_btn = true
+			break
+	_check(found_ts_btn, "T1.6 TrainerSettingsPopup shows 'BATTLE STYLE: CLASSIC TURN-BASED'")
+	ts_pop.queue_free()
+	await _wait_frames(2)
+
+
+func _test_wild_boot_and_idle_no_dot() -> void:
+	print("--- T2: Wild Battle Boot & Zero Real-Time Wall-Clock Drift ---")
+	_make_test_party()
+	var arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "pyrodon",
+		"level": 24,
+		"is_simulated": true,
+	}, true)
+	var ctrl := arena.classic_turn_controller
+	_check(arena.is_turn_based_mode(), "T2.1 Arena boots in Classic Turn-Based Mode")
+	_check(ctrl != null and ctrl.active and ctrl.visible, "T2.2 ClassicTurnBattleController active & visible")
+	_check(ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T2.3 Initial menu state is MAIN (FIGHT/BAG/POKéMON/RUN)")
+	_check(not arena.pb_engine.battle_active, "T2.4 Real-time PBRankedArenaEngine is paused")
+	_check(arena.player_battler.turn_based_mode and arena.enemy_battler.turn_based_mode, "T2.5 Both battlers flagged turn_based_mode=true")
+	_check(arena.battle_hud.turn_based_mode_active and arena.battle_hud.turn_based_turn_number == 1, "T2.6 BattleHUD shows TURN 1 classic header")
+	_check(arena._battle_style_btn != null and arena._battle_style_btn.text == "TB", "T2.7 Top-right toggle pill shows 'TB'")
+
+	# Inflict Burn and idle 20 physics frames — real-time DoT MUST NOT tick while player is thinking!
+	arena.player_battler.status = ArenaBattler.StatusCondition.BURN
+	var hp_before := arena.player_battler.hp
+	for _i in range(20):
+		await get_tree().physics_frame
+	_check(arena.player_battler.hp == hp_before, "T2.8 Zero wall-clock Burn DoT while player thinks in Classic Turn-Based Mode")
+	await _despawn_arena(arena)
+
+
+func _test_fight_priority_stats_pp_and_burn() -> void:
+	print("--- T3: FIGHT -> Effectiveness, Priority +1, Stat Stages, PP & End-of-Turn Burn ---")
+	_make_test_party()
+	var arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "pyrodon",
+		"level": 24,
+		"is_simulated": true,
+	}, true)
+	var ctrl := arena.classic_turn_controller
+	# Make enemy much faster than player so Priority +1 Quick Attack must beat Speed!
+	arena.player_battler.spd = 35
+	arena.enemy_battler.spd = 180
+	arena.player_battler.hp = arena.player_battler.max_hp
+	arena.enemy_battler.hp = arena.enemy_battler.max_hp
+
+	# Open FIGHT menu & inspect Water Gun effectiveness badge vs Fire Pyrodon (2x!)
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(2)
+	_check(ctrl.menu_state == ClassicTurnBattleController.MenuState.FIGHT, "T3.1 Pressing FIGHT opens 2x2 Move Grid")
+	var eff0 := (ctrl._move_meta[0]["eff"] as Label).text
+	_check(eff0 == "2x" or eff0 == "4x!", "T3.2 Water Gun shows super-effective badge ('%s') vs Fire Pyrodon" % eff0)
+
+	# Track who moves first using signal order when player uses Quick Attack (slot 1, Priority +1)
+	var qa_mv: MoveVFXData = arena.player_battler.moves[1]
+	var qa_pp_before := ctrl.get_current_pp(arena.player_battler, true, 0, qa_mv)
+	var enemy_hp_before := arena.enemy_battler.hp
+	ctrl._on_move_card_pressed(1)
+	await _wait_turn_done(ctrl)
+	var qa_pp_after := ctrl.get_current_pp(arena.player_battler, true, 0, qa_mv)
+	_check(qa_pp_after == qa_pp_before - 1, "T3.3 Quick Attack consumed 1 PP (%d -> %d)" % [qa_pp_before, qa_pp_after])
+	_check(arena.enemy_battler.hp < enemy_hp_before, "T3.4 Quick Attack damaged enemy (%d -> %d)" % [enemy_hp_before, arena.enemy_battler.hp])
+	_check(ctrl.turn_number == 2, "T3.5 Turn counter advanced to TURN 2 (got %d)" % ctrl.turn_number)
+
+	# Test Growl (timed_target_debuff in RT -> authentic -1 Atk stage in Turn-Based!)
+	var atk_stage_before := int(arena.enemy_battler.stat_stages.get("atk", 0))
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	ctrl._on_move_card_pressed(2) # Growl
+	await _wait_turn_done(ctrl)
+	var atk_stage_after := int(arena.enemy_battler.stat_stages.get("atk", 0))
+	_check(atk_stage_after == atk_stage_before - 1, "T3.6 Growl lowered enemy Attack stage by -1 (%d -> %d)" % [atk_stage_before, atk_stage_after])
+
+	# Test End-of-Turn Burn damage tick (1/16 max HP) on enemy!
+	arena.enemy_battler.hp = arena.enemy_battler.max_hp
+	arena.enemy_battler.status = ArenaBattler.StatusCondition.BURN
+	arena.player_battler.hp = arena.player_battler.max_hp
+	var e_hp_pre_burn := arena.enemy_battler.hp
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	ctrl._on_move_card_pressed(2) # Growl (0 direct damage, so only Burn damages enemy!)
+	await _wait_turn_done(ctrl)
+	var expected_burn := maxi(1, int(floor(float(arena.enemy_battler.max_hp) / 16.0)))
+	_check(arena.enemy_battler.hp == e_hp_pre_burn - expected_burn, "T3.7 End-of-Turn Burn dealt exact 1/16 HP (%d -> %d, burn=%d)" % [e_hp_pre_burn, arena.enemy_battler.hp, expected_burn])
+	await _despawn_arena(arena)
+
+
+func _test_bag_potion_and_ball_capture() -> void:
+	print("--- T4: BAG -> Potion Turn Flow & Poké Ball Break-Free + Catch ---")
+	_make_test_party()
+	var arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "cycylo",
+		"level": 18,
+		"is_simulated": false,
+		"allow_catch": true,
+	}, true)
+	var ctrl := arena.classic_turn_controller
+	# Damage player & open battle bag -> verify 0 real-time medicine cooldown & using Potion advances turn!
+	arena.player_battler.hp = maxi(1, arena.player_battler.max_hp - 30)
+	arena.player_battler._sync_hp_to_party()
+	var bag := arena.open_battle_bag(0)
+	await _wait_frames(2)
+	_check(bag != null and bag.battle_medicine_cooldown_left <= 0.001, "T4.1 Battle Bag has 0.0s cooldown in Classic Turn-Based Mode")
+	var turn_before_pot := ctrl.turn_number
+	bag.item_used.emit("potion", 0)
+	await _wait_frames(2)
+	await _wait_turn_done(ctrl)
+	_check(ctrl.turn_number == turn_before_pot + 1, "T4.2 Using a Potion from Bag triggers enemy turn & advances turn (%d -> %d)" % [turn_before_pot, ctrl.turn_number])
+
+	# Throw ball that breaks free -> enemy takes its turn & returns to MAIN!
+	arena.player_battler.hp = arena.player_battler.max_hp
+	arena.player_battler._sync_hp_to_party()
+	arena.force_catch_outcome = -1
+	var turn_before_ball := ctrl.turn_number
+	ctrl.on_player_ball_broke_free("Amber Orb", arena.enemy_battler.display_name)
+	await _wait_turn_done(ctrl)
+	_check(ctrl.turn_number == turn_before_ball + 1 and ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T4.3 Ball break-free lets wild Pokémon take its turn & returns to MAIN (turn=%d->%d state=%d php=%d)" % [turn_before_ball, ctrl.turn_number, ctrl.menu_state, arena.player_battler.hp])
+
+	# Guaranteed Catch -> classic turn dock hides cleanly & battle ends!
+	arena.force_catch_outcome = 1
+	arena.throw_capture_orb("amber_orb")
+	await _wait_frames(4)
+	_check(arena._battle_over and not ctrl.visible, "T4.4 Successful Catch ends battle & hides Classic Turn dock cleanly")
+	await _despawn_arena(arena)
+
+
+func _test_voluntary_switch_and_forced_faint_switch() -> void:
+	print("--- T5: POKéMON -> Voluntary Switch (PP preserved) & Forced Faint Switch ---")
+	_make_test_party()
+	var arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "cycylo",
+		"level": 22,
+		"is_simulated": true,
+	}, true)
+	var ctrl := arena.classic_turn_controller
+	# Spend 1 PP on Water Gun for Slot 0 (Tidalyx)
+	var wg_mv: MoveVFXData = arena.player_battler.moves[0]
+	var wg_pp_init := ctrl.get_current_pp(arena.player_battler, true, 0, wg_mv)
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	ctrl._on_move_card_pressed(0)
+	await _wait_turn_done(ctrl)
+	var wg_pp_spent := ctrl.get_current_pp(arena.player_battler, true, 0, wg_mv)
+	_check(wg_pp_spent == wg_pp_init - 1, "T5.1 Slot 0 Water Gun PP spent (%d -> %d)" % [wg_pp_init, wg_pp_spent])
+
+	# Open POKéMON menu & voluntarily switch to Slot 1 (Pyrodon)
+	ctrl._on_main_cmd_pressed(2)
+	await _wait_frames(2)
+	_check(ctrl.menu_state == ClassicTurnBattleController.MenuState.PARTY and ctrl._party_cancel_btn.visible, "T5.2 Voluntary POKéMON menu opens with Cancel button")
+	ctrl._on_party_slot_chosen(1)
+	await _wait_turn_done(ctrl)
+	_check(arena.player_battler.species_id == "pyrodon" and arena._active_party_idx == 1, "T5.3 Voluntary switch brought out Pyrodon (party idx 1)")
+
+	# Switch back to Slot 0 (Tidalyx) -> verify PP was preserved across switches!
+	ctrl._on_main_cmd_pressed(2)
+	await _wait_frames(1)
+	ctrl._on_party_slot_chosen(0)
+	await _wait_turn_done(ctrl)
+	var wg_pp_preserved := ctrl.get_current_pp(arena.player_battler, true, 0, arena.player_battler.moves[0])
+	_check(arena.player_battler.species_id == "tidalyx" and wg_pp_preserved == wg_pp_spent, "T5.4 Switching back preserved exact PP (%d)" % wg_pp_preserved)
+
+	# Forced Faint Switch when active player Pokémon faints!
+	arena.player_battler.hp = 1
+	arena.player_battler._sync_hp_to_party()
+	arena.player_battler.hp = 0
+	arena.player_battler.state = ArenaBattler.State.FAINT
+	arena.player_battler._sync_hp_to_party()
+	arena.player_battler.fainted.emit(arena.player_battler)
+	await _wait_frames(4)
+	_check(ctrl.menu_state == ClassicTurnBattleController.MenuState.PARTY and ctrl._forced_faint_switch and not ctrl._party_cancel_btn.visible, "T5.5 Player faint opens mandatory Forced Faint Switch menu (no cancel)")
+	ctrl._on_party_slot_chosen(2) # Send out Verdalo
+	await _wait_turn_done(ctrl)
+	_check(arena.player_battler.species_id == "verdalo" and ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T5.6 Selecting replacement sends out Verdalo & resumes MAIN menu cleanly")
+	await _despawn_arena(arena)
+
+
+func _test_run_wild_and_trainer_refusal() -> void:
+	print("--- T6: RUN -> Trainer Refusal & Wild Escape ---")
+	_make_test_party()
+	# Trainer battle refuses RUN without wasting turn
+	var t_arena := await _spawn_arena({
+		"mode": "trainer",
+		"trainer_id": "test_tb_trainer_run",
+		"trainer_name": "Scout Vance",
+		"party_roster": [
+			GameState.create_creature("kindlony", 18),
+		],
+		"is_simulated": true,
+	}, true)
+	var t_ctrl := t_arena.classic_turn_controller
+	var turn_pre := t_ctrl.turn_number
+	t_ctrl._on_main_cmd_pressed(3)
+	await _wait_frames(2)
+	_check(not t_arena._battle_over and t_ctrl.turn_number == turn_pre and t_ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T6.1 Trainer battle refuses RUN cleanly without wasting turn")
+	_check(t_ctrl._msg_label.text.to_lower().contains("no running"), "T6.2 Classic 'No! There's no running from a Trainer battle!' message shown")
+	await _despawn_arena(t_arena)
+
+	# Wild battle RUN succeeds when player is faster!
+	var w_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "finnyx",
+		"level": 10,
+		"is_simulated": true,
+	}, true)
+	var w_ctrl := w_arena.classic_turn_controller
+	w_arena.player_battler.spd = 200
+	w_arena.enemy_battler.spd = 20
+	# Prevent actual scene change during test by watching _battle_exit_resolved
+	var flee_ok := await w_ctrl._resolve_run_attempt()
+	_check(flee_ok, "T6.3 Wild battle RUN escapes cleanly via classic Gen 3-9 speed formula")
+	await _despawn_arena(w_arena)
+
+
+func _test_multi_mon_trainer_and_wild_ko() -> void:
+	print("--- T7: Multi-Mon Trainer Sendout & Wild KO (No Stun-to-Catch) ---")
+	_make_test_party()
+	# 2-mon Trainer battle
+	var arena := await _spawn_arena({
+		"mode": "trainer",
+		"trainer_id": "test_tb_multi_trainer",
+		"trainer_name": "Ace Maya",
+		"party_roster": [
+			GameState.create_creature("kindlony", 10),
+			GameState.create_creature("finnyx", 12),
+		],
+		"is_simulated": true,
+	}, true)
+	var ctrl := arena.classic_turn_controller
+	arena.player_battler.spd = 220
+	arena.enemy_battler.spd = 10
+	arena.enemy_battler.hp = 1 # Guaranteed 1-hit KO on Pokémon #1
+	var p_hp_before := arena.player_battler.hp
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	ctrl._on_move_card_pressed(1) # Priority +1 Quick Attack always outspeeds Kindlony & KOs it before it acts!
+	await _wait_turn_done(ctrl)
+	_check(not arena._battle_over and arena.enemy_battler.species_id == "finnyx", "T7.1 Trainer sent out 2nd Pokémon (Finnyx) after 1st fainted")
+	_check(arena.player_battler.hp == p_hp_before, "T7.2 Newly sent-out Finnyx did NOT attack on sendout turn (HP untouched: %d)" % arena.player_battler.hp)
+	_check(ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T7.3 Menu returned cleanly to MAIN for Finnyx")
+
+	# KO 2nd Pokémon -> Trainer Victory!
+	arena.enemy_battler.hp = 1
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	ctrl._on_move_card_pressed(0)
+	await _wait_turn_done(ctrl)
+	_check(arena._battle_over and not ctrl.visible, "T7.4 KO'ing final Trainer Pokémon ends battle & hides Classic dock")
+	await _despawn_arena(arena)
+
+	# Wild KO must NOT trigger real-time Stun-to-Catch in Classic Turn-Based Mode!
+	var w_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "kindlony",
+		"level": 10,
+		"is_simulated": false,
+		"allow_catch": true,
+	}, true)
+	var w_ctrl := w_arena.classic_turn_controller
+	w_arena.player_battler.spd = 220
+	w_arena.enemy_battler.hp = 1
+	w_ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	w_ctrl._on_move_card_pressed(0)
+	await _wait_turn_done(w_ctrl)
+	_check(w_arena._battle_over and not w_arena.is_enemy_stunned_for_catch, "T7.5 Wild KO in Classic Turn-Based faints cleanly (no real-time Stun-to-Catch)")
+	await _despawn_arena(w_arena)
+
+
+func _test_doubles_2v2_turn_based() -> void:
+	print("--- T8: 2v2 Doubles Classic Turn-Based Flow ---")
+	_make_test_party()
+	var arena := await _spawn_arena({
+		"mode": "trainer",
+		"battle_format": BattleConfig.BattleFormat.DOUBLES_2V2,
+		"is_doubles": true,
+		"trainer_id": "test_tb_doubles",
+		"trainer_name": "Twins Kai & Lin",
+		"party_roster": [
+			GameState.create_creature("kindlony", 20),
+			GameState.create_creature("cycylo", 20),
+		],
+		"is_simulated": true,
+	}, true)
+	var ctrl := arena.classic_turn_controller
+	_check(arena.pb_engine.is_doubles(), "T8.1 2v2 Doubles format active")
+	_check(ctrl._selecting_player_slot == 0, "T8.2 Starts prompting Slot 1 (index 0)")
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	_check(ctrl._target_cycle_btn.visible, "T8.3 Target Cycle button ('T1/T2') visible in 2v2 Doubles")
+	ctrl._on_move_card_pressed(1) # Slot 1 Quick Attack
+	await _wait_frames(2)
+	_check(ctrl._selecting_player_slot == 1 and ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T8.4 After Slot 1 picks, prompts Slot 2 in MAIN menu")
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	ctrl._on_move_card_pressed(0) # Slot 2 Flamethrower
+	await _wait_turn_done(ctrl)
+	_check(ctrl.turn_number == 2 and ctrl._selecting_player_slot == 0, "T8.5 All 4 battlers resolved cleanly & advanced to TURN 2 (Slot 1)")
+	await _despawn_arena(arena)
+
+
+func _test_live_mid_battle_toggle() -> void:
+	print("--- T9: Live Mid-Battle Toggle (TB <-> RT) ---")
+	_make_test_party()
+	var arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "pyrodon",
+		"level": 24,
+		"is_simulated": true,
+	}, true)
+	var ctrl := arena.classic_turn_controller
+	var hp_snap := arena.player_battler.hp
+	_check(arena.is_turn_based_mode() and not arena.pb_engine.battle_active, "T9.1 Starts in Classic Turn-Based Mode")
+
+	# Toggle live to Real-Time!
+	arena.toggle_battle_style_live(false)
+	await _wait_frames(3)
+	_check(not arena.is_turn_based_mode() and arena.pb_engine.battle_active, "T9.2 Toggling TB -> RT resumes PBRankedArenaEngine live")
+	_check(not ctrl.visible and arena._battle_style_btn.text == "RT", "T9.3 Classic dock hidden & top-right pill reads 'RT'")
+	_check(not arena.player_battler.turn_based_mode, "T9.4 Battlers switched back to turn_based_mode=false")
+
+	# Toggle back to Classic Turn-Based!
+	arena.toggle_battle_style_live(false)
+	await _wait_frames(3)
+	_check(arena.is_turn_based_mode() and not arena.pb_engine.battle_active, "T9.5 Toggling RT -> TB pauses real-time & reactivates Classic Turn-Based Mode")
+	_check(ctrl.visible and arena._battle_style_btn.text == "TB", "T9.6 Classic dock restored & pill reads 'TB'")
+	_check(arena.player_battler.hp <= hp_snap and arena.player_battler.hp > 0, "T9.7 Battler state preserved cleanly across live toggle")
+	await _despawn_arena(arena)
+
+
+func _run_gpu_capture_flow() -> void:
+	print("--- Live-GPU Visual Inspection Capture ---")
+	_make_test_party()
+	var arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "pyrodon",
+		"level": 24,
+		"is_simulated": true,
+	}, true)
+	var ctrl := arena.classic_turn_controller
+	await _wait_frames(8)
+	await _save_shot("01_tb_main_menu.png")
+
+	# Shot 2: FIGHT 2x2 Move Grid + Inspector
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(6)
+	await _save_shot("02_tb_fight_moves.png")
+
+	# Shot 3: POKéMON 2x3 Party Switch Overlay
+	ctrl._show_main_menu(ctrl._default_prompt_text())
+	await _wait_frames(2)
+	ctrl._on_main_cmd_pressed(2)
+	await _wait_frames(6)
+	await _save_shot("03_tb_party_switch.png")
+
+	# Shot 4: Executing Move Narration + HD-2D VFX (Quick Attack so Pyrodon survives for Shot 5 RT toggle!)
+	ctrl._show_main_menu(ctrl._default_prompt_text())
+	await _wait_frames(2)
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(2)
+	ctrl._on_move_card_pressed(1) # Quick Attack!
+	await _wait_frames(10)
+	await _save_shot("04_tb_executing_turn.png")
+	ctrl.instant_turn_pacing = true
+	await _wait_turn_done(ctrl)
+
+	# Shot 5: Live Toggle TB -> RT mid-battle!
+	arena.toggle_battle_style_live(false)
+	await _wait_frames(10)
+	await _save_shot("05_tb_toggled_realtime.png")
+	await _despawn_arena(arena)
+
+	# Shot 6: OptionsMenu showing Battle Style row on BATTLE tab
+	TrainerSettings.set_battle_style("turn_based", false)
+	var opt := OptionsMenu.new()
+	add_child(opt)
+	opt.open_on_tab(OptionsMenu.Tab.BATTLE)
+	await _wait_frames(8)
+	await _save_shot("06_options_battle_style.png")
+	opt.queue_free()
+	await _wait_frames(2)

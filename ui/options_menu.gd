@@ -535,6 +535,13 @@ func _rebuild_tab_rows() -> void:
 			)
 		Tab.GAMEPLAY:
 			_add_extinction_status_row()
+			_add_cycle_row("battle_style", "Battle Style", "Real-Time Arena (PB Ranked) or Classic Pokémon Turn-Based (FIGHT / BAG / POKéMON / RUN)", ["Real-Time", "Classic Turn-Based"], func() -> int:
+				return 1 if TrainerSettings.is_turn_based_battle() else 0
+			, func(idx: int) -> void:
+				var bs := "turn_based" if idx == 1 else "realtime"
+				TrainerSettings.set_battle_style(bs, true)
+				option_changed.emit("battle_style", bs)
+			)
 			_add_toggle_row("minimal_grinding", "Minimal Grinding Mode", "All creatures get perfect 31 IVs & 0 EVs (no EV grind — instant fair stats!)", func() -> bool: return DifficultyManager.is_minimal_grinding_enabled(), func(v: bool) -> void:
 				DifficultyManager.set_minimal_grinding_enabled(v, true)
 				option_changed.emit("minimal_grinding", v)
@@ -602,6 +609,13 @@ func _rebuild_tab_rows() -> void:
 				option_changed.emit("exp_share", v)
 			)
 		Tab.BATTLE:
+			_add_cycle_row("battle_style_tab", "Battle Style", "Switch between Real-Time Arena and Classic Pokémon Turn-Based battles (can also toggle in battle!)", ["Real-Time", "Classic Turn-Based"], func() -> int:
+				return 1 if TrainerSettings.is_turn_based_battle() else 0
+			, func(idx: int) -> void:
+				var bs := "turn_based" if idx == 1 else "realtime"
+				TrainerSettings.set_battle_style(bs, true)
+				option_changed.emit("battle_style", bs)
+			)
 			_add_toggle_row("battle_animations", "Battle Animations", "Full move VFX, elemental sparks & impact flashes in combat", func() -> bool: return TrainerSettings.battle_animations_enabled, func(v: bool) -> void:
 				TrainerSettings.set_battle_animations_enabled(v, true)
 				option_changed.emit("battle_animations", v)

@@ -256,6 +256,8 @@ var _ow_weather_panel: PanelContainer = null
 var _ow_weather_label: Label = null
 var _ow_weather_id: String = "clear"
 var _broadcast_header_active: bool = false
+var turn_based_mode_active: bool = false
+var turn_based_turn_number: int = 1
 
 
 func _ready() -> void:
@@ -303,6 +305,24 @@ func bind_pb_engine(engine: PBRankedArenaEngine) -> void:
 	_pb_engine = engine
 	_refresh_match_timer()
 	refresh_move_buttons()
+
+
+func set_turn_based_mode(enabled: bool, turn_num: int = 1) -> void:
+	turn_based_mode_active = enabled
+	turn_based_turn_number = maxi(1, turn_num)
+	if is_instance_valid(_bottom_center):
+		_bottom_center.visible = (not enabled) and (not _bottom_bar_hidden_for_catch)
+	if is_instance_valid(_inspect_strip_center) and enabled:
+		_inspect_strip_center.visible = false
+	if is_instance_valid(_sd_banner_panel) and enabled:
+		_sd_banner_panel.visible = false
+	_refresh_match_timer()
+
+
+func set_turn_based_turn_number(turn_num: int) -> void:
+	turn_based_turn_number = maxi(1, turn_num)
+	if turn_based_mode_active:
+		_refresh_match_timer()
 
 
 func set_side_mode_banner(banner_text: String, accent: Color = Color("#F4A236")) -> void:
@@ -400,6 +420,17 @@ func _build_shadow_aura_hud_badge(align: int) -> PanelContainer:
 func _refresh_match_timer() -> void:
 	if not is_instance_valid(_timer_panel) or not is_instance_valid(_timer_label):
 		return
+	if turn_based_mode_active:
+		_timer_panel.visible = true
+		if is_instance_valid(_medallion_divider):
+			_medallion_divider.visible = false
+		if is_instance_valid(_sd_banner_panel):
+			_sd_banner_panel.visible = false
+		_medallion_sd_active = false
+		var fmt_tb := "2v2 · " if (is_instance_valid(_pb_engine) and _pb_engine.is_doubles()) else ("1v3 · " if (is_instance_valid(_pb_engine) and _pb_engine.is_story_trio_boss()) else "")
+		_timer_label.text = "%sTURN %d" % [fmt_tb, maxi(1, turn_based_turn_number)]
+		_timer_label.add_theme_color_override("font_color", Color("#FFE28A"))
+		return
 	if _pb_engine == null or not is_instance_valid(_pb_engine) or _pb_engine.match_duration_sec <= 0.0:
 		_timer_panel.visible = false
 		if is_instance_valid(_medallion_divider):
@@ -488,6 +519,8 @@ func trigger_move_slot(slot_idx: int) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if turn_based_mode_active:
+		return
 	if BugReporter != null and BugReporter.is_open():
 		return
 	if player_battler == null or not is_instance_valid(player_battler):

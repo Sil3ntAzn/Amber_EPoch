@@ -24,6 +24,7 @@ var _shake_btn: Button = null
 var _autosave_btn: Button = null
 var _tutorial_btn: Button = null
 var _start_manual_btn: Button = null
+var _battle_style_btn: Button = null
 var _no_queue_btn: Button = null
 var _cam_mode_btn: Button = null
 var _calm_cam_btn: Button = null
@@ -183,7 +184,21 @@ func _build_ui() -> void:
 	)
 	row3.add_child(_instant_text_btn)
 
-	# [battle] PB Ranked control & camera toggles
+	# [battle] Battle Style & PB Ranked control/camera toggles
+	var row_style := HBoxContainer.new()
+	row_style.add_theme_constant_override("separation", 5)
+	vbox.add_child(row_style)
+
+	_battle_style_btn = _make_button("BATTLE STYLE: REAL-TIME")
+	_battle_style_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_battle_style_btn.tooltip_text = "Toggle between Real-Time Arena and Classic Pokémon Turn-Based battles"
+	_battle_style_btn.pressed.connect(func() -> void:
+		TrainerSettings.toggle_battle_style(true)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row_style.add_child(_battle_style_btn)
+
 	var row4 := HBoxContainer.new()
 	row4.add_theme_constant_override("separation", 5)
 	vbox.add_child(row4)
@@ -399,6 +414,8 @@ func _update_labels() -> void:
 		_game_speed_btn.text = "SPEED: %s [F2]" % spd_tag
 	if is_instance_valid(_instant_text_btn):
 		_instant_text_btn.text = "INSTANT TEXT: %s" % ("ON" if TrainerSettings.instant_text_enabled else "OFF")
+	if is_instance_valid(_battle_style_btn):
+		_battle_style_btn.text = "BATTLE STYLE: %s" % ("CLASSIC TURN-BASED" if TrainerSettings.is_turn_based_battle() else "REAL-TIME ARENA")
 	if is_instance_valid(_start_manual_btn):
 		_start_manual_btn.text = "START MANUAL: %s" % ("ON" if TrainerSettings.start_in_manual else "OFF")
 	if is_instance_valid(_no_queue_btn):
