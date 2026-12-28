@@ -71,11 +71,13 @@ func _run_all() -> void:
 		var dt_ms := float(Time.get_ticks_usec() - t0) / 1000.0
 		var img_b := Image.new()
 		var img_f := Image.new()
-		var dec_ok := (base_bytes.size() > 64 and img_b.load_png_from_buffer(base_bytes) == OK) and (fus_bytes.size() > 64 and img_f.load_png_from_buffer(fus_bytes) == OK)
+		var back_bytes := PortedDexLoader._pak_read_bytes("res://assets/ported_dex/sprites/back/charizard.png")
+		var img_bk := Image.new()
+		var dec_ok := (base_bytes.size() > 64 and img_b.load_png_from_buffer(base_bytes) == OK) and (fus_bytes.size() > 64 and img_f.load_png_from_buffer(fus_bytes) == OK) and (back_bytes.size() > 64 and img_bk.load_png_from_buffer(back_bytes) == OK)
 		_check(
-			loaded_ok and cnt == 244390 and dec_ok and dt_ms < 50.0,
-			"Pillar 1: ported_dex_sprites.pak loads 244,390 entries & decodes base/fusion PNGs cleanly",
-			"entries=%d base=%dx%d fus(%s)=%dx%d read=%.2fms" % [cnt, img_b.get_width(), img_b.get_height(), sample_fus_rel, img_f.get_width(), img_f.get_height(), dt_ms]
+			loaded_ok and cnt >= 247190 and dec_ok and dt_ms < 50.0,
+			"Pillar 1: ported_dex_sprites.pak loads >=247,190 entries & decodes base/fusion/Gen-5 back PNGs cleanly",
+			"entries=%d base=%dx%d fus(%s)=%dx%d back=%dx%d read=%.2fms" % [cnt, img_b.get_width(), img_b.get_height(), sample_fus_rel, img_f.get_width(), img_f.get_height(), img_bk.get_width(), img_bk.get_height(), dt_ms]
 		)
 	else:
 		_check(false, "Pillar 1: ported_dex_sprites.pak exists at D:/Amber Epoch/release/", "missing")

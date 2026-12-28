@@ -348,7 +348,7 @@ func bind_battler(b: ArenaBattler, p_party_idx: int = -1, p_roster_idx: int = 0)
 	if is_instance_valid(protect_barrier):
 		protect_barrier.visible = false
 	if is_instance_valid(battler):
-		battler.pb_ranked_rules_enabled = true
+		battler.pb_ranked_rules_enabled = not battler.turn_based_mode
 		hp_trail = float(battler.hp)
 		_oh_hp_trail = float(battler.hp)
 		_oh_last_hp_q = -1
@@ -403,7 +403,7 @@ func reset_for_match(start_xz: Vector2) -> void:
 	hit_stun_timer = 0.0
 	ai_think_timer = 0.45 if side == 0 else 0.72
 	if is_instance_valid(battler):
-		battler.pb_ranked_rules_enabled = true
+		battler.pb_ranked_rules_enabled = not battler.turn_based_mode
 		battler.reset_pb_ranked_battle_counters()
 		hp_trail = float(battler.hp)
 		_oh_hp_trail = float(battler.hp)

@@ -4093,9 +4093,9 @@ func _calculate_move_damage(
 		if def_se_mult > 0.0 and def_se_mult < 1.0:
 			dmg *= def_se_mult
 
-	# Burn halves Physical damage in PB Ranked (35% reduction in legacy mode) unless negated by Dragon's Cape or Guts
+	# Burn halves Physical damage in PB Ranked and Classic Turn-Based Mode (35% reduction in legacy mode) unless negated by Dragon's Cape or Guts
 	if is_phys and status == StatusCondition.BURN and not has_ability("guts") and not RelicManager.ignores_burn_atk_drop(self):
-		dmg *= 0.50 if pb_ranked_rules_enabled else 0.65
+		dmg *= 0.50 if (pb_ranked_rules_enabled or turn_based_mode) else 0.65
 
 	# Knock Off / removes_held_item: 1.5x damage if target holds a removable item
 	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty() and not target.is_multitype_plate_locked():

@@ -2611,11 +2611,24 @@ static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dic
 		var ic_tex := SpriteRegistry.get_menu_icon(sr_key, sr_alt)
 		if ic_tex != null:
 			var is_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
+			var is_single := (not bool(mon.get("is_fused", false))) and (not bool(mon.get("is_triple_fused", false)))
+			var sp_hint := str(mon.get("species_id", sr_key)).strip_edges().to_lower()
+			var used_ded_shiny := false
+			if is_sh and is_single:
+				var ded_sh := ShinyVisuals.load_dedicated_shiny_texture(sp_hint)
+				if ded_sh != null:
+					ic_tex = ded_sh
+					used_ded_shiny = true
 			if target_node is TextureRect:
 				(target_node as TextureRect).texture = ic_tex
 			elif target_node is Sprite2D:
 				(target_node as Sprite2D).texture = ic_tex
-			SpriteRegistry.apply_shiny_presentation(target_node, sr_key, is_sh, sr_alt)
+			if used_ded_shiny:
+				target_node.material = null
+				target_node.modulate = Color.WHITE
+			else:
+				var shiny_lookup_key := sp_hint if (is_single and not sp_hint.is_empty()) else sr_key
+				SpriteRegistry.apply_shiny_presentation(target_node, shiny_lookup_key, is_sh, sr_alt)
 			return {
 				"texture": ic_tex,
 				"material": target_node.material,

@@ -314,6 +314,7 @@ var _battle_elapsed_sec: float = 0.0
 var _speedline_timer: float = 0.0               # Brief radial manga impact speedlines on crits & KOs
 var _circular_portrait_cache: Dictionary = {}   # cache_key -> ImageTexture (circular masked pixel portrait)
 var _last_fighter_hp_snapshot: Dictionary = {}  # fighter instance_id -> last HP int (for auto heal +HP popups!)
+var _last_fighter_identity_snapshot: Dictionary = {}  # fighter instance_id -> species#party#roster (prevents fake +HP popup on switch!)
 var _primal_hud_btn: Button = null
 var _flee_btn: Button = null
 var _auto_collapsed_state: bool = false
@@ -1141,11 +1142,14 @@ func _process(delta: float) -> void:
 			if is_instance_valid(f_hp) and is_instance_valid(f_hp.battler):
 				var fid := f_hp.get_instance_id()
 				var cur_h := f_hp.battler.hp
-				if _last_fighter_hp_snapshot.has(fid):
+				var cur_ident := "%s#%d#%d" % [f_hp.battler.species_id, f_hp.battler.party_index, f_hp.roster_index]
+				var same_mon := _last_fighter_identity_snapshot.has(fid) and str(_last_fighter_identity_snapshot[fid]) == cur_ident
+				if same_mon and _last_fighter_hp_snapshot.has(fid):
 					var prev_h := int(_last_fighter_hp_snapshot[fid])
 					if cur_h > prev_h and prev_h > 0:
 						_spawn_floating_popup(f_hp.arena_pos_xz, "+%d" % (cur_h - prev_h), Color(0.28, 0.98, 0.48), 11, 1.82, "heal")
 				_last_fighter_hp_snapshot[fid] = cur_h
+				_last_fighter_identity_snapshot[fid] = cur_ident
 	for bi in range(2):
 		if not _move_banners[bi].is_empty():
 			_move_banners[bi]["life"] = float(_move_banners[bi].get("life", 0.0)) - delta
@@ -1256,6 +1260,27 @@ func _unhandled_input(event: InputEvent) -> void:
 						get_viewport().set_input_as_handled()
 					elif tk.keycode == KEY_F11:
 						_toggle_fullscreen_mode()
+						get_viewport().set_input_as_handled()
+			elif event is InputEventMouseButton:
+				var tmb := event as InputEventMouseButton
+				if tmb.button_index == MOUSE_BUTTON_LEFT and tmb.pressed and pb_engine.is_multi_enemy_format() and not classic_turn_controller.is_executing_turn:
+					var tmpos := get_local_mouse_position()
+					var picked_e_slot := -1
+					if pb_engine.is_doubles() and tmpos.x >= 234.0 and tmpos.x <= 380.0:
+						if tmpos.y >= 3.0 and tmpos.y <= 20.5:
+							picked_e_slot = 0
+						elif tmpos.y >= 21.0 and tmpos.y <= 40.0:
+							picked_e_slot = 1
+					elif pb_engine.is_story_trio_boss() and tmpos.x >= 224.0 and tmpos.x <= 380.0:
+						if tmpos.y >= 11.0 and tmpos.y < 20.5:
+							picked_e_slot = 0
+						elif tmpos.y >= 20.5 and tmpos.y < 29.5:
+							picked_e_slot = 1
+						elif tmpos.y >= 29.5 and tmpos.y <= 41.0:
+							picked_e_slot = 2
+					elif tmpos.y >= 42.0 and tmpos.y <= 170.0 and _try_click_arena_enemy(tmpos):
+						picked_e_slot = pb_engine.targeted_enemy_slot
+					if picked_e_slot >= 0 and classic_turn_controller.select_target_enemy_slot(picked_e_slot):
 						get_viewport().set_input_as_handled()
 			elif event is InputEventJoypadButton:
 				var tjb := event as InputEventJoypadButton
@@ -1588,7 +1613,12 @@ func _try_click_arena_enemy(pos: Vector2) -> bool:
 		var ef := pb_engine.enemy_fighters[si]
 		if not is_instance_valid(ef) or not ef.is_alive():
 			continue
-		var scr := hd2d_stage.project_fighter_screen_pos(ef.arena_pos_xz, 0.95)
+		var scr: Vector2
+		if ef.is_unified_trio_part:
+			var twp := ef.get_target_focus_world_pos()
+			scr = hd2d_stage.project_fighter_screen_pos(Vector2(twp.x, twp.z), twp.y)
+		else:
+			scr = hd2d_stage.project_fighter_screen_pos(ef.arena_pos_xz, 0.95)
 		var d := pos.distance_to(scr)
 		if d < best_d:
 			best_d = d
@@ -1642,8 +1672,9 @@ func _compute_mouse_steer_vector() -> Vector2:
 	return (delta_v / 32.0).limit_length(1.0)
 
 
-func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: String, _origin_xz: Vector2, _dir_xz: Vector2) -> void:
-	var launch_caster: ArenaBattler = player_battler if is_player else enemy_battler
+func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: String, _origin_xz: Vector2, _dir_xz: Vector2, target_xz_override: Vector2 = Vector2.INF, caster_override: ArenaBattler = null, target_override: ArenaBattler = null) -> void:
+	var launch_caster: ArenaBattler = caster_override if is_instance_valid(caster_override) else (player_battler if is_player else enemy_battler)
+	var launch_target: ArenaBattler = target_override if is_instance_valid(target_override) else (enemy_battler if is_player else player_battler)
 	var eff_elem: String = launch_caster.get_effective_move_type(move_data) if (is_instance_valid(launch_caster) and move_data != null) else (move_data.element_type if move_data != null else "Normal")
 	var rim_col: Color = _hud_type_color(eff_elem) if move_data != null else (Color("#00E5FF") if is_player else Color("#FFB020"))
 	# 1. PB Ranked Sleek Angled Move Banner sliding smoothly beneath that side's Top Broadcast Header!
@@ -1689,36 +1720,38 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 			atk_anim.play_physical_attack(atk_anim.global_position + Vector2(atk_anim.facing_sign * 42.0, 0.0))
 		else:
 			atk_anim.play_special_attack(rim_col)
+	var atk_f: BattleFighterNode = null
 	if is_instance_valid(pb_engine):
-		var atk_f := pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()
+		if is_instance_valid(caster_override):
+			var side_arr: Array[BattleFighterNode] = pb_engine.player_fighters if is_player else pb_engine.enemy_fighters
+			for cf in side_arr:
+				if is_instance_valid(cf) and cf.battler == caster_override:
+					atk_f = cf
+					break
+		if not is_instance_valid(atk_f):
+			atk_f = pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()
 		if is_instance_valid(atk_f):
 			var is_heavy_launch := move_data != null and (move_data.power >= 85 or attack_kind in ["beam", "spread"])
 			atk_f.trigger_attack_snap_tween(is_heavy_launch)
 	if is_instance_valid(hd2d_stage) and move_data != null:
 		# Elemental speed-afterimage trail on priority dashes & explosive melee lunges!
-		if (attack_kind == "lunge" and (move_data.priority > 0 or move_data.dash_telegraph_sec > 0.0 or move_data.power >= 90)) and is_instance_valid(pb_engine):
-			var dash_f := pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()
-			if is_instance_valid(dash_f):
-				hd2d_stage.spawn_dodge_afterimage_trail(dash_f, -_dir_xz, rim_col.lightened(0.18), 2)
-		var tgt_xz := _origin_xz + _dir_xz * 3.0
-		if is_instance_valid(pb_engine):
+		if (attack_kind == "lunge" and (move_data.priority > 0 or move_data.dash_telegraph_sec > 0.0 or move_data.power >= 90)) and is_instance_valid(atk_f):
+			hd2d_stage.spawn_dodge_afterimage_trail(atk_f, -_dir_xz, rim_col.lightened(0.18), 2)
+		var tgt_xz := target_xz_override if target_xz_override.is_finite() else (_origin_xz + _dir_xz * 3.0)
+		if not target_xz_override.is_finite() and is_instance_valid(pb_engine):
 			tgt_xz = pb_engine.enemy_pos if is_player else pb_engine.player_pos
-		var sig_caster_b: Node = player_battler if is_player else enemy_battler
+		var sig_caster_b: Node = launch_caster
 		if hd2d_stage.has_cinematic_signature_vfx(move_data.move_id):
 			hd2d_stage.play_cinematic_signature_vfx(move_data.move_id, _origin_xz, tgt_xz, _dir_xz, rim_col, eff_elem, is_player, sig_caster_b)
 			if move_data.move_id.strip_edges().to_lower() == "sacred_fire_plus" and has_method("trigger_sacred_fire_burn_wave_check"):
-				call("trigger_sacred_fire_burn_wave_check", enemy_battler if is_player else player_battler, tgt_xz)
+				call("trigger_sacred_fire_burn_wave_check", launch_target, tgt_xz)
 		elif MesozoicVFXManager.is_legendary_3stage_move(move_data.move_id):
-			var caster_b: Node = player_battler if is_player else enemy_battler
-			var target_b: Node = enemy_battler if is_player else player_battler
 			# Runs asynchronously via coroutine so BattleHUD inputs are NEVER blocked!
-			MesozoicVFXManager.play_legendary_signature_vfx(self, hd2d_stage, caster_b, target_b, move_data, _origin_xz, tgt_xz, is_player)
+			MesozoicVFXManager.play_legendary_signature_vfx(self, hd2d_stage, launch_caster, launch_target, move_data, _origin_xz, tgt_xz, is_player)
 		elif MesozoicVFXManager.has_signature_vfx_for_move(move_data.move_id):
 			var sig_entry := MesozoicVFXManager.get_signature_vfx_entry(move_data.move_id)
-			var attacker_node: Node = player_battler if is_player else enemy_battler
-			var target_node: Node = enemy_battler if is_player else player_battler
 			if sig_entry.has("stages"):
-				MesozoicVFXManager.play_signature_move_vfx(move_data.move_id, attacker_node, target_node, battle_camera)
+				MesozoicVFXManager.play_signature_move_vfx(move_data.move_id, launch_caster, launch_target, battle_camera)
 			else:
 				MesozoicVFXManager.play_move_launch_vfx(hd2d_stage, move_data, _origin_xz, tgt_xz, _dir_xz)
 		else:
@@ -1727,11 +1760,10 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 		AudioManager.play_battle_move_sfx(eff_elem)
 	# In-battle move-triggered Legendary/Mythical form change (Meloetta casting Relic Song: Aria <-> Pirouette)
 	if move_data != null:
-		var m_caster: ArenaBattler = player_battler if is_player else enemy_battler
-		if is_instance_valid(m_caster) and m_caster.hp > 0:
-			var move_form := LegendaryFormManager.check_in_battle_move_transform(m_caster, move_data.move_id)
+		if is_instance_valid(launch_caster) and launch_caster.hp > 0:
+			var move_form := LegendaryFormManager.check_in_battle_move_transform(launch_caster, move_data.move_id)
 			if not move_form.is_empty():
-				apply_live_legendary_form_transform(m_caster, is_player, move_form, true)
+				apply_live_legendary_form_transform(launch_caster, is_player, move_form, true)
 
 
 func _get_trio_lock_reticle_screen_pos() -> Vector2:
@@ -3173,11 +3205,13 @@ func _start_new_encounter() -> void:
 	_ball_release_rings.clear()
 	_battle_elapsed_sec = 0.0
 	_last_fighter_hp_snapshot.clear()
+	_last_fighter_identity_snapshot.clear()
 	_speedline_timer = 0.0
 	if is_instance_valid(pb_engine):
 		for f_init in pb_engine.get_all_fighters():
 			if is_instance_valid(f_init) and is_instance_valid(f_init.battler):
 				_last_fighter_hp_snapshot[f_init.get_instance_id()] = f_init.battler.hp
+				_last_fighter_identity_snapshot[f_init.get_instance_id()] = "%s#%d#%d" % [f_init.battler.species_id, f_init.battler.party_index, f_init.roster_index]
 		_auto_collapsed_state = false
 		if is_instance_valid(battle_hud):
 			battle_hud.set_moves_collapsed(false, true)
@@ -4125,7 +4159,7 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 		if AudioManager != null:
 			AudioManager.play_sfx("pkmn_faint", 0.0, -1.5, "SFX_BATTLE")
 		_set_log("%s fainted!" % prev_name)
-		if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
 			_switch_pause_lbl.text = "%s FAINTED!" % prev_name.to_upper()
 			_switch_pause_banner.visible = true
 		await get_tree().create_timer(0.38, true, false, true).timeout
@@ -4146,7 +4180,7 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 
 		# PB Ranked / Mainline Pokémon breathing announcement before the trainer throws the next Poké Ball!
 		_set_log("%s is sending out %s!" % [trainer_name, next_name])
-		if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
 			_switch_pause_lbl.text = "%s IS SENDING OUT %s!" % [trainer_name.to_upper(), next_name.to_upper()]
 			_switch_pause_banner.visible = true
 		await get_tree().create_timer(0.50, true, false, true).timeout
@@ -4226,7 +4260,7 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 		if AudioManager != null:
 			AudioManager.play_sfx("pkmn_faint", 0.0, -1.5, "SFX_BATTLE")
 		_set_log("%s fainted! Come back, %s!" % [prev_name, prev_name])
-		if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
 			_switch_pause_lbl.text = "%s FAINTED! COME BACK!" % prev_name.to_upper()
 			_switch_pause_banner.visible = true
 		await get_tree().create_timer(0.36, true, false, true).timeout
@@ -10247,7 +10281,7 @@ func _draw_story_trio_boss_triad_bar_on(canvas: CanvasItem, font: Font, x: float
 	var q_pill := Rect2(x + total_w - 41.0, y + 1.6, 35.0, 6.4)
 	canvas.draw_rect(q_pill, Color(0.068, 0.072, 0.092, 0.92), true)
 	canvas.draw_rect(q_pill, Color("#8C6239"), false, 0.8)
-	_draw_text_shadow(canvas, font, Vector2(q_pill.position.x, y + 6.5), "[Q] LOCK", HORIZONTAL_ALIGNMENT_CENTER, q_pill.size.x, 4, Color("#F4D484"))
+	_draw_text_shadow(canvas, font, Vector2(q_pill.position.x, y + 6.5), "[TAB] TGT" if is_turn_based_mode() else "[Q] LOCK", HORIZONTAL_ALIGNMENT_CENTER, q_pill.size.x, 4, Color("#F4D484"))
 	canvas.draw_line(Vector2(x + 5.0, y + 8.9), Vector2(x + total_w - 5.0, y + 8.9), Color(0.549, 0.384, 0.224, 0.78), 0.9)
 
 	# 3 Separate Independent Boss Part HP Bars (Left Head, Center Core, Right Head)
@@ -10338,7 +10372,7 @@ func _draw_trio_boss_body_lock_reticle_on(canvas: CanvasItem, font: Font) -> voi
 	# Compact carved-basalt "[Q] <HEAD>" micro-tag tucked cleanly beneath the reticle
 	var slot_i: int = tgt.slot_index
 	var part_lbl := _trio_boss_role_labels[slot_i] if (slot_i >= 0 and slot_i < _trio_boss_role_labels.size()) else "LOCKED"
-	var tag := "[Q] %s" % part_lbl
+	var tag := ("[TAB] %s" if is_turn_based_mode() else "[Q] %s") % part_lbl
 	var tag_w := maxf(30.0, ceilf(font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 3).x) + 6.0)
 	var tag_rect := Rect2(sp.x - tag_w * 0.5, sp.y + rad + 2.0, tag_w, 6.4)
 	var sb := StyleBoxFlat.new()
@@ -12572,6 +12606,9 @@ func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "")
 
 func _build_classic_opening_message() -> String:
 	var p_nm := player_battler.display_name.strip_edges().to_upper() if is_instance_valid(player_battler) else "PARTNER"
+	if is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
+		var boss_t := _trio_boss_title.strip_edges() if not _trio_boss_title.strip_edges().is_empty() else "TRI-CORE SOVEREIGN"
+		return "%s looms before you! What will %s do?" % [boss_t, p_nm]
 	var e_raw := enemy_battler.display_name.strip_edges() if is_instance_valid(enemy_battler) else "FOE"
 	if e_raw.to_lower().begins_with("wild "):
 		e_raw = e_raw.substr(5).strip_edges()
@@ -12586,6 +12623,7 @@ func _build_classic_opening_message() -> String:
 func _snap_fighters_to_classic_stance() -> void:
 	if not is_instance_valid(pb_engine):
 		return
+	var diag_p_to_e := (Vector2(2.85, -2.15) - Vector2(-2.85, 1.55)).normalized()
 	if pb_engine.is_doubles():
 		# Authentic Gen-5 BW2 diagonal staggered 2v2 Doubles platforms!
 		var p_spots: Array[Vector2] = [Vector2(-3.80, 1.35), Vector2(-1.60, 2.25)]
@@ -12594,21 +12632,21 @@ func _snap_fighters_to_classic_stance() -> void:
 			var pf := pb_engine.player_fighters[i]
 			if is_instance_valid(pf):
 				pf.sync_pos_from_xz(p_spots[i])
-				pf.facing_xz = Vector2.RIGHT
+				pf.facing_xz = diag_p_to_e
 		for j in range(mini(e_spots.size(), pb_engine.enemy_fighters.size())):
 			var ef := pb_engine.enemy_fighters[j]
 			if is_instance_valid(ef):
 				ef.sync_pos_from_xz(e_spots[j])
-				ef.facing_xz = Vector2.LEFT
+				ef.facing_xz = -diag_p_to_e
 	else:
 		# Classic Pokémon Diagonal Over-the-Shoulder 1v1 Stance:
 		# Player in bottom-left foreground (feet & full pad cleanly above Classic Command Dock!), Enemy in top-right background!
 		if not pb_engine.player_fighters.is_empty() and is_instance_valid(pb_engine.player_fighters[0]):
 			pb_engine.player_fighters[0].sync_pos_from_xz(Vector2(-2.85, 1.55))
-			pb_engine.player_fighters[0].facing_xz = Vector2.RIGHT
+			pb_engine.player_fighters[0].facing_xz = diag_p_to_e
 		if not pb_engine.is_story_trio_boss() and not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
 			pb_engine.enemy_fighters[0].sync_pos_from_xz(Vector2(2.85, -2.15))
-			pb_engine.enemy_fighters[0].facing_xz = Vector2.LEFT
+			pb_engine.enemy_fighters[0].facing_xz = -diag_p_to_e
 
 
 func _snap_fighters_to_realtime_stance() -> void:
@@ -12674,13 +12712,21 @@ func perform_classic_party_switch(slot_idx: int, target_party_idx: int, is_faint
 		target_b.turn_based_mode = is_turn_based_mode()
 		target_b.pb_ranked_rules_enabled = not is_turn_based_mode()
 		target_b.on_switch_in()
+		pf.classic_turn_mode = is_turn_based_mode()
 		pf.bind_battler(target_b, target_party_idx, slot_idx)
+		pf.set_absorbed_into_ball(false)
 		_used_tactical_swap_this_battle = true
 		_refresh_sprites()
 		_check_battle_entry_primal_reversions(true, false)
 		_rebuild_bench_switch_strip()
-		if DisplayServer.get_name() != "headless" and AudioManager != null and not target_b.species_id.is_empty():
-			AudioManager.play_cry(target_b.species_id, 1.0)
+		if is_instance_valid(tactical_swap_wheel):
+			tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
+		if DisplayServer.get_name() != "headless":
+			var p_ball_s1 := str(GameState.party[target_party_idx].get("caught_ball_id", "amber_orb"))
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.play_pokeball_sendout_vfx(pf.arena_pos_xz, true, p_ball_s1)
+			if AudioManager != null and not target_b.species_id.is_empty():
+				AudioManager.play_cry(target_b.species_id, 1.0)
 		return true
 
 	# Standard Lead / 1v1 switch (voluntary OR faint replacement)

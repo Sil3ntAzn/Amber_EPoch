@@ -56,6 +56,7 @@ func _run() -> void:
 	GameState.set_flag("battle_tutorial_complete", true, false)
 	GameState.set_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, true, false)
 	TrainerSettings.battle_tutorial_prompts = false
+	TrainerSettings.set_battle_style("realtime", false)
 
 	# 2-Pokemon player party so we can verify both enemy send-out AND player faint send-out!
 	GameState.party.clear()
@@ -66,7 +67,9 @@ func _run() -> void:
 
 	# 2-Pokemon trainer battle (Scout Kian with Velorix -> Sapshell)
 	var e1 := GameState.create_creature("velorix", 6)
-	var e2 := GameState.create_creature("sapshell", 7)
+	var e2 := GameState.create_creature("sapshell", 12)
+	e2["max_hp"] = 400
+	e2["hp"] = 400
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "qa_ko_sendout_trainer",

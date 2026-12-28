@@ -148,9 +148,20 @@ func update_tracking(
 		# Authentic Gen-4/5 Pokémon Diagonal Over-the-Shoulder Battle Framing:
 		# Player's Pokémon stands larger in the lower-left foreground above the Classic Command Dock,
 		# facing diagonally across to the enemy in the upper-right background below the top HP bar!
+		var is_trio_boss := false
+		for ft in fighters:
+			if is_instance_valid(ft) and ft.is_unified_trio_part:
+				is_trio_boss = true
+				break
 		last_tracked_midpoint = Vector3(0.0, 0.0, 0.0)
-		last_fighter_span = 8.4 if is_doubles else 7.2
-		if is_doubles:
+		last_fighter_span = 10.6 if is_trio_boss else (8.4 if is_doubles else 7.2)
+		if is_trio_boss:
+			# Pull back & lift look target slightly so the 5.05m 3-headed Kaiju + lock reticle sit cleanly
+			# below the top-right Triad HP panel & utility bar while keeping the player's back sprite foreground!
+			desired_pos = Vector3(-4.85, 7.10, 17.65) - Vector3(0.0, _impact_zoom * 0.45, _impact_zoom * 0.90)
+			desired_look = Vector3(0.95, 1.75, -0.30)
+			desired_fov = clampf(36.8 - _impact_zoom * 1.4, min_fov, max_fov)
+		elif is_doubles:
 			desired_pos = Vector3(-4.25, 6.45, 14.35) - Vector3(0.0, _impact_zoom * 0.45, _impact_zoom * 0.85)
 			desired_look = Vector3(0.30, 0.48, -0.05)
 			desired_fov = clampf(35.0 - _impact_zoom * 1.4, min_fov, max_fov)

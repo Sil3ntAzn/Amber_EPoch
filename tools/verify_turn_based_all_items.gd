@@ -944,6 +944,64 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 		"I8.14 Classic Turn-Based Mode activates diagonal staging + official Gen-5 back sprites, and TB->RT restores front sprites cleanly")
 	await _despawn(end_arena)
 
+	# I8.15 v1.8.37 Bug Fixes: bind_battler preserves pb_ranked_rules_enabled=false (no Heal Cap 2/2 leak),
+	#       no fake +HP switch heal popup, Party Switch displays real Fusion/Shiny icons, and 1v3 Trio Boss Classic hides empty enemy pad!
+	var sw_low := GameState.create_creature("ignisaur", 30)
+	sw_low["moves"] = ["recover", "tackle", "ember", "growl"]
+	var sw_fused := GameState.create_creature("charizard", 60)
+	sw_fused["is_fused"] = true
+	sw_fused["head_species_id"] = "charizard"
+	sw_fused["body_species_id"] = "blastoise"
+	sw_fused["display_name"] = "Charitoise"
+	sw_fused["types"] = ["Fire", "Water"]
+	sw_fused["moves"] = ["recover", "flamethrower", "surf", "dragon_claw"]
+	var sw_shiny := GameState.create_creature("rayquaza", 70)
+	sw_shiny["is_shiny"] = true
+	_reset_party([sw_low, sw_fused, sw_shiny])
+	var sw_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "velorix",
+		"level": 30,
+		"arena_theme": "meadow_clearing",
+		"is_simulated": true,
+	})
+	sw_arena._floating_popups.clear()
+	sw_arena.perform_classic_party_switch(0, 1, false)
+	await _wait_frames(3)
+	var fake_heal_popups := 0
+	for pop_d in sw_arena._floating_popups:
+		if str((pop_d as Dictionary).get("style", "")) == "heal":
+			fake_heal_popups += 1
+	var no_pb_rules_leak := sw_arena.player_battler.turn_based_mode and (not sw_arena.player_battler.pb_ranked_rules_enabled)
+	# Verify Recover is NOT blocked after 2 uses in Classic Turn-Based Mode!
+	sw_arena.player_battler.pb_heal_uses_this_battle = 3
+	var can_heal_past_2 := sw_arena.player_battler.can_use_move(MoveDatabase.get_move("recover"))
+	# Verify Classic Party Switch renders real Fusion icon & Shiny ★ star!
+	sw_arena.classic_turn_controller._open_party_menu(false)
+	await _wait_frames(2)
+	var has_shiny_star := not sw_arena.classic_turn_controller._party_overlay.find_children("ClassicPartyShinyStar", "TextureRect", true, false).is_empty()
+	var party_icons := sw_arena.classic_turn_controller._party_overlay.find_children("ClassicPartyIcon", "TextureRect", true, false)
+	var icons_ok := party_icons.size() == 3 and (party_icons[1] as TextureRect).texture != null
+	sw_arena.hd2d_stage.apply_arena_theme("volcanic_cavern")
+	await _despawn(sw_arena)
+
+	var trio_arena := await _spawn_arena({
+		"mode": "trainer",
+		"battle_format": "story_trio_boss_1v3",
+		"is_story_trio_boss": true,
+		"trio_boss_title": "WORLDHEARTH CHIMERA",
+		"arena_theme": "kpg_crater",
+		"skip_intro": true,
+		"no_intro": true,
+		"is_simulated": true,
+	})
+	var trio_pad_hidden := is_instance_valid(trio_arena.hd2d_stage._classic_enemy_pad) and (not trio_arena.hd2d_stage._classic_enemy_pad.visible)
+	var trio_trainer_hidden := (not is_instance_valid(trio_arena.hd2d_stage.enemy_trainer_bb)) or (not trio_arena.hd2d_stage.enemy_trainer_bb.visible)
+	var trio_msg_ok := trio_arena._build_classic_opening_message().contains("WORLDHEARTH CHIMERA")
+	await _despawn(trio_arena)
+	_check(no_pb_rules_leak and can_heal_past_2 and fake_heal_popups == 0 and has_shiny_star and icons_ok and trio_pad_hidden and trio_trainer_hidden and trio_msg_ok,
+		"I8.15 Classic switch preserves turn-based rules (no 2/2 Heal Cap or fake +HP popup), shows Fusion/Shiny party icons, and frames 1v3 Trio Boss cleanly")
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

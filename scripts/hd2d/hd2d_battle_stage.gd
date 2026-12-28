@@ -270,6 +270,8 @@ func apply_arena_theme(theme_id: String, lighting_preset_id: String = "") -> voi
 	_build_themed_arena_diorama(active_arena_theme, p_cfg)
 	_sync_fighter_footstep_themes()
 	_sync_battle_sprite_rim_lighting()
+	if classic_turn_based_staging:
+		_sync_classic_battle_pads()
 
 
 func _sync_battle_sprite_rim_lighting() -> void:
@@ -1155,17 +1157,24 @@ func set_classic_turn_based_staging(enabled: bool) -> void:
 
 
 func _sync_classic_trainer_positions() -> void:
+	var is_trio: bool = is_instance_valid(_pb_engine) and _pb_engine.is_story_trio_boss()
 	if classic_turn_based_staging:
 		if is_instance_valid(player_trainer_bb):
 			# Step player trainer cleanly off-camera after send-out like classic Pokémon battles
 			player_trainer_bb.visible = false
-		if is_instance_valid(enemy_trainer_bb) and enemy_trainer_bb.visible:
-			enemy_trainer_bb.position = Vector3(5.65, 0.08, -4.35)
+		if is_instance_valid(enemy_trainer_bb):
+			if is_trio:
+				# Hide sideline trainer during colossal 1v3 Kaiju boss so it never clips into the Chimera torso!
+				enemy_trainer_bb.visible = false
+			elif enemy_trainer_bb.visible:
+				enemy_trainer_bb.position = Vector3(5.65, 0.08, -4.35)
 	else:
 		if is_instance_valid(player_trainer_bb):
 			player_trainer_bb.visible = true
 			player_trainer_bb.position = Vector3(-10.2, 0.08, -7.25)
 		if is_instance_valid(enemy_trainer_bb):
+			if not active_enemy_trainer_role.is_empty():
+				enemy_trainer_bb.visible = true
 			enemy_trainer_bb.position = Vector3(10.2, 0.08, -7.25)
 
 
@@ -1226,17 +1235,26 @@ func _sync_classic_battle_pads() -> void:
 				_classic_enemy_pad = mi
 
 	var is_dbl: bool = is_instance_valid(_pb_engine) and _pb_engine.is_doubles()
+	var is_trio: bool = is_instance_valid(_pb_engine) and _pb_engine.is_story_trio_boss()
 	var base_c := Color("#6E9450")
 	var rim_c := Color("#A8C87A")
 	match active_arena_theme:
-		"volcanic_cavern", "kpg_crater", "volcanic_caldera":
-			base_c = Color("#5A3E36"); rim_c = Color("#C86D42")
+		"jurassic_canopy":
+			base_c = Color("#4F7E44"); rim_c = Color("#92C46E")
+		"volcanic_cavern", "volcanic_caldera":
+			base_c = Color("#5A3E36"); rim_c = Color("#D8723E")
+		"kpg_crater":
+			base_c = Color("#48384A"); rim_c = Color("#D86A42")
 		"glacial_ridge", "ice_cavern":
 			base_c = Color("#6B9BB8"); rim_c = Color("#B8E6FA")
 		"waterfront_shoreline", "coral_atoll":
 			base_c = Color("#4A849A"); rim_c = Color("#8BD4E8")
-		"storm_glass_deck", "epoch_observatory", "triassic_stadium":
-			base_c = Color("#464D62"); rim_c = Color("#C8A262")
+		"storm_glass_deck":
+			base_c = Color("#344B62"); rim_c = Color("#52D4F4")
+		"epoch_observatory":
+			base_c = Color("#3C4264"); rim_c = Color("#B4A2F0")
+		"triassic_stadium":
+			base_c = Color("#645C4E"); rim_c = Color("#DCB86E")
 		"amber_cavern", "ancient_ruins":
 			base_c = Color("#7A6444"); rim_c = Color("#DFB468")
 	var pad_tex := _make_classic_ground_pad_texture(base_c, rim_c)
@@ -1244,6 +1262,11 @@ func _sync_classic_battle_pads() -> void:
 		var mi: MeshInstance3D = _classic_player_pad if idx == 0 else _classic_enemy_pad
 		if not is_instance_valid(mi):
 			continue
+		if idx == 1 and is_trio:
+			# 1v3 Story Trio Boss already stands inside its giant crimson-gold arena boss ring!
+			mi.visible = false
+			continue
+		mi.visible = true
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = pad_tex
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST

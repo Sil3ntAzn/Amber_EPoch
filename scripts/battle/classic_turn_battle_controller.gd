@@ -1287,13 +1287,25 @@ func _cycle_target_enemy() -> void:
 	for step in range(1, list.size() + 1):
 		var cand := (_selected_target_enemy_slot + step) % list.size()
 		if is_instance_valid(list[cand]) and list[cand].hp > 0:
-			_selected_target_enemy_slot = cand
-			if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.pb_engine):
-				arena_scene.pb_engine.targeted_enemy_slot = cand
-			_play_ui_sfx("ui_cursor")
-			_refresh_move_grid()
-			_refresh_move_inspector(_move_cursor)
+			select_target_enemy_slot(cand)
 			return
+
+
+func select_target_enemy_slot(slot_idx: int, play_sfx: bool = true) -> bool:
+	var list := _get_active_enemy_battlers()
+	if slot_idx < 0 or slot_idx >= list.size():
+		return false
+	if not is_instance_valid(list[slot_idx]) or list[slot_idx].hp <= 0:
+		return false
+	_selected_target_enemy_slot = slot_idx
+	if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.pb_engine):
+		arena_scene.pb_engine.targeted_enemy_slot = slot_idx
+	if play_sfx:
+		_play_ui_sfx("ui_cursor")
+	if menu_state == MenuState.FIGHT:
+		_refresh_move_grid()
+		_refresh_move_inspector(_move_cursor)
+	return true
 
 
 func _open_party_menu(forced: bool) -> void:
@@ -1355,16 +1367,46 @@ func _open_party_menu(forced: bool) -> void:
 		hb.add_theme_constant_override("separation", 5)
 		b.add_child(hb)
 
+		var ico_wrap := Control.new()
+		ico_wrap.custom_minimum_size = Vector2(20.0, 20.0)
+		ico_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ico_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(ico_wrap)
+
 		var ico := TextureRect.new()
-		ico.custom_minimum_size = Vector2(20.0, 20.0)
+		ico.name = "ClassicPartyIcon"
+		ico.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico.texture = BW2SpriteAtlas.get_species_texture(str(m.get("species_id", "kindlony")))
+		var party_sp_id := str(m.get("species_id", "kindlony")).strip_edges().to_lower()
+		var party_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(m) if DeoxysFormDB.is_deoxys_member(m) else party_sp_id
+		var party_vis_mon: Dictionary = m.duplicate()
+		if party_vis_id != party_sp_id:
+			party_vis_mon["species_id"] = party_vis_id
+		FusionSpriteBuilder.apply_creature_icon(ico, party_vis_mon)
+		if ico.texture == null:
+			var fallback_tex := FusionSpriteBuilder._resolve_base_texture(party_vis_id)
+			if fallback_tex == null:
+				fallback_tex = BW2SpriteAtlas.get_species_texture(party_vis_id)
+			ico.texture = fallback_tex
 		if cur_hp <= 0:
 			ico.modulate = Color(0.45, 0.45, 0.50, 0.7)
-		hb.add_child(ico)
+		ico_wrap.add_child(ico)
+
+		var is_sh_party := bool(m.get("is_shiny", m.get("shiny", false)))
+		if is_sh_party:
+			var sh_star := TextureRect.new()
+			sh_star.name = "ClassicPartyShinyStar"
+			sh_star.texture = PaleodexNewEntryUI._make_gold_star_icon()
+			sh_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sh_star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			sh_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sh_star.position = Vector2(0.0, 0.0)
+			sh_star.custom_minimum_size = Vector2(7.0, 7.0)
+			sh_star.size = Vector2(7.0, 7.0)
+			ico_wrap.add_child(sh_star)
 
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1384,7 +1426,8 @@ func _open_party_menu(forced: bool) -> void:
 			ArenaBattler.StatusCondition.SLEEP: st_code = "SLP"
 			ArenaBattler.StatusCondition.FREEZE: st_code = "FRZ"
 		var tag := " [OUT]" if is_act else (" [FNT]" if cur_hp <= 0 else ((" [%s]" % st_code) if not st_code.is_empty() else ""))
-		top_l.text = "%s Lv.%d%s" % [str(m.get("display_name", "?")).left(11), int(m.get("level", 1)), tag]
+		var sh_prefix := "★" if is_sh_party else ""
+		top_l.text = "%s%s Lv.%d%s" % [sh_prefix, str(m.get("display_name", "?")).left(11), int(m.get("level", 1)), tag]
 		top_l.clip_text = true
 		top_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_l.add_theme_font_override("font", fnt)
@@ -2290,7 +2333,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 
 	_set_exec_message("%s used %s!" % [atk_label, mv.display_name.to_upper()])
 	if TrainerSettings == null or TrainerSettings.battle_animations_enabled:
-		arena_scene._on_pb_move_launched(is_p, mv, atk_kind, orig_xz, dir_xz)
+		arena_scene._on_pb_move_launched(is_p, mv, atk_kind, orig_xz, dir_xz, dst_xz, attacker, target)
 		await _wait_beat(0.36)
 	else:
 		await _wait_beat(0.18)
@@ -2593,7 +2636,7 @@ func _resolve_end_of_turn() -> void:
 	if GameState.active_weather != GameState.Weather.NONE:
 		if GameState.active_weather == GameState.Weather.SANDSTORM:
 			for b in all_b:
-				if not is_instance_valid(b) or b.hp <= 0:
+				if not _is_same_eot_mon.call(b):
 					continue
 				if b.types.has("Rock") or b.types.has("Ground") or b.types.has("Steel") or b.has_ability("magic_guard") or b.has_ability("sand_veil") or b.has_ability("sand_rush") or b.has_ability("sand_force") or b.has_ability("overcoat"):
 					continue
