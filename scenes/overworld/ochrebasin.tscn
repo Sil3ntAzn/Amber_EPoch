@@ -74,6 +74,9 @@ position = Vector2(352, 444)
 [node name="FromAmberSpinePass" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(352, 82)
 
+[node name="FromSparkcrag" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(64, 256)
+
 [node name="SouthToRoute1" type="Area2D" parent="Warps"]
 position = Vector2(352, 496)
 script = ExtResource("warp")
@@ -98,7 +101,7 @@ shape = SubResource("Rect_North")
 position = Vector2(18, 256)
 script = ExtResource("warp")
 target_scene_path = "res://scenes/overworld/sparkcrag_city.tscn"
-target_spawn_id = "SparkcragSpawn"
+target_spawn_id = "FromOchrebasin"
 target_habitat_id = "amber_marsh"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToSparkcrag"]

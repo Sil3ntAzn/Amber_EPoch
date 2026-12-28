@@ -76,6 +76,9 @@ position = Vector2(400, 480)
 [node name="FromCalderaFlats" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(720, 288)
 
+[node name="FromRoute1" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(64, 288)
+
 [node name="SouthToOchrebasin" type="Area2D" parent="Warps"]
 position = Vector2(400, 528)
 script = ExtResource("warp")
@@ -90,7 +93,7 @@ shape = SubResource("Rect_South")
 position = Vector2(784, 288)
 script = ExtResource("warp")
 target_scene_path = "res://scenes/overworld/caldera_flats.tscn"
-target_spawn_id = "FromSparkcrag"
+target_spawn_id = "FromFernhollow"
 target_habitat_id = "basalt_caldera"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToCalderaFlats"]
@@ -100,7 +103,7 @@ shape = SubResource("Rect_East")
 position = Vector2(18, 288)
 script = ExtResource("warp")
 target_scene_path = "res://scenes/overworld/route_1.tscn"
-target_spawn_id = "FromOchrebasin"
+target_spawn_id = "FromFernhollow"
 target_habitat_id = "cycad_trail"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToRoute1"]

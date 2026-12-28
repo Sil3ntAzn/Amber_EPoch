@@ -77,6 +77,9 @@ position = Vector2(64, 288)
 [node name="FromAmberlinkHub" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(400, 64)
 
+[node name="FromFernhollow" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 476)
+
 [node name="WestToSparkcragCity" type="Area2D" parent="Warps"]
 position = Vector2(16, 288)
 script = ExtResource("warp")
@@ -95,6 +98,16 @@ target_spawn_id = "FromCalderaFlats"
 target_habitat_id = "sunlit_canopy"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthSkybridgeToAmberlink"]
+shape = SubResource("Rect_2")
+
+[node name="SouthToFernhollow" type="Area2D" parent="Warps"]
+position = Vector2(400, 528)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fernhollow.tscn"
+target_spawn_id = "FromCalderaFlats"
+target_habitat_id = "fernhollow_camp"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToFernhollow"]
 shape = SubResource("Rect_2")
 
 [node name="CalderaVolcanicGrassWest" type="Area2D" parent="YSortEntities"]

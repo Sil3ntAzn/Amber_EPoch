@@ -103,7 +103,7 @@ shape = SubResource("Rect_Warp_1")
 position = Vector2(18, 296)
 script = ExtResource("warp")
 target_scene_path = "res://scenes/overworld/ashcradle.tscn"
-target_spawn_id = "AshcradleSpawn"
+target_spawn_id = "FromRimwatch"
 target_habitat_id = "basalt_caldera"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestCalderaRidgePass"]

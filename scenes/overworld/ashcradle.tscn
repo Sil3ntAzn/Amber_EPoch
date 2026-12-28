@@ -1,8 +1,9 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/progression_gate.gd" id="gate"]
 [ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
 [ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
 [ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
@@ -16,6 +17,10 @@
 size = Vector2(56, 24)
 [sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
 size = Vector2(56, 24)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_East"]
+size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Gate_East"]
+size = Vector2(16, 72)
 
 [node name="Ashcradle" type="Node2D"]
 texture_filter = 1
@@ -67,6 +72,9 @@ position = Vector2(400, 504)
 [node name="FromBogstilt" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(400, 76)
 
+[node name="FromRimwatch" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(736, 296)
+
 [node name="SouthToSparkcrag" type="Area2D" parent="Warps"]
 position = Vector2(400, 558)
 script = ExtResource("warp")
@@ -86,6 +94,27 @@ target_habitat_id = "sunlit_canopy"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToBogstilt"]
 shape = SubResource("Rect_Warp_1")
+
+[node name="EastToRimwatchCamp" type="Area2D" parent="Warps"]
+position = Vector2(784, 296)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/rimwatch_camp.tscn"
+target_spawn_id = "FromAshcradlePass"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToRimwatchCamp"]
+shape = SubResource("Rect_Warp_East")
+
+[node name="RimwatchPassTrial7Gate" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(752, 296)
+script = ExtResource("gate")
+gate_id = "ashcradle_rimwatch_pass_gate"
+required_flag = "apex_trial_7_cleared"
+required_trials_count = 7
+blocked_message = "Earn 7 Apex Emblems (through Cycad Spire) before climbing the high Caldera Ridge Pass to Rimwatch Camp!"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/RimwatchPassTrial7Gate"]
+shape = SubResource("Rect_Gate_East")
 
 [node name="ArenaCaldera" parent="YSortEntities" instance=ExtResource("pf_1")]
 position = Vector2(268, 138)

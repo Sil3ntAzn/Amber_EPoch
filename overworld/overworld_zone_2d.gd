@@ -1190,7 +1190,7 @@ func _paint_sparkcrag_city_layout(road_tile: Vector2i) -> void:
 
 	# 1. Grand North-South Avenue & Wide East-West Metropolis Boulevard (Saffron / Castelia / Jubilife Grid!)
 	paint_rect.call(23, 2, 26, 31)
-	paint_rect.call(7, 16, 47, 19)
+	paint_rect.call(2, 16, 47, 19)
 	# 2. Grand Central Metropolis Plaza surrounding SparkcragSpawn (400, 288 -> tile 25, 18)
 	paint_rect.call(19, 14, 31, 22)
 	# 3. Northern Skyscraper & Obsidian Syndicate HQ Concourse (y = 9..15)
@@ -1478,9 +1478,10 @@ func _paint_ashcradle_layout() -> void:
 	paint_rect.call(6, 16, 14, 19)
 	paint_rect.call(7, 18, 11, 29)
 	paint_rect.call(9, 28, 25, 30)   # Southern Foothill Link
-	# 5. East Foundry Quarter (Ember Smith NE + SE Foothill Cottage)
+	# 5. East Foundry Quarter (Ember Smith NE + SE Foothill Cottage + East Ridge Pass to Rimwatch)
 	paint_rect.call(36, 13, 44, 18)
 	paint_rect.call(39, 17, 43, 29)
+	paint_rect.call(43, 17, 48, 20)
 	paint_rect.call(25, 28, 42, 30)
 	paint_rect.call(24, 27, 26, 33)  # South road to Sparkcrag
 

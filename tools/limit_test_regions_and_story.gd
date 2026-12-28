@@ -37,6 +37,10 @@ func _detach_and_run() -> void:
 		await _capture_14_new_portals()
 		get_tree().quit(0)
 		return
+	if OS.get_cmdline_user_args().has("--capture-orig-shrines"):
+		await _capture_13_orig_shrines()
+		get_tree().quit(0)
+		return
 
 	print("========================================================================")
 	print("AMBER EPOCH — EXHAUSTIVE REGION, STORY & MECHANICS LIMIT TEST")
@@ -370,7 +374,7 @@ func _audit_1_all_regions_bfs_and_warps() -> void:
 					has_back = true
 					break
 			if not has_back:
-				_warn("ONE_WAY_WARP", "%s::%s -> %s has NO direct return warp back to %s" % [src.get_file(), edge["name"], dst.get_file(), src.get_file()])
+				_bug("ONE_WAY_WARP", "%s::%s -> %s has NO direct return warp back to %s" % [src.get_file(), edge["name"], dst.get_file(), src.get_file()])
 
 	print("\n--- Audit 1B: Landmark (12) & POI (10) Overworld Entrance Reachability ---")
 	# Chained entrances (entered directly from parent Landmark/POI or conditionally gated by Operation Synapse)
@@ -420,6 +424,27 @@ func _audit_1_all_regions_bfs_and_warps() -> void:
 			found_ow_regis += 1
 	if found_ow_regis == expected_overworld_regis.size():
 		_ok("Audit 1C: ALL %d/%d Overworld Elemental Regi Braille Vaults placed & BFS-reachable!" % [found_ow_regis, expected_overworld_regis.size()])
+
+	print("\n--- Audit 1D: ALL 25 Sanctuary Chambers Overworld Entrance Reachability ---")
+	var sda := DirAccess.open("res://overworld/sanctuaries")
+	var all_sanctuaries: Array[String] = []
+	if sda != null:
+		sda.list_dir_begin()
+		var sf := sda.get_next()
+		while not sf.is_empty():
+			if not sda.current_is_dir() and sf.ends_with(".tscn"):
+				all_sanctuaries.append("res://overworld/sanctuaries/" + sf)
+			sf = sda.get_next()
+		sda.list_dir_end()
+	all_sanctuaries.sort()
+	var reachable_sancs := 0
+	for s_path in all_sanctuaries:
+		if landmark_poi_entrances.has(s_path):
+			reachable_sancs += 1
+		else:
+			_bug("UNREACHABLE_SANCTUARY", "%s has ZERO overworld LegendarySanctuaryShrine entrance portals across all 28 regions!" % s_path.get_file())
+	if reachable_sancs == all_sanctuaries.size():
+		_ok("Audit 1D: ALL %d/%d Sanctuary Chambers (6 Fusion + 6 Box + 13 Original Legendaries) have live BFS-reachable overworld portals!" % [reachable_sancs, all_sanctuaries.size()])
 
 
 # ==============================================================================
@@ -1057,6 +1082,59 @@ func _capture_14_new_portals() -> void:
 						min_bldg_dist = d
 						min_bldg_name = b.name
 			print("[PORTAL] %s::%s final_pos=%s nearest_bldg=%s(%.1fpx)" % [spath.get_file(), pname, str(sh.position.round()), min_bldg_name, min_bldg_dist])
+			if is_instance_valid(zone.player):
+				var stand_p := sh.position + Vector2(0.0, 26.0)
+				if zone.is_point_blocked_for_creature_spawn(stand_p, zone.player, 6.0):
+					stand_p = zone.find_nearest_walkable_ground_pos(stand_p, zone.player, 64.0)
+				zone.player.global_position = stand_p
+			await _wait_frames(10)
+			var img := get_viewport().get_texture().get_image()
+			img.save_png("%s/%s_%s.png" % [out_dir, spath.get_file().get_basename(), str(pname)])
+
+
+func _capture_13_orig_shrines() -> void:
+	var out_dir := "C:/Users/hermb/.gemini/antigravity/brain/227908f9-bef2-4cf4-9652-f324d9d72630/scratch/orig_shrine_check"
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	GameState.reset_new_game()
+	GameState.select_starter("kindlony", false)
+	var targets: Array[Dictionary] = [
+		{ "scene": "res://scenes/overworld/basalt_haven.tscn",           "portals": ["ShrineOrigBronzolith"] },
+		{ "scene": "res://scenes/overworld/ochrebasin.tscn",             "portals": ["ShrineOrigOchregeist"] },
+		{ "scene": "res://scenes/overworld/sparkcrag_city.tscn",         "portals": ["ShrineOrigFulguiraptor"] },
+		{ "scene": "res://scenes/overworld/caldera_flats.tscn",          "portals": ["ShrineOrigPyrotitan"] },
+		{ "scene": "res://scenes/overworld/ashcradle.tscn",              "portals": ["ShrineOrigKretaclaw"] },
+		{ "scene": "res://scenes/overworld/bogstilt.tscn",               "portals": ["ShrineOrigMireloth"] },
+		{ "scene": "res://scenes/overworld/tideglass_cove.tscn",         "portals": ["ShrineOrigAmbrix"] },
+		{ "scene": "res://scenes/overworld/frosthearth.tscn",            "portals": ["ShrineOrigGlaciopleur"] },
+		{ "scene": "res://scenes/overworld/cycad_spire.tscn",            "portals": ["ShrineOrigSylvasaur"] },
+		{ "scene": "res://scenes/overworld/drakeperch.tscn",             "portals": ["ShrineOrigAetherwing"] },
+		{ "scene": "res://scenes/overworld/rimwatch_camp.tscn",          "portals": ["ShrineOrigChicxulux"] },
+		{ "scene": "res://scenes/overworld/geyserwind_hall.tscn",        "portals": ["ShrineOrigZephyrodon"] },
+		{ "scene": "res://scenes/overworld/epoch_citadel_approach.tscn", "portals": ["ShrineOrigAccordia"] },
+	]
+	for entry in targets:
+		var spath: String = str(entry["scene"])
+		var inst := await _swap_scene(spath)
+		if not (inst is OverworldZone2D):
+			continue
+		var zone := inst as OverworldZone2D
+		for pname in (entry["portals"] as Array):
+			var sh := zone.ysort_entities.get_node_or_null(str(pname)) as Node2D
+			if sh == null:
+				print("[MISSING] %s::%s" % [spath.get_file(), pname])
+				continue
+			var min_bldg_dist := 999.0
+			var min_bldg_name := "none"
+			for ch in zone.ysort_entities.get_children():
+				if ch is OverworldBuilding:
+					var b := ch as OverworldBuilding
+					var r := Rect2(b.position - b.footprint_size * 0.5, b.footprint_size)
+					var clamped := Vector2(clampf(sh.position.x, r.position.x, r.end.x), clampf(sh.position.y, r.position.y, r.end.y))
+					var d := sh.position.distance_to(clamped)
+					if d < min_bldg_dist:
+						min_bldg_dist = d
+						min_bldg_name = b.name
+			print("[ORIG_SHRINE] %s::%s final_pos=%s nearest_bldg=%s(%.1fpx)" % [spath.get_file(), pname, str(sh.position.round()), min_bldg_name, min_bldg_dist])
 			if is_instance_valid(zone.player):
 				var stand_p := sh.position + Vector2(0.0, 26.0)
 				if zone.is_point_blocked_for_creature_spawn(stand_p, zone.player, 6.0):
