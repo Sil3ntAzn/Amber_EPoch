@@ -616,12 +616,18 @@ func _rebuild_slot_cards() -> void:
 				var pe: Dictionary = plist[pi] as Dictionary
 				var sp_id := str(pe.get("species_id", "kindlony"))
 				var ico := TextureRect.new()
-				ico.texture = BW2SpriteAtlas.get_species_texture(sp_id)
 				ico.custom_minimum_size = Vector2(15.0, 15.0)
 				ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var pe_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(pe) if DeoxysFormDB.is_deoxys_member(pe) else sp_id
+				var pe_vis: Dictionary = pe.duplicate()
+				if pe_vis_id != sp_id:
+					pe_vis["species_id"] = pe_vis_id
+				FusionSpriteBuilder.apply_creature_icon(ico, pe_vis)
+				if ico.texture == null:
+					ico.texture = BW2SpriteAtlas.get_species_texture(pe_vis_id)
 				party_hb.add_child(ico)
 
 

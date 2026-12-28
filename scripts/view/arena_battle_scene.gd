@@ -2679,41 +2679,50 @@ func _on_primal_awaken_requested() -> void:
 		_flash_dock_button(_primal_hud_btn, Color("#FFE28A"))
 
 
-func trigger_enemy_boss_primal_awakening() -> bool:
-	if _battle_over or not is_instance_valid(enemy_battler) or enemy_battler.is_primal_awakened:
+func trigger_enemy_boss_primal_awakening(target_battler: ArenaBattler = null) -> bool:
+	var eb: ArenaBattler = target_battler if is_instance_valid(target_battler) else enemy_battler
+	if _battle_over or not is_instance_valid(eb) or eb.is_primal_awakened:
 		return false
-	enemy_battler.primal_charge = 100.0
-	if not enemy_battler.activate_primal_awakening():
+	eb.primal_charge = 100.0
+	if not eb.activate_primal_awakening():
 		return false
 	_primal_freeze_timer = 0.28
 	_primal_shockwave_t = 0.0
 	add_camera_shake(6.0, 0.28)
+	var ef_match: BattleFighterNode = null
+	if is_instance_valid(pb_engine):
+		for ef_c in pb_engine.enemy_fighters:
+			if is_instance_valid(ef_c) and ef_c.battler == eb:
+				ef_match = ef_c
+				break
+		if not is_instance_valid(ef_match):
+			ef_match = pb_engine.get_targeted_enemy_fighter()
 	if is_instance_valid(combat_juice):
-		combat_juice.impact_signature(pb_engine.get_targeted_enemy_fighter() if is_instance_valid(pb_engine) else null, Vector2(-1.0, 0.0))
+		combat_juice.impact_signature(ef_match, Vector2(-1.0, 0.0))
 	if is_instance_valid(hd2d_stage):
-		var e_pos := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.5, 0.0)
-		var e_col: Color = MoveDatabase.TYPE_COLORS.get(enemy_battler.types[0], Color("#FF6A28")) as Color if not enemy_battler.types.is_empty() else Color("#FF6A28")
+		var e_pos := ef_match.arena_pos_xz if is_instance_valid(ef_match) else (pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.5, 0.0))
+		var e_col: Color = MoveDatabase.TYPE_COLORS.get(eb.types[0], Color("#FF6A28")) as Color if not eb.types.is_empty() else Color("#FF6A28")
 		hd2d_stage.spawn_primal_shockwave(e_pos, e_col)
 		hd2d_stage.trigger_crowd_cheer(1.28, "primal")
-	if is_instance_valid(battle_hud):
+	if is_instance_valid(battle_hud) and eb == enemy_battler:
 		battle_hud.set_primal_awakened_badge(false, true)
-	var e_prml_form := LegendaryFormManager.check_prml_transform(enemy_battler)
+	var e_prml_form := LegendaryFormManager.check_prml_transform(eb)
 	var e_did_mega := false
 	if not e_prml_form.is_empty():
-		var e_tf := apply_live_legendary_form_transform(enemy_battler, false, e_prml_form, true)
-		e_did_mega = bool(e_tf.get("ok", false)) and enemy_battler.is_mega_evolved()
-	elif not LegendaryFormManager.get_prml_stat_boosts(enemy_battler.species_id).is_empty():
-		LegendaryFormManager.apply_prml_flat_stat_boosts(enemy_battler, GameState)
+		var e_tf := apply_live_legendary_form_transform(eb, false, e_prml_form, true)
+		e_did_mega = bool(e_tf.get("ok", false)) and eb.is_mega_evolved()
+	elif not LegendaryFormManager.get_prml_stat_boosts(eb.species_id).is_empty():
+		LegendaryFormManager.apply_prml_flat_stat_boosts(eb, GameState)
 		if is_instance_valid(battle_hud):
 			battle_hud.bind_battlers(player_battler, enemy_battler)
 	if AudioManager != null:
 		AudioManager.play_combat_sfx("primal_awaken", 0.5)
-		AudioManager.play_cry(enemy_battler.species_id, 0.90)
+		AudioManager.play_cry(eb.species_id, 0.90)
 	var trainer_lbl := str(_battle_context.get("trainer_name", "APEX WARDEN")).to_upper()
 	if e_did_mega:
-		_set_log("★ %s TRIGGERED MEGA EVOLUTION! %s ascended!" % [trainer_lbl, enemy_battler.display_name.to_upper()])
+		_set_log("★ %s TRIGGERED MEGA EVOLUTION! %s ascended!" % [trainer_lbl, eb.display_name.to_upper()])
 	else:
-		_set_log("⚡ %s TRIGGERED PRIMAL AWAKENING! %s surged with Mesozoic energy!" % [trainer_lbl, enemy_battler.display_name.to_upper()])
+		_set_log("⚡ %s TRIGGERED PRIMAL AWAKENING! %s surged with Mesozoic energy!" % [trainer_lbl, eb.display_name.to_upper()])
 	if _has_boss_ace_toast_eligible() and not _superboss_ace_toast_fired:
 		trigger_boss_ace_toast(false)
 	queue_redraw()
@@ -2729,10 +2738,18 @@ func trigger_primal_awakening(target_battler: ArenaBattler = null) -> bool:
 	_primal_freeze_timer = 0.28
 	_primal_shockwave_t = 0.0
 	add_camera_shake(5.5, 0.24)
+	var pf_match: BattleFighterNode = null
+	if is_instance_valid(pb_engine):
+		for pf_c in pb_engine.player_fighters:
+			if is_instance_valid(pf_c) and pf_c.battler == tb:
+				pf_match = pf_c
+				break
+		if not is_instance_valid(pf_match):
+			pf_match = pb_engine.get_focused_player_fighter()
 	if is_instance_valid(combat_juice):
-		combat_juice.impact_signature(pb_engine.get_focused_player_fighter() if is_instance_valid(pb_engine) else null, Vector2(1.0, 0.0))
+		combat_juice.impact_signature(pf_match, Vector2(1.0, 0.0))
 	if is_instance_valid(hd2d_stage):
-		var p_pos := pb_engine.player_pos if is_instance_valid(pb_engine) else Vector2(-3.5, 0.0)
+		var p_pos := pf_match.arena_pos_xz if is_instance_valid(pf_match) else (pb_engine.player_pos if is_instance_valid(pb_engine) else Vector2(-3.5, 0.0))
 		var p_col: Color = MoveDatabase.TYPE_COLORS.get(tb.types[0], Color("#F4A236")) as Color if not tb.types.is_empty() else Color("#F4A236")
 		hd2d_stage.spawn_primal_shockwave(p_pos, p_col)
 	if is_instance_valid(battle_hud):
@@ -4414,8 +4431,11 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
+	_check_battle_entry_primal_reversions(true, false)
+	_rebuild_bench_switch_strip()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#FFB020"))
 	_set_log("Baton Pass! Go, %s!" % player_battler.display_name)
@@ -4443,8 +4463,11 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
+	_check_battle_entry_primal_reversions(true, false)
+	_rebuild_bench_switch_strip()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
 	_set_log("Pivot Switch! Go, %s!" % player_battler.display_name)
@@ -4472,8 +4495,11 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
+	_check_battle_entry_primal_reversions(true, false)
+	_rebuild_bench_switch_strip()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color(0.96, 0.44, 0.42))
 	_set_log("Forced switch! %s was dragged onto the field!" % player_battler.display_name)
@@ -4993,7 +5019,13 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 
 	var fxz := Vector2(-2.5, 0.0) if is_player else Vector2(2.5, 0.0)
 	if is_instance_valid(pb_engine):
-		fxz = pb_engine.player_pos if is_player else pb_engine.enemy_pos
+		var match_f: BattleFighterNode = null
+		var f_arr: Array[BattleFighterNode] = pb_engine.player_fighters if is_player else pb_engine.enemy_fighters
+		for fc in f_arr:
+			if is_instance_valid(fc) and fc.battler == battler:
+				match_f = fc
+				break
+		fxz = match_f.arena_pos_xz if is_instance_valid(match_f) else (pb_engine.player_pos if is_player else pb_engine.enemy_pos)
 	MesozoicVFXManager.play_form_transform_vfx(self, hd2d_stage, fxz, vfx_kind, accent_col)
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.spawn_primal_shockwave(fxz, accent_col)
@@ -5026,17 +5058,26 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 	elif weather_id == "delta_stream":
 		GameState.set_weather(GameState.Weather.NONE, 0.0)
 		if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
-			battle_hud.show_weather_banner("delta_stream", "DELTA STREAM: Mysterious air current shields Flying-types!", Color("#3AE89C"), null, 3.6)
+			battle_hud.show_weather_banner("delta_stream", "DELTA STREAM · Air shields Flying-types!", Color("#3AE89C"), null, 3.6)
 	elif weather_id == "sun":
 		if not AbilityManager.is_extreme_weather_active(battler, "primordial_sea") and not AbilityManager.is_extreme_weather_active(battler, "delta_stream"):
 			GameState.set_weather(GameState.Weather.SUN, 18.0)
+			if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+				classic_turn_controller._weather_turns_left = 8 if battler.get_held_item_id() == "heat_rock" else 5
+				classic_turn_controller._sync_hud_field_turns()
 			if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
-				battle_hud.show_weather_banner("sun", "DROUGHT: Harsh sunlight intensified! (Fire +50% / Water -50%)", Color("#FF8834"), null, 3.4)
+				battle_hud.show_weather_banner("sun", "DROUGHT · Harsh Sun (Fire +50% / Water -50%)", Color("#FF8834"), null, 3.4)
 	elif weather_id == "sandstorm":
 		if not AbilityManager.is_extreme_weather_active(battler, "desolate_land") and not AbilityManager.is_extreme_weather_active(battler, "primordial_sea") and not AbilityManager.is_extreme_weather_active(battler, "delta_stream"):
 			GameState.set_weather(GameState.Weather.SANDSTORM, 18.0)
+			if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+				classic_turn_controller._weather_turns_left = 8 if battler.get_held_item_id() == "smooth_rock" else 5
+				classic_turn_controller._sync_hud_field_turns()
 			if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
-				battle_hud.show_weather_banner("sandstorm", "SAND STREAM: A raging sandstorm kicked up! (Rock Sp.Def +50%)", Color("#E4BC6A"), null, 3.4)
+				battle_hud.show_weather_banner("sandstorm", "SAND STREAM · Sandstorm (Rock Sp.Def +50%)", Color("#E4BC6A"), null, 3.4)
+	if weather_id in ["desolate_land", "primordial_sea", "delta_stream"] and is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+		classic_turn_controller._weather_turns_left = 0
+		classic_turn_controller._sync_hud_field_turns()
 
 	# Trigger entry-effect Mega abilities (Intimidate, Trace, Pressure, etc.) immediately on Mega Evolution
 	var is_mega_fid := fid.ends_with("_mega") or fid.contains("_mega_")
@@ -8921,7 +8962,15 @@ func _get_circular_portrait_texture(b: ArenaBattler, flip_h: bool = false) -> Im
 		else:
 			src_dict = _active_enemy_dict
 	var eff_form_k := b.current_form_id if not b.current_form_id.is_empty() else str(src_dict.get("current_form_id", ""))
-	var cache_key := "%s_%s_%s_%s_%s_%s_%s_%s" % [b.species_id, eff_form_k, str(b.is_shiny), str(src_dict.get("is_fused", false)), str(src_dict.get("head_species_id", "")), str(b.is_triple_fused), "P" if b.is_player else "E", "F" if flip_h else "N"]
+	var cache_key := "%s_%s_%s_%s_%s_%s_%s_%s_%s_%s_%s" % [
+		b.species_id, eff_form_k, str(b.is_shiny),
+		str(src_dict.get("is_fused", false)),
+		str(src_dict.get("head_species_id", src_dict.get("head_id", ""))),
+		str(src_dict.get("body_species_id", src_dict.get("body_id", ""))),
+		str(src_dict.get("fusion_sprite_variant", "")),
+		str(SpriteRegistry.get_creature_alt_index(src_dict)),
+		str(b.is_triple_fused), "P" if b.is_player else "E", "F" if flip_h else "N"
+	]
 	if _circular_portrait_cache.has(cache_key):
 		return _circular_portrait_cache[cache_key] as ImageTexture
 
@@ -8947,8 +8996,11 @@ func _get_circular_portrait_texture(b: ArenaBattler, flip_h: bool = false) -> Im
 	if using_roar_portrait:
 		if bool(roar_info.get("needs_shiny_tint", false)):
 			src_img = ShinyVisuals.apply_palette_to_image(src_img, b.species_id)
-	elif b.is_shiny and not is_fused_mon:
-		if ShinyVisuals.load_dedicated_shiny_texture(b_fallback_sp) == null:
+	elif b.is_shiny:
+		if is_fused_mon:
+			var f_sh_key := "%s_%s" % [str(src_dict.get("head_species_id", b.species_id)), str(src_dict.get("body_species_id", ""))]
+			src_img = ShinyVisuals.apply_palette_to_image(src_img, f_sh_key)
+		elif ShinyVisuals.load_dedicated_shiny_texture(b_fallback_sp) == null:
 			src_img = ShinyVisuals.apply_palette_to_image(src_img, b_fallback_sp)
 
 	var sw := src_img.get_width()

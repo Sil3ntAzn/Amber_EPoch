@@ -1361,7 +1361,7 @@ func _build_ui() -> void:
 	_weather_banner_lbl.name = "BattleWeatherBannerLabel"
 	_weather_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_weather_banner_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_hud_label(_weather_banner_lbl, 6, Color("#F5EFE6"))
+	_style_hud_label(_weather_banner_lbl, 5, Color("#F5EFE6"))
 	wb_hb.add_child(_weather_banner_lbl)
 
 	# Carved-bronze Crimson Sudden Death Alert Banner stacked cleanly inside _top_banner_stack (zero overlap!)

@@ -1269,11 +1269,17 @@ func _refresh_continue_card() -> void:
 			var icon := TextureRect.new()
 			icon.name = "PartySprite"
 			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icon.texture = BW2SpriteAtlas.get_species_texture(sp_id)
 			icon.custom_minimum_size = Vector2(22.0, 22.0) if not is_custom_path else Vector2(24.0, 24.0)
 			icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			var ts_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(entry) if DeoxysFormDB.is_deoxys_member(entry) else sp_id
+			var ts_vis: Dictionary = entry.duplicate()
+			if ts_vis_id != sp_id:
+				ts_vis["species_id"] = ts_vis_id
+			FusionSpriteBuilder.apply_creature_icon(icon, ts_vis)
+			if icon.texture == null:
+				icon.texture = BW2SpriteAtlas.get_species_texture(ts_vis_id)
 			slot_vb.add_child(icon)
 
 			var lv_lbl := Label.new()

@@ -448,12 +448,19 @@ func _build_party_exp_slot(ent: Dictionary, compact: bool) -> Dictionary:
 	hb.add_child(icon_box)
 
 	var tex_rect := TextureRect.new()
-	tex_rect.texture = BW2SpriteAtlas.get_species_texture(sp_id)
+	tex_rect.name = "PartySlotIcon"
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if is_shiny:
-		ShinyVisuals.apply_to_canvas_item(tex_rect, sp_id, true)
+	var vis_sp := DeoxysFormDB.resolve_effective_visual_species_id(mon) if DeoxysFormDB.is_deoxys_member(mon) else sp_id
+	var vis_mon: Dictionary = mon.duplicate()
+	if vis_sp != sp_id:
+		vis_mon["species_id"] = vis_sp
+	FusionSpriteBuilder.apply_creature_icon(tex_rect, vis_mon)
+	if tex_rect.texture == null:
+		tex_rect.texture = BW2SpriteAtlas.get_species_texture(vis_sp)
+		if is_shiny:
+			ShinyVisuals.apply_to_canvas_item(tex_rect, vis_sp, true)
 	icon_box.add_child(tex_rect)
 
 	var col := VBoxContainer.new()

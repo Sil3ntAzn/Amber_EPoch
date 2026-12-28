@@ -213,8 +213,17 @@ func _choose_switch_target(is_player: bool) -> int:
 		if GameState.party.size() <= 1:
 			return -1
 		var cur_idx: int = player_battler.party_index if is_instance_valid(player_battler) else 0
+		var active_indices: Array[int] = [cur_idx]
+		if is_inside_tree():
+			for n in get_tree().get_nodes_in_group("player_battlers"):
+				if n is ArenaBattler and is_instance_valid(n):
+					var ab := n as ArenaBattler
+					if ab.hp > 0 and ab.party_index >= 0 and not active_indices.has(ab.party_index):
+						active_indices.append(ab.party_index)
 		for offset in range(1, GameState.party.size()):
 			var candidate: int = (cur_idx + offset) % GameState.party.size()
+			if active_indices.has(candidate):
+				continue
 			if bool(GameState.party[candidate].get("is_egg", false)):
 				continue
 			if int(GameState.party[candidate].get("hp", 0)) > 0:

@@ -2035,7 +2035,7 @@ func _execute_full_turn() -> void:
 				if bool(a.get("is_player", true)):
 					ok_tr = bool(arena_scene.trigger_primal_awakening(pb_act))
 				else:
-					ok_tr = bool(arena_scene.trigger_enemy_boss_primal_awakening())
+					ok_tr = bool(arena_scene.trigger_enemy_boss_primal_awakening(pb_act))
 				if ok_tr:
 					any_transformed = true
 					_ensure_pp_initialized(pb_act, bool(a.get("is_player", true)), int(a.get("slot", 0)))
@@ -2526,6 +2526,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				lines.append("A soothing chime cured your team's status!")
 			elif mv.grants_focus_energy:
 				lines.append("%s is getting pumped!" % atk_label)
+			elif mv.triggers_baton_pass:
+				lines.append("%s passed its momentum to an ally!" % atk_label)
 			elif not mv.self_stat_changes.is_empty():
 				lines.append("%s's stats rose!" % atk_label)
 			elif not mv.target_stat_changes.is_empty() or not mv.timed_target_debuff.is_empty():

@@ -1002,6 +1002,52 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	_check(no_pb_rules_leak and can_heal_past_2 and fake_heal_popups == 0 and has_shiny_star and icons_ok and trio_pad_hidden and trio_trainer_hidden and trio_msg_ok,
 		"I8.15 Classic switch preserves turn-based rules (no 2/2 Heal Cap or fake +HP popup), shows Fusion/Shiny party icons, and frames 1v3 Trio Boss cleanly")
 
+	# I8.16 v1.8.38 Fixes: 2v2 Doubles pivot/Roar target skips active Slot-1 ally, Mega Charizard Y Drought
+	#       syncs Classic weather turns (5T), circular portrait cache separates same-head fusions, and Save Preview preserves Fusions/Shinies!
+	var dp0 := GameState.create_creature("charizard", 62)
+	dp0["held_item"] = "charizardite_y"
+	dp0["moves"] = ["flamethrower", "u_turn", "air_slash", "solar_beam"]
+	var dp1 := GameState.create_creature("blastoise", 62)
+	var dp2 := GameState.create_creature("venusaur", 62)
+	var fus_a := GameState.create_creature("charizard", 55)
+	fus_a["is_fused"] = true; fus_a["head_species_id"] = "charizard"; fus_a["body_species_id"] = "blastoise"
+	var fus_b := GameState.create_creature("charizard", 55)
+	fus_b["is_fused"] = true; fus_b["head_species_id"] = "charizard"; fus_b["body_species_id"] = "venusaur"
+	var sh_ray := GameState.create_creature("rayquaza", 70)
+	sh_ray["is_shiny"] = true
+	_reset_party([dp0, dp1, dp2, fus_a, fus_b, sh_ray])
+	var dbl_piv := await _spawn_arena({
+		"mode": "trainer", "is_trainer_battle": true, "format": "2v2", "is_doubles": true,
+		"trainer_id": "test_i816_doubles", "trainer_name": "Pivot QA Duo",
+		"party_roster": [GameState.create_creature("tyranitar", 50), GameState.create_creature("aggron", 50)],
+		"no_intro": true, "skip_intro": true, "is_simulated": true,
+	})
+	# Verify _choose_switch_target skips Slot-1 ally (party_index=1) and selects bench Slot-2 (party_index=2)!
+	var chosen_piv_idx := dbl_piv.battle_controller._choose_switch_target(true)
+	var piv_no_clone := (chosen_piv_idx == 2)
+	# Verify Mega Charizard Y Drought sets Classic _weather_turns_left = 5 and updates HUD to SUN (5T)!
+	GameState.clear_weather()
+	dbl_piv.classic_turn_controller._weather_turns_left = 0
+	var mega_y_ok := dbl_piv.trigger_primal_awakening(dbl_piv.player_battler)
+	var mega_y_turns_ok := mega_y_ok and GameState.active_weather == GameState.Weather.SUN and dbl_piv.classic_turn_controller._weather_turns_left == 5 and dbl_piv.battle_hud._weather_label.text == "SUN (5T)"
+	# Verify circular battle portrait cache produces distinct textures for same-head fusions (Char+Blas vs Char+Venu)!
+	dbl_piv._circular_portrait_cache.clear()
+	dbl_piv.player_battler.party_index = 3
+	var port_a := dbl_piv._get_circular_portrait_texture(dbl_piv.player_battler, false)
+	dbl_piv.player_battler.party_index = 4
+	var port_b := dbl_piv._get_circular_portrait_texture(dbl_piv.player_battler, false)
+	var distinct_ports := (port_a != null and port_b != null and port_a != port_b)
+	await _despawn(dbl_piv)
+	# Verify Save Preview preserves Fusion & Shiny metadata cleanly!
+	var prev_tmp := "user://test_i816_preview.json"
+	GameState.save_game(prev_tmp)
+	var prev_d := GameState.get_save_preview(prev_tmp)
+	var prev_party: Array = prev_d.get("party_species", []) as Array
+	var prev_ok := prev_party.size() == 6 and bool((prev_party[3] as Dictionary).get("is_fused", false)) and str((prev_party[3] as Dictionary).get("body_species_id", "")) == "blastoise" and bool((prev_party[5] as Dictionary).get("is_shiny", false))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(prev_tmp))
+	_check(piv_no_clone and mega_y_turns_ok and distinct_ports and prev_ok,
+		"I8.16 2v2 pivot skips Slot-1 ally (idx=%d), Mega Zard Y Drought syncs SUN (5T), same-head fusion portraits separate, & Save Preview preserves Fusions/Shinies" % chosen_piv_idx)
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

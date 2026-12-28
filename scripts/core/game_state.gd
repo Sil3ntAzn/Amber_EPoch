@@ -6165,11 +6165,29 @@ func get_save_preview(path: String = "") -> Dictionary:
 				var m: Dictionary = raw_mon as Dictionary
 				var sp_id := str(m.get("species_id", "kindlony")).strip_edges().to_lower()
 				party_species_ids.append(sp_id)
-				party_preview.append({
+				var prev_entry: Dictionary = {
 					"species_id": sp_id,
 					"level": clampi(int(m.get("level", 1)), 1, MAX_LEVEL),
 					"is_shiny": bool(m.get("is_shiny", m.get("shiny", false))),
-				})
+				}
+				if bool(m.get("is_fused", false)):
+					prev_entry["is_fused"] = true
+					prev_entry["head_species_id"] = str(m.get("head_species_id", m.get("head_id", ""))).strip_edges().to_lower()
+					prev_entry["body_species_id"] = str(m.get("body_species_id", m.get("body_id", ""))).strip_edges().to_lower()
+					if m.has("fusion_sprite_variant"):
+						prev_entry["fusion_sprite_variant"] = str(m.get("fusion_sprite_variant", ""))
+					if m.has("fusion_variant_index"):
+						prev_entry["fusion_variant_index"] = int(m.get("fusion_variant_index", 0))
+					if m.has("selected_sprite_key"):
+						prev_entry["selected_sprite_key"] = str(m.get("selected_sprite_key", ""))
+				if bool(m.get("is_triple_fused", false)):
+					prev_entry["is_triple_fused"] = true
+					prev_entry["triple_species_ids"] = (m.get("triple_species_ids", []) as Array).duplicate()
+				if not str(m.get("deoxys_form", "")).is_empty():
+					prev_entry["deoxys_form"] = str(m.get("deoxys_form", ""))
+				if not str(m.get("current_form_id", "")).is_empty():
+					prev_entry["current_form_id"] = str(m.get("current_form_id", ""))
+				party_preview.append(prev_entry)
 
 	var trials_arr: Array = data.get("cleared_apex_trials", []) if data.get("cleared_apex_trials", []) is Array else []
 	var secs: float = maxf(0.0, float(data.get("playtime_seconds", 0.0)))
