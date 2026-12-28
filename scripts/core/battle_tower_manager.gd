@@ -366,7 +366,7 @@ func prepare_next_round_context() -> Dictionary:
 		"habitat_id": "obsidian_peak" if is_boss else "basalt_caldera",
 		"hazard_preset_id": hazard_preset,
 	}
-	_active_round_context = ctx
+	_active_round_context = ctx.duplicate(true)
 	tower_round_prepared.emit(round_num, ctx)
 	return ctx
 

@@ -847,6 +847,31 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 
 	await _despawn(arena)
 	_check(not GameState.turn_based_field_timers_paused, "I8.9 Despawning Turn-Based battle restores GameState.turn_based_field_timers_paused=false")
+
+	# I8.10 Boss Aura +1 all-stat boost & mid-battle stat stages survive Turn-Based entry & live RT->TB toggle!
+	var aura_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "necrozma",
+		"boss_form_id": "necrozma_ultra",
+		"level": 85,
+		"is_boss": true,
+		"is_ultra_necrozma_boss": true,
+		"aura_boost_all_stats": 1,
+		"is_simulated": true,
+	})
+	var aura_ok := true
+	for st_k: String in ["atk", "def", "sp_atk", "sp_def", "spd"]:
+		if int(aura_arena.enemy_battler.stat_stages.get(st_k, 0)) < 1:
+			aura_ok = false
+	aura_arena.player_battler.stat_stages["atk"] = 2
+	aura_arena.toggle_battle_style_live(false)
+	await _wait_frames(2)
+	aura_arena.toggle_battle_style_live(false)
+	await _wait_frames(2)
+	var live_preserved := int(aura_arena.player_battler.stat_stages.get("atk", 0)) == 2 and int(aura_arena.enemy_battler.stat_stages.get("spd", 0)) >= 1
+	_check(aura_ok and live_preserved, "I8.10 Turn-Based entry & live RT<->TB toggle preserve Ultra Necrozma +1 Aura and active stat boosts")
+	await _despawn(aura_arena)
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

@@ -3586,6 +3586,10 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 		if alive_enemies == 1 and _is_major_boss_battle() and AudioManager != null:
 			AudioManager.set_battle_intensity("final_creature")
 		if alive_enemies <= 0:
+			for rm_d in _trainer_roster:
+				if rm_d is Dictionary:
+					(rm_d as Dictionary)["hp"] = 0
+			_trainer_roster_idx = maxi(_trainer_roster_idx, _trainer_roster.size() - 1)
 			battle_controller.enemy_roster_remaining = 0
 			battle_controller.handle_victory()
 		else:
@@ -3616,15 +3620,34 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		if bonus_evs is Dictionary and not (bonus_evs as Dictionary).is_empty():
 			GameState.award_party_evs(_active_party_idx, bonus_evs as Dictionary, false)
 
-	# If fighting a multi-creature trainer, play faint Poké Ball recall -> breathing pause -> throw next Poké Ball!
-	if not _trainer_roster.is_empty() and _trainer_roster_idx + 1 < _trainer_roster.size():
-		if _faint_transition_in_progress:
+	# If fighting a multi-creature 1v1 trainer, mark the fallen slot as 0 HP and send out the next alive roster member
+	# (also checks wrapped slots < _trainer_roster_idx so Real-Time tactical swaps never let remaining mons be skipped!).
+	var is_doubles_win := is_instance_valid(pb_engine) and pb_engine.is_doubles()
+	if not is_doubles_win and not _trainer_roster.is_empty():
+		if _trainer_roster_idx >= 0 and _trainer_roster_idx < _trainer_roster.size():
+			_trainer_roster[_trainer_roster_idx]["hp"] = 0
+		var next_alive_idx := -1
+		for scan_i in range(_trainer_roster_idx + 1, _trainer_roster.size()):
+			if int((_trainer_roster[scan_i] as Dictionary).get("hp", 1)) > 0:
+				next_alive_idx = scan_i
+				break
+		if next_alive_idx < 0:
+			for scan_j in range(0, mini(_trainer_roster_idx, _trainer_roster.size())):
+				if int((_trainer_roster[scan_j] as Dictionary).get("hp", 1)) > 0:
+					next_alive_idx = scan_j
+					break
+		if next_alive_idx >= 0:
+			if _faint_transition_in_progress:
+				return
+			_trainer_roster_idx = next_alive_idx
+			var alive_rem := 0
+			for r_chk in _trainer_roster:
+				if int((r_chk as Dictionary).get("hp", 1)) > 0:
+					alive_rem += 1
+			battle_controller.enemy_roster_remaining = maxi(0, alive_rem - 1)
+			battle_controller._battle_ended = false
+			_run_enemy_trainer_next_sendout(_trainer_roster_idx)
 			return
-		_trainer_roster_idx += 1
-		battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - 1 - _trainer_roster_idx)
-		battle_controller._battle_ended = false
-		_run_enemy_trainer_next_sendout(_trainer_roster_idx)
-		return
 
 	# Chained Phase 2 Boss Encounter (e.g., Volo -> uncatchable Lv. 85 Giratina!)
 	var chained_raw: Variant = _battle_context.get("chained_encounter", {})
@@ -4021,6 +4044,7 @@ func _on_battle_defeat(wiped: bool) -> void:
 
 	if wiped:
 		_battle_over = true
+		_battle_exit_outcome = "defeat"
 		if is_instance_valid(classic_turn_controller):
 			classic_turn_controller.on_battle_ended()
 		_revert_all_active_prml_forms()
@@ -12465,7 +12489,12 @@ func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "")
 		b.turn_based_mode = use_turn_based
 		b.pb_ranked_rules_enabled = not use_turn_based
 		if use_turn_based:
-			b.reset_move_cooldowns()
+			# Clear ONLY real-time move cooldown / windup timers — NEVER call reset_move_cooldowns(),
+			# which resets stat_stages, Boss Auras (Ultra Necrozma +1), Intimidate/Protosynthesis,
+			# Focus Energy, Choice lock, and Substitutes!
+			b._move_cooldowns.clear()
+			b._is_winding_up_attack = false
+			b._windup_timer = 0.0
 
 	if use_turn_based:
 		_clear_switch_pause()
