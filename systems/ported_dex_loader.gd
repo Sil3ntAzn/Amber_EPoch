@@ -988,6 +988,62 @@ static func get_base_sprite(species_ref: Variant) -> Texture2D:
 	return get_texture_cached(path)
 
 
+static func resolve_back_sprite_info(species_ref: Variant, is_shiny: bool = false, form_id: String = "") -> Dictionary:
+	## Resolves a crisp Gen-5 back sprite for Official Pokémon (normal, shiny, Mega, Primal,
+	## Ultra Necrozma, Deoxys & Legend forms inside ported_dex_sprites.pak or loose back/ dir)
+	## and Amber Epoch Original creatures (res://assets/sprites/battlers/back/[shiny/]<id>.png).
+	## Returns { "path": String, "is_dedicated_shiny": bool } or {} if none exists (e.g. 242k Fusions).
+	ensure_loaded()
+	var slug := _normalize_species_slug(species_ref)
+	var clean_form := form_id.strip_edges().to_lower()
+	var dex_id := get_dex_id_for_species(species_ref)
+	if dex_id <= 0 and not clean_form.is_empty():
+		dex_id = get_dex_id_for_species(clean_form)
+
+	var keys: Array[String] = []
+	if not clean_form.is_empty():
+		keys.append(clean_form)
+		if clean_form.length() > 21:
+			keys.append(clean_form.substr(0, 21))
+	if not slug.is_empty() and not keys.has(slug):
+		keys.append(slug)
+		if slug.length() > 21:
+			keys.append(slug.substr(0, 21))
+	if dex_id > 0:
+		var ds := str(dex_id)
+		if not keys.has(ds):
+			keys.append(ds)
+
+	if is_shiny:
+		for k in keys:
+			for sh_cand in [
+				"res://assets/sprites/battlers/back/shiny/%s.png" % k,
+				"res://assets/ported_dex/sprites/back_shiny/%s.png" % k,
+			]:
+				if _path_exists_on_disk(sh_cand):
+					return { "path": sh_cand, "is_dedicated_shiny": true }
+
+	for k in keys:
+		for n_cand in [
+			"res://assets/sprites/battlers/back/%s.png" % k,
+			"res://assets/ported_dex/sprites/back/%s.png" % k,
+		]:
+			if _path_exists_on_disk(n_cand):
+				return { "path": n_cand, "is_dedicated_shiny": false }
+	return {}
+
+
+static func get_back_sprite_info(species_ref: Variant, is_shiny: bool = false, form_id: String = "") -> Dictionary:
+	var info := resolve_back_sprite_info(species_ref, is_shiny, form_id)
+	if info.is_empty():
+		return {}
+	var tex := get_texture_cached(str(info["path"]))
+	if tex == null:
+		return {}
+	info["texture"] = tex
+	return info
+
+
 static func get_fusion_sprite(head_ref: Variant, body_ref: Variant, alt_suffix: String = "") -> Texture2D:
 	var path := resolve_fusion_sprite_path(head_ref, body_ref, alt_suffix)
 	if path.is_empty():

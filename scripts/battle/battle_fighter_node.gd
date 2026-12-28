@@ -112,6 +112,9 @@ var reach_ring: MeshInstance3D = null
 var primal_ring: MeshInstance3D = null
 var mirror_rim_sprite: Sprite3D = null
 var is_mirror_match_enemy: bool = false
+var is_using_back_sprite: bool = false
+var is_dedicated_shiny_back: bool = false
+var classic_turn_mode: bool = false
 var absorbed_into_ball: bool = false
 var vfx_vanished: bool = false
 var windup_light: OmniLight3D = null
@@ -727,7 +730,7 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 		billboard.visible = not is_unified_trio_part
 		if is_unified_trio_part and is_instance_valid(billboard.shadow_decal):
 			billboard.shadow_decal.visible = false
-		var should_flip := look_target_xz.x < arena_pos_xz.x
+		var should_flip := false if is_using_back_sprite else (look_target_xz.x < arena_pos_xz.x)
 		billboard.sprite.flip_h = should_flip
 		if billboard.sprite.material_override is ShaderMaterial:
 			(billboard.sprite.material_override as ShaderMaterial).set_shader_parameter("flip_x", 1.0 if should_flip else 0.0)
@@ -810,7 +813,7 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 			mirror_rim_sprite.modulate = Color(1.0, 0.96, 0.96, rim_pulse)
 
 	if is_instance_valid(team_ring):
-		team_ring.visible = (not is_unified_trio_part) and is_alive()
+		team_ring.visible = (not classic_turn_mode) and (not is_unified_trio_part) and is_alive()
 		if team_ring.visible:
 			var t_pulse := 1.0 + sin(anim_t * 3.8 + float(side) * 1.5) * 0.025
 			team_ring.scale = Vector3(t_pulse, 0.14, t_pulse)
@@ -832,7 +835,7 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 			protect_barrier.scale = Vector3(gsc, gsc, gsc)
 
 	if is_instance_valid(focus_ring):
-		focus_ring.visible = is_player() and is_focused
+		focus_ring.visible = is_player() and is_focused and ((not classic_turn_mode) or _is_doubles_mode)
 		if focus_ring.visible:
 			var sc := 1.0 + sin(anim_t * 5.0) * 0.04
 			focus_ring.scale = Vector3(sc, 0.12, sc)
@@ -842,7 +845,7 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 		reach_ring.visible = false
 
 	if is_instance_valid(target_reticle):
-		target_reticle.visible = (not is_player()) and is_targeted and is_alive() and (not is_unified_trio_part)
+		target_reticle.visible = (not is_player()) and is_targeted and is_alive() and (not is_unified_trio_part) and ((not classic_turn_mode) or _is_doubles_mode)
 		if target_reticle.visible:
 			var tsc := 1.0 + sin(anim_t * 8.0) * 0.08
 			target_reticle.scale = Vector3(tsc, 1.0, tsc)
@@ -950,7 +953,7 @@ func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 			sp_hint = battler.species_id
 	var is_sh: bool = battler.is_shiny if is_instance_valid(battler) else false
 	var anom_var: String = AnomalyVariantDB.sanitize_variant(battler.anomaly_variant) if is_instance_valid(battler) else ""
-	if is_sh and anom_var.is_empty():
+	if is_sh and anom_var.is_empty() and not is_using_back_sprite:
 		var ded_sh := ShinyVisuals.load_dedicated_shiny_texture(sp_hint)
 		if ded_sh != null:
 			tex = ded_sh
@@ -960,20 +963,21 @@ func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 	_sprite_height_m = maxf(1.2, eff_h)
 	_compute_visual_bounds_from_texture(tex, _sprite_height_m)
 	if is_instance_valid(billboard) and tex != null:
-		billboard.set_creature_texture(tex, eff_h, not is_player(), true, sp_hint)
+		var init_flip := false if is_using_back_sprite else (not is_player())
+		billboard.set_creature_texture(tex, eff_h, init_flip, true, sp_hint)
 		if billboard.sprite != null:
 			var arceus_plate_mat: ShaderMaterial = null
 			if is_instance_valid(battler) and battler.species_id.strip_edges().to_lower() == "arceus" and LegendaryFormManager.is_arceus_plate(battler.held_item):
-				arceus_plate_mat = LegendaryFormManager.make_arceus_plate_material_3d({ "species_id": "arceus", "held_item": battler.held_item, "is_shiny": is_sh }, tex, not is_player())
+				arceus_plate_mat = LegendaryFormManager.make_arceus_plate_material_3d({ "species_id": "arceus", "held_item": battler.held_item, "is_shiny": is_sh }, tex, init_flip)
 			if arceus_plate_mat != null:
 				billboard.sprite.material_override = arceus_plate_mat
 			elif not anom_var.is_empty():
-				AnomalyVariantDB.apply_to_sprite_3d(billboard.sprite, anom_var, is_sh, not is_player())
-			elif is_sh:
-				ShinyVisuals.apply_to_sprite_3d(billboard.sprite, sp_hint, is_sh, not is_player())
+				AnomalyVariantDB.apply_to_sprite_3d(billboard.sprite, anom_var, is_sh, init_flip)
+			elif is_sh and not is_dedicated_shiny_back:
+				ShinyVisuals.apply_to_sprite_3d(billboard.sprite, sp_hint, is_sh, init_flip)
 			else:
 				var init_rage := 0.85 if (is_instance_valid(battler) and (battler.is_pure_primal_awakened() or battler.is_alpha)) else 0.0
-				CombatJuice.apply_3d_combat_shader(billboard.sprite, tex, not is_player(), init_rage, true)
+				CombatJuice.apply_3d_combat_shader(billboard.sprite, tex, init_flip, init_rage, true)
 			if billboard.sprite.material_override is ShaderMaterial:
 				var idle_ctx: Dictionary = {
 					"species_id": sp_hint,
@@ -1466,8 +1470,9 @@ func _make_overhead_hp_bar() -> Sprite3D:
 func _update_overhead_hp_bar(delta: float) -> void:
 	if not is_instance_valid(overhead_hp_bar):
 		return
-	# 1v3 Story Trio Boss tracks all 3 parts cleanly in the top-right Triad Boss HUD — NEVER show 3 cluttered mini-HP bars on the floor!
-	if is_unified_trio_part or not is_instance_valid(battler) or not is_alive():
+	# Hide floating 3D mini HP bar in Classic Turn-Based Mode (top bronze HUD plates display full HP cleanly!)
+	# and on 1v3 Story Trio Boss parts (tracked in the top-right Triad Boss HUD).
+	if classic_turn_mode or is_unified_trio_part or not is_instance_valid(battler) or not is_alive():
 		overhead_hp_bar.visible = false
 		if is_instance_valid(overhead_stat_bar):
 			overhead_stat_bar.visible = false

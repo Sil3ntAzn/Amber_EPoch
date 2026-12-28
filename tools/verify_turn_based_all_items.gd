@@ -929,14 +929,19 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 
 	# Check Endure & Spiky Shield reset on EoT, and Fly 99s timer cleared on TB->RT deactivate!
 	var pb0 := end_arena.pb_engine.player_fighters[0].battler
+	var pf0 := end_arena.pb_engine.player_fighters[0]
+	var classic_back_ok := end_arena.hd2d_stage.classic_turn_based_staging and pf0.is_using_back_sprite and pf0.classic_turn_mode
 	pb0._endure_timer = 5.0
 	pb0._spiky_shield_active = true
 	pb0._untargetable_timer = 99.0
 	ectrl._get_bstate(pb0)["two_turn_move"] = MoveDatabase.get_move("fly")
 	end_arena.toggle_battle_style_live(false) # TB -> RT!
 	await _wait_frames(2)
+	var rt_restore_ok := (not end_arena.hd2d_stage.classic_turn_based_staging) and (not pf0.is_using_back_sprite) and (not pf0.classic_turn_mode)
 	_check(pb0._endure_timer <= 0.001 and not pb0._spiky_shield_active and pb0._untargetable_timer <= 0.001,
 		"I8.13 Deactivating Turn-Based Mode clears Endure, Spiky Shield & 99s Fly untargetable timer cleanly")
+	_check(classic_back_ok and rt_restore_ok,
+		"I8.14 Classic Turn-Based Mode activates diagonal staging + official Gen-5 back sprites, and TB->RT restores front sprites cleanly")
 	await _despawn(end_arena)
 
 	GameState.clear_weather()

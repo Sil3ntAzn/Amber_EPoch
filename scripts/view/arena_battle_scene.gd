@@ -4784,6 +4784,22 @@ func _resolve_battler_texture(b: ArenaBattler, custom_dict: Dictionary = {}) -> 
 	return FusionSpriteBuilder._resolve_base_texture(b_vis_key)
 
 
+func _resolve_battler_back_info(b: ArenaBattler, custom_dict: Dictionary = {}) -> Dictionary:
+	## Resolves a Gen-5 back sprite for the player's fighter in Classic Turn-Based Mode.
+	## Custom 2-way & 3-way Infinite Fusions intentionally return {} so they use the
+	## authentic Pokémon Infinite Fusion foreground flipped front-sprite presentation!
+	if not is_instance_valid(b):
+		return {}
+	var d := custom_dict
+	if d.is_empty() and b.is_player and b.party_index >= 0 and b.party_index < GameState.party.size():
+		d = GameState.party[b.party_index]
+	if bool(d.get("is_fused", false)) or bool(d.get("is_triple_fused", false)) or b.is_triple_fused:
+		return {}
+	var form_id := b.current_form_id if not b.current_form_id.is_empty() else str(d.get("current_form_id", ""))
+	var want_shiny := b.is_shiny or bool(d.get("is_shiny", false))
+	return PortedDexLoader.get_back_sprite_info(b.species_id, want_shiny, form_id)
+
+
 func _refresh_sprites() -> void:
 	if is_instance_valid(player_animator):
 		var player_visual_dict: Dictionary = {}
@@ -4826,13 +4842,28 @@ func _refresh_sprites() -> void:
 		var e_tex_list: Array[Texture2D] = []
 		var p_sp_list: Array[String] = []
 		var e_sp_list: Array[String] = []
+		var p_back_flags: Array[bool] = []
+		var p_shiny_back_flags: Array[bool] = []
+		var want_classic_back := is_turn_based_mode()
 		var p_slots := pb_engine.player_fighters.size() if is_instance_valid(pb_engine) else 1
 		var e_slots := pb_engine.enemy_fighters.size() if is_instance_valid(pb_engine) else 1
 		for si in range(maxi(1, p_slots)):
 			var pb_slot := player_battlers[si] if si < player_battlers.size() else player_battler
-			var pt := _player_sprite.texture if (si == 0 and pb_slot == player_battler and is_instance_valid(_player_sprite) and _player_sprite.texture != null) else _resolve_battler_texture(pb_slot)
+			var pt: Texture2D = null
+			var used_back := false
+			var used_ded_shiny_back := false
+			if want_classic_back and is_instance_valid(pb_slot):
+				var binfo := _resolve_battler_back_info(pb_slot)
+				if not binfo.is_empty() and binfo.get("texture") is Texture2D:
+					pt = binfo["texture"] as Texture2D
+					used_back = true
+					used_ded_shiny_back = bool(binfo.get("is_dedicated_shiny", false))
+			if pt == null:
+				pt = _player_sprite.texture if (si == 0 and pb_slot == player_battler and is_instance_valid(_player_sprite) and _player_sprite.texture != null) else _resolve_battler_texture(pb_slot)
 			p_tex_list.append(pt)
 			p_sp_list.append((pb_slot.current_form_id if not pb_slot.current_form_id.is_empty() else pb_slot.species_id) if is_instance_valid(pb_slot) else "")
+			p_back_flags.append(used_back)
+			p_shiny_back_flags.append(used_ded_shiny_back)
 		for si in range(maxi(1, e_slots)):
 			var eb_slot := enemy_battlers[si] if si < enemy_battlers.size() else enemy_battler
 			var ed: Dictionary = _enemy_slot_dicts[si] if si < _enemy_slot_dicts.size() else _active_enemy_dict
@@ -4846,7 +4877,7 @@ func _refresh_sprites() -> void:
 				et = _enemy_sprite.texture if (si == 0 and eb_slot == enemy_battler and is_instance_valid(_enemy_sprite) and _enemy_sprite.texture != null) else _resolve_battler_texture(eb_slot, ed)
 			e_tex_list.append(et)
 			e_sp_list.append((eb_slot.current_form_id if not eb_slot.current_form_id.is_empty() else eb_slot.species_id) if is_instance_valid(eb_slot) else "")
-		hd2d_stage.sync_all_fighter_visuals(p_tex_list, e_tex_list, p_sp_list, e_sp_list)
+		hd2d_stage.sync_all_fighter_visuals(p_tex_list, e_tex_list, p_sp_list, e_sp_list, p_back_flags, p_shiny_back_flags)
 	_apply_2d_shiny_warm_arena_contrast()
 	_rebuild_bench_switch_strip()
 
@@ -12518,8 +12549,15 @@ func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "")
 			var p_nm := player_battler.display_name.to_upper() if is_instance_valid(player_battler) else "PARTNER"
 			open_msg = "Classic Turn-Based Mode ON! What will %s do?" % p_nm
 		classic_turn_controller.activate(open_msg)
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.set_classic_turn_based_staging(true)
+		_refresh_sprites()
 	else:
 		classic_turn_controller.deactivate()
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.set_classic_turn_based_staging(false)
+		_snap_fighters_to_realtime_stance()
+		_refresh_sprites()
 		if is_instance_valid(pb_engine) and not _battle_over:
 			pb_engine.battle_active = true
 			pb_engine.apply_enemy_attack_grace(0.9)
@@ -12546,6 +12584,34 @@ func _build_classic_opening_message() -> String:
 
 
 func _snap_fighters_to_classic_stance() -> void:
+	if not is_instance_valid(pb_engine):
+		return
+	if pb_engine.is_doubles():
+		# Authentic Gen-5 BW2 diagonal staggered 2v2 Doubles platforms!
+		var p_spots: Array[Vector2] = [Vector2(-3.80, 1.35), Vector2(-1.60, 2.25)]
+		var e_spots: Array[Vector2] = [Vector2(1.75, -2.55), Vector2(3.95, -1.55)]
+		for i in range(mini(p_spots.size(), pb_engine.player_fighters.size())):
+			var pf := pb_engine.player_fighters[i]
+			if is_instance_valid(pf):
+				pf.sync_pos_from_xz(p_spots[i])
+				pf.facing_xz = Vector2.RIGHT
+		for j in range(mini(e_spots.size(), pb_engine.enemy_fighters.size())):
+			var ef := pb_engine.enemy_fighters[j]
+			if is_instance_valid(ef):
+				ef.sync_pos_from_xz(e_spots[j])
+				ef.facing_xz = Vector2.LEFT
+	else:
+		# Classic Pokémon Diagonal Over-the-Shoulder 1v1 Stance:
+		# Player in bottom-left foreground (feet & full pad cleanly above Classic Command Dock!), Enemy in top-right background!
+		if not pb_engine.player_fighters.is_empty() and is_instance_valid(pb_engine.player_fighters[0]):
+			pb_engine.player_fighters[0].sync_pos_from_xz(Vector2(-2.85, 1.55))
+			pb_engine.player_fighters[0].facing_xz = Vector2.RIGHT
+		if not pb_engine.is_story_trio_boss() and not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
+			pb_engine.enemy_fighters[0].sync_pos_from_xz(Vector2(2.85, -2.15))
+			pb_engine.enemy_fighters[0].facing_xz = Vector2.LEFT
+
+
+func _snap_fighters_to_realtime_stance() -> void:
 	if not is_instance_valid(pb_engine):
 		return
 	if pb_engine.is_doubles():

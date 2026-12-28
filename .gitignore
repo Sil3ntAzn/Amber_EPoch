@@ -12,7 +12,10 @@ build/
 
 # Massive locally ported Infinite Fusion 2-way fusion PNG sprites (242k files; loaded on-demand via PortedDexLoader LRU)
 # Keep assets/ported_dex/sprites/base/ (~6 MB, 1,888 PNGs) and triples/ (~1.3 MB, 238 PNGs) tracked & packed in AmberEpoch.exe!
+# Back sprites (normal + shiny, 2,800 PNGs) are compiled directly into ported_dex_sprites.pak alongside fusions.
 assets/ported_dex/sprites/fusions/
+assets/ported_dex/sprites/back/
+assets/ported_dex/sprites/back_shiny/
 
 # User saves & local runtime settings
 save_slot_*.json

@@ -38,6 +38,10 @@ var active_enemy_sheet_path: String = ""
 var active_floor_texture_path: String = ""
 var has_center_sand_patch: bool = false
 var bare_outdoor_flame_count: int = 0
+var classic_turn_based_staging: bool = false
+var _classic_pads_root: Node3D = null
+var _classic_player_pad: MeshInstance3D = null
+var _classic_enemy_pad: MeshInstance3D = null
 var _last_light_cfg: Dictionary = {}
 
 # Backwards-compatible billboard aliases pointing to slot 0 on each side
@@ -1127,11 +1131,144 @@ func sync_fighter_visuals(p_tex: Texture2D, e_tex: Texture2D) -> void:
 		enemy_fighters[0].set_sprite_texture(e_tex, 2.24)
 
 
+func set_classic_turn_based_staging(enabled: bool) -> void:
+	## Switches the 3D HD-2D stage cleanly between Classic Pokémon Diagonal Turn-Based Presentation
+	## (over-the-shoulder diagonal camera, biome-matched battle ground pads, back-sprite perspective)
+	## and the standard PB Ranked Real-Time Side Broadcast Arena!
+	classic_turn_based_staging = enabled
+	for pf in player_fighters:
+		if is_instance_valid(pf):
+			pf.classic_turn_mode = enabled
+			if not enabled:
+				pf.is_using_back_sprite = false
+				pf.is_dedicated_shiny_back = false
+	for ef in enemy_fighters:
+		if is_instance_valid(ef):
+			ef.classic_turn_mode = enabled
+	_sync_classic_battle_pads()
+	_sync_classic_trainer_positions()
+	if is_instance_valid(battle_camera):
+		# Snap camera immediately on first frame so Classic Turn-Based opens crisp without swooping!
+		var focused_p := _pb_engine.get_focused_player_fighter() if is_instance_valid(_pb_engine) else null
+		var targeted_e := _pb_engine.get_targeted_enemy_fighter() if is_instance_valid(_pb_engine) else null
+		_update_battle_camera(0.0, focused_p, targeted_e)
+
+
+func _sync_classic_trainer_positions() -> void:
+	if classic_turn_based_staging:
+		if is_instance_valid(player_trainer_bb):
+			# Step player trainer cleanly off-camera after send-out like classic Pokémon battles
+			player_trainer_bb.visible = false
+		if is_instance_valid(enemy_trainer_bb) and enemy_trainer_bb.visible:
+			enemy_trainer_bb.position = Vector3(5.65, 0.08, -4.35)
+	else:
+		if is_instance_valid(player_trainer_bb):
+			player_trainer_bb.visible = true
+			player_trainer_bb.position = Vector3(-10.2, 0.08, -7.25)
+		if is_instance_valid(enemy_trainer_bb):
+			enemy_trainer_bb.position = Vector3(10.2, 0.08, -7.25)
+
+
+func _make_classic_ground_pad_texture(base_col: Color, rim_col: Color) -> ImageTexture:
+	var w := 96
+	var h := 48
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := float(w) * 0.5
+	var cy := float(h) * 0.5
+	var rx := float(w) * 0.46
+	var ry := float(h) * 0.44
+	for y in range(h):
+		for x in range(w):
+			var dx := (float(x) + 0.5 - cx) / rx
+			var dy := (float(y) + 0.5 - cy) / ry
+			var d := dx * dx + dy * dy
+			if d > 1.0:
+				continue
+			var col: Color
+			if d > 0.86:
+				col = rim_col.darkened(0.28)
+				col.a = 0.88
+			elif d > 0.74:
+				col = rim_col
+				col.a = 0.84
+			else:
+				var checker := ((x / 4) + (y / 4)) % 2 == 0
+				var shade := 0.06 if checker else -0.04
+				col = base_col.lightened(shade) if shade > 0.0 else base_col.darkened(-shade)
+				if d < 0.36:
+					col = col.darkened(0.08)
+				col.a = 0.74
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+
+func _sync_classic_battle_pads() -> void:
+	if not classic_turn_based_staging:
+		if is_instance_valid(_classic_pads_root):
+			_classic_pads_root.visible = false
+		return
+	if not is_instance_valid(_classic_pads_root):
+		_classic_pads_root = Node3D.new()
+		_classic_pads_root.name = "ClassicPokemonBattlePads"
+		add_child(_classic_pads_root)
+		for idx in range(2):
+			var mi := MeshInstance3D.new()
+			mi.name = "ClassicPlayerPad" if idx == 0 else "ClassicEnemyPad"
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(5.2, 2.7) if idx == 0 else Vector2(4.6, 2.4)
+			mi.mesh = pm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_classic_pads_root.add_child(mi)
+			if idx == 0:
+				_classic_player_pad = mi
+			else:
+				_classic_enemy_pad = mi
+
+	var is_dbl: bool = is_instance_valid(_pb_engine) and _pb_engine.is_doubles()
+	var base_c := Color("#6E9450")
+	var rim_c := Color("#A8C87A")
+	match active_arena_theme:
+		"volcanic_cavern", "kpg_crater", "volcanic_caldera":
+			base_c = Color("#5A3E36"); rim_c = Color("#C86D42")
+		"glacial_ridge", "ice_cavern":
+			base_c = Color("#6B9BB8"); rim_c = Color("#B8E6FA")
+		"waterfront_shoreline", "coral_atoll":
+			base_c = Color("#4A849A"); rim_c = Color("#8BD4E8")
+		"storm_glass_deck", "epoch_observatory", "triassic_stadium":
+			base_c = Color("#464D62"); rim_c = Color("#C8A262")
+		"amber_cavern", "ancient_ruins":
+			base_c = Color("#7A6444"); rim_c = Color("#DFB468")
+	var pad_tex := _make_classic_ground_pad_texture(base_c, rim_c)
+	for idx in range(2):
+		var mi: MeshInstance3D = _classic_player_pad if idx == 0 else _classic_enemy_pad
+		if not is_instance_valid(mi):
+			continue
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = pad_tex
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.render_priority = -1
+		mi.material_override = mat
+		var pm := mi.mesh as PlaneMesh
+		if pm != null:
+			if is_dbl:
+				pm.size = Vector2(6.6, 3.2) if idx == 0 else Vector2(6.2, 3.0)
+			else:
+				pm.size = Vector2(4.4, 2.3) if idx == 0 else Vector2(4.0, 2.1)
+		mi.position = Vector3(-2.75 if is_dbl else -2.85, 0.025, 1.85 if is_dbl else 1.55) if idx == 0 else Vector3(2.85, 0.025, -2.05 if is_dbl else -2.15)
+	_classic_pads_root.visible = true
+
+
 func sync_all_fighter_visuals(
 	p_textures: Array[Texture2D],
 	e_textures: Array[Texture2D],
 	p_species_ids: Array[String] = [],
-	e_species_ids: Array[String] = []
+	e_species_ids: Array[String] = [],
+	p_back_flags: Array[bool] = [],
+	p_shiny_back_flags: Array[bool] = []
 ) -> void:
 	var is_dbl: bool = (_pb_engine != null and _pb_engine.is_doubles())
 	var is_trio: bool = (_pb_engine != null and _pb_engine.is_story_trio_boss())
@@ -1141,7 +1278,11 @@ func sync_all_fighter_visuals(
 			var sp_id: String = p_species_ids[i].to_lower() if i < p_species_ids.size() else (player_fighters[i].battler.species_id.to_lower() if is_instance_valid(player_fighters[i].battler) else "")
 			var is_mega_sp := sp_id.ends_with("_mega") or sp_id.contains("_mega_")
 			var mega_scale := 1.18 if sp_id == "rayquaza_mega" else (1.08 if is_mega_sp else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))
-			var h_m: float = base_h_m * mega_scale
+			var classic_fg_boost := (1.06 if is_dbl else 1.12) if classic_turn_based_staging else 1.0
+			var h_m: float = base_h_m * mega_scale * classic_fg_boost
+			player_fighters[i].classic_turn_mode = classic_turn_based_staging
+			player_fighters[i].is_using_back_sprite = bool(p_back_flags[i]) if i < p_back_flags.size() else false
+			player_fighters[i].is_dedicated_shiny_back = bool(p_shiny_back_flags[i]) if i < p_shiny_back_flags.size() else false
 			player_fighters[i].set_sprite_texture(p_textures[i], h_m)
 			player_fighters[i].set_arena_footstep_theme(active_arena_theme)
 	for i in range(mini(enemy_fighters.size(), e_textures.size())):
@@ -3811,7 +3952,7 @@ func _tick_battle_scars(delta: float) -> void:
 func _update_battle_camera(delta: float, focused_p: BattleFighterNode, targeted_e: BattleFighterNode) -> void:
 	if not is_instance_valid(battle_camera):
 		return
-	var cam_mode: String = TrainerSettings.battle_camera_mode if TrainerSettings != null else "side"
+	var cam_mode: String = "classic_turn_based" if classic_turn_based_staging else (TrainerSettings.battle_camera_mode if TrainerSettings != null else "side")
 	var calm: bool = TrainerSettings != null and TrainerSettings.calm_camera
 	var fighters: Array[BattleFighterNode] = _pb_engine.get_all_fighters() if is_instance_valid(_pb_engine) else []
 	battle_camera.update_tracking(
