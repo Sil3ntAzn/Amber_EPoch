@@ -304,7 +304,7 @@ func refresh_board() -> void:
 			var variant_lbl := str(cdef.get("anomaly_variant", "MORPH")).replace("_", " ")
 			r_parts.append("✦ %s (%s)" % [str(cdef.get("nickname", str(cdef.get("species_id", "Companion")).capitalize())), variant_lbl])
 		if not str(q.get("unlock_flag", "")).is_empty() and not (q.get("reward_companion") is Dictionary):
-			r_parts.append("❖ Unlocks Secret Anomaly Shrine")
+			r_parts.append("◆ Unlocks Secret Anomaly Shrine")
 		var rew_lbl := Label.new()
 		rew_lbl.text = "Progress: %d/%d  |  Reward: %s" % [cur, tgt, ", ".join(r_parts)]
 		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

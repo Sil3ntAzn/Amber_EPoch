@@ -247,7 +247,7 @@ func try_place_species(species_id: String, r: int = -1, c: int = -1) -> Dictiona
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.02, -3.0)
 		if is_instance_valid(_feedback_lbl):
-			_feedback_lbl.text = "✗ %s doesn't match %s × %s!" % [sp.capitalize(), str(r_rule["label"]), str(c_rule["label"])]
+			_feedback_lbl.text = "✕ %s doesn't match %s × %s!" % [sp.capitalize(), str(r_rule["label"]), str(c_rule["label"])]
 			_feedback_lbl.add_theme_color_override("font_color", Color("#F08A84"))
 		return { "ok": false, "reason": "mismatch" }
 

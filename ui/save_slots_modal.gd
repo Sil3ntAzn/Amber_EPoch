@@ -577,7 +577,7 @@ func _rebuild_slot_cards() -> void:
 			var ng_c := int(prev.get("ng_plus_cycle", 0))
 			var ng_tag := (" [NG+%d]" % ng_c) if ng_c > 1 else (" [NG+]" if ng_c == 1 else "")
 			var champ_tag := " ★" if bool(prev.get("ng_plus_eligible", false)) else ""
-			var ext_tag := " ☠" if bool(prev.get("is_extinction_mode", false)) else ""
+			var ext_tag := " [EXT]" if bool(prev.get("is_extinction_mode", false)) else ""
 			var nm_lbl := Label.new()
 			nm_lbl.text = "%s%s%s%s" % [tname, ng_tag, champ_tag, ext_tag]
 			nm_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

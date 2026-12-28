@@ -1164,7 +1164,7 @@ func _refresh_continue_card() -> void:
 		ext_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 4.0, 1.0, 4.0, 1.0))
 		var ext_tag := Label.new()
 		ext_tag.name = "ExtinctionBadgeLabel"
-		ext_tag.text = "☠ EXT"
+		ext_tag.text = "[EXT]"
 		ext_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_style_label(ext_tag, 5, Color("#FFE4D4"), Color(0.03, 0.01, 0.01, 0.96), 1, true)
 		ext_pill.add_child(ext_tag)

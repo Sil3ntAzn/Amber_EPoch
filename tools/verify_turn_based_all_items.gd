@@ -1274,6 +1274,101 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(base_hatch_ok), str(egg_species_ok), str(withdrawn_pc_ok), str(egg_guards_ok), str(tm_grant_ok),
 		])
 
+	# I8.20 v1.8.42 Fixes:
+	#  - Aurora Veil outside Snow fails cleanly (never populates _side_screens_turns)
+	#  - Brick Break clears ONLY the target's Reflect/Light Screen (preserves attacker's own screens!)
+	#  - Oblivious blocks Taunt in Classic Turn-Based Mode (taunt_turns stays 0); Magic Bounce reflects Taunt onto attacker!
+	#  - Soundproof blocks Perish Song perish_count in Classic Turn-Based Mode
+	#  - Classic End-of-Turn triggers Rain Dish (in Rain) & Ice Body (in Snow) healing
+	#  - Simulated battle (Battle Tower / Tournament) Focus Sash / Berry consume preserves GameState.party[0]["held_item"]
+	#  - Fossil Eggs rejected by TriCoreRegistry.find_matching_trios_in_party & GameState.apply_amber_bottle_cap
+	var m_bb := GameState.create_creature("blastoise", 65)
+	m_bb["ability"] = "rain_dish"
+	m_bb["held_item"] = "focus_sash"
+	m_bb["moves"] = ["brick_break", "aurora_veil", "taunt", "perish_song"]
+	_reset_party([m_bb])
+	var v42_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 50,
+		"is_battle_tower": true,
+		"simulated": true,
+	})
+	var v42_ctrl := v42_arena.classic_turn_controller
+	var p42 := v42_arena.player_battler
+	var e42 := v42_arena.enemy_battler
+	# 1. Aurora Veil outside Snowscape must NOT set _side_screens_turns
+	GameState.clear_weather()
+	v42_ctrl._side_screens_turns["player"].clear()
+	v42_ctrl._side_screens_turns["enemy"].clear()
+	var act_veil: Dictionary = { "is_player": true, "slot": 0, "battler": p42, "move": MoveDatabase.get_move("aurora_veil"), "target_slot": 0 }
+	await v42_ctrl._resolve_move_action(act_veil, [act_veil], 0)
+	var veil_failed_clean := (not (v42_ctrl._side_screens_turns["player"] as Dictionary).has("aurora_veil")) and (not GameState.has_side_screen("player", "aurora_veil"))
+	# 2. Brick Break shatters enemy Reflect while PRESERVING player's own Reflect!
+	GameState.set_side_screen("player", "reflect", 20.0)
+	GameState.set_side_screen("enemy", "reflect", 20.0)
+	(v42_ctrl._side_screens_turns["player"] as Dictionary)["reflect"] = 5
+	(v42_ctrl._side_screens_turns["enemy"] as Dictionary)["reflect"] = 5
+	var act_bb: Dictionary = { "is_player": true, "slot": 0, "battler": p42, "move": MoveDatabase.get_move("brick_break"), "target_slot": 0 }
+	await v42_ctrl._resolve_move_action(act_bb, [act_bb], 0)
+	var bb_screens_ok := (v42_ctrl._side_screens_turns["player"] as Dictionary).has("reflect") and (not (v42_ctrl._side_screens_turns["enemy"] as Dictionary).has("reflect"))
+	# 3. Oblivious blocks Taunt (taunt_turns stays 0); Magic Bounce reflects Taunt onto attacker!
+	e42.ability = "oblivious"
+	e42._taunt_timer = 0.0
+	v42_ctrl._get_bstate(e42)["taunt_turns"] = 0
+	var act_t1: Dictionary = { "is_player": true, "slot": 0, "battler": p42, "move": MoveDatabase.get_move("taunt"), "target_slot": 0 }
+	await v42_ctrl._resolve_move_action(act_t1, [act_t1], 0)
+	var oblivious_ok := int(v42_ctrl._get_bstate(e42).get("taunt_turns", 0)) == 0
+	e42.ability = "magic_bounce"
+	p42._taunt_timer = 0.0
+	v42_ctrl._get_bstate(p42)["taunt_turns"] = 0
+	var act_t2: Dictionary = { "is_player": true, "slot": 0, "battler": p42, "move": MoveDatabase.get_move("taunt"), "target_slot": 0 }
+	await v42_ctrl._resolve_move_action(act_t2, [act_t2], 0)
+	var mb_taunt_ok := int(v42_ctrl._get_bstate(p42).get("taunt_turns", 0)) == 3 and int(v42_ctrl._get_bstate(e42).get("taunt_turns", 0)) == 0
+	# 4. Soundproof blocks Perish Song perish_count
+	p42._taunt_timer = 0.0
+	v42_ctrl._get_bstate(p42)["taunt_turns"] = 0
+	e42.ability = "soundproof"
+	v42_ctrl._get_bstate(e42)["perish_count"] = 0
+	v42_ctrl._get_bstate(p42)["perish_count"] = 0
+	var act_ps: Dictionary = { "is_player": true, "slot": 0, "battler": p42, "move": MoveDatabase.get_move("perish_song"), "target_slot": 0 }
+	await v42_ctrl._resolve_move_action(act_ps, [act_ps], 0)
+	var soundproof_perish_ok := int(v42_ctrl._get_bstate(e42).get("perish_count", 0)) == 0 and int(v42_ctrl._get_bstate(p42).get("perish_count", 0)) == 3
+	v42_ctrl._get_bstate(p42)["perish_count"] = 0
+	# 5. Classic EoT heals Rain Dish in Rain & Ice Body in Snow!
+	p42.hp = maxi(1, int(p42.max_hp * 0.5))
+	var pre_rd_hp := p42.hp
+	p42.ability = "rain_dish"
+	GameState.set_weather(GameState.Weather.RAIN, 99.0)
+	v42_ctrl._weather_turns_left = 5
+	await v42_ctrl._resolve_end_of_turn()
+	var rain_dish_ok := p42.hp > pre_rd_hp
+	p42.hp = maxi(1, int(p42.max_hp * 0.5))
+	var pre_ib_hp := p42.hp
+	p42.ability = "ice_body"
+	GameState.set_weather(GameState.Weather.SNOW, 99.0)
+	v42_ctrl._weather_turns_left = 5
+	await v42_ctrl._resolve_end_of_turn()
+	var ice_body_ok := p42.hp > pre_ib_hp
+	# 6. Simulated battle consume_held_item preserves GameState.party[0]["held_item"]!
+	p42.consume_held_item(false)
+	var sim_sash_preserved := p42.held_item.is_empty() and str(GameState.party[0].get("held_item", "")) == "focus_sash"
+	await _despawn(v42_arena)
+	# 7. TriCoreRegistry & Bottle Cap reject Fossil Eggs!
+	var eg_ch := GameState.create_creature("charmander", 1)
+	eg_ch["is_egg"] = true
+	var p_bu := GameState.create_creature("bulbasaur", 30)
+	var p_sq := GameState.create_creature("squirtle", 30)
+	_reset_party([eg_ch, p_bu, p_sq])
+	var tricore_egg_blocked := TriCoreRegistry.find_matching_trios_in_party(GameState.party).is_empty()
+	GameState.bag["amber_bottle_cap"] = 1
+	var cap_egg_blocked := (not bool(GameState.apply_amber_bottle_cap(0, "atk", false, false).get("ok", true))) and int(GameState.bag.get("amber_bottle_cap", 0)) == 1
+	_check(veil_failed_clean and bb_screens_ok and oblivious_ok and mb_taunt_ok and soundproof_perish_ok and rain_dish_ok and ice_body_ok and sim_sash_preserved and tricore_egg_blocked and cap_egg_blocked,
+		"I8.20 v1.8.42 VeilFail=%s, BBKeepOwn=%s, Oblivious=%s, MBTaunt=%s, SoundPerish=%s, RainDish=%s, IceBody=%s, SimSash=%s, EggTriCore=%s, EggCap=%s" % [
+			str(veil_failed_clean), str(bb_screens_ok), str(oblivious_ok), str(mb_taunt_ok), str(soundproof_perish_ok),
+			str(rain_dish_ok), str(ice_body_ok), str(sim_sash_preserved), str(tricore_egg_blocked), str(cap_egg_blocked),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

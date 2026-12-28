@@ -26,6 +26,7 @@ func _init() -> void:
 
 
 func show_trial_victory(reward_payload: Dictionary) -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	_payload = reward_payload.duplicate(true)
 	_is_open = true
 	_build_ui()

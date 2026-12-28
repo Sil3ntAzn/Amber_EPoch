@@ -145,6 +145,7 @@ static func _build_basalt_pedestal_texture(accent_a: Color, accent_b: Color) -> 
 
 
 func open_for_boss(p_boss_id: String) -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	boss_id = GameState.resolve_triple_boss_record_key(p_boss_id) if GameState != null else p_boss_id.strip_edges().to_lower()
 	if boss_id.is_empty():
 		boss_id = p_boss_id.strip_edges().to_lower()

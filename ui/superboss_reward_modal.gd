@@ -31,6 +31,7 @@ func _init() -> void:
 
 
 func show_reward(trainer_data: SuperbossTrainerData, payout: Dictionary) -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if trainer_data == null and bool(payout.get("is_triple_boss", false)):
 		show_triple_boss_reward(payout)
 		return
@@ -43,6 +44,7 @@ func show_reward(trainer_data: SuperbossTrainerData, payout: Dictionary) -> void
 
 
 func show_triple_boss_reward(payout: Dictionary) -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	## Carved-Bronze Triple Fusion 3-Head Boss Victory Reward Modal:
 	## - First Clear: Displays the Accord Seal Unlocked banner, Fuse Crucible recipe &
 	##   Trophy Room plaque unlocks, Relic Shards, BP, and bonus items.

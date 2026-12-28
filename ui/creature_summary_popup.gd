@@ -80,6 +80,7 @@ func _get_source_list() -> Array:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	layer = 88 if from_box else (87 if in_battle_locked else 78)
 	if process_mode == Node.PROCESS_MODE_INHERIT:
 		process_mode = Node.PROCESS_MODE_WHEN_PAUSED if in_battle_locked else Node.PROCESS_MODE_ALWAYS

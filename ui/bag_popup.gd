@@ -1822,7 +1822,7 @@ func _refresh_selected_preview() -> void:
 					if bool(fres.get("ok", false)):
 						item_used.emit("bone_flute", -1)
 				else:
-					_feedback_lbl.text = "A gentle melody echoed from the Bone Flute! ♪"
+					_feedback_lbl.text = "A gentle melody echoed from the Bone Flute! ✦"
 			elif kind == "cosmic_meteorite":
 				var mres := use_cosmic_meteorite_from_bag()
 				if bool(mres.get("ok", false)):

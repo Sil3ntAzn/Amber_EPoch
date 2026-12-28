@@ -2474,48 +2474,73 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			})
 
 	# Track field durations on classic turn counters whenever weather / terrain / screens / Trick Room changed!
-	if mv.sets_weather != GameState.Weather.NONE and GameState.active_weather == mv.sets_weather:
-		var rock_id := attacker.get_held_item_id()
-		var ext := (mv.sets_weather == GameState.Weather.SUN and rock_id == "heat_rock") \
-			or (mv.sets_weather == GameState.Weather.RAIN and rock_id == "damp_rock") \
-			or (mv.sets_weather == GameState.Weather.SANDSTORM and rock_id == "smooth_rock") \
-			or (mv.sets_weather == GameState.Weather.SNOW and rock_id == "icy_rock")
-		_weather_turns_left = 8 if ext else 5
-		_sync_hud_field_turns()
-	if mv.sets_terrain != GameState.Terrain.NONE and GameState.active_terrain == mv.sets_terrain:
-		_terrain_turns_left = 8 if attacker.get_held_item_id() == "terrain_extender" else 5
-		_sync_hud_field_turns()
-	if not mv.sets_screen.is_empty():
-		var side := attacker.get_battle_side()
-		var s_turns := 4 if mv.sets_screen == "tailwind" else (8 if attacker.get_held_item_id() == "light_clay" else 5)
-		(_side_screens_turns[side] as Dictionary)[mv.sets_screen] = s_turns
-	if mv.clears_screens:
-		for sk in ["player", "enemy"]:
-			var sm: Dictionary = _side_screens_turns[sk] as Dictionary
-			sm.erase("reflect")
-			sm.erase("light_screen")
-			sm.erase("aurora_veil")
-	if mv.toggles_trick_room:
-		_trick_room_turns_left = 5 if _trick_room_turns_left <= 0 else 0
-	if mv.wish_delay > 0.0:
-		var w_pct := mv.heal_percent if mv.heal_percent > 0.0 else 0.5
-		_side_wish_turns[attacker.get_battle_side()] = { "turns": 2, "heal": maxi(1, int(round(float(attacker.max_hp) * w_pct))), "slot": slot_i }
-	if mv.grants_protect and bool(res.get("protected", false)):
-		bs["protect_active"] = true
-	if mv.applies_taunt and is_instance_valid(target):
-		_get_bstate(target)["taunt_turns"] = 3
-	if mv.applies_encore_duration > 0.0 and is_instance_valid(target) and not target._last_used_move_id.is_empty():
-		var tbs := _get_bstate(target)
-		tbs["encore_turns"] = 3
-		tbs["encore_move_id"] = target._last_used_move_id
-	if mv.applies_perish_song:
-		for pb_ps in _get_active_player_battlers() + _get_active_enemy_battlers():
-			if is_instance_valid(pb_ps) and pb_ps.hp > 0:
-				var ps_bs := _get_bstate(pb_ps)
-				if int(ps_bs.get("perish_count", 0)) <= 0:
-					ps_bs["perish_count"] = 3
-	if mv.destiny_bond_duration > 0.0:
-		bs["destiny_bond"] = true
+	var move_reflected := bool(res.get("reflected_by_magic_bounce", false))
+	var move_failed := (not bool(res.get("ok", true))) \
+		or bool(res.get("missed", false)) \
+		or bool(res.get("evaded_untargetable", false)) \
+		or bool(res.get("blocked_by_protect", false)) \
+		or bool(res.get("blocked", false)) \
+		or bool(res.get("immune", false)) \
+		or (mv.category != MoveVFXData.Category.STATUS and eff <= 0.01 and dealt == 0)
+	var shattered_barrier := false
+	if move_reflected:
+		if mv.applies_taunt and is_instance_valid(attacker) and attacker.is_taunted():
+			_get_bstate(attacker)["taunt_turns"] = 3
+		if mv.applies_encore_duration > 0.0 and is_instance_valid(attacker) and attacker.is_encored():
+			var abs_enc := _get_bstate(attacker)
+			abs_enc["encore_turns"] = 3
+			abs_enc["encore_move_id"] = attacker._encore_move_id
+	elif not move_failed:
+		if mv.sets_weather != GameState.Weather.NONE and GameState.active_weather == mv.sets_weather:
+			var rock_id := attacker.get_held_item_id()
+			var ext := (mv.sets_weather == GameState.Weather.SUN and rock_id == "heat_rock") \
+				or (mv.sets_weather == GameState.Weather.RAIN and rock_id == "damp_rock") \
+				or (mv.sets_weather == GameState.Weather.SANDSTORM and rock_id == "smooth_rock") \
+				or (mv.sets_weather == GameState.Weather.SNOW and rock_id == "icy_rock")
+			_weather_turns_left = 8 if ext else 5
+			_sync_hud_field_turns()
+		if mv.sets_terrain != GameState.Terrain.NONE and GameState.active_terrain == mv.sets_terrain:
+			_terrain_turns_left = 8 if attacker.get_held_item_id() == "terrain_extender" else 5
+			_sync_hud_field_turns()
+		if not mv.sets_screen.is_empty():
+			var side := attacker.get_battle_side()
+			if GameState.has_side_screen(side, mv.sets_screen):
+				var s_turns := 4 if mv.sets_screen == "tailwind" else (8 if attacker.get_held_item_id() == "light_clay" else 5)
+				(_side_screens_turns[side] as Dictionary)[mv.sets_screen] = s_turns
+		if mv.clears_screens:
+			var sides_to_clear: Array[String] = []
+			if mv.category == MoveVFXData.Category.STATUS:
+				sides_to_clear.append("player")
+				sides_to_clear.append("enemy")
+			else:
+				sides_to_clear.append(target.get_battle_side() if is_instance_valid(target) else attacker.get_opposing_side())
+			for sk in sides_to_clear:
+				var sm: Dictionary = _side_screens_turns[sk] as Dictionary
+				for scr_k in ["reflect", "light_screen", "aurora_veil"]:
+					if sm.has(scr_k):
+						shattered_barrier = true
+						sm.erase(scr_k)
+		if mv.toggles_trick_room:
+			_trick_room_turns_left = 5 if GameState.is_trick_room_active() else 0
+		if mv.wish_delay > 0.0:
+			var w_pct := mv.heal_percent if mv.heal_percent > 0.0 else 0.5
+			_side_wish_turns[attacker.get_battle_side()] = { "turns": 2, "heal": maxi(1, int(round(float(attacker.max_hp) * w_pct))), "slot": slot_i }
+		if mv.grants_protect and bool(res.get("protected", false)):
+			bs["protect_active"] = true
+		if mv.applies_taunt and is_instance_valid(target) and target.is_taunted():
+			_get_bstate(target)["taunt_turns"] = 3
+		if mv.applies_encore_duration > 0.0 and is_instance_valid(target) and target.is_encored():
+			var tbs := _get_bstate(target)
+			tbs["encore_turns"] = 3
+			tbs["encore_move_id"] = target._encore_move_id
+		if mv.applies_perish_song:
+			for pb_ps in _get_active_player_battlers() + _get_active_enemy_battlers():
+				if is_instance_valid(pb_ps) and pb_ps.hp > 0 and not pb_ps.is_immune_to_perish_song():
+					var ps_bs := _get_bstate(pb_ps)
+					if int(ps_bs.get("perish_count", 0)) <= 0:
+						ps_bs["perish_count"] = 3
+		if mv.destiny_bond_duration > 0.0:
+			bs["destiny_bond"] = true
 
 	# Classic Flinch check (only interrupts targets that haven't acted yet this turn!)
 	if dealt > 0 and mv.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
@@ -2534,7 +2559,13 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		arena_scene._on_pb_attack_landed(is_p, mv, res, dst_xz, bool(res.get("blocked_by_protect", false)))
 
 	# 6. Classic Pokémon Narration Messages!
-	if bool(res.get("missed", false)):
+	if not bool(res.get("ok", true)):
+		var fc := str(res.get("failed_condition", "")).strip_edges().to_lower()
+		if fc == "requires_snow":
+			await _show_turn_message("But it failed! Aurora Veil requires Snowscape!", 0.72)
+		else:
+			await _show_turn_message("But it failed!", 0.65)
+	elif bool(res.get("missed", false)):
 		await _show_turn_message("%s's attack missed!" % atk_label, 0.70)
 	elif bool(res.get("evaded_untargetable", false)):
 		await _show_turn_message("%s avoided the attack!" % tgt_label, 0.70)
@@ -2578,6 +2609,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	else:
 		var lines: Array[String] = []
 		if dealt > 0:
+			if shattered_barrier:
+				lines.append("It shattered the barrier!")
 			if is_crit:
 				lines.append("A critical hit!")
 			if eff >= 1.95:
@@ -2623,9 +2656,17 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			elif mv.clears_hazards or mv.clears_own_hazards or mv.clears_all_hazards:
 				lines.append("The battlefield hazards were blown away!")
 			elif mv.applies_taunt:
-				lines.append("%s fell for the taunt!" % tgt_label)
+				if is_instance_valid(target) and target.is_taunted():
+					lines.append("%s fell for the taunt!" % tgt_label)
+				elif is_instance_valid(target) and target.has_ability("oblivious"):
+					lines.append("%s's Oblivious prevented the taunt!" % tgt_label)
+				else:
+					lines.append("But it failed!")
 			elif mv.applies_encore_duration > 0.0:
-				lines.append("%s must do an encore!" % tgt_label)
+				if is_instance_valid(target) and target.is_encored():
+					lines.append("%s must do an encore!" % tgt_label)
+				else:
+					lines.append("But it failed!")
 			elif mv.applies_perish_song:
 				lines.append("All Pokémon that heard the song will faint in 3 turns!")
 			elif mv.destiny_bond_duration > 0.0:
@@ -2763,7 +2804,7 @@ func _resolve_end_of_turn() -> void:
 			return false
 		return str(eot_entry_sig[bid]) == ("%s#%d" % [cand.species_id, cand.party_index])
 
-	# 1. Weather tick & countdown
+	# 1. Weather tick & countdown (Sandstorm chip, Rain Dish & Ice Body healing!)
 	if GameState.active_weather != GameState.Weather.NONE:
 		if GameState.active_weather == GameState.Weather.SANDSTORM:
 			for b in all_b:
@@ -2775,6 +2816,16 @@ func _resolve_end_of_turn() -> void:
 				var lbl := _format_battler_label(b, b.is_player)
 				if await _apply_eot_damage_with_faint(b, chip, "%s is buffeted by the sandstorm!" % lbl, 0.58):
 					return
+		elif GameState.active_weather == GameState.Weather.RAIN:
+			for b in all_b:
+				if _is_same_eot_mon.call(b) and b.has_ability("rain_dish") and b.hp < b.max_hp:
+					_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+					await _show_turn_message("%s restored HP with Rain Dish!" % _format_battler_label(b, b.is_player), 0.52)
+		elif GameState.active_weather == GameState.Weather.SNOW:
+			for b in all_b:
+				if _is_same_eot_mon.call(b) and b.has_ability("ice_body") and b.hp < b.max_hp:
+					_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+					await _show_turn_message("%s restored HP with Ice Body!" % _format_battler_label(b, b.is_player), 0.52)
 		if _weather_turns_left > 0:
 			_weather_turns_left -= 1
 			_sync_hud_field_turns()

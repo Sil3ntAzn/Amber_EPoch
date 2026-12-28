@@ -277,6 +277,7 @@ func close_preview() -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	layer = 86
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:

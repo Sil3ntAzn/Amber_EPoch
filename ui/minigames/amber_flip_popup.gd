@@ -450,11 +450,11 @@ func _build_ui() -> void:
 	_panel.name = "AmberFlipCabinet"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(368.0, 224.0)
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 4)
+	outer.add_theme_constant_override("separation", 3)
 	_panel.add_child(outer)
 
 	# Header Row
@@ -493,7 +493,7 @@ func _build_ui() -> void:
 		for c in range(GRID_SIZE):
 			var tile := _AmberFlipTile.new()
 			tile.name = "Tile_%d_%d" % [r, c]
-			tile.custom_minimum_size = Vector2(26.0, 26.0)
+			tile.custom_minimum_size = Vector2(25.0, 25.0)
 			tile.pixel_font = pixel_font
 			var cr := r
 			var cc := c
@@ -509,7 +509,7 @@ func _build_ui() -> void:
 
 		var row_r := _EdgeReadout.new()
 		row_r.name = "RowReadout_%d" % r
-		row_r.custom_minimum_size = Vector2(26.0, 26.0)
+		row_r.custom_minimum_size = Vector2(25.0, 25.0)
 		row_r.pixel_font = pixel_font
 		grid.add_child(row_r)
 		_row_readouts.append(row_r)
@@ -517,17 +517,17 @@ func _build_ui() -> void:
 	for c in range(GRID_SIZE):
 		var col_r := _EdgeReadout.new()
 		col_r.name = "ColReadout_%d" % c
-		col_r.custom_minimum_size = Vector2(26.0, 26.0)
+		col_r.custom_minimum_size = Vector2(25.0, 25.0)
 		col_r.pixel_font = pixel_font
 		grid.add_child(col_r)
 		_col_readouts.append(col_r)
 
 	# Bottom-right corner badge (Amber/Mine legend)
 	var corner := PanelContainer.new()
-	corner.custom_minimum_size = Vector2(26.0, 26.0)
+	corner.custom_minimum_size = Vector2(25.0, 25.0)
 	corner.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, COLOR_CYAN.darkened(0.45), 1, 2))
 	var c_lbl := Label.new()
-	c_lbl.text = "◆PTS\n☢MINE"
+	c_lbl.text = "◆PTS\n✕MINE"
 	c_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_style_label(c_lbl, 5, Color(0.76, 0.88, 0.96))
@@ -569,7 +569,7 @@ func _build_ui() -> void:
 	_next_btn.text = "NEXT BOARD"
 	_next_btn.custom_minimum_size = Vector2(0.0, 20.0)
 	_next_btn.visible = false
-	_style_button(_next_btn, Color(0.10, 0.24, 0.18), COLOR_EMERALD)
+	MesozoicUIStyle.style_bronze_button(_next_btn, pixel_font, 7, true)
 	_next_btn.pressed.connect(func() -> void: start_round())
 	side.add_child(_next_btn)
 
@@ -577,7 +577,7 @@ func _build_ui() -> void:
 	_bank_btn.name = "BankQuitButton"
 	_bank_btn.text = "BANK & QUIT"
 	_bank_btn.custom_minimum_size = Vector2(0.0, 20.0)
-	_style_button(_bank_btn, Color(0.24, 0.17, 0.06), COLOR_AMBER)
+	MesozoicUIStyle.style_bronze_button(_bank_btn, pixel_font, 7, true)
 	_bank_btn.pressed.connect(bank_and_quit)
 	side.add_child(_bank_btn)
 
@@ -585,7 +585,7 @@ func _build_ui() -> void:
 	_quit_btn.name = "QuitButton"
 	_quit_btn.text = "EXIT CABINET"
 	_quit_btn.custom_minimum_size = Vector2(0.0, 18.0)
-	_style_button(_quit_btn, Color(0.14, 0.12, 0.16), COLOR_CYAN)
+	MesozoicUIStyle.style_bronze_button(_quit_btn, pixel_font, 7, false, true)
 	_quit_btn.pressed.connect(close)
 	side.add_child(_quit_btn)
 
@@ -721,7 +721,7 @@ class _AmberFlipTile extends Button:
 
 			# Memo Pin Badge (Mine, 1, 2, 3)
 			if memo != 0:
-				var m_txt := "☢" if memo == 1 else str(memo - 1)
+				var m_txt := "✕" if memo == 1 else str(memo - 1)
 				var m_col := Color(1.0, 0.34, 0.38) if memo == 1 else (Color(0.68, 0.90, 1.0) if memo == 2 else Color(1.0, 0.78, 0.24))
 				draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color(m_col.r, m_col.g, m_col.b, 0.20))
 				draw_string(font, Vector2(0, size.y * 0.68), m_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x, 9, m_col)

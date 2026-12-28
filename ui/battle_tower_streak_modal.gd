@@ -19,6 +19,7 @@ func _init() -> void:
 
 
 func show_streak_reward(payload: Dictionary) -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	_payload = payload.duplicate(true)

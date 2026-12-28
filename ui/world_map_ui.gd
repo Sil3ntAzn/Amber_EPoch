@@ -417,6 +417,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	EpochMedalManager.dismiss_active_toast()
@@ -3571,7 +3572,7 @@ func _refresh_sidebar() -> void:
 		svb.add_theme_constant_override("separation", 1)
 		scard.add_child(svb)
 		var sl1 := Label.new()
-		sl1.text = "✓ ACCORD SEAL EARNED" if cleared else "♛ SEAL UNCLAIMED"
+		sl1.text = "✓ ACCORD SEAL EARNED" if cleared else "☆ SEAL UNCLAIMED"
 		sl1.add_theme_font_override("font", fnt)
 		sl1.add_theme_font_size_override("font_size", 4)
 		sl1.add_theme_color_override("font_color", Color("#7BFFAE") if cleared else Color("#FFE066"))

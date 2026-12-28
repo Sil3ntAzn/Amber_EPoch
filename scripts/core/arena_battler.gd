@@ -160,6 +160,7 @@ const MIN_MOVE_COOLDOWN_SEC: float = 0.85
 # PB Ranked real-time 1v1 combat state
 var pb_ranked_rules_enabled: bool = false
 var turn_based_mode: bool = false
+var is_simulated_match: bool = false
 var pb_damage_multiplier: float = 1.0 # Ramps up to 4.0x during Sudden Death
 var pb_guard_active: bool = false     # True during 0.5s Balanced Guard brace window (-65% dmg)
 var pb_perfect_parry_active: bool = false # True on exact <=0.18s Perfect Parry (0 dmg, blocks unblockables)
@@ -2127,9 +2128,9 @@ func consume_held_item(is_knock_off: bool = false) -> String:
 			_emit_callout("UNBURDEN! (+35% SPD)", Color("#94E8C4"), Vector2(0, -16))
 			AbilityManager.emit_ability_proc(self, "unburden", "SPD +35%")
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
-		if is_knock_off:
-			# Authentic Gen 5-9 Knock Off: disables item ONLY for the remainder of this battle
-			# (never permanently deletes the player's Leftovers / Life Orb / Choice Scarf / etc.!).
+		if is_knock_off or is_simulated_match or is_battle_tower_match or GameState.is_simulated_battle():
+			# Authentic Gen 5-9 Knock Off & Simulated Bouts (Battle Tower / Tournament / Catch-Evolve / Factory):
+			# disables item ONLY for the remainder of this battle without erasing player save data!
 			GameState.mark_party_item_knocked_off(party_index)
 		else:
 			GameState.party[party_index]["held_item"] = ""

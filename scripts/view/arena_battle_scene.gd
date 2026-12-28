@@ -3051,6 +3051,11 @@ func _start_new_encounter() -> void:
 		_inject_bonus_move(enemy_battler, str(_battle_context.get("bonus_move_id", "")))
 
 	battle_controller.is_simulated_bout = GameState.is_simulated_battle(_battle_context)
+	if is_instance_valid(player_battler):
+		player_battler.is_simulated_match = battle_controller.is_simulated_bout
+	for pb in player_battlers:
+		if is_instance_valid(pb):
+			pb.is_simulated_match = battle_controller.is_simulated_bout
 	_pre_battle_weather_state = GameState.active_weather if GameState != null else GameState.Weather.NONE
 	_pre_battle_terrain_state = GameState.active_terrain if GameState != null else GameState.Terrain.NONE
 	_simulated_vitals_snapshot.clear()

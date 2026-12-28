@@ -9888,6 +9888,8 @@ func use_tyranid_evolution_item(party_index: int, item_id: String, auto_save: bo
 	if int(bag.get(key, 0)) <= 0:
 		return { "ok": false, "reason": "missing_item" }
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
 	var lv := int(member.get("level", 1))
 	var evo := TyranidSpeciesDB.get_item_evolution(sp_id, key, lv)
@@ -12146,6 +12148,8 @@ func apply_amber_bottle_cap(
 	if int(bag.get(cap_item, 0)) <= 0:
 		return { "ok": false, "reason": "no_bottle_cap", "item_id": cap_item }
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var ivs: Dictionary = (member.get("ivs", {}) as Dictionary).duplicate(true) if member.get("ivs") is Dictionary else {}
 	for k in EV_STAT_KEYS:
 		if not ivs.has(k):
@@ -16459,7 +16463,7 @@ func mark_dojo_opponent_defeated(opponent_id: String, auto_save: bool = false) -
 	return added
 
 
-func is_simulated_battle(battle_context: Dictionary) -> bool:
+func is_simulated_battle(battle_context: Dictionary = {}) -> bool:
 	if is_tower_run_active or is_expedition_run_active:
 		return true
 	return (

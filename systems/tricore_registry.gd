@@ -731,7 +731,7 @@ static func find_matching_trios_in_party(party: Array) -> Array[Dictionary]:
 	var unfused_indices: Array[int] = []
 	for i in range(party.size()):
 		var mon: Variant = party[i]
-		if mon is Dictionary and not bool((mon as Dictionary).get("is_fused", false)) and not bool((mon as Dictionary).get("is_triple_fused", false)):
+		if mon is Dictionary and not bool((mon as Dictionary).get("is_egg", false)) and not bool((mon as Dictionary).get("is_fused", false)) and not bool((mon as Dictionary).get("is_triple_fused", false)):
 			unfused_indices.append(i)
 
 	var matches: Array[Dictionary] = []
