@@ -258,6 +258,8 @@ var _ow_weather_id: String = "clear"
 var _broadcast_header_active: bool = false
 var turn_based_mode_active: bool = false
 var turn_based_turn_number: int = 1
+var _tb_weather_turns: int = 0
+var _tb_terrain_turns: int = 0
 
 
 func _ready() -> void:
@@ -323,6 +325,16 @@ func set_turn_based_turn_number(turn_num: int) -> void:
 	turn_based_turn_number = maxi(1, turn_num)
 	if turn_based_mode_active:
 		_refresh_match_timer()
+
+
+func set_turn_based_field_turns(weather_turns: int, terrain_turns: int) -> void:
+	_tb_weather_turns = maxi(0, weather_turns)
+	_tb_terrain_turns = maxi(0, terrain_turns)
+	if turn_based_mode_active:
+		if GameState.active_weather != GameState.Weather.NONE:
+			_update_weather_label_text(GameState.active_weather)
+		if GameState.active_terrain != GameState.Terrain.NONE:
+			_update_terrain_label_text(GameState.active_terrain)
 
 
 func set_side_mode_banner(banner_text: String, accent: Color = Color("#F4A236")) -> void:
@@ -489,12 +501,13 @@ func _process(delta: float) -> void:
 			det.queue_redraw()
 	if combat_paused:
 		return
-	if _weather_time_left > 0.0 and _weather_panel != null and _weather_panel.visible:
-		_weather_time_left = maxf(0.0, _weather_time_left - delta)
-		_update_weather_label_text(GameState.active_weather)
-	if _terrain_time_left > 0.0 and _terrain_panel != null and _terrain_panel.visible:
-		_terrain_time_left = maxf(0.0, _terrain_time_left - delta)
-		_update_terrain_label_text(GameState.active_terrain)
+	if not turn_based_mode_active:
+		if _weather_time_left > 0.0 and _weather_panel != null and _weather_panel.visible:
+			_weather_time_left = maxf(0.0, _weather_time_left - delta)
+			_update_weather_label_text(GameState.active_weather)
+		if _terrain_time_left > 0.0 and _terrain_panel != null and _terrain_panel.visible:
+			_terrain_time_left = maxf(0.0, _terrain_time_left - delta)
+			_update_terrain_label_text(GameState.active_terrain)
 
 
 func trigger_move_slot(slot_idx: int) -> bool:
@@ -2591,7 +2604,9 @@ func _update_weather_label_text(weather: int) -> void:
 		_:
 			return
 
-	if _weather_time_left > 0.1 and _weather_time_left < 900.0:
+	if turn_based_mode_active:
+		_weather_label.text = ("%s (%dT)" % [title, _tb_weather_turns]) if _tb_weather_turns > 0 else title
+	elif _weather_time_left > 0.1 and _weather_time_left < 900.0:
 		_weather_label.text = "%s (%ds)" % [title, int(ceil(_weather_time_left))]
 	else:
 		_weather_label.text = title
@@ -2635,7 +2650,9 @@ func _update_terrain_label_text(terrain: int) -> void:
 		_:
 			return
 
-	if _terrain_time_left > 0.1:
+	if turn_based_mode_active:
+		_terrain_label.text = ("%s (%dT)" % [title, _tb_terrain_turns]) if _tb_terrain_turns > 0 else title
+	elif _terrain_time_left > 0.1:
 		_terrain_label.text = "%s (%ds)" % [title, int(ceil(_terrain_time_left))]
 	else:
 		_terrain_label.text = title

@@ -6,14 +6,19 @@ extends Node
 ## ALL Held Relics, Berries, Mega Stones, Ultranecrozium Z, Arceus Plates, Tempo/Speed & Superboss Relics!
 
 const ARENA_SCENE_PATH := "res://scenes/arena_battle.tscn"
+const SHOT_DIR := "C:/Users/hermb/.gemini/antigravity/brain/227908f9-bef2-4cf4-9652-f324d9d72630/scratch/tb_polish_qc"
 
 var _passed: int = 0
 var _failed: int = 0
 var _failures: Array[String] = []
 var _saved_style: String = "realtime"
+var _capture_gpu: bool = false
 
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a == "--capture-gpu":
+			_capture_gpu = true
 	if TrainerSettings != null:
 		_saved_style = TrainerSettings.battle_style
 	call_deferred("_run_all")
@@ -73,8 +78,33 @@ func _reset_party(members: Array[Dictionary]) -> void:
 		GameState.party.append(m)
 
 
+func _save_shot(fname: String) -> void:
+	if not _capture_gpu:
+		return
+	DirAccess.make_dir_recursive_absolute(SHOT_DIR)
+	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		var out_p := SHOT_DIR.path_join(fname)
+		var err := img.save_png(out_p)
+		_check(err == OK, "GPU shot saved: %s (%dx%d)" % [fname, img.get_width(), img.get_height()])
+	else:
+		_check(false, "GPU shot failed: %s" % fname)
+
+
 func _run_all() -> void:
-	print("=== Classic Turn-Based Mode — Exhaustive ALL-ITEMS Verification ===")
+	print("=== Classic Turn-Based Mode — Exhaustive ALL-ITEMS Verification (gpu=%s) ===" % str(_capture_gpu))
+	if _capture_gpu:
+		await _run_gpu_polish_shots()
+		if TrainerSettings != null:
+			TrainerSettings.set_battle_style(_saved_style, false)
+		print("=================================================================")
+		print("TURN-BASED GPU SHOT CAPTURE: %d PASSED | %d FAILED" % [_passed, _failed])
+		print("=================================================================")
+		get_tree().quit(0 if _failed == 0 else 1)
+		return
 	await _test_bag_medicine_berries_revives_elixir_and_guards()
 	await _test_all_pokeballs_in_turn_based()
 	await _test_assault_vest_and_choice_items()
@@ -82,6 +112,7 @@ func _run_all() -> void:
 	await _test_eot_regen_and_held_berries()
 	await _test_speed_tempo_utility_and_field_relics()
 	await _test_mega_stones_ultranecrozium_and_plates()
+	await _test_turn_based_polish_and_edge_cases()
 
 	if TrainerSettings != null:
 		TrainerSettings.set_battle_style(_saved_style, false)
@@ -578,3 +609,244 @@ func _test_mega_stones_ultranecrozium_and_plates() -> void:
 	await _wait_turn_done(ctrl)
 	_check(arena.player_battler.types.has("Fire") and arena.player_battler.get_effective_move_type(arena.player_battler.moves[0]) == "Fire", "I7.5 Arceus + Flame Plate shifted Arceus & Judgment to Fire type")
 	await _despawn(arena)
+
+
+func _run_gpu_polish_shots() -> void:
+	# Prepare rich party + bag for live-GPU polish audit
+	var zard: Dictionary = GameState.create_creature("charizard", 60)
+	zard["moves"] = ["dragon_claw", "flamethrower", "roost", "quick_attack"]
+	zard["held_item"] = "charizardite_x"
+	zard["hp"] = int(floor(float(zard["max_hp"]) * 0.65))
+	zard["status"] = "burn"
+	var chonk: Dictionary = GameState.create_creature("tyrannox", 58)
+	chonk["moves"] = ["crunch", "earthquake", "swords_dance", "stone_edge"]
+	chonk["held_item"] = "assault_vest"
+	chonk["hp"] = int(floor(float(chonk["max_hp"]) * 0.45))
+	var fnt_mon: Dictionary = GameState.create_creature("tidalyx", 55)
+	fnt_mon["hp"] = 0
+	_reset_party([zard, chonk, fnt_mon])
+	GameState.bag["super_potion"] = 5
+	GameState.bag["amber_elixir"] = 3
+	GameState.bag["revive"] = 2
+	GameState.bag["rare_candy"] = 3
+	GameState.bag["quick_ball"] = 5
+	GameState.bag["timer_ball"] = 5
+	GameState.bag["master_ball"] = 1
+	GameState.bag["amber_sitrus_berry"] = 4
+	GameState.bag["lum_amber_berry"] = 4
+
+	var arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "garchomp",
+		"level": 58,
+		"is_simulated": false,
+	})
+	var ctrl := arena.classic_turn_controller
+	GameState.set_weather(GameState.Weather.SUN, 18.0)
+	GameState.set_terrain(GameState.Terrain.GRASSY, 18.0)
+	GameState.add_entry_hazard("enemy", "stealth_rock")
+	ctrl._weather_turns_left = 5
+	ctrl._terrain_turns_left = 5
+	ctrl._sync_hud_field_turns()
+	await _wait_frames(8)
+
+	# 01: Turn-1 Mega Charizard X Fight menu + Weather + Terrain + Hazards
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(6)
+	await _save_shot("01_tb_mega_and_field.png")
+
+	# 02: Battle Bag Medicine pocket
+	var bag := arena.open_battle_bag(0)
+	await _wait_frames(8)
+	await _save_shot("02_tb_battle_bag_meds.png")
+
+	# 03: Battle Bag Berries pocket + Berry Party Target Drawer (wait 0.25s so slide-in finishes!)
+	bag.set_pocket(2)
+	await _wait_frames(4)
+	if not bag._current_items.is_empty():
+		bag._open_party_target_drawer("use", bag._current_items[0])
+		await get_tree().create_timer(0.25, true, false, true).timeout
+		await _wait_frames(4)
+	await _save_shot("03_tb_bag_berry_drawer.png")
+
+	# 04: Battle Bag Poké Balls pocket (Turn 1 Quick Ball telemetry)
+	bag._close_party_target_drawer()
+	bag.set_pocket(1)
+	await _wait_frames(4)
+	for qi in range(bag._current_items.size()):
+		if str(bag._current_items[qi].get("id", "")) == "quick_ball":
+			bag.selected_item_index = qi
+			bag._refresh_all()
+			break
+	await _wait_frames(6)
+	await _save_shot("04_tb_bag_pokeball_telemetry.png")
+	bag.close_popup()
+	await _wait_frames(4)
+
+	# 05: Party Switch Overlay
+	ctrl._show_main_menu(ctrl._default_prompt_text())
+	await _wait_frames(2)
+	ctrl._on_main_cmd_pressed(2)
+	await _wait_frames(6)
+	await _save_shot("05_tb_party_switch.png")
+
+	# 06: Controls Help [?] in Turn-Based Mode
+	ctrl._show_main_menu(ctrl._default_prompt_text())
+	await _wait_frames(2)
+	arena.toggle_battle_controls_help()
+	await _wait_frames(6)
+	await _save_shot("06_tb_controls_help.png")
+	arena.set_battle_controls_help_visible(false)
+	await _wait_frames(3)
+	await _despawn(arena)
+
+	# 07: Assault Vest Fight Menu Inspector (Tyrannox with Swords Dance locked!)
+	_reset_party([chonk, zard])
+	var arena_av := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "garchomp",
+		"level": 58,
+		"is_simulated": true,
+	})
+	var ctrl_av := arena_av.classic_turn_controller
+	ctrl_av._on_main_cmd_pressed(0)
+	await _wait_frames(3)
+	ctrl_av._move_cursor = 2 # Swords Dance (locked by Assault Vest!)
+	ctrl_av._highlight_move_cursor()
+	ctrl_av._refresh_move_inspector(2)
+	await _wait_frames(6)
+	await _save_shot("07_tb_assault_vest_inspector.png")
+	await _despawn(arena_av)
+
+	# 08: 2v2 Doubles Fight Menu
+	_reset_party([zard, chonk])
+	var arena_dbl := await _spawn_arena({
+		"mode": "trainer",
+		"format": "2v2",
+		"is_doubles": true,
+		"trainer_id": "qc_doubles",
+		"trainer_name": "Twins Kai & Lin",
+		"party_roster": [
+			GameState.create_creature("garchomp", 55),
+			GameState.create_creature("pyrodon", 55),
+		],
+		"is_simulated": true,
+	})
+	var ctrl_dbl := arena_dbl.classic_turn_controller
+	ctrl_dbl._on_main_cmd_pressed(0)
+	await _wait_frames(6)
+	await _save_shot("08_tb_doubles_2v2_fight.png")
+	await _despawn(arena_dbl)
+	GameState.clear_weather()
+	GameState.clear_terrain()
+	GameState.reset_battle_field_effects()
+
+
+func _test_turn_based_polish_and_edge_cases() -> void:
+	print("--- I8: Field Timer Pause, Screen/TR Expiry, Elixir PP-Only, Fly Interruption, Party Keys & EoT Trainer Faint ---")
+	var m1: Dictionary = GameState.create_creature("charizard", 40)
+	m1["moves"] = ["flamethrower", "fly", "reflect", "trick_room"]
+	var m2: Dictionary = GameState.create_creature("tidalyx", 40)
+	m2["moves"] = ["water_gun", "quick_attack", "growl", "surf"]
+	var m3: Dictionary = GameState.create_creature("verdalo", 40)
+	m3["moves"] = ["vine_whip", "quick_attack", "growl", "energy_ball"]
+	_reset_party([m1, m2, m3])
+	GameState.bag["amber_elixir"] = 3
+
+	var arena := await _spawn_arena({
+		"mode": "trainer",
+		"trainer_id": "test_i8_trainer",
+		"trainer_name": "Ace Researcher",
+		"party_roster": [
+			GameState.create_creature("kindlony", 25),
+			GameState.create_creature("cycylo", 25),
+		],
+		"is_simulated": true,
+	})
+	var ctrl := arena.classic_turn_controller
+	arena.enemy_battler.atk = 1
+	arena.enemy_battler.sp_atk = 1
+	arena.enemy_battler.moves = [MoveDatabase.get_move("growl")]
+
+	# I8.1 Real-time field timers paused during Turn-Based Mode (thinking 25s does NOT expire Weather/Terrain/Screens/TR!)
+	GameState.set_weather(GameState.Weather.SUN, 10.0)
+	GameState.set_terrain(GameState.Terrain.GRASSY, 10.0)
+	GameState.set_side_screen("player", "reflect", 10.0)
+	GameState.toggle_trick_room(10.0)
+	ctrl._weather_turns_left = 5
+	ctrl._terrain_turns_left = 5
+	ctrl._trick_room_turns_left = 1
+	(ctrl._side_screens_turns["player"] as Dictionary)["reflect"] = 1
+	ctrl._sync_hud_field_turns()
+	GameState._process(25.0)
+	_check(GameState.turn_based_field_timers_paused and GameState.active_weather == GameState.Weather.SUN and GameState.active_terrain == GameState.Terrain.GRASSY and GameState.has_side_screen("player", "reflect") and GameState.is_trick_room_active(),
+		"I8.1 Turn-Based pauses GameState real-time field timers (25s idle preserves Sun, Grassy, Reflect & Trick Room)")
+
+	# I8.2 BattleHUD displays Turn counts ('SUN (5T)', 'GRASSY (5T)') instead of real-time seconds!
+	var w_txt := arena.battle_hud._weather_label.text if is_instance_valid(arena.battle_hud._weather_label) else ""
+	var t_txt := arena.battle_hud._terrain_label.text if is_instance_valid(arena.battle_hud._terrain_label) else ""
+	_check(w_txt == "SUN (5T)" and t_txt.contains("(5T)"), "I8.2 BattleHUD shows Turn-Based field counts ('%s' / '%s')" % [w_txt, t_txt])
+
+	# I8.3 Amber Elixir works at FULL HP & NO STATUS when move PP is depleted!
+	arena.player_battler.hp = arena.player_battler.max_hp
+	GameState.party[0]["hp"] = GameState.party[0]["max_hp"]
+	GameState.party[0]["status"] = ""
+	(ctrl._pp_by_party_idx[0] as Dictionary)["flamethrower"] = 0
+	_check(ctrl.party_member_needs_pp(0), "I8.3a party_member_needs_pp(0) detects depleted PP")
+	var elix_pp := GameState.use_recovery_item(0, "amber_elixir", false, ctrl.party_member_needs_pp(0))
+	if bool(elix_pp.get("ok", false)):
+		ctrl.restore_all_pp_for_party(0)
+	_check(bool(elix_pp.get("ok", false)) and ctrl.get_current_pp(arena.player_battler, true, 0, arena.player_battler.moves[0]) == 15,
+		"I8.3b Amber Elixir allowed at full HP/healthy status to refill 0/15 PP -> 15/15 PP")
+
+	# I8.4 Two-Turn Move Interruption (Sleep during Fly release clears untargetable state cleanly!)
+	var fly_mv := arena.player_battler.moves[1]
+	var pbs := ctrl._get_bstate(arena.player_battler)
+	pbs["two_turn_move"] = fly_mv
+	arena.player_battler._untargetable_timer = 99.0
+	arena.player_battler.status = ArenaBattler.StatusCondition.SLEEP
+	pbs["sleep_turns"] = 3
+	ctrl._on_main_cmd_pressed(0) # FIGHT auto-queues two-turn Fly release, then Sleep interrupts!
+	await _wait_turn_done(ctrl)
+	_check(pbs.get("two_turn_move") == null and arena.player_battler._untargetable_timer <= 0.01,
+		"I8.4 Sleep interrupting Fly release clears two_turn_move and _untargetable_timer (no soft-lock)")
+	arena.player_battler.clear_status()
+
+	# I8.5 Reflect & Trick Room ACTUALLY expire via GameState.clear_side_screen / clear_trick_room on EoT!
+	_check(not GameState.has_side_screen("player", "reflect") and not GameState.is_trick_room_active(),
+		"I8.5 Turn-Based EoT cleanly cleared expired Reflect & Trick Room in GameState")
+
+	# I8.6 Party Switch Keyboard Navigation (_party_cursor advances cleanly)
+	ctrl._open_party_menu(false)
+	await _wait_frames(2)
+	var pre_pc := ctrl._party_cursor
+	ctrl._move_party_cursor(1)
+	_check(ctrl._party_cursor != pre_pc, "I8.6 Party Switch cursor navigates cleanly across bench slots (%d -> %d)" % [pre_pc, ctrl._party_cursor])
+	ctrl._show_main_menu(ctrl._default_prompt_text())
+
+	# I8.7 Mid-turn open_battle_bag() guard!
+	ctrl.is_executing_turn = true
+	var blocked_bag := arena.open_battle_bag(0)
+	ctrl.is_executing_turn = false
+	_check(blocked_bag == null, "I8.7 open_battle_bag() blocked cleanly while turn is executing")
+
+	# I8.8 Trainer Enemy Fainting From End-of-Turn Burn cleanly sends out 2nd Pokémon!
+	GameState.clear_weather()
+	GameState.clear_terrain()
+	ctrl._weather_turns_left = 0
+	ctrl._terrain_turns_left = 0
+	arena.enemy_battler.hp = 1
+	arena.enemy_battler.status = ArenaBattler.StatusCondition.BURN
+	arena.player_battler.moves = [MoveDatabase.get_move("reflect"), MoveDatabase.get_move("growl")]
+	ctrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	ctrl._on_move_card_pressed(0) # Reflect (0 dmg -> Burn KOs enemy Kindlony at EoT!)
+	await _wait_turn_done(ctrl)
+	_check(arena.enemy_battler.species_id == "cycylo" and arena.enemy_battler.hp > 0 and not ctrl.is_executing_turn and ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN,
+		"I8.8 EoT Burn KO on Trainer lead cleanly sent out Cycylo & returned to MAIN menu (species='%s' hp=%d)" % [arena.enemy_battler.species_id, arena.enemy_battler.hp])
+
+	await _despawn(arena)
+	_check(not GameState.turn_based_field_timers_paused, "I8.9 Despawning Turn-Based battle restores GameState.turn_based_field_timers_paused=false")
+	GameState.clear_weather()
+	GameState.clear_terrain()
+	GameState.reset_battle_field_effects()

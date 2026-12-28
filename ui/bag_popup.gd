@@ -61,6 +61,7 @@ var battle_medicine_cooldown_left: float = 0.0
 var battle_medicine_block_reason: String = ""
 var battle_catch_chance_provider: Callable = Callable()
 var battle_catch_info_provider: Callable = Callable()
+var battle_pp_restore_check: Callable = Callable()
 var battle_target_info: Dictionary = {}
 
 var _shell_panel: PanelContainer = null
@@ -2263,6 +2264,7 @@ func _refresh_party_target_list() -> void:
 	if med_heal <= 0 and float(med_spec.get("heal_pct", 0.0)) > 0.0:
 		med_heal = 1
 	var med_cures := bool(med_spec.get("cure_status", false)) or not (med_spec.get("cures_statuses", []) as Array).is_empty()
+	var med_restores_pp := bool(med_spec.get("restores_pp", false))
 	var med_is_exp := bool(med_spec.get("level_up", false)) or int(med_spec.get("exp_grant", 0)) > 0
 
 	for i in range(GameState.party.size()):
@@ -2325,6 +2327,9 @@ func _refresh_party_target_list() -> void:
 			elif med_heal > 0 and hp < mhp:
 				badge_txt = "HEAL"
 				badge_col = Color("#58E088")
+			elif med_restores_pp and battle_pp_restore_check.is_valid() and bool(battle_pp_restore_check.call(i)):
+				badge_txt = "PP"
+				badge_col = Color("#6AE4FF")
 			elif med_heal > 0 and hp >= mhp and not med_cures:
 				badge_txt = "FULL"
 				badge_col = Color("#8E96A4")
@@ -2484,7 +2489,8 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 				return
 		match kind:
 			"recovery":
-				var res := GameState.use_recovery_item(party_idx, iid, true)
+				var needs_pp := battle_pp_restore_check.is_valid() and bool(battle_pp_restore_check.call(party_idx))
+				var res := GameState.use_recovery_item(party_idx, iid, true, needs_pp)
 				ok = bool(res.get("ok", false))
 				if ok and int(res.get("exp_gained", 0)) > 0:
 					var lv_g := int(res.get("levels_gained", 0))

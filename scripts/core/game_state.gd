@@ -2099,7 +2099,7 @@ const RECOVERY_ITEMS: Dictionary = {
 	"jungle_herb":    { "display_name": "Jungle Herb",    "heal": 35,   "cure_status": false, "revive": false, "price": 300,  "desc": "Fragrant Cretaceous fern poultice that restores 35 HP to a party creature." },
 	"thermal_nectar": { "display_name": "Thermal Nectar", "heal": 90,   "cure_status": true,  "cure_filter": ["burn", "brn", "freeze", "frz"], "revive": false, "price": 900, "desc": "Geothermal spring tonic that restores 90 HP and cures Burn or Freeze." },
 	"sweet_strawberry": { "display_name": "Sweet Strawberry", "heal": 90, "cure_status": false, "revive": false, "price": 1200, "desc": "Chonk 2.0's prized berry. Restores 90 HP when used, or when held restores 33% max HP in a pinch (50% with Gluttony) and boosts Chonk 2.0's Fairy and Normal moves by +20%." },
-	"amber_elixir":   { "display_name": "Amber Elixir",   "heal": 9999, "cure_status": true,  "revive": false, "price": 3200, "desc": "Mythic volcanic amber elixir. Fully restores HP and purifies every status condition." },
+	"amber_elixir":   { "display_name": "Amber Elixir",   "heal": 9999, "cure_status": true,  "revive": false, "restores_pp": true, "price": 3200, "desc": "Mythic volcanic amber elixir. Fully restores HP, purifies every status condition, and refills all move PP in Turn-Based Mode." },
 	"rare_candy":     { "display_name": "Rare Candy",     "heal": 0,    "cure_status": false, "revive": false, "level_up": true, "price": 4800, "desc": "Nutrient-rich amber drop. Immediately raises a party creature's Level by 1." },
 	"exp_candy_s":    { "display_name": "Exp. Candy S",   "heal": 0,    "cure_status": false, "revive": false, "exp_grant": 200,   "price": 600,  "desc": "Crystallized amber morsel packed with 200 EXP for a party creature." },
 	"exp_candy_m":    { "display_name": "Exp. Candy M",   "heal": 0,    "cure_status": false, "revive": false, "exp_grant": 800,   "price": 1500, "desc": "Glowing Triassic amber candy packed with 800 EXP for a party creature." },
@@ -4133,6 +4133,7 @@ var battle_screens: Dictionary = {
 	"enemy":  { "reflect": 0.0, "light_screen": 0.0, "aurora_veil": 0.0, "tailwind": 0.0 },
 }
 var trick_room_time_left: float = 0.0
+var turn_based_field_timers_paused: bool = false
 var pending_wishes: Dictionary = {
 	"player": {},
 	"enemy": {},
@@ -4190,15 +4191,16 @@ func _process(delta: float) -> void:
 			active_stew_buff.clear()
 		else:
 			active_stew_buff["remaining_sec"] = rem_stew
-	if active_weather != Weather.NONE:
-		_weather_time_left -= delta
-		if _weather_time_left <= 0.0:
-			clear_weather()
-	if active_terrain != Terrain.NONE and _terrain_time_left > 0.0:
-		_terrain_time_left -= delta
-		if _terrain_time_left <= 0.0:
-			clear_terrain()
-	_tick_battle_screens_and_field(delta)
+	if not turn_based_field_timers_paused:
+		if active_weather != Weather.NONE:
+			_weather_time_left -= delta
+			if _weather_time_left <= 0.0:
+				clear_weather()
+		if active_terrain != Terrain.NONE and _terrain_time_left > 0.0:
+			_terrain_time_left -= delta
+			if _terrain_time_left <= 0.0:
+				clear_terrain()
+		_tick_battle_screens_and_field(delta)
 
 
 func _init_default_party() -> void:
@@ -12501,7 +12503,7 @@ func buy_bp_item(item_id: String, bp_unit_cost: int, quantity: int = 1, auto_sav
 	return true
 
 
-func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
+func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true, force_pp_restore: bool = false) -> Dictionary:
 	if party_index < 0 or party_index >= party.size():
 		return { "ok": false, "reason": "invalid_index" }
 	var key := item_id.strip_edges().to_lower()
@@ -12567,6 +12569,8 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 			if c_filter.is_empty() or c_filter.has(cur_status.to_lower()):
 				mon["status"] = ""
 				applied = true
+		if bool(spec.get("restores_pp", false)) and force_pp_restore:
+			applied = true
 
 	if not applied:
 		return { "ok": false, "reason": "no_effect" }
@@ -14070,6 +14074,18 @@ func set_side_screen(side: String, screen_id: String, duration: float = 18.0) ->
 	return true
 
 
+func clear_side_screen(side: String, screen_id: String) -> bool:
+	if not battle_screens.has(side):
+		return false
+	var key := screen_id.strip_edges().to_lower()
+	var sc: Dictionary = battle_screens[side]
+	if not sc.has(key) or float(sc[key]) <= 0.0:
+		return false
+	sc[key] = 0.0
+	screens_changed.emit(side, sc.duplicate())
+	return true
+
+
 func has_side_screen(side: String, screen_id: String) -> bool:
 	if not battle_screens.has(side):
 		return false
@@ -14114,6 +14130,14 @@ func toggle_trick_room(duration: float = 14.0) -> bool:
 	return true
 
 
+func clear_trick_room() -> bool:
+	if trick_room_time_left <= 0.0:
+		return false
+	trick_room_time_left = 0.0
+	trick_room_changed.emit(false, 0.0)
+	return true
+
+
 func is_trick_room_active() -> bool:
 	return trick_room_time_left > 0.0
 
@@ -14142,6 +14166,7 @@ func tick_side_wish(side: String, delta: float) -> int:
 
 
 func reset_battle_field_effects() -> void:
+	turn_based_field_timers_paused = false
 	reset_battle_hazards()
 	for side in ["player", "enemy"]:
 		battle_screens[side] = { "reflect": 0.0, "light_screen": 0.0, "aurora_veil": 0.0, "tailwind": 0.0 }

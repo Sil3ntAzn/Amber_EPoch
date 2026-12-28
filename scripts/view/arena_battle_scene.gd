@@ -1234,8 +1234,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not is_instance_valid(pb_engine):
 		return
-	# In Classic Turn-Based Mode, let ClassicTurnBattleController cleanly own all live battle inputs!
+	# In Classic Turn-Based Mode, let ClassicTurnBattleController cleanly own all combat inputs,
+	# while keeping safe non-combat utility hotkeys ([F] Field, [H/F1] Controls, [I] Summary, [F2] Camera, [F11] Fullscreen) responsive!
 	if is_turn_based_mode() and not _battle_over:
+		if not is_battle_paused():
+			if event is InputEventKey:
+				var tk := event as InputEventKey
+				if tk.pressed and not tk.echo:
+					if tk.keycode == KEY_F1 or tk.keycode == KEY_H:
+						toggle_battle_controls_help()
+						get_viewport().set_input_as_handled()
+					elif tk.keycode == KEY_I:
+						open_battle_summary(_active_party_idx)
+						get_viewport().set_input_as_handled()
+					elif tk.keycode == KEY_F and is_instance_valid(battle_hud) and not battle_hud._active_field_id.is_empty():
+						battle_hud.toggle_field_rules_drawer()
+						get_viewport().set_input_as_handled()
+					elif tk.keycode == KEY_F2 and TrainerSettings != null:
+						TrainerSettings.toggle_battle_camera_mode(false)
+						_refresh_pb_control_buttons()
+						get_viewport().set_input_as_handled()
+					elif tk.keycode == KEY_F11:
+						_toggle_fullscreen_mode()
+						get_viewport().set_input_as_handled()
+			elif event is InputEventJoypadButton:
+				var tjb := event as InputEventJoypadButton
+				if tjb.pressed:
+					if tjb.button_index == JOY_BUTTON_BACK:
+						open_battle_summary(_active_party_idx)
+						get_viewport().set_input_as_handled()
+					elif tjb.button_index == JOY_BUTTON_LEFT_STICK and is_instance_valid(battle_hud) and not battle_hud._active_field_id.is_empty():
+						battle_hud.toggle_field_rules_drawer()
+						get_viewport().set_input_as_handled()
 		return
 
 	# Allow Throw Ball action ([T] in Standard / [H] in RH JKLI), [N], or Gamepad [D-UP] even during Stun-Catch window!
@@ -3503,6 +3533,8 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 				pb_engine.start_slot_switch_cooldown(pb_engine.player_fighters[slot_idx])
 			if is_turn_based_mode():
 				classic_turn_controller.on_battler_switched_in(fainted_b, true, slot_idx)
+				if classic_turn_controller.is_executing_turn:
+					classic_turn_controller._pending_sendout_announce.append("Go! %s!" % fainted_b.display_name.to_upper())
 			_refresh_sprites()
 			if pb_engine.focused_player_slot == slot_idx:
 				_on_pb_focus_slot_changed(slot_idx)
@@ -4309,12 +4341,15 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 		return
 	_active_party_idx = new_party_index
 	player_battler.moves = _build_moves_for_battler(player_battler)
+	player_battler.turn_based_mode = is_turn_based_mode()
+	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 	_player_hp_trail = float(player_battler.hp)
 	_last_player_hp_target = player_battler.hp
 	if is_instance_valid(pb_engine):
 		var pf := pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
 			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
+		pb_engine.battle_active = not is_turn_based_mode()
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
@@ -4325,6 +4360,8 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	_set_log("Baton Pass! Go, %s!" % player_battler.display_name)
 	if is_turn_based_mode():
 		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
+		if classic_turn_controller.is_executing_turn:
+			classic_turn_controller._pending_sendout_announce.append("Go! %s!" % player_battler.display_name.to_upper())
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
@@ -4333,12 +4370,15 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 		return
 	_active_party_idx = new_party_index
 	player_battler.moves = _build_moves_for_battler(player_battler)
+	player_battler.turn_based_mode = is_turn_based_mode()
+	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 	_player_hp_trail = float(player_battler.hp)
 	_last_player_hp_target = player_battler.hp
 	if is_instance_valid(pb_engine):
 		var pf := pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
 			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
+		pb_engine.battle_active = not is_turn_based_mode()
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
@@ -4349,6 +4389,8 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	_set_log("Pivot Switch! Go, %s!" % player_battler.display_name)
 	if is_turn_based_mode():
 		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
+		if classic_turn_controller.is_executing_turn:
+			classic_turn_controller._pending_sendout_announce.append("Go! %s!" % player_battler.display_name.to_upper())
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
@@ -4357,12 +4399,15 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 		return
 	_active_party_idx = new_party_index
 	player_battler.moves = _build_moves_for_battler(player_battler)
+	player_battler.turn_based_mode = is_turn_based_mode()
+	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 	_player_hp_trail = float(player_battler.hp)
 	_last_player_hp_target = player_battler.hp
 	if is_instance_valid(pb_engine):
 		var pf := pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
 			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
+		pb_engine.battle_active = not is_turn_based_mode()
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
@@ -4373,6 +4418,8 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	_set_log("Forced switch! %s was dragged onto the field!" % player_battler.display_name)
 	if is_turn_based_mode():
 		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
+		if classic_turn_controller.is_executing_turn:
+			classic_turn_controller._pending_sendout_announce.append("%s was dragged out!" % player_battler.display_name.to_upper())
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
@@ -6775,6 +6822,8 @@ var _capture_completed_this_battle: bool = false
 
 func _on_catch_orb_pressed() -> void:
 	if _capture_throw_in_progress or _capture_completed_this_battle or is_instance_valid(active_capture_sequence):
+		return
+	if is_turn_based_mode() and is_instance_valid(classic_turn_controller) and (classic_turn_controller.is_executing_turn or classic_turn_controller.is_forced_faint_switch()):
 		return
 	var can_stun_catch := is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0 and enemy_battler != null
 	if enemy_battler == null or (not can_stun_catch and (_battle_over or enemy_battler.hp <= 0)):
@@ -10000,8 +10049,8 @@ func _draw_compact_doubles_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattle
 	var lx := (x + 19.0) if is_player_side else (x + 5.0)
 	var rx := (x + total_w - 5.0) if is_player_side else (x + total_w - 19.0)
 	if is_highlighted:
-		var key_txt := "TAB" if is_player_side else "Q"
-		var key_w := 13.0 if is_player_side else 7.6
+		var key_txt := ("ACT" if is_player_side else "TGT") if is_turn_based_mode() else ("TAB" if is_player_side else "Q")
+		var key_w := 13.0 if (is_player_side or is_turn_based_mode()) else 7.6
 		var key_sb := StyleBoxFlat.new()
 		key_sb.bg_color = Color(0.96, 0.76, 0.20, 0.98) if is_player_side else Color(0.92, 0.28, 0.24, 0.96)
 		key_sb.set_corner_radius_all(2)
@@ -10598,7 +10647,7 @@ func set_battle_pause_reason(reason: String, paused: bool) -> void:
 		get_tree().paused = any_paused
 	var inline_paused_only: bool = (
 		_pause_reasons.size() == 1
-		and (_pause_reasons.has("tutorial") or _pause_reasons.has("swap_wheel") or _pause_reasons.has("triple_boss_intro"))
+		and (_pause_reasons.has("tutorial") or _pause_reasons.has("swap_wheel") or _pause_reasons.has("triple_boss_intro") or _pause_reasons.has("controls_help"))
 	)
 	if is_instance_valid(_top_paused_badge):
 		_top_paused_badge.visible = any_paused and not inline_paused_only
@@ -10757,6 +10806,8 @@ func open_battle_summary(party_idx: int = -1) -> CreatureSummaryPopup:
 func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 	if _battle_over or GameState == null:
 		return null
+	if is_turn_based_mode() and is_instance_valid(classic_turn_controller) and (classic_turn_controller.is_executing_turn or classic_turn_controller.is_forced_faint_switch()):
+		return null
 	if is_instance_valid(_battle_bag_popup):
 		return _battle_bag_popup
 	if is_instance_valid(_settings_dropdown):
@@ -10778,6 +10829,8 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 	_battle_bag_popup.battle_medicine_block_reason = "NO BAG ITEMS IN BATTLE TOWER" if bool(_battle_context.get("is_battle_tower", false)) else ("NO BAG ITEMS IN RANKED DOJO" if bool(_battle_context.get("is_dojo_training", false)) else "")
 	_battle_bag_popup.battle_catch_chance_provider = Callable(self, "get_live_catch_chance_pct")
 	_battle_bag_popup.battle_catch_info_provider = Callable(self, "get_live_catch_chance_info")
+	if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+		_battle_bag_popup.battle_pp_restore_check = Callable(classic_turn_controller, "party_member_needs_pp")
 	if is_instance_valid(enemy_battler):
 		_battle_bag_popup.battle_target_info = {
 			"name": enemy_battler.display_name,
@@ -10852,6 +10905,10 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 
 func open_battle_party() -> void:
 	if _battle_over:
+		return
+	if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+		if not classic_turn_controller.is_executing_turn:
+			classic_turn_controller._open_party_menu(classic_turn_controller.is_forced_faint_switch())
 		return
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler, _awaiting_faint_switch)
@@ -11018,8 +11075,8 @@ func _build_battle_controls_help_overlay(parent_root: Control) -> void:
 	_controls_help_overlay.set_anchors_preset(Control.PRESET_CENTER)
 	_controls_help_overlay.offset_left = -132.0
 	_controls_help_overlay.offset_right = 132.0
-	_controls_help_overlay.offset_top = -44.0
-	_controls_help_overlay.offset_bottom = 56.0
+	_controls_help_overlay.offset_top = -54.0
+	_controls_help_overlay.offset_bottom = 44.0
 	_controls_help_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_controls_help_overlay.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(6, 5, false))
 	parent_root.add_child(_controls_help_overlay)
@@ -11086,6 +11143,24 @@ func _build_battle_controls_help_overlay(parent_root: Control) -> void:
 
 func _refresh_controls_help_text() -> void:
 	if not is_instance_valid(_controls_help_body):
+		return
+	if is_instance_valid(_controls_help_overlay):
+		var pbtn_tb := _controls_help_overlay.find_child("BattleControlsPresetCycleBtn", true, false) as Button
+		if is_instance_valid(pbtn_tb):
+			pbtn_tb.visible = not is_turn_based_mode()
+	if is_turn_based_mode():
+		_controls_help_body.text = (
+			"[color=#FFE28A]CLASSIC POKéMON TURN-BASED CONTROLS[/color]\n"
+			+ "  [color=#8CE8FF]WASD / Arrows / D-Pad[/color]  Move cursor (Command, Move Grid, Party)\n"
+			+ "  [color=#8CE8FF]E / Enter / Space / A[/color]  Confirm selection or advance narration\n"
+			+ "  [color=#8CE8FF]1 / 2 / 3 / 4[/color]  Quick-pick Command or Move (1-6 in Party)\n"
+			+ "  [color=#8CE8FF]ESC / Backspace / RMB / B[/color]  Back to previous menu\n\n"
+			+ "[color=#FFE28A]MEGA, DOUBLES & BATTLE UTILITIES[/color]\n"
+			+ "  [color=#8CE8FF]R / Gamepad Y[/color]  Arm Mega Evolution / Ultra Burst / Primal (in Fight)\n"
+			+ "  [color=#8CE8FF]Tab[/color]  Cycle Target in 2v2 Doubles / 1v3 Boss   [color=#8CE8FF]B[/color]  Open Bag\n"
+			+ "  [color=#8CE8FF]I / BACK[/color]  Summary   [color=#8CE8FF]F / L3[/color]  Field Rules   [color=#8CE8FF]TB[/color]  Live RT Toggle\n"
+			+ "[color=#C8B894]Press [H], [F1], or [ESC] to close. Switch TB/RT anytime from top-right![/color]"
+		)
 		return
 	var is_pad := TrainerSettings != null and TrainerSettings.active_input_device == "gamepad"
 	if is_pad:
@@ -12340,9 +12415,9 @@ func is_turn_based_mode() -> bool:
 
 
 func toggle_battle_style_live(persist_to_settings: bool = true) -> void:
-	if _battle_over or _capture_throw_in_progress or preserve_capture_mode != null:
+	if _battle_over or _capture_throw_in_progress or _faint_transition_in_progress or _awaiting_faint_switch or preserve_capture_mode != null:
 		return
-	if is_instance_valid(classic_turn_controller) and classic_turn_controller.is_executing_turn:
+	if is_instance_valid(classic_turn_controller) and (classic_turn_controller.is_executing_turn or classic_turn_controller.is_forced_faint_switch()):
 		return
 	var next_tb := not is_turn_based_mode()
 	if TrainerSettings != null:
@@ -12352,14 +12427,14 @@ func toggle_battle_style_live(persist_to_settings: bool = true) -> void:
 
 
 func _on_trainer_battle_style_changed(new_style: String) -> void:
-	if _battle_over or _capture_throw_in_progress or preserve_capture_mode != null:
+	if _battle_over or _capture_throw_in_progress or _faint_transition_in_progress or _awaiting_faint_switch or preserve_capture_mode != null:
 		_refresh_battle_style_buttons()
 		return
 	var want_tb := new_style.strip_edges().to_lower() == "turn_based"
 	if want_tb == is_turn_based_mode():
 		_refresh_battle_style_buttons()
 		return
-	if is_instance_valid(classic_turn_controller) and classic_turn_controller.is_executing_turn:
+	if is_instance_valid(classic_turn_controller) and (classic_turn_controller.is_executing_turn or classic_turn_controller.is_forced_faint_switch()):
 		_refresh_battle_style_buttons()
 		return
 	apply_battle_style_mode(want_tb)
@@ -12420,6 +12495,7 @@ func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "")
 
 	_rebuild_bench_switch_strip()
 	_refresh_battle_style_buttons()
+	_refresh_controls_help_text()
 	if is_instance_valid(_hud_plates_canvas):
 		_hud_plates_canvas.queue_redraw()
 

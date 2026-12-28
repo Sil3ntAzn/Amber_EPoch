@@ -137,6 +137,46 @@ func bind_scene(scene: Node) -> void:
 	arena_scene = scene
 
 
+func _exit_tree() -> void:
+	if GameState != null:
+		GameState.turn_based_field_timers_paused = false
+
+
+func is_forced_faint_switch() -> bool:
+	return _forced_faint_switch
+
+
+func party_member_needs_pp(party_idx: int) -> bool:
+	if party_idx < 0 or party_idx >= GameState.party.size():
+		return false
+	if not _pp_by_party_idx.has(party_idx):
+		return false
+	var map: Dictionary = _pp_by_party_idx[party_idx] as Dictionary
+	if map.is_empty():
+		return false
+	var p_moves: Array = GameState.party[party_idx].get("moves", []) as Array if GameState.party[party_idx].get("moves") is Array else []
+	for raw_mid in p_moves:
+		var mid := str(raw_mid).strip_edges().to_lower()
+		if mid.is_empty() or not map.has(mid):
+			continue
+		var mv := MoveDatabase.get_move(mid)
+		if mv != null and int(map[mid]) < get_max_pp_for_move(mv):
+			return true
+	return false
+
+
+func _sync_hud_field_turns() -> void:
+	if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.battle_hud):
+		arena_scene.battle_hud.set_turn_based_field_turns(_weather_turns_left, _terrain_turns_left)
+
+
+func _sync_doubles_focus_plate() -> void:
+	if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.pb_engine) and arena_scene.pb_engine.is_doubles():
+		arena_scene.pb_engine.focused_player_slot = _selecting_player_slot
+		if is_instance_valid(arena_scene._hud_plates_canvas):
+			arena_scene._hud_plates_canvas.queue_redraw()
+
+
 func activate(initial_message: String = "") -> void:
 	if arena_scene == null or not is_instance_valid(arena_scene):
 		return
@@ -146,11 +186,15 @@ func activate(initial_message: String = "") -> void:
 	_forced_faint_switch = false
 	_queued_player_actions.clear()
 	_queued_primal_for_slot.clear()
-	_selecting_player_slot = 0
+	_selecting_player_slot = _first_alive_player_slot()
 	_selected_target_enemy_slot = _first_alive_enemy_slot()
+	if GameState != null:
+		GameState.turn_based_field_timers_paused = true
 	_ensure_all_battlers_initialized()
 	if is_instance_valid(arena_scene.battle_hud):
 		arena_scene.battle_hud.set_turn_based_mode(true, turn_number)
+	_sync_hud_field_turns()
+	_sync_doubles_focus_plate()
 	var prompt := initial_message.strip_edges()
 	if prompt.is_empty():
 		prompt = _default_prompt_text()
@@ -162,6 +206,8 @@ func deactivate() -> void:
 	visible = false
 	is_executing_turn = false
 	_forced_faint_switch = false
+	if GameState != null:
+		GameState.turn_based_field_timers_paused = false
 	_set_menu_state(MenuState.HIDDEN)
 	if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.battle_hud):
 		arena_scene.battle_hud.set_turn_based_mode(false, turn_number)
@@ -170,6 +216,8 @@ func deactivate() -> void:
 func on_battle_ended() -> void:
 	is_executing_turn = false
 	_forced_faint_switch = false
+	if GameState != null:
+		GameState.turn_based_field_timers_paused = false
 	_set_menu_state(MenuState.HIDDEN)
 	visible = false
 
@@ -216,6 +264,7 @@ func _sync_entry_field_turn_counters(b: ArenaBattler) -> void:
 		_weather_turns_left = 8 if ext_w else 5
 	if GameState.active_terrain != GameState.Terrain.NONE and _terrain_turns_left <= 0:
 		_terrain_turns_left = 8 if hitem == "terrain_extender" else 5
+	_sync_hud_field_turns()
 
 
 func on_battler_switched_in(b: ArenaBattler, is_player_side: bool, slot_idx: int = 0) -> void:
@@ -628,7 +677,7 @@ func _build_ui() -> void:
 	_move_grid_panel = PanelContainer.new()
 	_move_grid_panel.name = "ClassicMoveGridPanel"
 	_move_grid_panel.position = Vector2(0.0, 0.0)
-	_move_grid_panel.size = Vector2(256.0, 64.0)
+	_move_grid_panel.size = Vector2(246.0, 64.0)
 	_move_grid_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 7.0, 6.0))
 	_dock_fight.add_child(_move_grid_panel)
 
@@ -694,6 +743,9 @@ func _build_ui() -> void:
 		type_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		type_lbl.add_theme_font_override("font", fnt)
 		type_lbl.add_theme_font_size_override("font_size", 5)
+		type_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
+		type_lbl.add_theme_constant_override("shadow_offset_x", 1)
+		type_lbl.add_theme_constant_override("shadow_offset_y", 1)
 		row_bot.add_child(type_lbl)
 
 		var pp_lbl := Label.new()
@@ -716,9 +768,9 @@ func _build_ui() -> void:
 
 	_info_panel = PanelContainer.new()
 	_info_panel.name = "ClassicMoveInfoPanel"
-	_info_panel.position = Vector2(258.0, 0.0)
-	_info_panel.size = Vector2(118.0, 64.0)
-	_info_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 8.0, 6.0))
+	_info_panel.position = Vector2(248.0, 0.0)
+	_info_panel.size = Vector2(128.0, 64.0)
+	_info_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 7.0, 6.0))
 	_dock_fight.add_child(_info_panel)
 
 	var ivb := VBoxContainer.new()
@@ -729,6 +781,9 @@ func _build_ui() -> void:
 	_info_type_lbl.add_theme_font_override("font", fnt)
 	_info_type_lbl.add_theme_font_size_override("font_size", 6)
 	_info_type_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
+	_info_type_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
+	_info_type_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_info_type_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	ivb.add_child(_info_type_lbl)
 
 	_info_stats_lbl = Label.new()
@@ -765,27 +820,30 @@ func _build_ui() -> void:
 
 	_target_cycle_btn = Button.new()
 	_target_cycle_btn.name = "ClassicTargetBtn"
-	_target_cycle_btn.text = "TGT"
+	_target_cycle_btn.text = "T1"
 	_target_cycle_btn.visible = false
+	_target_cycle_btn.custom_minimum_size = Vector2(22.0, 0.0)
 	_target_cycle_btn.focus_mode = Control.FOCUS_NONE
 	_target_cycle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_target_cycle_btn.add_theme_font_override("font", fnt)
 	_target_cycle_btn.add_theme_font_size_override("font_size", 5)
-	_target_cycle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 3.0, 1.0))
-	_target_cycle_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 3.0, 1.0))
+	_target_cycle_btn.add_theme_color_override("font_color", Color("#FFE28A"))
+	_target_cycle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 2.0, 1.0))
+	_target_cycle_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 2.0, 1.0))
 	_target_cycle_btn.pressed.connect(_cycle_target_enemy)
 	act_row.add_child(_target_cycle_btn)
 
 	_fight_back_btn = Button.new()
 	_fight_back_btn.name = "ClassicFightBackBtn"
 	_fight_back_btn.text = "BACK"
+	_fight_back_btn.custom_minimum_size = Vector2(28.0, 0.0)
 	_fight_back_btn.focus_mode = Control.FOCUS_NONE
 	_fight_back_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_fight_back_btn.add_theme_font_override("font", fnt)
 	_fight_back_btn.add_theme_font_size_override("font_size", 5)
 	_fight_back_btn.add_theme_color_override("font_color", Color("#E6DCC6"))
-	_fight_back_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 4.0, 1.0))
-	_fight_back_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 4.0, 1.0))
+	_fight_back_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 3.0, 1.0))
+	_fight_back_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 3.0, 1.0))
 	_fight_back_btn.pressed.connect(func() -> void:
 		_play_ui_sfx("ui_cancel")
 		_show_main_menu(_default_prompt_text())
@@ -931,12 +989,48 @@ func _highlight_main_cursor() -> void:
 		b.add_theme_stylebox_override("normal", _pt_sb(hi_styles[i] if i == _main_cursor else base_styles[i], 4.0, 2.0))
 
 
+func _readable_type_color(type_name: String) -> Color:
+	var c: Color = MoveDatabase.TYPE_COLORS.get(type_name, Color("#E8E0CC")) as Color
+	# Lift dark elemental hues (Dark, Dragon, Ghost, Fighting, Rock) so they read crisply on dark obsidian plates
+	var lum := c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+	if lum < 0.46:
+		c = c.lightened(clampf(0.48 - lum, 0.18, 0.40))
+	return c
+
+
 func _highlight_move_cursor() -> void:
 	for i in range(_move_buttons.size()):
 		var mb := _move_buttons[i]
 		if not is_instance_valid(mb) or mb.disabled:
 			continue
 		mb.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected" if i == _move_cursor else "plaque_slate_row", 4.0, 1.5))
+
+
+func _highlight_party_cursor() -> void:
+	for i in range(_party_buttons.size()):
+		var pb := _party_buttons[i]
+		if not is_instance_valid(pb) or pb.disabled:
+			continue
+		pb.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected" if i == _party_cursor else "plaque_slate_row", 4.0, 2.0))
+
+
+func _move_party_cursor(step: int) -> void:
+	var n := _party_buttons.size()
+	if n <= 0:
+		return
+	var next_c := clampi(_party_cursor + step, 0, n - 1)
+	if next_c == _party_cursor:
+		# Wrap around to the next selectable slot cleanly
+		var dir := 1 if step > 0 else -1
+		for k in range(1, n + 1):
+			var cand := (_party_cursor + dir * k + n) % n
+			if not _party_buttons[cand].disabled:
+				next_c = cand
+				break
+	if next_c != _party_cursor:
+		_party_cursor = next_c
+		_play_ui_sfx("ui_cursor")
+		_highlight_party_cursor()
 
 
 func _is_move_locked_in_classic(b: ArenaBattler, is_player_side: bool, slot_idx: int, mv: MoveVFXData) -> bool:
@@ -1013,18 +1107,23 @@ func _refresh_move_grid() -> void:
 		var locked_out := _is_move_locked_in_classic(pb, true, _selecting_player_slot, mv)
 		mb.disabled = locked_out
 		var eff_type := pb.get_effective_move_type(mv)
-		var tcol: Color = MoveDatabase.TYPE_COLORS.get(eff_type, Color("#E8E0CC")) as Color
-		(meta["name"] as Label).text = "%d.%s" % [i + 1, mv.display_name]
+		var tcol: Color = _readable_type_color(eff_type)
+		var name_lbl := meta["name"] as Label
+		name_lbl.text = "%d.%s" % [i + 1, mv.display_name]
+		name_lbl.add_theme_color_override("font_color", Color("#727A8C") if locked_out else Color("#FAF3E0"))
 		var cat_s := "PHYS" if mv.category == MoveVFXData.Category.PHYSICAL else ("SPEC" if mv.category == MoveVFXData.Category.SPECIAL else "STAT")
 		var type_lbl := meta["type"] as Label
 		type_lbl.text = "%s · %s" % [eff_type.to_upper(), cat_s]
-		type_lbl.add_theme_color_override("font_color", tcol)
+		type_lbl.add_theme_color_override("font_color", tcol.darkened(0.38) if locked_out else tcol)
 		var pp_lbl := meta["pp"] as Label
 		pp_lbl.text = "%d/%d" % [cur_pp, max_pp]
-		pp_lbl.add_theme_color_override("font_color", Color("#FF5A4A") if cur_pp == 0 else (Color("#FFD24C") if cur_pp * 2 <= max_pp else Color("#DCD4C0")))
+		pp_lbl.add_theme_color_override("font_color", Color("#FF5A4A") if cur_pp == 0 else (Color("#6A7080") if locked_out else (Color("#FFD24C") if cur_pp * 2 <= max_pp else Color("#DCD4C0"))))
 
 		var eff_lbl := meta["eff"] as Label
-		if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(tgt):
+		if locked_out:
+			eff_lbl.text = "0 PP" if cur_pp <= 0 else "LOCK"
+			eff_lbl.add_theme_color_override("font_color", Color("#E86658"))
+		elif mv.category != MoveVFXData.Category.STATUS and is_instance_valid(tgt):
 			var mult := pb.get_type_effectiveness(eff_type, tgt)
 			if mult >= 3.9:
 				eff_lbl.text = "4x!"
@@ -1048,8 +1147,9 @@ func _refresh_move_grid() -> void:
 	for eb in _get_active_enemy_battlers():
 		if is_instance_valid(eb) and eb.hp > 0:
 			alive_enemies += 1
+	var show_tgt_btn := alive_enemies >= 2
 	if is_instance_valid(_target_cycle_btn):
-		_target_cycle_btn.visible = alive_enemies >= 2
+		_target_cycle_btn.visible = show_tgt_btn
 		_target_cycle_btn.text = "T%d" % (_selected_target_enemy_slot + 1)
 
 	# Mega Evolution / Ultra Burst / Primal Awakening toggle button (Turn-1 ready for all 45 Mega Stones & Ultranecrozium Z!)
@@ -1065,15 +1165,18 @@ func _refresh_move_grid() -> void:
 		elif armed:
 			_primal_toggle_btn.text = "ULTRA!" if is_ultra_z else ("MEGA!" if is_mega_ready else "PRML!")
 			_primal_toggle_btn.add_theme_color_override("font_color", Color("#FFF6C8"))
-			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("btn_crimson_bronze_focus", 3.0, 1.0))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("btn_crimson_bronze_focus", 2.0, 1.0))
 		elif can_awaken:
-			_primal_toggle_btn.text = "[R]ULTRA" if is_ultra_z else ("[R]MEGA" if is_mega_ready else "[R]PRML")
+			if show_tgt_btn:
+				_primal_toggle_btn.text = "ULTRA" if is_ultra_z else ("MEGA" if is_mega_ready else "PRML")
+			else:
+				_primal_toggle_btn.text = "[R]ULTRA" if is_ultra_z else ("[R]MEGA" if is_mega_ready else "[R]PRML")
 			_primal_toggle_btn.add_theme_color_override("font_color", Color("#76FFBA") if is_mega_ready else Color("#FFE28A"))
-			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected", 3.0, 1.0))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected", 2.0, 1.0))
 		else:
-			_primal_toggle_btn.text = "PRML %d%%" % int(round(pb.primal_charge))
+			_primal_toggle_btn.text = ("%d%%" if show_tgt_btn else "PRML %d%%") % int(round(pb.primal_charge))
 			_primal_toggle_btn.add_theme_color_override("font_color", Color("#98A0B0"))
-			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("recessed_slate_pill", 3.0, 1.0))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("recessed_slate_pill", 2.0, 1.0))
 
 
 func _refresh_move_inspector(slot_idx: int) -> void:
@@ -1089,7 +1192,7 @@ func _refresh_move_inspector(slot_idx: int) -> void:
 	var eff_t := pb.get_effective_move_type(mv)
 	var cat_s := "PHYSICAL" if mv.category == MoveVFXData.Category.PHYSICAL else ("SPECIAL" if mv.category == MoveVFXData.Category.SPECIAL else "STATUS")
 	_info_type_lbl.text = "%s · %s" % [eff_t.to_upper(), cat_s]
-	_info_type_lbl.add_theme_color_override("font_color", MoveDatabase.TYPE_COLORS.get(eff_t, Color("#FFE28A")) as Color)
+	_info_type_lbl.add_theme_color_override("font_color", _readable_type_color(eff_t))
 	var pwr_txt := str(mv.power) if mv.category != MoveVFXData.Category.STATUS else "—"
 	var acc_txt := "∞" if mv.accuracy <= 0.0 else ("%d%%" % int(round(mv.accuracy * 100.0)))
 	_info_stats_lbl.text = "PWR %s  ACC %s" % [pwr_txt, acc_txt]
@@ -1108,10 +1211,17 @@ func _refresh_move_inspector(slot_idx: int) -> void:
 		extras.append("FOE DEBUFF")
 	elif mv.heal_percent > 0.0:
 		extras.append("HEAL %d%%" % int(round(mv.heal_percent * 100.0)))
-	if pb.is_move_blocked_by_assault_vest(mv):
+	var bs_i := _get_bstate(pb)
+	if get_current_pp(pb, true, _selecting_player_slot, mv) <= 0:
+		extras.insert(0, "NO PP")
+	elif pb.is_move_blocked_by_assault_vest(mv):
 		extras.insert(0, "ASSAULT VEST")
 	elif not pb._choice_locked_move_id.is_empty() and mv.move_id != pb._choice_locked_move_id:
 		extras.insert(0, "CHOICE LOCK")
+	elif int(bs_i.get("taunt_turns", 0)) > 0 and mv.category == MoveVFXData.Category.STATUS:
+		extras.insert(0, "TAUNTED")
+	elif int(bs_i.get("encore_turns", 0)) > 0 and not str(bs_i.get("encore_move_id", "")).is_empty() and mv.move_id != str(bs_i.get("encore_move_id", "")):
+		extras.insert(0, "ENCORED")
 	if extras.is_empty() and mv.category != MoveVFXData.Category.STATUS and pb.types.has(eff_t):
 		extras.append("STAB ×1.5")
 	_info_extra_lbl.text = " · ".join(extras)
@@ -1239,18 +1349,25 @@ func _open_party_menu(forced: bool) -> void:
 		var r := clampf(float(cur_hp) / float(m_hp), 0.0, 1.0)
 		var bar_col := Color("#4AE078") if r > 0.5 else (Color("#FFD24C") if r > 0.22 else Color("#FF5244"))
 		var bar_bg := ColorRect.new()
-		bar_bg.custom_minimum_size = Vector2(58.0, 4.0)
+		bar_bg.custom_minimum_size = Vector2(58.0, 5.0)
 		bar_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar_bg.color = Color("#12151C")
+		bar_bg.color = Color("#343C4C")
 		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hp_row.add_child(bar_bg)
 
+		var bar_track := ColorRect.new()
+		bar_track.position = Vector2(1.0, 1.0)
+		bar_track.size = Vector2(56.0, 3.0)
+		bar_track.color = Color("#12151C")
+		bar_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar_bg.add_child(bar_track)
+
 		var bar_fill := ColorRect.new()
-		bar_fill.position = Vector2(1.0, 1.0)
-		bar_fill.size = Vector2(maxf(0.0, 56.0 * r), 2.0)
+		bar_fill.position = Vector2(0.0, 0.0)
+		bar_fill.size = Vector2(maxf(0.0, 56.0 * r), 3.0)
 		bar_fill.color = bar_col
 		bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar_bg.add_child(bar_fill)
+		bar_track.add_child(bar_fill)
 
 		var bot_l := Label.new()
 		bot_l.text = "%d/%d" % [cur_hp, m_hp]
@@ -1261,6 +1378,12 @@ func _open_party_menu(forced: bool) -> void:
 		hp_row.add_child(bot_l)
 
 		var p_idx := i
+		var btn_idx := _party_buttons.size()
+		b.mouse_entered.connect(func() -> void:
+			if not b.disabled:
+				_party_cursor = btn_idx
+				_highlight_party_cursor()
+		)
 		b.pressed.connect(_on_party_slot_chosen.bind(p_idx))
 		pgrid.add_child(b)
 		_party_buttons.append(b)
@@ -1271,6 +1394,7 @@ func _open_party_menu(forced: bool) -> void:
 		if not _party_buttons[k].disabled:
 			_party_cursor = k
 			break
+	_highlight_party_cursor()
 	_set_menu_state(MenuState.PARTY)
 
 
@@ -1425,10 +1549,63 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if menu_state == MenuState.PARTY:
 		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
-			if (event as InputEventKey).keycode in [KEY_ESCAPE, KEY_BACKSPACE] and not _forced_faint_switch:
+			var pkc := (event as InputEventKey).keycode
+			if pkc in [KEY_ESCAPE, KEY_BACKSPACE] and not _forced_faint_switch:
 				_play_ui_sfx("ui_cancel")
 				_show_main_menu(_default_prompt_text())
 				get_viewport().set_input_as_handled()
+			elif pkc in [KEY_LEFT, KEY_A]:
+				_move_party_cursor(-1)
+				get_viewport().set_input_as_handled()
+			elif pkc in [KEY_RIGHT, KEY_D]:
+				_move_party_cursor(1)
+				get_viewport().set_input_as_handled()
+			elif pkc in [KEY_UP, KEY_W]:
+				_move_party_cursor(-2)
+				get_viewport().set_input_as_handled()
+			elif pkc in [KEY_DOWN, KEY_S]:
+				_move_party_cursor(2)
+				get_viewport().set_input_as_handled()
+			elif pkc in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				if _party_cursor >= 0 and _party_cursor < _party_buttons.size() and not _party_buttons[_party_cursor].disabled:
+					_on_party_slot_chosen(_party_indices[_party_cursor])
+				else:
+					_play_ui_sfx("ui_cancel")
+				get_viewport().set_input_as_handled()
+			elif pkc >= KEY_1 and pkc <= KEY_6:
+				var slot_hk := pkc - KEY_1
+				if slot_hk >= 0 and slot_hk < _party_buttons.size() and not _party_buttons[slot_hk].disabled:
+					_on_party_slot_chosen(_party_indices[slot_hk])
+				else:
+					_play_ui_sfx("ui_cancel")
+				get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT and not _forced_faint_switch:
+			_play_ui_sfx("ui_cancel")
+			_show_main_menu(_default_prompt_text())
+			get_viewport().set_input_as_handled()
+		elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+			match (event as InputEventJoypadButton).button_index:
+				JOY_BUTTON_B:
+					if not _forced_faint_switch:
+						_play_ui_sfx("ui_cancel")
+						_show_main_menu(_default_prompt_text())
+						get_viewport().set_input_as_handled()
+				JOY_BUTTON_A:
+					if _party_cursor >= 0 and _party_cursor < _party_buttons.size() and not _party_buttons[_party_cursor].disabled:
+						_on_party_slot_chosen(_party_indices[_party_cursor])
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_DPAD_LEFT:
+					_move_party_cursor(-1)
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_DPAD_RIGHT:
+					_move_party_cursor(1)
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_DPAD_UP:
+					_move_party_cursor(-2)
+					get_viewport().set_input_as_handled()
+				JOY_BUTTON_DPAD_DOWN:
+					_move_party_cursor(2)
+					get_viewport().set_input_as_handled()
 
 
 # ==============================================================================
@@ -1556,6 +1733,7 @@ func _submit_player_action(act: Dictionary) -> void:
 		for next_slot in range(_selecting_player_slot + 1, p_list.size()):
 			if is_instance_valid(p_list[next_slot]) and p_list[next_slot].hp > 0:
 				_selecting_player_slot = next_slot
+				_sync_doubles_focus_plate()
 				_show_main_menu(_default_prompt_text())
 				return
 	_execute_full_turn()
@@ -1882,6 +2060,8 @@ func _begin_next_turn(prompt_txt: String) -> void:
 	_queued_primal_for_slot.clear()
 	if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.battle_hud):
 		arena_scene.battle_hud.set_turn_based_turn_number(turn_number)
+	_sync_hud_field_turns()
+	_sync_doubles_focus_plate()
 	_show_main_menu(prompt_txt)
 
 
@@ -1937,9 +2117,12 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var tgt_label := _format_battler_label(target, not is_p)
 
 	# 1. Pre-Move Classic Pokémon Status Checks: Flinch -> Sleep -> Freeze -> Paralysis!
+	# Note: If interrupted during a two-turn semi-invulnerable move (Fly/Dig/Dive/Phantom Force), clear untargetable state!
 	if bool(bs.get("flinched", false)):
 		bs["flinched"] = false
 		bs["two_turn_move"] = null
+		bs["two_turn_target"] = null
+		attacker._untargetable_timer = 0.0
 		await _show_turn_message("%s flinched and couldn't move!" % atk_label, 0.75)
 		return
 
@@ -1950,6 +2133,9 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		st -= 1
 		bs["sleep_turns"] = st
 		if st > 0:
+			bs["two_turn_move"] = null
+			bs["two_turn_target"] = null
+			attacker._untargetable_timer = 0.0
 			await _show_turn_message("%s is fast asleep." % atk_label, 0.72)
 			return
 		attacker.clear_status()
@@ -1961,11 +2147,17 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			attacker.clear_status()
 			await _show_turn_message("%s thawed out!" % atk_label, 0.65)
 		else:
+			bs["two_turn_move"] = null
+			bs["two_turn_target"] = null
+			attacker._untargetable_timer = 0.0
 			await _show_turn_message("%s is frozen solid!" % atk_label, 0.72)
 			return
 
 	if attacker.status == ArenaBattler.StatusCondition.PARALYSIS:
 		if randf() < 0.25:
+			bs["two_turn_move"] = null
+			bs["two_turn_target"] = null
+			attacker._untargetable_timer = 0.0
 			await _show_turn_message("%s is paralyzed! It can't move!" % atk_label, 0.75)
 			return
 
@@ -2064,17 +2256,25 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			or (mv.sets_weather == GameState.Weather.SANDSTORM and rock_id == "smooth_rock") \
 			or (mv.sets_weather == GameState.Weather.SNOW and rock_id == "icy_rock")
 		_weather_turns_left = 8 if ext else 5
+		_sync_hud_field_turns()
 	if mv.sets_terrain != GameState.Terrain.NONE and GameState.active_terrain == mv.sets_terrain:
 		_terrain_turns_left = 8 if attacker.get_held_item_id() == "terrain_extender" else 5
+		_sync_hud_field_turns()
 	if not mv.sets_screen.is_empty():
 		var side := attacker.get_battle_side()
 		var s_turns := 4 if mv.sets_screen == "tailwind" else (8 if attacker.get_held_item_id() == "light_clay" else 5)
 		(_side_screens_turns[side] as Dictionary)[mv.sets_screen] = s_turns
+	if mv.clears_screens:
+		for sk in ["player", "enemy"]:
+			var sm: Dictionary = _side_screens_turns[sk] as Dictionary
+			sm.erase("reflect")
+			sm.erase("light_screen")
+			sm.erase("aurora_veil")
 	if mv.toggles_trick_room:
 		_trick_room_turns_left = 5 if _trick_room_turns_left <= 0 else 0
 	if mv.wish_delay > 0.0:
 		var w_pct := mv.heal_percent if mv.heal_percent > 0.0 else 0.5
-		_side_wish_turns[attacker.get_battle_side()] = { "turns": 2, "heal": maxi(1, int(round(float(attacker.max_hp) * w_pct))) }
+		_side_wish_turns[attacker.get_battle_side()] = { "turns": 2, "heal": maxi(1, int(round(float(attacker.max_hp) * w_pct))), "slot": slot_i }
 	if mv.grants_protect and bool(res.get("protected", false)):
 		bs["protect_active"] = true
 	if mv.applies_taunt and is_instance_valid(target):
@@ -2140,9 +2340,48 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			if attacker.hp > pre_attacker_hp:
 				lines.append("%s restored its HP!" % atk_label)
 			elif GameState.active_weather != pre_weather:
-				lines.append("The weather shifted across the arena!")
+				match GameState.active_weather:
+					GameState.Weather.SUN: lines.append("The sunlight turned harsh!")
+					GameState.Weather.RAIN: lines.append("It started to rain!")
+					GameState.Weather.SANDSTORM: lines.append("A sandstorm kicked up!")
+					GameState.Weather.SNOW: lines.append("It started to snow!")
+					_: lines.append("The weather shifted across the arena!")
 			elif GameState.active_terrain != pre_terrain:
 				lines.append("The terrain resonated across the battlefield!")
+			elif mv.toggles_trick_room:
+				lines.append("%s twisted the dimensions!" % atk_label if _trick_room_turns_left > 0 else "The twisted dimensions returned to normal!")
+			elif not mv.sets_screen.is_empty():
+				var team_lbl := "your team" if is_p else "the opposing team"
+				if mv.sets_screen == "tailwind":
+					lines.append("The Tailwind blew from behind %s!" % team_lbl)
+				else:
+					lines.append("%s raised %s's defenses!" % [mv.sets_screen.replace("_", " ").capitalize(), team_lbl])
+			elif not mv.sets_hazard.is_empty():
+				var opp_lbl := "the opposing team" if is_p else "your team"
+				match mv.sets_hazard:
+					"stealth_rock": lines.append("Pointed stones float in the air around %s!" % opp_lbl)
+					"spikes": lines.append("Spikes were scattered around %s's feet!" % opp_lbl)
+					"toxic_spikes": lines.append("Poison spikes were scattered around %s's feet!" % opp_lbl)
+					"sticky_web": lines.append("A sticky web spreads out beneath %s's feet!" % opp_lbl)
+					_: lines.append("Hazards were set around %s!" % opp_lbl)
+			elif mv.resets_all_stat_stages:
+				lines.append("All stat changes were eliminated!")
+			elif mv.clears_hazards or mv.clears_own_hazards or mv.clears_all_hazards:
+				lines.append("The battlefield hazards were blown away!")
+			elif mv.applies_taunt:
+				lines.append("%s fell for the taunt!" % tgt_label)
+			elif mv.applies_encore_duration > 0.0:
+				lines.append("%s must do an encore!" % tgt_label)
+			elif mv.applies_perish_song:
+				lines.append("All Pokémon that heard the song will faint in 3 turns!")
+			elif mv.destiny_bond_duration > 0.0:
+				lines.append("%s is hoping to take its attacker down with it!" % atk_label)
+			elif mv.wish_delay > 0.0:
+				lines.append("%s made a wish!" % atk_label)
+			elif mv.cures_party_status:
+				lines.append("A soothing chime cured your team's status!")
+			elif mv.grants_focus_energy:
+				lines.append("%s is getting pumped!" % atk_label)
 			elif not mv.self_stat_changes.is_empty():
 				lines.append("%s's stats rose!" % atk_label)
 			elif not mv.target_stat_changes.is_empty() or not mv.timed_target_debuff.is_empty():
@@ -2227,13 +2466,12 @@ func _resolve_end_of_turn() -> void:
 				if b.types.has("Rock") or b.types.has("Ground") or b.types.has("Steel") or b.has_ability("magic_guard") or b.has_ability("sand_veil") or b.has_ability("sand_rush") or b.has_ability("sand_force") or b.has_ability("overcoat"):
 					continue
 				var chip := maxi(1, int(floor(float(b.max_hp) / 16.0)))
-				_apply_eot_damage(b, chip)
 				var lbl := _format_battler_label(b, b.is_player)
-				await _show_turn_message("%s is buffeted by the sandstorm!" % lbl, 0.58)
-				if not active or arena_scene._battle_over or _forced_faint_switch:
+				if await _apply_eot_damage_with_faint(b, chip, "%s is buffeted by the sandstorm!" % lbl, 0.58):
 					return
 		if _weather_turns_left > 0:
 			_weather_turns_left -= 1
+			_sync_hud_field_turns()
 			if _weather_turns_left <= 0:
 				var w_end := "The weather returned to normal."
 				match GameState.active_weather:
@@ -2242,6 +2480,7 @@ func _resolve_end_of_turn() -> void:
 					GameState.Weather.SANDSTORM: w_end = "The sandstorm subsided."
 					GameState.Weather.SNOW: w_end = "The snow stopped."
 				GameState.clear_weather()
+				_sync_hud_field_turns()
 				await _show_turn_message(w_end, 0.58)
 
 	# 2. Grassy Terrain healing & Terrain countdown
@@ -2255,8 +2494,10 @@ func _resolve_end_of_turn() -> void:
 					await _show_turn_message("%s restored HP from the Grassy Terrain!" % lbl, 0.52)
 		if _terrain_turns_left > 0:
 			_terrain_turns_left -= 1
+			_sync_hud_field_turns()
 			if _terrain_turns_left <= 0:
 				GameState.clear_terrain()
+				_sync_hud_field_turns()
 				await _show_turn_message("The terrain returned to normal.", 0.52)
 
 	# 3. Held Regen Relics (Leftovers, Aegis Root, Tidal Shell, Black Sludge), Speed Boost, Shed Skin
@@ -2277,9 +2518,7 @@ func _resolve_end_of_turn() -> void:
 				_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
 				await _show_turn_message("%s restored HP using its Black Sludge!" % lbl, 0.52)
 			elif not b.types.has("Poison") and not b.has_ability("magic_guard"):
-				_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) / 8.0))))
-				await _show_turn_message("%s was hurt by its Black Sludge!" % lbl, 0.55)
-				if not active or arena_scene._battle_over or _forced_faint_switch:
+				if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) / 8.0))), "%s was hurt by its Black Sludge!" % lbl, 0.55):
 					return
 		if b.has_ability("speed_boost"):
 			if b.modify_stat_stage("spd", 1, true) > 0:
@@ -2295,18 +2534,16 @@ func _resolve_end_of_turn() -> void:
 		var lbl := _format_battler_label(b, b.is_player)
 		var bs := _get_bstate(b)
 		if b.status == ArenaBattler.StatusCondition.BURN:
-			_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
-			await _show_turn_message("%s was hurt by its burn!" % lbl, 0.58)
+			if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) / 16.0))), "%s was hurt by its burn!" % lbl, 0.58):
+				return
 		elif b.status == ArenaBattler.StatusCondition.POISON:
-			_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) / 8.0))))
-			await _show_turn_message("%s was hurt by poison!" % lbl, 0.58)
+			if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) / 8.0))), "%s was hurt by poison!" % lbl, 0.58):
+				return
 		elif b.status == ArenaBattler.StatusCondition.BADLY_POISONED:
 			var n := maxi(1, int(bs.get("toxic_n", 1)))
 			bs["toxic_n"] = mini(15, n + 1)
-			_apply_eot_damage(b, maxi(1, int(floor(float(b.max_hp) * float(n) / 16.0))))
-			await _show_turn_message("%s was badly hurt by poison!" % lbl, 0.58)
-		if not active or arena_scene._battle_over or _forced_faint_switch:
-			return
+			if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) * float(n) / 16.0))), "%s was badly hurt by poison!" % lbl, 0.58):
+				return
 	for b in all_b:
 		if is_instance_valid(b) and b.hp > 0:
 			var pre_b_item := b.get_held_item_id()
@@ -2330,9 +2567,7 @@ func _resolve_end_of_turn() -> void:
 			pc -= 1
 			bs["perish_count"] = pc
 			if pc <= 0:
-				_apply_eot_damage(b, b.hp)
-				await _show_turn_message("%s's perish count fell to 0!" % lbl, 0.65)
-				if not active or arena_scene._battle_over or _forced_faint_switch:
+				if await _apply_eot_damage_with_faint(b, b.hp, "%s's perish count fell to 0!" % lbl, 0.65):
 					return
 			else:
 				await _show_turn_message("%s's perish count fell to %d!" % [lbl, pc], 0.52)
@@ -2360,7 +2595,7 @@ func _resolve_end_of_turn() -> void:
 				scr_map[sname] = rem
 		for sname in expired_scr:
 			scr_map.erase(sname)
-			GameState.set_side_screen(side_k, sname, 0.0)
+			GameState.clear_side_screen(side_k, sname)
 			var side_lbl := "Your team's" if side_k == "player" else "The opposing team's"
 			await _show_turn_message("%s %s wore off!" % [side_lbl, sname.replace("_", " ").capitalize()], 0.48)
 
@@ -2369,19 +2604,46 @@ func _resolve_end_of_turn() -> void:
 			var wt := int(w_dict.get("turns", 0)) - 1
 			if wt <= 0:
 				var wheal := int(w_dict.get("heal", 0))
+				var wslot := int(w_dict.get("slot", 0))
 				_side_wish_turns[side_k] = {}
-				var target_b: ArenaBattler = (arena_scene.player_battler as ArenaBattler) if side_k == "player" else (arena_scene.enemy_battler as ArenaBattler)
+				var side_list := _get_active_player_battlers() if side_k == "player" else _get_active_enemy_battlers()
+				var target_b: ArenaBattler = side_list[wslot] if (wslot >= 0 and wslot < side_list.size()) else ((arena_scene.player_battler as ArenaBattler) if side_k == "player" else (arena_scene.enemy_battler as ArenaBattler))
 				if is_instance_valid(target_b) and target_b.hp > 0 and wheal > 0:
 					_apply_eot_heal(target_b, wheal)
-					await _show_turn_message("A wish came true for %s!" % target_b.display_name.to_upper(), 0.55)
+					await _show_turn_message("A wish came true for %s!" % _format_battler_label(target_b, side_k == "player"), 0.55)
 			else:
 				w_dict["turns"] = wt
 
 	if _trick_room_turns_left > 0:
 		_trick_room_turns_left -= 1
 		if _trick_room_turns_left <= 0:
-			GameState.toggle_trick_room(0.0)
+			GameState.clear_trick_room()
 			await _show_turn_message("The twisted dimensions returned to normal!", 0.55)
+
+
+func _apply_eot_damage_with_faint(b: ArenaBattler, dmg: int, chip_msg: String, hold_sec: float = 0.58) -> bool:
+	## Applies End-of-Turn chip, narrates fainting cleanly, awaits async Trainer sendout,
+	## and returns true if the turn loop must abort (battle ended or forced player faint switch).
+	if not is_instance_valid(b) or b.hp <= 0 or dmg <= 0:
+		return false
+	var pre_species := b.species_id
+	var lbl := _format_battler_label(b, b.is_player)
+	_apply_eot_damage(b, dmg)
+	await _show_turn_message(chip_msg, hold_sec)
+	var did_faint := (not is_instance_valid(b)) or (b.hp <= 0) or (b.species_id != pre_species)
+	if did_faint:
+		await _show_turn_message("%s fainted!" % lbl, 0.72)
+	if not active or not is_instance_valid(arena_scene) or arena_scene._battle_over:
+		return true
+	if arena_scene._faint_transition_in_progress:
+		var wait_s := 0.0
+		while arena_scene._faint_transition_in_progress and wait_s < 4.5:
+			await get_tree().process_frame
+			wait_s += get_process_delta_time()
+	while not _pending_sendout_announce.is_empty():
+		var s_line: String = str(_pending_sendout_announce.pop_front())
+		await _show_turn_message(s_line, 0.65)
+	return (not active) or arena_scene._battle_over or _forced_faint_switch
 
 
 func _apply_eot_damage(b: ArenaBattler, dmg: int) -> void:
