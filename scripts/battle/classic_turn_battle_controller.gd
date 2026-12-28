@@ -206,6 +206,17 @@ func deactivate() -> void:
 	visible = false
 	is_executing_turn = false
 	_forced_faint_switch = false
+	# Restore any Turn-Based 99s semi-invulnerable timers (Fly/Dig/Dive/Phantom Force)
+	# and per-turn Endure/Protect timers before resuming Real-Time combat!
+	for b in _get_active_player_battlers() + _get_active_enemy_battlers():
+		if is_instance_valid(b):
+			var bs := _get_bstate(b)
+			if bs.get("two_turn_move") != null or b._untargetable_timer > 5.0:
+				bs["two_turn_move"] = null
+				bs["two_turn_target"] = null
+				b._untargetable_timer = 0.0
+				_set_two_turn_sprite_hidden(b, false)
+			_clear_transient_turn_flags(b)
 	if GameState != null:
 		GameState.turn_based_field_timers_paused = false
 	_set_menu_state(MenuState.HIDDEN)
@@ -216,10 +227,35 @@ func deactivate() -> void:
 func on_battle_ended() -> void:
 	is_executing_turn = false
 	_forced_faint_switch = false
+	for b in _get_active_player_battlers() + _get_active_enemy_battlers():
+		if is_instance_valid(b):
+			b._untargetable_timer = 0.0
+			_set_two_turn_sprite_hidden(b, false)
+			_clear_transient_turn_flags(b)
 	if GameState != null:
 		GameState.turn_based_field_timers_paused = false
 	_set_menu_state(MenuState.HIDDEN)
 	visible = false
+
+
+func _clear_transient_turn_flags(b: ArenaBattler) -> void:
+	if not is_instance_valid(b):
+		return
+	b._protect_timer = 0.0
+	b._endure_timer = 0.0
+	b._spiky_shield_active = false
+	b._burning_bulwark_active = false
+	b._flinch_timer = 0.0
+
+
+func _set_two_turn_sprite_hidden(b: ArenaBattler, vanished: bool) -> void:
+	if not is_instance_valid(b) or not is_instance_valid(arena_scene):
+		return
+	if is_instance_valid(arena_scene.pb_engine):
+		for f in arena_scene.pb_engine.get_all_fighters():
+			if is_instance_valid(f) and f.battler == b and is_instance_valid(f.billboard) and is_instance_valid(f.billboard.sprite):
+				f.billboard.sprite.modulate.a = 0.22 if vanished else 1.0
+				return
 
 
 func set_capture_sequence_hidden(hidden: bool) -> void:
@@ -915,12 +951,13 @@ func _build_ui() -> void:
 	_party_cancel_btn = Button.new()
 	_party_cancel_btn.name = "ClassicPartyCancelBtn"
 	_party_cancel_btn.text = "BACK [ESC]"
+	_party_cancel_btn.custom_minimum_size = Vector2(56.0, 13.0)
 	_party_cancel_btn.focus_mode = Control.FOCUS_NONE
 	_party_cancel_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_party_cancel_btn.add_theme_font_override("font", fnt)
 	_party_cancel_btn.add_theme_font_size_override("font_size", 5)
-	_party_cancel_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 5.0, 1.5))
-	_party_cancel_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 5.0, 1.5))
+	_party_cancel_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 7.0, 2.5))
+	_party_cancel_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 7.0, 2.5))
 	_party_cancel_btn.pressed.connect(func() -> void:
 		if not _forced_faint_switch:
 			_play_ui_sfx("ui_cancel")
@@ -1201,8 +1238,14 @@ func _refresh_move_inspector(slot_idx: int) -> void:
 	if prio != 0:
 		extras.append("PRIO %+d" % prio)
 	var tgt := _current_target_enemy()
-	if is_instance_valid(tgt) and _get_active_enemy_battlers().size() > 1:
-		extras.append("TGT:%s" % tgt.display_name.left(8).to_upper())
+	var alive_foes_cnt := 0
+	for eb_i in _get_active_enemy_battlers():
+		if is_instance_valid(eb_i) and eb_i.hp > 0:
+			alive_foes_cnt += 1
+	if alive_foes_cnt >= 2 and mv.category != MoveVFXData.Category.STATUS and ArenaBattler.is_spread_move(mv):
+		extras.append("SPREAD · ALL FOES")
+	elif is_instance_valid(tgt) and _get_active_enemy_battlers().size() > 1:
+		extras.append("TGT:%s" % tgt.display_name.left(12).to_upper())
 	elif mv.inflicts_status != ArenaBattler.StatusCondition.NONE:
 		extras.append("%s %d%%" % [ArenaBattler.status_to_string(mv.inflicts_status).to_upper(), int(round(mv.status_chance * 100.0))])
 	elif not mv.self_stat_changes.is_empty():
@@ -1331,8 +1374,16 @@ func _open_party_menu(forced: bool) -> void:
 		hb.add_child(vb)
 
 		var top_l := Label.new()
-		var st_str := ArenaBattler.status_to_string(ArenaBattler.parse_status_value(m.get("status", 0))).to_upper()
-		var tag := " [OUT]" if is_act else (" [FNT]" if cur_hp <= 0 else ((" [%s]" % st_str.left(3)) if not st_str.is_empty() else ""))
+		var parsed_st := ArenaBattler.parse_status_value(m.get("status", 0))
+		var st_code := ""
+		match parsed_st:
+			ArenaBattler.StatusCondition.BURN: st_code = "BRN"
+			ArenaBattler.StatusCondition.POISON: st_code = "PSN"
+			ArenaBattler.StatusCondition.BADLY_POISONED: st_code = "TOX"
+			ArenaBattler.StatusCondition.PARALYSIS: st_code = "PAR"
+			ArenaBattler.StatusCondition.SLEEP: st_code = "SLP"
+			ArenaBattler.StatusCondition.FREEZE: st_code = "FRZ"
+		var tag := " [OUT]" if is_act else (" [FNT]" if cur_hp <= 0 else ((" [%s]" % st_code) if not st_code.is_empty() else ""))
 		top_l.text = "%s Lv.%d%s" % [str(m.get("display_name", "?")).left(11), int(m.get("level", 1)), tag]
 		top_l.clip_text = true
 		top_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1887,14 +1938,13 @@ func _execute_full_turn() -> void:
 	_set_menu_state(MenuState.EXECUTING)
 	turn_started.emit(turn_number)
 
-	# Clear per-turn transient flags (flinch & protect reset at start of every turn)
+	# Clear per-turn transient flags (flinch, protect, endure, spiky shield & burning bulwark reset every turn!)
 	for b in _get_active_player_battlers() + _get_active_enemy_battlers():
 		if is_instance_valid(b):
 			var bs := _get_bstate(b)
 			bs["flinched"] = false
 			bs["protect_active"] = false
-			b._protect_timer = 0.0
-			b._flinch_timer = 0.0
+			_clear_transient_turn_flags(b)
 
 	var all_actions: Array[Dictionary] = []
 	for pa in _queued_player_actions:
@@ -2123,6 +2173,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		bs["two_turn_move"] = null
 		bs["two_turn_target"] = null
 		attacker._untargetable_timer = 0.0
+		_set_two_turn_sprite_hidden(attacker, false)
 		await _show_turn_message("%s flinched and couldn't move!" % atk_label, 0.75)
 		return
 
@@ -2136,6 +2187,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_move"] = null
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
+			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is fast asleep." % atk_label, 0.72)
 			return
 		attacker.clear_status()
@@ -2150,6 +2202,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_move"] = null
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
+			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is frozen solid!" % atk_label, 0.72)
 			return
 
@@ -2158,6 +2211,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_move"] = null
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
+			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is paralyzed! It can't move!" % atk_label, 0.75)
 			return
 
@@ -2186,6 +2240,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		bs["two_turn_move"] = mv
 		bs["two_turn_target"] = target
 		attacker._untargetable_timer = 99.0
+		_set_two_turn_sprite_hidden(attacker, true)
 		var v_txt := "%s vanished!" % atk_label
 		match mv.move_id:
 			"fly": v_txt = "%s flew up high!" % atk_label
@@ -2198,6 +2253,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		bs["two_turn_move"] = null
 		bs["two_turn_target"] = null
 		attacker._untargetable_timer = 0.0
+		_set_two_turn_sprite_hidden(attacker, false)
 
 	# 4. Consume PP & Announce Move!
 	_consume_pp(attacker, is_p, slot_i, mv, target)
@@ -2240,13 +2296,58 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		await _wait_beat(0.18)
 
 	# 5. Execute Move via ArenaBattler's full Pokémon formula!
+	# In 2v2 Doubles / 1v3 Trio Bosses, authentic Spread Moves (Earthquake, Surf, Rock Slide, Blizzard, etc.)
+	# strike ALL opposing active battlers at Gen 4-9 0.75x spread power!
+	var alive_spread_targets: Array[ArenaBattler] = []
+	if mv.category != MoveVFXData.Category.STATUS and ArenaBattler.is_spread_move(mv) and opp_list.size() > 1:
+		for cand_sp in opp_list:
+			if is_instance_valid(cand_sp) and cand_sp.hp > 0:
+				alive_spread_targets.append(cand_sp)
+	var is_multi_spread := alive_spread_targets.size() >= 2
+	var prev_spread_mult := attacker.pb_damage_multiplier
+	if is_multi_spread:
+		attacker.pb_damage_multiplier = prev_spread_mult * 0.75
 	var res: Dictionary = attacker.use_move(mv, target)
+	if is_multi_spread:
+		attacker.pb_damage_multiplier = prev_spread_mult
 	var dealt := int(res.get("damage", 0))
 	var eff := float(res.get("effectiveness", 1.0))
 	var is_crit := bool(res.get("crit", false))
 	var hits := int(res.get("hits", 1))
 	var recoil := int(res.get("recoil", 0))
 	var drained := int(res.get("drained", 0))
+
+	# Resolve splash hits on every additional alive opponent for multi-target Spread Moves!
+	var spread_extras: Array[Dictionary] = []
+	if is_multi_spread and is_instance_valid(attacker) and attacker.hp > 0:
+		for sp_tgt in alive_spread_targets:
+			if sp_tgt == target or not is_instance_valid(sp_tgt) or sp_tgt.hp <= 0:
+				continue
+			var sp_pre_hp := sp_tgt.hp
+			var sp_pre_species := sp_tgt.species_id
+			var sp_lbl := _format_battler_label(sp_tgt, not is_p)
+			var sp_dst_xz := dst_xz
+			if is_instance_valid(arena_scene.pb_engine):
+				var pbe_s: PBRankedArenaEngine = arena_scene.pb_engine as PBRankedArenaEngine
+				var dst_arr_s: Array[BattleFighterNode] = pbe_s.enemy_fighters if is_p else pbe_s.player_fighters
+				var sp_slot_i := opp_list.find(sp_tgt)
+				if sp_slot_i >= 0 and sp_slot_i < dst_arr_s.size() and is_instance_valid(dst_arr_s[sp_slot_i]):
+					sp_dst_xz = dst_arr_s[sp_slot_i].arena_pos_xz
+			attacker.pb_damage_multiplier = prev_spread_mult * 0.75
+			var sp_res: Dictionary = attacker.use_move(mv, sp_tgt)
+			attacker.pb_damage_multiplier = prev_spread_mult
+			var sp_dmg := int(sp_res.get("damage", 0))
+			if sp_dmg > 0 or bool(sp_res.get("blocked_by_protect", false)):
+				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)))
+			if sp_dmg > 0 and mv.flinch_duration > 0.0 and is_instance_valid(sp_tgt) and sp_tgt.hp > 0:
+				if not sp_tgt.has_ability("inner_focus"):
+					var fl_ch_s := clampf(mv.flinch_chance * AbilityManager.get_secondary_chance_multiplier(attacker), 0.0, 1.0)
+					if randf() <= fl_ch_s:
+						_get_bstate(sp_tgt)["flinched"] = true
+			spread_extras.append({
+				"battler": sp_tgt, "label": sp_lbl, "res": sp_res,
+				"pre_hp": sp_pre_hp, "pre_species": sp_pre_species,
+			})
 
 	# Track field durations on classic turn counters whenever weather / terrain / screens / Trick Room changed!
 	if mv.sets_weather != GameState.Weather.NONE and GameState.active_weather == mv.sets_weather:
@@ -2441,21 +2542,52 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			attacker.fainted.emit(attacker)
 			await _show_turn_message("%s took its attacker down with it!" % tgt_label, 0.78)
 
+	# Narrate additional spread-target hits & faints in 2v2 Doubles / 1v3 Bosses!
+	for sp_e in spread_extras:
+		var sp_b: ArenaBattler = sp_e["battler"] as ArenaBattler
+		var sp_l: String = str(sp_e["label"])
+		var sp_r: Dictionary = sp_e["res"] as Dictionary
+		var sp_d := int(sp_r.get("damage", 0))
+		var sp_eff := float(sp_r.get("effectiveness", 1.0))
+		if bool(sp_r.get("blocked_by_protect", false)):
+			await _show_turn_message("%s protected itself!" % sp_l, 0.55)
+		elif bool(sp_r.get("immune", false)) or (sp_eff <= 0.01 and sp_d == 0):
+			await _show_turn_message("It doesn't affect %s..." % sp_l, 0.55)
+		elif sp_d > 0:
+			if sp_eff >= 1.95:
+				await _show_turn_message("It's super effective on %s!" % sp_l, 0.52)
+			elif sp_eff > 0.01 and sp_eff < 0.95:
+				await _show_turn_message("It's not very effective on %s..." % sp_l, 0.52)
+		var sp_rep := is_instance_valid(sp_b) and sp_b.species_id != str(sp_e["pre_species"])
+		if is_instance_valid(sp_b) and int(sp_e["pre_hp"]) > 0 and (sp_b.hp <= 0 or sp_rep):
+			await _show_turn_message("%s fainted!" % sp_l, 0.72)
+
 	if is_instance_valid(attacker) and pre_attacker_hp > 0 and attacker.hp <= 0:
 		await _show_turn_message("%s fainted!" % atk_label, 0.78)
 
 
 func _resolve_end_of_turn() -> void:
 	var all_b := _get_active_player_battlers() + _get_active_enemy_battlers()
-	# Increment turns_on_field & Primal passive turn charge
+	# Snapshot initial species+party per battler node so any fresh replacement sent out mid-EoT
+	# (e.g. after Sandstorm/Burn/Poison KO) NEVER takes subsequent EoT ticks on its entry turn!
+	var eot_entry_sig: Dictionary = {}
 	for b in all_b:
 		if is_instance_valid(b) and b.hp > 0:
+			eot_entry_sig[b.get_instance_id()] = "%s#%d" % [b.species_id, b.party_index]
 			var bs := _get_bstate(b)
 			bs["turns_on_field"] = int(bs.get("turns_on_field", 0)) + 1
 			bs["protect_active"] = false
 			bs["destiny_bond"] = false
-			b._protect_timer = 0.0
+			_clear_transient_turn_flags(b)
 			b.add_primal_charge(15.0)
+
+	var _is_same_eot_mon := func(cand: ArenaBattler) -> bool:
+		if not is_instance_valid(cand) or cand.hp <= 0:
+			return false
+		var bid := cand.get_instance_id()
+		if not eot_entry_sig.has(bid):
+			return false
+		return str(eot_entry_sig[bid]) == ("%s#%d" % [cand.species_id, cand.party_index])
 
 	# 1. Weather tick & countdown
 	if GameState.active_weather != GameState.Weather.NONE:
@@ -2487,7 +2619,7 @@ func _resolve_end_of_turn() -> void:
 	if GameState.active_terrain != GameState.Terrain.NONE:
 		if GameState.active_terrain == GameState.Terrain.GRASSY:
 			for b in all_b:
-				if is_instance_valid(b) and b.hp > 0 and b.hp < b.max_hp and b.is_grounded():
+				if _is_same_eot_mon.call(b) and b.hp < b.max_hp and b.is_grounded():
 					var h_amt := maxi(1, int(floor(float(b.max_hp) / 16.0)))
 					_apply_eot_heal(b, h_amt)
 					var lbl := _format_battler_label(b, b.is_player)
@@ -2502,7 +2634,7 @@ func _resolve_end_of_turn() -> void:
 
 	# 3. Held Regen Relics (Leftovers, Aegis Root, Tidal Shell, Black Sludge), Speed Boost, Shed Skin
 	for b in all_b:
-		if not is_instance_valid(b) or b.hp <= 0:
+		if not _is_same_eot_mon.call(b):
 			continue
 		var lbl := _format_battler_label(b, b.is_player)
 		var hitem := b.get_held_item_id()
@@ -2520,6 +2652,8 @@ func _resolve_end_of_turn() -> void:
 			elif not b.types.has("Poison") and not b.has_ability("magic_guard"):
 				if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) / 8.0))), "%s was hurt by its Black Sludge!" % lbl, 0.55):
 					return
+		if not _is_same_eot_mon.call(b):
+			continue
 		if b.has_ability("speed_boost"):
 			if b.modify_stat_stage("spd", 1, true) > 0:
 				await _show_turn_message("%s's Speed Boost raised its Speed!" % lbl, 0.52)
@@ -2529,7 +2663,7 @@ func _resolve_end_of_turn() -> void:
 
 	# 4. Classic Status Damage (Burn 1/16, Poison 1/8, Toxic N/16) + Post-Chip Berry Trigger Check!
 	for b in all_b:
-		if not is_instance_valid(b) or b.hp <= 0 or b.has_ability("magic_guard"):
+		if not _is_same_eot_mon.call(b) or b.has_ability("magic_guard"):
 			continue
 		var lbl := _format_battler_label(b, b.is_player)
 		var bs := _get_bstate(b)
@@ -2545,7 +2679,7 @@ func _resolve_end_of_turn() -> void:
 			if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) * float(n) / 16.0))), "%s was badly hurt by poison!" % lbl, 0.58):
 				return
 	for b in all_b:
-		if is_instance_valid(b) and b.hp > 0:
+		if _is_same_eot_mon.call(b):
 			var pre_b_item := b.get_held_item_id()
 			if not pre_b_item.is_empty() and b.try_trigger_held_berry():
 				var bd := RelicManager.get_relic_data(pre_b_item)
@@ -2554,7 +2688,7 @@ func _resolve_end_of_turn() -> void:
 
 	# 5. Perish Song, Taunt, Encore, Monarch Haste, Screens, Trick Room & Wish Countdowns
 	for b in all_b:
-		if not is_instance_valid(b) or b.hp <= 0:
+		if not _is_same_eot_mon.call(b):
 			continue
 		var lbl := _format_battler_label(b, b.is_player)
 		var bs := _get_bstate(b)

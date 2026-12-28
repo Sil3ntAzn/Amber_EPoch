@@ -1655,8 +1655,8 @@ func _build_ui() -> void:
 	_bench_key_badge.anchor_bottom = 0.0
 	_bench_key_badge.offset_left = 5.0
 	_bench_key_badge.offset_right = 20.0
-	_bench_key_badge.offset_top = -5.4
-	_bench_key_badge.offset_bottom = 0.8
+	_bench_key_badge.offset_top = -6.2
+	_bench_key_badge.offset_bottom = 0.0
 	_bench_key_badge.visible = false
 	_bench_key_badge.mouse_filter = Control.MOUSE_FILTER_STOP
 	_bench_key_badge.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -3386,8 +3386,8 @@ func _rebuild_move_buttons() -> void:
 		tp_sb.set_border_width_all(1)
 		tp_sb.set_corner_radius_all(1)
 		tp_sb.anti_aliasing = false
-		tp_sb.content_margin_left = 1.4
-		tp_sb.content_margin_right = 1.4
+		tp_sb.content_margin_left = 2.4
+		tp_sb.content_margin_right = 2.4
 		tp_sb.content_margin_top = -0.3
 		tp_sb.content_margin_bottom = 0.7
 		type_pill.add_theme_stylebox_override("panel", tp_sb)
@@ -4617,7 +4617,13 @@ func show_ability_proc_toast(is_player_side: bool, ability_name: String, accent_
 		pip_node.color = accent_color.lightened(0.22)
 	var lbl_node := panel.get_node_or_null("ToastRow/AbilityNameLabel") as Label
 	if is_instance_valid(lbl_node):
-		lbl_node.text = "[%s]" % clean_name if detail_text.is_empty() else "[%s · %s]" % [clean_name, detail_text.to_upper()]
+		var clean_detail := detail_text.strip_edges().to_upper()
+		# Deduplicate redundant ability detail prefixes (e.g. "SAND STREAM · SAND STREAM!" or "DROUGHT · DROUGHT: HARSH SUN!")
+		if clean_detail.begins_with(clean_name + ":"):
+			clean_detail = clean_detail.substr(clean_name.length() + 1).strip_edges()
+		elif clean_detail == clean_name or clean_detail == (clean_name + "!"):
+			clean_detail = ""
+		lbl_node.text = "[%s]" % clean_name if clean_detail.is_empty() else "[%s · %s]" % [clean_name, clean_detail]
 		lbl_node.add_theme_color_override("font_color", accent_color.lerp(Color("#FFF6DC"), 0.52))
 
 	# Anchor cleanly below the creature's HP plate (left for player, right below utility buttons for enemy)

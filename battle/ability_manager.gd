@@ -73,7 +73,7 @@ const ABILITIES: Dictionary = {
 	"sand_stream": {
 		"name": "Sand Stream", "category": "weather_setter",
 		"weather": GameState.Weather.SANDSTORM, "rock_item": "smooth_rock",
-		"callout": "SAND STREAM!", "color": Color(0.88, 0.75, 0.44),
+		"callout": "SANDSTORM!", "color": Color(0.88, 0.75, 0.44),
 	},
 	"snow_warning": {
 		"name": "Snow Warning", "category": "weather_setter",
@@ -83,22 +83,22 @@ const ABILITIES: Dictionary = {
 	"electric_surge": {
 		"name": "Electric Surge", "category": "terrain_setter",
 		"terrain": GameState.Terrain.ELECTRIC,
-		"callout": "ELECTRIC SURGE!", "color": Color(1.0, 0.90, 0.25),
+		"callout": "ELECTRIC TERRAIN!", "color": Color(1.0, 0.90, 0.25),
 	},
 	"grassy_surge": {
 		"name": "Grassy Surge", "category": "terrain_setter",
 		"terrain": GameState.Terrain.GRASSY,
-		"callout": "GRASSY SURGE!", "color": Color(0.38, 0.92, 0.45),
+		"callout": "GRASSY TERRAIN!", "color": Color(0.38, 0.92, 0.45),
 	},
 	"psychic_surge": {
 		"name": "Psychic Surge", "category": "terrain_setter",
 		"terrain": GameState.Terrain.PSYCHIC,
-		"callout": "PSYCHIC SURGE!", "color": Color(0.95, 0.42, 0.82),
+		"callout": "PSYCHIC TERRAIN!", "color": Color(0.95, 0.42, 0.82),
 	},
 	"misty_surge": {
 		"name": "Misty Surge", "category": "terrain_setter",
 		"terrain": GameState.Terrain.MISTY,
-		"callout": "MISTY SURGE!", "color": Color(0.98, 0.72, 0.90),
+		"callout": "MISTY TERRAIN!", "color": Color(0.98, 0.72, 0.90),
 	},
 
 	# --- Weather Speed / Cooldown Abusers (+35%) & Weather Recovery ---

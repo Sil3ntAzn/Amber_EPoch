@@ -3521,6 +3521,7 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 				exclude_idxs.append(pf.battler.party_index)
 		var next_p := _find_next_alive_party_index(exclude_idxs)
 		if next_p >= 0:
+			fainted_b.reset_primal_awakening()
 			fainted_b.party_index = next_p
 			fainted_b.sync_from_party(next_p)
 			fainted_b.reset_move_cooldowns()
@@ -3536,6 +3537,7 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 				if classic_turn_controller.is_executing_turn:
 					classic_turn_controller._pending_sendout_announce.append("Go! %s!" % fainted_b.display_name.to_upper())
 			_refresh_sprites()
+			_rebuild_bench_switch_strip()
 			if pb_engine.focused_player_slot == slot_idx:
 				_on_pb_focus_slot_changed(slot_idx)
 			_set_log("Go! %s stepped into Slot %d!" % [fainted_b.display_name, slot_idx + 1])
@@ -3556,6 +3558,7 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 			var next_mon: Dictionary = _trainer_roster[_trainer_next_reserve_idx]
 			_trainer_next_reserve_idx += 1
 			battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - _trainer_next_reserve_idx)
+			fainted_b.reset_primal_awakening()
 			var hydrated := _load_enemy_into_battler(fainted_b, next_mon, "")
 			if slot_idx < _enemy_slot_dicts.size():
 				_enemy_slot_dicts[slot_idx] = hydrated
@@ -7655,8 +7658,8 @@ func _rebuild_bench_switch_strip() -> void:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.anchor_left = 0.08
 		icon.anchor_right = 0.92
-		icon.anchor_top = 0.14
-		icon.anchor_bottom = 0.78
+		icon.anchor_top = 0.22
+		icon.anchor_bottom = 0.80
 		var bench_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(m) if DeoxysFormDB.is_deoxys_member(m) else sp_id
 		var bench_visual_mon: Dictionary = m.duplicate()
 		if bench_vis_id != sp_id:
@@ -7709,9 +7712,9 @@ func _rebuild_bench_switch_strip() -> void:
 			bk_lbl.anchor_top = 0.0
 			bk_lbl.anchor_bottom = 0.0
 			bk_lbl.offset_left = 1.0
-			bk_lbl.offset_right = -1.6
-			bk_lbl.offset_top = 1.2
-			bk_lbl.offset_bottom = 7.2
+			bk_lbl.offset_right = -2.0
+			bk_lbl.offset_top = 2.6
+			bk_lbl.offset_bottom = 8.6
 			bk_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
 			bk_lbl.add_theme_font_size_override("font_size", 4)
 			bk_lbl.add_theme_color_override("font_color", Color("#FFE28A") if is_alive else Color(0.55, 0.52, 0.48, 0.60))

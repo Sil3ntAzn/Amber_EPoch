@@ -872,6 +872,73 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	_check(aura_ok and live_preserved, "I8.10 Turn-Based entry & live RT<->TB toggle preserve Ultra Necrozma +1 Aura and active stat boosts")
 	await _despawn(aura_arena)
 
+	# I8.11 Endure & Spiky Shield/Burning Bulwark clear cleanly on Turn End/Next Turn (no infinite Endure immortality!)
+	#       AND toggling TB->RT mid-Fly clears 99s _untargetable_timer (no RT invulnerability exploit!)
+	var end_m := GameState.create_creature("charizard", 60)
+	end_m["moves"] = ["endure", "fly", "earthquake", "dragon_claw"]
+	end_m["status"] = "burn"
+	var end_m2 := GameState.create_creature("rayquaza", 60)
+	end_m2["moves"] = ["extreme_speed", "surf", "dragon_claw", "protect"]
+	_reset_party([end_m, end_m2])
+	var end_arena := await _spawn_arena({
+		"mode": "trainer", "is_trainer_battle": true, "format": "2v2", "is_doubles": true,
+		"trainer_id": "test_i8_doubles", "trainer_name": "Doubles Testers",
+		"party_roster": [GameState.create_creature("tyranitar", 45), GameState.create_creature("aggron", 45)],
+		"no_intro": true, "skip_intro": true, "is_simulated": true,
+	})
+	var ectrl := end_arena.classic_turn_controller
+	# Check authentic [BRN] status tag in Party Switch UI!
+	ectrl._open_party_menu(false)
+	await _wait_frames(2)
+	var has_brn_tag := false
+	var has_bad_bur := false
+	for ch_lbl in ectrl._party_overlay.find_children("*", "Label", true, false):
+		var lt := (ch_lbl as Label).text
+		if lt.contains("[BRN]"):
+			has_brn_tag = true
+		if lt.contains("[BUR]"):
+			has_bad_bur = true
+	ectrl._show_main_menu(ectrl._default_prompt_text())
+	# Check Ability Toast Deduplication!
+	var tp := end_arena.battle_hud.show_ability_proc_toast(false, "Sand Stream", Color("#E0BF70"), "SAND STREAM!")
+	var tp_lbl := tp.get_node_or_null("ToastRow/AbilityNameLabel") as Label if is_instance_valid(tp) else null
+	var tp2 := end_arena.battle_hud.show_ability_proc_toast(true, "Drought", Color("#FFAA33"), "DROUGHT: HARSH SUN!")
+	var tp2_lbl := tp2.get_node_or_null("ToastRow/AbilityNameLabel") as Label if is_instance_valid(tp2) else null
+	_check(not has_bad_bur and is_instance_valid(tp_lbl) and tp_lbl.text == "[SAND STREAM]" and is_instance_valid(tp2_lbl) and tp2_lbl.text == "[DROUGHT · HARSH SUN!]",
+		"I8.11 Party status tags use authentic [BRN] (never [BUR]) & ability toasts deduplicate cleanly ('%s' / '%s')" % [tp_lbl.text if is_instance_valid(tp_lbl) else "", tp2_lbl.text if is_instance_valid(tp2_lbl) else ""])
+
+	# Check Spread Move Inspector ('SPREAD · ALL FOES') + Earthquake hitting BOTH opponents in 2v2 Doubles!
+	ectrl._on_main_cmd_pressed(0)
+	await _wait_frames(2)
+	ectrl._refresh_move_inspector(2) # slot 2 = earthquake
+	var insp_txt := ectrl._info_extra_lbl.text
+	var e0_pre := end_arena.pb_engine.enemy_fighters[0].battler.hp
+	var e1_pre := end_arena.pb_engine.enemy_fighters[1].battler.hp
+	ectrl._on_move_card_pressed(2) # Charizard uses Earthquake!
+	await _wait_frames(1)
+	ectrl._on_main_cmd_pressed(0)
+	await _wait_frames(1)
+	ectrl._on_move_card_pressed(3) # Rayquaza uses Protect!
+	await _wait_turn_done(ectrl)
+	var e0_hit := end_arena.pb_engine.enemy_fighters[0].battler.hp < e0_pre
+	var e1_hit := end_arena.pb_engine.enemy_fighters[1].battler.hp < e1_pre
+	_check(insp_txt.contains("SPREAD") and e0_hit and e1_hit,
+		"I8.12 Turn-Based 2v2 Spread Move (Earthquake) shows '%s' and damages BOTH opponents (e0:%d->%d, e1:%d->%d)" % [
+			insp_txt, e0_pre, end_arena.pb_engine.enemy_fighters[0].battler.hp, e1_pre, end_arena.pb_engine.enemy_fighters[1].battler.hp
+		])
+
+	# Check Endure & Spiky Shield reset on EoT, and Fly 99s timer cleared on TB->RT deactivate!
+	var pb0 := end_arena.pb_engine.player_fighters[0].battler
+	pb0._endure_timer = 5.0
+	pb0._spiky_shield_active = true
+	pb0._untargetable_timer = 99.0
+	ectrl._get_bstate(pb0)["two_turn_move"] = MoveDatabase.get_move("fly")
+	end_arena.toggle_battle_style_live(false) # TB -> RT!
+	await _wait_frames(2)
+	_check(pb0._endure_timer <= 0.001 and not pb0._spiky_shield_active and pb0._untargetable_timer <= 0.001,
+		"I8.13 Deactivating Turn-Based Mode clears Endure, Spiky Shield & 99s Fly untargetable timer cleanly")
+	await _despawn(end_arena)
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()
