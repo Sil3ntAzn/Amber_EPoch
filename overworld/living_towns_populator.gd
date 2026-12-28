@@ -163,6 +163,8 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "seabird", 2)
 	_add_legendary_shrine_portal(zone, "PortalAmberPreserve", "amber_preserve_sanctuary", "AMBER PRESERVE SANCTUARY",
 		"res://scenes/pois/AmberPreserveSanctuary.tscn", Vector2(520.0, 240.0), "", Color("#48D87C"), Color("#FFD868"))
+	_add_legendary_shrine_portal(zone, "PortalFernhollowClearing", "fernhollow_clearing", "FERNHOLLOW CLEARING",
+		"res://scenes/pois/FernhollowClearing.tscn", Vector2(256.0, 156.0), "", Color("#52DC88"), Color("#D8F89C"))
 	_add_regi_braille_vault(zone, "RegiVaultRegiflora", "regiflora", Vector2(248.0, 56.0))
 
 
@@ -201,6 +203,10 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "seabird", 2)
 	_add_legendary_shrine_portal(zone, "PortalGildedAnomaly", "gilded_anomaly_outskirts", "GILDED TRAIL (GOLDEN GLIMMER)",
 		"res://scenes/pois/GildedAnomalyOutskirts.tscn", Vector2(108.0, 296.0), "", Color("#FFD254"), Color("#FFF2B8"))
+	_add_legendary_shrine_portal(zone, "PortalFuseCrucible", "basalt_haven_fuse_crucible", "THE FUSE CRUCIBLE (ACT I LAB)",
+		"res://scenes/landmarks/BasaltHaven_FuseCrucible.tscn", Vector2(468.0, 324.0), "", Color("#36E4FF"), Color("#FFD054"))
+	_add_legendary_shrine_portal(zone, "PortalBasaltOutpost", "basalt_haven_outpost", "BASALT HAVEN OUTPOST",
+		"res://scenes/pois/BasaltHavenOutpost.tscn", Vector2(108.0, 384.0), "", Color("#E6A844"), Color("#FFF0B8"))
 	_add_regi_braille_vault(zone, "SealedChamberBrailleStele", "", Vector2(276.0, 56.0), "sealed_chamber_stele")
 	if OperationSynapseManager.is_unlocked() and OperationSynapseManager.get_current_act() >= 1:
 		_add_legendary_shrine_portal(zone, "PortalBasaltChasmChronoRift", "basalt_chasm_chrono_rift", "BASALT CHASM CHRONO-RIFT",
@@ -242,6 +248,8 @@ static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
 		PackedStringArray(["NW Basalt Stadium", "West Quarry Bazaar", "Oasis Berry Stall", "Apricorn Smithy", "Med-Bay & Mart"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_superboss_npc(zone, "SuperbossStevenNPC", "steven", Vector2(352.0, 252.0))
+	_add_legendary_shrine_portal(zone, "PortalHearthstoneMessHall", "hearthstone_mess_hall", "HEARTHSTONE MESS HALL",
+		"res://scenes/pois/HearthstoneMessHall.tscn", Vector2(544.0, 292.0), "", Color("#F48A36"), Color("#FFE494"))
 	_add_regi_braille_vault(zone, "RegiVaultRegiterra", "regiterra", Vector2(56.0, 408.0))
 
 
@@ -306,6 +314,10 @@ static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
 		"apex_trial_2_cleared",
 		PackedStringArray(["Obsidian Syndicate HQ", "Triassic Circuit Arena", "Amber Exchange Tower", "Sparkcrag Guildhall", "Kindle Commerce Plaza", "Med-Bay"]))
 	_add_sky_gliders(zone, "pterosaur", 3)
+	_add_legendary_shrine_portal(zone, "PortalSparkcragSanctum", "sparkcrag_sanctum", "SPARKCRAG SANCTUM (ACT I)",
+		"res://scenes/landmarks/SparkcragSanctum.tscn", Vector2(336.0, 444.0), "", Color("#FF8E3C"), Color("#FFE082"))
+	_add_legendary_shrine_portal(zone, "PortalSparkcragCaverns", "sparkcrag_caverns", "SPARKCRAG CAVERNS",
+		"res://scenes/landmarks/SparkcragCaverns.tscn", Vector2(696.0, 272.0), "", Color("#5CE6FF"), Color("#C6F8FF"))
 
 
 static func _populate_amberlink_hub(zone: OverworldZone2D) -> void:
@@ -379,6 +391,8 @@ static func _populate_ashcradle(zone: OverworldZone2D) -> void:
 		PackedStringArray(["NW Caldera Arena", "Lavaridge Herb Apothecary", "Hot-Spring Med-Bay & Bath", "Central Forge Anvil", "East Ember Smith"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_superboss_npc(zone, "SuperbossAshNPC", "ash", Vector2(400.0, 380.0))
+	_add_legendary_shrine_portal(zone, "PortalAshcradleFoundry", "ashcradle_foundry", "ASHCRADLE FOUNDRY",
+		"res://scenes/landmarks/AshcradleFoundry.tscn", Vector2(672.0, 316.0), "", Color("#FF6A28"), Color("#FFD25A"))
 	_add_regi_braille_vault(zone, "RegiVaultRegipyre", "regipyre", Vector2(88.0, 456.0))
 
 
@@ -593,6 +607,10 @@ static func _populate_drakeperch(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalRayquaza", "shrine_drakeperch_rayquaza", "DRAKEPERCH SKY-SPINE PILLAR",
 		"res://overworld/sanctuaries/shrine_drakeperch_rayquaza.tscn", Vector2(316.0, 224.0), "storm_glass_prism", Color("#4CE89A"), Color("#F4B840"))
+	_add_legendary_shrine_portal(zone, "PortalDrakeperchSpire", "drakeperch_spire", "DRAKEPERCH SPIRE",
+		"res://scenes/landmarks/DrakeperchSpire.tscn", Vector2(576.0, 232.0), "", Color("#9E78FF"), Color("#63E2FF"))
+	_add_legendary_shrine_portal(zone, "PortalProvingPitRental", "proving_pit_rental", "PROVING PIT RENTAL ARENA",
+		"res://scenes/pois/ProvingPitRental.tscn", Vector2(588.0, 412.0), "", Color("#E67A40"), Color("#FFE084"))
 	_add_superboss_npc(zone, "SuperbossBlueNPC", "blue", Vector2(506.0, 226.0))
 	_add_regi_braille_vault(zone, "RegiVaultRegiumbra", "regiumbra", Vector2(488.0, 56.0))
 
@@ -626,6 +644,10 @@ static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
 		"is_prime_sovereign",
 		PackedStringArray(["Battle Tower Summit", "West Tournament Tent", "East Med-Bay", "Kindle Campfire Hub"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
+	_add_legendary_shrine_portal(zone, "PortalRimwatchAscent", "rimwatch_ascent", "RIMWATCH ASCENT & AMPHITHEATER",
+		"res://scenes/landmarks/RimwatchAscent.tscn", Vector2(608.0, 140.0), "", Color("#FF7A38"), Color("#FFE080"))
+	_add_legendary_shrine_portal(zone, "PortalRimwatchSummit", "rimwatch_summit", "RIMWATCH SUMMIT OVERLOOK",
+		"res://scenes/landmarks/RimwatchSummit.tscn", Vector2(272.0, 364.0), "", Color("#7AE8FF"), Color("#FFD466"))
 	_add_regi_braille_vault(zone, "RegiVaultRegibrawl", "regibrawl", Vector2(776.0, 264.0))
 
 
@@ -661,6 +683,12 @@ static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalGroudon", "shrine_worldhearth_groudon", "WORLDHEARTH MAGMA VAULT",
 		"res://overworld/sanctuaries/shrine_worldhearth_groudon.tscn", Vector2(354.0, 210.0), "molten_core", Color("#FF6A28"), Color("#FFD25A"))
+	_add_legendary_shrine_portal(zone, "PortalGeyserwindGallery", "geyserwind_hall", "GEYSERWIND TURBINE HALL",
+		"res://scenes/landmarks/GeyserwindHall.tscn", Vector2(232.0, 396.0), "", Color("#62DCFF"), Color("#FFF2B8"))
+	_add_legendary_shrine_portal(zone, "PortalWorldhearthDescent", "worldhearth_descent", "WORLDHEARTH CALDERA DESCENT",
+		"res://scenes/landmarks/WorldhearthDescent.tscn", Vector2(484.0, 436.0), "", Color("#FF5828"), Color("#FFD254"))
+	_add_legendary_shrine_portal(zone, "PortalWorldhearthObservatory", "worldhearth_observatory", "WORLDHEARTH OBSERVATORY",
+		"res://scenes/pois/WorldhearthObservatory.tscn", Vector2(560.0, 368.0), "", Color("#B868FF"), Color("#63E2FF"))
 	_add_superboss_npc(zone, "SuperbossRedNPC", "red", Vector2(384.0, 260.0))
 	if SecretSuperbossManager.is_summit_unlocked():
 		_add_superboss_npc(zone, "SuperbossFirstAccordNPC", "first_accord_champion", Vector2(408.0, 224.0))
@@ -962,7 +990,10 @@ static func _add_legendary_shrine_portal(
 		return existing as LegendarySanctuaryShrine
 	var sh := LegendarySanctuaryShrine.new()
 	sh.name = node_name
-	sh.position = pos
+	var safe_pos := pos
+	if zone.is_point_blocked_for_creature_spawn(pos, null, 18.0):
+		safe_pos = zone.find_nearest_walkable_ground_pos(pos, null, 144.0)
+	sh.position = safe_pos
 	sh.sanctuary_id = sanctuary_id
 	sh.shrine_title = shrine_title
 	sh.chamber_scene_path = scene_path

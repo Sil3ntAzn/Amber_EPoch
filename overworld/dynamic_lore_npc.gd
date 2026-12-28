@@ -136,7 +136,7 @@ func _ready() -> void:
 	refresh_story_visibility()
 
 
-func _on_story_state_changed(_a: Variant = null, _b: Variant = null) -> void:
+func _on_story_state_changed(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:
 	refresh_story_visibility()
 
 

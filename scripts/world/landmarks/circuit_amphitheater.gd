@@ -26,11 +26,14 @@ func _ready() -> void:
 	super._ready()
 	if QuestManager != null:
 		cleared_councilors = int(QuestManager.get_poi_flag("amphitheater_council_cleared", 0))
+		if GameState != null and bool(GameState.get_flag("act3_apex_cup_champion", false)) and not bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false)):
+			complete_champion_climax()
 	_refresh_amphitheater_hint_bar()
 
 
 func _refresh_amphitheater_hint_bar() -> void:
-	var nxt := "[E] COUNCILOR %d/4" % (cleared_councilors + 1) if cleared_councilors < COUNCIL_ROSTER.size() else "[E] CHAMPION VEX FINALE"
+	var crowned := QuestManager != null and bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false))
+	var nxt := "[E] CHAMPION PLAQUE" if crowned else ("[E] COUNCILOR %d/4" % (cleared_councilors + 1) if cleared_councilors < COUNCIL_ROSTER.size() else "[E] CHAMPION VEX FINALE")
 	add_action_hint_bar("%s  ·  [ESC] EXIT TO RIMWATCH" % nxt)
 
 
@@ -199,7 +202,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_interact:
 		get_viewport().set_input_as_handled()
 		var live_sc := perform_scene_change or is_live_standalone_scene()
-		if cleared_councilors < COUNCIL_ROSTER.size():
+		if QuestManager != null and bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false)):
+			show_bronze_dialogue("CIRCUIT AMPHITHEATER", "[PRIME SOVEREIGN]", "Your name is carved into the golden Circuit Amphitheater honor frieze above the Kindle Isles!")
+		elif cleared_councilors < COUNCIL_ROSTER.size():
 			start_council_bout(cleared_councilors, live_sc)
 		else:
 			start_champion_climax(live_sc)

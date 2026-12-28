@@ -856,6 +856,12 @@ func build_bronze_button(text: String, accent_crimson: bool = false, min_sz: Vec
 
 func launch_landmark_battle(battle_context: Dictionary, do_scene_change: bool = false) -> Dictionary:
 	_last_battle_context = battle_context.duplicate(true)
+	var self_scene := scene_file_path.strip_edges()
+	if not self_scene.is_empty():
+		if str(_last_battle_context.get("return_scene_path", "")).strip_edges().is_empty():
+			_last_battle_context["return_scene_path"] = self_scene
+		if GameState != null and (do_scene_change or perform_scene_change):
+			GameState.snapshot_overworld_return_state(self_scene, Vector2.ZERO, Vector2.DOWN)
 	if GameState != null:
 		GameState.pending_battle_context = _last_battle_context.duplicate(true)
 	landmark_battle_requested.emit(_last_battle_context.duplicate(true))

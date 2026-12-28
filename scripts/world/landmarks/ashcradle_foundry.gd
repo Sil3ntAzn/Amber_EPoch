@@ -26,6 +26,8 @@ func _ready() -> void:
 	super._ready()
 	if QuestManager != null:
 		apexes_rescued = bool(QuestManager.get_poi_flag("ashcradle_apexes_rescued", false))
+		if not apexes_rescued and GameState != null and bool(GameState.get_flag("ashcradle_admin_sera_defeated", false)):
+			complete_apex_rescue()
 		if not apexes_rescued and not QuestManager.is_quest_completed("msq_act2_ashcradle_foundry"):
 			if not QuestManager.is_quest_active("msq_act2_ashcradle_foundry"):
 				QuestManager.start_quest("msq_act2_ashcradle_foundry", false)
@@ -219,6 +221,7 @@ func trigger_admin_sera_rescue_battle(do_scene_change: bool = false) -> Dictiona
 			GameState.create_creature("chandelure", 41),
 		],
 		"landmark_id": landmark_id,
+		"flag_on_victory": "ashcradle_admin_sera_defeated",
 	}
 	apex_rescue_battle_started.emit(bctx.duplicate(true))
 	return launch_landmark_battle(bctx, do_scene_change)

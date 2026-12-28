@@ -17407,6 +17407,13 @@ func unlock_field_gear(gear_id: String, auto_save: bool = true) -> bool:
 	var meta: Dictionary = FIELD_GEAR_CATALOG[key] as Dictionary
 	var disp_name: String = str(meta.get("display_name", key.replace("_", " ").capitalize()))
 	set_flag("gear_" + key + "_unlocked", true, false)
+	var gear_to_story_flag: Dictionary = {
+		"sonic_breaker": StoryFlags.HAS_AMBER_CUTTER,
+		"thermal_skimmer": StoryFlags.HAS_TIDE_RAFT,
+		"amber_grapple": StoryFlags.HAS_CLIFF_CLAW,
+	}
+	if gear_to_story_flag.has(key):
+		set_flag(str(gear_to_story_flag[key]), true, false)
 	field_gear_unlocked.emit(key, disp_name)
 	if auto_save:
 		save_game()
@@ -18783,6 +18790,13 @@ func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary
 	}
 	if trial_story_flag_map.has(key):
 		set_flag(str(trial_story_flag_map[key]), true, false)
+	# Sync Metroidvania traversal key-item flags across Trials 2, 4 & 6 as well as field-gear trials!
+	if key == "trial_01_taro" or key == "trial_02_mirei":
+		set_flag(StoryFlags.HAS_AMBER_CUTTER, true, false)
+	elif key == "trial_03_garrick" or key == "trial_04_soren":
+		set_flag(StoryFlags.HAS_TIDE_RAFT, true, false)
+	elif key == "trial_05_yara" or key == "trial_06_cael":
+		set_flag(StoryFlags.HAS_CLIFF_CLAW, true, false)
 	if key == "trial_01_taro" and WorldProgression != null:
 		WorldProgression.complete_story_beat("beat_04_apex_trial_1")
 	# Advance Act 1 -> Act 2 -> Act 3 milestone flags cleanly as trials clear

@@ -28,8 +28,11 @@ func _ready() -> void:
 	landmark_title = "SPARKCRAG STORM-GLASS CAVERNS"
 	landmark_subtitle = "MAGNETIC CRYSTAL CHASM"
 	super._ready()
-	if QuestManager != null and not QuestManager.is_quest_completed("msq_act1_sparkcrag_caverns"):
-		if not QuestManager.is_quest_active("msq_act1_sparkcrag_caverns"):
+	if QuestManager != null:
+		if GameState != null and bool(GameState.get_flag("sparkcrag_caverns_korr_defeated", false)) and not QuestManager.is_quest_completed("msq_act1_sparkcrag_caverns"):
+			QuestManager.set_poi_flag("sparkcrag_rig_shutdown", true)
+			QuestManager.complete_quest("msq_act1_sparkcrag_caverns", false)
+		elif not QuestManager.is_quest_completed("msq_act1_sparkcrag_caverns") and not QuestManager.is_quest_active("msq_act1_sparkcrag_caverns"):
 			QuestManager.start_quest("msq_act1_sparkcrag_caverns", false)
 	_refresh_caverns_hint_bar()
 	if auto_trigger_roamer_cutscene:
@@ -42,6 +45,8 @@ func _refresh_caverns_hint_bar() -> void:
 		add_action_hint_bar("[E] PUSH MAGNET BOULDER (%d/3)  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT" % bridged)
 	elif not get_undefeated_raid_grunt_ids().is_empty():
 		add_action_hint_bar("[E] BATTLE RIG GUARD  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
+	elif GameState != null and bool(GameState.get_flag("sparkcrag_caverns_korr_defeated", false)):
+		add_action_hint_bar("[E] INSPECT RIG  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
 	else:
 		add_action_hint_bar("[E] CONFRONT ADMIN KORR  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
 
@@ -296,6 +301,7 @@ func trigger_admin_korr_battle(do_scene_change: bool = false) -> Dictionary:
 			GameState.create_creature("fulgurops", 24),
 		],
 		"landmark_id": landmark_id,
+		"flag_on_victory": "sparkcrag_caverns_korr_defeated",
 	}
 	excavation_rig_battle_started.emit(bctx.duplicate(true))
 	return launch_landmark_battle(bctx, do_scene_change)
@@ -347,6 +353,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not get_undefeated_raid_grunt_ids().is_empty():
 			challenge_raid_grunt("", live_sc)
 			_refresh_caverns_hint_bar()
+			return
+		if GameState != null and bool(GameState.get_flag("sparkcrag_caverns_korr_defeated", false)):
+			show_bronze_dialogue("EXCAVATION RIG", "[RIG SHUT DOWN]", "The Obsidian Syndicate's illegal amber drill stands silent. Sparkcrag's crystal caverns hum peacefully once more.")
 			return
 		trigger_admin_korr_battle(live_sc)
 		_refresh_caverns_hint_bar()

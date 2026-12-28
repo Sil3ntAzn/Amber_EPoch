@@ -28,7 +28,10 @@ func _ready() -> void:
 	super._ready()
 	if QuestManager != null:
 		raid_stage = int(QuestManager.get_poi_flag("fuse_crucible_raid_stage", 0))
-		if raid_stage == 0 and not QuestManager.is_quest_completed("msq_act1_fuse_crucible"):
+		if raid_stage == 2 and GameState != null and bool(GameState.get_flag("fuse_crucible_stage2_cleared", false)) and not bool(QuestManager.get_poi_flag("fuse_crucible_cleared", false)):
+			complete_crucible_raid()
+			show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", "The Ancient Spark Core is safe thanks to you and Vex! Head north to Sparkcrag Caverns to cut off the Syndicate's excavation rig.")
+		elif raid_stage == 0 and not QuestManager.is_quest_completed("msq_act1_fuse_crucible"):
 			QuestManager.start_quest("msq_act1_fuse_crucible", false)
 	_refresh_crucible_hint_bar()
 
@@ -247,6 +250,7 @@ func trigger_fusion_anomaly_stage_2(do_scene_change: bool = false) -> Dictionary
 		"enemy_creature": fused_mon,
 		"landmark_id": landmark_id,
 		"raid_stage": 2,
+		"flag_on_victory": "fuse_crucible_stage2_cleared",
 	}
 	raid_stage_changed.emit(2)
 	fusion_anomaly_awakened.emit(bctx.duplicate(true))

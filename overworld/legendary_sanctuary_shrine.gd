@@ -68,6 +68,8 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 	if not bool(check["ok"]):
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.02, -2.0)
+		if HUDToastManager != null and HUDToastManager.has_method("show_banner"):
+			HUDToastManager.show_banner("SANCTUARY LOCKED", str(check["reason"]), accent_color, 2.8)
 		shrine_blocked.emit(str(check["reason"]))
 		return check
 

@@ -94,23 +94,18 @@ func _show_notice(title: String, body: String, border: Color) -> void:
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.position = Vector2(18.0, 178.0)
 	panel.size = Vector2(348.0, 50.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.08, 0.14, 0.96)
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(5)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 6.0, 8.0, 6.0))
 	_toast_layer.add_child(panel)
 
+	var fnt := pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
 	var vbox := VBoxContainer.new()
 	panel.add_child(vbox)
 	var t := Label.new()
 	t.text = title
 	t.add_theme_font_size_override("font_size", 7)
 	t.add_theme_color_override("font_color", border)
-	if pixel_font != null:
-		t.add_theme_font_override("font", pixel_font)
+	if fnt != null:
+		t.add_theme_font_override("font", fnt)
 	vbox.add_child(t)
 
 	var b := Label.new()
@@ -118,8 +113,8 @@ func _show_notice(title: String, body: String, border: Color) -> void:
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_size_override("font_size", 7)
 	b.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
-	if pixel_font != null:
-		b.add_theme_font_override("font", pixel_font)
+	if fnt != null:
+		b.add_theme_font_override("font", fnt)
 	vbox.add_child(b)
 
 	if is_inside_tree() and is_instance_valid(_toast_layer):
@@ -130,7 +125,8 @@ func _show_notice(title: String, body: String, border: Color) -> void:
 			if _toast_layer == toast_ref:
 				_toast_layer = null
 		var t_tw := _toast_layer.create_tween()
-		t_tw.tween_interval(2.4)
+		t_tw.tween_interval(4.2)
+		t_tw.tween_property(panel, "modulate:a", 0.0, 0.28)
 		t_tw.tween_callback(close_toast)
 		HD2DDialogueBox.attach_dismiss_on_confirm(toast_ref, t_tw, close_toast)
 

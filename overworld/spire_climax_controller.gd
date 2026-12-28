@@ -244,13 +244,7 @@ func _show_comms_toast(speaker: String, msg: String, accent: Color, portrait_hin
 	panel.position = Vector2(12.0, 174.0)
 	panel.size = Vector2(360.0, 56.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.16, 0.96)
-	sb.border_color = accent
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(6)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 6.0, 8.0, 6.0))
 	_comms_layer.add_child(panel)
 
 	var hbox := HBoxContainer.new()
@@ -262,13 +256,7 @@ func _show_comms_toast(speaker: String, msg: String, accent: Color, portrait_hin
 		var pframe := PanelContainer.new()
 		pframe.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		pframe.custom_minimum_size = Vector2(44.0, 44.0)
-		var psb := StyleBoxFlat.new()
-		psb.bg_color = Color(0.08, 0.11, 0.19, 0.98)
-		psb.border_color = accent
-		psb.anti_aliasing = false
-		psb.set_border_width_all(1)
-		psb.set_content_margin_all(2)
-		pframe.add_theme_stylebox_override("panel", psb)
+		pframe.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 2.0, 2.0, 2.0, 2.0))
 		hbox.add_child(pframe)
 		var prect := TextureRect.new()
 		prect.texture = p_tex
@@ -282,12 +270,13 @@ func _show_comms_toast(speaker: String, msg: String, accent: Color, portrait_hin
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(vbox)
 
+	var fnt := pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
 	_comms_speaker = Label.new()
 	_comms_speaker.text = speaker
 	_comms_speaker.add_theme_font_size_override("font_size", 8)
 	_comms_speaker.add_theme_color_override("font_color", accent)
-	if pixel_font != null:
-		_comms_speaker.add_theme_font_override("font", pixel_font)
+	if fnt != null:
+		_comms_speaker.add_theme_font_override("font", fnt)
 	vbox.add_child(_comms_speaker)
 
 	_comms_body = Label.new()
@@ -295,13 +284,13 @@ func _show_comms_toast(speaker: String, msg: String, accent: Color, portrait_hin
 	_comms_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_comms_body.add_theme_font_size_override("font_size", 7)
 	_comms_body.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
-	if pixel_font != null:
-		_comms_body.add_theme_font_override("font", pixel_font)
+	if fnt != null:
+		_comms_body.add_theme_font_override("font", fnt)
 	vbox.add_child(_comms_body)
 
 	var comms_ref := _comms_layer
 	var tw := create_tween()
-	tw.tween_interval(3.0)
+	tw.tween_interval(4.2)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.30)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(comms_ref):
