@@ -2098,9 +2098,12 @@ func _format_move_tactical_summary(mv: MoveVFXData) -> String:
 	elif mv.range_px >= 150.0:
 		parts.append("Ranged")
 	if not mv.status_effect.is_empty():
-		parts.append("%d%% %s" % [int(round(mv.status_chance * 100.0)), mv.status_effect.capitalize()])
+		parts.append("%d%% %s" % [int(round(mv.status_chance * 100.0)), mv.status_effect.replace("_", " ").capitalize()])
 	elif mv.inflicts_status > 0:
-		parts.append("%d%% Status" % int(round(mv.status_chance * 100.0)))
+		var inf_name := ArenaBattler.status_to_string(mv.inflicts_status).replace("_", " ").capitalize()
+		if inf_name.is_empty():
+			inf_name = "Status"
+		parts.append("%d%% %s" % [int(round(mv.status_chance * 100.0)), inf_name])
 	if not mv.self_stat_changes.is_empty():
 		var st_k := str(mv.self_stat_changes.keys()[0]).to_upper()
 		var st_v := int(mv.self_stat_changes[mv.self_stat_changes.keys()[0]])

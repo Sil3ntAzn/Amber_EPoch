@@ -492,7 +492,15 @@ func _populate_partner_card(slot_btn: Button, mon: Dictionary, idx: int) -> void
 	var hp_v: int = int(mon.get("hp", 0))
 	var max_hp_v: int = maxi(1, int(mon.get("max_hp", 1)))
 	var hp_ratio := clampf(float(hp_v) / float(max_hp_v), 0.0, 1.0)
-	var st := str(mon.get("status", "")).strip_edges().to_upper().substr(0, 3)
+	var parsed_st := ArenaBattler.parse_status_value(mon.get("status", 0))
+	var st := ""
+	match parsed_st:
+		ArenaBattler.StatusCondition.BURN: st = "BRN"
+		ArenaBattler.StatusCondition.POISON: st = "PSN"
+		ArenaBattler.StatusCondition.BADLY_POISONED: st = "TOX"
+		ArenaBattler.StatusCondition.PARALYSIS: st = "PAR"
+		ArenaBattler.StatusCondition.SLEEP: st = "SLP"
+		ArenaBattler.StatusCondition.FREEZE: st = "FRZ"
 	var is_active := _is_party_index_active(idx)
 	var is_fainted := (hp_v <= 0)
 	var matchup := evaluate_party_matchup(mon, _enemy_battler)

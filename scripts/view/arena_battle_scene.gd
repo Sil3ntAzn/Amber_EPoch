@@ -517,6 +517,7 @@ func _ready() -> void:
 	battle_controller.pivot_switch_completed.connect(_on_pivot_switch_completed)
 	battle_controller.manual_switch_completed.connect(_on_manual_switch_completed)
 	battle_controller.forced_switch_completed.connect(_on_forced_switch_completed)
+	battle_controller.enemy_forced_switch_requested.connect(_on_enemy_forced_switch_requested)
 	add_child(battle_controller)
 
 	# PB Ranked Real-Time 1v1 & 2v2 Arena Engine
@@ -1343,6 +1344,57 @@ func _unhandled_input(event: InputEvent) -> void:
 					AudioManager.play_dialog_advance_sfx()
 				_finish_and_exit_battle(_battle_exit_outcome)
 			return
+		return
+
+	# In Classic Turn-Based Mode, block all Real-Time dodge/guard/walk/free-heal/free-bench hotkeys
+	# while preserving safe utilities (Help, Summary, Bag, Party, Camera, Fullscreen) & mouse click-to-target!
+	if is_turn_based_mode():
+		var tb_busy := is_instance_valid(classic_turn_controller) and (classic_turn_controller.is_executing_turn or classic_turn_controller.is_forced_faint_switch())
+		if event is InputEventMouseButton:
+			var mb_tb := event as InputEventMouseButton
+			if mb_tb.button_index == MOUSE_BUTTON_LEFT and mb_tb.pressed:
+				var mpos_tb := get_local_mouse_position()
+				if pb_engine.is_doubles() and _try_click_doubles_plaque(mpos_tb):
+					get_viewport().set_input_as_handled()
+					return
+				if pb_engine.is_story_trio_boss() and _try_click_trio_boss_triad(mpos_tb):
+					get_viewport().set_input_as_handled()
+					return
+				if pb_engine.is_multi_enemy_format() and _try_click_arena_enemy(mpos_tb):
+					get_viewport().set_input_as_handled()
+					return
+		elif event is InputEventKey:
+			var k_tb := event as InputEventKey
+			if k_tb.pressed and not k_tb.echo:
+				if k_tb.keycode == KEY_F1 or k_tb.keycode == KEY_H:
+					toggle_battle_controls_help()
+					get_viewport().set_input_as_handled()
+				elif k_tb.keycode == KEY_I and not tb_busy:
+					open_battle_summary(_active_party_idx)
+					get_viewport().set_input_as_handled()
+				elif k_tb.keycode == KEY_B and not tb_busy:
+					open_battle_bag()
+					get_viewport().set_input_as_handled()
+				elif k_tb.keycode == KEY_P and not tb_busy:
+					open_battle_party()
+					get_viewport().set_input_as_handled()
+				elif k_tb.keycode == KEY_F2:
+					if TrainerSettings != null:
+						TrainerSettings.toggle_battle_camera_mode(false)
+						_refresh_pb_control_buttons()
+					get_viewport().set_input_as_handled()
+				elif k_tb.keycode == KEY_F11:
+					_toggle_fullscreen_mode()
+					get_viewport().set_input_as_handled()
+		elif event is InputEventJoypadButton:
+			var jb_tb := event as InputEventJoypadButton
+			if jb_tb.pressed and not tb_busy:
+				if jb_tb.button_index == JOY_BUTTON_BACK:
+					open_battle_summary(_active_party_idx)
+					get_viewport().set_input_as_handled()
+				elif jb_tb.button_index == JOY_BUTTON_DPAD_DOWN:
+					open_battle_bag()
+					get_viewport().set_input_as_handled()
 		return
 
 	# Mouse controls:
@@ -3077,6 +3129,7 @@ func _start_new_encounter() -> void:
 			_trio_boss_role_labels.append(str(trio_nodes[ti].get("trio_part_role", BattleConfig.TRIO_SLOT_ROLES[ti])))
 			if not eb.is_in_group("enemy_battlers"):
 				eb.add_to_group("enemy_battlers")
+			battle_controller.register_extra_battler(eb)
 			eb.on_switch_in()
 			active_e_list.append(eb)
 		enemy_battler = enemy_battlers[1]
@@ -3095,6 +3148,7 @@ func _start_new_encounter() -> void:
 		p1.moves = _build_moves_for_battler(p1)
 		if not p1.is_in_group("player_battlers"):
 			p1.add_to_group("player_battlers")
+		battle_controller.register_extra_battler(p1)
 		p1.on_switch_in()
 		active_p_list.append(p1)
 
@@ -3105,6 +3159,7 @@ func _start_new_encounter() -> void:
 		_enemy_slot_dicts[1] = d1
 		if not e1.is_in_group("enemy_battlers"):
 			e1.add_to_group("enemy_battlers")
+		battle_controller.register_extra_battler(e1)
 		e1.on_switch_in()
 		active_e_list.append(e1)
 		_trainer_next_reserve_idx = 2
@@ -3537,7 +3592,11 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 				_on_player_unit_fainted(GameState.party[fainted_b.party_index], fainted_b.party_index)
 			var next_p_1v3 := _find_first_alive_party_index()
 			if next_p_1v3 >= 0:
-				_switch_to_party_member(next_p_1v3)
+				if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+					_awaiting_faint_switch = true
+					classic_turn_controller.open_forced_faint_switch(0)
+				else:
+					_switch_to_party_member(next_p_1v3)
 			else:
 				battle_controller.handle_defeat()
 			return
@@ -3572,6 +3631,10 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 				exclude_idxs.append(pf.battler.party_index)
 		var next_p := _find_next_alive_party_index(exclude_idxs)
 		if next_p >= 0:
+			if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+				_awaiting_faint_switch = true
+				classic_turn_controller.open_forced_faint_switch(slot_idx)
+				return
 			fainted_b.reset_primal_awakening()
 			fainted_b.party_index = next_p
 			fainted_b.sync_from_party(next_p)
@@ -3604,11 +3667,32 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 		else:
 			pb_engine.swap_player_focus()
 	else:
-		# Enemy slot fainted in 2v2: send next reserve from trainer roster if any remain
-		if _trainer_next_reserve_idx < _trainer_roster.size():
-			var next_mon: Dictionary = _trainer_roster[_trainer_next_reserve_idx]
-			_trainer_next_reserve_idx += 1
-			battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - _trainer_next_reserve_idx)
+		# Enemy slot fainted in 2v2: mark its roster slot 0 HP and send the next alive non-active reserve!
+		var fainted_r_idx := _trainer_roster_idx if (slot_idx == 0) else int(pb_engine.enemy_fighters[slot_idx].get_meta("roster_idx", slot_idx)) if (slot_idx < pb_engine.enemy_fighters.size() and is_instance_valid(pb_engine.enemy_fighters[slot_idx])) else slot_idx
+		if fainted_r_idx >= 0 and fainted_r_idx < _trainer_roster.size():
+			_trainer_roster[fainted_r_idx]["hp"] = 0
+		var active_enemy_r_idxs: Array[int] = []
+		for ei_chk in range(pb_engine.enemy_fighters.size()):
+			var ef_chk := pb_engine.enemy_fighters[ei_chk]
+			if ei_chk != slot_idx and is_instance_valid(ef_chk) and ef_chk.is_alive():
+				var r_active := _trainer_roster_idx if (ei_chk == 0) else int(ef_chk.get_meta("roster_idx", ei_chk))
+				active_enemy_r_idxs.append(r_active)
+		var next_r_idx := -1
+		for scan_off in range(_trainer_roster.size()):
+			var cand_ri := (_trainer_next_reserve_idx + scan_off) % maxi(1, _trainer_roster.size())
+			if cand_ri < _trainer_roster.size() and not active_enemy_r_idxs.has(cand_ri) and int((_trainer_roster[cand_ri] as Dictionary).get("hp", 1)) > 0:
+				next_r_idx = cand_ri
+				break
+		if next_r_idx >= 0:
+			var next_mon: Dictionary = _trainer_roster[next_r_idx]
+			_trainer_next_reserve_idx = mini(_trainer_roster.size(), maxi(_trainer_next_reserve_idx, next_r_idx + 1))
+			if slot_idx == 0:
+				_trainer_roster_idx = next_r_idx
+			var alive_bench_left := 0
+			for ri_b in range(_trainer_roster.size()):
+				if ri_b != next_r_idx and not active_enemy_r_idxs.has(ri_b) and int((_trainer_roster[ri_b] as Dictionary).get("hp", 1)) > 0:
+					alive_bench_left += 1
+			battle_controller.enemy_roster_remaining = alive_bench_left
 			fainted_b.reset_primal_awakening()
 			var hydrated := _load_enemy_into_battler(fainted_b, next_mon, "")
 			if slot_idx < _enemy_slot_dicts.size():
@@ -3617,13 +3701,14 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 			fainted_b.pb_ranked_rules_enabled = not is_turn_based_mode()
 			fainted_b.on_switch_in()
 			if slot_idx < pb_engine.enemy_fighters.size():
+				pb_engine.enemy_fighters[slot_idx].set_meta("roster_idx", next_r_idx)
 				pb_engine.enemy_fighters[slot_idx].bind_battler(fainted_b, -1, slot_idx)
 				pb_engine.start_slot_switch_cooldown(pb_engine.enemy_fighters[slot_idx])
 			if is_turn_based_mode():
 				classic_turn_controller.on_battler_switched_in(fainted_b, false, slot_idx)
 				classic_turn_controller.on_enemy_trainer_sendout_finished(fainted_b.display_name, slot_idx)
 			_refresh_sprites()
-			if _is_major_boss_battle() and _trainer_next_reserve_idx >= _trainer_roster.size():
+			if _is_major_boss_battle() and alive_bench_left <= 0:
 				if AudioManager != null:
 					AudioManager.set_battle_intensity("final_creature")
 				var send_out_q := str(_battle_context.get("ace_send_out_quote", "")).strip_edges()
@@ -4414,100 +4499,235 @@ func _switch_to_party_member(new_idx: int) -> void:
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
+func _resolve_switched_player_slot_and_battler() -> Dictionary:
+	var sw_b: ArenaBattler = battle_controller.last_switched_battler if (battle_controller != null and is_instance_valid(battle_controller.last_switched_battler)) else player_battler
+	var sw_slot := 0
+	if is_instance_valid(pb_engine):
+		for si in range(pb_engine.player_fighters.size()):
+			var pf_c := pb_engine.player_fighters[si]
+			if is_instance_valid(pf_c) and pf_c.battler == sw_b:
+				sw_slot = si
+				break
+	return { "battler": sw_b, "slot": sw_slot }
+
+
 func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	if not is_player:
 		return
-	_active_party_idx = new_party_index
-	player_battler.moves = _build_moves_for_battler(player_battler)
-	player_battler.turn_based_mode = is_turn_based_mode()
-	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
-	_player_hp_trail = float(player_battler.hp)
-	_last_player_hp_target = player_battler.hp
+	var sw_info := _resolve_switched_player_slot_and_battler()
+	var sw_b: ArenaBattler = sw_info["battler"] as ArenaBattler
+	var sw_slot: int = int(sw_info["slot"])
+	if sw_slot == 0:
+		_active_party_idx = new_party_index
+		_player_hp_trail = float(sw_b.hp)
+		_last_player_hp_target = sw_b.hp
+	sw_b.moves = _build_moves_for_battler(sw_b)
+	sw_b.turn_based_mode = is_turn_based_mode()
+	sw_b.pb_ranked_rules_enabled = not is_turn_based_mode()
 	if is_instance_valid(pb_engine):
-		var pf := pb_engine.get_focused_player_fighter()
+		var pf: BattleFighterNode = pb_engine.player_fighters[sw_slot] if (sw_slot < pb_engine.player_fighters.size()) else pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
-			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
+			pf.bind_battler(sw_b, new_party_index, sw_slot)
 		pb_engine.battle_active = not is_turn_based_mode()
-	battle_hud.bind_battlers(player_battler, enemy_battler)
+	if sw_slot == 0:
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+		_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
-	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
 	_check_battle_entry_primal_reversions(true, false)
 	_rebuild_bench_switch_strip()
-	if is_instance_valid(player_animator):
+	if sw_slot == 0 and is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#FFB020"))
-	_set_log("Baton Pass! Go, %s!" % player_battler.display_name)
+	_set_log("Baton Pass! Go, %s!" % sw_b.display_name)
 	if is_turn_based_mode():
-		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
+		classic_turn_controller.on_battler_switched_in(sw_b, true, sw_slot)
 		if classic_turn_controller.is_executing_turn:
-			classic_turn_controller._pending_sendout_announce.append("Go! %s!" % player_battler.display_name.to_upper())
-	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
+			classic_turn_controller._pending_sendout_announce.append("Go! %s!" % sw_b.display_name.to_upper())
+			if sw_b.hp <= 0:
+				classic_turn_controller._pending_sendout_announce.append("%s fainted from the entry hazards!" % sw_b.display_name.to_upper())
+	trigger_switch_pause(sw_b.display_name, SWITCH_IN_PAUSE_SEC)
 
 
 func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if not is_player:
 		return
-	_active_party_idx = new_party_index
-	player_battler.moves = _build_moves_for_battler(player_battler)
-	player_battler.turn_based_mode = is_turn_based_mode()
-	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
-	_player_hp_trail = float(player_battler.hp)
-	_last_player_hp_target = player_battler.hp
+	var sw_info := _resolve_switched_player_slot_and_battler()
+	var sw_b: ArenaBattler = sw_info["battler"] as ArenaBattler
+	var sw_slot: int = int(sw_info["slot"])
+	if sw_slot == 0:
+		_active_party_idx = new_party_index
+		_player_hp_trail = float(sw_b.hp)
+		_last_player_hp_target = sw_b.hp
+	sw_b.moves = _build_moves_for_battler(sw_b)
+	sw_b.turn_based_mode = is_turn_based_mode()
+	sw_b.pb_ranked_rules_enabled = not is_turn_based_mode()
 	if is_instance_valid(pb_engine):
-		var pf := pb_engine.get_focused_player_fighter()
+		var pf: BattleFighterNode = pb_engine.player_fighters[sw_slot] if (sw_slot < pb_engine.player_fighters.size()) else pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
-			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
+			pf.bind_battler(sw_b, new_party_index, sw_slot)
 		pb_engine.battle_active = not is_turn_based_mode()
-	battle_hud.bind_battlers(player_battler, enemy_battler)
+	if sw_slot == 0:
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+		_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
-	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
 	_check_battle_entry_primal_reversions(true, false)
 	_rebuild_bench_switch_strip()
-	if is_instance_valid(player_animator):
+	if sw_slot == 0 and is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
-	_set_log("Pivot Switch! Go, %s!" % player_battler.display_name)
+	_set_log("Pivot Switch! Go, %s!" % sw_b.display_name)
 	if is_turn_based_mode():
-		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
+		classic_turn_controller.on_battler_switched_in(sw_b, true, sw_slot)
 		if classic_turn_controller.is_executing_turn:
-			classic_turn_controller._pending_sendout_announce.append("Go! %s!" % player_battler.display_name.to_upper())
-	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
+			classic_turn_controller._pending_sendout_announce.append("Go! %s!" % sw_b.display_name.to_upper())
+			if sw_b.hp <= 0:
+				classic_turn_controller._pending_sendout_announce.append("%s fainted from the entry hazards!" % sw_b.display_name.to_upper())
+	trigger_switch_pause(sw_b.display_name, SWITCH_IN_PAUSE_SEC)
 
 
 func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if not is_player:
 		return
-	_active_party_idx = new_party_index
-	player_battler.moves = _build_moves_for_battler(player_battler)
-	player_battler.turn_based_mode = is_turn_based_mode()
-	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
-	_player_hp_trail = float(player_battler.hp)
-	_last_player_hp_target = player_battler.hp
+	var sw_info := _resolve_switched_player_slot_and_battler()
+	var sw_b: ArenaBattler = sw_info["battler"] as ArenaBattler
+	var sw_slot: int = int(sw_info["slot"])
+	if sw_slot == 0:
+		_active_party_idx = new_party_index
+		_player_hp_trail = float(sw_b.hp)
+		_last_player_hp_target = sw_b.hp
+	sw_b.moves = _build_moves_for_battler(sw_b)
+	sw_b.turn_based_mode = is_turn_based_mode()
+	sw_b.pb_ranked_rules_enabled = not is_turn_based_mode()
 	if is_instance_valid(pb_engine):
-		var pf := pb_engine.get_focused_player_fighter()
+		var pf: BattleFighterNode = pb_engine.player_fighters[sw_slot] if (sw_slot < pb_engine.player_fighters.size()) else pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
-			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
+			pf.bind_battler(sw_b, new_party_index, sw_slot)
 		pb_engine.battle_active = not is_turn_based_mode()
-	battle_hud.bind_battlers(player_battler, enemy_battler)
+	if sw_slot == 0:
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+		_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
-	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
 	_check_battle_entry_primal_reversions(true, false)
 	_rebuild_bench_switch_strip()
-	if is_instance_valid(player_animator):
+	if sw_slot == 0 and is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color(0.96, 0.44, 0.42))
-	_set_log("Forced switch! %s was dragged onto the field!" % player_battler.display_name)
+	_set_log("Forced switch! %s was dragged onto the field!" % sw_b.display_name)
 	if is_turn_based_mode():
-		classic_turn_controller.on_battler_switched_in(player_battler, true, 0)
+		classic_turn_controller._last_forced_switch_result = "switched"
+		classic_turn_controller.on_battler_switched_in(sw_b, true, sw_slot)
 		if classic_turn_controller.is_executing_turn:
-			classic_turn_controller._pending_sendout_announce.append("%s was dragged out!" % player_battler.display_name.to_upper())
-	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
+			classic_turn_controller._pending_sendout_announce.append("%s was dragged out!" % sw_b.display_name.to_upper())
+			if sw_b.hp <= 0:
+				classic_turn_controller._pending_sendout_announce.append("%s fainted from the entry hazards!" % sw_b.display_name.to_upper())
+	trigger_switch_pause(sw_b.display_name, SWITCH_IN_PAUSE_SEC)
+
+
+func _on_enemy_forced_switch_requested(target_b: ArenaBattler, _move_id: String = "") -> void:
+	## Authentic Roar / Whirlwind / Dragon Tail handler when the PLAYER forces out an ENEMY!
+	if _battle_over or not is_instance_valid(target_b) or target_b.hp <= 0:
+		return
+	var is_trio := is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss()
+	var mode := str(_battle_context.get("mode", "wild")).strip_edges().to_lower()
+	var is_trainer := (mode == "trainer") or (not _trainer_roster.is_empty()) or bool(_battle_context.get("is_trainer_battle", false)) or bool(_battle_context.get("is_apex_trial", false)) or bool(_battle_context.get("is_epoch_council", false)) or bool(_battle_context.get("is_champion_battle", false)) or bool(_battle_context.get("is_superboss", false))
+	var is_unblowable_boss := is_trio or bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_superboss", false)) or bool(_battle_context.get("is_story_boss", false)) or bool(_battle_context.get("is_apex_trial", false))
+
+	if is_trio:
+		if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+			classic_turn_controller._last_forced_switch_result = "failed"
+		return
+
+	if not is_trainer:
+		if is_unblowable_boss:
+			if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+				classic_turn_controller._last_forced_switch_result = "failed"
+			_set_log("%s stood its ground!" % target_b.display_name)
+			return
+		# Regular wild encounter: Roar/Whirlwind blows the wild Pokémon away & ends battle cleanly!
+		if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+			classic_turn_controller._last_forced_switch_result = "wild_flee"
+		else:
+			_set_log("Wild %s was blown away!" % target_b.display_name)
+			call_deferred("_finish_and_exit_battle", "flee")
+		return
+
+	# Trainer battle: pick a random alive non-active reserve Pokémon from _trainer_roster!
+	var e_slot := 0
+	var is_dbl := is_instance_valid(pb_engine) and pb_engine.is_doubles()
+	if is_instance_valid(pb_engine):
+		for ei in range(pb_engine.enemy_fighters.size()):
+			if is_instance_valid(pb_engine.enemy_fighters[ei]) and pb_engine.enemy_fighters[ei].battler == target_b:
+				e_slot = ei
+				break
+
+	var active_r_idxs: Array[int] = []
+	if is_dbl:
+		var slot0_r := _trainer_roster_idx
+		if slot0_r >= 0:
+			active_r_idxs.append(slot0_r)
+		var slot1_r := mini(1, _trainer_roster.size() - 1)
+		if is_instance_valid(pb_engine) and pb_engine.enemy_fighters.size() > 1 and is_instance_valid(pb_engine.enemy_fighters[1]):
+			slot1_r = int(pb_engine.enemy_fighters[1].get_meta("roster_idx", slot1_r))
+		if slot1_r >= 0 and not active_r_idxs.has(slot1_r):
+			active_r_idxs.append(slot1_r)
+	else:
+		active_r_idxs.append(_trainer_roster_idx)
+
+	var candidates: Array[int] = []
+	for ri in range(_trainer_roster.size()):
+		if active_r_idxs.has(ri):
+			continue
+		if int((_trainer_roster[ri] as Dictionary).get("hp", 1)) > 0:
+			candidates.append(ri)
+
+	if candidates.is_empty():
+		if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+			classic_turn_controller._last_forced_switch_result = "failed"
+		_set_log("But it failed! No reserves left to drag out!")
+		return
+
+	var chosen_ri: int = candidates[randi() % candidates.size()]
+	var cur_ri: int = _trainer_roster_idx if (e_slot == 0) else int(pb_engine.enemy_fighters[e_slot].get_meta("roster_idx", e_slot)) if (is_instance_valid(pb_engine) and e_slot < pb_engine.enemy_fighters.size()) else _trainer_roster_idx
+	if cur_ri >= 0 and cur_ri < _trainer_roster.size():
+		_trainer_roster[cur_ri]["hp"] = target_b.hp
+		_trainer_roster[cur_ri]["status"] = ArenaBattler.status_to_string(target_b.status)
+
+	target_b.on_switch_out()
+	target_b.reset_primal_awakening()
+	var incoming_dict: Dictionary = _trainer_roster[chosen_ri]
+	if e_slot == 0:
+		_trainer_roster_idx = chosen_ri
+		_load_enemy_from_dict(incoming_dict, "")
+		if is_instance_valid(pb_engine):
+			pb_engine.active_enemy_roster_index = _trainer_roster_idx
+	else:
+		var hyd := _load_enemy_into_battler(target_b, incoming_dict, "")
+		if e_slot < _enemy_slot_dicts.size():
+			_enemy_slot_dicts[e_slot] = hyd
+	target_b.turn_based_mode = is_turn_based_mode()
+	target_b.pb_ranked_rules_enabled = not is_turn_based_mode()
+	target_b.on_switch_in()
+	if is_instance_valid(pb_engine) and e_slot < pb_engine.enemy_fighters.size() and is_instance_valid(pb_engine.enemy_fighters[e_slot]):
+		pb_engine.enemy_fighters[e_slot].set_meta("roster_idx", chosen_ri)
+		pb_engine.enemy_fighters[e_slot].bind_battler(target_b, -1, e_slot)
+	if e_slot == 0 and is_instance_valid(battle_hud):
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+	_refresh_sprites()
+	_check_battle_entry_primal_reversions(false, true)
+	_set_log("%s was dragged out!" % target_b.display_name)
+	if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+		classic_turn_controller._last_forced_switch_result = "switched"
+		classic_turn_controller.on_battler_switched_in(target_b, false, e_slot)
+		if classic_turn_controller.is_executing_turn:
+			classic_turn_controller._pending_sendout_announce.append("Foe %s was dragged out!" % target_b.display_name.to_upper())
+			if target_b.hp <= 0:
+				classic_turn_controller._pending_sendout_announce.append("Foe %s fainted from the entry hazards!" % target_b.display_name.to_upper())
 
 
 func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
@@ -6778,6 +6998,8 @@ static func _status_enum_to_filter_key(st: int) -> String:
 
 func use_quick_heal_item(preferred_item_id: String = "") -> Dictionary:
 	## Instant Battle Quick-Heal Hotkey ([5] / [U]): uses the selected potion/tonic/cure on the active partner!
+	if is_turn_based_mode():
+		return { "ok": false, "reason": "turn_based_use_bag" }
 	if _battle_over or not is_instance_valid(player_battler) or player_battler.hp <= 0 or GameState == null:
 		return { "ok": false, "reason": "not_active" }
 	var is_competitive := bool(_battle_context.get("is_battle_tower", false)) or bool(_battle_context.get("is_dojo_training", false)) or GameState.is_simulated_battle(_battle_context)
@@ -7879,6 +8101,8 @@ func _update_bench_strip_states() -> void:
 
 func _trigger_bench_shortcut(bench_slot_index: int) -> bool:
 	## PB Ranked instant bench swap via [Z] (slot 0), [X] (slot 1), [C] (slot 2).
+	if is_turn_based_mode():
+		return false
 	if _battle_over or bench_slot_index < 0 or bench_slot_index >= _bench_slot_widgets.size():
 		return false
 	var entry: Dictionary = _bench_slot_widgets[bench_slot_index]
@@ -10958,7 +11182,8 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 		_settings_dropdown.visible = false
 		set_battle_pause_reason("settings_dropdown", false)
 	var catch_ok := bool(CaptureSystem.can_throw_orb(_battle_context).get("allowed", false))
-	var is_competitive_battle := bool(_battle_context.get("is_battle_tower", false)) or bool(_battle_context.get("is_dojo_training", false))
+	var is_simulated_comp := GameState.is_simulated_battle(_battle_context)
+	var is_competitive_battle := bool(_battle_context.get("is_battle_tower", false)) or bool(_battle_context.get("is_dojo_training", false)) or is_simulated_comp
 	var bal_cfg := BalanceConfig.get_active()
 	var med_cap: int = maxi(1, bal_cfg.battle_bag_medicine_cap) if bal_cfg != null else 3
 	set_battle_pause_reason("battle_bag", true)
@@ -10970,7 +11195,18 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 	_battle_bag_popup.battle_medicine_cap = med_cap
 	_battle_bag_popup.battle_medicine_uses_left = 0 if is_competitive_battle else (-1 if is_turn_based_mode() else maxi(0, med_cap - _battle_bag_med_uses))
 	_battle_bag_popup.battle_medicine_cooldown_left = 0.0 if is_turn_based_mode() else _battle_bag_med_cd
-	_battle_bag_popup.battle_medicine_block_reason = "NO BAG ITEMS IN BATTLE TOWER" if bool(_battle_context.get("is_battle_tower", false)) else ("NO BAG ITEMS IN RANKED DOJO" if bool(_battle_context.get("is_dojo_training", false)) else "")
+	var block_txt := ""
+	if bool(_battle_context.get("is_battle_tower", false)):
+		block_txt = "NO BAG ITEMS IN BATTLE TOWER"
+	elif bool(_battle_context.get("is_dojo_training", false)):
+		block_txt = "NO BAG ITEMS IN RANKED DOJO"
+	elif bool(_battle_context.get("is_battle_factory", false)):
+		block_txt = "NO BAG ITEMS IN BATTLE FACTORY"
+	elif bool(_battle_context.get("is_warden_tournament", false)) or bool(_battle_context.get("is_catch_evolve", false)):
+		block_txt = "NO BAG ITEMS IN TOURNAMENT"
+	elif is_simulated_comp:
+		block_txt = "NO BAG ITEMS IN SIMULATED BOUT"
+	_battle_bag_popup.battle_medicine_block_reason = block_txt
 	_battle_bag_popup.battle_catch_chance_provider = Callable(self, "get_live_catch_chance_pct")
 	_battle_bag_popup.battle_catch_info_provider = Callable(self, "get_live_catch_chance_info")
 	if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
@@ -11017,7 +11253,8 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 		if is_turn_based_mode():
 			for sb in synced_battlers:
 				classic_turn_controller.on_battler_vitals_synced(sb)
-			if clean_iid == "amber_elixir" and p_idx >= 0:
+			var used_med_spec: Dictionary = GameState.RECOVERY_ITEMS.get(clean_iid, {}) as Dictionary
+			if (clean_iid == "amber_elixir" or bool(used_med_spec.get("restores_pp", false))) and p_idx >= 0:
 				classic_turn_controller.restore_all_pp_for_party(p_idx)
 		_rebuild_bench_switch_strip()
 		_refresh_ball_quick_throw_slot()
@@ -12757,6 +12994,8 @@ func perform_classic_party_switch(slot_idx: int, target_party_idx: int, is_faint
 		var target_b := pf.battler
 		if target_b.party_index == target_party_idx:
 			return false
+		if not is_faint_replacement and target_b.hp > 0:
+			target_b.on_switch_out()
 		target_b.party_index = target_party_idx
 		target_b.sync_from_party(target_party_idx)
 		target_b.reset_move_cooldowns()

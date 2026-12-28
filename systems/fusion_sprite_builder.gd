@@ -2601,18 +2601,25 @@ static func _apply_visual_dict(target_node: CanvasItem, vis: Dictionary, is_shin
 static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dictionary:
 	## Applies a crisp 32x32 TEXTURE_FILTER_NEAREST party/box menu icon via SpriteRegistry
 	## for all ported Infinite Fusion Base, 2-Way Fusion, and Triple Fusion entries (with Shiny
-	## shader/palette support), falling back seamlessly to `apply_creature_visual()` for Mesozoic natives.
+	## shader/palette support), falling back seamlessly to `apply_creature_visual()` for Mesozoic natives
+	## and active Legendary / Deoxys alternate formes!
 	if target_node == null:
 		return {}
 	target_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sr_key := SpriteRegistry.resolve_creature_key(mon)
+	var is_single := (not bool(mon.get("is_fused", false))) and (not bool(mon.get("is_triple_fused", false)))
+	var base_sp := str(mon.get("species_id", "")).strip_edges().to_lower()
+	var eff_vis_id := LegendaryFormManager.resolve_effective_visual_species_id(mon) if is_single else base_sp
+	# Active Legendary / Deoxys alternate formes (e.g. kyurem_white, necrozma_dusk_mane, deoxys_attack)
+	# MUST NEVER silently fall back to their base species icon when absent from SpriteRegistry!
+	if is_single and not eff_vis_id.is_empty() and eff_vis_id != base_sp and not SpriteRegistry.has_manifest_entry(eff_vis_id):
+		return apply_creature_visual(target_node, mon)
+	var sr_key := eff_vis_id if (is_single and not eff_vis_id.is_empty() and SpriteRegistry.has_manifest_entry(eff_vis_id)) else SpriteRegistry.resolve_creature_key(mon)
 	if not sr_key.is_empty() and SpriteRegistry.has_manifest_entry(sr_key):
 		var sr_alt := SpriteRegistry.get_creature_alt_index(mon)
 		var ic_tex := SpriteRegistry.get_menu_icon(sr_key, sr_alt)
 		if ic_tex != null:
 			var is_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
-			var is_single := (not bool(mon.get("is_fused", false))) and (not bool(mon.get("is_triple_fused", false)))
-			var sp_hint := str(mon.get("species_id", sr_key)).strip_edges().to_lower()
+			var sp_hint := eff_vis_id if (is_single and not eff_vis_id.is_empty()) else str(mon.get("species_id", sr_key)).strip_edges().to_lower()
 			var used_ded_shiny := false
 			if is_sh and is_single:
 				var ded_sh := ShinyVisuals.load_dedicated_shiny_texture(sp_hint)

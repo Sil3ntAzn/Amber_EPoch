@@ -27,10 +27,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	_build_ui()
 	_refresh_lists()
+
+
+func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -50,6 +55,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close_modal() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 	closed.emit()
 	queue_free()
 
@@ -179,14 +185,21 @@ func _refresh_lists() -> void:
 		return
 
 	selected_party_idx = clampi(selected_party_idx, 0, GameState.party.size() - 1)
+	if bool((GameState.party[selected_party_idx] as Dictionary).get("is_egg", false)):
+		for fi in range(GameState.party.size()):
+			if not bool((GameState.party[fi] as Dictionary).get("is_egg", false)):
+				selected_party_idx = fi
+				break
 	for i in range(GameState.party.size()):
 		var mon: Dictionary = GameState.party[i]
+		var is_egg := bool(mon.get("is_egg", false))
 		var btn := Button.new()
-		var dname := str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize()))
+		var dname := "FOSSIL EGG" if is_egg else str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize()))
 		var lv := int(mon.get("level", 1))
-		btn.text = "%s Lv.%d" % [dname.left(10), lv]
+		btn.text = "FOSSIL EGG" if is_egg else ("%s Lv.%d" % [dname.left(10), lv])
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		MesozoicUIStyle.style_bronze_button(btn, fnt, 5, i == selected_party_idx)
+		btn.disabled = is_egg
+		MesozoicUIStyle.style_bronze_button(btn, fnt, 5, (i == selected_party_idx) and not is_egg)
 		var idx_copy := i
 		btn.pressed.connect(func() -> void:
 			selected_party_idx = idx_copy
@@ -194,9 +207,11 @@ func _refresh_lists() -> void:
 			_refresh_lists()
 		)
 		_party_box.add_child(btn)
-		_party_btns.append(btn)
+		if not is_egg:
+			_party_btns.append(btn)
 
-	var relearnable: Array[String] = GameState.get_relearnable_moves(selected_party_idx)
+	var sel_is_egg := bool((GameState.party[selected_party_idx] as Dictionary).get("is_egg", false))
+	var relearnable: Array[String] = [] if sel_is_egg else GameState.get_relearnable_moves(selected_party_idx)
 	if relearnable.is_empty():
 		var none_lbl := Label.new()
 		none_lbl.text = "No forgotten level-up moves to relearn right now."

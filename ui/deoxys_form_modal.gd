@@ -321,9 +321,12 @@ func _build_ui() -> void:
 		mini_sp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		mini_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		mini_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mini_sp.texture = BW2SpriteAtlas.get_species_texture(fid)
-		if is_sh:
-			mini_sp.material = ShinyVisuals.make_shiny_material_2d(fid)
+		FusionSpriteBuilder.apply_creature_visual(mini_sp, {
+			"species_id": "deoxys",
+			"current_form_id": fid,
+			"deoxys_form": fid,
+			"is_shiny": is_sh,
+		})
 		inner_hb.add_child(mini_sp)
 
 		var txt_vb := VBoxContainer.new()
@@ -570,11 +573,15 @@ func _refresh_selection() -> void:
 			_clone_pad(_style_row_selected if is_sel else _style_row_normal, 5.0, 2.0, 5.0, 2.0)
 		)
 
-	# Update nearest-neighbor preview sprite (strictly preserving Shiny shader!)
+	# Update nearest-neighbor preview sprite (strictly preserving dedicated Shiny sprites & shader!)
 	if is_instance_valid(_preview_sprite):
-		_preview_sprite.texture = BW2SpriteAtlas.get_species_texture(target_fid)
+		FusionSpriteBuilder.apply_creature_visual(_preview_sprite, {
+			"species_id": "deoxys",
+			"current_form_id": target_fid,
+			"deoxys_form": target_fid,
+			"is_shiny": is_sh,
+		})
 		_preview_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_preview_sprite.material = ShinyVisuals.make_shiny_material_2d(target_fid) if is_sh else null
 
 	if is_instance_valid(_preview_title_lbl):
 		_preview_title_lbl.text = str(fd.get("form_label", "Normal Forme")).to_upper()

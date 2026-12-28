@@ -574,7 +574,7 @@ static func make_status_badge_node(raw_status: String, font: Font = null, compac
 	## Authentic Gen 5 BW2 Pixel-Art Status Condition Micro-Badge (PSN/TOX/BRN/PAR/SLP/FRZ/FNT)
 	## Rendered cleanly with a cached nearest-neighbor carved pill ImageTexture (ZERO StyleBoxFlat!).
 	var s := raw_status.strip_edges().to_upper()
-	if s.is_empty():
+	if s.is_empty() or s == "0" or s == "NONE" or s == "NULL":
 		return null
 	var code := s.left(3)
 	var bg := Color("#7C3898")
@@ -585,27 +585,27 @@ static func make_status_badge_node(raw_status: String, font: Font = null, compac
 			code = "FNT"
 			bg = Color("#9E2228")
 			hi = Color("#E85858")
-		"POISON", "PSN":
-			code = "PSN"
-			bg = Color("#7E329A")
-			hi = Color("#C274E4")
-		"BADLY_POISONED", "TOX", "TOXIC":
-			code = "TOX"
-			bg = Color("#581878")
-			hi = Color("#B05CE0")
-		"BURN", "BRN":
+		"BURN", "BRN", "1":
 			code = "BRN"
 			bg = Color("#C44220")
 			hi = Color("#F8844A")
-		"PARALYSIS", "PAR", "PARALYZED":
+		"POISON", "PSN", "2":
+			code = "PSN"
+			bg = Color("#7E329A")
+			hi = Color("#C274E4")
+		"BADLY_POISONED", "BADLY POISONED", "TOX", "TOXIC", "3":
+			code = "TOX"
+			bg = Color("#581878")
+			hi = Color("#B05CE0")
+		"PARALYSIS", "PAR", "PARALYZED", "4":
 			code = "PAR"
 			bg = Color("#B48414")
 			hi = Color("#FFE05A")
-		"SLEEP", "SLP", "ASLEEP":
+		"SLEEP", "SLP", "ASLEEP", "5":
 			code = "SLP"
 			bg = Color("#525E74")
 			hi = Color("#9AB0D2")
-		"FREEZE", "FRZ", "FROZEN":
+		"FREEZE", "FRZ", "FROZEN", "6":
 			code = "FRZ"
 			bg = Color("#2C88A8")
 			hi = Color("#7CE8FF")

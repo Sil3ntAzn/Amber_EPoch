@@ -360,6 +360,9 @@ func _test_assault_vest_and_choice_items() -> void:
 	var eff_spd := ctrl._compute_effective_speed(arena.player_battler)
 	_check(absf(eff_spd - base_spd * 1.5) < 1.5, "I3.2 Choice Scarf boosts effective Speed by 1.5x (base=%.0f -> eff=%.0f)" % [base_spd, eff_spd])
 
+	# Ensure wild target survives even a 1/24 Critical Hit so Choice Lock is verified deterministically!
+	arena.enemy_battler.max_hp = maxi(arena.enemy_battler.max_hp, 500)
+	arena.enemy_battler.hp = arena.enemy_battler.max_hp
 	ctrl._on_main_cmd_pressed(0)
 	await _wait_frames(1)
 	ctrl._on_move_card_pressed(0) # Crunch
@@ -1085,6 +1088,88 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	var evo_shiny_ok := (evo_norm != null and evo_shiny != null and evo_norm != evo_shiny)
 	_check(reopened_party_ok and resumed_main_ok and extreme_weather_kept and evo_shiny_ok,
 		"I8.17 Stealth Rock KO on switch-in cleanly reopens PARTY (zero 0-HP soft-lock), Desolate Land stays infinite, & Shiny Evolution resolves real shiny sprite")
+
+	# I8.18 v1.8.40 Fixes:
+	#  - Classic Turn-Based Mode blocks free Real-Time Quick-Heal & Bench-Shortcut leaks
+	#  - Simulated/Tournament battles block Bag medicine in open_battle_bag()
+	#  - Player Roar forces multi-mon Trainer enemy switch cleanly (and blows away regular Wild foe)
+	#  - Authentic Gen 2-9 Destiny Bond persists across EoT until user's next move attempt
+	#  - HD2DMenuIcons.make_status_badge_node ignores "0"/"NONE" and maps enum codes accurately
+	#  - FusionSpriteBuilder.apply_creature_icon resolves distinct Legendary/Deoxys alternate formes
+	#  - LegendaryFusionModal resets locked dark silhouette & status hint when switching rows
+	var m_roar := GameState.create_creature("tyranitar", 65)
+	m_roar["moves"] = ["roar", "crunch", "rock_slide", "earthquake"]
+	m_roar["hp"] = int(m_roar["max_hp"] * 0.5)
+	var m_db := GameState.create_creature("gengar", 65)
+	m_db["moves"] = ["destiny_bond", "shadow_ball", "sludge_bomb", "tackle"]
+	_reset_party([m_roar, m_db])
+	GameState.bag["potion"] = 3
+	var e_garch := GameState.create_creature("garchomp", 60)
+	e_garch["moves"] = ["tackle"]
+	var e_meta := GameState.create_creature("metagross", 60)
+	e_meta["moves"] = ["tackle"]
+	var v40_arena := await _spawn_arena({
+		"mode": "trainer",
+		"is_trainer_battle": true,
+		"trainer_id": "test_i818_roar_db",
+		"trainer_name": "Warden Roar QA",
+		"is_warden_tournament": true,
+		"is_simulated": true,
+		"party_roster": [e_garch, e_meta],
+	})
+	var v40_ctrl := v40_arena.classic_turn_controller
+	var qh_blocked := not bool(v40_arena.use_quick_heal_item("potion").get("ok", true))
+	var bench_blocked := not v40_arena._trigger_bench_shortcut(0)
+	var tourn_bag := v40_arena.open_battle_bag(0)
+	var tourn_bag_blocked := is_instance_valid(tourn_bag) and (not tourn_bag.battle_medicine_allowed)
+	if is_instance_valid(tourn_bag):
+		tourn_bag.close_popup()
+	# Player uses Roar against Trainer's Garchomp -> forces out Metagross!
+	var pre_enemy_sp := v40_arena.enemy_battler.species_id
+	v40_ctrl._queue_player_move_action(MoveDatabase.get_move("roar"), false)
+	await _wait_turn_done(v40_ctrl)
+	var post_enemy_sp := v40_arena.enemy_battler.species_id
+	var roar_switched_trainer := (pre_enemy_sp == "garchomp") and (post_enemy_sp == "metagross")
+	# Verify Destiny Bond persists across End-of-Turn (authentic Gen 2-9 rule!)
+	v40_ctrl._get_bstate(v40_arena.player_battler)["destiny_bond"] = true
+	await v40_ctrl._resolve_end_of_turn()
+	var dbond_persisted_eot := bool(v40_ctrl._get_bstate(v40_arena.player_battler).get("destiny_bond", false))
+	await _despawn(v40_arena)
+	# Verify Status Badge parser + Legendary/Deoxys distinct icons + LegendaryFusionModal reset!
+	var badge_zero := HD2DMenuIcons.make_status_badge_node("0")
+	var badge_none := HD2DMenuIcons.make_status_badge_node("NONE")
+	var badge_tox := HD2DMenuIcons.make_status_badge_node("3")
+	var badge_par := HD2DMenuIcons.make_status_badge_node("4")
+	var badges_ok := (badge_zero == null) and (badge_none == null) and (badge_tox != null and badge_tox.name == "StatusBadge_TOX") and (badge_par != null and badge_par.name == "StatusBadge_PAR")
+	if badge_tox != null: badge_tox.free()
+	if badge_par != null: badge_par.free()
+	var tr_ky_base := TextureRect.new()
+	var tr_ky_white := TextureRect.new()
+	var d_ky_base := GameState.create_creature("kyurem", 75)
+	var d_ky_white := GameState.create_creature("kyurem", 75)
+	LegendaryFormManager.apply_form_to_member_dict(d_ky_white, "kyurem_white", GameState, true, false)
+	FusionSpriteBuilder.apply_creature_icon(tr_ky_base, d_ky_base)
+	FusionSpriteBuilder.apply_creature_icon(tr_ky_white, d_ky_white)
+	var form_icon_ok := (tr_ky_base.texture != null and tr_ky_white.texture != null and tr_ky_base.texture != tr_ky_white.texture)
+	tr_ky_base.free(); tr_ky_white.free()
+	var d_resh := GameState.create_creature("reshiram", 70)
+	var d_zek := GameState.create_creature("zekrom", 70)
+	_reset_party([d_ky_base, d_resh, d_zek])
+	var lf_m := (load("res://ui/LegendaryFusionModal.tscn") as PackedScene).instantiate() as LegendaryFusionModal
+	lf_m.configure("dna_splicers", false)
+	add_child(lf_m)
+	for _lf_i in range(3):
+		await get_tree().process_frame
+	lf_m.select_donor_index(0) # Locked Original Dragon
+	lf_m.select_donor_index(1) # Unlocked White Kyurem
+	var lf_reset_ok := lf_m._result_sprite.modulate.is_equal_approx(Color.WHITE) and lf_m._status_lbl.text.contains("safely preserved")
+	lf_m.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(qh_blocked and bench_blocked and tourn_bag_blocked and roar_switched_trainer and dbond_persisted_eot and badges_ok and form_icon_ok and lf_reset_ok,
+		"I8.18 Classic blocks RT leaks (qh=%s bench=%s), Tournament Bag=%s, Roar->%s (%s), DBondEoT=%s, Badges=%s, FormIcon=%s, LFReset=%s" % [
+			str(qh_blocked), str(bench_blocked), str(tourn_bag_blocked), post_enemy_sp, str(roar_switched_trainer), str(dbond_persisted_eot), str(badges_ok), str(form_icon_ok), str(lf_reset_ok),
+		])
 
 	GameState.clear_weather()
 	GameState.clear_terrain()

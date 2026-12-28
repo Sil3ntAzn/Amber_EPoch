@@ -3114,7 +3114,13 @@ class _PokemonHandCursor extends Control:
 			_held_spr.visible = false
 			_held_key = ""
 			return
-		var key := "%s|%s|%s|%s" % [str(mon.get("uid", "")), str(mon.get("species_id", "")), str(mon.get("is_shiny", false)), str(mon.get("is_fused", false))]
+		var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
+			str(mon.get("uid", "")), str(mon.get("species_id", "")),
+			str(mon.get("current_form_id", "")), str(mon.get("deoxys_form", "")),
+			str(mon.get("head_species_id", "")), str(mon.get("body_species_id", "")),
+			str(mon.get("sprite_alt_index", "")),
+			str(mon.get("is_shiny", false)), str(mon.get("is_fused", false)),
+		]
 		if key != _held_key:
 			_held_key = key
 			FusionSpriteBuilder.apply_creature_icon(_held_spr, mon)

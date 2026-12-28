@@ -483,12 +483,7 @@ func _build_ui() -> void:
 			dsp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var sp_mon: Dictionary = ac.get("sprite_mon", {}) as Dictionary
 			if not sp_mon.is_empty():
-				var sp_fid := str(sp_mon.get("current_form_id", "")).strip_edges().to_lower()
-				if not sp_fid.is_empty():
-					dsp.texture = BW2SpriteAtlas.get_species_texture(sp_fid)
-					dsp.material = ShinyVisuals.make_shiny_material_2d(sp_fid) if bool(sp_mon.get("is_shiny", false)) else null
-				else:
-					FusionSpriteBuilder.apply_creature_visual(dsp, sp_mon)
+				FusionSpriteBuilder.apply_creature_visual(dsp, sp_mon)
 			ihb.add_child(dsp)
 
 			var dvb := VBoxContainer.new()
@@ -689,8 +684,11 @@ func _preview_revert_host(host_mon: Dictionary, is_triple_sep: bool) -> void:
 	var sim_base := host_mon.duplicate(true)
 	sim_base["species_id"] = base_sp
 	LegendaryFormManager.apply_form_to_member_dict(sim_base, "", GameState, true, false)
-	_result_sprite.texture = BW2SpriteAtlas.get_species_texture(base_sp)
-	_result_sprite.material = ShinyVisuals.make_shiny_material_2d(base_sp) if is_sh else null
+	FusionSpriteBuilder.apply_creature_visual(_result_sprite, {
+		"species_id": base_sp,
+		"current_form_id": "",
+		"is_shiny": is_sh,
+	})
 	_result_name_lbl.text = "%s (REVERT)" % str(sim_base.get("display_name", base_sp)).to_upper()
 	_result_types_lbl.text = " / ".join(sim_base.get("types", ["Dragon"])).to_upper()
 	_result_ability_lbl.text = "ABILITY: %s" % str(sim_base.get("ability", "pressure")).replace("_", " ").to_upper()
@@ -700,8 +698,11 @@ func _preview_revert_host(host_mon: Dictionary, is_triple_sep: bool) -> void:
 
 func _preview_triple_form(host_mon: Dictionary, d1_m: Dictionary, d2_m: Dictionary, res_fid: String) -> void:
 	var prev := LegendaryFormManager.preview_triple_fusion_result(host_mon, d1_m, d2_m, res_fid, GameState)
-	_result_sprite.texture = BW2SpriteAtlas.get_species_texture(res_fid)
-	_result_sprite.material = ShinyVisuals.make_shiny_material_2d(res_fid) if bool(prev.get("is_shiny", false)) else null
+	FusionSpriteBuilder.apply_creature_visual(_result_sprite, {
+		"species_id": res_fid,
+		"current_form_id": res_fid,
+		"is_shiny": bool(prev.get("is_shiny", false)),
+	})
 	_result_name_lbl.text = str(prev.get("display_name", res_fid)).to_upper()
 	_result_types_lbl.text = " / ".join(prev.get("types", ["Dragon", "Ice"])).to_upper()
 	_result_ability_lbl.text = "ABILITY: %s" % str(prev.get("ability_id", "tao_equilibrium")).replace("_", " ").to_upper()
@@ -724,6 +725,10 @@ func _refresh_preview() -> void:
 	var host_mon := _get_host_mon()
 	var is_sh := bool(host_mon.get("is_shiny", false))
 	var can_confirm := false
+	if is_instance_valid(_result_sprite):
+		_result_sprite.modulate = Color.WHITE
+	if is_instance_valid(_status_lbl):
+		_status_lbl.text = "Donor data, Shiny, IVs, EVs & HP% are safely preserved."
 
 	for i in range(_donor_buttons.size()):
 		var is_sel := (i == _selected_donor_idx)
@@ -790,8 +795,11 @@ func _refresh_preview() -> void:
 			var d_mon: Dictionary = GameState.party[d_pidx]
 			var res_fid := str(ac["result_form_id"])
 			var prev := LegendaryFormManager.preview_fusion_result(host_mon, d_mon, res_fid, GameState)
-			_result_sprite.texture = BW2SpriteAtlas.get_species_texture(res_fid)
-			_result_sprite.material = ShinyVisuals.make_shiny_material_2d(res_fid) if is_sh else null
+			FusionSpriteBuilder.apply_creature_visual(_result_sprite, {
+				"species_id": res_fid,
+				"current_form_id": res_fid,
+				"is_shiny": is_sh,
+			})
 			_result_name_lbl.text = str(prev.get("display_name", res_fid)).to_upper()
 			_result_types_lbl.text = " / ".join(prev.get("types", ["Dragon"])).to_upper()
 			_result_ability_lbl.text = "ABILITY: %s" % str(prev.get("ability_id", "")).replace("_", " ").to_upper()

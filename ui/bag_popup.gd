@@ -787,18 +787,18 @@ func _build_ui() -> void:
 	# 6. Slide-In Left Party Target Strip (slides smoothly in over left panel when using/giving an item!)
 	_party_drawer_panel = PanelContainer.new()
 	_party_drawer_panel.name = "BagPartyTargetStrip"
-	_party_drawer_panel.position = Vector2(-190.0, 34.0)
-	_party_drawer_panel.size = Vector2(186.0, 178.0)
+	_party_drawer_panel.position = Vector2(-190.0, 30.0)
+	_party_drawer_panel.size = Vector2(186.0, 174.0)
 	_party_drawer_panel.visible = false
 	_party_drawer_panel.z_index = 20
 	_party_drawer_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_party_drawer_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(5, 5, true))
+	_party_drawer_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(5, 4, true))
 	root.add_child(_party_drawer_panel)
 
 	var pd_vb := VBoxContainer.new()
 	pd_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pd_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pd_vb.add_theme_constant_override("separation", 3)
+	pd_vb.add_theme_constant_override("separation", 2)
 	_party_drawer_panel.add_child(pd_vb)
 
 	var pd_hdr := HBoxContainer.new()
@@ -2222,12 +2222,12 @@ func _open_party_target_drawer(mode: String, item: Dictionary) -> void:
 	if is_instance_valid(_drawer_tween):
 		_drawer_tween.kill()
 	if is_inside_tree():
-		_party_drawer_panel.position = Vector2(-186.0, 34.0)
+		_party_drawer_panel.position = Vector2(-186.0, 30.0)
 		_drawer_tween = create_tween()
 		_drawer_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		_drawer_tween.tween_property(_party_drawer_panel, "position:x", 12.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
-		_party_drawer_panel.position = Vector2(12.0, 34.0)
+		_party_drawer_panel.position = Vector2(12.0, 30.0)
 
 
 func _close_party_target_drawer() -> void:
@@ -2272,7 +2272,8 @@ func _refresh_party_target_list() -> void:
 		var is_egg := bool(mon.get("is_egg", false))
 		var hp := int(mon.get("hp", 0))
 		var mhp := maxi(1, int(mon.get("max_hp", 1)))
-		var st_raw := str(mon.get("status", "")).strip_edges().to_upper()
+		var parsed_st := ArenaBattler.parse_status_value(mon.get("status", 0))
+		var st_raw := ArenaBattler.status_to_string(parsed_st).strip_edges().to_upper()
 		var badge_txt := ""
 		var badge_col := MesozoicUIStyle.COL_MUTED_SAND
 		var row_disabled := is_egg
@@ -2336,7 +2337,7 @@ func _refresh_party_target_list() -> void:
 
 		var b := Button.new()
 		b.name = "BagPartyTarget_%d" % i
-		b.custom_minimum_size = Vector2(0.0, 26.0)
+		b.custom_minimum_size = Vector2(0.0, 24.0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = row_disabled
 		b.text = ""
@@ -2353,18 +2354,36 @@ func _refresh_party_target_list() -> void:
 		hb.add_theme_constant_override("separation", 4)
 		b.add_child(hb)
 
+		var ico_wrap := Control.new()
+		ico_wrap.custom_minimum_size = Vector2(18.0, 18.0)
+		ico_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ico_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(ico_wrap)
+
 		var ico := TextureRect.new()
+		ico.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.custom_minimum_size = Vector2(18.0, 18.0)
-		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if is_egg:
 			ico.texture = HD2DMenuIcons.get_menu_icon("treasure", MesozoicUIStyle.COL_AMBER_GOLD)
 		else:
 			FusionSpriteBuilder.apply_creature_icon(ico, mon)
-		hb.add_child(ico)
+		ico_wrap.add_child(ico)
+
+		var is_sh_mon := (not is_egg) and bool(mon.get("is_shiny", mon.get("shiny", false)))
+		if is_sh_mon:
+			var sh_star := TextureRect.new()
+			sh_star.name = "BagPartyShinyStar"
+			sh_star.texture = PaleodexNewEntryUI._make_gold_star_icon()
+			sh_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sh_star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			sh_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sh_star.position = Vector2(0.0, 0.0)
+			sh_star.custom_minimum_size = Vector2(7.0, 7.0)
+			sh_star.size = Vector2(7.0, 7.0)
+			ico_wrap.add_child(sh_star)
 
 		var ivb := VBoxContainer.new()
 		ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2378,7 +2397,7 @@ func _refresh_party_target_list() -> void:
 		top_r.add_theme_constant_override("separation", 3)
 		ivb.add_child(top_r)
 
-		var nm_str := "FOSSIL EGG" if is_egg else "%s Lv%d" % [str(mon.get("display_name", "?")).left(9), int(mon.get("level", 1))]
+		var nm_str := "FOSSIL EGG" if is_egg else "%s%s Lv%d" % [("★" if is_sh_mon else ""), str(mon.get("display_name", "?")).left(9), int(mon.get("level", 1))]
 		var top_l := Label.new()
 		top_l.text = nm_str
 		top_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

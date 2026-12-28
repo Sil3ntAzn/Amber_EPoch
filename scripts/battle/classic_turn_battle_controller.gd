@@ -82,6 +82,7 @@ var _queued_primal_for_slot: Dictionary = {} # slot_idx -> bool
 var _selected_target_enemy_slot: int = 0
 var _forced_faint_switch: bool = false
 var _forced_faint_slot: int = 0
+var _last_forced_switch_result: String = "" # "" | "switched" | "wild_flee" | "failed"
 var _enemy_replaced_this_turn: Dictionary = {}
 var _player_replaced_this_turn: Dictionary = {}
 var _pending_sendout_announce: Array[String] = []
@@ -2282,6 +2283,11 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var atk_label := _format_battler_label(attacker, is_p)
 	var tgt_label := _format_battler_label(target, not is_p)
 
+	# Authentic Gen 2-9 Destiny Bond: persists across end-of-turn until the user's NEXT move attempt!
+	if bool(bs.get("destiny_bond", false)):
+		bs["destiny_bond"] = false
+		attacker._destiny_bond_timer = 0.0
+
 	# 1. Pre-Move Classic Pokémon Status Checks: Flinch -> Sleep -> Freeze -> Paralysis!
 	# Note: If interrupted during a two-turn semi-invulnerable move (Fly/Dig/Dive/Phantom Force), clear untargetable state!
 	if bool(bs.get("flinched", false)):
@@ -2378,10 +2384,12 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var pre_target_species := target.species_id
 	var pre_target_item := target.get_held_item_id()
 	var pre_target_monarch_used := target._monarch_endure_used
+	var pre_target_dbond := bool(_get_bstate(target).get("destiny_bond", false)) or target.is_destiny_bond_active()
 	var pre_attacker_hp := attacker.hp
 	var pre_attacker_item := attacker.get_held_item_id()
 	var pre_weather := GameState.active_weather
 	var pre_terrain := GameState.active_terrain
+	_last_forced_switch_result = ""
 
 	# Play full HD-2D move animation + signature VFX + audio using exact fighter slot coordinates!
 	var orig_xz := Vector2(-3.45, 0.35) if is_p else Vector2(3.45, -0.35)
@@ -2601,6 +2609,16 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				lines.append("%s is getting pumped!" % atk_label)
 			elif mv.triggers_baton_pass:
 				lines.append("%s passed its momentum to an ally!" % atk_label)
+			elif mv.forces_target_switch:
+				if _last_forced_switch_result == "wild_flee":
+					await _show_turn_message("%s was blown away!" % tgt_label, 0.72)
+					if is_instance_valid(arena_scene) and not arena_scene._battle_over:
+						arena_scene._finish_and_exit_battle("flee")
+					return
+				elif _last_forced_switch_result == "failed" or (_last_forced_switch_result.is_empty() and not target.has_ability("guard_dog")):
+					lines.append("But it failed!")
+				elif target.has_ability("guard_dog"):
+					lines.append("%s's Guard Dog anchored it in place!" % tgt_label)
 			elif not mv.self_stat_changes.is_empty():
 				lines.append("%s's stats rose!" % atk_label)
 			elif not mv.target_stat_changes.is_empty() or not mv.timed_target_debuff.is_empty():
@@ -2646,18 +2664,26 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		for ln in lines:
 			await _show_turn_message(ln, 0.62)
 
+	# Damaging phazing move (Dragon Tail / Circle Throw) blowing away a regular Wild Pokémon!
+	if mv.category != MoveVFXData.Category.STATUS and mv.forces_target_switch and _last_forced_switch_result == "wild_flee" and is_instance_valid(target) and target.hp > 0:
+		await _show_turn_message("%s was blown away!" % tgt_label, 0.72)
+		if is_instance_valid(arena_scene) and not arena_scene._battle_over:
+			arena_scene._finish_and_exit_battle("flee")
+		return
+
 	# 7. Check for Faint / Destiny Bond!
 	var target_replaced_sync := (not is_p and bool(_player_replaced_this_turn.get(opp_list.find(target), false))) \
 		or (is_p and bool(_enemy_replaced_this_turn.get(opp_list.find(target), false))) \
 		or (is_instance_valid(target) and target.species_id != pre_target_species)
 	if is_instance_valid(target) and pre_target_hp > 0 and (target.hp <= 0 or target_replaced_sync):
 		await _show_turn_message("%s fainted!" % tgt_label, 0.78)
-		if target.hp <= 0 and bool(_get_bstate(target).get("destiny_bond", false)) and is_instance_valid(attacker) and attacker.hp > 0:
-			attacker.hp = 0
-			attacker.state = ArenaBattler.State.FAINT
-			attacker._sync_hp_to_party()
-			attacker.hp_changed.emit(0, attacker.max_hp)
-			attacker.fainted.emit(attacker)
+		if pre_target_dbond and dealt > 0 and is_instance_valid(attacker):
+			if attacker.hp > 0:
+				attacker.hp = 0
+				attacker.state = ArenaBattler.State.FAINT
+				attacker._sync_hp_to_party()
+				attacker.hp_changed.emit(0, attacker.max_hp)
+				attacker.fainted.emit(attacker)
 			await _show_turn_message("%s took its attacker down with it!" % tgt_label, 0.78)
 
 	# Narrate additional spread-target hits & faints in 2v2 Doubles / 1v3 Bosses!
@@ -2695,7 +2721,6 @@ func _resolve_end_of_turn() -> void:
 			var bs := _get_bstate(b)
 			bs["turns_on_field"] = int(bs.get("turns_on_field", 0)) + 1
 			bs["protect_active"] = false
-			bs["destiny_bond"] = false
 			_clear_transient_turn_flags(b)
 			b.add_primal_charge(15.0)
 

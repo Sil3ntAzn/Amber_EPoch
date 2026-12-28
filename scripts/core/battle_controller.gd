@@ -10,6 +10,7 @@ signal baton_pass_completed(is_player: bool, new_party_index: int)
 signal pivot_switch_completed(is_player: bool, new_party_index: int)
 signal manual_switch_completed(is_player: bool, new_party_index: int)
 signal forced_switch_completed(is_player: bool, new_party_index: int)
+signal enemy_forced_switch_requested(target_battler: ArenaBattler, move_id: String)
 
 @export var fallback_scene_path: String = "res://scenes/overworld.tscn"
 @export var base_exp_reward: int = 120
@@ -26,6 +27,7 @@ var is_simulated_bout: bool = false
 var route_moves_through_pb_engine: bool = false
 var suppress_auto_faint_end: bool = false
 var enemy_roster_remaining: int = 0
+var last_switched_battler: ArenaBattler = null
 var _battle_ended: bool = false
 var _simulated_held_items_backup: Array[String] = []
 
@@ -123,6 +125,18 @@ func _on_hud_move_selected(move_data: MoveVFXData) -> void:
 		battle_hud.refresh_move_buttons()
 
 
+func register_extra_battler(b: ArenaBattler) -> void:
+	## Connects switch/pivot/Roar signals for 2v2 Doubles / 1v3 Trio auxiliary active battlers.
+	if not is_instance_valid(b):
+		return
+	if not b.baton_pass_requested.is_connected(_on_baton_pass_requested):
+		b.baton_pass_requested.connect(_on_baton_pass_requested)
+	if not b.pivot_switch_requested.is_connected(_on_pivot_switch_requested):
+		b.pivot_switch_requested.connect(_on_pivot_switch_requested)
+	if not b.forced_switch_requested.is_connected(_on_forced_switch_requested):
+		b.forced_switch_requested.connect(_on_forced_switch_requested)
+
+
 func _on_baton_pass_requested(outgoing: ArenaBattler, payload: Dictionary) -> void:
 	if _battle_ended or not is_instance_valid(outgoing):
 		return
@@ -132,9 +146,9 @@ func _on_baton_pass_requested(outgoing: ArenaBattler, payload: Dictionary) -> vo
 		outgoing.show_callout("NO ALLY TO PASS TO!", Color(0.85, 0.45, 0.45))
 		return
 
-	var incoming := _swap_active_battler(is_player, next_index)
+	var incoming := _swap_active_battler(is_player, next_index, outgoing)
 	if is_instance_valid(incoming):
-		if battle_hud != null:
+		if battle_hud != null and incoming == player_battler:
 			battle_hud.bind_battlers(player_battler, enemy_battler)
 		incoming.on_switch_in(payload)
 		baton_pass_completed.emit(is_player, next_index)
@@ -143,6 +157,18 @@ func _on_baton_pass_requested(outgoing: ArenaBattler, payload: Dictionary) -> vo
 func _is_battle_over() -> bool:
 	if _battle_ended:
 		return true
+	if suppress_auto_faint_end and is_inside_tree():
+		var p_alive := false
+		for n in get_tree().get_nodes_in_group("player_battlers"):
+			if n is ArenaBattler and is_instance_valid(n) and (n as ArenaBattler).hp > 0:
+				p_alive = true
+				break
+		var e_alive := false
+		for n in get_tree().get_nodes_in_group("enemy_battlers"):
+			if n is ArenaBattler and is_instance_valid(n) and (n as ArenaBattler).hp > 0:
+				e_alive = true
+				break
+		return (not p_alive) or (not e_alive)
 	if is_instance_valid(player_battler) and (player_battler.state == ArenaBattler.State.FAINT or player_battler.hp <= 0):
 		return true
 	if is_instance_valid(enemy_battler) and (enemy_battler.state == ArenaBattler.State.FAINT or enemy_battler.hp <= 0):
@@ -163,9 +189,9 @@ func _on_pivot_switch_requested(outgoing: ArenaBattler, _move_id: String = "") -
 	if next_index < 0:
 		return # Last creature standing: damage/debuff still applied, stay on field
 
-	var incoming := _swap_active_battler(is_player, next_index)
+	var incoming := _swap_active_battler(is_player, next_index, outgoing)
 	if is_instance_valid(incoming):
-		if battle_hud != null:
+		if battle_hud != null and incoming == player_battler:
 			battle_hud.bind_battlers(player_battler, enemy_battler)
 		incoming.on_switch_in() # Empty payload: resets stages/Focus Energy, triggers hazards & switch-in abilities
 		pivot_switch_completed.emit(is_player, next_index)
@@ -231,28 +257,34 @@ func _choose_switch_target(is_player: bool) -> int:
 	return -1
 
 
-func _on_forced_switch_requested(target_battler: ArenaBattler, _move_id: String = "") -> void:
+func _on_forced_switch_requested(target_battler: ArenaBattler, move_id: String = "") -> void:
 	if _battle_ended or not is_instance_valid(target_battler) or target_battler.hp <= 0:
 		return
 	var is_player := target_battler.is_in_group("player_battlers")
-	var next_index := _choose_switch_target(is_player)
+	if not is_player:
+		enemy_forced_switch_requested.emit(target_battler, move_id)
+		return
+	var next_index := _choose_switch_target(true)
 	if next_index < 0:
 		return
-	var incoming := _swap_active_battler(is_player, next_index)
+	var incoming := _swap_active_battler(true, next_index, target_battler)
 	if is_instance_valid(incoming):
-		if battle_hud != null:
+		if battle_hud != null and incoming == player_battler:
 			battle_hud.bind_battlers(player_battler, enemy_battler)
 		incoming.on_switch_in()
-		forced_switch_completed.emit(is_player, next_index)
+		forced_switch_completed.emit(true, next_index)
 
 
-func _swap_active_battler(is_player: bool, next_index: int) -> ArenaBattler:
-	if is_player and is_instance_valid(player_battler) and next_index >= 0 and next_index < GameState.party.size():
-		player_battler.on_switch_out()
-		player_battler.party_index = next_index
-		player_battler.sync_from_party(next_index)
-		player_battler.reset_move_cooldowns()
-		return player_battler
+func _swap_active_battler(is_player: bool, next_index: int, target_battler: ArenaBattler = null) -> ArenaBattler:
+	var swap_b: ArenaBattler = target_battler if (is_player and is_instance_valid(target_battler)) else (player_battler if is_player else null)
+	if is_player and is_instance_valid(swap_b) and next_index >= 0 and next_index < GameState.party.size():
+		swap_b.on_switch_out()
+		swap_b.party_index = next_index
+		swap_b.sync_from_party(next_index)
+		swap_b.reset_move_cooldowns()
+		last_switched_battler = swap_b
+		return swap_b
+	last_switched_battler = null
 	return null
 
 

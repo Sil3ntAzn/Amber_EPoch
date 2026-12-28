@@ -184,26 +184,44 @@ func _refresh_party() -> void:
 		return
 
 	selected_party_idx = clampi(selected_party_idx, 0, GameState.party.size() - 1)
+	if bool((GameState.party[selected_party_idx] as Dictionary).get("is_egg", false)):
+		for fi in range(GameState.party.size()):
+			if not bool((GameState.party[fi] as Dictionary).get("is_egg", false)):
+				selected_party_idx = fi
+				break
 	for i in range(GameState.party.size()):
 		var mon: Dictionary = GameState.party[i]
-		var dname := str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize()))
+		var is_egg := bool(mon.get("is_egg", false))
+		var dname := "FOSSIL EGG" if is_egg else str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize()))
 		var btn := Button.new()
 		btn.text = "%d. %s" % [i + 1, dname.left(12)]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		MesozoicUIStyle.style_bronze_button(btn, fnt, 5, i == selected_party_idx)
+		btn.disabled = is_egg
+		MesozoicUIStyle.style_bronze_button(btn, fnt, 5, (i == selected_party_idx) and not is_egg)
 		var idx_copy := i
 		btn.pressed.connect(func() -> void:
 			selected_party_idx = idx_copy
 			_refresh_party()
 		)
 		_party_box.add_child(btn)
-		_party_btns.append(btn)
+		if not is_egg:
+			_party_btns.append(btn)
 
 	var cur: Dictionary = GameState.party[selected_party_idx]
-	var cur_name := str(cur.get("display_name", str(cur.get("species_id", "")).capitalize()))
-	var sp_name := GameState.get_species_default_display_name(cur)
+	var cur_is_egg := bool(cur.get("is_egg", false))
+	var cur_name := "FOSSIL EGG" if cur_is_egg else str(cur.get("display_name", str(cur.get("species_id", "")).capitalize()))
+	var sp_name := "UNHATCHED" if cur_is_egg else GameState.get_species_default_display_name(cur)
 	_current_lbl.text = "%s (%s)" % [cur_name, sp_name]
-	_name_input.text = cur_name
+	_name_input.text = "" if cur_is_egg else cur_name
+	_name_input.editable = not cur_is_egg
+	if is_instance_valid(_apply_btn):
+		_apply_btn.disabled = cur_is_egg
+	if is_instance_valid(_reset_btn):
+		_reset_btn.disabled = cur_is_egg
+	if _party_btns.is_empty():
+		if is_instance_valid(_close_btn):
+			_close_btn.call_deferred("grab_focus")
+		return
 
 	UIFocusHelper.ensure_focus_mode_all(_party_btns)
 	UIFocusHelper.wire_vertical_list(_party_btns, true)
@@ -235,6 +253,9 @@ func _refresh_party() -> void:
 func _on_apply_rename() -> void:
 	if GameState == null or GameState.party.is_empty():
 		return
+	if selected_party_idx < 0 or selected_party_idx >= GameState.party.size() or bool((GameState.party[selected_party_idx] as Dictionary).get("is_egg", false)):
+		_status_lbl.text = "Cannot rename an unhatched Fossil Egg!"
+		return
 	var res := GameState.rename_creature(selected_party_idx, _name_input.text, false, false)
 	if bool(res.get("ok", false)):
 		var final_name := str(res.get("display_name", ""))
@@ -247,6 +268,9 @@ func _on_apply_rename() -> void:
 
 func _on_reset_name() -> void:
 	if GameState == null or GameState.party.is_empty():
+		return
+	if selected_party_idx < 0 or selected_party_idx >= GameState.party.size() or bool((GameState.party[selected_party_idx] as Dictionary).get("is_egg", false)):
+		_status_lbl.text = "Cannot reset an unhatched Fossil Egg!"
 		return
 	var res := GameState.rename_creature(selected_party_idx, "", false, false)
 	if bool(res.get("ok", false)):
