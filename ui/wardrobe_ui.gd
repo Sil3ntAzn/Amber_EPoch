@@ -364,7 +364,7 @@ func _refresh_items() -> void:
 		elif is_owned:
 			btn.text = "  %s  [OWNED — CLICK TO EQUIP]" % str(meta["name"])
 		elif is_excl:
-			btn.text = "🔒 %s  [DEFEAT SECRET SUPERBOSS TO UNLOCK]" % str(meta["name"])
+			btn.text = "[LOCKED] %s  [DEFEAT SECRET SUPERBOSS TO UNLOCK]" % str(meta["name"])
 			btn.disabled = true
 		else:
 			btn.text = "  %s  —  %s" % [str(meta["name"]), GameState.format_pokedollars(price)]

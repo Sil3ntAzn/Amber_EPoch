@@ -30,11 +30,16 @@ func _init(p_mode: String = "tower") -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	tower_manager = BattleTowerManager.new()
 	add_child(tower_manager)
 	_build_ui()
+
+
+func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -45,6 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close_modal() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 	closed.emit()
 	queue_free()
 

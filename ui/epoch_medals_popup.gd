@@ -866,7 +866,7 @@ func _refresh_battle_tower_view() -> void:
 		card.add_child(cvb)
 
 		var hdr := Label.new()
-		hdr.text = "⚔ " + label_s
+		hdr.text = "✦ " + label_s
 		_style_label(hdr, FONT_SZ_TITLE, MesozoicUIStyle.COL_AMBER_BRIGHT, true)
 		cvb.add_child(hdr)
 
@@ -909,7 +909,7 @@ func _refresh_battle_tower_view() -> void:
 	if is_instance_valid(_detail_icon_rect):
 		_detail_icon_rect.texture = CrestArt.get_battle_tower_icon()
 	if is_instance_valid(_detail_title_lbl):
-		_detail_title_lbl.text = "⚔ KINDLE BATTLE TOWER · ENDGAME GAUNTLET"
+		_detail_title_lbl.text = "✦ KINDLE BATTLE TOWER · ENDGAME GAUNTLET"
 		_detail_title_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 	if is_instance_valid(_detail_lbl):
 		_detail_lbl.text = "Test Lv.50 mastery in Sudden Death (no heal) or Draft & Rental (6-unit swap pool)."

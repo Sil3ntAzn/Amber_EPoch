@@ -1171,6 +1171,109 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(qh_blocked), str(bench_blocked), str(tourn_bag_blocked), post_enemy_sp, str(roar_switched_trainer), str(dbond_persisted_eot), str(badges_ok), str(form_icon_ok), str(lf_reset_ok),
 		])
 
+	# I8.19 v1.8.41 Fixes:
+	#  - Knock Off removes held item for current battle only (NEVER erases GameState.party[idx]["held_item"]),
+	#    stays knocked off across same-battle switch sync, restores after battle, and cannot remove Mega Stones / Primal Orbs
+	#  - Overcoat & Grass-type block Status powder/spore moves; Flash Fire & Lightning Rod absorb Fire/Electric Status moves
+	#  - NurseryManager.get_base_hatch_species resolves Stage-1 forms across ported/Mesozoic/Pseudo-Legendary lines,
+	#    excludes non-legendary Chrono-Rift favorites from is_legendary_species(), & assigns PC box/slot when party is 6/6
+	#  - Aspect Forge & Smart Quick-Heal safely guard unhatched Fossil Eggs; Arcade TM grant_tm/has_tm synced
+	var m_ko_left := GameState.create_creature("snorlax", 65)
+	m_ko_left["held_item"] = "leftovers"
+	m_ko_left["moves"] = ["tackle"]
+	var m_ko_mega := GameState.create_creature("charizard", 65)
+	m_ko_mega["held_item"] = "charizardite_x"
+	m_ko_mega["moves"] = ["flamethrower"]
+	_reset_party([m_ko_left, m_ko_mega])
+	var v41_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "weavile",
+		"level": 50,
+		"is_simulated": true,
+	})
+	var p_b := v41_arena.player_battler
+	var e_b := v41_arena.enemy_battler
+	var ko_mv := MoveDatabase.get_move("knock_off")
+	var ko_lock_left_false := not p_b.is_item_knock_off_locked()
+	p_b.take_damage(10, MoveVFXData.Category.PHYSICAL, 1.0, e_b, ko_mv)
+	var ko_removed_in_battle := p_b.held_item.is_empty() and GameState.is_party_item_knocked_off(0)
+	var ko_preserved_save := (str(GameState.party[0].get("held_item", "")) == "leftovers")
+	p_b.sync_from_party(0)
+	var ko_stayed_off_resync := p_b.held_item.is_empty()
+	GameState.clear_battle_knocked_off_items()
+	p_b.sync_from_party(0)
+	var ko_restored_after := (p_b.held_item == "leftovers")
+	p_b.held_item = "red_orb"
+	var ko_lock_orb := p_b.is_item_knock_off_locked()
+	p_b.sync_from_party(1)
+	var ko_locks_ok := ko_lock_left_false and ko_lock_orb and p_b.is_item_knock_off_locked()
+	p_b.take_damage(10, MoveVFXData.Category.PHYSICAL, 1.0, e_b, ko_mv)
+	var ko_mega_protected := (p_b.held_item == "charizardite_x") and (not GameState.is_party_item_knocked_off(1))
+
+	# AbilityManager powder & status-move absorbs
+	p_b.ability = "overcoat"
+	p_b.types = ["Normal"]
+	var res_oc := AbilityManager.on_before_hit(e_b, p_b, MoveDatabase.get_move("spore"), {})
+	var oc_blocks_spore := bool(res_oc.get("cancelled", false)) and str(res_oc.get("reason", "")) == "overcoat"
+	p_b.ability = "overgrow"
+	p_b.types = ["Grass"]
+	var res_gr := AbilityManager.on_before_hit(e_b, p_b, MoveDatabase.get_move("sleep_powder"), {})
+	var grass_blocks_powder := bool(res_gr.get("cancelled", false)) and str(res_gr.get("reason", "")) == "grass_powder"
+	p_b.ability = "flash_fire"
+	p_b.types = ["Fire"]
+	p_b._flash_fire_boosted = false
+	var res_ff := AbilityManager.on_before_hit(e_b, p_b, MoveDatabase.get_move("will_o_wisp"), {})
+	var ff_absorbs_wisp := bool(res_ff.get("cancelled", false)) and p_b._flash_fire_boosted
+	p_b.ability = "lightning_rod"
+	p_b.types = ["Electric"]
+	p_b.stat_stages["sp_atk"] = 0
+	var res_lr := AbilityManager.on_before_hit(e_b, p_b, MoveDatabase.get_move("thunder_wave"), {})
+	var lr_absorbs_twave := bool(res_lr.get("cancelled", false)) and int(p_b.stat_stages.get("sp_atk", 0)) > 0
+	await _despawn(v41_arena)
+
+	# Nursery base hatch + Chrono-Rift non-legendary breeding + full-party PC slot withdrawal
+	var base_hatch_ok := (NurseryManager.get_base_hatch_species("charizard") == "charmander") \
+		and (NurseryManager.get_base_hatch_species("tyranitar") == "larvitar") \
+		and (NurseryManager.get_base_hatch_species("dragonite") == "dratini") \
+		and (NurseryManager.get_base_hatch_species("volcarona") == "larvesta") \
+		and (NurseryManager.get_base_hatch_species("pyrodon") == "kindlony") \
+		and (not GameState.is_legendary_species("tyranitar")) \
+		and GameState.is_legendary_species("mewtwo")
+	var p_zard := GameState.create_creature("charizard", 60)
+	var p_ttar := GameState.create_creature("tyranitar", 60)
+	var test_egg := NurseryManager.generate_egg_from_parents(p_zard, p_ttar, false)
+	var egg_species_ok := bool(test_egg.get("is_egg", false)) and str(test_egg.get("species_id", "")) == "charmander"
+	var full_p: Array[Dictionary] = [test_egg]
+	for _fp_i in range(5):
+		full_p.append(GameState.create_creature("kindlony", 20))
+	_reset_party(full_p)
+	var pre_box_cnt := GameState.storage_box.size()
+	GameState.nursery_parents = [p_zard]
+	var w_res := NurseryManager.withdraw_parent(0, false)
+	var withdrawn_pc_ok := bool(w_res.get("ok", false)) and str(w_res.get("destination", "")) == "amber_box" and GameState.storage_box.size() == pre_box_cnt + 1
+	if withdrawn_pc_ok:
+		var stored_p: Dictionary = GameState.storage_box[GameState.storage_box.size() - 1]
+		withdrawn_pc_ok = int(stored_p.get("pc_box", -1)) >= 0 and int(stored_p.get("pc_slot", -1)) >= 0
+		GameState.storage_box.pop_back()
+	GameState.nursery_parents.clear()
+
+	# Egg guards in Aspect Forge & Smart Quick-Heal + TM helper
+	GameState.bag["revive"] = 2
+	GameState.party[0]["hp"] = 0
+	AspectAttunementManager.smart_quick_heal_party()
+	var egg_guards_ok := (int(GameState.bag.get("revive", 0)) == 2) \
+		and (not bool(AspectAttunementManager.attune_party_member(0, "volcanic", 0).get("ok", true))) \
+		and (not bool(AspectAttunementManager.splice_move_onto_member(0, "flamethrower", 3).get("ok", true)))
+	GameState.grant_tm("tm_flamethrower")
+	var tm_grant_ok := GameState.has_tm("tm_flamethrower")
+
+	_check(ko_removed_in_battle and ko_preserved_save and ko_stayed_off_resync and ko_restored_after and ko_locks_ok and ko_mega_protected and oc_blocks_spore and grass_blocks_powder and ff_absorbs_wisp and lr_absorbs_twave and base_hatch_ok and egg_species_ok and withdrawn_pc_ok and egg_guards_ok and tm_grant_ok,
+		"I8.19 v1.8.41 KnockOffSafe=%s/%s/%s/%s/%s/%s, Powder/Absorb=%s/%s/%s/%s, Nursery=%s/%s/%s, EggGuards=%s, TM=%s" % [
+			str(ko_removed_in_battle), str(ko_preserved_save), str(ko_stayed_off_resync), str(ko_restored_after), str(ko_locks_ok), str(ko_mega_protected),
+			str(oc_blocks_spore), str(grass_blocks_powder), str(ff_absorbs_wisp), str(lr_absorbs_twave),
+			str(base_hatch_ok), str(egg_species_ok), str(withdrawn_pc_ok), str(egg_guards_ok), str(tm_grant_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

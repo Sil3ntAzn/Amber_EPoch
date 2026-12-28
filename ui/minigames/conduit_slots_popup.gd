@@ -380,7 +380,7 @@ func _refresh_hud() -> void:
 	if is_instance_valid(_fever_lbl):
 		var in_fever := fever_spins_left > 0 or _is_current_spin_fever
 		_fever_lbl.visible = in_fever
-		_fever_lbl.text = "⚡ PRIMAL FEVER: %d FREE SPINS (1.5x PAYOUT!)" % fever_spins_left
+		_fever_lbl.text = "✦ PRIMAL FEVER: %d FREE SPINS (1.5x PAYOUT!)" % fever_spins_left
 	if is_instance_valid(_spin_btn):
 		if is_spinning:
 			_spin_btn.text = "STOP REEL"

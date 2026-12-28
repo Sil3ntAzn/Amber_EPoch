@@ -7852,6 +7852,8 @@ func get_active_relic_combat_summary(battler: ArenaBattler) -> Dictionary:
 
 
 func _finish_and_exit_battle(outcome: String) -> void:
+	if GameState != null:
+		GameState.clear_battle_knocked_off_items()
 	if is_instance_valid(classic_turn_controller):
 		classic_turn_controller.on_battle_ended()
 	_revert_all_active_prml_forms()

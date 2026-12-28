@@ -2540,8 +2540,37 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		await _show_turn_message("%s avoided the attack!" % tgt_label, 0.70)
 	elif bool(res.get("blocked_by_protect", false)):
 		await _show_turn_message("%s protected itself!" % tgt_label, 0.70)
+	elif bool(res.get("reflected_by_magic_bounce", false)):
+		await _show_turn_message("%s bounced %s back with Magic Bounce!" % [tgt_label, mv.display_name.to_upper()], 0.72)
+	elif bool(res.get("blocked", false)):
+		await _show_turn_message("%s is protected by the Psychic Terrain!" % tgt_label, 0.70)
 	elif bool(res.get("immune", false)) or (mv.category != MoveVFXData.Category.STATUS and eff <= 0.01 and dealt == 0):
-		await _show_turn_message("It doesn't affect %s..." % tgt_label, 0.72)
+		var c_reason := str(res.get("cancelled_reason", "")).strip_edges().to_lower()
+		var imm_msg := "It doesn't affect %s..." % tgt_label
+		match c_reason:
+			"disguise":
+				imm_msg = "%s's Disguise served as a decoy!" % tgt_label
+			"desolate_land":
+				imm_msg = "The Water-type attack evaporated in the harsh sunlight!"
+			"primordial_sea":
+				imm_msg = "The Fire-type attack fizzled out in the heavy rain!"
+			"overcoat":
+				imm_msg = "%s's Overcoat protected it from the powder!" % tgt_label
+			"grass_powder":
+				imm_msg = "It doesn't affect %s!" % tgt_label
+			"soundproof":
+				imm_msg = "%s's Soundproof blocked the sound move!" % tgt_label
+			"levitate":
+				imm_msg = "%s avoided the Ground attack with Levitate!" % tgt_label
+			"water_absorb", "volt_absorb", "earth_eater":
+				imm_msg = "%s absorbed the attack with %s!" % [tgt_label, c_reason.replace("_", " ").to_upper()]
+			"flash_fire":
+				imm_msg = "%s's Flash Fire boosted its Fire-type power!" % tgt_label
+			"lightning_rod", "storm_drain":
+				imm_msg = "%s's %s raised its Sp. Atk!" % [tgt_label, c_reason.replace("_", " ").to_upper()]
+			"sap_sipper":
+				imm_msg = "%s's Sap Sipper raised its Attack!" % tgt_label
+		await _show_turn_message(imm_msg, 0.72)
 	elif mv.grants_protect:
 		await _show_turn_message("%s protected itself!" % atk_label if bool(res.get("protected", false)) else "But it failed!", 0.68)
 	elif mv.creates_substitute:
@@ -2650,6 +2679,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 					lines.append("%s's WEAKNESS POLICY sharply boosted its Attack and Sp. Atk!" % tgt_label)
 				elif bool(td.get("is_berry", false)) or GameState.is_berry_item(pre_target_item):
 					lines.append("%s ate its %s!" % [tgt_label, t_iname])
+				elif mv.removes_held_item:
+					lines.append("%s knocked off %s's %s!" % [atk_label, tgt_label, t_iname])
 			if not pre_target_monarch_used and target._monarch_endure_used:
 				_get_bstate(target)["monarch_haste_turns"] = 3
 				lines.append("%s endured the hit with its MONARCH'S BAND!" % tgt_label)

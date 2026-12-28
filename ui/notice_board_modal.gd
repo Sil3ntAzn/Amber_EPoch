@@ -47,8 +47,13 @@ func _ready() -> void:
 	name = "TownNoticeBoardModalLayer"
 	layer = 78
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	_play_open_transition()
+
+
+func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 
 
 func rebuild(status_flash: String = "") -> void:

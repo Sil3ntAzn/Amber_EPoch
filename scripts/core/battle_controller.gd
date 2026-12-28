@@ -87,6 +87,7 @@ func start_battle(p_battler: ArenaBattler = null, e_battler: ArenaBattler = null
 
 	_connect_signals()
 	_battle_ended = false
+	GameState.clear_battle_knocked_off_items()
 	snapshot_simulated_held_items()
 	GameState.reset_battle_rewards()
 	GameState.clear_weather()
@@ -329,6 +330,7 @@ func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Diction
 	_battle_ended = true
 	var is_final_enemy: bool = (enemy_roster_remaining <= 0)
 	if is_final_enemy:
+		GameState.clear_battle_knocked_off_items()
 		restore_simulated_held_items()
 
 	var exp_amt: int = exp_override if exp_override >= 0 else base_exp_reward
@@ -370,6 +372,7 @@ func handle_defeat() -> bool:
 	if _battle_ended:
 		return false
 	_battle_ended = true
+	GameState.clear_battle_knocked_off_items()
 	restore_simulated_held_items()
 
 	if player_battler != null and player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size():

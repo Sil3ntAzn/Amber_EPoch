@@ -197,7 +197,7 @@ func set_mode(new_mode: String) -> bool:
 	if clean == "tricore":
 		if not GameState.is_tricore_splicer_unlocked():
 			if is_instance_valid(_status_lbl):
-				_status_lbl.text = "🔒 TRI-CORE LOCKED (%d/%d Stabilizer Shards — Visit Prof. Von Valencius at Splice Port!)" % [
+				_status_lbl.text = "[LOCKED] TRI-CORE (%d/%d Stabilizer Shards — Visit Prof. Von Valencius at Splice Port!)" % [
 					GameState.get_tricore_shard_count(),
 					GameState.TRICORE_SHARDS_REQUIRED,
 				]
@@ -746,7 +746,7 @@ func _build_ui() -> void:
 	hdr.add_child(_tab_dual_btn)
 
 	var tri_unlocked := GameState.is_tricore_splicer_unlocked()
-	var tri_label := "[E] ✦ TRI-CORE MODE" if tri_unlocked else "[E] 🔒 TRI-CORE (%d/3)" % GameState.get_tricore_shard_count()
+	var tri_label := "[E] ✦ TRI-CORE MODE" if tri_unlocked else "[E] TRI-CORE (%d/3)" % GameState.get_tricore_shard_count()
 	_tab_tri_btn = _make_btn(tri_label, MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_BORDER)
 	_tab_tri_btn.name = "TriCoreTabButton"
 	_tab_tri_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1089,7 +1089,7 @@ func _refresh_mode_visibility() -> void:
 	if is_instance_valid(_tab_dual_btn):
 		MesozoicUIStyle.style_bronze_button(_tab_dual_btn, pixel_font, 6, not is_tri)
 	if is_instance_valid(_tab_tri_btn):
-		_tab_tri_btn.text = "[E] ✦ TRI-CORE MODE" if tri_unlocked else "[E] 🔒 TRI-CORE (%d/3)" % GameState.get_tricore_shard_count()
+		_tab_tri_btn.text = "[E] ✦ TRI-CORE MODE" if tri_unlocked else "[E] TRI-CORE (%d/3)" % GameState.get_tricore_shard_count()
 		MesozoicUIStyle.style_bronze_button(_tab_tri_btn, pixel_font, 6, is_tri)
 
 
@@ -1202,7 +1202,7 @@ func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> D
 		var_btn.pressed.connect(func() -> void: cycle_forward_variant())
 	v.add_child(var_btn)
 
-	var fuse_btn := _make_btn("⚡ FUSE REVERSED" if is_reversed else "⚡ FUSE FORWARD", Color("#2B1F11"), MesozoicUIStyle.COL_AMBER_GOLD)
+	var fuse_btn := _make_btn("✦ FUSE REVERSED" if is_reversed else "✦ FUSE FORWARD", Color("#2B1F11"), MesozoicUIStyle.COL_AMBER_GOLD)
 	MesozoicUIStyle.style_bronze_button(fuse_btn, pixel_font, 6, true)
 	fuse_btn.pressed.connect(func() -> void: confirm_fusion(is_reversed, false))
 	v.add_child(fuse_btn)

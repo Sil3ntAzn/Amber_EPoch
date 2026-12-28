@@ -463,7 +463,8 @@ func sync_from_party(index: int = -1) -> void:
 	sp_atk = maxi(1, int(member.get("sp_atk", sp_atk)))
 	sp_def = maxi(1, int(member.get("sp_def", sp_def)))
 	spd = maxi(1, int(member.get("spd", spd)))
-	held_item = str(member.get("held_item", ""))
+	var raw_held := str(member.get("held_item", ""))
+	held_item = "" if (GameState != null and GameState.is_party_item_knocked_off(idx)) else raw_held
 	status = parse_status_value(member.get("status", StatusCondition.NONE))
 	ability = str(member.get("ability", ability))
 	is_shiny = bool(member.get("is_shiny", member.get("shiny", is_shiny)))
@@ -1649,6 +1650,28 @@ func is_multitype_plate_locked() -> bool:
 	return (species_id.strip_edges().to_lower() == "arceus" or has_ability("multitype")) and MultitypeHelper.is_plate(get_held_item_id())
 
 
+func is_item_knock_off_locked() -> bool:
+	## Authentic Gen 6-9 Knock Off immunity: Arceus Plates, Silvally Memories, Mega Stones,
+	## Primal Orbs, Origin Orbs, Rusted Sword/Shield & Ultranecrozium cannot be Knocked Off!
+	var iid := get_held_item_id()
+	if iid.is_empty():
+		return false
+	if is_multitype_plate_locked():
+		return true
+	if iid.ends_with("_memory") and (species_id.strip_edges().to_lower() == "silvally" or has_ability("rks_system")):
+		return true
+	if iid in [
+		"red_orb", "blue_orb", "ultranecrozium_z", "ultranecrozium_relic",
+		"griseous_orb", "griseous_core", "adamant_crystal", "lustrous_globe",
+		"rusted_sword", "rusted_shield",
+	]:
+		return true
+	var rdata := RelicManager.get_relic_data(iid)
+	if bool(rdata.get("is_mega_stone", false)):
+		return true
+	return false
+
+
 func sync_multitype_from_held_item() -> String:
 	var sp := species_id.strip_edges().to_lower()
 	if sp != "arceus" and sp != "silvally" and not has_ability("multitype") and not has_ability("rks_system"):
@@ -2094,7 +2117,7 @@ func _apply_move_hazard_effects(move_data: MoveVFXData) -> void:
 			_emit_callout("DEFOG CLEARED FIELD!", Color(0.75, 0.92, 1.0), Vector2(0, -12))
 
 
-func consume_held_item() -> String:
+func consume_held_item(is_knock_off: bool = false) -> String:
 	var prev: String = held_item
 	held_item = ""
 	if not prev.is_empty():
@@ -2104,7 +2127,12 @@ func consume_held_item() -> String:
 			_emit_callout("UNBURDEN! (+35% SPD)", Color("#94E8C4"), Vector2(0, -16))
 			AbilityManager.emit_ability_proc(self, "unburden", "SPD +35%")
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
-		GameState.party[party_index]["held_item"] = ""
+		if is_knock_off:
+			# Authentic Gen 5-9 Knock Off: disables item ONLY for the remainder of this battle
+			# (never permanently deletes the player's Leftovers / Life Orb / Choice Scarf / etc.!).
+			GameState.mark_party_item_knocked_off(party_index)
+		else:
+			GameState.party[party_index]["held_item"] = ""
 	if RelicManager.is_choice_item(prev):
 		_choice_locked_move_id = ""
 		choice_lock_changed.emit("")
@@ -3530,7 +3558,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			return { "ok": true, "damage": 0, "perfect_parry": true }
 		if target.is_immune_to_move(move_data):
 			target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
-			return { "ok": true, "damage": 0, "immune": true }
+			return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "soundproof" }
 		if target.is_untargetable() and not ignore_acc:
 			target._emit_callout("EVADED!", Color(0.76, 0.62, 1.0), Vector2(0, -14))
 			return { "ok": true, "damage": 0, "evaded_untargetable": true }
@@ -3944,13 +3972,13 @@ func take_damage(
 	if hp > 0 and type_effectiveness > 1.0:
 		try_trigger_weakness_policy(type_effectiveness)
 
-	# Knock Off / removes_held_item (after Weakness Policy; Arceus Multitype Plates & Sticky Hold cannot be removed)
-	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty() and not is_multitype_plate_locked():
+	# Knock Off / removes_held_item (after Weakness Policy; Plates, Mega Stones, Primal Orbs & Sticky Hold cannot be removed)
+	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty() and not is_item_knock_off_locked():
 		if has_ability("sticky_hold"):
 			_emit_callout("STICKY HOLD!", Color("#7ED46C"), Vector2(0, -16))
 			AbilityManager.emit_ability_proc(self, "sticky_hold", "ITEM KEPT")
 		else:
-			var knocked: String = consume_held_item()
+			var knocked: String = consume_held_item(true)
 			_spawn_callout("KNOCKED OFF %s!" % knocked.replace("_", " ").to_upper(), Color(0.96, 0.52, 0.72))
 
 	# Berserk (Galarian Moltres): dropping below 50% HP from >= 50% HP raises Sp. Atk +1!
@@ -4098,7 +4126,7 @@ func _calculate_move_damage(
 		dmg *= 0.50 if (pb_ranked_rules_enabled or turn_based_mode) else 0.65
 
 	# Knock Off / removes_held_item: 1.5x damage if target holds a removable item
-	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty() and not target.is_multitype_plate_locked():
+	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty() and not target.is_item_knock_off_locked():
 		dmg *= 1.5
 
 	# Weakness Policy now grants authentic +2 Atk / +2 Sp. Atk stat stages on trigger (Hazeable & respects Unaware).

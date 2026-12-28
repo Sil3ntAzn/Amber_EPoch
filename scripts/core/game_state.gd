@@ -5910,6 +5910,14 @@ func _ensure_reverse_evo_cache() -> void:
 		var ak := str(amb_k).strip_edges().to_lower()
 		if not ak.is_empty():
 			_reverse_evo_cache[ak] = AmbreeEvolutionDB.BASE_SPECIES_ID
+	# Operation Synapse Tyranid Bio-Form reverse evolution chains
+	for tyr_sp in TyranidSpeciesDB.get_all_species_ids():
+		var tid := str(tyr_sp).strip_edges().to_lower()
+		for raw_tev in TyranidSpeciesDB.get_evolutions(tid):
+			if raw_tev is Dictionary:
+				var nxt := str((raw_tev as Dictionary).get("into", "")).strip_edges().to_lower()
+				if not nxt.is_empty() and not _reverse_evo_cache.has(nxt):
+					_reverse_evo_cache[nxt] = tid
 	# Ported Pokédex reverse evolution chains directly from GameState.ported_species_db
 	PortedDexLoader.ensure_loaded()
 	for raw_sp in ported_species_db.keys():
@@ -6968,6 +6976,31 @@ func trigger_white_out(fallback_scene_path: String = "", banner_font: Font = nul
 # ==============================================================================
 # C. Amulet Coin (2x Battle Prize)
 # ==============================================================================
+
+var battle_knocked_off_party_keys: Dictionary = {}
+
+func clear_battle_knocked_off_items() -> void:
+	battle_knocked_off_party_keys.clear()
+
+
+func _party_knock_off_key(party_idx: int) -> String:
+	if party_idx < 0 or party_idx >= party.size():
+		return ""
+	var mon: Dictionary = party[party_idx]
+	var uid := str(mon.get("uid", "")).strip_edges()
+	return uid if not uid.is_empty() else ("slot_%d_%s" % [party_idx, str(mon.get("species_id", ""))])
+
+
+func mark_party_item_knocked_off(party_idx: int) -> void:
+	var k := _party_knock_off_key(party_idx)
+	if not k.is_empty():
+		battle_knocked_off_party_keys[k] = true
+
+
+func is_party_item_knocked_off(party_idx: int) -> bool:
+	var k := _party_knock_off_key(party_idx)
+	return (not k.is_empty()) and bool(battle_knocked_off_party_keys.get(k, false))
+
 
 func reset_battle_rewards() -> void:
 	_amulet_coin_active = false
@@ -14442,7 +14475,9 @@ func _ensure_all_legendary_pool_loaded() -> void:
 		if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not FIFTY_PERCENT_SHINY_LEGENDARIES.has(k) and not seen.has(k):
 			seen[k] = true
 			_all_legendary_pool_cache.append(k)
-	# Include all 154+ Canon Legendary & Mythical domains (excluding Rayquaza/Quetzalquaza which have dedicated 50% rolls)
+	# Include all 154+ Canon Legendary & Mythical domains (excluding Rayquaza/Quetzalquaza which have dedicated 50% rolls,
+	# and non-legendary Chrono-Rift fan favorites like Dragonite/Tyranitar/Volcarona/Rotom which remain breedable & non-legendary!)
+	const NON_LEGENDARY_RIFT_SPECIES: Array[String] = ["dragonite", "tyranitar", "volcarona", "rotom"]
 	const CANON_DOMAINS_PATH := "res://data/legendary_canon_domains.json"
 	if FileAccess.file_exists(CANON_DOMAINS_PATH):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CANON_DOMAINS_PATH))
@@ -14452,7 +14487,7 @@ func _ensure_all_legendary_pool_loaded() -> void:
 			dom_dict = (pd["domains"] as Dictionary) if (pd.has("domains") and pd["domains"] is Dictionary) else pd
 		for raw_sp in dom_dict.keys():
 			var k := _normalize_legendary_shiny_id(str(raw_sp))
-			if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not FIFTY_PERCENT_SHINY_LEGENDARIES.has(k) and not seen.has(k):
+			if not k.is_empty() and not NON_LEGENDARY_RIFT_SPECIES.has(k) and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not FIFTY_PERCENT_SHINY_LEGENDARIES.has(k) and not seen.has(k):
 				seen[k] = true
 				_all_legendary_pool_cache.append(k)
 	# Include all Roaming Legendaries

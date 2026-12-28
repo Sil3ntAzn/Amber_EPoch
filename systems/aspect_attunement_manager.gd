@@ -175,6 +175,8 @@ static func attune_party_member(party_idx: int, aspect_id: String, shard_cost: i
 	if adef.is_empty():
 		return { "ok": false, "reason": "Unknown Paleo-Aspect." }
 	var mon: Dictionary = GameState.party[party_idx]
+	if bool(mon.get("is_egg", false)):
+		return { "ok": false, "reason": "Cannot attune a Paleo-Aspect onto an unhatched Fossil Egg." }
 	var prev_id := str(mon.get("attuned_aspect_id", ""))
 	if prev_id == str(adef["id"]):
 		return { "ok": false, "reason": "Already attuned to %s." % str(adef["name"]) }
@@ -238,6 +240,8 @@ static func get_spliceable_moves_for_member(party_idx: int) -> Array[Dictionary]
 		if pi == party_idx:
 			continue
 		var mate: Dictionary = GameState.party[pi]
+		if bool(mate.get("is_egg", false)):
+			continue
 		var mate_name := str(mate.get("display_name", "Partner"))
 		for raw_mv in (mate.get("moves", []) as Array):
 			var mid := str(raw_mv).strip_edges().to_lower()
@@ -275,6 +279,8 @@ static func splice_move_onto_member(party_idx: int, move_id: String, replace_slo
 	if clean_mv.is_empty():
 		return { "ok": false, "reason": "No move selected." }
 	var mon: Dictionary = GameState.party[party_idx]
+	if bool(mon.get("is_egg", false)):
+		return { "ok": false, "reason": "Hatch this Fossil Egg before splicing signature moves." }
 	var moves: Array = (mon.get("moves", []) as Array).duplicate()
 	if moves.has(clean_mv):
 		return { "ok": false, "reason": "Already knows %s." % clean_mv.replace("_", " ").capitalize() }
@@ -373,17 +379,18 @@ static func fuse_relic_recipe(recipe_id: String, equip_party_idx: int = -1) -> D
 	var out_id := str(recipe["id"])
 	if equip_party_idx >= 0 and equip_party_idx < GameState.party.size():
 		var mon: Dictionary = GameState.party[equip_party_idx]
-		var prev_held := str(mon.get("held_item", "")).strip_edges()
-		if not prev_held.is_empty():
-			GameState.add_item(prev_held, 1)
-		mon["held_item"] = out_id
-		GameState.party[equip_party_idx] = mon
-		GameState.party_changed.emit()
-		return {
-			"ok": true,
-			"relic_id": out_id,
-			"message": "Forged %s & equipped onto %s!" % [str(recipe["name"]), str(mon.get("display_name", "Partner"))],
-		}
+		if not bool(mon.get("is_egg", false)):
+			var prev_held := str(mon.get("held_item", "")).strip_edges()
+			if not prev_held.is_empty():
+				GameState.add_item(prev_held, 1)
+			mon["held_item"] = out_id
+			GameState.party[equip_party_idx] = mon
+			GameState.party_changed.emit()
+			return {
+				"ok": true,
+				"relic_id": out_id,
+				"message": "Forged %s & equipped onto %s!" % [str(recipe["name"]), str(mon.get("display_name", "Partner"))],
+			}
 	GameState.add_item(out_id, 1)
 	GameState.party_changed.emit()
 	return { "ok": true, "relic_id": out_id, "message": "Forged %s and stored in Bag!" % str(recipe["name"]) }
@@ -427,6 +434,8 @@ static func smart_quick_heal_party() -> Dictionary:
 	]
 	for i in range(GameState.party.size()):
 		var mon: Dictionary = GameState.party[i]
+		if bool(mon.get("is_egg", false)):
+			continue
 		var max_hp: int = maxi(1, int(mon.get("max_hp", 100)))
 		var cur_hp: int = clampi(int(mon.get("hp", max_hp)), 0, max_hp)
 		var st_raw := str(mon.get("status", "none")).strip_edges().to_lower()
@@ -466,6 +475,8 @@ static func smart_quick_heal_party() -> Dictionary:
 		return { "ok": true, "message": "Quick-Healed %d partner(s) using %d bag item(s)!" % [healed_count, used_items] }
 	var any_hurt := false
 	for mon in GameState.party:
+		if bool((mon as Dictionary).get("is_egg", false)):
+			continue
 		if int((mon as Dictionary).get("hp", 1)) < int((mon as Dictionary).get("max_hp", 1)):
 			any_hurt = true
 			break

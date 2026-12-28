@@ -229,7 +229,7 @@ func _apply_pill_for_target(target: Object) -> void:
 	else:
 		if is_instance_valid(_pill_prompt):
 			_pill_prompt.visible = false
-		_pill_label.text = "🔒 %s (LOCKED)" % action_label
+		_pill_label.text = "[LOCKED] %s" % action_label
 		_pill_label.add_theme_color_override("font_color", Color(0.70, 0.74, 0.80))
 		_pill_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.09, 0.12, 0.90), Color(0.42, 0.46, 0.54), 1, 5))
 		_pill_panel.modulate = Color(0.86, 0.86, 0.90, 0.78)

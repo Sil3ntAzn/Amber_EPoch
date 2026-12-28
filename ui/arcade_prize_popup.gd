@@ -155,7 +155,7 @@ func redeem_prize(index: int, force_shiny: bool = false) -> Dictionary:
 	var prize_id: String = str(entry.get("id", entry.get("species_id", "")))
 
 	# Guard reusable TMs against accidental duplicate purchase
-	if tab_id == "tms" and int(GameState.bag.get(prize_id, 0)) > 0:
+	if tab_id == "tms" and (GameState.has_tm(prize_id) or int(GameState.bag.get(prize_id, 0)) > 0):
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel")
 		_set_status("You already own %s (TMs are reusable)!" % str(entry["name"]), COLOR_AMBER)
@@ -173,9 +173,7 @@ func redeem_prize(index: int, force_shiny: bool = false) -> Dictionary:
 
 	match tab_id:
 		"tms":
-			GameState.bag[prize_id] = int(GameState.bag.get(prize_id, 0)) + 1
-			if auto_save_on_redeem:
-				GameState.save_game()
+			GameState.grant_tm(prize_id, "arcade", "", auto_save_on_redeem)
 			if AudioManager != null:
 				AudioManager.play_jingle("item_get")
 			_set_status("REDEEMED %s! Stored in Bag -> TMs." % str(entry["name"]).to_upper(), COLOR_CYAN)
@@ -198,6 +196,14 @@ func redeem_prize(index: int, force_shiny: bool = false) -> Dictionary:
 			mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
 			mon["origin_zone"] = "amber_arcade"
 			var add_res: Dictionary = GameState.add_caught_creature(mon, auto_save_on_redeem)
+			if not bool(add_res.get("ok", false)):
+				# Refund tokens cleanly if storage failed!
+				GameState.add_tokens(token_cost, false)
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cancel")
+				_set_status("Could not store %s! Tokens refunded." % str(entry["name"]).to_upper(), COLOR_RED)
+				redemption_failed.emit(prize_id, str(add_res.get("reason", "storage_error")))
+				return { "ok": false, "reason": str(add_res.get("reason", "storage_error")) }
 			var dest: String = str(add_res.get("destination", "party"))
 			outcome["creature"] = mon
 			outcome["destination"] = dest
@@ -267,7 +273,7 @@ func _rebuild_prize_list(preferred_focus: int = 0) -> void:
 		var label_name: String = str(entry.get("name", ""))
 		var suffix := ""
 		if tab_id == "tms":
-			if int(GameState.bag.get(str(entry["id"]), 0)) > 0:
+			if GameState.has_tm(str(entry["id"])) or int(GameState.bag.get(str(entry["id"]), 0)) > 0:
 				suffix = " [OWNED]"
 		elif tab_id == "relics":
 			var owned_qty: int = int(GameState.bag.get(str(entry["id"]), 0))
@@ -283,7 +289,7 @@ func _rebuild_prize_list(preferred_focus: int = 0) -> void:
 		btn.text = " %s%s   —   %d TKN" % [label_name, suffix, cost]
 		_style_button(btn, COLOR_CARD, accent)
 		var can_afford: bool = GameState.game_tokens >= cost
-		if tab_id == "tms" and int(GameState.bag.get(str(entry["id"]), 0)) > 0:
+		if tab_id == "tms" and (GameState.has_tm(str(entry["id"])) or int(GameState.bag.get(str(entry["id"]), 0)) > 0):
 			btn.modulate = Color(0.68, 0.82, 0.88, 0.85)
 		elif not can_afford:
 			btn.modulate = Color(0.72, 0.74, 0.80, 0.82)

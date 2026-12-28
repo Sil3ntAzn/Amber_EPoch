@@ -147,10 +147,15 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(scroll)
 	vbox.add_child(scroll)
 
+	var scroll_pad := MarginContainer.new()
+	scroll_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_pad.add_theme_constant_override("margin_right", 4)
+	scroll.add_child(scroll_pad)
+
 	_party_list_box = VBoxContainer.new()
 	_party_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_list_box.add_theme_constant_override("separation", 3)
-	scroll.add_child(_party_list_box)
+	scroll_pad.add_child(_party_list_box)
 
 	# Footer
 	var foot := HBoxContainer.new()
@@ -211,22 +216,45 @@ func _refresh_ui() -> void:
 			var sp_id := str(p.get("species_id", ""))
 			var groups := NurseryManager.get_species_egg_groups(sp_id)
 			var held := str(p.get("held_item", "")).replace("_", " ").to_upper()
+			var p_is_sh := bool(p.get("is_shiny", p.get("shiny", false)))
+			var phb := HBoxContainer.new()
+			phb.add_theme_constant_override("separation", 4)
+			cv.add_child(phb)
+			var pico := TextureRect.new()
+			pico.custom_minimum_size = Vector2(22.0, 22.0)
+			pico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			FusionSpriteBuilder.apply_creature_icon(pico, p)
+			phb.add_child(pico)
+			var ptxt := VBoxContainer.new()
+			ptxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ptxt.add_theme_constant_override("separation", 1)
+			phb.add_child(ptxt)
 			var top_l := Label.new()
-			top_l.text = "SLOT %d: %s (Lv.%d)" % [slot_idx + 1, str(p.get("display_name", "?")).to_upper(), int(p.get("level", 1))]
-			_style_label(top_l, 7, COL_AMBER)
-			cv.add_child(top_l)
+			top_l.text = "S%d: %s%s Lv.%d" % [slot_idx + 1, "★" if p_is_sh else "", str(p.get("display_name", "?")).to_upper(), int(p.get("level", 1))]
+			top_l.clip_text = true
+			_style_label(top_l, 6, COL_AMBER)
+			ptxt.add_child(top_l)
+
+			var grp_l := Label.new()
+			grp_l.text = "GRP: %s" % "/".join(groups).replace("_", " ").to_upper()
+			grp_l.clip_text = true
+			_style_label(grp_l, 5, Color(0.76, 0.88, 0.96))
+			ptxt.add_child(grp_l)
 
 			var sub_l := Label.new()
-			sub_l.text = "GRP:%s | NAT:%s | %s" % [
-				"/".join(groups).to_upper(),
+			sub_l.text = "%s · %s" % [
 				str(p.get("nature", "hardy")).to_upper(),
 				held if not held.is_empty() else "NO RELIC",
 			]
 			sub_l.clip_text = true
-			_style_label(sub_l, 6, Color(0.76, 0.88, 0.96))
-			cv.add_child(sub_l)
+			_style_label(sub_l, 5, Color(0.86, 0.82, 0.72))
+			ptxt.add_child(sub_l)
 
 			var w_btn := _make_button("WITHDRAW", 6)
+			MesozoicUIStyle.style_bronze_button(w_btn, pixel_font, 6, false)
 			var cap_slot := slot_idx
 			w_btn.pressed.connect(func() -> void: _on_withdraw_pressed(cap_slot))
 			cv.add_child(w_btn)
@@ -276,18 +304,32 @@ func _refresh_ui() -> void:
 		hbox.add_theme_constant_override("separation", 6)
 		row.add_child(hbox)
 
+		var row_ico := TextureRect.new()
+		row_ico.custom_minimum_size = Vector2(18.0, 18.0)
+		row_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		row_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if is_egg:
+			row_ico.texture = HD2DMenuIcons.get_menu_icon("treasure", COL_AMBER)
+		else:
+			FusionSpriteBuilder.apply_creature_icon(row_ico, mon)
+		hbox.add_child(row_ico)
+
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if is_egg:
 			var rem := maxi(0, int(mon.get("hatch_steps_remaining", 0)))
-			lbl.text = "🥚 FOSSIL EGG  —  %d STEPS TO HATCH" % rem
+			lbl.text = "[EGG] FOSSIL EGG  —  %d STEPS TO HATCH" % rem
 			_style_label(lbl, 7, COL_AMBER)
 		else:
 			var sp_id := str(mon.get("species_id", ""))
 			var groups := "/".join(NurseryManager.get_species_egg_groups(sp_id)).replace("_", " ").to_upper()
 			var held := str(mon.get("held_item", "")).replace("_", " ").to_upper()
+			var m_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
 			var tag := " [FUSED]" if is_fused else ""
-			lbl.text = "%s Lv.%d (%s)%s %s" % [
+			lbl.text = "%s%s Lv.%d (%s)%s %s" % [
+				"★" if m_sh else "",
 				str(mon.get("display_name", "?")).to_upper(),
 				int(mon.get("level", 1)),
 				groups,

@@ -48,10 +48,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	_build_ui()
 	_refresh_view()
+
+
+func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,6 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close_modal() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 	closed.emit()
 	queue_free()
 
@@ -285,7 +291,9 @@ func _refresh_view() -> void:
 
 			var buy_btn := Button.new()
 			buy_btn.text = "₽%d" % PLATE_PRICE
-			MesozoicUIStyle.style_bronze_button(buy_btn, fnt, 5, true)
+			var can_afford_p := money >= PLATE_PRICE
+			buy_btn.disabled = not can_afford_p
+			MesozoicUIStyle.style_bronze_button(buy_btn, fnt, 5, can_afford_p)
 			buy_btn.pressed.connect(func() -> void: _buy_item(pid_copy, PLATE_PRICE))
 			row.add_child(buy_btn)
 			_buy_btns.append(buy_btn)
@@ -315,7 +323,9 @@ func _refresh_view() -> void:
 
 			var buy_btn := Button.new()
 			buy_btn.text = "₽%d" % price
-			MesozoicUIStyle.style_bronze_button(buy_btn, fnt, 5, true)
+			var can_afford_r := money >= price
+			buy_btn.disabled = not can_afford_r
+			MesozoicUIStyle.style_bronze_button(buy_btn, fnt, 5, can_afford_r)
 			var rid_copy := rid
 			buy_btn.pressed.connect(func() -> void: _buy_item(rid_copy, price))
 			row.add_child(buy_btn)
@@ -380,7 +390,7 @@ func _buy_item(item_id: String, price: int) -> void:
 		_status_lbl.text = "Not enough ₽! You need ₽%d for %s." % [price, item_id.replace("_", " ").capitalize()]
 		return
 	GameState.currency -= price
-	GameState.add_item(item_id, 1, false)
+	GameState.add_item(item_id, 1, true)
 	item_acquired.emit(item_id, 1)
 	_status_lbl.text = "Appraised & acquired %s!" % item_id.replace("_", " ").capitalize()
 	if AudioManager != null:

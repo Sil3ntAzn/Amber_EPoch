@@ -1264,6 +1264,45 @@ static func on_before_hit(
 		result["reason"] = "magic_bounce"
 		return result
 
+	# 4b. Powder / Spore Immunities (Overcoat & Gen 6+ Grass-type immunity — applies to STATUS powder moves too!)
+	if defender != null and defender != attacker and POWDER_MOVES.has(move_data.move_id.strip_edges().to_lower()):
+		if not suppressed and bool(d_def.get("powder_immune", false)):
+			if not preview_only:
+				defender._emit_callout("OVERCOAT!", d_def.get("color", Color("#A8B8C8")) as Color, Vector2(0, -14))
+				emit_ability_proc(defender, defender.ability, "POWDER BLOCKED")
+			result["cancelled"] = true
+			result["reason"] = "overcoat"
+			return result
+		if defender.has_type("grass"):
+			if not preview_only:
+				defender._emit_callout("GRASS IMMUNE!", Color("#68D870"), Vector2(0, -14))
+			result["cancelled"] = true
+			result["reason"] = "grass_powder"
+			return result
+
+	# 4c. Authentic Status-Move Type Absorptions (Flash Fire vs Will-O-Wisp, Lightning Rod vs Thunder Wave, Sap Sipper vs Grass Status!)
+	if defender != null and defender != attacker and not suppressed and move_data.category == MoveVFXData.Category.STATUS:
+		var def_ab_norm := normalize_id(defender.ability)
+		var imm_t_st := str(d_def.get("immune_type", ""))
+		var targets_opp_st := (move_data.inflicts_status != ArenaBattler.StatusCondition.NONE) \
+			or (not move_data.status_effect.strip_edges().is_empty()) \
+			or (not move_data.target_stat_changes.is_empty()) \
+			or (not move_data.timed_target_debuff.is_empty()) \
+			or move_data.traps_target or move_data.applies_taunt or (move_data.applies_encore_duration > 0.0)
+		if targets_opp_st and not imm_t_st.is_empty() and imm_t_st == elem_lower and def_ab_norm in ["flash_fire", "lightning_rod", "sap_sipper"]:
+			if not preview_only:
+				var st_callout := str(d_def.get("callout", "IMMUNE!"))
+				if not str(d_def.get("boost_stat", "")).is_empty():
+					defender.modify_stat_stage(str(d_def["boost_stat"]), int(d_def.get("boost_delta", 1)), true)
+					defender._emit_callout(st_callout, Color(1.0, 0.88, 0.34), Vector2(0, -14))
+				elif str(d_def.get("boost_type", "")) == elem_lower:
+					defender._flash_fire_boosted = true
+					defender._emit_callout(st_callout, Color(1.0, 0.48, 0.18), Vector2(0, -14))
+				emit_ability_proc(defender, defender.ability, st_callout)
+			result["cancelled"] = true
+			result["reason"] = def_ab_norm
+			return result
+
 	# 5. Defender Immunities & Type Absorptions (offensive moves only)
 	if defender != null and defender != attacker and not suppressed and move_data.category != MoveVFXData.Category.STATUS:
 		var imm_type := str(d_def.get("immune_type", ""))
@@ -1297,15 +1336,6 @@ static func on_before_hit(
 
 			result["cancelled"] = true
 			result["reason"] = normalize_id(defender.ability)
-			return result
-
-		# Overcoat: blocks powder/spore moves (Spore, Sleep Powder, Stun Spore, etc.)
-		if bool(d_def.get("powder_immune", false)) and POWDER_MOVES.has(move_data.move_id.strip_edges().to_lower()):
-			if not preview_only:
-				defender._emit_callout("OVERCOAT!", d_def.get("color", Color("#A8B8C8")) as Color, Vector2(0, -14))
-				emit_ability_proc(defender, defender.ability, "POWDER BLOCKED")
-			result["cancelled"] = true
-			result["reason"] = "overcoat"
 			return result
 
 		# Extreme Primal Weather Immunities (Field-wide Desolate Land evaporates Water / Primordial Sea fizzles Fire)

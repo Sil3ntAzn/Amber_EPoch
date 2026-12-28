@@ -457,7 +457,7 @@ func _build_ui() -> void:
 	streak_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	streak_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.0, 5.0, 1.0))
 	_streak_lbl = Label.new()
-	_streak_lbl.text = "🔥 STREAK: 0"
+	_streak_lbl.text = "★ STREAK: 0"
 	_style_lbl(_streak_lbl, title_fnt, 5, Color("#FFA84C"))
 	streak_pill.add_child(_streak_lbl)
 	hdr_hb.add_child(streak_pill)
@@ -648,7 +648,7 @@ func _refresh_all() -> void:
 	var solved := get_solved_count()
 	if is_instance_valid(_streak_lbl):
 		var st := GameState.daily_grid_streak if GameState != null else 0
-		_streak_lbl.text = "🔥 STREAK: %dD" % st
+		_streak_lbl.text = "★ STREAK: %dD" % st
 	if is_instance_valid(_progress_lbl):
 		_progress_lbl.text = "SOLVED %d / 9" % solved
 
@@ -835,7 +835,7 @@ func _show_reward_popup(streak: int, shards: int) -> void:
 	vb.add_child(t)
 
 	var sub := Label.new()
-	sub.text = "Board %s · 9 / 9 Intersections Solved · 🔥 %d-Day Streak!" % [date_key, streak]
+	sub.text = "Board %s · 9 / 9 Intersections Solved · ★ %d-Day Streak!" % [date_key, streak]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_lbl(sub, fnt, 5, Color("#EAE0C8"))
 	vb.add_child(sub)

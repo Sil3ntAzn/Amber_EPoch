@@ -25,10 +25,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	_build_ui()
 	_refresh_view()
+
+
+func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -39,6 +44,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close_modal() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 	closed.emit()
 	queue_free()
 
@@ -170,13 +176,20 @@ func _refresh_view() -> void:
 		return
 
 	selected_party_idx = clampi(selected_party_idx, 0, GameState.party.size() - 1)
+	if bool((GameState.party[selected_party_idx] as Dictionary).get("is_egg", false)):
+		for fi in range(GameState.party.size()):
+			if not bool((GameState.party[fi] as Dictionary).get("is_egg", false)):
+				selected_party_idx = fi
+				break
 	for i in range(GameState.party.size()):
 		var mon: Dictionary = GameState.party[i]
-		var dname := str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize()))
+		var is_egg := bool(mon.get("is_egg", false))
+		var dname := "FOSSIL EGG" if is_egg else str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize()))
 		var btn := Button.new()
-		btn.text = "%s Lv.%d" % [dname.left(10), int(mon.get("level", 1))]
+		btn.text = "FOSSIL EGG" if is_egg else ("%s Lv.%d" % [dname.left(10), int(mon.get("level", 1))])
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		MesozoicUIStyle.style_bronze_button(btn, fnt, 5, i == selected_party_idx)
+		btn.disabled = is_egg
+		MesozoicUIStyle.style_bronze_button(btn, fnt, 5, (i == selected_party_idx) and not is_egg)
 		var idx_copy := i
 		btn.pressed.connect(func() -> void:
 			selected_party_idx = idx_copy
@@ -184,7 +197,8 @@ func _refresh_view() -> void:
 			_refresh_view()
 		)
 		_party_box.add_child(btn)
-		_party_btns.append(btn)
+		if not is_egg:
+			_party_btns.append(btn)
 
 	for raw_id in GuildhallTuningShop.SHOP_CATALOG.keys():
 		var iid := str(raw_id)
@@ -239,6 +253,9 @@ func _refresh_view() -> void:
 
 
 func _on_buy_and_apply(item_id: String) -> void:
+	if GameState == null or selected_party_idx < 0 or selected_party_idx >= GameState.party.size() or bool((GameState.party[selected_party_idx] as Dictionary).get("is_egg", false)):
+		_status_lbl.text = "Cannot apply tuning items to an unhatched Fossil Egg!"
+		return
 	if GuildhallTuningShop.purchase_and_apply(item_id, selected_party_idx):
 		tuning_applied.emit(item_id, selected_party_idx)
 		_status_lbl.text = "Applied %s cleanly!" % str(GuildhallTuningShop.SHOP_CATALOG[item_id]["name"])

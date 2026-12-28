@@ -45,6 +45,7 @@ func setup(p_party_idx: int = 0, start_tab: int = 0) -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	layer = 84
@@ -53,6 +54,10 @@ func _ready() -> void:
 	title_font = MesozoicUIStyle.get_title_font()
 	_build_ui()
 	_refresh_all()
+
+
+func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -88,6 +93,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close_modal() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
 	closed.emit()
@@ -334,43 +340,55 @@ func _refresh_all() -> void:
 	if GameState != null and not GameState.party.is_empty():
 		party_index = clampi(party_index, 0, GameState.party.size() - 1)
 		var mon: Dictionary = GameState.party[party_index]
-		var sp_id := str(mon.get("species_id", "kindlony")).to_lower()
-		var disp := str(mon.get("display_name", sp_id.capitalize()))
-		var lv := int(mon.get("level", 1))
-		_mon_name_lbl.text = "%s Lv.%d" % [disp.to_upper(), lv]
-		FusionSpriteBuilder.apply_creature_visual(_mon_sprite, mon)
+		if bool(mon.get("is_egg", false)):
+			_mon_name_lbl.text = "FOSSIL EGG"
+			_mon_sprite.texture = HD2DMenuIcons.get_menu_icon("treasure", MesozoicUIStyle.COL_AMBER_GOLD)
+			_mon_sprite.modulate = Color.WHITE
+			_mon_type_lbl.text = "TYPE: MYSTERY EGG"
+			_mon_aspect_lbl.text = "ASPECT: UNHATCHED"
+			_mon_aspect_lbl.add_theme_color_override("font_color", Color("#9C9486"))
+			_mon_held_lbl.text = "RELIC: NONE"
+			var rem_s := maxi(0, int(mon.get("hatch_steps_remaining", 0)))
+			var tot_s := maxi(1, int(mon.get("hatch_steps_total", NurseryManager.DEFAULT_HATCH_STEPS)))
+			_mon_stats_lbl.text = "INCUBATING...\nSTEPS LEFT: %d / %d\nHATCH TO ATTUNE!" % [rem_s, tot_s]
+		else:
+			var sp_id := str(mon.get("species_id", "kindlony")).to_lower()
+			var disp := str(mon.get("display_name", sp_id.capitalize()))
+			var lv := int(mon.get("level", 1))
+			_mon_name_lbl.text = "%s Lv.%d" % [disp.to_upper(), lv]
+			FusionSpriteBuilder.apply_creature_visual(_mon_sprite, mon)
 
-		var t_arr: Array = (mon.get("types", ["Normal"]) as Array).duplicate()
-		var asp_type := str(mon.get("attuned_aspect_type", "")).strip_edges()
-		if not asp_type.is_empty() and not t_arr.has(asp_type):
-			if t_arr.size() >= 2:
-				t_arr[1] = asp_type
-			else:
-				t_arr.append(asp_type)
-		var t_strs: Array[String] = []
-		for t in t_arr:
-			t_strs.append(str(t).to_upper())
-		_mon_type_lbl.text = "TYPE: " + " / ".join(t_strs)
+			var t_arr: Array = (mon.get("types", ["Normal"]) as Array).duplicate()
+			var asp_type := str(mon.get("attuned_aspect_type", "")).strip_edges()
+			if not asp_type.is_empty() and not t_arr.has(asp_type):
+				if t_arr.size() >= 2:
+					t_arr[1] = asp_type
+				else:
+					t_arr.append(asp_type)
+			var t_strs: Array[String] = []
+			for t in t_arr:
+				t_strs.append(str(t).to_upper())
+			_mon_type_lbl.text = "TYPE: " + " / ".join(t_strs)
 
-		var asp_name := str(mon.get("attuned_aspect_name", "")).strip_edges()
-		_mon_aspect_lbl.text = ("✦ " + asp_name.to_upper()) if not asp_name.is_empty() else "ASPECT: NATIVE (NONE)"
-		_mon_aspect_lbl.add_theme_color_override("font_color", Color("#7CF2FF") if not asp_name.is_empty() else Color("#9C9486"))
+			var asp_name := str(mon.get("attuned_aspect_name", "")).strip_edges()
+			_mon_aspect_lbl.text = ("✦ " + asp_name.to_upper()) if not asp_name.is_empty() else "ASPECT: NATIVE (NONE)"
+			_mon_aspect_lbl.add_theme_color_override("font_color", Color("#7CF2FF") if not asp_name.is_empty() else Color("#9C9486"))
 
-		var held_id := str(mon.get("held_item", "")).strip_edges()
-		var held_name := "NONE"
-		if not held_id.is_empty():
-			var rdata := RelicManager.get_relic_data(held_id)
-			held_name = str(rdata.get("name", held_id.replace("_", " ").capitalize()))
-		_mon_held_lbl.text = "RELIC: " + held_name.to_upper()
+			var held_id := str(mon.get("held_item", "")).strip_edges()
+			var held_name := "NONE"
+			if not held_id.is_empty():
+				var rdata := RelicManager.get_relic_data(held_id)
+				held_name = str(rdata.get("name", held_id.replace("_", " ").capitalize()))
+			_mon_held_lbl.text = "RELIC: " + held_name.to_upper()
 
-		var ivs: Dictionary = mon.get("ivs", {}) as Dictionary
-		var evs: Dictionary = mon.get("evs", {}) as Dictionary
-		var iv_tot := int(ivs.get("hp", 15)) + int(ivs.get("atk", 15)) + int(ivs.get("def", 15)) + int(ivs.get("sp_atk", 15)) + int(ivs.get("sp_def", 15)) + int(ivs.get("spd", 15))
-		var ev_tot := int(evs.get("hp", 0)) + int(evs.get("atk", 0)) + int(evs.get("def", 0)) + int(evs.get("sp_atk", 0)) + int(evs.get("sp_def", 0)) + int(evs.get("spd", 0))
-		var nat := str(mon.get("nature", "hardy")).capitalize()
-		var spliced_mv := str(mon.get("spliced_move_id", "")).strip_edges()
-		var splice_line := ("\nSPLICE: " + spliced_mv.replace("_", " ").to_upper()) if not spliced_mv.is_empty() else ""
-		_mon_stats_lbl.text = "NAT: %s · IV %d/186\nEV %d/510 · HP %d/%d%s" % [nat, iv_tot, ev_tot, int(mon.get("hp", 1)), int(mon.get("max_hp", 1)), splice_line]
+			var ivs: Dictionary = mon.get("ivs", {}) as Dictionary
+			var evs: Dictionary = mon.get("evs", {}) as Dictionary
+			var iv_tot := int(ivs.get("hp", 15)) + int(ivs.get("atk", 15)) + int(ivs.get("def", 15)) + int(ivs.get("sp_atk", 15)) + int(ivs.get("sp_def", 15)) + int(ivs.get("spd", 15))
+			var ev_tot := int(evs.get("hp", 0)) + int(evs.get("atk", 0)) + int(evs.get("def", 0)) + int(evs.get("sp_atk", 0)) + int(evs.get("sp_def", 0)) + int(evs.get("spd", 0))
+			var nat := str(mon.get("nature", "hardy")).capitalize()
+			var spliced_mv := str(mon.get("spliced_move_id", "")).strip_edges()
+			var splice_line := ("\nSPLICE: " + spliced_mv.replace("_", " ").to_upper()) if not spliced_mv.is_empty() else ""
+			_mon_stats_lbl.text = "NAT: %s · IV %d/186\nEV %d/510 · HP %d/%d%s" % [nat, iv_tot, ev_tot, int(mon.get("hp", 1)), int(mon.get("max_hp", 1)), splice_line]
 
 	_rebuild_right_tab()
 
@@ -480,8 +498,11 @@ func _build_aspect_attune_tab() -> void:
 	_right_content.add_child(grid)
 
 	var cur_aspect := ""
+	var cur_is_egg := false
 	if GameState != null and party_index >= 0 and party_index < GameState.party.size():
-		cur_aspect = str((GameState.party[party_index] as Dictionary).get("attuned_aspect_id", ""))
+		var cur_m := GameState.party[party_index] as Dictionary
+		cur_aspect = str(cur_m.get("attuned_aspect_id", ""))
+		cur_is_egg = bool(cur_m.get("is_egg", false))
 
 	for adef in AspectAttunementManager.ASPECTS:
 		var aid := str(adef["id"])
@@ -490,10 +511,14 @@ func _build_aspect_attune_tab() -> void:
 		btn.name = "AspectBtn_" + aid
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 21.0)
+		btn.disabled = cur_is_egg
 		btn.text = "%s [%s]%s" % [str(adef["name"]).replace(" Aspect", "").to_upper(), str(adef["type"]).to_upper(), " ★" if is_active else ""]
-		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, is_active, false)
+		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, is_active and not cur_is_egg, false)
 		var cap_id := aid
 		btn.pressed.connect(func() -> void:
+			if cur_is_egg:
+				_set_feedback("Cannot attune a Paleo-Aspect onto an unhatched Fossil Egg!", false)
+				return
 			var res := AspectAttunementManager.attune_party_member(party_index, cap_id, 1)
 			_set_feedback(str(res.get("message", res.get("reason", ""))), bool(res.get("ok", false)))
 			if bool(res.get("ok", false)):
@@ -526,7 +551,14 @@ func _build_move_splice_tab() -> void:
 	_style_lbl(intro, 5, Color("#E4D2AA"))
 	_right_content.add_child(intro)
 
-	var candidates := AspectAttunementManager.get_spliceable_moves_for_member(party_index)
+	var is_cur_egg := GameState != null and party_index >= 0 and party_index < GameState.party.size() and bool((GameState.party[party_index] as Dictionary).get("is_egg", false))
+	var candidates := [] if is_cur_egg else AspectAttunementManager.get_spliceable_moves_for_member(party_index)
+	if is_cur_egg:
+		var egg_note := Label.new()
+		egg_note.text = "Hatch this Fossil Egg before splicing signature moves!"
+		_style_lbl(egg_note, 6, Color("#FF9482"))
+		_right_content.add_child(egg_note)
+		return
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL

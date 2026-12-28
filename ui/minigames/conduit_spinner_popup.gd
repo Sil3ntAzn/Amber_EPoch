@@ -185,7 +185,7 @@ func attempt_strike() -> Dictionary:
 		if AudioManager != null:
 			AudioManager.play_jingle("level_up")
 		_trigger_sparks(COLOR_EMERALD)
-		_set_status("⚡ CORE OVERCLOCK JACKPOT (150+ RPM) REACHED!", COLOR_EMERALD)
+		_set_status("✦ CORE OVERCLOCK JACKPOT (150+ RPM) REACHED!", COLOR_EMERALD)
 		overclock_jackpot_reached.emit(peak_rpm)
 
 	_refresh_hud()

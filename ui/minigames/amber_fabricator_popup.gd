@@ -112,7 +112,7 @@ func _process(delta: float) -> void:
 		if _border_sb != null:
 			_border_sb.border_color = COLOR_AMBER.lerp(COLOR_CYAN, 0.5 + 0.5 * sin(_pulse_t))
 		if active_bonus_mode == "double_yield" and is_instance_valid(_bonus_lbl):
-			_bonus_lbl.text = "⚡ DOUBLE-YIELD MODE (2x ITEMS) — %.0fs LEFT!" % bonus_time_left
+			_bonus_lbl.text = "✦ DOUBLE-YIELD MODE (2x ITEMS) — %.0fs LEFT!" % bonus_time_left
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -255,7 +255,7 @@ func _refresh_hud() -> void:
 	if is_instance_valid(_bonus_lbl):
 		if active_bonus_mode == "double_yield":
 			_bonus_lbl.visible = true
-			_bonus_lbl.text = "⚡ DOUBLE-YIELD MODE (2x ITEMS) — %.0fs LEFT!" % bonus_time_left
+			_bonus_lbl.text = "✦ DOUBLE-YIELD MODE (2x ITEMS) — %.0fs LEFT!" % bonus_time_left
 			_bonus_lbl.add_theme_color_override("font_color", COLOR_AMBER)
 		elif active_bonus_mode == "apex_lotto":
 			_bonus_lbl.visible = true

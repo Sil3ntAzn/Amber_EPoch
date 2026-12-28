@@ -96,6 +96,9 @@ const EXPLICIT_EGG_GROUPS: Dictionary = {
 	"gible": ["monster", "dragon"],
 	"gabite": ["monster", "dragon"],
 	"garchomp": ["monster", "dragon"],
+	"larvesta": ["bug"],
+	"volcarona": ["bug"],
+	"rotom": ["amorphous"],
 }
 
 
@@ -107,7 +110,7 @@ static func get_species_egg_groups(species_id: String) -> Array[String]:
 	var key := species_id.strip_edges().to_lower()
 	if key.is_empty():
 		return ["undiscovered"]
-	if UNBREEDABLE_SPECIES.has(key):
+	if UNBREEDABLE_SPECIES.has(key) or (GameState != null and GameState.is_legendary_species(key)):
 		return ["undiscovered"]
 	if EXPLICIT_EGG_GROUPS.has(key):
 		var out: Array[String] = []
@@ -156,8 +159,11 @@ static func get_base_hatch_species(species_id: String) -> String:
 	var cur := species_id.strip_edges().to_lower()
 	if GameState == null or cur.is_empty():
 		return cur
-
-	# Walk backward through GameState.EVOLUTION_RULES (up to 4 hops to prevent cycles)
+	if GameState.has_method("get_base_evolution_species"):
+		var resolved := GameState.get_base_evolution_species(cur)
+		if not resolved.is_empty():
+			return resolved
+	# Fallback: walk backward manually (up to 4 hops to prevent cycles)
 	for _hop in range(4):
 		var prev := _find_pre_evolution(cur)
 		if prev.is_empty() or prev == cur:
@@ -386,6 +392,9 @@ static func withdraw_parent(nursery_slot: int, auto_save: bool = true) -> Dictio
 		GameState.party.append(mon)
 		GameState.party_changed.emit()
 	else:
+		var free_slot := GameState.find_first_empty_pc_slot(GameState.pc_active_box)
+		mon["pc_box"] = int(free_slot["box"])
+		mon["pc_slot"] = int(free_slot["slot"])
 		GameState.storage_box.append(mon)
 		dest = "amber_box"
 		GameState.storage_box_changed.emit()
