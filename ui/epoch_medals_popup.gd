@@ -93,6 +93,7 @@ func _ready() -> void:
 	# Always build clean integer-aligned fonts (variation_embolden=0.0, spacing_glyph=0, spacing_space=1)
 	pixel_font = MesozoicUIStyle.get_pixel_font()
 	_title_font = MesozoicUIStyle.get_title_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	EpochMedalManager.evaluate_all_medals(false)
 	_build_ui()
 	_refresh_view()

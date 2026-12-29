@@ -26,6 +26,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	_refresh_board()
 
@@ -76,7 +77,7 @@ func _build_ui() -> void:
 
 	var panel := PanelContainer.new()
 	panel.name = "ResearchBoardBasaltFrame"
-	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, false))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
 	margin.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -130,10 +131,15 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(scroll)
 	pinboard_tray.add_child(scroll)
 
+	var list_pad := MarginContainer.new()
+	list_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_pad.add_theme_constant_override("margin_right", 4)
+	scroll.add_child(list_pad)
+
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 4)
-	scroll.add_child(_list_box)
+	list_pad.add_child(_list_box)
 
 	_feedback_lbl = Label.new()
 	_feedback_lbl.text = "Complete Paleodex milestones & field bounties to claim rare Paleo-Tech rewards!"
@@ -219,12 +225,10 @@ func _refresh_board() -> void:
 		bar.add_theme_stylebox_override("fill", fill)
 		info.add_child(bar)
 
-		var btn := _make_btn(
-			"CLAIMED" if claimed else ("CLAIM!" if claimable else "IN PROG"),
-			Color("#5E3A10") if claimable else (Color("#1F472D") if claimed else Color("#2C241C")),
-			MesozoicUIStyle.COL_AMBER_GOLD if claimable else (MesozoicUIStyle.COL_EMERALD_OK if claimed else MesozoicUIStyle.COL_BRONZE_BORDER)
-		)
-		btn.custom_minimum_size = Vector2(52.0, 18.0)
+		var btn := Button.new()
+		btn.text = "CLAIMED" if claimed else ("CLAIM!" if claimable else "IN PROG")
+		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 6, claimable, false)
+		btn.custom_minimum_size = Vector2(54.0, 18.0)
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		btn.disabled = not claimable
 		btn.pressed.connect(func() -> void: _on_claim_pressed(m_id))

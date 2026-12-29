@@ -1759,6 +1759,121 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(rain_eot_ok), str(sun_ren_eot_ok), str(trace_copied), str(trace_restored),
 		])
 
+	# I8.25 v1.8.47 Fixes:
+	#  - Neuroforce & Impact Horizon actually apply +25% Super-Effective damage in both _calculate_move_damage() and use_move()!
+	#  - Type-immune attacks (Normal/Dragon vs Ghost/Fairy Mimikyu) NEVER break Disguise; neutral Water DOES break Disguise.
+	#  - Substitute returns blocked_by_substitute=true for blocked Status moves and Classic Mode narrates blocked/damaged Substitutes!
+	#  - RelicManager fusion_dmg_mult does NOT false-positive on underscored non-fused species (ho_oh) while boosting true fusions!
+	#  - Sticky Web + Contrary raises Speed +1 stage without applying _sticky_web_debuffed!
+	var m_47 := GameState.create_creature("mewtwo", 70)
+	if m_47.is_empty():
+		m_47 = GameState.create_creature("alakazam", 70)
+	m_47["moves"] = ["psychic", "tackle", "dragon_claw", "surf"]
+	_reset_party([m_47])
+	var v47_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "machamp",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p47 := v47_arena.player_battler
+	var e47 := v47_arena.enemy_battler
+	var ctrl47 := v47_arena.classic_turn_controller
+	ctrl47.instant_turn_pacing = true
+	# 1. Neuroforce & Impact Horizon +25% SE damage (and NO neutral boost!)
+	e47.types = ["Fighting"]
+	e47.ability = "battle_armor"
+	e47.held_item = ""
+	e47.max_hp = 9999; e47.hp = 9999
+	p47.held_item = ""
+	p47.ability = "overgrow"
+	e47.stat_stages["sp_def"] = 0
+	var dmg_se_base := int(p47.use_move(MoveDatabase.get_move("psychic"), e47).get("damage", 0))
+	p47.ability = "neuroforce"
+	e47.stat_stages["sp_def"] = 0
+	var dmg_se_nf := int(p47.use_move(MoveDatabase.get_move("psychic"), e47).get("damage", 0))
+	p47.ability = "impact_horizon"
+	e47.stat_stages["sp_def"] = 0
+	var dmg_se_ih := int(p47.use_move(MoveDatabase.get_move("psychic"), e47).get("damage", 0))
+	e47.types = ["Normal"]
+	p47.ability = "overgrow"
+	e47.stat_stages["sp_def"] = 0
+	var dmg_neu_base := int(p47.use_move(MoveDatabase.get_move("psychic"), e47).get("damage", 0))
+	p47.ability = "neuroforce"
+	e47.stat_stages["sp_def"] = 0
+	var dmg_neu_nf := int(p47.use_move(MoveDatabase.get_move("psychic"), e47).get("damage", 0))
+	var neuroforce_ok := dmg_se_base > 0 and dmg_se_nf >= int(round(float(dmg_se_base) * 1.20)) and dmg_se_ih >= int(round(float(dmg_se_base) * 1.20)) and dmg_neu_nf == dmg_neu_base
+
+	# 2. Type-immune moves (Normal & Dragon vs Ghost/Fairy) NEVER break Disguise; neutral Surf DOES break Disguise!
+	p47.ability = "overgrow"
+	e47.types = ["Ghost", "Fairy"]
+	e47.ability = "disguise"
+	e47._disguise_broken = false
+	var res_norm_disg := p47.use_move(MoveDatabase.get_move("tackle"), e47)
+	var disg_intact_norm := (not e47._disguise_broken) and int(res_norm_disg.get("damage", -1)) == 0
+	var res_drg_disg := p47.use_move(MoveDatabase.get_move("dragon_claw"), e47)
+	var disg_intact_drg := (not e47._disguise_broken) and int(res_drg_disg.get("damage", -1)) == 0
+	var res_surf_disg := p47.use_move(MoveDatabase.get_move("surf"), e47)
+	var disg_busted_surf := e47._disguise_broken and str(res_surf_disg.get("cancelled_reason", "")) == "disguise"
+	var disguise_imm_ok := disg_intact_norm and disg_intact_drg and disg_busted_surf
+
+	# 3. Substitute blocks Status move with blocked_by_substitute=true & Classic narrates both blocked status & sub hit!
+	e47.types = ["Normal"]
+	e47.ability = "battle_armor"
+	e47.max_hp = 400; e47.hp = 400
+	e47.try_create_substitute()
+	p47.ability = "no_guard"
+	var res_sub_st := p47.use_move(MoveDatabase.get_move("will_o_wisp"), e47)
+	var sub_st_ok := bool(res_sub_st.get("blocked_by_substitute", false)) and e47.status == ArenaBattler.StatusCondition.NONE
+	await ctrl47._resolve_move_action({
+		"kind": "move", "is_player": true, "slot": 0, "battler": p47,
+		"move": MoveDatabase.get_move("leer"), "target_slot": 0,
+	}, [], 0)
+	var sub_st_msg := ctrl47._exec_label.text.to_lower() if is_instance_valid(ctrl47._exec_label) else ""
+	var sub_classic_st_ok := sub_st_msg.contains("substitute") and int(e47.stat_stages.get("def", 0)) == 0
+	await ctrl47._resolve_move_action({
+		"kind": "move", "is_player": true, "slot": 0, "battler": p47,
+		"move": MoveDatabase.get_move("tackle"), "target_slot": 0,
+	}, [], 0)
+	var sub_dmg_msg := ctrl47._exec_label.text.to_lower() if is_instance_valid(ctrl47._exec_label) else ""
+	var sub_classic_dmg_ok := sub_dmg_msg.contains("substitute")
+	p47.ability = "overgrow"
+	e47.clear_substitute(false)
+
+	# 4. RelicManager fusion_dmg_mult (accord_prism) ignores underscored non-fused ho_oh, boosts real fusion!
+	var fusion_relic_id := "accord_prism"
+	p47.held_item = fusion_relic_id
+	p47.is_fused = false
+	p47.is_triple_fused = false
+	p47.species_id = "ho_oh"
+	var r_non_fused := RelicManager.on_before_hit(p47, e47, MoveDatabase.get_move("tackle"), {})
+	p47.is_fused = true
+	p47.species_id = "ho_oh_x_lugia"
+	var r_yes_fused := RelicManager.on_before_hit(p47, e47, MoveDatabase.get_move("tackle"), {})
+	var fusion_relic_ok := is_equal_approx(float(r_non_fused.get("damage_mult", 1.0)), 1.0) and float(r_yes_fused.get("damage_mult", 1.0)) > 1.10
+	p47.held_item = ""
+	p47.is_fused = false
+
+	# 5. Sticky Web + Contrary grants +1 Speed stage without _sticky_web_debuffed!
+	GameState.reset_battle_field_effects()
+	GameState.add_entry_hazard("player", "sticky_web")
+	p47.types = ["Dark", "Psychic"]
+	p47.ability = "contrary"
+	p47.held_item = ""
+	p47._sticky_web_debuffed = false
+	p47.stat_stages["spd"] = 0
+	p47.apply_entry_hazards_on_switch_in()
+	var contrary_web_ok := (not p47._sticky_web_debuffed) and int(p47.stat_stages.get("spd", 0)) == 1
+	GameState.reset_battle_field_effects()
+
+	await _despawn(v47_arena)
+	_check(neuroforce_ok and disguise_imm_ok and sub_st_ok and sub_classic_st_ok and sub_classic_dmg_ok and fusion_relic_ok and contrary_web_ok,
+		"I8.25 v1.8.47 Neuroforce=%s(%d->%d/%d, neu=%d/%d), DisguiseImm=%s, SubSt=%s/%s, SubDmg=%s, FusionRelic=%s(%s), ContraryWeb=%s" % [
+			str(neuroforce_ok), dmg_se_base, dmg_se_nf, dmg_se_ih, dmg_neu_base, dmg_neu_nf,
+			str(disguise_imm_ok), str(sub_st_ok), str(sub_classic_st_ok), str(sub_classic_dmg_ok),
+			str(fusion_relic_ok), fusion_relic_id, str(contrary_web_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

@@ -1375,8 +1375,8 @@ static func on_before_hit(
 			result["reason"] = "desolate_land" if dl_active else "primordial_sea"
 			return result
 
-		# Disguise: blocks first damaging hit per battle
-		if not preview_only and bool(d_def.get("blocks_first_hit", false)) and not defender._disguise_broken:
+		# Disguise: blocks first damaging hit per battle (never broken by 0x type-immune attacks!)
+		if not preview_only and bool(d_def.get("blocks_first_hit", false)) and not defender._disguise_broken and float(hit_ctx.get("effectiveness", 1.0)) > 0.0:
 			defender._disguise_broken = true
 			defender._emit_callout("DISGUISE BUSTED!", Color(0.84, 0.64, 1.0), Vector2(0, -16))
 			emit_ability_proc(defender, defender.ability, "GUARDED")

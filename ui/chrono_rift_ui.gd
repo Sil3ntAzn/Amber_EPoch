@@ -57,6 +57,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_tiers = ChronoRiftManager.get_rift_tiers() if ChronoRiftManager != null else []
 	_vortex_ring_tex = _build_vortex_ring_texture()
 	_vortex_halo_tex = _build_vortex_halo_texture()

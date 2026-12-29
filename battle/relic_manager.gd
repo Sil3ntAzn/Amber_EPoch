@@ -948,7 +948,7 @@ static func on_before_hit(
 						break
 			var fusion_mult: float = float(a_def.get("fusion_dmg_mult", 1.0))
 			if not type_boosted and fusion_mult > 1.0:
-				var is_fused := attacker.is_triple_fused or attacker.species_id.contains("_") or attacker.species_id.contains("+")
+				var is_fused := attacker.is_fused or attacker.is_triple_fused or attacker.species_id.contains("_x_") or attacker.species_id.contains("+")
 				if is_fused:
 					result["damage_mult"] = float(result["damage_mult"]) * fusion_mult
 			var se_mult: float = float(a_def.get("se_dmg_mult", 1.0))

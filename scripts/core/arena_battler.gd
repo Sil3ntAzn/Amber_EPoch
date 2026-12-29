@@ -2107,9 +2107,13 @@ func apply_entry_hazards_on_switch_in() -> void:
 				var lbl := "BADLY POISONED!" if toxic_layers >= 2 else "POISONED!"
 				_emit_callout("TOXIC SPIKES: %s" % lbl, Color(0.78, 0.35, 0.95), Vector2(0, -12))
 
-	# 4. Sticky Web (grounded only: -20% movement speed & cooldown recovery)
+	# 4. Sticky Web (grounded only: -20% movement speed & cooldown recovery; Contrary inverts to +1 Speed!)
 	if bool(h.get("sticky_web", false)) and grounded:
-		if is_immune_to_stat_drop("spd"):
+		if has_ability("contrary"):
+			modify_stat_stage("spd", -1, true)
+			_emit_callout("CONTRARY: STICKY WEB SPD +1!", Color(0.96, 0.48, 0.72), Vector2(0, -14))
+			AbilityManager.emit_ability_proc(self, "contrary", "SPD +1")
+		elif is_immune_to_stat_drop("spd"):
 			_emit_callout("STICKY WEB BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -12))
 		else:
 			_sticky_web_debuffed = true
@@ -3628,11 +3632,14 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 
 	# AbilityManager on_before_hit hook (Magic Bounce, Type Absorption, Disguise, Multipliers)
 	# Runs AFTER Protect / Untargetable / Accuracy so missed or blocked attacks never break Disguise or trigger Absorbs.
+	var pre_eff: float = 1.0
+	if target_valid and move_data.category != MoveVFXData.Category.STATUS:
+		pre_eff = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(get_effective_move_type(move_data), target)
 	var ab_before: Dictionary = AbilityManager.on_before_hit(
 		self,
 		target if target_valid else null,
 		move_data,
-		{ "is_reflected": is_reflected, "apply_visuals": true }
+		{ "is_reflected": is_reflected, "apply_visuals": true, "effectiveness": pre_eff }
 	)
 	if bool(ab_before.get("reflected", false)) and is_instance_valid(target):
 		target.use_move(move_data, self, true)
@@ -3700,6 +3707,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			"damage": 0,
 			"healed": healed,
 			"status": move_data.status_effect,
+			"blocked_by_substitute": blocked_by_sub,
 			"baton_pass": move_data.triggers_baton_pass,
 			"pivot_switch": move_data.triggers_pivot_switch and state != State.FAINT and hp > 0,
 			"forced_switch": move_data.forces_target_switch,
@@ -3754,7 +3762,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	for hit_idx in range(start_hit_idx, hits):
 		if not is_instance_valid(target) or target.state == State.FAINT or target.hp <= 0:
 			break
-		var hit_ab_ctx: Dictionary = ab_before if hit_idx == 0 else AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true })
+		var hit_ab_ctx: Dictionary = ab_before if hit_idx == 0 else AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true, "effectiveness": eff })
 		var is_crit := roll_critical_hit(move_data, target)
 		var raw: int = _calculate_move_damage(move_data, target, is_crit, eff, hit_ab_ctx)
 		var combat_target := get_effective_attack_target(target, move_data)
@@ -4111,7 +4119,7 @@ func _calculate_move_damage(
 
 	var ab_ctx: Dictionary = ab_before
 	if ab_ctx.is_empty():
-		ab_ctx = AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true })
+		ab_ctx = AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true, "effectiveness": eff })
 		if bool(ab_ctx.get("cancelled", false)):
 			return 0
 

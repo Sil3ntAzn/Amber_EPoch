@@ -38,6 +38,7 @@ func _ready() -> void:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
 	if title_font == null:
 		title_font = MesozoicUIStyle.get_title_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	select_tab(active_tab, false)
 

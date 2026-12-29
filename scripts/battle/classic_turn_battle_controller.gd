@@ -2623,15 +2623,34 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			"sap_sipper":
 				imm_msg = "%s's Sap Sipper raised its Attack!" % tgt_label
 		await _show_turn_message(imm_msg, 0.72)
+	elif bool(res.get("blocked_by_substitute", false)):
+		await _show_turn_message("%s's Substitute blocked the move!" % tgt_label, 0.70)
 	elif mv.grants_protect:
 		await _show_turn_message("%s protected itself!" % atk_label if bool(res.get("protected", false)) else "But it failed!", 0.68)
 	elif mv.creates_substitute:
 		await _show_turn_message("%s put in a substitute!" % atk_label if bool(res.get("substitute_created", false)) else "Not enough HP for a substitute!", 0.68)
 	else:
 		var lines: Array[String] = []
+		var sub_dmg := int(res.get("sub_damage", 0))
 		if dealt > 0:
 			if shattered_barrier:
 				lines.append("It shattered the barrier!")
+			if is_crit:
+				lines.append("A critical hit!")
+			if eff >= 1.95:
+				lines.append("It's super effective!")
+			elif eff > 0.01 and eff < 0.95:
+				lines.append("It's not very effective...")
+			if hits > 1:
+				lines.append("Hit %d time(s)!" % hits)
+			if drained > 0:
+				lines.append("%s had its energy drained!" % tgt_label)
+			if recoil > 0:
+				lines.append("%s was damaged by the recoil!" % atk_label)
+		elif sub_dmg > 0:
+			lines.append("The substitute took damage for %s!" % tgt_label)
+			if is_instance_valid(target) and not target.has_substitute():
+				lines.append("%s's substitute faded!" % tgt_label)
 			if is_crit:
 				lines.append("A critical hit!")
 			if eff >= 1.95:

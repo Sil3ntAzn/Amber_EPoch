@@ -53,6 +53,7 @@ func _init(hall_record: Dictionary = {}, font: Font = null) -> void:
 func _ready() -> void:
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_prepare_squad_snapshot()
 	_build_ui()
 	call_deferred("_run_reveal_sequence")

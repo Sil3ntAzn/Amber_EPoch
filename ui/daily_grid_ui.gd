@@ -46,6 +46,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if date_key.is_empty():
 		date_key = Time.get_date_string_from_system()
+	MesozoicUIStyle.push_modal_overlay(self)
 	generate_daily_board(date_key)
 	_build_ui()
 	_refresh_all()

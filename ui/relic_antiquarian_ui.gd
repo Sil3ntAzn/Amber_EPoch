@@ -119,6 +119,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_displayed_shards = GameState.get_relic_shards() if GameState != null else 0
 	_padlock_tex = _build_padlock_texture()
 	_shard_ico_tex = _build_shard_icon_texture()
@@ -509,7 +510,12 @@ func _build_ui() -> void:
 	beast_orb_btn.name = "AntiquarianBuyBeastOrbButton"
 	beast_orb_btn.text = "+BEAST (2)"
 	beast_orb_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_style_clean_bevel_header_button(beast_orb_btn, Color("#3A2A14"), Color("#D89A3E"), Color("#563E1C"))
+	beast_orb_btn.add_theme_font_override("font", pixel_font)
+	beast_orb_btn.add_theme_font_size_override("font_size", 4)
+	beast_orb_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 9.0, 2.0, 9.0, 2.0))
+	beast_orb_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 9.0, 2.0, 9.0, 2.0))
+	beast_orb_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 9.0, 2.0, 9.0, 2.0))
+	beast_orb_btn.add_theme_color_override("font_color", Color("#FFF3D0"))
 	beast_orb_btn.pressed.connect(func() -> void: buy_beast_orb(1, true))
 	hdr.add_child(beast_orb_btn)
 
@@ -517,7 +523,12 @@ func _build_ui() -> void:
 	booster_btn.name = "AntiquarianBuyBoosterEnergyButton"
 	booster_btn.text = "+BOOST (4)"
 	booster_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_style_clean_bevel_header_button(booster_btn, Color("#1E2434"), Color("#8C724A"), Color("#2C354C"))
+	booster_btn.add_theme_font_override("font", pixel_font)
+	booster_btn.add_theme_font_size_override("font_size", 4)
+	booster_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 9.0, 2.0, 9.0, 2.0))
+	booster_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_hover", 9.0, 2.0, 9.0, 2.0))
+	booster_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 9.0, 2.0, 9.0, 2.0))
+	booster_btn.add_theme_color_override("font_color", Color("#F2EAD3"))
 	booster_btn.pressed.connect(func() -> void: buy_booster_energy(1, true))
 	hdr.add_child(booster_btn)
 
@@ -526,7 +537,12 @@ func _build_ui() -> void:
 	close_btn.text = "CLOSE"
 	close_btn.custom_minimum_size = Vector2(36.0, 14.0)
 	close_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_style_clean_bevel_close_button(close_btn)
+	close_btn.add_theme_font_override("font", pixel_font)
+	close_btn.add_theme_font_size_override("font_size", 5)
+	close_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 6.0, 2.0, 6.0, 2.0))
+	close_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 6.0, 2.0, 6.0, 2.0))
+	close_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 6.0, 2.0, 6.0, 2.0))
+	close_btn.add_theme_color_override("font_color", Color("#FFE8D8"))
 	close_btn.pressed.connect(close_shop)
 	hdr.add_child(close_btn)
 
@@ -568,11 +584,16 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(_list_scroll)
 	tray.add_child(_list_scroll)
 
+	var list_pad := MarginContainer.new()
+	list_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_pad.add_theme_constant_override("margin_right", 5)
+	_list_scroll.add_child(list_pad)
+
 	_list_box = VBoxContainer.new()
 	_list_box.name = "RelicAntiquarianList"
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 3)
-	_list_scroll.add_child(_list_box)
+	list_pad.add_child(_list_box)
 
 	# Right Pane: Amber Pedestal Preview + Details + Trade Action
 	var preview_panel := PanelContainer.new()
