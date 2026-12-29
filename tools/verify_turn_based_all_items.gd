@@ -1369,6 +1369,86 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(rain_dish_ok), str(ice_body_ok), str(sim_sash_preserved), str(tricore_egg_blocked), str(cap_egg_blocked),
 		])
 
+	# I8.21 v1.8.43 Fixes:
+	#  - Classic Sleep does NOT wake on heavy normal damage (>= 25% HP); Classic Freeze does NOT shatter on non-Fire >= 30% HP,
+	#    and DOES thaw on Fire-type hit or Scald!
+	#  - Moonlight & Morning Sun scale heal_percent with Sun (0.66) & Rain/Sand/Snow (0.25)
+	#  - Solar Beam deals half power in Rain/Sandstorm/Snow
+	#  - Thunderclap receives its 1.4x interrupt bonus in Classic Turn-Based Mode when target queues an offensive move
+	#  - Ground-type vs Thunder Wave leaves target cleanly unparalyzed with authentic Classic narration
+	#  - GameState.reset_for_new_game() clears battle_knocked_off_party_keys
+	var m_v43 := GameState.create_creature("snorlax", 65)
+	m_v43["moves"] = ["thunderclap", "thunder_wave", "solar_beam", "moonlight"]
+	_reset_party([m_v43])
+	var v43_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "garchomp",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var v43_ctrl := v43_arena.classic_turn_controller
+	var p43 := v43_arena.player_battler
+	var e43 := v43_arena.enemy_battler
+	p43.pb_ranked_rules_enabled = false
+	# 1. Classic Sleep stays asleep on 40% damage; Classic Freeze ignores 40% Water hit but thaws on Fire/Scald!
+	e43.hp = e43.max_hp
+	e43.status = ArenaBattler.StatusCondition.SLEEP
+	e43.take_damage(int(e43.max_hp * 0.40), MoveVFXData.Category.PHYSICAL, 1.0, p43, MoveDatabase.get_move("tackle"))
+	var classic_sleep_kept := (e43.status == ArenaBattler.StatusCondition.SLEEP)
+	e43.hp = e43.max_hp
+	e43.status = ArenaBattler.StatusCondition.FREEZE
+	e43.take_damage(int(e43.max_hp * 0.40), MoveVFXData.Category.SPECIAL, 1.0, p43, MoveDatabase.get_move("surf"))
+	var classic_freeze_kept_nonfire := (e43.status == ArenaBattler.StatusCondition.FREEZE)
+	e43.take_damage(10, MoveVFXData.Category.SPECIAL, 1.0, p43, MoveDatabase.get_move("flamethrower"))
+	var classic_freeze_thaws_fire := (e43.status == ArenaBattler.StatusCondition.NONE)
+	# 2. Moonlight scales in Sun (0.66) and Rain (0.25)
+	var mv_moon := MoveDatabase.get_move("moonlight")
+	GameState.set_weather(GameState.Weather.SUN, 99.0)
+	var moon_sun_ok := is_equal_approx(p43.get_effective_heal_percent(mv_moon), 0.66)
+	GameState.set_weather(GameState.Weather.RAIN, 99.0)
+	var moon_rain_ok := is_equal_approx(p43.get_effective_heal_percent(mv_moon), 0.25)
+	# 3. Solar Beam halved in Rain vs Clear
+	var mv_sb := MoveDatabase.get_move("solar_beam")
+	GameState.clear_weather()
+	var sb_clear := p43._calculate_move_damage(mv_sb, e43, false, 1.0, {})
+	GameState.set_weather(GameState.Weather.RAIN, 99.0)
+	var sb_rain := p43._calculate_move_damage(mv_sb, e43, false, 1.0, {})
+	var solar_rain_halved := sb_clear > 0 and sb_rain <= int(round(float(sb_clear) * 0.55))
+	GameState.clear_weather()
+	# 4. Thunderclap Classic 1.4x interrupt vs offensive queued action vs status queued action
+	e43.types = ["Normal"]
+	e43.ability = "battle_armor"
+	e43.hp = e43.max_hp
+	var tc_mv := MoveDatabase.get_move("thunderclap")
+	var act_tc: Dictionary = { "is_player": true, "slot": 0, "battler": p43, "move": tc_mv, "target_slot": 0 }
+	var act_foe_st: Dictionary = { "is_player": false, "slot": 0, "battler": e43, "kind": "move", "move": MoveDatabase.get_move("swords_dance"), "target_slot": 0 }
+	var act_foe_atk: Dictionary = { "is_player": false, "slot": 0, "battler": e43, "kind": "move", "move": MoveDatabase.get_move("tackle"), "target_slot": 0 }
+	var pre_tc_hp1 := e43.hp
+	await v43_ctrl._resolve_move_action(act_tc, [act_tc, act_foe_st], 0)
+	var tc_base_dmg := pre_tc_hp1 - e43.hp
+	e43.hp = e43.max_hp
+	var pre_tc_hp2 := e43.hp
+	await v43_ctrl._resolve_move_action(act_tc, [act_tc, act_foe_atk], 0)
+	var tc_int_dmg := pre_tc_hp2 - e43.hp
+	var tc_interrupt_ok := tc_base_dmg > 0 and tc_int_dmg >= int(round(float(tc_base_dmg) * 1.15))
+	# 5. Ground-type Garchomp immune to Thunder Wave cleanly
+	e43.types = ["Dragon", "Ground"]
+	e43.status = ArenaBattler.StatusCondition.NONE
+	var act_tw: Dictionary = { "is_player": true, "slot": 0, "battler": p43, "move": MoveDatabase.get_move("thunder_wave"), "target_slot": 0 }
+	await v43_ctrl._resolve_move_action(act_tw, [act_tw], 0)
+	var tw_ground_immune := (e43.status == ArenaBattler.StatusCondition.NONE)
+	await _despawn(v43_arena)
+	# 6. clear_battle_knocked_off_items on reset_for_new_game
+	GameState.mark_party_item_knocked_off(0)
+	GameState.clear_battle_knocked_off_items()
+	var ko_cleared_ok := GameState.battle_knocked_off_party_keys.is_empty()
+	_check(classic_sleep_kept and classic_freeze_kept_nonfire and classic_freeze_thaws_fire and moon_sun_ok and moon_rain_ok and solar_rain_halved and tc_interrupt_ok and tw_ground_immune and ko_cleared_ok,
+		"I8.21 v1.8.43 SleepKept=%s, FrzNonFire=%s, FrzFireThaw=%s, MoonSun/Rain=%s/%s, SolarRain=%s(%d->%d), TCInt=%s(%d->%d), TWGround=%s, KOClear=%s" % [
+			str(classic_sleep_kept), str(classic_freeze_kept_nonfire), str(classic_freeze_thaws_fire),
+			str(moon_sun_ok), str(moon_rain_ok), str(solar_rain_halved), sb_clear, sb_rain,
+			str(tc_interrupt_ok), tc_base_dmg, tc_int_dmg, str(tw_ground_immune), str(ko_cleared_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

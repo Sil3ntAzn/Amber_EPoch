@@ -86,8 +86,8 @@ func refresh_map() -> void:
 	if manager == null:
 		return
 	if is_instance_valid(_hearts_lbl):
-		var full_h := "♥".repeat(manager.lives_left)
-		var empty_h := "♡".repeat(maxi(0, ExpeditionManager.MAX_LIVES - manager.lives_left))
+		var full_h := "★".repeat(manager.lives_left)
+		var empty_h := "☆".repeat(maxi(0, ExpeditionManager.MAX_LIVES - manager.lives_left))
 		_hearts_lbl.text = "AMBER HEARTS: %s%s (%d/%d)" % [full_h, empty_h, manager.lives_left, ExpeditionManager.MAX_LIVES]
 	if is_instance_valid(_floor_lbl):
 		_floor_lbl.text = "FLOOR %d / %d  •  LAIR: %s" % [
@@ -351,7 +351,7 @@ func _show_utility_panel(offer: Dictionary) -> void:
 	var skip_btn := Button.new()
 	skip_btn.text = "SKIP UTILITY STOP"
 	skip_btn.custom_minimum_size = Vector2(0.0, 16.0)
-	_style_button(skip_btn, Color(0.14, 0.12, 0.16), COLOR_CYAN)
+	MesozoicUIStyle.style_bronze_button(skip_btn, pixel_font, 6, false, true)
 	skip_btn.pressed.connect(func() -> void:
 		manager.pending_utility_node.clear()
 		_utility_panel.visible = false
@@ -391,7 +391,7 @@ func _build_ui() -> void:
 	_panel.name = "ExpeditionMapPanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(368.0, 226.0)
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()

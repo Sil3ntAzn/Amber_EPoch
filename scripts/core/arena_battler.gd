@@ -3230,10 +3230,10 @@ func get_effective_heal_percent(move_data: MoveVFXData) -> float:
 	if move_data == null or move_data.heal_percent <= 0.0:
 		return 0.0
 	if pb_ranked_rules_enabled:
-		if move_data.move_id == "synthesis" and move_data.heal_percent > 0.0:
+		if move_data.move_id in ["synthesis", "moonlight", "morning_sun"] and move_data.heal_percent > 0.0:
 			return move_data.heal_percent
 		return PB_HEAL_PERCENT
-	if move_data.move_id == "synthesis":
+	if move_data.move_id in ["synthesis", "moonlight", "morning_sun"]:
 		match GameState.active_weather:
 			GameState.Weather.SUN:
 				return 0.66
@@ -3278,6 +3278,8 @@ func _roll_move_accuracy(move_data: MoveVFXData, ignore_accuracy: bool = false, 
 		eff_acc = clampf(eff_acc * ab_acc_mult, 0.05, 1.0)
 	if GameState.active_weather == GameState.Weather.RAIN and (move_data.move_id == "thunder" or move_data.move_id == "hurricane"):
 		return true
+	if GameState.active_weather == GameState.Weather.SUN and (move_data.move_id == "thunder" or move_data.move_id == "hurricane"):
+		eff_acc = clampf(0.50 * ab_acc_mult, 0.05, 1.0)
 	var rain_for_caster: bool = (GameState.active_battle_overworld_weather == "tropical_rain") or RelicManager.has_damp_amber_shard(self)
 	if rain_for_caster:
 		var elem_l := str(get_effective_move_type(move_data)).strip_edges().to_lower()
@@ -3958,14 +3960,16 @@ func take_damage(
 		if is_instance_valid(attacker) and attacker._suppress_secondary_tick_procs:
 			def_charge *= 0.34
 		add_primal_charge(def_charge)
-		# Heavy hit (>= 25% max HP) wakes a sleeping battler early
-		if status == StatusCondition.SLEEP and pct_taken >= 0.25:
+		# Heavy hit (>= 25% max HP) wakes a sleeping battler early in Real-Time mode only
+		# (In Classic Turn-Based Mode, authentic Sleep lasts 1-3 turns and does NOT wake on normal damage!)
+		if not turn_based_mode and status == StatusCondition.SLEEP and pct_taken >= 0.25:
 			clear_status()
 			_emit_callout("JOLTED AWAKE!", Color(0.65, 0.94, 1.0), Vector2(0, -16))
-		# Fire-type hits or heavy impacts (>= 30% max HP) immediately thaw a frozen battler
+		# Fire-type hits / Scald / Steam Eruption (or heavy impacts >= 30% in Real-Time only) immediately thaw a frozen battler
 		elif status == StatusCondition.FREEZE:
-			var is_fire_hit := move_data != null and str(move_data.element_type).strip_edges().to_lower() == "fire"
-			if is_fire_hit or pct_taken >= 0.30:
+			var mv_thaw_id := move_data.move_id.strip_edges().to_lower() if move_data != null else ""
+			var is_fire_hit := move_data != null and (str(move_data.element_type).strip_edges().to_lower() == "fire" or mv_thaw_id in ["scald", "steam_eruption", "scorching_sands"])
+			if is_fire_hit or (not turn_based_mode and pct_taken >= 0.30):
 				clear_status()
 				_emit_callout("THAWED BY FIRE!" if is_fire_hit else "ICE SHATTERED!", Color(1.0, 0.72, 0.36) if is_fire_hit else Color(0.70, 0.96, 1.0), Vector2(0, -16))
 
@@ -4152,9 +4156,14 @@ func _calculate_move_damage(
 			elif elem_lower == "water":
 				dmg *= 0.5
 		GameState.Weather.RAIN:
-			if elem_lower == "water":
+			if mv_id_lower in ["solar_beam", "solar_blade"]:
+				dmg *= 0.5
+			elif elem_lower == "water":
 				dmg *= 1.5
 			elif elem_lower == "fire":
+				dmg *= 0.5
+		GameState.Weather.SANDSTORM, GameState.Weather.SNOW:
+			if mv_id_lower in ["solar_beam", "solar_blade"]:
 				dmg *= 0.5
 		GameState.Weather.NONE:
 			match GameState.active_battle_overworld_weather:

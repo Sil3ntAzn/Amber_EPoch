@@ -212,7 +212,7 @@ func _build_rental_card(mon: Dictionary, idx: int) -> PanelContainer:
 	btn.name = "DraftPickBtn_%d" % idx
 	btn.text = "DRAFT SLOT %d" % (current_round + 1)
 	btn.custom_minimum_size = Vector2(0.0, 18.0)
-	_style_button(btn, role_col.darkened(0.72), role_col)
+	MesozoicUIStyle.style_bronze_button(btn, pixel_font, 6, true)
 	var ci := idx
 	btn.pressed.connect(func() -> void: pick_choice(ci))
 	btn.focus_entered.connect(func() -> void:
@@ -245,7 +245,7 @@ func _build_ui() -> void:
 	_panel.name = "ExpeditionDraftPanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(368.0, 226.0)
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -298,7 +298,7 @@ func _build_ui() -> void:
 	_cancel_btn = Button.new()
 	_cancel_btn.text = "ABORT"
 	_cancel_btn.custom_minimum_size = Vector2(54.0, 16.0)
-	_style_button(_cancel_btn, Color(0.20, 0.10, 0.12), Color(0.96, 0.36, 0.40))
+	MesozoicUIStyle.style_bronze_button(_cancel_btn, pixel_font, 6, false, true)
 	_cancel_btn.pressed.connect(cancel_draft)
 	foot.add_child(_cancel_btn)
 

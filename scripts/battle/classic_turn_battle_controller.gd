@@ -2428,10 +2428,23 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			if is_instance_valid(cand_sp) and cand_sp.hp > 0:
 				alive_spread_targets.append(cand_sp)
 	var is_multi_spread := alive_spread_targets.size() >= 2
+	var thunderclap_interrupt := false
+	if mv.move_id == "thunderclap":
+		for rem_tc in range(action_idx + 1, all_actions.size()):
+			var ra_tc := all_actions[rem_tc]
+			if ra_tc.get("battler") == target and str(ra_tc.get("kind", "")) == "move":
+				var rmv_tc := ra_tc.get("move") as MoveVFXData
+				if rmv_tc != null and rmv_tc.category != MoveVFXData.Category.STATUS:
+					thunderclap_interrupt = true
+					break
 	var prev_spread_mult := attacker.pb_damage_multiplier
 	if is_multi_spread:
 		attacker.pb_damage_multiplier = prev_spread_mult * 0.75
+	var prev_tgt_windup := target._is_winding_up_attack
+	if thunderclap_interrupt:
+		target._is_winding_up_attack = true
 	var res: Dictionary = attacker.use_move(mv, target)
+	target._is_winding_up_attack = prev_tgt_windup
 	if is_multi_spread:
 		attacker.pb_damage_multiplier = prev_spread_mult
 	var dealt := int(res.get("damage", 0))
@@ -2693,7 +2706,35 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				lines.append("%s's stats rose!" % atk_label)
 			elif not mv.target_stat_changes.is_empty() or not mv.timed_target_debuff.is_empty():
 				lines.append("%s's stats fell!" % tgt_label)
+			elif (mv.inflicts_status != ArenaBattler.StatusCondition.NONE or not mv.status_effect.strip_edges().is_empty()) and is_instance_valid(target) and target.hp > 0 and target.status == pre_target_status:
+				var req_st := mv.inflicts_status if mv.inflicts_status != ArenaBattler.StatusCondition.NONE else ArenaBattler.parse_status_value(mv.status_effect)
+				if pre_target_status != ArenaBattler.StatusCondition.NONE:
+					lines.append("%s is already afflicted!" % tgt_label)
+				elif mv.move_id == "thunder_wave" and target.has_type("ground"):
+					lines.append("It doesn't affect %s..." % tgt_label)
+				elif req_st == ArenaBattler.StatusCondition.BURN and target.has_type("fire"):
+					lines.append("It doesn't affect %s..." % tgt_label)
+				elif req_st == ArenaBattler.StatusCondition.BURN and target.has_ability("water_veil"):
+					lines.append("%s's Water Veil prevents burns!" % tgt_label)
+				elif (req_st == ArenaBattler.StatusCondition.POISON or req_st == ArenaBattler.StatusCondition.BADLY_POISONED) and (target.has_type("poison") or target.has_type("steel")) and not attacker.has_ability("corrosion"):
+					lines.append("It doesn't affect %s..." % tgt_label)
+				elif req_st == ArenaBattler.StatusCondition.PARALYSIS and target.has_type("electric"):
+					lines.append("It doesn't affect %s..." % tgt_label)
+				elif req_st == ArenaBattler.StatusCondition.FREEZE and target.has_type("ice"):
+					lines.append("It doesn't affect %s..." % tgt_label)
+				elif req_st == ArenaBattler.StatusCondition.SLEEP and target.has_ability("insomnia"):
+					lines.append("%s's Insomnia kept it awake!" % tgt_label)
+				elif target.has_ability("leaf_guard") and GameState.active_weather == GameState.Weather.SUN:
+					lines.append("%s's Leaf Guard protects it from status!" % tgt_label)
+				elif target.is_grounded() and GameState.active_terrain == GameState.Terrain.MISTY:
+					lines.append("Misty Terrain protected %s from status!" % tgt_label)
+				elif target.is_grounded() and GameState.active_terrain == GameState.Terrain.ELECTRIC and req_st == ArenaBattler.StatusCondition.SLEEP:
+					lines.append("Electric Terrain kept %s awake!" % tgt_label)
+				else:
+					lines.append("But it failed!")
 
+		if is_instance_valid(target) and target.hp > 0 and pre_target_status == ArenaBattler.StatusCondition.FREEZE and target.status == ArenaBattler.StatusCondition.NONE:
+			lines.append("%s thawed out!" % tgt_label)
 		if is_instance_valid(target) and target.hp > 0 and target.status != pre_target_status and target.status != ArenaBattler.StatusCondition.NONE:
 			var st_nm := ArenaBattler.status_to_string(target.status)
 			if target.status == ArenaBattler.StatusCondition.SLEEP:

@@ -262,7 +262,7 @@ func _build_ui() -> void:
 	_panel.name = "ExpeditionRewardPanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(368.0, 224.0)
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -317,7 +317,7 @@ func _build_ui() -> void:
 	_route_toggle_btn.text = "[ ] SAVE ROUTE"
 	_route_toggle_btn.visible = bool(summary.get("can_save_route", false))
 	_route_toggle_btn.custom_minimum_size = Vector2(78.0, 18.0)
-	_style_button(_route_toggle_btn, COLOR_CARD, COLOR_CYAN)
+	MesozoicUIStyle.style_bronze_button(_route_toggle_btn, pixel_font, 6, false)
 	_route_toggle_btn.pressed.connect(toggle_save_route)
 	foot.add_child(_route_toggle_btn)
 
@@ -325,7 +325,7 @@ func _build_ui() -> void:
 	_claim_btn.name = "ClaimRewardButton"
 	_claim_btn.text = "CLAIM & RESTORE PARTY"
 	_claim_btn.custom_minimum_size = Vector2(114.0, 18.0)
-	_style_button(_claim_btn, Color(0.12, 0.26, 0.16), COLOR_EMERALD)
+	MesozoicUIStyle.style_bronze_button(_claim_btn, pixel_font, 6, true)
 	_claim_btn.pressed.connect(claim_and_close)
 	foot.add_child(_claim_btn)
 

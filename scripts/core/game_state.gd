@@ -5771,6 +5771,7 @@ func load_game(path: String = "") -> bool:
 			push_warning("GameState: save file is corrupted and no valid backup exists: %s" % target_path)
 		return false
 
+	clear_battle_knocked_off_items()
 	var matched_slot := _slot_index_from_path(target_path)
 	if matched_slot >= 0:
 		set_active_save_slot(matched_slot, true)
@@ -6378,6 +6379,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 		if matched_slot >= 0:
 			set_active_save_slot(matched_slot, true)
 	EpochMedalManager.dismiss_active_toast()
+	clear_battle_knocked_off_items()
 	if delete_existing_save:
 		for rm_p in [target_path, get_backup_save_path(target_path), target_path + ".bak"]:
 			if FileAccess.file_exists(rm_p):
