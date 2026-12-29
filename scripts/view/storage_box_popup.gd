@@ -211,6 +211,7 @@ func is_holding_creature() -> bool:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	layer = 85

@@ -80,6 +80,7 @@ func configure(cfg: Dictionary) -> void:
 func _ready() -> void:
 	layer = 96
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	MesozoicUIStyle.push_modal_overlay(self)
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
 	if item_icon == null:

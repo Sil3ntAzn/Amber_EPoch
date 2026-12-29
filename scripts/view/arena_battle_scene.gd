@@ -524,6 +524,7 @@ func _ready() -> void:
 	battle_controller.manual_switch_completed.connect(_on_manual_switch_completed)
 	battle_controller.forced_switch_completed.connect(_on_forced_switch_completed)
 	battle_controller.enemy_forced_switch_requested.connect(_on_enemy_forced_switch_requested)
+	battle_controller.enemy_pivot_or_baton_requested.connect(_on_enemy_pivot_or_baton_requested)
 	add_child(battle_controller)
 
 	# PB Ranked Real-Time 1v1 & 2v2 Arena Engine
@@ -4739,6 +4740,93 @@ func _on_enemy_forced_switch_requested(target_b: ArenaBattler, _move_id: String 
 			classic_turn_controller._pending_sendout_announce.append("Foe %s was dragged out!" % target_b.display_name.to_upper())
 			if target_b.hp <= 0:
 				classic_turn_controller._pending_sendout_announce.append("Foe %s fainted from the entry hazards!" % target_b.display_name.to_upper())
+
+
+func _on_enemy_pivot_or_baton_requested(outgoing: ArenaBattler, move_id: String = "", baton_payload: Dictionary = {}) -> void:
+	## Authentic Enemy Trainer Pivot-Switch (U-turn / Volt Switch / Flip Turn / Parting Shot) & Baton Pass!
+	if _battle_over or not is_instance_valid(outgoing) or outgoing.hp <= 0:
+		return
+	if _trainer_roster.is_empty():
+		return
+	if is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
+		return
+
+	var e_slot := 0
+	var is_dbl := is_instance_valid(pb_engine) and pb_engine.is_doubles()
+	if is_instance_valid(pb_engine):
+		for ei in range(pb_engine.enemy_fighters.size()):
+			if is_instance_valid(pb_engine.enemy_fighters[ei]) and pb_engine.enemy_fighters[ei].battler == outgoing:
+				e_slot = ei
+				break
+
+	var active_r_idxs: Array[int] = []
+	if is_dbl:
+		var slot0_r := _trainer_roster_idx
+		if slot0_r >= 0:
+			active_r_idxs.append(slot0_r)
+		var slot1_r := mini(1, _trainer_roster.size() - 1)
+		if is_instance_valid(pb_engine) and pb_engine.enemy_fighters.size() > 1 and is_instance_valid(pb_engine.enemy_fighters[1]):
+			slot1_r = int(pb_engine.enemy_fighters[1].get_meta("roster_idx", slot1_r))
+		if slot1_r >= 0 and not active_r_idxs.has(slot1_r):
+			active_r_idxs.append(slot1_r)
+	else:
+		active_r_idxs.append(_trainer_roster_idx)
+
+	var candidates: Array[int] = []
+	for ri in range(_trainer_roster.size()):
+		if active_r_idxs.has(ri):
+			continue
+		if int((_trainer_roster[ri] as Dictionary).get("hp", 1)) > 0:
+			candidates.append(ri)
+	if candidates.is_empty():
+		return
+
+	var chosen_ri: int = candidates[0]
+	var cur_ri: int = _trainer_roster_idx if (e_slot == 0) else int(pb_engine.enemy_fighters[e_slot].get_meta("roster_idx", e_slot)) if (is_instance_valid(pb_engine) and e_slot < pb_engine.enemy_fighters.size()) else _trainer_roster_idx
+	if cur_ri >= 0 and cur_ri < _trainer_roster.size():
+		_trainer_roster[cur_ri]["hp"] = outgoing.hp
+		_trainer_roster[cur_ri]["status"] = ArenaBattler.status_to_string(outgoing.status)
+
+	var out_name := outgoing.display_name
+	var is_baton := (move_id == "baton_pass") or (not baton_payload.is_empty())
+	outgoing.on_switch_out()
+	outgoing.reset_primal_awakening()
+	var incoming_dict: Dictionary = _trainer_roster[chosen_ri]
+	if e_slot == 0:
+		_trainer_roster_idx = chosen_ri
+		_load_enemy_from_dict(incoming_dict, "")
+		if is_instance_valid(pb_engine):
+			pb_engine.active_enemy_roster_index = _trainer_roster_idx
+	else:
+		var hyd := _load_enemy_into_battler(outgoing, incoming_dict, "")
+		if e_slot < _enemy_slot_dicts.size():
+			_enemy_slot_dicts[e_slot] = hyd
+	outgoing.turn_based_mode = is_turn_based_mode()
+	outgoing.pb_ranked_rules_enabled = not is_turn_based_mode()
+	outgoing.on_switch_in(baton_payload if is_baton else {})
+	if is_instance_valid(pb_engine) and e_slot < pb_engine.enemy_fighters.size() and is_instance_valid(pb_engine.enemy_fighters[e_slot]):
+		pb_engine.enemy_fighters[e_slot].set_meta("roster_idx", chosen_ri)
+		pb_engine.enemy_fighters[e_slot].bind_battler(outgoing, -1, e_slot)
+	if e_slot == 0 and is_instance_valid(battle_hud):
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+	_refresh_sprites()
+	_check_battle_entry_primal_reversions(false, true)
+	var trainer_nm := str(_battle_context.get("trainer_name", "Opponent")).strip_edges()
+	if trainer_nm.is_empty():
+		trainer_nm = "Opponent"
+	if is_baton:
+		_set_log("%s passed its momentum to %s!" % [out_name, outgoing.display_name])
+	else:
+		_set_log("%s pivoted out! %s sent out %s!" % [out_name, trainer_nm, outgoing.display_name])
+	if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
+		classic_turn_controller.on_battler_switched_in(outgoing, false, e_slot)
+		if classic_turn_controller.is_executing_turn:
+			if is_baton:
+				classic_turn_controller._pending_sendout_announce.append("%s sent out %s with passed momentum!" % [trainer_nm, outgoing.display_name.to_upper()])
+			else:
+				classic_turn_controller._pending_sendout_announce.append("%s sent out %s!" % [trainer_nm, outgoing.display_name.to_upper()])
+			if outgoing.hp <= 0:
+				classic_turn_controller._pending_sendout_announce.append("Foe %s fainted from the entry hazards!" % outgoing.display_name.to_upper())
 
 
 func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:

@@ -98,6 +98,7 @@ func _init(start_species_id: String = "kindlony", font: Font = null) -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if pixel_font == null:
 		pixel_font = BattleHUD.get_display_font()
 	_selected_idx = _find_species_index(initial_species_id)
@@ -704,7 +705,7 @@ func _make_basalt_style(bg: Color, border: Color, border_w: int = 1, radius: int
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
-	s.anti_aliasing = true
+	s.anti_aliasing = false
 	s.border_width_left = border_w
 	s.border_width_right = border_w
 	s.border_width_top = border_w

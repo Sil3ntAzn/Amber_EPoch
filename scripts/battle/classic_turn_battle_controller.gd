@@ -2386,6 +2386,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			"dig": v_txt = "%s burrowed its way under the ground!" % atk_label
 			"dive": v_txt = "%s hid underwater!" % atk_label
 			"phantom_force": v_txt = "%s vanished instantly!" % atk_label
+			"shadow_force": v_txt = "%s vanished into the shadows!" % atk_label
 		await _show_turn_message(v_txt, 0.72)
 		return
 	elif bool(action.get("two_turn_release", false)):

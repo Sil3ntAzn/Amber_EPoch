@@ -408,6 +408,7 @@ func _unregister_ceremony_active() -> void:
 func _ready() -> void:
 	layer = 96
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	MesozoicUIStyle.push_modal_overlay(self)
 	if GameState != null and not _ceremony_registered:
 		_ceremony_registered = true
 		GameState.set_evolution_ceremony_active(true)

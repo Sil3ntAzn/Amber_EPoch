@@ -1514,7 +1514,10 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	var pb_et := p44._calculate_move_damage(MoveDatabase.get_move("psyblade"), e44, false, 1.0, {})
 	var psyblade_ok := pb_clear > 0 and pb_et >= int(round(float(pb_clear) * 1.40))
 	GameState.set_side_screen("enemy", "reflect", 20.0)
+	var prev_ab_tb := p44.ability
+	p44.ability = "no_guard"
 	p44.use_move(MoveDatabase.get_move("titan_breaker"), e44)
+	p44.ability = prev_ab_tb
 	var titan_shatter_ok := (GameState.active_terrain == GameState.Terrain.NONE) and (not GameState.has_side_screen("enemy", "reflect"))
 	# 6. 2v2 Doubles Haze resets ally stages & Heal Bell cures active ally status!
 	var doubles_support_ok := false
@@ -2015,6 +2018,126 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(relics_parity_ok), str(cursed_body_classic_ok), str(speed_parity_ok),
 			str(icd_tectonic_ok), str(cb_prot_ok), str(ac_prot_ok), str(vfx_cov_ok),
 			all_mv_ids.size(), bad_mv_vfx, all_abs.size(), bad_ab_hooks,
+		])
+
+	# I8.27 v1.8.49 Fixes:
+	#  - Enemy Trainer U-turn pivot-switch & Baton Pass (swaps reserve roster + inherits stat boosts!)
+	#  - Thousand Arrows hits Flying-types & Levitate, and grounds target for subsequent Ground moves
+	#  - Sacred Sword ignores defender's +6 Def stages
+	#  - Collision Course & Electro Drift deal 4/3x bonus damage when Super-Effective
+	#  - Eruption, Water Spout & Dragon Energy scale base power with user HP ratio
+	#  - Bleakwind/Wildbolt/Sandsear Storm 100% accuracy in Rain; Tachyon Cutter bypasses accuracy/evasion
+	#  - Feint shatters active Protect so follow-up attacks connect; Shadow Force Classic vanish text
+	var m_49 := GameState.create_creature("zygarde_complete", 70)
+	if m_49.is_empty():
+		m_49 = GameState.create_creature("garchomp", 70)
+	m_49["moves"] = ["thousand_arrows", "earthquake", "sacred_sword", "feint"]
+	_reset_party([m_49])
+	var e_49a := GameState.create_creature("scizor", 65)
+	e_49a["moves"] = ["u_turn", "baton_pass", "swords_dance", "tackle"]
+	var e_49b := GameState.create_creature("snorlax", 65)
+	e_49b["moves"] = ["tackle"]
+	var v49_arena := await _spawn_arena({
+		"mode": "trainer",
+		"is_trainer_battle": true,
+		"trainer_id": "test_i827_v1849",
+		"trainer_name": "Pivot QA",
+		"party_roster": [e_49a, e_49b],
+		"is_simulated": true,
+	})
+	var p49 := v49_arena.player_battler
+	var e49 := v49_arena.enemy_battler
+	var ctrl49 := v49_arena.classic_turn_controller
+	ctrl49.instant_turn_pacing = true
+
+	# 1. Enemy Trainer U-turn & Baton Pass switch reserves cleanly and pass stat boosts!
+	e49.stat_stages["atk"] = 2
+	var pre_en_sp := e49.species_id
+	e49.use_move(MoveDatabase.get_move("baton_pass"), p49)
+	var en_baton_ok := (e49.species_id != pre_en_sp) and int(e49.stat_stages.get("atk", 0)) == 2
+	var mid_en_sp := e49.species_id
+	p49.hp = p49.max_hp
+	e49.use_move(MoveDatabase.get_move("u_turn"), p49)
+	var en_pivot_ok := (e49.species_id != mid_en_sp) and int(e49.stat_stages.get("atk", 0)) == 0
+
+	# 2. Thousand Arrows hits Flying-type + Levitate and grounds target for Earthquake!
+	p49.ability = "overgrow"
+	p49.held_item = ""
+	e49.types = ["Fire", "Flying"]
+	e49.ability = "levitate"
+	e49._grounded_by_move = false
+	e49.max_hp = 9999; e49.hp = 9999
+	var eq_before := int(p49.use_move(MoveDatabase.get_move("earthquake"), e49).get("damage", 0))
+	var ta_dmg := int(p49.use_move(MoveDatabase.get_move("thousand_arrows"), e49).get("damage", 0))
+	var grounded_after := e49._grounded_by_move and e49.is_grounded()
+	var eq_after := int(p49.use_move(MoveDatabase.get_move("earthquake"), e49).get("damage", 0))
+	var thousand_arrows_ok := (eq_before == 0) and (ta_dmg > 0) and grounded_after and (eq_after > 0)
+
+	# 3. Sacred Sword ignores target +6 Def stages
+	e49.types = ["Normal"]
+	e49.ability = "battle_armor"
+	e49.stat_stages["def"] = 0
+	var ss_def0 := p49._calculate_move_damage(MoveDatabase.get_move("sacred_sword"), e49, false, -1.0, {})
+	e49.stat_stages["def"] = 6
+	var ss_def6 := p49._calculate_move_damage(MoveDatabase.get_move("sacred_sword"), e49, false, -1.0, {})
+	var sacred_sword_ok := ss_def0 > 0 and ss_def0 == ss_def6
+	e49.stat_stages["def"] = 0
+
+	# 4. Collision Course & Electro Drift 4/3x SE bonus (vs neutral baseline)
+	e49.types = ["Water"]
+	var ed_se := p49._calculate_move_damage(MoveDatabase.get_move("electro_drift"), e49, false, -1.0, {})
+	e49.types = ["Normal"]
+	var ed_neu := p49._calculate_move_damage(MoveDatabase.get_move("electro_drift"), e49, false, -1.0, {})
+	var cc_se_ratio_ok := ed_neu > 0 and ed_se >= int(round(float(ed_neu) * 2.55))
+
+	# 5. Dragon Energy scales base power proportionally with user HP ratio (100% -> 50% -> 25% HP!)
+	e49.types = ["Normal"]
+	p49.max_hp = 400; p49.hp = 400
+	var de_full := p49._calculate_move_damage(MoveDatabase.get_move("dragon_energy"), e49, false, -1.0, {})
+	p49.hp = 200
+	var de_half := p49._calculate_move_damage(MoveDatabase.get_move("dragon_energy"), e49, false, -1.0, {})
+	p49.hp = 100
+	var de_qtr := p49._calculate_move_damage(MoveDatabase.get_move("dragon_energy"), e49, false, -1.0, {})
+	var hp_scale_ok := de_full > de_half and de_half > de_qtr and de_full > de_qtr * 3
+	p49.hp = p49.max_hp
+
+	# 6. Bleakwind/Wildbolt/Sandsear Storm 100% acc in Rain & Tachyon Cutter cant_be_dodged
+	GameState.set_weather(GameState.Weather.RAIN, 99.0)
+	var rain_storms_ok := true
+	for st_id in ["bleakwind_storm", "wildbolt_storm", "sandsear_storm"]:
+		for _ri in range(25):
+			if not p49._roll_move_accuracy(MoveDatabase.get_move(st_id), false, e49):
+				rain_storms_ok = false
+				break
+	GameState.clear_weather()
+	GameState.active_battle_overworld_weather = "volcanic_ashfall"
+	e49.ability = "ash_veil"
+	var tachyon_ok := true
+	for _ti in range(25):
+		if not p49._roll_move_accuracy(MoveDatabase.get_move("tachyon_cutter"), false, e49):
+			tachyon_ok = false
+			break
+	GameState.active_battle_overworld_weather = "clear"
+
+	# 7. Feint shatters active Protect so follow-up Tackle hits; Shadow Force vanishes in Classic!
+	e49.ability = "overgrow"
+	e49._protect_timer = 5.0
+	var feint_hit := int(p49.use_move(MoveDatabase.get_move("feint"), e49).get("damage", 0))
+	var feint_broke_prot := feint_hit > 0 and (not e49.is_protected()) and int(p49.use_move(MoveDatabase.get_move("tackle"), e49).get("damage", 0)) > 0
+	var sf_act: Dictionary = { "kind": "move", "is_player": true, "slot": 0, "battler": p49, "move": MoveDatabase.get_move("shadow_force"), "target_slot": 0 }
+	await ctrl49._resolve_move_action(sf_act, [sf_act], 0)
+	var sf_msg := ctrl49._exec_label.text.to_lower() if is_instance_valid(ctrl49._exec_label) else ""
+	var sf_vanish_ok := sf_msg.contains("shadows") and (ctrl49._get_bstate(p49).get("two_turn_move") != null)
+	ctrl49._get_bstate(p49)["two_turn_move"] = null
+	p49._untargetable_timer = 0.0
+
+	await _despawn(v49_arena)
+	_check(en_baton_ok and en_pivot_ok and thousand_arrows_ok and sacred_sword_ok and cc_se_ratio_ok and hp_scale_ok and rain_storms_ok and tachyon_ok and feint_broke_prot and sf_vanish_ok,
+		"I8.27 v1.8.49 EnBaton=%s, EnPivot=%s, ThArrows=%s(eq:%d->%d), SacSword=%s(%d==%d), EDriftSE=%s(%d/%d), HPScale=%s(%d>%d), RainStorms=%s, Tachyon=%s, FeintBreak=%s, ShadowForce=%s" % [
+			str(en_baton_ok), str(en_pivot_ok), str(thousand_arrows_ok), eq_before, eq_after,
+			str(sacred_sword_ok), ss_def0, ss_def6, str(cc_se_ratio_ok), ed_se, ed_neu,
+			str(hp_scale_ok), de_full, de_qtr, str(rain_storms_ok), str(tachyon_ok),
+			str(feint_broke_prot), str(sf_vanish_ok),
 		])
 
 	GameState.clear_weather()

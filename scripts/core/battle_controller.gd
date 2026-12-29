@@ -11,6 +11,7 @@ signal pivot_switch_completed(is_player: bool, new_party_index: int)
 signal manual_switch_completed(is_player: bool, new_party_index: int)
 signal forced_switch_completed(is_player: bool, new_party_index: int)
 signal enemy_forced_switch_requested(target_battler: ArenaBattler, move_id: String)
+signal enemy_pivot_or_baton_requested(outgoing: ArenaBattler, move_id: String, baton_payload: Dictionary)
 
 @export var fallback_scene_path: String = "res://scenes/overworld.tscn"
 @export var base_exp_reward: int = 120
@@ -142,6 +143,9 @@ func _on_baton_pass_requested(outgoing: ArenaBattler, payload: Dictionary) -> vo
 	if _battle_ended or not is_instance_valid(outgoing):
 		return
 	var is_player := outgoing.is_in_group("player_battlers")
+	if not is_player:
+		enemy_pivot_or_baton_requested.emit(outgoing, "baton_pass", payload)
+		return
 	var next_index := _choose_switch_target(is_player)
 	if next_index < 0:
 		outgoing.show_callout("NO ALLY TO PASS TO!", Color(0.85, 0.45, 0.45))
@@ -186,6 +190,9 @@ func _on_pivot_switch_requested(outgoing: ArenaBattler, _move_id: String = "") -
 		return
 
 	var is_player := outgoing.is_in_group("player_battlers")
+	if not is_player:
+		enemy_pivot_or_baton_requested.emit(outgoing, _move_id, {})
+		return
 	var next_index := _choose_switch_target(is_player)
 	if next_index < 0:
 		return # Last creature standing: damage/debuff still applied, stay on field

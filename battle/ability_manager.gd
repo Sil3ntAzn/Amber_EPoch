@@ -1330,7 +1330,8 @@ static func on_before_hit(
 	# 5. Defender Immunities & Type Absorptions (offensive moves only)
 	if defender != null and defender != attacker and not suppressed and move_data.category != MoveVFXData.Category.STATUS:
 		var imm_type := str(d_def.get("immune_type", ""))
-		if not imm_type.is_empty() and imm_type == elem_lower:
+		var grounded_bypass := (imm_type == "ground" and bool(d_def.get("ungrounded", false)) and (move_data.move_id == "thousand_arrows" or defender._grounded_by_move))
+		if not imm_type.is_empty() and imm_type == elem_lower and not grounded_bypass:
 			if not preview_only:
 				var callout_lbl := str(d_def.get("callout", "IMMUNE!"))
 				# Healing absorption (Water Absorb / Volt Absorb / Earth Eater / Lightning Rod)

@@ -185,11 +185,13 @@ const PB_DOUBLES_SPREAD_MULT: float = 0.75
 const PB_UNDODGEABLE_MOVE_IDS: PackedStringArray = [
 	"swift", "aura_sphere", "aerial_ace", "shock_wave", "disarming_voice",
 	"magical_leaf", "shadow_punch", "feint_attack", "vital_throw", "smart_strike",
+	"tachyon_cutter",
 ]
 const PB_SPREAD_MOVE_IDS: PackedStringArray = [
 	"earthquake", "surf", "rock_slide", "heat_wave", "discharge",
 	"blizzard", "hyper_voice", "dazzling_gleam", "muddy_water", "lava_plume",
 	"icy_wind", "snarl", "bulldoze", "sludge_wave", "eruption", "water_spout",
+	"dragon_energy", "bleakwind_storm", "wildbolt_storm", "sandsear_storm", "springtide_storm",
 	"precipice_blades", "origin_pulse", "diamond_storm", "fault_line",
 ]
 const PB_EVASION_DECOY_MOVE_IDS: PackedStringArray = [
@@ -200,6 +202,7 @@ var _leftovers_timer: float = 0.0
 var _salac_haste_timer: float = 0.0
 var _storm_sail_timer: float = 0.0
 var _magnet_rise_timer: float = 0.0
+var _grounded_by_move: bool = false
 var _weakness_policy_active: bool = false
 var _weather_tick_timer: float = 0.0
 var _grassy_regen_timer: float = 0.0
@@ -592,6 +595,7 @@ func reset_move_cooldowns() -> void:
 	_is_winding_up_attack = false
 	_windup_timer = 0.0
 	_sticky_web_debuffed = false
+	_grounded_by_move = false
 	_untargetable_timer = 0.0
 	_pending_erupt_move = null
 	_pending_erupt_target = null
@@ -1272,6 +1276,12 @@ func try_block_with_protect(move_data: MoveVFXData, attacker: ArenaBattler = nul
 	if not is_protected():
 		return false
 	if move_data != null and move_data.bypasses_protect:
+		if move_data.move_id == "feint":
+			_protect_timer = 0.0
+			_spiky_shield_active = false
+			_burning_bulwark_active = false
+			protect_state_changed.emit(false)
+			_emit_callout("PROTECT BROKEN!", Color(1.0, 0.72, 0.34), Vector2(0, -16))
 		return false
 	# Unseen Fist: contact attacks pierce Protect / Detect barriers!
 	if move_data != null and move_data.is_contact and is_instance_valid(attacker) and attacker.has_ability("unseen_fist"):
@@ -1795,6 +1805,8 @@ func get_choice_locked_move_id() -> String:
 
 
 func is_grounded() -> bool:
+	if _grounded_by_move:
+		return true
 	if has_type("flying"):
 		return false
 	if has_ability("levitate") or bool(AbilityManager.get_ability_data(ability).get("ungrounded", false)):
@@ -3064,6 +3076,7 @@ func on_switch_out() -> void:
 	if is_instance_valid(_flash_tween) and _flash_tween.is_running():
 		_flash_tween.kill()
 	_sticky_web_debuffed = false
+	_grounded_by_move = false
 	_encore_timer = 0.0
 	_encore_move_id = ""
 	_destiny_bond_timer = 0.0
@@ -3088,6 +3101,7 @@ func on_switch_in(baton_payload: Dictionary = {}) -> void:
 	_is_winding_up_attack = false
 	_windup_timer = 0.0
 	_sticky_web_debuffed = false
+	_grounded_by_move = false
 	_untargetable_timer = 0.0
 	_pending_erupt_move = null
 	_pending_erupt_target = null
@@ -3347,14 +3361,14 @@ func _roll_move_accuracy(move_data: MoveVFXData, ignore_accuracy: bool = false, 
 		return false
 	if ignore_accuracy:
 		return true
-	# accuracy == 0.0 bypasses accuracy checks (e.g., Aura Sphere, Aerial Ace, self-buffs)
-	if move_data.accuracy <= 0.0:
+	# accuracy == 0.0 or cant_be_dodged bypasses accuracy checks (e.g., Aura Sphere, Aerial Ace, Tachyon Cutter, self-buffs)
+	if move_data.accuracy <= 0.0 or move_data.cant_be_dodged:
 		return true
 	var eff_acc: float = clampf(move_data.accuracy, 0.0, 1.0)
 	var ab_acc_mult: float = AbilityManager.get_accuracy_multiplier(self)
 	if not is_equal_approx(ab_acc_mult, 1.0):
 		eff_acc = clampf(eff_acc * ab_acc_mult, 0.05, 1.0)
-	if GameState.active_weather == GameState.Weather.RAIN and (move_data.move_id == "thunder" or move_data.move_id == "hurricane"):
+	if GameState.active_weather == GameState.Weather.RAIN and move_data.move_id in ["thunder", "hurricane", "bleakwind_storm", "wildbolt_storm", "sandsear_storm"]:
 		return true
 	if GameState.active_weather == GameState.Weather.SUN and (move_data.move_id == "thunder" or move_data.move_id == "hurricane"):
 		eff_acc = clampf(0.50 * ab_acc_mult, 0.05, 1.0)
@@ -3666,7 +3680,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	# Runs AFTER Protect / Untargetable / Accuracy so missed or blocked attacks never break Disguise or trigger Absorbs.
 	var pre_eff: float = 1.0
 	if target_valid and move_data.category != MoveVFXData.Category.STATUS:
-		pre_eff = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(get_effective_move_type(move_data), target)
+		pre_eff = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(get_effective_move_type(move_data), target, move_data.move_id)
 	var ab_before: Dictionary = AbilityManager.on_before_hit(
 		self,
 		target if target_valid else null,
@@ -3758,7 +3772,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		return { "ok": true, "damage": 0 }
 
 	var eff_move_type: String = get_effective_move_type(move_data)
-	var eff: float = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(eff_move_type, target)
+	var eff: float = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(eff_move_type, target, move_data.move_id)
 	if eff <= 0.0:
 		target._spawn_callout("IMMUNE!", Color(0.72, 0.76, 0.85))
 		return { "ok": true, "damage": 0, "effectiveness": 0.0 }
@@ -3877,6 +3891,11 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				if not tgt_held.is_empty() and GameState.is_berry_item(tgt_held):
 					target.consume_held_item()
 					target._emit_callout("BERRY INCINERATED!", Color(1.0, 0.44, 0.18), Vector2(0, -16))
+			# Thousand Arrows: grounds airborne / Flying / Levitate targets until they switch out!
+			if move_data.move_id == "thousand_arrows" and is_instance_valid(target) and target.hp > 0 and not target.is_grounded():
+				target._grounded_by_move = true
+				target._magnet_rise_timer = 0.0
+				target._emit_callout("GROUNDED!", Color(0.84, 0.68, 0.36), Vector2(0, -16))
 		elif not strip_secondaries and not is_beam_followup:
 			_apply_move_stat_changes(move_data, null)
 
@@ -4147,7 +4166,7 @@ func _calculate_move_damage(
 	if move_data.move_id == "struggle":
 		eff = 1.0
 	elif eff < 0.0:
-		eff = get_type_effectiveness(eff_move_type, target) if target != null else 1.0
+		eff = get_type_effectiveness(eff_move_type, target, move_data.move_id) if target != null else 1.0
 	if eff <= 0.0:
 		return 0
 
@@ -4172,7 +4191,8 @@ func _calculate_move_damage(
 	var def_stat_key := "def" if (is_phys or move_data.move_id in ["psyshock", "psystrike", "secret_sword"]) else "sp_def"
 
 	var atk_stage := 0 if bool(ab_ctx.get("ignore_attacker_stages", false)) else int(stat_stages.get(atk_stat_key, 0))
-	var def_stage := 0 if (target == null or bool(ab_ctx.get("ignore_defender_stages", false))) else int(target.stat_stages.get(def_stat_key, 0))
+	var ignores_def_stages := (move_data.move_id == "sacred_sword") or bool(ab_ctx.get("ignore_defender_stages", false))
+	var def_stage := 0 if (target == null or ignores_def_stages) else int(target.stat_stages.get(def_stat_key, 0))
 
 	if is_crit:
 		atk_stage = maxi(0, atk_stage) # Ignore attacker's negative offensive stages
@@ -4208,6 +4228,8 @@ func _calculate_move_damage(
 			effective_def *= ExclusiveAnomaliesDB.SHADOW_DEFENSE_MULT # -10% Def/SpD from Shadow Aura
 
 	var move_power: float = float(move_data.power) * float(ab_ctx.get("power_mult", 1.0))
+	if move_data.move_id in ["eruption", "water_spout", "dragon_energy"] and max_hp > 0:
+		move_power = maxf(1.0, move_power * clampf(float(hp) / float(max_hp), 0.01, 1.0))
 	if move_data.move_id == "venoshock" and is_instance_valid(target) and (target.status == StatusCondition.POISON or target.status == StatusCondition.BADLY_POISONED):
 		move_power *= 2.0
 	elif move_data.move_id == "sap_scythe" and is_instance_valid(target) and (target.status != StatusCondition.NONE or int(target.stat_stages.get("spd", 0)) < 0):
@@ -4237,10 +4259,11 @@ func _calculate_move_damage(
 		stacked_bonus_mult = 2.5 + (stacked_bonus_mult - 2.5) * 0.55
 	var dmg: float = base_dmg * stab * eff * stacked_bonus_mult
 
-	# Tinted Lens (NVE hits deal neutral damage) & Super-Effective Damage Mitigation Abilities
-	# (Solid Amber, Prism Armor, Magma Mantle, Carved Bastion, Heart of the Accord)
+	# Tinted Lens (NVE hits deal neutral damage) & Collision Course / Electro Drift (4/3x Super-Effective bonus!)
 	if eff < 1.0 and has_ability("tinted_lens"):
 		dmg *= 2.0
+	if eff > 1.0 and move_data.move_id in ["collision_course", "electro_drift"]:
+		dmg *= (4.0 / 3.0)
 	var attacker_ignores_def_ab := AbilityManager.move_ignores_defender_ability(self, move_data)
 	if eff > 1.0 and target != null and not attacker_ignores_def_ab:
 		var def_se_mult: float = float(AbilityManager.get_ability_data(target.ability).get("super_effective_dmg_mult", 1.0))
@@ -4315,8 +4338,8 @@ func _calculate_move_damage(
 		target._windup_timer = 0.0
 		_emit_callout("THUNDERCLAP INTERRUPT! 1.4x", Color("#FFE842"), Vector2(0, -18))
 
-	# Magnet Rise: reduces incoming Ground damage by 50%!
-	if target != null and target._magnet_rise_timer > 0.0 and elem_lower == "ground":
+	# Magnet Rise: reduces incoming Ground damage by 50% (bypassed by Thousand Arrows or when grounded)!
+	if target != null and target._magnet_rise_timer > 0.0 and not target._grounded_by_move and elem_lower == "ground" and mv_id_lower != "thousand_arrows":
 		dmg *= 0.50
 
 	var damage: int = maxi(1, int(round(dmg)))
@@ -4831,7 +4854,7 @@ func has_stab(move_type: String) -> bool:
 	return false
 
 
-func get_type_effectiveness(move_type: String, defender_or_types: Variant) -> float:
+func get_type_effectiveness(move_type: String, defender_or_types: Variant, move_id: String = "") -> float:
 	if _type_chart.is_empty():
 		_load_type_chart()
 	var defender_types: Array = []
@@ -4842,11 +4865,13 @@ func get_type_effectiveness(move_type: String, defender_or_types: Variant) -> fl
 	elif defender_or_types is Array:
 		defender_types = defender_or_types
 	var move_key := move_type.strip_edges().to_lower()
+	var mid_key := move_id.strip_edges().to_lower()
 	var row: Dictionary = _type_chart.get(move_key, {})
 	var mult: float = 1.0
 	var seen_types: Dictionary = {}
 	var scrappy_active := has_ability("scrappy") and (move_key == "normal" or move_key == "fighting")
 	var corrosion_active := has_ability("corrosion") and move_key == "poison"
+	var grounds_flying := move_key == "ground" and (mid_key == "thousand_arrows" or (def_b != null and def_b._grounded_by_move))
 	var ignore_def_ab := bool(AbilityManager.get_ability_data(ability).get("ignores_defender_ability", false))
 	var delta_stream_on := (not ignore_def_ab) and (
 		AbilityManager.is_extreme_weather_active(self, "delta_stream")
@@ -4861,6 +4886,8 @@ func get_type_effectiveness(move_type: String, defender_or_types: Variant) -> fl
 		if scrappy_active and dt_key == "ghost" and type_m == 0.0:
 			type_m = 1.0
 		if corrosion_active and dt_key == "steel" and type_m == 0.0:
+			type_m = 1.0
+		if grounds_flying and dt_key == "flying" and type_m == 0.0:
 			type_m = 1.0
 		if delta_stream_on and dt_key == "flying" and type_m > 1.0:
 			type_m = 1.0
