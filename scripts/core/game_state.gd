@@ -9873,7 +9873,7 @@ func resonate_manaphy_tide_pool(auto_add_to_party: bool = true) -> Dictionary:
 			party.append(phione_mon)
 			party_changed.emit()
 		else:
-			storage_box.append(phione_mon)
+			add_creature_to_storage_box(phione_mon, true)
 			placed = "box"
 		mark_species_caught("phione")
 	return { "ok": true, "species_id": "phione", "placed": placed, "creature": phione_mon }
@@ -10455,9 +10455,8 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 	if party.size() < MAX_PARTY_SIZE:
 		party.append(body_mon)
 	else:
-		storage_box.append(body_mon)
+		add_creature_to_storage_box(body_mon, true)
 		body_dest = "storage_box"
-		storage_box_changed.emit()
 
 	party_changed.emit()
 	if auto_save:
@@ -10862,7 +10861,7 @@ func _unfuse_triple_party_member(party_index: int, auto_save: bool = true) -> Di
 			party.append(restored_parents[i])
 			destinations.append("party")
 		else:
-			storage_box.append(restored_parents[i])
+			add_creature_to_storage_box(restored_parents[i], true)
 			destinations.append("storage_box")
 			overflow_count += 1
 
@@ -11748,6 +11747,19 @@ func set_pc_box_wallpaper(box_idx: int, wp_idx: int, auto_save: bool = true) -> 
 	storage_box_changed.emit()
 	if auto_save:
 		save_game()
+
+
+func add_creature_to_storage_box(mon: Dictionary, emit_signal: bool = true) -> Dictionary:
+	## Safely normalizes a creature/Egg, assigns the first free AmberBox (pc_box, pc_slot),
+	## appends it to storage_box, and emits storage_box_changed.
+	var stored := _normalize_creature_dict(mon.duplicate(true))
+	var free_slot := find_first_empty_pc_slot(pc_active_box)
+	stored["pc_box"] = int(free_slot["box"])
+	stored["pc_slot"] = int(free_slot["slot"])
+	storage_box.append(stored)
+	if emit_signal:
+		storage_box_changed.emit()
+	return stored
 
 
 func find_first_empty_pc_slot(preferred_box: int = -1) -> Dictionary:
@@ -17833,8 +17845,8 @@ func revive_fossil(
 		party.append(creature.duplicate(true))
 		party_changed.emit()
 	else:
-		# Route automatically to AmberBox via deep-copy deposit semantics
-		storage_box.append(creature.duplicate(true))
+		# Route automatically to AmberBox via deep-copy deposit semantics with valid pc_box/pc_slot
+		add_creature_to_storage_box(creature, true)
 		destination = "storage_box"
 		party_changed.emit()
 		storage_box_changed.emit()

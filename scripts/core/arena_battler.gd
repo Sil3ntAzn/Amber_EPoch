@@ -1708,6 +1708,13 @@ func get_effective_move_type(move_data: MoveVFXData) -> String:
 	if move_data == null:
 		return "Normal"
 	var mid := move_data.move_id.strip_edges().to_lower()
+	if mid == "techno_blast":
+		match get_held_item_id():
+			"burn_drive": return "Fire"
+			"chill_drive": return "Ice"
+			"douse_drive": return "Water"
+			"shock_drive": return "Electric"
+		return move_data.element_type
 	if mid == "judgment" or mid == "multi_attack":
 		var item_id := get_held_item_id()
 		if item_id.ends_with("_memory"):
@@ -3606,8 +3613,18 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	if bool(ab_before.get("reflected", false)) and is_instance_valid(target):
 		target.use_move(move_data, self, true)
 		return { "ok": true, "damage": 0, "reflected_by_magic_bounce": true }
+	var disguise_absorbed_hit1 := false
+	var pre_rolled_hits: int = -1
 	if bool(ab_before.get("cancelled", false)):
-		return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": str(ab_before.get("reason", "")) }
+		var cancel_rsn := str(ab_before.get("reason", ""))
+		if cancel_rsn == "disguise" and move_data.category != MoveVFXData.Category.STATUS:
+			pre_rolled_hits = _roll_multi_hit_count(move_data)
+			if pre_rolled_hits > 1:
+				disguise_absorbed_hit1 = true
+			else:
+				return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "disguise" }
+		else:
+			return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": cancel_rsn }
 
 	# Status moves
 	if move_data.category == MoveVFXData.Category.STATUS:
@@ -3704,12 +3721,13 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			_emit_callout("STOLE STAT BOOSTS!", Color("#A070FF"), Vector2(0, -18))
 
 	# 2. Damage & Hit Resolution (supports 2-5 multi-hit + SubstituteDecoy absorption & bleed-through)
-	var hits: int = _roll_multi_hit_count(move_data)
+	var hits: int = pre_rolled_hits if pre_rolled_hits > 0 else _roll_multi_hit_count(move_data)
 	var total_dealt: int = 0
 	var total_sub_dealt: int = 0
 	var hits_landed: int = 0
 	var any_crit: bool = false
-	for hit_idx in range(hits):
+	var start_hit_idx: int = 1 if disguise_absorbed_hit1 else 0
+	for hit_idx in range(start_hit_idx, hits):
 		if not is_instance_valid(target) or target.state == State.FAINT or target.hp <= 0:
 			break
 		var hit_ab_ctx: Dictionary = ab_before if hit_idx == 0 else AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true })

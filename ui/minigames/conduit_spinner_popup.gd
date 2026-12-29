@@ -284,7 +284,7 @@ func _build_ui() -> void:
 	_panel.name = "ConduitSpinnerCabinet"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(342.0, 218.0)
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -354,7 +354,7 @@ func _build_ui() -> void:
 	_strike_btn = Button.new()
 	_strike_btn.text = "STRIKE ZONE!"
 	_strike_btn.custom_minimum_size = Vector2(0.0, 22.0)
-	_style_button(_strike_btn, Color(0.26, 0.16, 0.05), COLOR_AMBER)
+	MesozoicUIStyle.style_bronze_button(_strike_btn, pixel_font, 6, true)
 	_strike_btn.pressed.connect(attempt_strike)
 	side.add_child(_strike_btn)
 
@@ -362,14 +362,14 @@ func _build_ui() -> void:
 	_restart_btn.text = "SPIN AGAIN"
 	_restart_btn.visible = false
 	_restart_btn.custom_minimum_size = Vector2(0.0, 20.0)
-	_style_button(_restart_btn, Color(0.10, 0.24, 0.18), COLOR_EMERALD)
+	MesozoicUIStyle.style_bronze_button(_restart_btn, pixel_font, 6, true)
 	_restart_btn.pressed.connect(start_session)
 	side.add_child(_restart_btn)
 
 	_close_btn = Button.new()
 	_close_btn.text = "EXIT"
 	_close_btn.custom_minimum_size = Vector2(0.0, 18.0)
-	_style_button(_close_btn, Color(0.14, 0.12, 0.16), COLOR_CYAN)
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 6, false, true)
 	_close_btn.pressed.connect(close)
 	side.add_child(_close_btn)
 

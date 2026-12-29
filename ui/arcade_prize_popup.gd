@@ -248,11 +248,7 @@ func _update_tab_styles() -> void:
 		var btn: Button = _tab_buttons[i]
 		if not is_instance_valid(btn):
 			continue
-		var accent: Color = TAB_DEFS[i]["accent"] as Color
-		var is_sel: bool = (i == active_tab)
-		var bg: Color = accent.darkened(0.68) if is_sel else COLOR_CARD
-		btn.add_theme_stylebox_override("normal", _make_box(bg, accent if is_sel else accent.darkened(0.55), 2 if is_sel else 1, 3))
-		btn.add_theme_color_override("font_color", Color.WHITE if is_sel else Color(0.70, 0.78, 0.86))
+		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 6, i == active_tab)
 
 
 func _rebuild_prize_list(preferred_focus: int = 0) -> void:
@@ -401,7 +397,7 @@ func _build_ui() -> void:
 	_panel.name = "ArcadePrizePanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(362.0, 218.0)
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -435,7 +431,7 @@ func _build_ui() -> void:
 		tb.text = str(TAB_DEFS[i]["label"])
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tb.custom_minimum_size = Vector2(0.0, 18.0)
-		_style_button(tb, COLOR_CARD, TAB_DEFS[i]["accent"] as Color)
+		MesozoicUIStyle.style_bronze_button(tb, pixel_font, 6, i == active_tab)
 		var ci := i
 		tb.pressed.connect(func() -> void: select_tab(ci))
 		tab_row.add_child(tb)
@@ -454,10 +450,15 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(scroll)
 	body.add_child(scroll)
 
+	var list_pad := MarginContainer.new()
+	list_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_pad.add_theme_constant_override("margin_right", 4)
+	scroll.add_child(list_pad)
+
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 3)
-	scroll.add_child(_list_box)
+	list_pad.add_child(_list_box)
 
 	var detail_panel := PanelContainer.new()
 	detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -520,7 +521,7 @@ func _build_ui() -> void:
 	_close_btn.name = "CloseButton"
 	_close_btn.text = "CLOSE"
 	_close_btn.custom_minimum_size = Vector2(56.0, 16.0)
-	_style_button(_close_btn, Color("#361B1D"), Color("#A84E4E"))
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 6, false, true)
 	_close_btn.pressed.connect(close)
 	footer.add_child(_close_btn)
 

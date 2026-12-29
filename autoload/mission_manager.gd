@@ -915,8 +915,7 @@ func claim_milestone(threshold: int, choice_item_id: String = "primal_fang", aut
 				GameState.party.append(egg)
 				GameState.party_changed.emit()
 			else:
-				GameState.storage_box.append(egg)
-				GameState.storage_box_changed.emit()
+				GameState.add_creature_to_storage_box(egg, true)
 		if auto_save:
 			GameState.save_game()
 

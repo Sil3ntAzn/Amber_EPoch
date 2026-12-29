@@ -459,7 +459,7 @@ func _build_ui() -> void:
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(356.0, 222.0)
 	_cabinet_border_sb = null
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -538,7 +538,7 @@ func _build_ui() -> void:
 		bb.name = "BetBtn_%d" % amt
 		bb.text = "BET %d" % amt
 		bb.custom_minimum_size = Vector2(46.0, 16.0)
-		_style_button(bb, COLOR_CARD, COLOR_CYAN)
+		MesozoicUIStyle.style_bronze_button(bb, pixel_font, 6, false)
 		var captured_amt: int = amt
 		bb.pressed.connect(func() -> void: set_bet(captured_amt))
 		bet_row.add_child(bb)
@@ -554,7 +554,7 @@ func _build_ui() -> void:
 	_spin_btn.text = "SPIN (-1 TKN)"
 	_spin_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_spin_btn.custom_minimum_size = Vector2(96.0, 20.0)
-	_style_button(_spin_btn, Color(0.26, 0.16, 0.04), COLOR_AMBER)
+	MesozoicUIStyle.style_bronze_button(_spin_btn, pixel_font, 6, true)
 	_spin_btn.pressed.connect(func() -> void: spin())
 	act_row.add_child(_spin_btn)
 
@@ -564,7 +564,7 @@ func _build_ui() -> void:
 		sb.name = "StopReelBtn_%d" % r_idx
 		sb.text = "STOP %d" % (r_idx + 1)
 		sb.custom_minimum_size = Vector2(48.0, 20.0)
-		_style_button(sb, Color(0.08, 0.18, 0.24), COLOR_CYAN)
+		MesozoicUIStyle.style_bronze_button(sb, pixel_font, 6, false)
 		var ci := r_idx
 		sb.pressed.connect(func() -> void: stop_reel(ci))
 		act_row.add_child(sb)
@@ -574,7 +574,7 @@ func _build_ui() -> void:
 	_close_btn.name = "CloseButton"
 	_close_btn.text = "EXIT"
 	_close_btn.custom_minimum_size = Vector2(44.0, 20.0)
-	_style_button(_close_btn, Color(0.14, 0.12, 0.16), COLOR_CYAN)
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 6, false, true)
 	_close_btn.pressed.connect(close)
 	act_row.add_child(_close_btn)
 

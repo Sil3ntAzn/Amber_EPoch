@@ -1531,6 +1531,72 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(steal_ok), str(psyblade_ok), pb_clear, pb_et, str(titan_shatter_ok), str(doubles_support_ok),
 		])
 
+	# I8.23 v1.8.45 Fixes:
+	#  - Multi-hit moves (Surging Strikes) break Disguise on Hit #1 and deal real damage on Hits #2-#3!
+	#    Single-hit moves (Tackle) still get cleanly absorbed by unbroken Disguise (damage=0).
+	#  - Techno Blast dynamically shifts type with equipped Genesect Drives (Burn/Chill/Douse/Shock).
+	#  - GameState.add_creature_to_storage_box & CaptureSystem automatic AmberBox routing assign valid unique pc_box/pc_slot!
+	var m_45 := GameState.create_creature("urshifu_rapid_strike", 70)
+	if m_45.is_empty():
+		m_45 = GameState.create_creature("blastoise", 70)
+	m_45["moves"] = ["surging_strikes", "tackle", "techno_blast", "surf"]
+	_reset_party([m_45])
+	var v45_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p45 := v45_arena.player_battler
+	var e45 := v45_arena.enemy_battler
+	# 1. Single-hit blocked by Disguise, multi-hit breaks Disguise on Hit #1 and damages on Hits #2-#3!
+	e45.ability = "disguise"
+	e45._disguise_broken = false
+	e45.hp = e45.max_hp
+	var res_single := p45.use_move(MoveDatabase.get_move("tackle"), e45)
+	var single_disguise_ok := int(res_single.get("damage", -1)) == 0 and str(res_single.get("cancelled_reason", "")) == "disguise" and e45._disguise_broken
+	e45._disguise_broken = false
+	e45.hp = e45.max_hp
+	var res_multi := p45.use_move(MoveDatabase.get_move("surging_strikes"), e45)
+	var multi_disguise_ok := e45._disguise_broken and int(res_multi.get("damage", 0)) > 0 and e45.hp < e45.max_hp
+	# 2. Techno Blast Drive type shifting
+	var tb_mv := MoveDatabase.get_move("techno_blast")
+	p45.held_item = ""
+	var tb_norm := p45.get_effective_move_type(tb_mv) == "Normal"
+	p45.held_item = "burn_drive"
+	var tb_fire := p45.get_effective_move_type(tb_mv) == "Fire"
+	p45.held_item = "chill_drive"
+	var tb_ice := p45.get_effective_move_type(tb_mv) == "Ice"
+	p45.held_item = "douse_drive"
+	var tb_water := p45.get_effective_move_type(tb_mv) == "Water"
+	p45.held_item = "shock_drive"
+	var tb_elec := p45.get_effective_move_type(tb_mv) == "Electric"
+	var techno_drives_ok := tb_norm and tb_fire and tb_ice and tb_water and tb_elec
+	await _despawn(v45_arena)
+	# 3. CaptureSystem auto-box & GameState.add_creature_to_storage_box assign unique valid pc_box/pc_slot
+	var saved_box_mode := TrainerSettings.send_to_amberbox_mode if TrainerSettings != null else "manual"
+	if TrainerSettings != null:
+		TrainerSettings.send_to_amberbox_mode = "automatic"
+	var pre_box_sz := GameState.storage_box.size()
+	var cap_c1 := GameState.create_creature("charmander", 10)
+	var cap_c2 := GameState.create_creature("squirtle", 10)
+	CaptureSystem.finalize_capture(cap_c1, false, "poke_ball")
+	var stored2 := GameState.add_creature_to_storage_box(cap_c2, true)
+	var box_slots_ok := false
+	if GameState.storage_box.size() == pre_box_sz + 2:
+		var s1: Dictionary = GameState.storage_box[pre_box_sz]
+		var s2: Dictionary = stored2
+		var b1 := int(s1.get("pc_box", -1)); var sl1 := int(s1.get("pc_slot", -1))
+		var b2 := int(s2.get("pc_box", -1)); var sl2 := int(s2.get("pc_slot", -1))
+		box_slots_ok = (b1 >= 0 and sl1 >= 0 and b2 >= 0 and sl2 >= 0 and (b1 != b2 or sl1 != sl2))
+		GameState.storage_box.resize(pre_box_sz)
+	if TrainerSettings != null:
+		TrainerSettings.send_to_amberbox_mode = saved_box_mode
+	_check(single_disguise_ok and multi_disguise_ok and techno_drives_ok and box_slots_ok,
+		"I8.23 v1.8.45 SingleDisguise=%s, MultiDisguise=%s(dmg=%d), TechnoDrives=%s, PCBoxSlots=%s" % [
+			str(single_disguise_ok), str(multi_disguise_ok), int(res_multi.get("damage", 0)), str(techno_drives_ok), str(box_slots_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

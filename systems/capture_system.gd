@@ -308,8 +308,7 @@ static func finalize_capture(caught_mon: Dictionary, auto_save: bool = false, ba
 	var dest: String = "party"
 	var add_res: Dictionary = {}
 	if send_auto_box and GameState != null and not GameState.party.is_empty():
-		GameState.storage_box.append(GameState._normalize_creature_dict(caught_mon))
-		GameState.storage_box_changed.emit()
+		GameState.add_creature_to_storage_box(caught_mon, true)
 		dest = "amberbox"
 		if auto_save:
 			GameState.save_game()

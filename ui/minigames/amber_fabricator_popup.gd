@@ -301,7 +301,7 @@ func _build_ui() -> void:
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(348.0, 214.0)
 	_border_sb = null
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -366,7 +366,7 @@ func _build_ui() -> void:
 	_print1_btn.text = "PRINT x1 (100 TKN)"
 	_print1_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_print1_btn.custom_minimum_size = Vector2(0.0, 22.0)
-	_style_button(_print1_btn, Color(0.08, 0.18, 0.24), COLOR_CYAN)
+	MesozoicUIStyle.style_bronze_button(_print1_btn, pixel_font, 6, false)
 	_print1_btn.pressed.connect(func() -> void: fabricate(1))
 	btn_row.add_child(_print1_btn)
 
@@ -375,7 +375,7 @@ func _build_ui() -> void:
 	_print5_btn.text = "PRINT x5 (500 TKN)"
 	_print5_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_print5_btn.custom_minimum_size = Vector2(0.0, 22.0)
-	_style_button(_print5_btn, Color(0.26, 0.16, 0.05), COLOR_AMBER)
+	MesozoicUIStyle.style_bronze_button(_print5_btn, pixel_font, 6, true)
 	_print5_btn.pressed.connect(func() -> void: fabricate(5))
 	btn_row.add_child(_print5_btn)
 
@@ -383,7 +383,7 @@ func _build_ui() -> void:
 	_close_btn.name = "CloseBtn"
 	_close_btn.text = "EXIT"
 	_close_btn.custom_minimum_size = Vector2(54.0, 22.0)
-	_style_button(_close_btn, Color(0.14, 0.12, 0.16), COLOR_CYAN)
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 6, false, true)
 	_close_btn.pressed.connect(close)
 	btn_row.add_child(_close_btn)
 

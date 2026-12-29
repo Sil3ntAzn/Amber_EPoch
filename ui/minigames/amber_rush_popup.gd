@@ -412,7 +412,7 @@ func _build_ui() -> void:
 	_panel.name = "AmberRushCabinet"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(366.0, 222.0)
-	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -471,14 +471,14 @@ func _build_ui() -> void:
 	_start_btn.text = "PLAY AGAIN"
 	_start_btn.visible = false
 	_start_btn.custom_minimum_size = Vector2(0.0, 18.0)
-	_style_button(_start_btn, Color(0.10, 0.24, 0.18), COLOR_EMERALD)
+	MesozoicUIStyle.style_bronze_button(_start_btn, pixel_font, 6, true)
 	_start_btn.pressed.connect(start_game)
 	side.add_child(_start_btn)
 
 	_close_btn = Button.new()
 	_close_btn.text = "EXIT"
 	_close_btn.custom_minimum_size = Vector2(0.0, 18.0)
-	_style_button(_close_btn, Color(0.14, 0.12, 0.16), COLOR_CYAN)
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 6, false, true)
 	_close_btn.pressed.connect(close)
 	side.add_child(_close_btn)
 
