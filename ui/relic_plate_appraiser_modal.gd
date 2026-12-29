@@ -176,15 +176,22 @@ func _build_ui() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
 	list_tray.add_child(scroll)
+
+	var l_pad := MarginContainer.new()
+	l_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l_pad.add_theme_constant_override("margin_right", 8)
+	scroll.add_child(l_pad)
 
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 3)
-	scroll.add_child(_list_box)
+	l_pad.add_child(_list_box)
 
 	var preview_tray := PanelContainer.new()
-	preview_tray.custom_minimum_size = Vector2(118, 0)
+	preview_tray.custom_minimum_size = Vector2(108, 0)
 	preview_tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	preview_tray.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	preview_tray.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 5.0, 6.0, 5.0))
@@ -261,7 +268,7 @@ func _refresh_view() -> void:
 			var owned: int = int(GameState.bag.get(pid, 0)) if GameState != null else 0
 
 			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 4)
+			row.add_theme_constant_override("separation", 3)
 			_list_box.add_child(row)
 
 			var dot := ColorRect.new()
@@ -273,6 +280,7 @@ func _refresh_view() -> void:
 			var sel_btn := Button.new()
 			sel_btn.text = "%s [%s] x%d" % [pid.replace("_", " ").capitalize(), disp_type.to_upper(), owned]
 			sel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sel_btn.clip_text = true
 			sel_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			MesozoicUIStyle.style_bronze_button(sel_btn, fnt, 5, pid == selected_plate_id)
 			var pid_copy := pid
@@ -307,12 +315,13 @@ func _refresh_view() -> void:
 			var owned: int = int(GameState.bag.get(rid, 0)) if GameState != null else 0
 
 			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 4)
+			row.add_theme_constant_override("separation", 3)
 			_list_box.add_child(row)
 
 			var sel_btn := Button.new()
 			sel_btn.text = "%s (x%d)" % [rname, owned]
 			sel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sel_btn.clip_text = true
 			sel_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			MesozoicUIStyle.style_bronze_button(sel_btn, fnt, 5, false)
 			var entry_copy := entry

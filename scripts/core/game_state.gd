@@ -10837,6 +10837,17 @@ func fuse_triple_party_members(
 	if init_sprite_key.is_empty():
 		init_sprite_key = pref_key
 
+	# Prevent silent loss or duplication of held items across all 3 Tri-Core parents!
+	var tri_held := ""
+	for oi in range(ordered_snaps.size()):
+		var p_item := str(ordered_snaps[oi].get("held_item", "")).strip_edges().to_lower()
+		if not p_item.is_empty():
+			if tri_held.is_empty():
+				tri_held = p_item
+			else:
+				add_item(p_item, 1, false)
+		ordered_snaps[oi]["held_item"] = ""
+
 	var ser_host_snap: Dictionary = _serialize_creature_dict(ordered_snaps[0])
 	var ser_partners: Array[Dictionary] = [
 		_serialize_creature_dict(ordered_snaps[1]),
@@ -10870,7 +10881,7 @@ func fuse_triple_party_members(
 		"ivs": fused_ivs,
 		"evs": _ensure_member_evs(ordered_snaps[0]).duplicate(true),
 		"friendship": int(ordered_snaps[0].get("friendship", 70)),
-		"held_item": str(ordered_snaps[0].get("held_item", "")),
+		"held_item": tri_held,
 		"status": "",
 		"ability": clean_ab,
 		"is_shiny": any_shiny,
@@ -11082,6 +11093,8 @@ func evolve_party_member(
 		return { "ok": false, "reason": "invalid_index" }
 
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	if bool(member.get("is_fused", false)):
 		return _evolve_fused_party_member(party_index, auto_save, ignore_everstone, relic_species_filter)
 
@@ -11448,6 +11461,8 @@ func use_plate_on_ambree(
 	if target_sp.is_empty():
 		return { "ok": false, "reason": "unknown_plate" }
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	if bool(member.get("is_fused", false)):
 		var plan := EvolutionManager.evaluate_party_evolution(party_index, key)
 		if not bool(plan.get("can_evolve", false)):

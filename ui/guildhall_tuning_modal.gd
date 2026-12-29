@@ -15,6 +15,7 @@ var _items_box: VBoxContainer = null
 var _status_lbl: Label = null
 var _close_btn: Button = null
 var _party_btns: Array[Button] = []
+var _party_btn_by_idx: Dictionary = {}
 var _item_btns: Array[Button] = []
 var _focus_items_next: bool = false
 
@@ -121,12 +122,19 @@ func _build_ui() -> void:
 
 	var l_scroll := ScrollContainer.new()
 	l_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	l_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(l_scroll)
 	left_tray.add_child(l_scroll)
+
+	var l_pad := MarginContainer.new()
+	l_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l_pad.add_theme_constant_override("margin_right", 4)
+	l_scroll.add_child(l_pad)
 
 	_party_box = VBoxContainer.new()
 	_party_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_box.add_theme_constant_override("separation", 3)
-	l_scroll.add_child(_party_box)
+	l_pad.add_child(_party_box)
 
 	var right_tray := PanelContainer.new()
 	right_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -137,12 +145,19 @@ func _build_ui() -> void:
 
 	var r_scroll := ScrollContainer.new()
 	r_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	r_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(r_scroll)
 	right_tray.add_child(r_scroll)
+
+	var r_pad := MarginContainer.new()
+	r_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r_pad.add_theme_constant_override("margin_right", 4)
+	r_scroll.add_child(r_pad)
 
 	_items_box = VBoxContainer.new()
 	_items_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_items_box.add_theme_constant_override("separation", 3)
-	r_scroll.add_child(_items_box)
+	r_pad.add_child(_items_box)
 
 	_status_lbl = Label.new()
 	_status_lbl.text = "Select a party member, then apply a Linking Cord, Mint, Ability Patch, or Bottle Cap."
@@ -163,6 +178,7 @@ func _refresh_view() -> void:
 	for ch in _items_box.get_children():
 		ch.queue_free()
 	_party_btns.clear()
+	_party_btn_by_idx.clear()
 	_item_btns.clear()
 
 	if GameState == null or GameState.party.is_empty():
@@ -199,6 +215,7 @@ func _refresh_view() -> void:
 		_party_box.add_child(btn)
 		if not is_egg:
 			_party_btns.append(btn)
+			_party_btn_by_idx[i] = btn
 
 	for raw_id in GuildhallTuningShop.SHOP_CATALOG.keys():
 		var iid := str(raw_id)
@@ -232,8 +249,10 @@ func _refresh_view() -> void:
 	UIFocusHelper.ensure_focus_mode_all(_item_btns)
 	UIFocusHelper.wire_vertical_list(_party_btns, true)
 	UIFocusHelper.wire_vertical_list(_item_btns, true)
-	if not _party_btns.is_empty() and not _item_btns.is_empty():
-		var sel_party_btn := _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+	var sel_party_btn: Button = _party_btn_by_idx.get(selected_party_idx, null) as Button
+	if not is_instance_valid(sel_party_btn) and not _party_btns.is_empty():
+		sel_party_btn = _party_btns[0]
+	if is_instance_valid(sel_party_btn) and not _item_btns.is_empty():
 		for pb in _party_btns:
 			pb.focus_neighbor_right = _item_btns[0].get_path()
 		for ib in _item_btns:
@@ -243,8 +262,8 @@ func _refresh_view() -> void:
 	var focus_target: Control = null
 	if _focus_items_next and not _item_btns.is_empty():
 		focus_target = _item_btns[0]
-	elif not _party_btns.is_empty():
-		focus_target = _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+	elif is_instance_valid(sel_party_btn):
+		focus_target = sel_party_btn
 	elif is_instance_valid(_close_btn):
 		focus_target = _close_btn
 	_focus_items_next = false

@@ -4376,7 +4376,7 @@ func _calculate_move_damage(
 		damage = 0
 	elif target != null and target.pb_whiff_counter_active:
 		damage = maxi(1, int(round(float(damage) * BalanceConfig.get_active().parry_whiff_counter_mult)))
-	elif target != null and target.pb_guard_active and not move_data.bypasses_protect:
+	elif target != null and target.pb_guard_active and not move_data.bypasses_protect and not (move_data.is_contact and has_ability("unseen_fist")):
 		damage = maxi(1, int(round(float(damage) * PB_GUARD_DAMAGE_MULT)))
 
 	return damage

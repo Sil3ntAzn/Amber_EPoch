@@ -1521,19 +1521,25 @@ func open_give_item_modal(zone: String, box_idx: int, slot_or_party: int) -> voi
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(sc)
 	vb.add_child(sc)
+
+	var sc_pad := MarginContainer.new()
+	sc_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc_pad.add_theme_constant_override("margin_right", 4)
+	sc.add_child(sc_pad)
 
 	var list_vb := VBoxContainer.new()
 	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_vb.add_theme_constant_override("separation", 2)
-	sc.add_child(list_vb)
+	sc_pad.add_child(list_vb)
 
 	var equippable: Array[String] = []
 	for raw_k in GameState.bag.keys():
 		var k := str(raw_k).strip_edges().to_lower()
 		if int(GameState.bag.get(k, 0)) <= 0:
 			continue
-		if GameState.HELD_RELIC_CATALOG.has(k) or k.contains("berry") or k.contains("orb") or k.contains("plate") or k.contains("stone") or k.contains("ite") or k.contains("band") or k.contains("scarf") or k.contains("specs") or k.contains("leftovers") or k.contains("vest") or k.contains("sash") or k.contains("crest") or k.contains("claw") or k.contains("fang") or k.contains("charm"):
+		if RelicManager.has_relic_def(k) or GameState.HELD_RELIC_CATALOG.has(k) or GameState.is_berry_item(k):
 			equippable.append(k)
 	equippable.sort()
 

@@ -16,6 +16,7 @@ var _close_btn: Button = null
 var _apply_btn: Button = null
 var _reset_btn: Button = null
 var _party_btns: Array[Button] = []
+var _party_btn_by_idx: Dictionary = {}
 
 
 func _init() -> void:
@@ -113,12 +114,19 @@ func _build_ui() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
 	left_tray.add_child(scroll)
+
+	var l_pad := MarginContainer.new()
+	l_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l_pad.add_theme_constant_override("margin_right", 4)
+	scroll.add_child(l_pad)
 
 	_party_box = VBoxContainer.new()
 	_party_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_party_box.add_theme_constant_override("separation", 3)
-	scroll.add_child(_party_box)
+	l_pad.add_child(_party_box)
 
 	var right_tray := PanelContainer.new()
 	right_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -176,6 +184,7 @@ func _refresh_party() -> void:
 	for ch in _party_box.get_children():
 		ch.queue_free()
 	_party_btns.clear()
+	_party_btn_by_idx.clear()
 
 	if GameState == null or GameState.party.is_empty():
 		_current_lbl.text = "No party members."
@@ -206,6 +215,7 @@ func _refresh_party() -> void:
 		_party_box.add_child(btn)
 		if not is_egg:
 			_party_btns.append(btn)
+			_party_btn_by_idx[i] = btn
 
 	var cur: Dictionary = GameState.party[selected_party_idx]
 	var cur_is_egg := bool(cur.get("is_egg", false))
@@ -233,7 +243,9 @@ func _refresh_party() -> void:
 	UIFocusHelper.ensure_focus_mode_all(act_btns)
 	UIFocusHelper.wire_horizontal_row(act_btns, true)
 
-	var sel_btn := _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+	var sel_btn: Button = _party_btn_by_idx.get(selected_party_idx, null) as Button
+	if not is_instance_valid(sel_btn):
+		sel_btn = _party_btns[0]
 	if is_instance_valid(_apply_btn):
 		for pb in _party_btns:
 			pb.focus_neighbor_right = _apply_btn.get_path()

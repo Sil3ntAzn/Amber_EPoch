@@ -811,6 +811,7 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 	var kind := ArenaBattler.get_move_attack_kind(move_data)
 	var is_unblockable: bool = (
 		move_data.bypasses_protect
+		or (move_data.is_contact and actor.has_ability("unseen_fist"))
 		or (actor.is_primal_awakened and move_data.power >= 95)
 		or move_data.power >= 120
 	)
@@ -981,13 +982,20 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 		return
 
 	# Spawn physical traveling attack entity (lunge / projectile / sustained multi-tick beam / spread AoE)
-	var col: Color = move_data.vfx_color
+	var eff_elem := actor.get_effective_move_type(move_data)
+	var shifted_elem := eff_elem.strip_edges().to_lower() != move_data.element_type.strip_edges().to_lower()
+	var col: Color = (MoveDatabase.TYPE_COLORS.get(eff_elem, Color("#FFB020")) as Color) if shifted_elem else move_data.vfx_color
 	if col == Color.WHITE or col.a < 0.1:
-		col = MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#FFB020")) as Color
-	var undodgeable := ArenaBattler.is_move_undodgeable(move_data)
+		col = MoveDatabase.TYPE_COLORS.get(eff_elem, Color("#FFB020")) as Color
+	var undodgeable := ArenaBattler.is_move_undodgeable(move_data) or move_data.cant_be_dodged or actor.has_ability("no_guard")
 	var rain_for_actor := (GameState != null and GameState.active_battle_overworld_weather == "tropical_rain") or RelicManager.has_damp_amber_shard(actor)
+	if not undodgeable and GameState != null:
+		if GameState.active_weather == GameState.Weather.RAIN and move_data.move_id in ["thunder", "hurricane", "bleakwind_storm", "wildbolt_storm", "sandsear_storm"]:
+			undodgeable = true
+		elif GameState.active_weather == GameState.Weather.SNOW and move_data.move_id == "blizzard":
+			undodgeable = true
 	if not undodgeable and rain_for_actor:
-		var elem_l := str(move_data.element_type).strip_edges().to_lower()
+		var elem_l := eff_elem.strip_edges().to_lower()
 		if move_data.move_id == "thunder" or move_data.move_id == "amber_lantern" or (elem_l == "electric" and kind == "projectile"):
 			undodgeable = true
 	var reach_m := ArenaBattler.get_move_reach_meters(move_data)
@@ -1007,6 +1015,7 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 	var is_spread := (kind == "spread")
 	var is_unblockable: bool = (
 		move_data.bypasses_protect
+		or (move_data.is_contact and actor.has_ability("unseen_fist"))
 		or (actor.is_primal_awakened and move_data.power >= 95)
 		or move_data.power >= 120
 	)
@@ -2083,8 +2092,11 @@ static func is_attack_unblockable(atk: Dictionary, src_f: BattleFighterNode, mv:
 		return true
 	if mv != null and (mv.bypasses_protect or mv.power >= 120):
 		return true
-	if is_instance_valid(src_f) and is_instance_valid(src_f.battler) and src_f.battler.is_primal_awakened and mv != null and mv.power >= 95:
-		return true
+	if is_instance_valid(src_f) and is_instance_valid(src_f.battler) and mv != null:
+		if mv.is_contact and src_f.battler.has_ability("unseen_fist"):
+			return true
+		if src_f.battler.is_primal_awakened and mv.power >= 95:
+			return true
 	return false
 
 

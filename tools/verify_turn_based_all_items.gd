@@ -1305,6 +1305,8 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	await v42_ctrl._resolve_move_action(act_veil, [act_veil], 0)
 	var veil_failed_clean := (not (v42_ctrl._side_screens_turns["player"] as Dictionary).has("aurora_veil")) and (not GameState.has_side_screen("player", "aurora_veil"))
 	# 2. Brick Break shatters enemy Reflect while PRESERVING player's own Reflect!
+	e42.max_hp = 9999
+	e42.hp = 9999
 	GameState.set_side_screen("player", "reflect", 20.0)
 	GameState.set_side_screen("enemy", "reflect", 20.0)
 	(v42_ctrl._side_screens_turns["player"] as Dictionary)["reflect"] = 5
@@ -2237,6 +2239,95 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(uf_body.get("display_name", "")), uf_b_bst,
 			str(relearn_egg_blocked), str(modal_btn_map_ok),
 			str(drain_blocked_on_sub), str(recoil_kept_on_sub), str(drain_direct_ok),
+		])
+
+	# I8.29 v1.8.51 Fixes:
+	#  - Real-Time Unseen Fist pierces PB Guard (both is_attack_unblockable() & _calculate_move_damage()!)
+	#  - Tri-Core Fusion preserves Host held item, returns Donor 1 & Donor 2 held items to Bag, zero duplication on unfuse!
+	#  - evolve_party_member() rejects Fossil Eggs cleanly
+	#  - GuildhallTuningModal & NameRaterModal map non-egg buttons cleanly via _party_btn_by_idx when Eggs precede party members!
+	var m_51 := GameState.create_creature("urshifu_rapid_strike", 70)
+	if m_51.is_empty():
+		m_51 = GameState.create_creature("machamp", 70)
+	m_51["moves"] = ["tackle", "surf"]
+	_reset_party([m_51])
+	var v51_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p51 := v51_arena.player_battler
+	var e51 := v51_arena.enemy_battler
+	p51.ability = "overgrow"
+	e51.types = ["Normal"]
+	e51.ability = "battle_armor"
+	e51.pb_guard_active = true
+	var dmg_guarded_norm := p51._calculate_move_damage(MoveDatabase.get_move("tackle"), e51, false, -1.0, {})
+	p51.ability = "unseen_fist"
+	var dmg_guarded_uf := p51._calculate_move_damage(MoveDatabase.get_move("tackle"), e51, false, -1.0, {})
+	var pf_u: BattleFighterNode = v51_arena.pb_engine.get_focused_player_fighter() if is_instance_valid(v51_arena.pb_engine) else null
+	var uf_unblockable_ok := (dmg_guarded_norm > 0 and dmg_guarded_uf >= int(round(float(dmg_guarded_norm) * 2.5))) \
+		and (pf_u != null and PBRankedArenaEngine.is_attack_unblockable({}, pf_u, MoveDatabase.get_move("tackle"))) \
+		and (pf_u != null and not PBRankedArenaEngine.is_attack_unblockable({}, pf_u, MoveDatabase.get_move("surf")))
+	e51.pb_guard_active = false
+	await _despawn(v51_arena)
+
+	# Tri-Core held-item preservation & zero duplication on unfuse!
+	var t_a := GameState.create_creature("bulbasaur", 50); t_a["held_item"] = "leftovers"
+	var t_b := GameState.create_creature("charmander", 50); t_b["held_item"] = "life_orb"
+	var t_c := GameState.create_creature("squirtle", 50); t_c["held_item"] = "focus_sash"
+	var pre_lv := int(GameState.bag.get("leftovers", 0))
+	var pre_lo := int(GameState.bag.get("life_orb", 0))
+	var pre_fs := int(GameState.bag.get("focus_sash", 0))
+	_reset_party([t_a, t_b, t_c])
+	var prev_tri_flag: bool = bool(GameState.get_flag("triple_boss_kanto_starters_defeated", false))
+	GameState.set_flag("triple_boss_kanto_starters_defeated", true)
+	var tri_res: Dictionary = GameState.fuse_triple_party_members([0, 1, 2], [], "", "", false, false)
+	var tri_held_after := str(GameState.party[0].get("held_item", ""))
+	var bag_ret_delta := (int(GameState.bag.get("leftovers", 0)) - pre_lv) + (int(GameState.bag.get("life_orb", 0)) - pre_lo) + (int(GameState.bag.get("focus_sash", 0)) - pre_fs)
+	var tri_items_ok := bool(tri_res.get("ok", false)) \
+		and (tri_held_after in ["leftovers", "life_orb", "focus_sash"]) \
+		and (bag_ret_delta == 2)
+	var tri_uf: Dictionary = GameState.unfuse_party_member(0, false)
+	var tri_unfuse_no_dup := bool(tri_uf.get("ok", false)) \
+		and GameState.party.size() == 3 \
+		and str(GameState.party[0].get("held_item", "")) == tri_held_after \
+		and str(GameState.party[1].get("held_item", "")).is_empty() \
+		and str(GameState.party[2].get("held_item", "")).is_empty()
+	GameState.set_flag("triple_boss_kanto_starters_defeated", prev_tri_flag)
+	if pre_lv == 0:
+		GameState.bag.erase("leftovers")
+	else:
+		GameState.bag["leftovers"] = pre_lv
+	if pre_lo == 0:
+		GameState.bag.erase("life_orb")
+	else:
+		GameState.bag["life_orb"] = pre_lo
+	if pre_fs == 0:
+		GameState.bag.erase("focus_sash")
+	else:
+		GameState.bag["focus_sash"] = pre_fs
+
+	# Egg evolution guard + GuildhallTuningModal & NameRaterModal _party_btn_by_idx mapping!
+	var egg51 := GameState.create_creature("kindlony", 30); egg51["is_egg"] = true
+	_reset_party([egg51, GameState.create_creature("charizard", 50), GameState.create_creature("blastoise", 50)])
+	var evo_egg_blocked := not bool(GameState.evolve_party_member(0, false).get("ok", true))
+	var gtm := GuildhallTuningModal.new()
+	add_child(gtm)
+	var nrm := NameRaterModal.new()
+	add_child(nrm)
+	await _wait_frames(2)
+	var modals_map_ok := (not gtm._party_btn_by_idx.has(0)) and gtm._party_btn_by_idx.has(1) and gtm._party_btn_by_idx.has(2) \
+		and (not nrm._party_btn_by_idx.has(0)) and nrm._party_btn_by_idx.has(1) and nrm._party_btn_by_idx.has(2)
+	gtm.queue_free()
+	nrm.queue_free()
+	await _wait_frames(2)
+
+	_check(uf_unblockable_ok and tri_items_ok and tri_unfuse_no_dup and evo_egg_blocked and modals_map_ok,
+		"I8.29 v1.8.51 RTUnseenFist=%s(%d->%d), TriItems=%s, TriNoDup=%s, EvoEggBlock=%s, ModalEggMaps=%s" % [
+			str(uf_unblockable_ok), dmg_guarded_norm, dmg_guarded_uf,
+			str(tri_items_ok), str(tri_unfuse_no_dup), str(evo_egg_blocked), str(modals_map_ok),
 		])
 
 	GameState.clear_weather()
