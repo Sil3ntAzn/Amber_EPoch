@@ -1127,6 +1127,8 @@ func _is_move_locked_in_classic(b: ArenaBattler, is_player_side: bool, slot_idx:
 	var taunted := int(bs.get("taunt_turns", 0)) > 0
 	if taunted and mv.category == MoveVFXData.Category.STATUS:
 		return true
+	if b._cursed_body_disabled_turns > 0 and not b._cursed_body_disabled_move.is_empty() and mv.move_id == b._cursed_body_disabled_move:
+		return true
 	return false
 
 
@@ -1939,6 +1941,12 @@ func _compute_effective_speed(b: ArenaBattler) -> float:
 	var side := b.get_battle_side()
 	if int((_side_screens_turns.get(side, {}) as Dictionary).get("tailwind", 0)) > 0:
 		s *= 2.0
+	if b.has_ability("thermal_updraft"):
+		s *= 1.20
+	if b.has_ability("run_away"):
+		s *= 1.15
+	if b.has_ability("conduit_overclock") and GameState.active_terrain == GameState.Terrain.ELECTRIC:
+		s *= 1.15
 	return maxf(1.0, s)
 
 
@@ -2140,6 +2148,9 @@ func _execute_full_turn() -> void:
 			var b_iid := str(a.get("item_id", "")).strip_edges().to_lower()
 			var b_lbl := str(a.get("item_label", "ITEM"))
 			var b_tgt := str(a.get("target_name", "PARTNER"))
+			var b_slot := int(a.get("slot", 0))
+			if arena_scene.has_method("play_battle_item_vfx"):
+				arena_scene.play_battle_item_vfx(true, b_iid, b_slot)
 			if b_iid in ["revive", "max_revive"]:
 				await _show_turn_message("%s was revived with %s!" % [b_tgt, b_lbl], 0.68)
 			elif b_iid == "amber_elixir":
@@ -2393,6 +2404,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var pre_target_dbond := bool(_get_bstate(target).get("destiny_bond", false)) or target.is_destiny_bond_active()
 	var pre_attacker_hp := attacker.hp
 	var pre_attacker_item := attacker.get_held_item_id()
+	var pre_attacker_disabled := attacker._cursed_body_disabled_turns
 	var pre_weather := GameState.active_weather
 	var pre_terrain := GameState.active_terrain
 	_last_forced_switch_result = ""
@@ -2451,6 +2463,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		target._is_winding_up_attack = true
 	var res: Dictionary = attacker.use_move(mv, target)
 	target._is_winding_up_attack = prev_tgt_windup
+	if mv.category == MoveVFXData.Category.STATUS and attacker.has_ability("thermal_updraft") and attacker.hp > 0:
+		attacker._thermal_updraft_timer = 1.0
 	if is_multi_spread:
 		attacker.pb_damage_multiplier = prev_spread_mult
 	var dealt := int(res.get("damage", 0))
@@ -2800,6 +2814,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			if mv.is_contact and pre_target_item in ["rocky_helmet", "volcanic_carapace"] and not attacker.has_ability("magic_guard"):
 				var rh_nm := "ROCKY HELMET" if pre_target_item == "rocky_helmet" else "VOLCANIC CARAPACE"
 				lines.append("%s was hurt by %s's %s!" % [atk_label, tgt_label, rh_nm])
+			if pre_attacker_disabled <= 0 and attacker._cursed_body_disabled_turns > 0 and attacker._cursed_body_disabled_move == mv.move_id:
+				lines.append("%s's %s was disabled by %s's Cursed Body!" % [atk_label, mv.display_name.to_upper(), tgt_label])
 
 		for ln in lines:
 			await _show_turn_message(ln, 0.62)
@@ -2863,6 +2879,14 @@ func _resolve_end_of_turn() -> void:
 			bs["protect_active"] = false
 			_clear_transient_turn_flags(b)
 			b.add_primal_charge(15.0)
+			# Tick down ability internal cooldowns & re-arm Classic Tectonic Momentum each turn!
+			b._ash_squall_cd_timer = maxf(0.0, b._ash_squall_cd_timer - 3.0)
+			b._abyssal_chill_cd_timer = maxf(0.0, b._abyssal_chill_cd_timer - 3.0)
+			b._ossuary_echo_cd_timer = maxf(0.0, b._ossuary_echo_cd_timer - 3.0)
+			b._geyser_resonance_cd_timer = maxf(0.0, b._geyser_resonance_cd_timer - 3.0)
+			b._magnet_rise_timer = maxf(0.0, b._magnet_rise_timer - 3.0)
+			if b.has_ability("tectonic_momentum") and not b._tectonic_empowered:
+				b._tectonic_empowered = true
 
 	var _is_same_eot_mon := func(cand: ArenaBattler) -> bool:
 		if not is_instance_valid(cand) or cand.hp <= 0:
@@ -2882,6 +2906,7 @@ func _resolve_end_of_turn() -> void:
 					continue
 				var chip := maxi(1, int(floor(float(b.max_hp) / 16.0)))
 				var lbl := _format_battler_label(b, b.is_player)
+				b.battle_vfx_cue.emit("status_sand", Color("#D8B86A"), "rock")
 				if await _apply_eot_damage_with_faint(b, chip, "%s is buffeted by the sandstorm!" % lbl, 0.58):
 					return
 		elif GameState.active_weather == GameState.Weather.RAIN:
@@ -2891,24 +2916,29 @@ func _resolve_end_of_turn() -> void:
 				if b.has_ability("hydration") and b.status != ArenaBattler.StatusCondition.NONE:
 					b.clear_status()
 					AbilityManager.emit_ability_proc(b, "hydration", "STATUS CURED")
+					b.battle_vfx_cue.emit("cleanse", Color("#58DCFF"), "water")
 					await _show_turn_message("%s cured its status with Hydration!" % _format_battler_label(b, b.is_player), 0.55)
 				if b.has_ability("rain_dish") and b.hp < b.max_hp:
 					_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+					b.battle_vfx_cue.emit("heal_rise", Color("#52C8FF"), "water")
 					await _show_turn_message("%s restored HP with Rain Dish!" % _format_battler_label(b, b.is_player), 0.52)
 				if b.has_ability("storm_sail") and b.hp < b.max_hp:
 					_apply_eot_heal(b, maxi(1, int(round(float(b.max_hp) * 0.08))))
 					AbilityManager.emit_ability_proc(b, "storm_sail", "+8% HP")
+					b.battle_vfx_cue.emit("heal_rise", Color("#52DCFF"), "water")
 					await _show_turn_message("%s restored HP with Storm Sail!" % _format_battler_label(b, b.is_player), 0.52)
 		elif GameState.active_weather == GameState.Weather.SUN:
 			for b in all_b:
 				if _is_same_eot_mon.call(b) and b.has_ability("cycad_bloom") and b.hp < b.max_hp:
 					_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
 					AbilityManager.emit_ability_proc(b, "cycad_bloom", "+1/16 HP")
+					b.battle_vfx_cue.emit("heal_rise", Color("#5EE878"), "grass")
 					await _show_turn_message("%s restored HP with Cycad Bloom!" % _format_battler_label(b, b.is_player), 0.52)
 		elif GameState.active_weather == GameState.Weather.SNOW:
 			for b in all_b:
 				if _is_same_eot_mon.call(b) and b.has_ability("ice_body") and b.hp < b.max_hp:
 					_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+					b.battle_vfx_cue.emit("heal_rise", Color("#7CE4FF"), "ice")
 					await _show_turn_message("%s restored HP with Ice Body!" % _format_battler_label(b, b.is_player), 0.52)
 		if _weather_turns_left > 0:
 			_weather_turns_left -= 1
@@ -2931,6 +2961,7 @@ func _resolve_end_of_turn() -> void:
 				if _is_same_eot_mon.call(b) and b.hp < b.max_hp and b.is_grounded():
 					var h_amt := maxi(1, int(floor(float(b.max_hp) / 16.0)))
 					_apply_eot_heal(b, h_amt)
+					b.battle_vfx_cue.emit("heal_rise", Color("#52E87A"), "grass")
 					var lbl := _format_battler_label(b, b.is_player)
 					await _show_turn_message("%s restored HP from the Grassy Terrain!" % lbl, 0.52)
 		if _terrain_turns_left > 0:
@@ -2949,33 +2980,42 @@ func _resolve_end_of_turn() -> void:
 		var hitem := b.get_held_item_id()
 		if hitem in ["leftovers", "aegis_root"] and b.hp < b.max_hp:
 			_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+			b.battle_vfx_cue.emit("heal_rise", Color("#5CE880"), "grass")
 			var r_nm := "Leftovers" if hitem == "leftovers" else "Aegis Root"
 			await _show_turn_message("%s restored a little HP using its %s!" % [lbl, r_nm], 0.52)
 		elif hitem == "tidal_shell" and b.hp < b.max_hp:
 			_apply_eot_heal(b, maxi(1, int(round(float(b.max_hp) * 0.03))))
+			b.battle_vfx_cue.emit("heal_rise", Color("#48CAE4"), "water")
 			await _show_turn_message("%s restored HP using its Tidal Shell!" % lbl, 0.52)
 		elif hitem == "black_sludge":
 			if b.types.has("Poison") and b.hp < b.max_hp:
 				_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+				b.battle_vfx_cue.emit("heal_rise", Color("#9E5CE6"), "poison")
 				await _show_turn_message("%s restored HP using its Black Sludge!" % lbl, 0.52)
 			elif not b.types.has("Poison") and not b.has_ability("magic_guard"):
+				b.battle_vfx_cue.emit("status_poison", Color("#B848E8"), "poison")
 				if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) / 8.0))), "%s was hurt by its Black Sludge!" % lbl, 0.55):
 					return
 		if not _is_same_eot_mon.call(b):
 			continue
 		if b.has_ability("speed_boost"):
 			if b.modify_stat_stage("spd", 1, true) > 0:
+				AbilityManager.emit_ability_proc(b, "speed_boost", "SPD +1")
 				await _show_turn_message("%s's Speed Boost raised its Speed!" % lbl, 0.52)
 		if b.has_ability("shed_skin") and b.status != ArenaBattler.StatusCondition.NONE and randf() < 0.33:
 			b.clear_status()
+			AbilityManager.emit_ability_proc(b, "shed_skin", "STATUS CURED")
+			b.battle_vfx_cue.emit("cleanse", Color("#C4D884"), "normal")
 			await _show_turn_message("%s cured its status with Shed Skin!" % lbl, 0.55)
 		if b.has_ability("primeval_renewal") and b.hp < b.max_hp:
 			_apply_eot_heal(b, maxi(1, int(round(float(b.max_hp) * 0.07))))
 			AbilityManager.emit_ability_proc(b, "primeval_renewal", "+7% HP")
+			b.battle_vfx_cue.emit("heal_rise", Color("#52E87A"), "grass")
 			await _show_turn_message("%s restored HP with Primeval Renewal!" % lbl, 0.52)
 		if b.has_ability("cycad_bloom") and GameState.active_terrain == GameState.Terrain.GRASSY and GameState.active_weather != GameState.Weather.SUN and b.hp < b.max_hp:
 			_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
 			AbilityManager.emit_ability_proc(b, "cycad_bloom", "+1/16 HP")
+			b.battle_vfx_cue.emit("heal_rise", Color("#5EE878"), "grass")
 			await _show_turn_message("%s restored HP with Cycad Bloom!" % lbl, 0.52)
 
 	# 4. Classic Status Damage (Burn 1/16, Poison 1/8, Toxic N/16) + Post-Chip Berry Trigger Check!
@@ -2985,14 +3025,17 @@ func _resolve_end_of_turn() -> void:
 		var lbl := _format_battler_label(b, b.is_player)
 		var bs := _get_bstate(b)
 		if b.status == ArenaBattler.StatusCondition.BURN:
+			b.battle_vfx_cue.emit("status_burn", Color("#FF5A24"), "fire")
 			if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) / 16.0))), "%s was hurt by its burn!" % lbl, 0.58):
 				return
 		elif b.status == ArenaBattler.StatusCondition.POISON:
+			b.battle_vfx_cue.emit("status_poison", Color("#B848E8"), "poison")
 			if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) / 8.0))), "%s was hurt by poison!" % lbl, 0.58):
 				return
 		elif b.status == ArenaBattler.StatusCondition.BADLY_POISONED:
 			var n := maxi(1, int(bs.get("toxic_n", 1)))
 			bs["toxic_n"] = mini(15, n + 1)
+			b.battle_vfx_cue.emit("status_poison", Color("#A032D8"), "poison")
 			if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) * float(n) / 16.0))), "%s was badly hurt by poison!" % lbl, 0.58):
 				return
 	for b in all_b:
@@ -3034,6 +3077,11 @@ func _resolve_end_of_turn() -> void:
 				b._encore_timer = 0.0
 				b._encore_move_id = ""
 				await _show_turn_message("%s's encore ended!" % lbl, 0.48)
+		if b._cursed_body_disabled_turns > 0:
+			b._cursed_body_disabled_turns -= 1
+			if b._cursed_body_disabled_turns <= 0:
+				b._cursed_body_disabled_move = ""
+				await _show_turn_message("%s's move is no longer disabled!" % lbl, 0.48)
 
 	for side_k in ["player", "enemy"]:
 		var scr_map: Dictionary = _side_screens_turns[side_k] as Dictionary
@@ -3061,6 +3109,7 @@ func _resolve_end_of_turn() -> void:
 				var target_b: ArenaBattler = side_list[wslot] if (wslot >= 0 and wslot < side_list.size()) else ((arena_scene.player_battler as ArenaBattler) if side_k == "player" else (arena_scene.enemy_battler as ArenaBattler))
 				if is_instance_valid(target_b) and target_b.hp > 0 and wheal > 0:
 					_apply_eot_heal(target_b, wheal)
+					target_b.battle_vfx_cue.emit("heal_rise", Color("#FFE87C"), "fairy")
 					await _show_turn_message("A wish came true for %s!" % _format_battler_label(target_b, side_k == "player"), 0.55)
 			else:
 				w_dict["turns"] = wt

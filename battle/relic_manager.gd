@@ -342,6 +342,27 @@ const RELICS: Dictionary = {
 		"color": Color(0.86, 0.72, 0.48),
 		"desc": "Extends Sandstorm duration from Sand Stream or Sandstorm to 24s.",
 	},
+	"icy_rock": {
+		"name": "Icy Rock",
+		"paleo_alias": "Icy Rock",
+		"category": "weather_relic",
+		"extends_weather": "snow",
+		"weather_duration_sec": 24.0,
+		"callout": "ICY ROCK",
+		"color": Color(0.68, 0.92, 1.0),
+		"desc": "Extends Snowscape duration from Snow Warning or Snowscape to 24s (8 turns in Classic).",
+	},
+	"black_sludge": {
+		"name": "Black Sludge",
+		"paleo_alias": "Tar Sludge",
+		"category": "sustain",
+		"tick_interval": 4.0,
+		"heal_ratio": 0.04,
+		"poison_only_heal": true,
+		"callout": "BLACK SLUDGE",
+		"color": Color(0.68, 0.34, 0.88),
+		"desc": "Restores HP over time to Poison-types; damages non-Poison-types.",
+	},
 	"terrain_extender": {
 		"name": "Terrain Extender",
 		"paleo_alias": "Terrain Extender",
@@ -908,11 +929,13 @@ static func on_before_hit(
 		var a_id := attacker.get_held_item_id()
 		var a_def := get_relic_data(a_id)
 		if not a_def.is_empty():
-			# Choice Band (1.4x Atk) / Choice Specs (1.4x Sp.Atk)
+			# Choice Band (1.4x Atk) / Choice Specs (1.4x Sp.Atk) / Amber Claw / Obsidian Lens
 			if move_data.category == MoveVFXData.Category.PHYSICAL and float(a_def.get("phys_atk_mult", 1.0)) > 1.0:
 				result["atk_mult"] = float(result["atk_mult"]) * float(a_def["phys_atk_mult"])
-			elif move_data.category == MoveVFXData.Category.SPECIAL and float(a_def.get("spec_atk_mult", 1.0)) > 1.0:
-				result["atk_mult"] = float(result["atk_mult"]) * float(a_def["spec_atk_mult"])
+			elif move_data.category == MoveVFXData.Category.SPECIAL:
+				var sp_m: float = float(a_def.get("spec_atk_mult", a_def.get("sp_atk_mult", 1.0)))
+				if sp_m > 1.0:
+					result["atk_mult"] = float(result["atk_mult"]) * sp_m
 
 			# Life Orb (1.3x all moves) & Primal Fang (1.15x all moves)
 			var dm: float = float(a_def.get("dmg_mult", 1.0))
@@ -986,6 +1009,7 @@ static func on_lethal_check(defender: ArenaBattler, incoming_damage: int, was_fu
 		defender.consume_held_item()
 		defender._flash_tint(Color(1.0, 0.96, 0.82, 1.0))
 		defender._spawn_callout(str(d_def.get("callout", "FOCUS SASH!")), d_def.get("color", Color(1.0, 0.86, 0.34)) as Color)
+		defender.battle_vfx_cue.emit("barrier_hex", d_def.get("color", Color(1.0, 0.86, 0.34)) as Color, "normal")
 		out["triggered"] = true
 		out["damage"] = defender.hp - 1
 		out["relic_id"] = d_id
@@ -996,6 +1020,7 @@ static func on_lethal_check(defender: ArenaBattler, incoming_damage: int, was_fu
 		defender._monarch_haste_timer = maxf(defender._monarch_haste_timer, float(d_def.get("endure_haste_sec", 10.0)))
 		defender._flash_tint(Color(0.65, 0.92, 1.0, 1.0))
 		defender._spawn_callout(str(d_def.get("callout", "MONARCH'S BAND! ENDURED!")), d_def.get("color", Color(0.24, 0.62, 1.0)) as Color)
+		defender.battle_vfx_cue.emit("barrier_hex", d_def.get("color", Color(0.24, 0.62, 1.0)) as Color, "electric")
 		out["triggered"] = true
 		out["damage"] = defender.hp - 1
 		out["relic_id"] = d_id
@@ -1030,6 +1055,7 @@ static func on_after_hit(
 				attacker._sync_hp_to_party()
 				attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
 				attacker._emit_callout("%s -%d!" % [str(a_def.get("callout", "LIFE ORB")), recoil_dmg], a_def.get("color", Color(1.0, 0.38, 0.42)) as Color, Vector2(0, -14))
+				attacker.battle_vfx_cue.emit("recoil_hit", a_def.get("color", Color(1.0, 0.38, 0.42)) as Color, "fire")
 				if attacker.hp <= 0:
 					attacker._handle_faint(null)
 
@@ -1045,6 +1071,7 @@ static func on_after_hit(
 			attacker._sync_hp_to_party()
 			attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
 			attacker._emit_callout("%s -%d!" % [str(d_def.get("callout", "ROCKY HELMET")), chip_dmg], d_def.get("color", Color(0.92, 0.68, 0.34)) as Color, Vector2(0, -14))
+			attacker.battle_vfx_cue.emit("contact_chip", d_def.get("color", Color(0.92, 0.68, 0.34)) as Color, "steel")
 			if attacker.hp <= 0:
 				attacker._handle_faint(defender)
 
@@ -1067,33 +1094,57 @@ static func on_after_hit(
 				if gluttony_boosted:
 					AbilityManager.emit_ability_proc(defender, "gluttony", "EARLY BERRY!")
 				defender._spawn_callout("+%d %s" % [restore_amt, str(def_relic.get("callout", "BERRY!"))], def_relic.get("color", Color(0.96, 0.35, 0.48)) as Color)
+				defender.battle_vfx_cue.emit("heal_rise", def_relic.get("color", Color(0.45, 0.94, 0.58)) as Color, "grass")
 				if bool(def_relic.get("consumed_on_trigger", true)):
 					defender.consume_held_item()
 
 
 # ==============================================================================
-# Hook 5: on_tick (Leftovers / Amber Siphon 4% max HP every 4.0s)
+# Hook 5: on_tick (Leftovers / Aegis Root / Tidal Shell / Black Sludge)
 # ==============================================================================
+
+static func blocks_crits(battler: ArenaBattler) -> bool:
+	if battler == null:
+		return false
+	return bool(get_relic_data(battler.get_held_item_id()).get("blocks_crits", false))
+
 
 static func on_tick(battler: ArenaBattler, delta: float) -> void:
 	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT or delta <= 0.0:
 		return
 	var item_id := battler.get_held_item_id()
 	var data := get_relic_data(item_id)
-	var tick_int: float = float(data.get("tick_interval", 0.0))
-	var heal_r: float = float(data.get("heal_ratio", 0.0))
-	if tick_int <= 0.0 or heal_r <= 0.0 or battler.hp >= battler.max_hp:
+	var heal_r: float = float(data.get("heal_ratio", data.get("regen_ratio", 0.0)))
+	var tick_int: float = float(data.get("tick_interval", 4.0 if heal_r > 0.0 else 0.0))
+	var poison_only := bool(data.get("poison_only_heal", false)) or item_id == "black_sludge"
+	if tick_int <= 0.0 or heal_r <= 0.0:
+		battler._leftovers_timer = 0.0
+		return
+	var is_sludge_hurt := poison_only and (not battler.has_type("poison"))
+	if not is_sludge_hurt and battler.hp >= battler.max_hp:
 		battler._leftovers_timer = 0.0
 		return
 
 	battler._leftovers_timer += delta
 	if battler._leftovers_timer >= tick_int:
 		battler._leftovers_timer -= tick_int
+		if is_sludge_hurt:
+			if not battler.has_ability("magic_guard"):
+				var hurt_amt: int = maxi(1, int(round(float(battler.max_hp) * 0.06)))
+				battler.hp = maxi(0, battler.hp - hurt_amt)
+				battler._sync_hp_to_party()
+				battler.hp_changed.emit(battler.hp, battler.max_hp)
+				battler._spawn_callout("-%d BLACK SLUDGE!" % hurt_amt, Color(0.76, 0.34, 0.94))
+				battler.battle_vfx_cue.emit("status_poison", Color(0.76, 0.34, 0.94), "poison")
+				if battler.hp <= 0:
+					battler._handle_faint(null)
+			return
 		var heal_amt: int = maxi(1, int(round(float(battler.max_hp) * heal_r)))
 		battler.hp = mini(battler.max_hp, battler.hp + heal_amt)
 		battler._sync_hp_to_party()
 		battler.hp_changed.emit(battler.hp, battler.max_hp)
 		battler._spawn_callout("+%d %s" % [heal_amt, str(data.get("callout", "LEFTOVERS"))], data.get("color", Color(0.55, 0.96, 0.52)) as Color)
+		battler.battle_vfx_cue.emit("heal_rise", data.get("color", Color(0.55, 0.96, 0.52)) as Color, "grass")
 
 
 # ==============================================================================

@@ -420,8 +420,14 @@ func _ready() -> void:
 	enemy_battler.move_executed.connect(_on_battler_move_executed.bind(false))
 	player_battler.callout_triggered.connect(_on_battler_callout_triggered.bind(true))
 	enemy_battler.callout_triggered.connect(_on_battler_callout_triggered.bind(false))
-	player_battler.ability_proc_triggered.connect(_on_battler_ability_proc.bind(true))
-	enemy_battler.ability_proc_triggered.connect(_on_battler_ability_proc.bind(false))
+	for pi_s in range(player_battlers.size()):
+		var pb_s := player_battlers[pi_s]
+		pb_s.ability_proc_triggered.connect(_on_battler_ability_proc.bind(true, pi_s))
+		pb_s.battle_vfx_cue.connect(_on_battler_vfx_cue.bind(true, pi_s))
+	for ei_s in range(enemy_battlers.size()):
+		var eb_s := enemy_battlers[ei_s]
+		eb_s.ability_proc_triggered.connect(_on_battler_ability_proc.bind(false, ei_s))
+		eb_s.battle_vfx_cue.connect(_on_battler_vfx_cue.bind(false, ei_s))
 	player_battler.hp_changed.connect(_on_battler_hp_changed_form_check.bind(true))
 	enemy_battler.hp_changed.connect(_on_battler_hp_changed_form_check.bind(false))
 
@@ -1805,9 +1811,9 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 			if sig_entry.has("stages"):
 				MesozoicVFXManager.play_signature_move_vfx(move_data.move_id, launch_caster, launch_target, battle_camera)
 			else:
-				MesozoicVFXManager.play_move_launch_vfx(hd2d_stage, move_data, _origin_xz, tgt_xz, _dir_xz)
+				MesozoicVFXManager.play_move_launch_vfx(hd2d_stage, move_data, _origin_xz, tgt_xz, _dir_xz, eff_elem)
 		else:
-			MesozoicVFXManager.play_move_launch_vfx(hd2d_stage, move_data, _origin_xz, tgt_xz, _dir_xz)
+			MesozoicVFXManager.play_move_launch_vfx(hd2d_stage, move_data, _origin_xz, tgt_xz, _dir_xz, eff_elem)
 	if AudioManager != null and move_data != null:
 		AudioManager.play_battle_move_sfx(eff_elem)
 	# In-battle move-triggered Legendary/Mythical form change (Meloetta casting Relic Song: Aria <-> Pirouette)
@@ -1932,7 +1938,7 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 			is_crit or eff >= 2.0 or is_sig_mv
 		)
 		if dealt > 0 and move_data != null:
-			MesozoicVFXManager.play_move_impact_vfx(hd2d_stage, move_data, impact_xz, strike_dir, is_crit or eff >= 2.0)
+			MesozoicVFXManager.play_move_impact_vfx(hd2d_stage, move_data, impact_xz, strike_dir, is_crit or eff >= 2.0, eff_elem_hit)
 		if attacker_is_player and dealt > 0 and is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
 			hd2d_stage.trigger_trio_boss_hit_flash()
 		if dealt > 0:
@@ -7074,10 +7080,7 @@ func use_quick_heal_item(preferred_item_id: String = "") -> Dictionary:
 		var pf := pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf) and pf.is_alive():
 			pf.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, rec_sec)
-	if is_instance_valid(hd2d_stage):
-		hd2d_stage.spawn_impact_burst(_get_fighter_arena_xz(true), Color("#4CF09C"), 0.72, "grass", Vector2.ZERO, false)
-	if AudioManager != null:
-		AudioManager.play_sfx("stat_up", 0.02, -1.5, "SFX_UI")
+	play_battle_item_vfx(true, item_id, 0)
 	var disp := str(meta.get("display_name", item_id.replace("_", " ").capitalize()))
 	if healed > 0:
 		player_battler.show_callout("+%d HP!" % healed, Color("#58F2A2"))
@@ -7816,14 +7819,103 @@ func _on_battler_callout_triggered(text: String, color: Color, is_player_side: b
 	_set_log(text)
 
 
-func _on_battler_ability_proc(ability_name: String, accent_color: Color, detail_text: String, is_player_side: bool) -> void:
-	## Displays carved-bronze [ABILITY NAME] HUD toast + subtle elemental glint VFX on proc!
+func _get_slot_fighter_xz(is_player_side: bool, slot_idx: int = 0) -> Vector2:
+	if is_instance_valid(pb_engine):
+		var flist: Array[BattleFighterNode] = pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
+		if slot_idx >= 0 and slot_idx < flist.size() and is_instance_valid(flist[slot_idx]):
+			return flist[slot_idx].arena_pos_xz
+		if not flist.is_empty() and is_instance_valid(flist[0]):
+			return flist[0].arena_pos_xz
+	return _get_fighter_arena_xz(is_player_side)
+
+
+func play_battle_item_vfx(is_player_side: bool, item_id: String, slot_idx: int = 0) -> void:
+	## Accurate 3D HD-2D animation + SFX for EVERY Battle Bag item (Medicine, Revive, Status Cure, Berry, Elixir, Boosters)
+	## shared uniformly by BOTH Real-Time Arena and Classic Turn-Based Mode!
+	var clean := item_id.strip_edges().to_lower()
+	var xz := _get_slot_fighter_xz(is_player_side, slot_idx)
+	var style := "heal_rise"
+	var col := Color("#5CE880")
+	var elem := "grass"
+	var sfx_cue := "heal"
+	if clean in ["revive", "max_revive"]:
+		style = "weather_call"
+		col = Color("#FFE278")
+		elem = "fairy"
+		sfx_cue = "heal"
+	elif clean in ["antidote", "burn_heal", "ice_heal", "awakening", "paralyze_heal", "full_heal", "lava_cookie", "lum_berry", "lum_amber_berry", "cinder_pecha_berry", "frost_cheri_berry"]:
+		style = "aura_up"
+		col = Color("#6CF4FF")
+		elem = "water"
+		sfx_cue = "heal"
+	elif clean in ["amber_elixir", "full_restore"]:
+		style = "heal_rise"
+		col = Color("#72F8C8")
+		elem = "fairy"
+		sfx_cue = "heal"
+	elif clean in ["swift_salac_berry", "x_attack", "x_defense", "x_sp_atk", "x_sp_def", "x_speed", "dire_hit", "guard_spec"]:
+		style = "aura_up"
+		col = Color("#FFBE44")
+		elem = "electric"
+		sfx_cue = "stat_up"
+	elif GameState != null and GameState.is_berry_item(clean):
+		style = "heal_rise"
+		col = Color("#FFBE44")
+		elem = "grass"
+		sfx_cue = "heal"
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.spawn_status_choreography(style, xz, xz, col, elem)
+	if AudioManager != null:
+		AudioManager.play_sfx(sfx_cue, 0.02, -1.5)
+
+
+func _on_battler_vfx_cue(cue_kind: String, accent_color: Color, element_type: String, is_player_side: bool, slot_idx: int = 0) -> void:
+	## Accurate 3D HD-2D animation for held relics, berries, drain/recoil, and EoT status/weather ticks
+	## across BOTH Real-Time Arena and Classic Turn-Based Mode!
+	if not is_instance_valid(hd2d_stage):
+		return
+	var xz := _get_slot_fighter_xz(is_player_side, slot_idx)
+	match cue_kind:
+		"heal_rise":
+			hd2d_stage.spawn_status_choreography("heal_rise", xz, xz, accent_color, element_type)
+		"cleanse", "aura_up":
+			hd2d_stage.spawn_status_choreography("aura_up", xz, xz, accent_color, element_type)
+		"barrier_hex":
+			hd2d_stage.spawn_status_choreography("barrier_hex", xz, xz, accent_color, element_type)
+		"weather_call":
+			hd2d_stage.spawn_status_choreography("weather_call", xz, xz, accent_color, element_type)
+		"terrain_pulse":
+			hd2d_stage.spawn_status_choreography("terrain_pulse", xz, xz, accent_color, element_type)
+		"status_burn", "status_poison", "status_sand", "recoil_hit", "contact_chip":
+			hd2d_stage.spawn_impact_burst(xz, accent_color, 0.66, element_type, Vector2.UP, false)
+		_:
+			hd2d_stage.spawn_impact_burst(xz, accent_color, 0.52, element_type, Vector2.UP, false)
+
+
+func _on_battler_ability_proc(ability_name: String, accent_color: Color, detail_text: String, is_player_side: bool, slot_idx: int = 0) -> void:
+	## Displays carved-bronze [ABILITY NAME] HUD toast + accurate category-matched 3D HD-2D animation on proc!
 	if is_instance_valid(battle_hud):
 		battle_hud.show_ability_proc_toast(is_player_side, ability_name, accent_color, detail_text)
-	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
-		var flist: Array[BattleFighterNode] = pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
-		if not flist.is_empty() and is_instance_valid(flist[0]):
-			hd2d_stage.spawn_impact_burst(flist[0].arena_pos_xz, accent_color.lightened(0.20), 0.48, "", Vector2.UP, false)
+	if is_instance_valid(hd2d_stage):
+		var origin_xz := _get_slot_fighter_xz(is_player_side, slot_idx)
+		var opp_xz := _get_slot_fighter_xz(not is_player_side, 0)
+		var ab_key := AbilityManager.normalize_id(ability_name.replace(" ", "_").replace("-", "_"))
+		var ab_def := AbilityManager.get_ability_data(ab_key)
+		var cat := str(ab_def.get("category", ""))
+		if cat == "weather_setter":
+			hd2d_stage.spawn_status_choreography("weather_call", origin_xz, origin_xz, accent_color, "")
+		elif cat == "terrain_setter":
+			hd2d_stage.spawn_status_choreography("terrain_pulse", origin_xz, origin_xz, accent_color, "")
+		elif cat == "switch_debuff" or ab_key in ["impact_horizon", "unnerve", "pressure", "shadow_tag", "arena_trap", "magnet_pull"]:
+			hd2d_stage.spawn_status_choreography("aura_down", origin_xz, opp_xz, accent_color, "")
+		elif cat in ["weather_heal", "ow_weather_heal", "switch_out"] or ab_key in ["water_absorb", "volt_absorb", "earth_eater", "shed_skin", "hydration"]:
+			hd2d_stage.spawn_status_choreography("heal_rise", origin_xz, origin_xz, accent_color, "")
+		elif cat in ["on_ko", "paradox_weather", "paradox_terrain", "type_shift", "pinch", "reactive"] or ab_key in ["flash_fire", "lightning_rod", "storm_drain", "sap_sipper", "speed_boost", "guard_dog", "tectonic_momentum", "thermal_updraft", "ash_squall_hunter"]:
+			hd2d_stage.spawn_status_choreography("aura_up", origin_xz, origin_xz, accent_color, "")
+		elif cat == "defense" or ab_key in ["disguise", "amber_carapace", "apex_carapace", "amber_stasis", "carved_bastion", "magic_bounce", "overcoat", "soundproof", "levitate"]:
+			hd2d_stage.spawn_status_choreography("barrier_hex", origin_xz, origin_xz, accent_color, "")
+		else:
+			hd2d_stage.spawn_impact_burst(origin_xz, accent_color.lightened(0.20), 0.56, "", Vector2.UP, false)
 
 
 func get_last_ability_toast_text(is_player_side: bool) -> String:
@@ -10682,6 +10774,14 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 			base_y = maxf(base_y, 55.0)
 		elif side_i == 1 and is_instance_valid(enemy_battler) and enemy_battler.is_primal_awakened:
 			base_y = maxf(base_y, 64.0)
+		# Keep Move Banner cleanly clear beneath any visible carved-bronze Ability Proc Toast on the same side!
+		if is_instance_valid(battle_hud):
+			var toast_map: Variant = battle_hud.get("_ability_toast_panels")
+			var side_k := "player" if side_i == 0 else "enemy"
+			if toast_map is Dictionary and (toast_map as Dictionary).has(side_k):
+				var tp := (toast_map as Dictionary)[side_k] as Control
+				if is_instance_valid(tp) and tp.visible and tp.modulate.a > 0.05:
+					base_y = maxf(base_y, tp.position.y + maxf(13.0, tp.size.y) + 2.0)
 		var life: float = float(mb.get("life", 0.0))
 		var max_life: float = maxf(0.01, float(mb.get("max_life", 1.45)))
 		var elapsed := max_life - life
@@ -11270,6 +11370,8 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 			_battle_bag_popup.close_popup()
 		if used_non_orb and is_turn_based_mode():
 			classic_turn_controller.call_deferred("on_player_bag_item_used", clean_iid, p_idx)
+		elif used_non_orb:
+			play_battle_item_vfx(true, clean_iid, 0)
 	)
 	_battle_bag_popup.ball_throw_requested.connect(func(ball_id: String) -> void:
 		_battle_bag_popup = null

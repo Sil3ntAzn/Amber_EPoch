@@ -1874,6 +1874,149 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(fusion_relic_ok), fusion_relic_id, str(contrary_web_ok),
 		])
 
+	# I8.26 v1.8.48 Full Real-Time + Turn-Based Mechanics, Items, Abilities & Animation Parity Audit:
+	#  - Relic parity: Obsidian Lens (+12% Sp.Atk), Suppressor Plate/Armor (crit immunity),
+	#    Tidal Shell & Black Sludge (Real-Time on_tick heal & non-Poison damage), Icy Rock def, legacy Oran Berry!
+	#  - Classic parity for Real-Time abilities: Cursed Body 3-turn Classic Disable,
+	#    Conduit Overclock/Thermal Updraft/Run Away Classic Speed, ICD timer EoT ticks,
+	#    Tectonic Momentum Classic arm/re-arm, Carved Bastion & Amber Conduit on Protect!
+	#  - 100% Move/Ability VFX coverage: ALL 349 moves map to registered VFX archetypes,
+	#    ALL 177 abilities map to valid trigger hooks, and dynamic type-shifted VFX + item/relic cues fire cleanly!
+	var m_48 := GameState.create_creature("mewtwo", 70)
+	if m_48.is_empty():
+		m_48 = GameState.create_creature("alakazam", 70)
+	m_48["moves"] = ["psychic", "techno_blast", "protect", "tackle"]
+	_reset_party([m_48])
+	var v48_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p48 := v48_arena.player_battler
+	var e48 := v48_arena.enemy_battler
+	var ctrl48 := v48_arena.classic_turn_controller
+	ctrl48.instant_turn_pacing = true
+
+	# 1. Relic parity: Obsidian Lens, Suppressor Plate/Armor, Icy Rock, Tidal Shell, Black Sludge, Oran Berry
+	p48.held_item = "obsidian_lens"
+	var obs_res := RelicManager.on_before_hit(p48, e48, MoveDatabase.get_move("psychic"), {})
+	var obsidian_ok := float(obs_res.get("atk_mult", 1.0)) >= 1.11
+	p48.ability = "overgrow"
+	p48.held_item = "suppressor_plate"
+	var supp_plate_ok := p48.is_immune_to_crits()
+	p48.held_item = "suppressor_armor"
+	var supp_armor_ok := p48.is_immune_to_crits()
+	var icy_rock_ok := not RelicManager.get_relic_data("icy_rock").is_empty() and not RelicManager.get_relic_data("black_sludge").is_empty()
+	# Real-Time on_tick for Tidal Shell (heals) & Black Sludge (heals Poison, hurts non-Poison)
+	var vfx_cues_seen: Array[String] = []
+	var cue_cb := func(ck: String, _col: Color, _el: String) -> void: vfx_cues_seen.append(ck)
+	p48.battle_vfx_cue.connect(cue_cb)
+	p48.held_item = "tidal_shell"
+	p48.hp = maxi(1, int(p48.max_hp / 2))
+	var pre_ts_hp := p48.hp
+	p48._leftovers_timer = 0.0
+	RelicManager.on_tick(p48, 4.1)
+	var tidal_rt_ok := p48.hp > pre_ts_hp and vfx_cues_seen.has("heal_rise")
+	vfx_cues_seen.clear()
+	p48.held_item = "black_sludge"
+	p48.types = ["Normal"]
+	p48.hp = p48.max_hp
+	var pre_bs_hurt := p48.hp
+	p48._leftovers_timer = 0.0
+	RelicManager.on_tick(p48, 4.1)
+	var bs_hurt_rt_ok := p48.hp < pre_bs_hurt and vfx_cues_seen.has("status_poison")
+	vfx_cues_seen.clear()
+	p48.types = ["Poison"]
+	var pre_bs_heal := p48.hp
+	p48._leftovers_timer = 0.0
+	RelicManager.on_tick(p48, 4.1)
+	var bs_heal_rt_ok := p48.hp > pre_bs_heal and vfx_cues_seen.has("heal_rise")
+	vfx_cues_seen.clear()
+	p48.held_item = "oran_berry"
+	p48.hp = maxi(1, int(p48.max_hp / 3))
+	var oran_legacy_ok := p48.try_trigger_held_berry() and vfx_cues_seen.has("heal_rise")
+	p48.battle_vfx_cue.disconnect(cue_cb)
+	var relics_parity_ok := obsidian_ok and supp_plate_ok and supp_armor_ok and icy_rock_ok and tidal_rt_ok and bs_hurt_rt_ok and bs_heal_rt_ok and oran_legacy_ok
+
+	# 2. Classic Turn-Based parity for Real-Time abilities
+	p48.held_item = ""
+	p48.types = ["Psychic"]
+	p48.ability = "overgrow"
+	p48._cursed_body_disabled_move = "psychic"
+	p48._cursed_body_disabled_turns = 2
+	var cb_locked := ctrl48._is_move_locked_in_classic(p48, true, 0, MoveDatabase.get_move("psychic"))
+	var cb_other_free := not ctrl48._is_move_locked_in_classic(p48, true, 0, MoveDatabase.get_move("tackle"))
+	await ctrl48._resolve_end_of_turn()
+	var cb_tick1 := p48._cursed_body_disabled_turns == 1
+	await ctrl48._resolve_end_of_turn()
+	var cb_unlocked := p48._cursed_body_disabled_turns == 0 and (not ctrl48._is_move_locked_in_classic(p48, true, 0, MoveDatabase.get_move("psychic")))
+	var cursed_body_classic_ok := cb_locked and cb_other_free and cb_tick1 and cb_unlocked
+
+	# Classic Speed parity: Thermal Updraft (+20%), Run Away (+15%), Conduit Overclock (+15% in Electric Terrain)
+	p48.ability = "overgrow"
+	GameState.clear_terrain()
+	var spd_base := ctrl48._compute_effective_speed(p48)
+	p48.ability = "thermal_updraft"
+	var spd_updraft := ctrl48._compute_effective_speed(p48)
+	p48.ability = "run_away"
+	var spd_runaway := ctrl48._compute_effective_speed(p48)
+	p48.ability = "conduit_overclock"
+	GameState.set_terrain(GameState.Terrain.ELECTRIC, 99.0)
+	var spd_overclock := ctrl48._compute_effective_speed(p48)
+	GameState.clear_terrain()
+	var speed_parity_ok := spd_updraft > spd_base * 1.15 and spd_runaway > spd_base * 1.10 and spd_overclock > spd_base * 1.10
+
+	# Classic ICD timer decay & Tectonic Momentum arm + Carved Bastion / Amber Conduit on Protect!
+	p48.ability = "tectonic_momentum"
+	p48._tectonic_empowered = false
+	p48._ash_squall_cd_timer = 6.0
+	p48._abyssal_chill_cd_timer = 4.0
+	await ctrl48._resolve_end_of_turn()
+	var icd_tectonic_ok := p48._tectonic_empowered and p48._ash_squall_cd_timer < 4.0 and p48._abyssal_chill_cd_timer < 2.0
+
+	e48.ability = "carved_bastion"
+	e48.stat_stages["def"] = 0
+	e48._protect_timer = 5.0
+	var cb_prot_ok := e48.try_block_with_protect(MoveDatabase.get_move("tackle"), p48) and int(e48.stat_stages.get("def", 0)) == 1
+	e48.ability = "amber_conduit"
+	e48._protect_timer = 5.0
+	p48.types = ["Normal"]
+	p48.ability = "overgrow"
+	p48.hp = p48.max_hp
+	var pre_ac_hp := p48.hp
+	var ac_prot_ok := e48.try_block_with_protect(MoveDatabase.get_move("tackle"), p48) and p48.hp < pre_ac_hp
+	e48._protect_timer = 0.0
+
+	# 3. 100% Move (all 349) & Ability (all 177) animation/hook coverage + Item VFX smoke check
+	var all_mv_ids := MoveDatabase.get_all_move_ids()
+	var bad_mv_vfx := 0
+	for mid in all_mv_ids:
+		var mvo := MoveDatabase.get_move(mid)
+		if mvo == null:
+			bad_mv_vfx += 1
+			continue
+		var vid := mvo.vfx_id if not mvo.vfx_id.is_empty() else MesozoicVFXManager.resolve_vfx_id_for_move(mvo)
+		if not MesozoicVFXManager.has_vfx_archetype(vid):
+			bad_mv_vfx += 1
+	var all_abs := AbilityManager.get_all_ability_ids()
+	var bad_ab_hooks := 0
+	for aid in all_abs:
+		if AbilityManager.get_ability_trigger_hook(aid).is_empty():
+			bad_ab_hooks += 1
+	v48_arena.play_battle_item_vfx(true, "hyper_potion", 0)
+	v48_arena.play_battle_item_vfx(true, "full_heal", 0)
+	v48_arena.play_battle_item_vfx(true, "revive", 0)
+	var vfx_cov_ok := all_mv_ids.size() >= 300 and bad_mv_vfx == 0 and all_abs.size() >= 170 and bad_ab_hooks == 0
+
+	await _despawn(v48_arena)
+	_check(relics_parity_ok and cursed_body_classic_ok and speed_parity_ok and icd_tectonic_ok and cb_prot_ok and ac_prot_ok and vfx_cov_ok,
+		"I8.26 v1.8.48 Relics=%s, CursedBody=%s, Speed=%s, ICD/Tectonic=%s, ProtectAb=%s/%s, VFXCov=%s(mvs=%d/bad=%d, abs=%d/bad=%d)" % [
+			str(relics_parity_ok), str(cursed_body_classic_ok), str(speed_parity_ok),
+			str(icd_tectonic_ok), str(cb_prot_ok), str(ac_prot_ok), str(vfx_cov_ok),
+			all_mv_ids.size(), bad_mv_vfx, all_abs.size(), bad_ab_hooks,
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

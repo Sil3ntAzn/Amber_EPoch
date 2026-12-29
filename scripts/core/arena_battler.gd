@@ -28,6 +28,7 @@ signal move_executed(move_data: MoveVFXData, target: ArenaBattler, result: Dicti
 signal fainted(battler: ArenaBattler)
 signal callout_triggered(text: String, color: Color)
 signal ability_proc_triggered(ability_name: String, accent_color: Color, detail_text: String)
+signal battle_vfx_cue(cue_kind: String, accent_color: Color, element_type: String)
 signal tutorial_safety_heal_triggered(battler: ArenaBattler)
 
 enum State {
@@ -241,6 +242,8 @@ var _pickup_used_this_battle: bool = false
 var _berserk_armed: bool = true
 var _last_consumed_item_id: String = ""
 var _traced_original_ability: String = ""
+var _cursed_body_disabled_move: String = ""
+var _cursed_body_disabled_turns: int = 0
 
 # 13 Original Legendary signature ability runtime timers & once-per-battle flags
 var _apex_carapace_ready: bool = false
@@ -341,6 +344,8 @@ func load_species(p_species_id: String, p_is_shiny: bool = false, p_level: int =
 	head_species_id = str(hydrated.get("head_species_id", hydrated.get("head_id", ""))).strip_edges().to_lower()
 	body_species_id = str(hydrated.get("body_species_id", hydrated.get("body_id", ""))).strip_edges().to_lower()
 	_traced_original_ability = ""
+	_cursed_body_disabled_move = ""
+	_cursed_body_disabled_turns = 0
 	level = eff_lv
 	is_shiny = p_is_shiny
 	display_name = str(hydrated.get("display_name", sp_id.capitalize()))
@@ -512,6 +517,8 @@ func sync_from_party(index: int = -1) -> void:
 	head_species_id = str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
 	body_species_id = str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
 	_traced_original_ability = ""
+	_cursed_body_disabled_move = ""
+	_cursed_body_disabled_turns = 0
 	is_triple_fused = bool(member.get("is_triple_fused", false))
 	is_unstable_chimera = bool(member.get("is_unstable_chimera", false))
 	boss_hp_segments = maxi(1, int(member.get("boss_hp_segments", 1)))
@@ -873,7 +880,7 @@ func apply_focus_energy() -> bool:
 
 
 func is_immune_to_crits() -> bool:
-	return has_ability("battle_armor") or has_ability("shell_armor")
+	return has_ability("battle_armor") or has_ability("shell_armor") or RelicManager.blocks_crits(self)
 
 
 func get_crit_stage(move_data: MoveVFXData) -> int:
@@ -1286,6 +1293,21 @@ func try_block_with_protect(move_data: MoveVFXData, attacker: ArenaBattler = nul
 		attacker.try_apply_status(StatusCondition.BURN)
 		refund_active_cooldowns_pct(0.25)
 		_emit_callout("BULWARK BURN! -25% CD", Color(1.0, 0.56, 0.18), Vector2(0, -18))
+
+	# Classic & Real-Time Protect parity for Carved Bastion & Amber Conduit!
+	if has_ability("carved_bastion"):
+		AbilityManager.on_perfect_guard(self)
+	if has_ability("amber_conduit") and is_instance_valid(attacker) and attacker != self and attacker.hp > 0:
+		if not attacker.has_type("ground") and not attacker.has_ability("magic_guard"):
+			var ac_shock: int = maxi(1, int(floor(float(attacker.max_hp) / 8.0)))
+			attacker.hp = maxi(0, attacker.hp - ac_shock)
+			attacker._sync_hp_to_party()
+			attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
+			_emit_callout("AMBER CONDUIT -%d!" % ac_shock, Color(1.0, 0.82, 0.28), Vector2(0, -16))
+			AbilityManager.emit_ability_proc(self, "amber_conduit", "-%d SHOCK" % ac_shock)
+			attacker.battle_vfx_cue.emit("contact_chip", Color(1.0, 0.86, 0.28), "electric")
+			if attacker.hp <= 0:
+				attacker._handle_faint(self)
 
 	if is_inside_tree():
 		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
@@ -1938,6 +1960,7 @@ func _tick_status_effects(delta: float) -> void:
 		_sync_hp_to_party()
 		hp_changed.emit(hp, max_hp)
 		_emit_callout(label, col, Vector2(0, -14))
+		battle_vfx_cue.emit("status_burn" if status == StatusCondition.BURN else "status_poison", col, "fire" if status == StatusCondition.BURN else "poison")
 		if hp <= 0:
 			_handle_faint(null)
 		else:
@@ -1959,8 +1982,8 @@ func try_trigger_held_berry() -> bool:
 	if AbilityManager.has_opponent_ability(self, "unnerve"):
 		return false
 
-	# 1. Oran-Sap Berry: restores 25 HP at <= 50% HP
-	if item_id == "oran_sap_berry":
+	# 1. Oran-Sap Berry / legacy Oran Berry: restores 25 HP at <= 50% HP
+	if item_id == "oran_sap_berry" or item_id == "oran_berry":
 		if hp > int(floor(float(max_hp) * 0.50)):
 			return false
 		consume_held_item()
@@ -1968,7 +1991,9 @@ func try_trigger_held_berry() -> bool:
 		hp = mini(max_hp, hp + 25)
 		_sync_hp_to_party()
 		hp_changed.emit(hp, max_hp)
-		_emit_callout("ORAN-SAP BERRY +%d!" % maxi(1, heal_amt), Color(0.32, 0.78, 1.0), Vector2(0, -12))
+		var oran_lbl := "ORAN-SAP BERRY +%d!" % maxi(1, heal_amt) if item_id == "oran_sap_berry" else "ORAN BERRY +%d!" % maxi(1, heal_amt)
+		_emit_callout(oran_lbl, Color(0.32, 0.78, 1.0), Vector2(0, -12))
+		battle_vfx_cue.emit("heal_rise", Color(0.38, 0.88, 1.0), "water")
 		return true
 
 	# 2. Amber-Sitrus Berry / legacy Sitrus Berry: restores 25% Max HP at <= 50% HP
@@ -1982,6 +2007,7 @@ func try_trigger_held_berry() -> bool:
 		hp_changed.emit(hp, max_hp)
 		var lbl := "AMBER-SITRUS +%d!" % heal_amt if item_id == "amber_sitrus_berry" else "SITRUS BERRY +%d!" % heal_amt
 		_emit_callout(lbl, Color(0.98, 0.84, 0.28), Vector2(0, -12))
+		battle_vfx_cue.emit("heal_rise", Color(0.98, 0.86, 0.32), "grass")
 		return true
 
 	# 3. Cinder-Pecha Berry: cures Poison / Badly Poisoned / Burn immediately
@@ -1991,6 +2017,7 @@ func try_trigger_held_berry() -> bool:
 		consume_held_item()
 		clear_status()
 		_emit_callout("CINDER-PECHA BERRY!", Color(0.98, 0.48, 0.68), Vector2(0, -12))
+		battle_vfx_cue.emit("cleanse", Color(0.98, 0.54, 0.74), "fairy")
 		return true
 
 	# 4. Frost-Cheri Berry: cures Paralysis / Freeze immediately
@@ -2000,6 +2027,7 @@ func try_trigger_held_berry() -> bool:
 		consume_held_item()
 		clear_status()
 		_emit_callout("FROST-CHERI BERRY!", Color(0.98, 0.36, 0.38), Vector2(0, -12))
+		battle_vfx_cue.emit("cleanse", Color(0.68, 0.94, 1.0), "ice")
 		return true
 
 	# 5. Lum-Amber Berry / legacy Lum Berry: cures any status condition once
@@ -2010,6 +2038,7 @@ func try_trigger_held_berry() -> bool:
 		clear_status()
 		var lbl := "LUM-AMBER BERRY!" if item_id == "lum_amber_berry" else "LUM BERRY!"
 		_emit_callout(lbl, Color(0.45, 0.96, 0.64), Vector2(0, -12))
+		battle_vfx_cue.emit("cleanse", Color(0.48, 0.96, 0.68), "grass")
 		return true
 
 	# 6. Swift-Salac Berry: boosts Move Speed & Cooldown Haste by +20% (and +1 Speed stage in Classic Turn-Based!) below 35% HP
@@ -2024,6 +2053,7 @@ func try_trigger_held_berry() -> bool:
 			_emit_callout("SWIFT-SALAC +1 SPD!", Color(0.36, 0.94, 1.0), Vector2(0, -14))
 		else:
 			_emit_callout("SWIFT-SALAC +20% HASTE!", Color(0.36, 0.94, 1.0), Vector2(0, -14))
+		battle_vfx_cue.emit("aura_up", Color(0.36, 0.94, 1.0), "electric")
 		return true
 
 	# 7. Sweet Strawberry: Chonk 2.0's prized pinch berry (33% max HP heal at <= 33% HP, or <= 50% HP with Gluttony!)
@@ -2037,6 +2067,7 @@ func try_trigger_held_berry() -> bool:
 		_sync_hp_to_party()
 		hp_changed.emit(hp, max_hp)
 		_emit_callout("SWEET STRAWBERRY +%d!" % heal_amt, Color(0.96, 0.25, 0.37), Vector2(0, -12))
+		battle_vfx_cue.emit("heal_rise", Color(0.96, 0.35, 0.48), "grass")
 		return true
 
 	return false
@@ -3179,6 +3210,7 @@ func try_trigger_weakness_policy(type_effectiveness: float) -> bool:
 	modify_stat_stage("sp_atk", 2, false)
 	_flash_tint(Color(1.0, 0.44, 0.16, 1.0))
 	_spawn_callout("WEAKNESS POLICY +2 ATK/SPA!", Color(1.0, 0.56, 0.20))
+	battle_vfx_cue.emit("aura_up", Color(1.0, 0.56, 0.20), "fire")
 	return true
 
 
@@ -3817,6 +3849,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				_sync_hp_to_party()
 				hp_changed.emit(hp, max_hp)
 				_emit_callout("+%d DRAIN!" % drained, Color(0.45, 0.96, 0.58), Vector2(0, -14))
+				battle_vfx_cue.emit("heal_rise", Color(0.45, 0.96, 0.58), "grass")
 
 		if move_data.recoil_percent > 0.0 and state != State.FAINT and hp > 0:
 			if not has_ability("rock_head") and not has_ability("magic_guard"):
@@ -3825,6 +3858,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				_sync_hp_to_party()
 				hp_changed.emit(hp, max_hp)
 				_emit_callout("RECOIL -%d!" % recoil_taken, Color(0.98, 0.48, 0.35), Vector2(0, -14))
+				battle_vfx_cue.emit("recoil_hit", Color(0.98, 0.48, 0.35), "fire")
 				if hp <= 0:
 					_handle_faint(null)
 

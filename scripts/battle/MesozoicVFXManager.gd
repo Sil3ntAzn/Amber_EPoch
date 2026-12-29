@@ -356,7 +356,7 @@ static func resolve_vfx_id_for_move(mv: MoveVFXData) -> String:
 	if mv.category == MoveVFXData.Category.STATUS:
 		if mv.sets_weather != 0:
 			return "status_weather_sky"
-		if mv.sets_terrain != 0 or mv.toggles_trick_room:
+		if mv.sets_terrain != 0 or mv.toggles_trick_room or mv.clears_hazards or mv.clears_own_hazards or mv.clears_all_hazards or mv.resets_all_stat_stages:
 			return "status_terrain_field"
 		if not mv.sets_hazard.is_empty():
 			return "status_hazard_scatter"
@@ -364,7 +364,7 @@ static func resolve_vfx_id_for_move(mv: MoveVFXData) -> String:
 			return "status_shield_barrier"
 		if mv.heal_percent > 0.0 or mv.wish_delay > 0.0 or mv.cures_party_status:
 			return "status_heal_pulse"
-		if not mv.target_stat_changes.is_empty() or not mv.timed_target_debuff.is_empty() or mv.inflicts_status != 0 or mv.applies_taunt or mv.traps_target or mv.applies_perish_song or mv.applies_encore_duration > 0.0 or mv.forces_target_switch:
+		if not mv.target_stat_changes.is_empty() or not mv.timed_target_debuff.is_empty() or mv.inflicts_status != 0 or not mv.status_effect.is_empty() or mv.applies_taunt or mv.traps_target or mv.applies_perish_song or mv.applies_encore_duration > 0.0 or mv.forces_target_switch:
 			return "status_debuff_ring"
 		return "status_buff_ring"
 
@@ -2556,7 +2556,8 @@ static func play_move_launch_vfx(
 	move_data: MoveVFXData,
 	origin_xz: Vector2,
 	target_xz: Vector2,
-	dir_xz: Vector2
+	dir_xz: Vector2,
+	eff_elem_override: String = ""
 ) -> void:
 	## Guarantees every move (Physical, Special, Status, Weather, Hazard, Buff/Debuff, Signature)
 	## spawns crisp, fluid, clearly animated nearest-neighbor pixel VFX on launch so every move is unmistakable!
@@ -2564,8 +2565,9 @@ static func play_move_launch_vfx(
 		return
 	var vid := move_data.vfx_id if not move_data.vfx_id.is_empty() else resolve_vfx_id_for_move(move_data)
 	var arch := get_vfx_archetype(vid)
-	var col: Color = move_data.vfx_color if move_data.vfx_color != Color.WHITE else (MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#F4A236")) as Color)
-	var elem := move_data.element_type
+	var elem := eff_elem_override.strip_edges() if not eff_elem_override.strip_edges().is_empty() else move_data.element_type
+	var shifted_type := not eff_elem_override.strip_edges().is_empty() and eff_elem_override.strip_edges().to_lower() != move_data.element_type.strip_edges().to_lower()
+	var col: Color = (MoveDatabase.TYPE_COLORS.get(elem, Color("#F4A236")) as Color) if shifted_type else (move_data.vfx_color if move_data.vfx_color != Color.WHITE else (MoveDatabase.TYPE_COLORS.get(elem, Color("#F4A236")) as Color))
 
 	# Stage 1 (Bespoke Multi-Stage Signature Charge-Up Flash + Ground Ring + Signature Move Action VFX!)
 	if bool(arch.get("multistage", false)):
@@ -2613,7 +2615,8 @@ static func play_move_impact_vfx(
 	move_data: MoveVFXData,
 	impact_xz: Vector2,
 	strike_dir: Vector2,
-	is_crit_or_se: bool
+	is_crit_or_se: bool,
+	eff_elem_override: String = ""
 ) -> void:
 	## Stage 2 & 3 for Bespoke Multi-Stage Signature Moves + EVERY damaging impact:
 	##   Stage 2: Crisp elemental impact flash burst + directional sparks
@@ -2622,7 +2625,9 @@ static func play_move_impact_vfx(
 		return
 	var vid := move_data.vfx_id if not move_data.vfx_id.is_empty() else resolve_vfx_id_for_move(move_data)
 	var arch := get_vfx_archetype(vid)
-	var col: Color = move_data.vfx_color if move_data.vfx_color != Color.WHITE else (MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#F4A236")) as Color)
+	var eff_elem := eff_elem_override.strip_edges() if not eff_elem_override.strip_edges().is_empty() else move_data.element_type
+	var shifted_type := not eff_elem_override.strip_edges().is_empty() and eff_elem_override.strip_edges().to_lower() != move_data.element_type.strip_edges().to_lower()
+	var col: Color = (MoveDatabase.TYPE_COLORS.get(eff_elem, Color("#F4A236")) as Color) if shifted_type else (move_data.vfx_color if move_data.vfx_color != Color.WHITE else (MoveDatabase.TYPE_COLORS.get(eff_elem, Color("#F4A236")) as Color))
 	var is_multi := bool(arch.get("multistage", false))
 	var heavy_slam := move_data.move_id in [
 		"earthquake", "body_slam", "tectonic_belly_flop", "heavy_slam", "wood_hammer",
@@ -2632,11 +2637,11 @@ static func play_move_impact_vfx(
 	]
 	if not is_multi and not heavy_slam and not is_crit_or_se:
 		if move_data.power > 0 and stage.has_method("spawn_impact_burst"):
-			stage.call("spawn_impact_burst", impact_xz, col.lightened(0.12), 0.74, move_data.element_type, strike_dir, false)
+			stage.call("spawn_impact_burst", impact_xz, col.lightened(0.12), 0.74, eff_elem, strike_dir, false)
 		return
 	var scar_kind := str(arch.get("scar", ""))
 	if scar_kind.is_empty():
-		var el := move_data.element_type.strip_edges().to_lower()
+		var el := eff_elem.strip_edges().to_lower()
 		scar_kind = "splash" if el in ["water", "ice", "poison"] else ("scorch" if el in ["fire", "electric", "dragon", "dark", "ghost", "psychic"] else "crack")
 	if (is_multi or heavy_slam) and stage.has_method("stamp_battle_scar"):
 		var scar_sz := (1.38 if is_crit_or_se else 1.18) if is_multi else (1.12 if is_crit_or_se else 0.94)
@@ -2644,7 +2649,7 @@ static func play_move_impact_vfx(
 	if stage.has_method("spawn_impact_burst"):
 		var linger_off := strike_dir.normalized() * 0.42 if strike_dir.length_squared() > 0.01 else Vector2(0.32, 0.0)
 		var burst_r := 1.12 if is_multi else (0.96 if is_crit_or_se else 0.86)
-		stage.call("spawn_impact_burst", impact_xz + linger_off, col.lightened(0.18), burst_r, move_data.element_type, strike_dir, is_multi or is_crit_or_se)
+		stage.call("spawn_impact_burst", impact_xz + linger_off, col.lightened(0.18), burst_r, eff_elem, strike_dir, is_multi or is_crit_or_se)
 
 
 # ==============================================================================
@@ -9449,6 +9454,13 @@ static func play_signature_move_vfx(
 		var held_plate := MultitypeHelper.extract_held_item_id(attacker)
 		colors = MultitypeHelper.resolve_judgment_palette(held_plate)
 		judgment_resolved_type = MultitypeHelper.resolve_arceus_type(held_plate)
+	elif attacker is ArenaBattler:
+		var mv_def := MoveDatabase.get_move(key)
+		if mv_def != null:
+			var eff_t := (attacker as ArenaBattler).get_effective_move_type(mv_def)
+			if not eff_t.is_empty() and eff_t.to_lower() != mv_def.element_type.to_lower():
+				var base_c: Color = MoveDatabase.TYPE_COLORS.get(eff_t, Color("#F4A236")) as Color
+				colors = [base_c, base_c.lightened(0.32), Color("#FFFFFF")]
 	while colors.size() < 3:
 		colors.append(Color("#FFFFFF"))
 

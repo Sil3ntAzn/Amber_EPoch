@@ -2168,10 +2168,23 @@ func get_cinematic_signature_profile(move_id: String, attacker_battler: Node = n
 	if bool(prof.get("multitype", false)) and attacker_battler != null:
 		var held_plate := MultitypeHelper.extract_held_item_id(attacker_battler)
 		var pal := MultitypeHelper.resolve_judgment_palette(held_plate)
+		var resolved_t := MultitypeHelper.resolve_arceus_type(held_plate)
+		if not resolved_t.is_empty():
+			prof["elem"] = resolved_t.to_lower()
 		if pal.size() >= 3:
 			prof["c1"] = "#" + pal[0].to_html(false)
 			prof["c2"] = "#" + pal[1].to_html(false)
 			prof["c3"] = "#" + pal[2].to_html(false)
+	elif attacker_battler is ArenaBattler:
+		var mv_def := MoveDatabase.get_move(key)
+		if mv_def != null:
+			var eff_t := (attacker_battler as ArenaBattler).get_effective_move_type(mv_def)
+			if not eff_t.is_empty() and eff_t.to_lower() != mv_def.element_type.to_lower():
+				var tc: Color = MoveDatabase.TYPE_COLORS.get(eff_t, Color("#F4A236")) as Color
+				prof["elem"] = eff_t.to_lower()
+				prof["c1"] = "#" + tc.lightened(0.68).to_html(false)
+				prof["c2"] = "#" + tc.to_html(false)
+				prof["c3"] = "#" + tc.darkened(0.28).to_html(false)
 	return prof
 
 
@@ -2536,7 +2549,8 @@ func play_cinematic_signature_vfx(
 			_spawn_delayed_sheet_3d(0.0, buff_sheet, p_orig, 0.040, 0.34, c2.lightened(0.20), flip_h, Vector3.INF, 12)
 			_spawn_delayed_sheet_3d(0.04, nova_sheet, sky_anchor, 0.056, 0.44, c1.lerp(c2, 0.45), false, Vector3.INF, 13)
 			# Stage 2: Colossal sky-pillar beam + 5 staggered arcing celestial light-meteors!
-			_spawn_sig_beam_3d(sky_anchor, p_tgt + Vector3(0.0, -0.35, 0.0), "psychic", c1.lerp(c2, 0.50), 1.85, 0.48, 0.18, 3.4)
+			var beam_elem := elem if not elem.is_empty() else "psychic"
+			_spawn_sig_beam_3d(sky_anchor, p_tgt + Vector3(0.0, -0.35, 0.0), beam_elem, c1.lerp(c2, 0.50), 1.85, 0.48, 0.18, 3.4)
 			for mi in range(5):
 				var ang := float(mi) * (TAU / 5.0) + 0.35
 				var m_start := sky_anchor + Vector3(cos(ang) * 2.6, 0.8 + float(mi % 2) * 0.6, sin(ang) * 1.4)

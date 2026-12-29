@@ -898,10 +898,10 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 	battler._flash_fire_boosted = false
 	battler._speed_boost_timer = 0.0
 	battler._tectonic_move_timer = 0.0
-	battler._tectonic_empowered = false
+	battler._tectonic_empowered = battler.turn_based_mode and battler.has_ability("tectonic_momentum")
 	battler._amber_carapace_ready = battler.has_ability("amber_carapace")
 	battler._apex_carapace_ready = battler.has_ability("apex_carapace")
-	battler._thermal_updraft_timer = 0.0
+	battler._thermal_updraft_timer = 1.0 if (battler.turn_based_mode and battler.has_ability("thermal_updraft")) else 0.0
 	battler._ash_squall_empowered = false
 	battler._storm_sail_timer = 0.0
 	battler._primeval_renewal_timer = 0.0
@@ -909,6 +909,8 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 	battler._unburden_active = false
 	battler._shed_skin_timer = 0.0
 	battler._cycad_bloom_timer = 0.0
+	battler._cursed_body_disabled_move = ""
+	battler._cursed_body_disabled_turns = 0
 	battler._berserk_armed = battler.max_hp > 0 and (float(battler.hp) / float(battler.max_hp)) >= 0.50
 	battler.protosynthesis_active = false
 	battler.protosynthesis_stat = ""
@@ -1751,14 +1753,21 @@ static func on_after_hit(
 			defender.modify_stat_stage("spd", wa_spd, true)
 			defender._emit_callout("WEAK ARMOR!", Color("#9EC8E4"), Vector2(0, -16))
 			emit_ability_proc(defender, "weak_armor", "DEF -1 · SPD +2")
-		# Cursed Body: 30% chance on taking a hit to add +2.5s cooldown lock to attacker's move
+		# Cursed Body: 30% chance on taking a hit to add +2.5s cooldown lock (Real-Time) or 3-turn Disable (Classic!)
 		var cb_ch: float = float(d_ab.get("disable_chance", 0.0))
 		if cb_ch > 0.0 and randf() < cb_ch and not move_data.move_id.is_empty():
-			var pen_sec := float(d_ab.get("disable_cd_penalty", 2.5))
-			var cur_cd := float(attacker.move_cooldowns.get(move_data.move_id, 0.0))
-			attacker.move_cooldowns[move_data.move_id] = cur_cd + pen_sec
-			defender._emit_callout("CURSED BODY!", Color("#9A5CE6"), Vector2(0, -16))
-			emit_ability_proc(defender, "cursed_body", "+2.5s DISABLE")
+			if attacker.turn_based_mode:
+				if attacker._cursed_body_disabled_turns <= 0:
+					attacker._cursed_body_disabled_move = move_data.move_id
+					attacker._cursed_body_disabled_turns = 3
+					defender._emit_callout("CURSED BODY!", Color("#9A5CE6"), Vector2(0, -16))
+					emit_ability_proc(defender, "cursed_body", "DISABLED 3T")
+			else:
+				var pen_sec := float(d_ab.get("disable_cd_penalty", 2.5))
+				var cur_cd := float(attacker.move_cooldowns.get(move_data.move_id, 0.0))
+				attacker.move_cooldowns[move_data.move_id] = cur_cd + pen_sec
+				defender._emit_callout("CURSED BODY!", Color("#9A5CE6"), Vector2(0, -16))
+				emit_ability_proc(defender, "cursed_body", "+2.5s DISABLE")
 		# Pickup (in-battle 1x scavenge): if opponent consumed a berry and Pickup bearer has no item & HP < 75%, scavenge 15% heal!
 		if defender.has_ability("pickup") and not defender._pickup_used_this_battle and defender.hp > 0 and defender.get_held_item_id().is_empty():
 			if not attacker._last_consumed_item_id.is_empty() and float(defender.hp) / float(maxi(1, defender.max_hp)) < 0.75:
