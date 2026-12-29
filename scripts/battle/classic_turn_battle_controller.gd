@@ -1860,11 +1860,13 @@ func _on_run_command_pressed() -> void:
 		return
 	var pb := _current_selecting_battler()
 	if is_instance_valid(pb):
-		var trap := pb.get_trapping_ability_name()
-		if not trap.is_empty():
-			_play_ui_sfx("ui_cancel")
-			_show_main_menu("Can't escape! %s is trapped by %s!" % [pb.display_name.to_upper(), trap.to_upper()])
-			return
+		var free_wild_escape := pb.has_ability("run_away") or pb.get_held_item_id() == "smoke_ball" or pb.has_type("ghost")
+		if not free_wild_escape:
+			var trap := pb.get_trapping_ability_name()
+			if not trap.is_empty():
+				_play_ui_sfx("ui_cancel")
+				_show_main_menu("Can't escape! %s is trapped by %s!" % [pb.display_name.to_upper(), trap.to_upper()])
+				return
 	_play_ui_sfx("ui_confirm")
 	var act := {
 		"kind": "run",
@@ -2297,6 +2299,10 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		attacker._untargetable_timer = 0.0
 		_set_two_turn_sprite_hidden(attacker, false)
 		await _show_turn_message("%s flinched and couldn't move!" % atk_label, 0.75)
+		if attacker.has_ability("steadfast"):
+			if attacker.modify_stat_stage("spd", 1, true) > 0:
+				AbilityManager.emit_ability_proc(attacker, "steadfast", "SPD +1")
+				await _show_turn_message("%s's Steadfast raised its Speed!" % atk_label, 0.58)
 		return
 
 	if attacker.status == ArenaBattler.StatusCondition.SLEEP:
@@ -2477,7 +2483,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			if sp_dmg > 0 or bool(sp_res.get("blocked_by_protect", false)):
 				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)))
 			if sp_dmg > 0 and mv.flinch_duration > 0.0 and is_instance_valid(sp_tgt) and sp_tgt.hp > 0:
-				if not sp_tgt.has_ability("inner_focus"):
+				var sf_strips_s := bool(AbilityManager.get_ability_data(attacker.ability).get("strips_secondaries", false))
+				if not sf_strips_s and not AbilityManager.is_flinch_immune(sp_tgt):
 					var fl_ch_s := clampf(mv.flinch_chance * AbilityManager.get_secondary_chance_multiplier(attacker), 0.0, 1.0)
 					if randf() <= fl_ch_s:
 						_get_bstate(sp_tgt)["flinched"] = true
@@ -2557,7 +2564,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 
 	# Classic Flinch check (only interrupts targets that haven't acted yet this turn!)
 	if dealt > 0 and mv.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
-		if not target.has_ability("inner_focus"):
+		var sf_strips := bool(AbilityManager.get_ability_data(attacker.ability).get("strips_secondaries", false))
+		if not sf_strips and not AbilityManager.is_flinch_immune(target):
 			var fl_ch := clampf(mv.flinch_chance * AbilityManager.get_secondary_chance_multiplier(attacker), 0.0, 1.0)
 			if randf() <= fl_ch:
 				_get_bstate(target)["flinched"] = true
@@ -2859,9 +2867,25 @@ func _resolve_end_of_turn() -> void:
 					return
 		elif GameState.active_weather == GameState.Weather.RAIN:
 			for b in all_b:
-				if _is_same_eot_mon.call(b) and b.has_ability("rain_dish") and b.hp < b.max_hp:
+				if not _is_same_eot_mon.call(b):
+					continue
+				if b.has_ability("hydration") and b.status != ArenaBattler.StatusCondition.NONE:
+					b.clear_status()
+					AbilityManager.emit_ability_proc(b, "hydration", "STATUS CURED")
+					await _show_turn_message("%s cured its status with Hydration!" % _format_battler_label(b, b.is_player), 0.55)
+				if b.has_ability("rain_dish") and b.hp < b.max_hp:
 					_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
 					await _show_turn_message("%s restored HP with Rain Dish!" % _format_battler_label(b, b.is_player), 0.52)
+				if b.has_ability("storm_sail") and b.hp < b.max_hp:
+					_apply_eot_heal(b, maxi(1, int(round(float(b.max_hp) * 0.08))))
+					AbilityManager.emit_ability_proc(b, "storm_sail", "+8% HP")
+					await _show_turn_message("%s restored HP with Storm Sail!" % _format_battler_label(b, b.is_player), 0.52)
+		elif GameState.active_weather == GameState.Weather.SUN:
+			for b in all_b:
+				if _is_same_eot_mon.call(b) and b.has_ability("cycad_bloom") and b.hp < b.max_hp:
+					_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+					AbilityManager.emit_ability_proc(b, "cycad_bloom", "+1/16 HP")
+					await _show_turn_message("%s restored HP with Cycad Bloom!" % _format_battler_label(b, b.is_player), 0.52)
 		elif GameState.active_weather == GameState.Weather.SNOW:
 			for b in all_b:
 				if _is_same_eot_mon.call(b) and b.has_ability("ice_body") and b.hp < b.max_hp:
@@ -2926,6 +2950,14 @@ func _resolve_end_of_turn() -> void:
 		if b.has_ability("shed_skin") and b.status != ArenaBattler.StatusCondition.NONE and randf() < 0.33:
 			b.clear_status()
 			await _show_turn_message("%s cured its status with Shed Skin!" % lbl, 0.55)
+		if b.has_ability("primeval_renewal") and b.hp < b.max_hp:
+			_apply_eot_heal(b, maxi(1, int(round(float(b.max_hp) * 0.07))))
+			AbilityManager.emit_ability_proc(b, "primeval_renewal", "+7% HP")
+			await _show_turn_message("%s restored HP with Primeval Renewal!" % lbl, 0.52)
+		if b.has_ability("cycad_bloom") and GameState.active_terrain == GameState.Terrain.GRASSY and GameState.active_weather != GameState.Weather.SUN and b.hp < b.max_hp:
+			_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
+			AbilityManager.emit_ability_proc(b, "cycad_bloom", "+1/16 HP")
+			await _show_turn_message("%s restored HP with Cycad Bloom!" % lbl, 0.52)
 
 	# 4. Classic Status Damage (Burn 1/16, Poison 1/8, Toxic N/16) + Post-Chip Berry Trigger Check!
 	for b in all_b:

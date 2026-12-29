@@ -9739,7 +9739,33 @@ func get_species_evolution_entry(species_id: String) -> Dictionary:
 
 
 func can_species_evolve(species_id: String) -> bool:
-	return not get_species_evolution_entry(species_id).is_empty()
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	if not get_species_evolution_entry(key).is_empty():
+		return true
+	if key == AmbreeEvolutionDB.BASE_SPECIES_ID:
+		return true
+	if key == "otterix" or key == "otteride":
+		return true
+	if OtterLineSpeciesDB.is_otter_line(key) and not OtterLineSpeciesDB.get_evolution_spec(key).is_empty():
+		return true
+	if TyranidSpeciesDB.is_tyranid(key) and not TyranidSpeciesDB.get_evolutions(key).is_empty():
+		return true
+	if CampBondingUI.FRIENDSHIP_EVOLUTIONS.has(key):
+		return true
+	for stone_k in EvolutionManager.STONE_EVOLUTIONS.keys():
+		var tbl: Variant = EvolutionManager.STONE_EVOLUTIONS[stone_k]
+		if tbl is Dictionary and (tbl as Dictionary).has(key):
+			return true
+	if ported_species_db.is_empty():
+		PortedDexLoader.ensure_loaded()
+	if ported_species_db.has(key):
+		var sp: Dictionary = ported_species_db[key] as Dictionary
+		var evs: Variant = sp.get("evolutions", sp.get("evolves_to", []))
+		if evs is Array and not (evs as Array).is_empty():
+			return true
+	return false
 
 
 func can_evolve_at_level(species_id: String, level: int) -> bool:
@@ -11402,7 +11428,7 @@ func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 	if bool(member.get("is_fused", false)):
 		return bool(get_pending_fusion_half_evolutions(member, int(member.get("level", 1)), req_sp)["can_evolve"])
 	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
-	if not can_species_evolve(sp_id):
+	if get_species_evolution_entry(sp_id).is_empty():
 		return false
 	return req_sp == "*" or req_sp == sp_id
 

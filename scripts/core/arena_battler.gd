@@ -116,6 +116,9 @@ var _monarch_haste_timer: float = 0.0
 @export var spd: int = 50
 @export var types: Array[String] = ["Normal"]
 var is_alpha: bool = false
+var is_fused: bool = false
+var head_species_id: String = ""
+var body_species_id: String = ""
 var is_triple_fused: bool = false
 var is_unstable_chimera: bool = false
 var boss_hp_segments: int = 1
@@ -237,6 +240,7 @@ var _cycad_bloom_timer: float = 0.0
 var _pickup_used_this_battle: bool = false
 var _berserk_armed: bool = true
 var _last_consumed_item_id: String = ""
+var _traced_original_ability: String = ""
 
 # 13 Original Legendary signature ability runtime timers & once-per-battle flags
 var _apex_carapace_ready: bool = false
@@ -333,6 +337,10 @@ func load_species(p_species_id: String, p_is_shiny: bool = false, p_level: int =
 	hydrated["is_shiny"] = p_is_shiny
 
 	species_id = sp_id
+	is_fused = bool(hydrated.get("is_fused", false))
+	head_species_id = str(hydrated.get("head_species_id", hydrated.get("head_id", ""))).strip_edges().to_lower()
+	body_species_id = str(hydrated.get("body_species_id", hydrated.get("body_id", ""))).strip_edges().to_lower()
+	_traced_original_ability = ""
 	level = eff_lv
 	is_shiny = p_is_shiny
 	display_name = str(hydrated.get("display_name", sp_id.capitalize()))
@@ -500,6 +508,10 @@ func sync_from_party(index: int = -1) -> void:
 			else:
 				types.append(aspect_type)
 	sync_multitype_from_held_item()
+	is_fused = bool(member.get("is_fused", false))
+	head_species_id = str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
+	body_species_id = str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
+	_traced_original_ability = ""
 	is_triple_fused = bool(member.get("is_triple_fused", false))
 	is_unstable_chimera = bool(member.get("is_unstable_chimera", false))
 	boss_hp_segments = maxi(1, int(member.get("boss_hp_segments", 1)))
@@ -3126,7 +3138,19 @@ func show_exp_gain_callout(total_exp: int, boosted_by_lucky_egg: bool = false) -
 
 
 func is_eviolite_active() -> bool:
-	return held_item == "eviolite" and GameState.can_species_evolve(species_id)
+	if held_item != "eviolite" or GameState == null:
+		return false
+	if is_fused and not is_triple_fused:
+		if not head_species_id.is_empty() and GameState.can_species_evolve(head_species_id):
+			return true
+		if not body_species_id.is_empty() and GameState.can_species_evolve(body_species_id):
+			return true
+		return false
+	if not is_triple_fused and species_id.contains("_x_"):
+		var parts := species_id.split("_x_", false)
+		if parts.size() == 2:
+			return GameState.can_species_evolve(parts[0]) or GameState.can_species_evolve(parts[1])
+	return GameState.can_species_evolve(species_id)
 
 
 func has_focus_sash() -> bool:

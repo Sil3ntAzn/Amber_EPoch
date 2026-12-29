@@ -1597,6 +1597,168 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(single_disguise_ok), str(multi_disguise_ok), int(res_multi.get("damage", 0)), str(techno_drives_ok), str(box_slots_ok),
 		])
 
+	# I8.24 v1.8.46 Fixes:
+	#  - GameState.can_species_evolve() covers Ambree, Tyranid pre-evos, Otter-line pre-evos,
+	#    Stone/Friendship evos & ported species while keeping final stages false;
+	#    ArenaBattler.is_eviolite_active() works on Infinite Fusion creatures if either half can evolve!
+	#  - Classic Turn-Based Flinch triggers Steadfast (+1 Speed), respects Synapse Link immunity & Sheer Force stripping.
+	#  - Classic Wild Escape allows Run Away & Smoke Ball to flee even while trapped by Shadow Tag.
+	#  - Classic End-of-Turn triggers Hydration (Rain status cure), Storm Sail (Rain heal), Cycad Bloom (Sun heal) & Primeval Renewal.
+	#  - AbilityManager Trace restores original "trace" ability on switch-out.
+	var evo_ok := GameState.can_species_evolve("ambree") \
+		and (not GameState.can_species_evolve("pyrobreon")) \
+		and GameState.can_species_evolve("hormite") \
+		and (not GameState.can_species_evolve("biovore")) \
+		and GameState.can_species_evolve("ottebble") \
+		and GameState.can_species_evolve("lutrickle") \
+		and (not GameState.can_species_evolve("enhydrug")) \
+		and GameState.can_species_evolve("chansey") \
+		and GameState.can_species_evolve("porygon2") \
+		and GameState.can_species_evolve("eevee") \
+		and (not GameState.can_species_evolve("blissey")) \
+		and (not GameState.can_species_evolve("charizard"))
+	# Guard amber_catalyst wildcard relic: accepts kindlony, rejects multi-branch ambree
+	var m_46a := GameState.create_creature("ambree", 50)
+	var m_46k := GameState.create_creature("kindlony", 10)
+	m_46a["moves"] = ["tackle", "fake_out", "iron_head", "quick_attack"]
+	_reset_party([m_46a, m_46k])
+	GameState.bag["amber_catalyst"] = 1
+	var catalyst_guard_ok := (not GameState.can_use_evolution_relic(0, "amber_catalyst")) and GameState.can_use_evolution_relic(1, "amber_catalyst")
+	GameState.bag.erase("amber_catalyst")
+
+	var v46_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 50,
+		"is_simulated": true,
+	})
+	var p46 := v46_arena.player_battler
+	var e46 := v46_arena.enemy_battler
+	var ctrl46 := v46_arena.classic_turn_controller
+	ctrl46.instant_turn_pacing = true
+	# 1. Eviolite on Ambree + Infinite Fusion (chansey_x_blissey active vs blissey_x_charizard inactive)
+	p46.species_id = "ambree"
+	p46.is_fused = false
+	p46.held_item = "eviolite"
+	var evio_ambree_ok := p46.is_eviolite_active()
+	e46.species_id = "chansey_x_blissey"
+	e46.is_fused = true
+	e46.head_species_id = "chansey"
+	e46.body_species_id = "blissey"
+	e46.ability = "battle_armor"
+	e46.held_item = ""
+	e46.hp = e46.max_hp
+	var dmg_no_evio := int(p46.use_move(MoveDatabase.get_move("tackle"), e46).get("damage", 0))
+	e46.held_item = "eviolite"
+	e46.hp = e46.max_hp
+	var evio_fused_active := e46.is_eviolite_active()
+	var dmg_with_evio := int(p46.use_move(MoveDatabase.get_move("tackle"), e46).get("damage", 0))
+	e46.head_species_id = "blissey"
+	e46.body_species_id = "charizard"
+	e46.species_id = "blissey_x_charizard"
+	var evio_final_fused_off := not e46.is_eviolite_active()
+	var evio_fused_ok := evio_ambree_ok and evio_fused_active and evio_final_fused_off and dmg_with_evio < dmg_no_evio
+
+	# 2. Classic Flinch -> Steadfast (+1 Speed), Synapse Link immune, Sheer Force strips flinch
+	p46.is_fused = false
+	p46.species_id = "lucario"
+	p46.ability = "steadfast"
+	p46.stat_stages["spd"] = 0
+	p46.hp = p46.max_hp
+	e46.is_fused = false
+	e46.species_id = "snorlax"
+	e46.hp = e46.max_hp
+	ctrl46._get_bstate(p46)["flinched"] = true
+	await ctrl46._resolve_move_action({
+		"kind": "move", "is_player": true, "slot": 0, "battler": p46,
+		"move": MoveDatabase.get_move("tackle"), "target_slot": 0,
+	}, [], 0)
+	var steadfast_ok := int(p46.stat_stages.get("spd", 0)) == 1
+	# Synapse Link blocks 100% Fake Out flinch; Sheer Force strips Fake Out flinch
+	p46.ability = "overgrow"
+	ctrl46._get_bstate(p46)["turns_on_field"] = 0
+	e46.ability = "synapse_link"
+	e46.hp = e46.max_hp
+	ctrl46._get_bstate(e46)["flinched"] = false
+	await ctrl46._resolve_move_action({
+		"kind": "move", "is_player": true, "slot": 0, "battler": p46,
+		"move": MoveDatabase.get_move("fake_out"), "target_slot": 0,
+	}, [], 0)
+	var synapse_flinch_immune := not bool(ctrl46._get_bstate(e46).get("flinched", false))
+	p46.ability = "sheer_force"
+	e46.ability = "overgrow"
+	e46.hp = e46.max_hp
+	ctrl46._get_bstate(e46)["flinched"] = false
+	await ctrl46._resolve_move_action({
+		"kind": "move", "is_player": true, "slot": 0, "battler": p46,
+		"move": MoveDatabase.get_move("fake_out"), "target_slot": 0,
+	}, [], 0)
+	var sheer_strips_flinch := not bool(ctrl46._get_bstate(e46).get("flinched", false))
+
+	# 3. Classic Wild Escape while trapped by Shadow Tag: blocked normally, allowed with Run Away or Smoke Ball
+	e46.ability = "shadow_tag"
+	p46.types = ["Normal"]
+	p46.ability = "overgrow"
+	p46.held_item = ""
+	ctrl46.is_executing_turn = true
+	ctrl46._queued_player_actions.clear()
+	ctrl46._on_run_command_pressed()
+	var trap_blocks_normal := ctrl46._queued_player_actions.is_empty()
+	p46.ability = "run_away"
+	ctrl46._queued_player_actions.clear()
+	ctrl46._on_run_command_pressed()
+	var run_away_escapes := ctrl46._queued_player_actions.size() == 1 and str(ctrl46._queued_player_actions[0].get("kind", "")) == "run"
+	p46.ability = "overgrow"
+	p46.held_item = "smoke_ball"
+	ctrl46._queued_player_actions.clear()
+	ctrl46._on_run_command_pressed()
+	var smoke_ball_escapes := ctrl46._queued_player_actions.size() == 1 and str(ctrl46._queued_player_actions[0].get("kind", "")) == "run"
+	ctrl46._queued_player_actions.clear()
+	ctrl46.is_executing_turn = false
+
+	# 4. Classic End-of-Turn Hydration (Rain), Storm Sail (Rain), Cycad Bloom (Sun), Primeval Renewal
+	p46.held_item = ""
+	e46.held_item = ""
+	p46.ability = "hydration"
+	p46.status = ArenaBattler.StatusCondition.BURN
+	p46.hp = p46.max_hp
+	e46.ability = "storm_sail"
+	e46.hp = maxi(1, int(e46.max_hp / 2))
+	var pre_sail_hp := e46.hp
+	GameState.set_weather(GameState.Weather.RAIN, 99.0)
+	ctrl46._weather_turns_left = 5
+	await ctrl46._resolve_end_of_turn()
+	var rain_eot_ok := (p46.status == ArenaBattler.StatusCondition.NONE) and (e46.hp > pre_sail_hp)
+
+	p46.ability = "cycad_bloom"
+	p46.hp = maxi(1, int(p46.max_hp / 2))
+	var pre_cycad_hp := p46.hp
+	e46.ability = "primeval_renewal"
+	e46.hp = maxi(1, int(e46.max_hp / 2))
+	var pre_ren_hp := e46.hp
+	GameState.set_weather(GameState.Weather.SUN, 99.0)
+	ctrl46._weather_turns_left = 5
+	await ctrl46._resolve_end_of_turn()
+	var sun_ren_eot_ok := (p46.hp > pre_cycad_hp) and (e46.hp > pre_ren_hp)
+
+	# 5. Trace copies opponent ability on switch-in and restores "trace" on switch-out
+	e46.ability = "intimidate"
+	p46.ability = "trace"
+	p46._traced_original_ability = ""
+	AbilityManager.on_switch_in(p46)
+	var trace_copied := p46.ability == "intimidate"
+	AbilityManager.on_switch_out(p46)
+	var trace_restored := p46.ability == "trace" and p46._traced_original_ability.is_empty()
+
+	await _despawn(v46_arena)
+	_check(evo_ok and catalyst_guard_ok and evio_fused_ok and steadfast_ok and synapse_flinch_immune and sheer_strips_flinch and trap_blocks_normal and run_away_escapes and smoke_ball_escapes and rain_eot_ok and sun_ren_eot_ok and trace_copied and trace_restored,
+		"I8.24 v1.8.46 Evo=%s, CatGuard=%s, FusedEvio=%s(%d<%d), Steadfast=%s, SynFlinch=%s, SheerFlinch=%s, Escape=%s/%s/%s, EoT=%s/%s, Trace=%s/%s" % [
+			str(evo_ok), str(catalyst_guard_ok), str(evio_fused_ok), dmg_with_evio, dmg_no_evio,
+			str(steadfast_ok), str(synapse_flinch_immune), str(sheer_strips_flinch),
+			str(trap_blocks_normal), str(run_away_escapes), str(smoke_ball_escapes),
+			str(rain_eot_ok), str(sun_ren_eot_ok), str(trace_copied), str(trace_restored),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

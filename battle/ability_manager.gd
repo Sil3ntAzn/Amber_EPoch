@@ -999,6 +999,8 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 			if opp != null and opp.hp > 0:
 				var opp_ab := normalize_id(opp.ability)
 				if not opp_ab.is_empty() and has_ability_def(opp_ab) and not UNTRACEABLE.has(opp_ab):
+					if battler._traced_original_ability.is_empty():
+						battler._traced_original_ability = "trace"
 					battler.ability = opp_ab
 					var copied_name := str(get_ability_data(opp_ab).get("name", opp_ab.capitalize())).to_upper()
 					battler._emit_callout("TRACE: %s!" % copied_name, ab.get("color", Color("#F0D060")) as Color, Vector2(0, -16))
@@ -1056,6 +1058,11 @@ static func on_switch_out(battler: ArenaBattler) -> void:
 		battler.clear_status()
 		battler._emit_callout("NATURAL CURE!", Color(0.55, 0.96, 0.84), Vector2(0, -14))
 		emit_ability_proc(battler, battler.ability, "STATUS CURED")
+
+	# Restore Trace on switch-out so the battler re-copies the opponent's ability on its next switch-in!
+	if not battler._traced_original_ability.is_empty():
+		battler.ability = battler._traced_original_ability
+		battler._traced_original_ability = ""
 
 
 # ==============================================================================

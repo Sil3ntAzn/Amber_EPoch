@@ -375,27 +375,34 @@ func _make_btn(text: String, accent: Color) -> Button:
 	b.text = text
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	b.custom_minimum_size = Vector2(54.0, 18.0)
+	var is_danger := (accent == COLOR_RED)
+	var is_primary := (accent == COLOR_EMERALD or accent == COLOR_GOLD)
+	var f := MesozoicUIStyle.get_pixel_font(pixel_font)
+	if f != null:
+		b.add_theme_font_override("font", f)
 	b.add_theme_font_size_override("font_size", 6)
+	if is_danger:
+		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 7.0, 3.0, 7.0, 3.0))
+	elif is_primary:
+		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 7.0, 3.0, 7.0, 3.0))
+	else:
+		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_hover", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 3.0, 7.0, 3.0))
+		b.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 7.0, 3.0, 7.0, 3.0))
 	b.add_theme_color_override("font_color", COLOR_CREAM)
-	b.add_theme_color_override("font_hover_color", accent)
-	b.add_theme_color_override("font_focus_color", accent)
-	if pixel_font != null:
-		b.add_theme_font_override("font", pixel_font)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#1B212D")
-	sb.border_color = accent
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(2)
-	sb.content_margin_left = 5
-	sb.content_margin_right = 5
-	sb.content_margin_top = 3
-	sb.content_margin_bottom = 3
-	b.add_theme_stylebox_override("normal", sb)
-	var sb_h := sb.duplicate() as StyleBoxFlat
-	sb_h.bg_color = Color("#283447")
-	sb_h.border_color = COLOR_GOLD
-	b.add_theme_stylebox_override("hover", sb_h)
-	b.add_theme_stylebox_override("focus", sb_h)
+	b.add_theme_color_override("font_hover_color", COLOR_GOLD)
+	b.add_theme_color_override("font_focus_color", COLOR_GOLD)
+	b.add_theme_color_override("font_disabled_color", Color("#7C7362"))
 	return b
 
 
@@ -591,8 +598,8 @@ class _DinoCardTableView extends Control:
 			draw_string(pixel_font, Vector2(0.0, size.y * 0.5 + 2.0), motto, HORIZONTAL_ALIGNMENT_CENTER, size.x, 4, Color(0.94, 0.80, 0.42, 0.26))
 
 		if _phase == "double_up" and not _hl_card.is_empty():
-			_draw_card(Vector2(size.x * 0.5 - 38.0, size.y * 0.5 - 26.0), _hl_card, false, true)
-			_draw_card(Vector2(size.x * 0.5 + 4.0, size.y * 0.5 - 26.0), {}, true, true)
+			_draw_card(Vector2(size.x * 0.5 - 45.0, size.y * 0.5 - 26.0), _hl_card, false, true)
+			_draw_card(Vector2(size.x * 0.5 + 9.0, size.y * 0.5 - 26.0), {}, true, true)
 			if pixel_font != null:
 				draw_string(pixel_font, Vector2(size.x * 0.5 - 10.0, size.y * 0.5 + 3.0), "VS", HORIZONTAL_ALIGNMENT_CENTER, 20.0, 6, Color("#FFD468"))
 			return

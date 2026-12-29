@@ -42,6 +42,9 @@ func _init(font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	var cur_speed := TrainerSettings.text_speed.to_lower()
 	_current_speed_idx = maxi(0, TEXT_SPEEDS.find(cur_speed))
 	_build_ui()
@@ -80,26 +83,26 @@ func _build_ui() -> void:
 	root.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(332.0, 0.0)
+	panel.custom_minimum_size = Vector2(354.0, 0.0)
 	panel.add_theme_stylebox_override(
 		"panel",
-		_make_style(Color(0.078, 0.086, 0.114, 0.94), Color(0.784, 0.608, 0.294, 0.95), 1, 7)
+		MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0)
 	)
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.add_theme_constant_override("separation", 2)
 	panel.add_child(vbox)
 
 	var header := Label.new()
 	header.text = "OPTIONS & BATTLE GUIDE"
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(header, 9, Color(1.0, 0.84, 0.42))
+	_style_label(header, 8, Color("#FFE28A"))
 	vbox.add_child(header)
 
 	var sep := ColorRect.new()
 	sep.custom_minimum_size = Vector2(0.0, 1.0)
-	sep.color = Color(0.784, 0.608, 0.294, 0.55)
+	sep.color = Color("#8C6239")
 	vbox.add_child(sep)
 
 	# [audio] sliders
@@ -189,7 +192,7 @@ func _build_ui() -> void:
 	row_style.add_theme_constant_override("separation", 5)
 	vbox.add_child(row_style)
 
-	_battle_style_btn = _make_button("BATTLE STYLE: REAL-TIME")
+	_battle_style_btn = _make_button("BATTLE STYLE: REAL-TIME", true)
 	_battle_style_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_battle_style_btn.tooltip_text = "Toggle between Real-Time Arena and Classic Pokémon Turn-Based battles"
 	_battle_style_btn.pressed.connect(func() -> void:
@@ -271,30 +274,31 @@ func _build_ui() -> void:
 	var ctrl_panel := PanelContainer.new()
 	ctrl_panel.add_theme_stylebox_override(
 		"panel",
-		_make_style(Color(0.09, 0.13, 0.20, 0.95), Color(0.98, 0.68, 0.22, 0.65), 1, 4)
+		MesozoicUIStyle.make_recessed_tray_9slice(11, 3, Color("#8C6239"))
 	)
 	vbox.add_child(ctrl_panel)
 
 	_ctrl_lbl = Label.new()
 	_ctrl_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ctrl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(_ctrl_lbl, 6, Color(0.76, 0.88, 0.96))
+	_style_label(_ctrl_lbl, 5, Color("#F2EAD3"))
 	ctrl_panel.add_child(_ctrl_lbl)
 
 	# Bottom actions
 	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 5)
+	btn_row.add_theme_constant_override("separation", 4)
 	vbox.add_child(btn_row)
 
-	var guide_btn := _make_button("BATTLE GUIDE")
+	var guide_btn := _make_button("GUIDE")
 	guide_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide_btn.tooltip_text = "Open the Tactical Field Guide & Combat Reference"
 	guide_btn.pressed.connect(func() -> void:
 		var manual := BattleManualPopup.new(0, pixel_font)
 		add_child(manual)
 	)
 	btn_row.add_child(guide_btn)
 
-	var reset_ctrl_btn := _make_button("RESET KEYS")
+	var reset_ctrl_btn := _make_button("RESET KEYS", false, true)
 	reset_ctrl_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset_ctrl_btn.pressed.connect(func() -> void:
 		TrainerSettings.reset_controls_to_default(false)
@@ -303,8 +307,9 @@ func _build_ui() -> void:
 	)
 	btn_row.add_child(reset_ctrl_btn)
 
-	var test_sfx_btn := _make_button("TEST CHIME")
+	var test_sfx_btn := _make_button("TEST SFX")
 	test_sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	test_sfx_btn.tooltip_text = "Preview the Shiny Chime audio volume"
 	test_sfx_btn.pressed.connect(func() -> void:
 		_commit_settings(false)
 		MesozoicVFXManager.play_shiny_chime_sfx(0.0, self)
@@ -317,7 +322,7 @@ func _build_ui() -> void:
 	import_pif_btn.pressed.connect(_open_pif_import_dialog)
 	btn_row.add_child(import_pif_btn)
 
-	_close_btn = _make_button("SAVE & CLOSE")
+	_close_btn = _make_button("SAVE & CLOSE", true)
 	_close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_close_btn.pressed.connect(close)
 	btn_row.add_child(_close_btn)
@@ -360,8 +365,8 @@ func _make_slider_row(label_text: String) -> Dictionary:
 
 	var lbl := Label.new()
 	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(82.0, 0.0)
-	_style_label(lbl, 7, Color(0.84, 0.92, 1.0))
+	lbl.custom_minimum_size = Vector2(76.0, 0.0)
+	_style_label(lbl, 6, Color("#F2EAD3"))
 	hbox.add_child(lbl)
 
 	var slider := HSlider.new()
@@ -373,9 +378,9 @@ func _make_slider_row(label_text: String) -> Dictionary:
 	hbox.add_child(slider)
 
 	var val_lbl := Label.new()
-	val_lbl.custom_minimum_size = Vector2(34.0, 0.0)
+	val_lbl.custom_minimum_size = Vector2(30.0, 0.0)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_style_label(val_lbl, 7, Color(0.45, 0.95, 0.92))
+	_style_label(val_lbl, 6, Color("#FFE28A"))
 	hbox.add_child(val_lbl)
 
 	return { "row": hbox, "slider": slider, "value": val_lbl }
@@ -447,16 +452,35 @@ func _commit_settings(save_to_disk: bool) -> void:
 	}, save_to_disk)
 
 
-func _make_button(text: String) -> Button:
+func _make_button(text: String, primary: bool = false, danger: bool = false) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	if pixel_font != null:
-		btn.add_theme_font_override("font", pixel_font)
-	btn.add_theme_font_size_override("font_size", 7)
-	btn.add_theme_stylebox_override("normal", _make_style(Color(0.12, 0.16, 0.24), Color(0.36, 0.54, 0.72), 1, 3))
-	btn.add_theme_stylebox_override("hover", _make_style(Color(0.18, 0.26, 0.38), Color(0.18, 0.92, 0.98), 1, 3))
-	btn.add_theme_stylebox_override("focus", _make_style(Color(0.20, 0.28, 0.42), Color(1.0, 0.80, 0.28), 2, 3))
-	btn.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.custom_minimum_size = Vector2(0.0, 14.0)
+	var f := MesozoicUIStyle.get_pixel_font(pixel_font)
+	if f != null:
+		btn.add_theme_font_override("font", f)
+	btn.add_theme_font_size_override("font_size", 6)
+	if danger:
+		btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 6.0, 2.0, 6.0, 2.0))
+		btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 6.0, 2.0, 6.0, 2.0))
+		btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 6.0, 2.0, 6.0, 2.0))
+		btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 6.0, 2.0, 6.0, 2.0))
+		btn.add_theme_color_override("font_color", Color("#FFE8D8"))
+	elif primary:
+		btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		btn.add_theme_color_override("font_color", Color("#FFF3D0"))
+	else:
+		btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 8.0, 2.0, 8.0, 2.0))
+		btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_hover", 8.0, 2.0, 8.0, 2.0))
+		btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 8.0, 2.0, 8.0, 2.0))
+		btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 8.0, 2.0, 8.0, 2.0))
+		btn.add_theme_color_override("font_color", Color("#F2EAD3"))
+	btn.add_theme_color_override("font_hover_color", Color("#FFE28A"))
+	btn.add_theme_color_override("font_focus_color", Color("#FFE28A"))
 	return btn
 
 
