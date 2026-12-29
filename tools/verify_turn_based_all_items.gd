@@ -2140,6 +2140,105 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(feint_broke_prot), str(sf_vanish_ok),
 		])
 
+	# I8.28 v1.8.50 Fixes:
+	#  - Fusing 2 held-item parents preserves Head's item on fusion, returns Body's item to Bag (zero loss/duplication!)
+	#  - Unfusing an EVOLVED fusion (Charmander->Charizard + Squirtle->Blastoise) updates base_stats, types & display_name!
+	#  - Move Relearner (get_relearnable_moves) works on 2-way & Triple Fusions and blocks Fossil Eggs;
+	#    MoveRelearnerModal maps non-egg buttons cleanly via _party_btn_by_idx when Eggs precede active party members!
+	#  - Drain moves (Giga Drain) NEVER heal off Substitute damage (drained==0), while healing on direct HP & keeping Recoil on Sub!
+	var c_head := GameState.create_creature("charmander", 45)
+	c_head["held_item"] = "leftovers"
+	var c_body := GameState.create_creature("squirtle", 45)
+	c_body["held_item"] = "choice_scarf"
+	var pre_scarf_cnt := int(GameState.bag.get("choice_scarf", 0))
+	_reset_party([c_head, c_body])
+	var f50_res := GameState.fuse_party_members(0, 1, FusionSpriteBuilder.VARIANT_BADASS, 0, false)
+	var f50_mon: Dictionary = GameState.party[0]
+	var fuse_items_ok := bool(f50_res.get("ok", false)) \
+		and str(f50_mon.get("held_item", "")) == "leftovers" \
+		and int(GameState.bag.get("choice_scarf", 0)) == pre_scarf_cnt + 1
+	# Simulate both halves evolving while fused, then verify Move Relearner works on the fusion AND unfusing restores evolved stats/types/names!
+	f50_mon["head_species_id"] = "charizard"
+	f50_mon["head_id"] = "charizard"
+	f50_mon["body_species_id"] = "blastoise"
+	f50_mon["body_id"] = "blastoise"
+	f50_mon["species_id"] = "charizard_blastoise"
+	f50_mon["moves"] = ["tackle"]
+	GameState.party[0] = f50_mon
+	var relearn_fused := GameState.get_relearnable_moves(0)
+	var relearn_fused_ok := relearn_fused.size() >= 2
+	var uf50_res := GameState.unfuse_party_member(0, false)
+	var uf_head: Dictionary = GameState.party[0]
+	var uf_body: Dictionary = GameState.party[1]
+	var uf_h_types: Array = uf_head.get("types", []) as Array
+	var uf_h_bst: int = int((uf_head.get("base_stats", {}) as Dictionary).get("sp_atk", 0))
+	var uf_b_bst: int = int((uf_body.get("base_stats", {}) as Dictionary).get("def", 0))
+	var unfuse_evo_ok := bool(uf50_res.get("ok", false)) \
+		and str(uf_head.get("species_id", "")) == "charizard" \
+		and str(uf_head.get("display_name", "")).to_lower() == "charizard" \
+		and uf_h_types.has("Flying") \
+		and uf_h_bst >= 100 \
+		and str(uf_body.get("species_id", "")) == "blastoise" \
+		and str(uf_body.get("display_name", "")).to_lower() == "blastoise" \
+		and uf_b_bst >= 95 \
+		and str(uf_head.get("held_item", "")) == "leftovers" \
+		and str(uf_body.get("held_item", "")).is_empty()
+	if pre_scarf_cnt == 0:
+		GameState.bag.erase("choice_scarf")
+	else:
+		GameState.bag["choice_scarf"] = pre_scarf_cnt
+
+	# Move Relearner Egg guard + MoveRelearnerModal _party_btn_by_idx mapping with leading Egg!
+	var egg50 := GameState.create_creature("kindlony", 1)
+	egg50["is_egg"] = true
+	_reset_party([egg50, uf_head, uf_body])
+	var relearn_egg_blocked := GameState.get_relearnable_moves(0).is_empty()
+	var mrm := MoveRelearnerModal.new()
+	add_child(mrm)
+	await _wait_frames(2)
+	var modal_btn_map_ok := (not mrm._party_btn_by_idx.has(0)) and mrm._party_btn_by_idx.has(1) and mrm._party_btn_by_idx.has(2) and mrm.selected_party_idx == 1
+	mrm.queue_free()
+	await _wait_frames(2)
+
+	# Drain moves NEVER heal off Substitute (drained==0), heal on direct HP (drained>0), Recoil STILL applies on Substitute!
+	var m_50 := GameState.create_creature("venusaur", 70)
+	m_50["moves"] = ["giga_drain", "flare_blitz", "tackle"]
+	_reset_party([m_50])
+	var v50_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p50 := v50_arena.player_battler
+	var e50 := v50_arena.enemy_battler
+	p50.ability = "no_guard"
+	p50.max_hp = 400; p50.hp = 200
+	e50.types = ["Normal"]
+	e50.ability = "battle_armor"
+	e50.max_hp = 800; e50.hp = 800
+	e50.try_create_substitute()
+	var gd_sub_res := p50.use_move(MoveDatabase.get_move("giga_drain"), e50)
+	var drain_blocked_on_sub := int(gd_sub_res.get("sub_damage", 0)) > 0 and int(gd_sub_res.get("drained", -1)) == 0 and p50.hp == 200
+	e50.try_create_substitute()
+	var pre_fb_hp := p50.hp
+	var fb_sub_res := p50.use_move(MoveDatabase.get_move("flare_blitz"), e50)
+	var recoil_kept_on_sub := int(fb_sub_res.get("sub_damage", 0)) > 0 and int(fb_sub_res.get("recoil", 0)) > 0 and p50.hp < pre_fb_hp
+	e50.clear_substitute(false)
+	p50.hp = 200
+	var gd_direct_res := p50.use_move(MoveDatabase.get_move("giga_drain"), e50)
+	var drain_direct_ok := int(gd_direct_res.get("damage", 0)) > 0 and int(gd_direct_res.get("drained", 0)) > 0 and p50.hp > 200
+	await _despawn(v50_arena)
+
+	_check(fuse_items_ok and relearn_fused_ok and unfuse_evo_ok and relearn_egg_blocked and modal_btn_map_ok and drain_blocked_on_sub and recoil_kept_on_sub and drain_direct_ok,
+		"I8.28 v1.8.50 FuseItems=%s, RelearnFused=%s(%d), UnfuseEvo=%s(h:%s/spa=%d,b:%s/def=%d), EggBlock=%s, ModalMap=%s, SubDrainOff=%s, SubRecoilOn=%s, DirectDrain=%s" % [
+			str(fuse_items_ok), str(relearn_fused_ok), relearn_fused.size(),
+			str(unfuse_evo_ok), str(uf_head.get("display_name", "")), uf_h_bst,
+			str(uf_body.get("display_name", "")), uf_b_bst,
+			str(relearn_egg_blocked), str(modal_btn_map_ok),
+			str(drain_blocked_on_sub), str(recoil_kept_on_sub), str(drain_direct_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

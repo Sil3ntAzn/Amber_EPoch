@@ -16,6 +16,7 @@ var _replace_box: HBoxContainer = null
 var _status_lbl: Label = null
 var _close_btn: Button = null
 var _party_btns: Array[Button] = []
+var _party_btn_by_idx: Dictionary = {}
 var _move_btns: Array[Button] = []
 var _replace_btns: Array[Button] = []
 var _focus_moves_next: bool = false
@@ -48,8 +49,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_replace_btns.clear()
 			if not _move_btns.is_empty():
 				_move_btns[0].call_deferred("grab_focus")
+			elif _party_btn_by_idx.has(selected_party_idx) and is_instance_valid(_party_btn_by_idx[selected_party_idx]):
+				(_party_btn_by_idx[selected_party_idx] as Button).call_deferred("grab_focus")
 			elif not _party_btns.is_empty():
-				_party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)].call_deferred("grab_focus")
+				_party_btns[0].call_deferred("grab_focus")
 			return
 		close_modal()
 
@@ -126,6 +129,8 @@ func _build_ui() -> void:
 
 	var left_scroll := ScrollContainer.new()
 	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(left_scroll)
 	left_tray.add_child(left_scroll)
 	_party_box = VBoxContainer.new()
 	_party_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -142,11 +147,17 @@ func _build_ui() -> void:
 
 	var right_scroll := ScrollContainer.new()
 	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(right_scroll)
 	right_tray.add_child(right_scroll)
+	var right_pad := MarginContainer.new()
+	right_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_pad.add_theme_constant_override("margin_right", 4)
+	right_scroll.add_child(right_pad)
 	_moves_box = VBoxContainer.new()
 	_moves_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_moves_box.add_theme_constant_override("separation", 3)
-	right_scroll.add_child(_moves_box)
+	right_pad.add_child(_moves_box)
 
 	# Optional inline slot replacement bar (appears when party member has 4 moves)
 	_replace_box = HBoxContainer.new()
@@ -169,6 +180,7 @@ func _refresh_lists() -> void:
 	for ch in _moves_box.get_children():
 		ch.queue_free()
 	_party_btns.clear()
+	_party_btn_by_idx.clear()
 	_move_btns.clear()
 	_replace_btns.clear()
 	_replace_box.visible = false
@@ -209,6 +221,7 @@ func _refresh_lists() -> void:
 		_party_box.add_child(btn)
 		if not is_egg:
 			_party_btns.append(btn)
+			_party_btn_by_idx[i] = btn
 
 	var sel_is_egg := bool((GameState.party[selected_party_idx] as Dictionary).get("is_egg", false))
 	var relearnable: Array[String] = [] if sel_is_egg else GameState.get_relearnable_moves(selected_party_idx)
@@ -230,8 +243,14 @@ func _refresh_lists() -> void:
 			var lbl := Label.new()
 			var m_name := mv.display_name if mv != null else mid.replace("_", " ").capitalize()
 			var m_type := mv.element_type.to_upper() if mv != null else "NORMAL"
+			var m_cat := "STAT"
+			if mv != null:
+				match mv.category:
+					MoveVFXData.Category.PHYSICAL: m_cat = "PHYS"
+					MoveVFXData.Category.SPECIAL: m_cat = "SPEC"
+					_: m_cat = "STAT"
 			var m_pow := str(mv.power) if (mv != null and mv.power > 0) else "--"
-			lbl.text = "%s [%s] PWR:%s" % [m_name, m_type, m_pow]
+			lbl.text = "%s [%s·%s] %s" % [m_name, m_type, m_cat, m_pow]
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lbl.add_theme_font_override("font", fnt)
 			lbl.add_theme_font_size_override("font_size", 5)
@@ -251,19 +270,21 @@ func _refresh_lists() -> void:
 	UIFocusHelper.ensure_focus_mode_all(_move_btns)
 	UIFocusHelper.wire_vertical_list(_party_btns, true)
 	UIFocusHelper.wire_vertical_list(_move_btns, true)
-	if not _party_btns.is_empty() and not _move_btns.is_empty():
-		var sel_party_btn := _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+	var sel_btn: Button = _party_btn_by_idx.get(selected_party_idx, null) as Button
+	if not is_instance_valid(sel_btn) and not _party_btns.is_empty():
+		sel_btn = _party_btns[0]
+	if is_instance_valid(sel_btn) and not _move_btns.is_empty():
 		for pb in _party_btns:
 			pb.focus_neighbor_right = _move_btns[0].get_path()
 		for mb in _move_btns:
-			mb.focus_neighbor_left = sel_party_btn.get_path()
+			mb.focus_neighbor_left = sel_btn.get_path()
 	if is_instance_valid(_close_btn) and not _party_btns.is_empty():
 		_close_btn.focus_neighbor_bottom = _party_btns[0].get_path()
 	var focus_target: Control = null
 	if _focus_moves_next and not _move_btns.is_empty():
 		focus_target = _move_btns[0]
-	elif not _party_btns.is_empty():
-		focus_target = _party_btns[clampi(selected_party_idx, 0, _party_btns.size() - 1)]
+	elif is_instance_valid(sel_btn):
+		focus_target = sel_btn
 	elif is_instance_valid(_close_btn):
 		focus_target = _close_btn
 	_focus_moves_next = false
@@ -279,9 +300,11 @@ func _request_relearn(move_id: String) -> void:
 	if moves.size() < GameState.MAX_MOVES:
 		moves.append(move_id)
 		mon["moves"] = moves
+		GameState._record_learned_move_history(mon, move_id)
 		GameState.party[selected_party_idx] = mon
 		GameState.party_move_learned.emit(selected_party_idx, move_id, "")
 		GameState.party_changed.emit()
+		GameState.save_game()
 		move_relearned.emit(selected_party_idx, move_id)
 		_status_lbl.text = "Elder Kael restored %s cleanly!" % move_id.replace("_", " ").capitalize()
 		_refresh_lists()
@@ -326,9 +349,12 @@ func _commit_replace(slot_idx: int) -> void:
 	var old_id := str(moves[slot_idx])
 	moves[slot_idx] = _pending_move_id
 	mon["moves"] = moves
+	GameState._record_learned_move_history(mon, old_id)
+	GameState._record_learned_move_history(mon, _pending_move_id)
 	GameState.party[selected_party_idx] = mon
 	GameState.party_move_learned.emit(selected_party_idx, _pending_move_id, old_id)
 	GameState.party_changed.emit()
+	GameState.save_game()
 	var learned := _pending_move_id
 	move_relearned.emit(selected_party_idx, learned)
 	_status_lbl.text = "Replaced %s with %s!" % [old_id.replace("_", " ").capitalize(), learned.replace("_", " ").capitalize()]

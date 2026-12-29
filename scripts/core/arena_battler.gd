@@ -3854,8 +3854,9 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	var drained: int = 0
 	var recoil_taken: int = 0
 	if total_hit_dmg > 0:
-		if move_data.drain_percent > 0.0 and state != State.FAINT and hp > 0 and hp < max_hp:
-			var drain_amt: int = maxi(1, int(round(float(total_hit_dmg) * move_data.drain_percent)))
+		# Canon Pokémon rule: Drain moves (Giga Drain, Drain Punch, Oblivion Wing) ONLY heal from direct HP damage, never off a Substitute!
+		if total_dealt > 0 and move_data.drain_percent > 0.0 and state != State.FAINT and hp > 0 and hp < max_hp:
+			var drain_amt: int = maxi(1, int(round(float(total_dealt) * move_data.drain_percent)))
 			var old_hp: int = hp
 			hp = mini(max_hp, hp + drain_amt)
 			drained = hp - old_hp

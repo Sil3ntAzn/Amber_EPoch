@@ -7646,19 +7646,44 @@ func get_relearnable_moves(party_index: int) -> Array[String]:
 		return result
 
 	var member: Dictionary = party[party_index]
-	var species_key := str(member.get("species_id", "")).strip_edges().to_lower()
+	if bool(member.get("is_egg", false)):
+		return result
 	var level := int(member.get("level", 1))
 	var known_moves: Array = member.get("moves", [])
 
-	var learnset: Array = get_species_learnset(species_key)
-	if learnset.is_empty():
-		return result
+	var species_keys: Array[String] = []
+	if bool(member.get("is_triple_fused", false)):
+		for tid_raw in (member.get("triple_species_ids", []) as Array):
+			var tid := str(tid_raw).strip_edges().to_lower()
+			if not tid.is_empty() and not species_keys.has(tid):
+				species_keys.append(tid)
+	elif bool(member.get("is_fused", false)):
+		var h_id := str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
+		var b_id := str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
+		if not h_id.is_empty():
+			species_keys.append(h_id)
+		if not b_id.is_empty() and not species_keys.has(b_id):
+			species_keys.append(b_id)
+	else:
+		var sp_k := str(member.get("species_id", "")).strip_edges().to_lower()
+		if not sp_k.is_empty():
+			species_keys.append(sp_k)
 
-	for entry in learnset:
-		if int(entry["level"]) <= level:
-			var move_id := str(entry["move_id"])
-			if not known_moves.has(move_id) and not result.has(move_id):
-				result.append(move_id)
+	for sk in species_keys:
+		var learnset: Array = get_species_learnset(sk)
+		for entry in learnset:
+			if int(entry["level"]) <= level:
+				var move_id := str(entry["move_id"]).strip_edges().to_lower()
+				if not move_id.is_empty() and MoveDatabase.has_move(move_id) and not known_moves.has(move_id) and not result.has(move_id):
+					result.append(move_id)
+
+	for hist_key in ["learned_move_history", "learned_moves"]:
+		var hist_var: Variant = member.get(hist_key, [])
+		if hist_var is Array:
+			for hm in (hist_var as Array):
+				var h_mid := str(hm).strip_edges().to_lower()
+				if not h_mid.is_empty() and MoveDatabase.has_move(h_mid) and not known_moves.has(h_mid) and not result.has(h_mid):
+					result.append(h_mid)
 
 	return result
 
@@ -8663,6 +8688,17 @@ func swap_party_positions(idx_a: int, idx_b: int, auto_save: bool = false) -> bo
 	return true
 
 
+func _record_learned_move_history(member: Dictionary, move_id: String) -> void:
+	var clean_id := move_id.strip_edges().to_lower()
+	if clean_id.is_empty():
+		return
+	var hist: Array = (member.get("learned_move_history", member.get("learned_moves", [])) as Array).duplicate()
+	if not hist.has(clean_id):
+		hist.append(clean_id)
+	member["learned_move_history"] = hist
+	member["learned_moves"] = hist.duplicate()
+
+
 func relearn_party_move(
 	party_index: int,
 	move_id: String,
@@ -8681,11 +8717,14 @@ func relearn_party_move(
 		return false
 
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return false
 	var moves: Array = member.get("moves", [])
 
 	if moves.size() < MAX_MOVES:
 		moves.append(move_id)
 		member["moves"] = moves
+		_record_learned_move_history(member, move_id)
 		party_move_learned.emit(party_index, move_id, "")
 	else:
 		var popup := MoveLearnPopup.new(member, move_id, font)
@@ -8703,6 +8742,8 @@ func relearn_party_move(
 		var replaced_id := str(moves[replace_slot])
 		moves[replace_slot] = move_id
 		member["moves"] = moves
+		_record_learned_move_history(member, replaced_id)
+		_record_learned_move_history(member, move_id)
 		party_move_learned.emit(party_index, move_id, replaced_id)
 
 	if cost_key != "":
@@ -10115,8 +10156,29 @@ func fuse_party_members(
 	var body_mon: Dictionary = party[body_party_index].duplicate(true)
 	if bool(head_mon.get("is_egg", false)) or bool(body_mon.get("is_egg", false)):
 		return { "ok": false, "reason": "cannot_fuse_egg" }
-	if bool(head_mon.get("is_fused", false)) or bool(body_mon.get("is_fused", false)):
+	if bool(head_mon.get("is_fused", false)) or bool(body_mon.get("is_fused", false)) or bool(head_mon.get("is_triple_fused", false)) or bool(body_mon.get("is_triple_fused", false)):
 		return { "ok": false, "reason": "already_fused" }
+
+	# Prevent silent loss or duplication of held items across Head & Body parents!
+	var head_held := str(head_mon.get("held_item", "")).strip_edges().to_lower()
+	var body_held := str(body_mon.get("held_item", "")).strip_edges().to_lower()
+	var fused_held := head_held
+	if fused_held.is_empty() and not body_held.is_empty():
+		fused_held = body_held
+	elif not head_held.is_empty() and not body_held.is_empty():
+		add_item(body_held, 1, false)
+	head_mon["held_item"] = ""
+	body_mon["held_item"] = ""
+
+	var combined_hist: Array[String] = []
+	for p_src in [head_mon, body_mon]:
+		for hk in ["moves", "learned_move_history", "learned_moves"]:
+			var arr_v: Variant = p_src.get(hk, [])
+			if arr_v is Array:
+				for mv_x in (arr_v as Array):
+					var m_s := str(mv_x).strip_edges().to_lower()
+					if not m_s.is_empty() and not combined_hist.has(m_s):
+						combined_hist.append(m_s)
 
 	var h_key := str(head_mon.get("species_id", "")).strip_edges().to_lower()
 	var b_key := str(body_mon.get("species_id", "")).strip_edges().to_lower()
@@ -10157,8 +10219,9 @@ func fuse_party_members(
 		"nature": str(head_mon.get("nature", "hardy")),
 		"base_stats": (calc["base_stats"] as Dictionary).duplicate(true),
 		"moves": (calc["moves"] as Array).duplicate(),
+		"learned_move_history": combined_hist,
 		"evs": _ensure_member_evs(head_mon).duplicate(true),
-		"held_item": str(head_mon.get("held_item", "")),
+		"held_item": fused_held,
 		"status": "",
 		"ability": str(calc["ability"]),
 		"is_shiny": is_shiny,
@@ -10456,11 +10519,24 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 		head_mon = (fused["original_head_snapshot"] as Dictionary).duplicate(true)
 	else:
 		head_mon = create_creature(head_sp, fused_lvl)
+	var orig_head_sp := str(head_mon.get("species_id", "")).strip_edges().to_lower()
 	head_mon["species_id"] = head_sp
 	head_mon["is_fused"] = false
+	head_mon["is_triple_fused"] = false
+	for fk in ["head_species_id", "body_species_id", "head_id", "body_id", "is_self_fusion", "original_head_snapshot", "original_body_snapshot", "fusion_sprite_variant", "fusion_sprite_index"]:
+		head_mon.erase(fk)
+	if head_sp != orig_head_sp or not (head_mon.get("base_stats") is Dictionary) or (head_mon.get("base_stats") as Dictionary).is_empty():
+		var h_meta := get_species_data(head_sp)
+		if not h_meta.is_empty():
+			if h_meta.get("base_stats") is Dictionary:
+				head_mon["base_stats"] = (h_meta["base_stats"] as Dictionary).duplicate(true)
+			if h_meta.get("types") is Array and not (h_meta["types"] as Array).is_empty():
+				head_mon["types"] = (h_meta["types"] as Array).duplicate()
+			if not bool(head_mon.get("is_nicknamed", false)):
+				head_mon["display_name"] = str(h_meta.get("display_name", head_sp.capitalize()))
 	head_mon["level"] = maxi(int(head_mon.get("level", 1)), fused_lvl)
 	head_mon["exp"] = int(head_mon.get("exp", 0)) + split_exp
-	head_mon["held_item"] = str(fused.get("held_item", head_mon.get("held_item", "")))
+	head_mon["held_item"] = str(fused.get("held_item", "")).strip_edges().to_lower()
 	_recalculate_member_stats(head_mon)
 	head_mon["hp"] = mini(int(head_mon.get("max_hp", 20)), maxi(1, int(fused.get("hp", int(head_mon.get("max_hp", 20))))))
 
@@ -10469,10 +10545,24 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 		body_mon = (fused["original_body_snapshot"] as Dictionary).duplicate(true)
 	else:
 		body_mon = create_creature(body_sp, fused_lvl)
+	var orig_body_sp := str(body_mon.get("species_id", "")).strip_edges().to_lower()
 	body_mon["species_id"] = body_sp
 	body_mon["is_fused"] = false
+	body_mon["is_triple_fused"] = false
+	for fk2 in ["head_species_id", "body_species_id", "head_id", "body_id", "is_self_fusion", "original_head_snapshot", "original_body_snapshot", "fusion_sprite_variant", "fusion_sprite_index"]:
+		body_mon.erase(fk2)
+	if body_sp != orig_body_sp or not (body_mon.get("base_stats") is Dictionary) or (body_mon.get("base_stats") as Dictionary).is_empty():
+		var b_meta := get_species_data(body_sp)
+		if not b_meta.is_empty():
+			if b_meta.get("base_stats") is Dictionary:
+				body_mon["base_stats"] = (b_meta["base_stats"] as Dictionary).duplicate(true)
+			if b_meta.get("types") is Array and not (b_meta["types"] as Array).is_empty():
+				body_mon["types"] = (b_meta["types"] as Array).duplicate()
+			if not bool(body_mon.get("is_nicknamed", false)):
+				body_mon["display_name"] = str(b_meta.get("display_name", body_sp.capitalize()))
 	body_mon["level"] = maxi(int(body_mon.get("level", 1)), fused_lvl)
 	body_mon["exp"] = int(body_mon.get("exp", 0)) + split_exp
+	body_mon["held_item"] = ""
 	_recalculate_member_stats(body_mon)
 	body_mon["hp"] = int(body_mon.get("max_hp", 20))
 
