@@ -1473,9 +1473,20 @@ func _tick_taunt(delta: float) -> void:
 
 
 func execute_haze() -> void:
+	var seen: Dictionary = {}
 	reset_stat_stages()
+	seen[get_instance_id()] = true
+	if is_inside_tree():
+		for grp in ["player_battlers", "enemy_battlers"]:
+			for raw_n in get_tree().get_nodes_in_group(grp):
+				if raw_n is ArenaBattler and is_instance_valid(raw_n):
+					var ab := raw_n as ArenaBattler
+					if not seen.has(ab.get_instance_id()) and ab.state != State.FAINT and ab.hp > 0:
+						seen[ab.get_instance_id()] = true
+						ab.reset_stat_stages()
 	for opp in get_opposing_battlers():
-		if is_instance_valid(opp) and opp.state != State.FAINT and opp.hp > 0:
+		if is_instance_valid(opp) and not seen.has(opp.get_instance_id()) and opp.state != State.FAINT and opp.hp > 0:
+			seen[opp.get_instance_id()] = true
 			opp.reset_stat_stages()
 
 	_emit_callout("ALL STAT CHANGES RESET!", Color(0.72, 0.84, 0.96), Vector2(0, -16))
@@ -3412,6 +3423,14 @@ func _execute_heal_bell() -> int:
 	if status != StatusCondition.NONE:
 		clear_status()
 		cured_count += 1
+	if is_inside_tree():
+		var own_grp := "player_battlers" if is_in_group("player_battlers") else "enemy_battlers"
+		for raw_n in get_tree().get_nodes_in_group(own_grp):
+			if raw_n is ArenaBattler and raw_n != self and is_instance_valid(raw_n):
+				var ally := raw_n as ArenaBattler
+				if ally.state != State.FAINT and ally.hp > 0 and ally.status != StatusCondition.NONE:
+					ally.clear_status()
+					cured_count += 1
 	if is_in_group("player_battlers"):
 		for member in GameState.party:
 			if str(member.get("status", "")).strip_edges() != "":
@@ -3663,10 +3682,26 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		target._spawn_callout("IMMUNE!", Color(0.72, 0.76, 0.85))
 		return { "ok": true, "damage": 0, "effectiveness": 0.0 }
 
-	# Screen-shattering damaging attacks (e.g. Brick Break) destroy Reflect / Light Screen / Aurora Veil BEFORE damage calculation
+	# Screen-shattering damaging attacks (e.g. Brick Break, Mighty Cleave, Titan Breaker) destroy Reflect / Light Screen / Aurora Veil BEFORE damage calculation
 	if move_data.clears_screens and is_instance_valid(target):
 		if GameState.clear_side_screens(target.get_battle_side()):
 			target._emit_callout("BARRIERS SHATTERED!", Color(0.98, 0.74, 0.34), Vector2(0, -20))
+	if move_data.move_id == "titan_breaker" and GameState.active_terrain != GameState.Terrain.NONE:
+		GameState.clear_terrain()
+		_emit_callout("TERRAIN SHATTERED!", Color("#E87438"), Vector2(0, -20))
+
+	# Spectral Thief: steals all positive stat boosts from target BEFORE dealing damage!
+	if move_data.move_id == "spectral_thief" and is_instance_valid(target):
+		var stole_any := false
+		for sk in STAT_STAGE_KEYS:
+			var t_stg := int(target.stat_stages.get(sk, 0))
+			if t_stg > 0:
+				target.stat_stages[sk] = 0
+				modify_stat_stage(sk, t_stg, true)
+				stole_any = true
+		if stole_any:
+			target.stat_stages_changed.emit(target.stat_stages.duplicate())
+			_emit_callout("STOLE STAT BOOSTS!", Color("#A070FF"), Vector2(0, -18))
 
 	# 2. Damage & Hit Resolution (supports 2-5 multi-hit + SubstituteDecoy absorption & bleed-through)
 	var hits: int = _roll_multi_hit_count(move_data)
@@ -3868,7 +3903,7 @@ func take_damage(
 			return 0
 
 	var was_full_hp: bool = (hp >= max_hp)
-	var ignore_ability: bool = (attacker != null and bool(AbilityManager.get_ability_data(attacker.ability).get("ignores_defender_ability", false)))
+	var ignore_ability: bool = AbilityManager.move_ignores_defender_ability(attacker, move_data)
 	var dmg_f: float = float(raw_damage)
 
 	# Eviolite: 2/3 incoming Physical and Special damage (ignores Mold Breaker)
@@ -4050,7 +4085,7 @@ func _calculate_move_damage(
 		var eff_s := float(sp_atk) * get_stage_multiplier_from_value(s_stage)
 		is_phys = eff_p > eff_s
 	var atk_stat_key := "atk" if is_phys else "sp_atk"
-	var def_stat_key := "def" if (is_phys or move_data.move_id == "psyshock") else "sp_def"
+	var def_stat_key := "def" if (is_phys or move_data.move_id in ["psyshock", "psystrike", "secret_sword"]) else "sp_def"
 
 	var atk_stage := 0 if bool(ab_ctx.get("ignore_attacker_stages", false)) else int(stat_stages.get(atk_stat_key, 0))
 	var def_stage := 0 if (target == null or bool(ab_ctx.get("ignore_defender_stages", false))) else int(target.stat_stages.get(def_stat_key, 0))
@@ -4093,6 +4128,8 @@ func _calculate_move_damage(
 		move_power *= 2.0
 	elif move_data.move_id == "sap_scythe" and is_instance_valid(target) and (target.status != StatusCondition.NONE or int(target.stat_stages.get("spd", 0)) < 0):
 		move_power *= 1.5
+	elif move_data.move_id == "psyblade" and GameState.active_terrain == GameState.Terrain.ELECTRIC:
+		move_power *= 1.5
 
 	var base_dmg: float = (((2.0 * float(maxi(1, level)) / 5.0 + 2.0) * move_power * (effective_atk / effective_def)) / 50.0) + 2.0
 
@@ -4120,7 +4157,7 @@ func _calculate_move_damage(
 	# (Solid Amber, Prism Armor, Magma Mantle, Carved Bastion, Heart of the Accord)
 	if eff < 1.0 and has_ability("tinted_lens"):
 		dmg *= 2.0
-	var attacker_ignores_def_ab := bool(AbilityManager.get_ability_data(ability).get("ignores_defender_ability", false))
+	var attacker_ignores_def_ab := AbilityManager.move_ignores_defender_ability(self, move_data)
 	if eff > 1.0 and target != null and not attacker_ignores_def_ab:
 		var def_se_mult: float = float(AbilityManager.get_ability_data(target.ability).get("super_effective_dmg_mult", 1.0))
 		if def_se_mult > 0.0 and def_se_mult < 1.0:

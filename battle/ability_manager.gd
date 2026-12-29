@@ -832,6 +832,21 @@ static func _get_arena_environment(battler: ArenaBattler) -> Node:
 	return null
 
 
+const ABILITY_IGNORING_MOVES: Array[String] = [
+	"sunsteel_strike",
+	"moongeist_beam",
+	"photon_geyser",
+	"light_that_burns_the_sky",
+]
+
+static func move_ignores_defender_ability(attacker: ArenaBattler, move_data: MoveVFXData) -> bool:
+	if attacker != null and bool(get_ability_data(attacker.ability).get("ignores_defender_ability", false)):
+		return true
+	if move_data != null and ABILITY_IGNORING_MOVES.has(move_data.move_id.strip_edges().to_lower()):
+		return true
+	return false
+
+
 static func _is_ability_suppressed(attacker: ArenaBattler, _defender: ArenaBattler) -> bool:
 	if attacker == null:
 		return false
@@ -1225,7 +1240,7 @@ static func on_before_hit(
 
 	var a_def := get_ability_data(attacker.ability) if attacker != null else {}
 	var d_def := get_ability_data(defender.ability) if defender != null else {}
-	var suppressed := _is_ability_suppressed(attacker, defender)
+	var suppressed := _is_ability_suppressed(attacker, defender) or move_ignores_defender_ability(attacker, move_data)
 	var preview_only := bool(hit_ctx.get("preview_only", false))
 	var eff_move_type := (attacker.get_effective_move_type(move_data) if attacker != null else move_data.element_type).strip_edges()
 	var elem_lower := eff_move_type.to_lower()

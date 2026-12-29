@@ -1449,6 +1449,88 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(tc_interrupt_ok), tc_base_dmg, tc_int_dmg, str(tw_ground_immune), str(ko_cleared_ok),
 		])
 
+	# I8.22 v1.8.44 Fixes:
+	#  - Psystrike & Secret Sword target physical Defense (not Sp. Def)
+	#  - Mighty Cleave, Hyperspace Hole & Shadow Force bypass Protect (and Mighty Cleave shatters screens)
+	#  - Sunsteel Strike / Moongeist Beam / Photon Geyser / Light That Burns the Sky ignore Disguise & Sturdy
+	#  - Spectral Thief steals target's positive stat boosts BEFORE dealing damage
+	#  - Psyblade gets 1.5x power boost on Electric Terrain; Titan Breaker shatters both barriers & terrain
+	#  - Haze & Heal Bell affect BOTH active allies in 2v2 Doubles!
+	var m_44a := GameState.create_creature("mewtwo", 70)
+	m_44a["moves"] = ["psystrike", "secret_sword", "spectral_thief", "sunsteel_strike"]
+	var m_44b := GameState.create_creature("blastoise", 70)
+	m_44b["moves"] = ["haze", "heal_bell", "mighty_cleave", "titan_breaker"]
+	_reset_party([m_44a, m_44b])
+	var e_44a := GameState.create_creature("snorlax", 65)
+	e_44a["moves"] = ["tackle"]
+	var e_44b := GameState.create_creature("tyranitar", 65)
+	e_44b["moves"] = ["tackle"]
+	var v44_arena := await _spawn_arena({
+		"mode": "trainer",
+		"is_trainer_battle": true,
+		"battle_format": "doubles_2v2",
+		"trainer_id": "test_i822_sig_moves",
+		"trainer_name": "SigMove QA",
+		"party_roster": [e_44a, e_44b],
+		"is_simulated": true,
+	})
+	var p44 := v44_arena.player_battler
+	var p44_ally: ArenaBattler = v44_arena.player_battlers[1] if v44_arena.player_battlers.size() > 1 else null
+	var e44 := v44_arena.enemy_battler
+	# 1. Psystrike & Secret Sword target physical def (high sp_def=300 vs low def=40)
+	e44.types = ["Normal"]
+	e44.def = 40
+	e44.sp_def = 300
+	var dmg_psychic := p44._calculate_move_damage(MoveDatabase.get_move("psychic"), e44, false, 1.0, {})
+	var dmg_psystrike := p44._calculate_move_damage(MoveDatabase.get_move("psystrike"), e44, false, 1.0, {})
+	var dmg_ssword := p44._calculate_move_damage(MoveDatabase.get_move("secret_sword"), e44, false, 1.0, {})
+	var phys_def_target_ok := dmg_psystrike > dmg_psychic * 3 and dmg_ssword > dmg_psychic * 2
+	# 2. Protect pierce: Mighty Cleave, Hyperspace Hole & Shadow Force bypass active Protect
+	e44._protect_timer = 5.0
+	var pierce_ok := (not e44.try_block_with_protect(MoveDatabase.get_move("mighty_cleave"), p44)) \
+		and (not e44.try_block_with_protect(MoveDatabase.get_move("hyperspace_hole"), p44)) \
+		and (not e44.try_block_with_protect(MoveDatabase.get_move("shadow_force"), p44))
+	e44._protect_timer = 0.0
+	# 3. Sunsteel Strike & Moongeist Beam bypass Disguise!
+	e44.ability = "disguise"
+	e44._disguise_broken = false
+	var ab_sun := AbilityManager.on_before_hit(p44, e44, MoveDatabase.get_move("sunsteel_strike"), {})
+	var ab_moon := AbilityManager.on_before_hit(p44, e44, MoveDatabase.get_move("moongeist_beam"), {})
+	var ignore_disguise_ok := (not bool(ab_sun.get("cancelled", true))) and (not bool(ab_moon.get("cancelled", true)))
+	# 4. Spectral Thief steals target's +2 Atk / +2 Def BEFORE hitting!
+	e44.ability = "overgrow"
+	e44.types = ["Water"]
+	e44.hp = 9999; e44.max_hp = 9999
+	e44.stat_stages["atk"] = 2
+	e44.stat_stages["def"] = 2
+	p44.stat_stages["atk"] = 0
+	p44.stat_stages["def"] = 0
+	p44.use_move(MoveDatabase.get_move("spectral_thief"), e44)
+	var steal_ok := int(p44.stat_stages.get("atk", 0)) == 2 and int(p44.stat_stages.get("def", 0)) == 2 and int(e44.stat_stages.get("atk", 0)) == 0 and int(e44.stat_stages.get("def", 0)) == 0
+	# 5. Psyblade 1.5x on Electric Terrain & Titan Breaker shatters Terrain + Screens!
+	GameState.clear_terrain()
+	var pb_clear := p44._calculate_move_damage(MoveDatabase.get_move("psyblade"), e44, false, 1.0, {})
+	GameState.set_terrain(GameState.Terrain.ELECTRIC, 99.0)
+	var pb_et := p44._calculate_move_damage(MoveDatabase.get_move("psyblade"), e44, false, 1.0, {})
+	var psyblade_ok := pb_clear > 0 and pb_et >= int(round(float(pb_clear) * 1.40))
+	GameState.set_side_screen("enemy", "reflect", 20.0)
+	p44.use_move(MoveDatabase.get_move("titan_breaker"), e44)
+	var titan_shatter_ok := (GameState.active_terrain == GameState.Terrain.NONE) and (not GameState.has_side_screen("enemy", "reflect"))
+	# 6. 2v2 Doubles Haze resets ally stages & Heal Bell cures active ally status!
+	var doubles_support_ok := false
+	if is_instance_valid(p44_ally):
+		p44_ally.stat_stages["atk"] = 3
+		p44_ally.status = ArenaBattler.StatusCondition.BURN
+		p44.execute_haze()
+		p44._execute_heal_bell()
+		doubles_support_ok = int(p44_ally.stat_stages.get("atk", -1)) == 0 and p44_ally.status == ArenaBattler.StatusCondition.NONE
+	await _despawn(v44_arena)
+	_check(phys_def_target_ok and pierce_ok and ignore_disguise_ok and steal_ok and psyblade_ok and titan_shatter_ok and doubles_support_ok,
+		"I8.22 v1.8.44 DefTarget=%s(%d/%d vs %d), Pierce=%s, IgnoreDisguise=%s, Steal=%s, Psyblade=%s(%d->%d), Titan=%s, 2v2HazeBell=%s" % [
+			str(phys_def_target_ok), dmg_psystrike, dmg_ssword, dmg_psychic, str(pierce_ok), str(ignore_disguise_ok),
+			str(steal_ok), str(psyblade_ok), pb_clear, pb_et, str(titan_shatter_ok), str(doubles_support_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

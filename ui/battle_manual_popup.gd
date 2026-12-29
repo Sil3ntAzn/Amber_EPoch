@@ -17,8 +17,8 @@ const PAGES: Array[Dictionary] = [
 		"accent": Color("#F4A236"),
 		"diagram": "arena",
 		"bullets": [
-			"• REAL-TIME COMBAT: No turn waiting! Creatures move, kite, and fire moves on individual COOLDOWNS instead of PP.",
-			"• CONTROLS: Auto-Battle AI runs live, or steer manually (WASD/Arrows). Fire moves with keys 1–4; swap bench allies anytime.",
+			"• REAL-TIME & CLASSIC MODES: Switch anytime in Trainer Settings between fast cooldown Real-Time combat and authentic Classic Turn-Based battles (PP, Speed order, Priority).",
+			"• CONTROLS: Auto-Battle AI runs live, or steer manually (WASD/Arrows). Fire moves with keys 1-4; swap bench allies anytime.",
 			"• RANGE & POSITIONING: Stay inside a move's range ring to trigger strikes cleanly while dodging telegraphed bursts.",
 		],
 	},
@@ -117,7 +117,7 @@ func select_tab(tab_index: int, play_sfx: bool = true) -> void:
 	var accent: Color = page["accent"] as Color
 
 	if is_instance_valid(_main_panel):
-		_main_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
+		_main_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	if is_instance_valid(_page_title_lbl):
 		_page_title_lbl.text = str(page["title"])
 		_page_title_lbl.add_theme_color_override("font_color", accent.lightened(0.18))
@@ -126,13 +126,8 @@ func select_tab(tab_index: int, play_sfx: bool = true) -> void:
 
 	for i in range(_tab_buttons.size()):
 		var btn: Button = _tab_buttons[i]
-		var tab_accent: Color = PAGES[i]["accent"] as Color
 		var is_sel := (i == _active_tab)
-		btn.add_theme_stylebox_override(
-			"normal",
-			_make_style(Color("#322618") if is_sel else Color("#181920"), tab_accent if is_sel else Color("#6E5030"), 1, 3)
-		)
-		btn.add_theme_color_override("font_color", Color("#FFE8B0") if is_sel else Color("#C8BEA8"))
+		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 6, is_sel)
 
 	if is_instance_valid(_body_box):
 		for child in _body_box.get_children():
@@ -219,6 +214,7 @@ func _build_ui() -> void:
 
 	_close_btn = _make_button("CLOSE [ESC]")
 	_close_btn.custom_minimum_size = Vector2(72.0, 16.0)
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 6, false, true)
 	_close_btn.pressed.connect(close)
 	header.add_child(_close_btn)
 
@@ -268,10 +264,15 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(scroll)
 	body_hbox.add_child(scroll)
 
+	var body_pad := MarginContainer.new()
+	body_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_pad.add_theme_constant_override("margin_right", 4)
+	scroll.add_child(body_pad)
+
 	_body_box = VBoxContainer.new()
 	_body_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body_box.add_theme_constant_override("separation", 3)
-	scroll.add_child(_body_box)
+	body_pad.add_child(_body_box)
 
 	# Footer Hint Bar
 	_page_footer_lbl = Label.new()
