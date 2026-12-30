@@ -153,8 +153,12 @@ func _enforce_on_node(node: Node) -> void:
 			if is_ui_layer and cl.layer < MIN_UI_CANVAS_LAYER:
 				cl.layer = MIN_UI_CANVAS_LAYER
 
-	# 1. Force crisp nearest-neighbor on all 2D & UI nodes
-	if node is CanvasItem:
+	# 1. Force crisp nearest-neighbor on all 2D pixel-art/UI containers & icons, while allowing
+	#    pure native-DPI text nodes (Label, RichTextLabel, LineEdit) smooth linear glyph sampling
+	#    so antialiased TrueType typography stays razor-crisp at 720p/1080p/4K without pixel shimmer.
+	if node is Label or node is RichTextLabel or node is LineEdit:
+		(node as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	elif node is CanvasItem:
 		(node as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	# 2. Force crisp nearest-neighbor on 3D billboards/sprites & auto-ground upright props/actors

@@ -123,11 +123,10 @@ func _ensure_zone_banner_nodes() -> void:
 	_zone_title_lbl = Label.new()
 	_zone_title_lbl.name = "ZoneTitleLabel"
 	_zone_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_zone_title_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_zone_title_lbl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
 	_zone_title_lbl.add_theme_font_size_override("font_size", 8)
 	_zone_title_lbl.add_theme_color_override("font_color", Color("#FFF0C2"))
-	_zone_title_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.04, 0.96))
+	_zone_title_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.72))
 	_zone_title_lbl.add_theme_constant_override("shadow_offset_x", 1)
 	_zone_title_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	vbox.add_child(_zone_title_lbl)
@@ -145,11 +144,10 @@ func _ensure_zone_banner_nodes() -> void:
 	_zone_sub_lbl = Label.new()
 	_zone_sub_lbl.name = "HabitatSubtitleLabel"
 	_zone_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_zone_sub_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_zone_sub_lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
 	_zone_sub_lbl.add_theme_font_size_override("font_size", 6)
 	_zone_sub_lbl.add_theme_color_override("font_color", Color("#EAD8B5"))
-	_zone_sub_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.04, 0.94))
+	_zone_sub_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.70))
 	_zone_sub_lbl.add_theme_constant_override("shadow_offset_x", 1)
 	_zone_sub_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	vbox.add_child(_zone_sub_lbl)

@@ -89,15 +89,16 @@ static func get_display_font() -> Font:
 		if base_f != null:
 			if base_f is FontFile:
 				var ff := base_f as FontFile
-				ff.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-				ff.hinting = TextServer.HINTING_NONE
-				ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+				ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+				ff.hinting = TextServer.HINTING_LIGHT
+				ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+				ff.oversampling = 0.0
 			var fv := FontVariation.new()
 			fv.base_font = base_f
 			fv.variation_embolden = 0.0
-			fv.variation_opentype = { "wght": 660, "wdth": 100 }
+			fv.variation_opentype = { "wght": 640, "wdth": 100 }
 			fv.spacing_glyph = 0
-			fv.spacing_space = 2
+			fv.spacing_space = 1
 			_cached_display_font = fv
 			return _cached_display_font
 	return ThemeDB.fallback_font
@@ -226,6 +227,11 @@ var _last_dock_hover_sfx_msec: int = 0
 var _badges_margin: MarginContainer = null
 var _bottom_margin: MarginContainer = null
 var _bottom_center: CenterContainer = null
+var _console_vbox: VBoxContainer = null
+var _upper_wings_row: HBoxContainer = null
+var _bench_tray_panel: PanelContainer = null
+var _quick_belt_panel: PanelContainer = null
+var _quick_belt_dock: HBoxContainer = null
 var _bottom_dock_panel: PanelContainer = null
 var _dock_hbox: HBoxContainer = null
 var _bench_dock: HBoxContainer = null
@@ -244,9 +250,9 @@ var _dodge_key_badge: PanelContainer = null
 var _dodge_key_label: Label = null
 var _guard_key_badge: PanelContainer = null
 var _guard_key_label: Label = null
-const BOTTOM_CENTER_BASE_OFFSET_TOP: float = -42.0
-const BOTTOM_CENTER_BASE_OFFSET_BOTTOM: float = -2.0
-const CATCH_CELEBRATION_SLIDE_Y: float = 50.0
+const BOTTOM_CENTER_BASE_OFFSET_TOP: float = -62.0
+const BOTTOM_CENTER_BASE_OFFSET_BOTTOM: float = -3.0
+const CATCH_CELEBRATION_SLIDE_Y: float = 68.0
 
 var _moves_collapsed: bool = false
 var _collapse_tween: Tween = null
@@ -1080,13 +1086,13 @@ func _build_ui() -> void:
 	_medallion_center.name = "CenterMedallionHost"
 	_medallion_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_medallion_center.offset_top = 0
-	_medallion_center.offset_bottom = 35
+	_medallion_center.offset_bottom = 37
 	_medallion_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_medallion_center)
 
 	_center_medallion = PanelContainer.new()
 	_center_medallion.name = "UnifiedCenterMedallion"
-	_center_medallion.custom_minimum_size = Vector2(66.0, 31.5)
+	_center_medallion.custom_minimum_size = Vector2(72.0, 34.0)
 	_center_medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var med_empty := StyleBoxEmpty.new()
 	med_empty.content_margin_left = 2.0
@@ -1127,7 +1133,8 @@ func _build_ui() -> void:
 	_timer_label = Label.new()
 	_timer_label.text = "01:30"
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_hud_label(_timer_label, 5, Color("#F4EBD6"))
+	_style_hud_label(_timer_label, 6, Color("#F4EBD6"))
+	_timer_label.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
 	_timer_panel.add_child(_timer_label)
 
 	_medallion_divider = ColorRect.new()
@@ -1149,7 +1156,7 @@ func _build_ui() -> void:
 	_weather_panel = PanelContainer.new()
 	_weather_panel.name = "BattleWeatherBadge"
 	_weather_panel.visible = false
-	_weather_panel.custom_minimum_size = Vector2(56.0, 11.0)
+	_weather_panel.custom_minimum_size = Vector2(62.0, 12.5)
 	_weather_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_weather_panel.add_theme_stylebox_override("panel", _make_weather_tray_style(Color("#8C6239")))
 	_weather_panel.draw.connect(_draw_weather_pill_rivets.bind(_weather_panel))
@@ -1157,13 +1164,13 @@ func _build_ui() -> void:
 
 	var w_hb := HBoxContainer.new()
 	w_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	w_hb.add_theme_constant_override("separation", 2)
+	w_hb.add_theme_constant_override("separation", 3)
 	w_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_weather_panel.add_child(w_hb)
 
 	_weather_icon_rect = TextureRect.new()
 	_weather_icon_rect.name = "BattleWeatherIcon"
-	_weather_icon_rect.custom_minimum_size = Vector2(7.0, 7.0)
+	_weather_icon_rect.custom_minimum_size = Vector2(8.0, 8.0)
 	_weather_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_weather_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_weather_icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1172,13 +1179,13 @@ func _build_ui() -> void:
 
 	_weather_label = Label.new()
 	_weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_hud_label(_weather_label, 4, Color("#F4EBD6"))
+	_style_hud_label(_weather_label, 5, Color("#F4EBD6"))
 	w_hb.add_child(_weather_label)
 
 	_ow_weather_panel = PanelContainer.new()
 	_ow_weather_panel.name = "BroadcastWeatherBadge"
 	_ow_weather_panel.visible = true
-	_ow_weather_panel.custom_minimum_size = Vector2(56.0, 11.0)
+	_ow_weather_panel.custom_minimum_size = Vector2(62.0, 12.5)
 	_ow_weather_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ow_weather_panel.add_theme_stylebox_override("panel", _make_weather_tray_style(Color("#8C6239")))
 	_ow_weather_panel.draw.connect(_draw_weather_pill_rivets.bind(_ow_weather_panel))
@@ -1186,13 +1193,13 @@ func _build_ui() -> void:
 
 	var ow_hb := HBoxContainer.new()
 	ow_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	ow_hb.add_theme_constant_override("separation", 2)
+	ow_hb.add_theme_constant_override("separation", 3)
 	ow_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ow_weather_panel.add_child(ow_hb)
 
 	_ow_weather_icon_rect = TextureRect.new()
 	_ow_weather_icon_rect.name = "OverworldWeatherIcon"
-	_ow_weather_icon_rect.custom_minimum_size = Vector2(7.0, 7.0)
+	_ow_weather_icon_rect.custom_minimum_size = Vector2(8.0, 8.0)
 	_ow_weather_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_ow_weather_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_ow_weather_icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1201,7 +1208,7 @@ func _build_ui() -> void:
 
 	_ow_weather_label = Label.new()
 	_ow_weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_hud_label(_ow_weather_label, 4, Color("#F4A236").lightened(0.24))
+	_style_hud_label(_ow_weather_label, 5, Color("#F4A236").lightened(0.24))
 	ow_hb.add_child(_ow_weather_label)
 
 	_terrain_panel = PanelContainer.new()
@@ -1211,7 +1218,7 @@ func _build_ui() -> void:
 
 	_terrain_label = Label.new()
 	_terrain_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_hud_label(_terrain_label, 4, Color.WHITE)
+	_style_hud_label(_terrain_label, 5, Color.WHITE)
 	_terrain_panel.add_child(_terrain_label)
 	set_overworld_weather_badge("clear")
 
@@ -1255,7 +1262,7 @@ func _build_ui() -> void:
 	_top_banner_stack.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_top_banner_stack.offset_left = 10.0
 	_top_banner_stack.offset_right = -10.0
-	_top_banner_stack.offset_top = 35.0
+	_top_banner_stack.offset_top = 38.0
 	_top_banner_stack.offset_bottom = 160.0
 	_top_banner_stack.z_index = 9
 	_top_banner_stack.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -1389,11 +1396,11 @@ func _build_ui() -> void:
 	_battle_toast_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top_banner_stack.add_child(_battle_toast_slot)
 
-	# Capture Ball Quick-Select Bar (toggled by [O] / Right-click — sits cleanly above 40px bottom dock!)
+	# Capture Ball Quick-Select Bar (toggled by [O] / Right-click — sits cleanly above 2-tier command console!)
 	_orb_wheel_center = CenterContainer.new()
 	_orb_wheel_center.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_orb_wheel_center.offset_top = -68
-	_orb_wheel_center.offset_bottom = -44
+	_orb_wheel_center.offset_top = -92
+	_orb_wheel_center.offset_bottom = -64
 	_orb_wheel_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_orb_wheel_center)
 
@@ -1407,12 +1414,12 @@ func _build_ui() -> void:
 	_orb_wheel_row.add_theme_constant_override("separation", 3)
 	_orb_wheel_panel.add_child(_orb_wheel_row)
 
-	# Floating Carved-Bronze Tactical Telemetry Inspect Strip (color-coded BBCode + leading icon cleanly above 40px dock!)
+	# Floating Carved-Bronze Tactical Telemetry Inspect Strip (color-coded BBCode + leading icon cleanly above 2-tier console!)
 	_inspect_strip_center = CenterContainer.new()
 	_inspect_strip_center.name = "DockInspectStripCenter"
 	_inspect_strip_center.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_inspect_strip_center.offset_top = -59.0
-	_inspect_strip_center.offset_bottom = -44.0
+	_inspect_strip_center.offset_top = -80.0
+	_inspect_strip_center.offset_bottom = -64.0
 	_inspect_strip_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_inspect_strip_center)
 
@@ -1423,7 +1430,7 @@ func _build_ui() -> void:
 	_inspect_strip_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_inspect_strip_panel.add_theme_stylebox_override(
 		"panel",
-		MesozoicUIStyle.make_chamfered_card_9slice(Color("#12141B"), Color("#C89448"), 7, 2, 2, false)
+		MesozoicUIStyle.make_chamfered_card_9slice(Color("#12141B"), Color("#C89448"), 7, 3, 2, false)
 	)
 	_inspect_strip_panel.draw.connect(_draw_inspect_strip_trim.bind(_inspect_strip_panel))
 	_inspect_strip_center.add_child(_inspect_strip_panel)
@@ -1431,13 +1438,13 @@ func _build_ui() -> void:
 	var insp_hb := HBoxContainer.new()
 	insp_hb.name = "DockInspectRow"
 	insp_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	insp_hb.add_theme_constant_override("separation", 3)
+	insp_hb.add_theme_constant_override("separation", 4)
 	insp_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_inspect_strip_panel.add_child(insp_hb)
 
 	_inspect_strip_icon = TextureRect.new()
 	_inspect_strip_icon.name = "DockInspectIcon"
-	_inspect_strip_icon.custom_minimum_size = Vector2(7.0, 7.0)
+	_inspect_strip_icon.custom_minimum_size = Vector2(8.0, 8.0)
 	_inspect_strip_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_inspect_strip_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_inspect_strip_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1458,11 +1465,12 @@ func _build_ui() -> void:
 	if insp_f != null:
 		_inspect_strip_rich.add_theme_font_override("normal_font", insp_f)
 		_inspect_strip_rich.add_theme_font_override("bold_font", MesozoicUIStyle.get_title_font())
-	_inspect_strip_rich.add_theme_font_size_override("normal_font_size", 5)
-	_inspect_strip_rich.add_theme_font_size_override("bold_font_size", 5)
+	_inspect_strip_rich.add_theme_font_size_override("normal_font_size", 6)
+	_inspect_strip_rich.add_theme_font_size_override("bold_font_size", 6)
 	_inspect_strip_rich.add_theme_color_override("default_color", Color("#F7EED8"))
-	_inspect_strip_rich.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.94))
-	_inspect_strip_rich.add_theme_constant_override("outline_size", 1)
+	_inspect_strip_rich.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.05, 0.72))
+	_inspect_strip_rich.add_theme_constant_override("shadow_offset_x", 1)
+	_inspect_strip_rich.add_theme_constant_override("shadow_offset_y", 1)
 	insp_hb.add_child(_inspect_strip_rich)
 
 	# Keep hidden plain Label synced so get_dock_inspect_text() preserves clean plain-text API
@@ -1545,8 +1553,9 @@ func _build_ui() -> void:
 	)
 	_primal_bar_panel.add_child(_hud_swap_btn)
 
-	# Single Carved-Basalt & Aged-Bronze 9-Slice Bottom Command Dock (40px tall with 32px cards):
-	#   Party [TAB]  |  Moves [1-4]  |  Tactics (PRML / DDG / GRD / AUTO)  |  Catch Ball
+	# Spacious Two-Tier Carved-Basalt & Aged-Bronze Battle Command Console (59px total — zero squishing!):
+	#   Upper Floating Wings (20px): Left Party Bench Tray ([TAB] + roomy 24x16 portraits) | Open Center | Right Quick Belt (HEAL + CATCH)
+	#   Main Command Dock (37px):    Spacious 57x34 Move Cards [1-4] | Sculpted Bronze Pillar | Spacious 25.5x34 Tactical Tiles (PRML / DDG / GRD / AUTO)
 	_bottom_center = CenterContainer.new()
 	_bottom_center.name = "BottomCommandCenter"
 	_bottom_center.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -1555,108 +1564,42 @@ func _build_ui() -> void:
 	_bottom_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_bottom_center)
 
-	_bottom_dock_panel = PanelContainer.new()
-	_bottom_dock_panel.name = "BottomCommandDock"
-	_bottom_dock_panel.clip_contents = false
-	_bottom_dock_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_bottom_dock_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_bottom_dock_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(4, 4, false))
-	_bottom_center.add_child(_bottom_dock_panel)
+	_console_vbox = VBoxContainer.new()
+	_console_vbox.name = "BottomConsoleStack"
+	_console_vbox.alignment = BoxContainer.ALIGNMENT_END
+	_console_vbox.add_theme_constant_override("separation", 2)
+	_console_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bottom_center.add_child(_console_vbox)
 
-	_dock_hbox = HBoxContainer.new()
-	_dock_hbox.name = "BottomCommandRow"
-	_dock_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	_dock_hbox.add_theme_constant_override("separation", 2)
-	_bottom_dock_panel.add_child(_dock_hbox)
+	# Upper Wing Strip: Left Party Bench Tray + Open Arena Center + Right Quick-Heal/Catch Belt
+	_upper_wings_row = HBoxContainer.new()
+	_upper_wings_row.name = "UpperCommandWings"
+	_upper_wings_row.custom_minimum_size = Vector2(364.0, 20.0)
+	_upper_wings_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_upper_wings_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_upper_wings_row.add_theme_constant_override("separation", 4)
+	_upper_wings_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_console_vbox.add_child(_upper_wings_row)
 
-	# Zone 1: Party [TAB] Bench Switch Strip host
-	_bench_dock = HBoxContainer.new()
-	_bench_dock.name = "BottomBenchDock"
-	_bench_dock.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_bench_dock.add_theme_constant_override("separation", 2)
-	_dock_hbox.add_child(_bench_dock)
+	_bench_tray_panel = PanelContainer.new()
+	_bench_tray_panel.name = "UpperBenchTray"
+	_bench_tray_panel.visible = false
+	_bench_tray_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bench_tray_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_bench_tray_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(3, 2, false))
+	_upper_wings_row.add_child(_bench_tray_panel)
 
-	_bench_divider = ColorRect.new()
-	_bench_divider.name = "BenchDivider"
-	_bench_divider.color = Color(0.0, 0.0, 0.0, 0.0)
-	_bench_divider.custom_minimum_size = Vector2(2.0, 28.0)
-	_bench_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_bench_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bench_divider.draw.connect(_draw_bronze_pillar_divider.bind(_bench_divider))
-	_dock_hbox.add_child(_bench_divider)
-
-	# Zone 2: Moves [1-4]
-	_moves_bar = HBoxContainer.new()
-	_moves_bar.name = "MovesBar"
-	_moves_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_moves_bar.add_theme_constant_override("separation", 2)
-	_dock_hbox.add_child(_moves_bar)
-
-	# Lightweight centered AUTO indicator shown when AUTO collapses the 4 move pills
-	_auto_collapsed_pill = PanelContainer.new()
-	_auto_collapsed_pill.name = "AutoCollapsedPill"
-	_auto_collapsed_pill.visible = false
-	_auto_collapsed_pill.custom_minimum_size = Vector2(0.0, 32.0)
-	_auto_collapsed_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_auto_collapsed_pill.add_theme_stylebox_override(
-		"panel",
-		MesozoicUIStyle.make_chamfered_card_9slice(Color("#221B11"), Color("#D8A23C"), 6, 2, 1, false)
-	)
-	_dock_hbox.add_child(_auto_collapsed_pill)
-
-	_auto_collapsed_label = Label.new()
-	_auto_collapsed_label.name = "AutoCollapsedLabel"
-	_auto_collapsed_label.text = "AUTO  •  [1-4] CALL MOVE  •  [M] MANUAL"
-	_auto_collapsed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_auto_collapsed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_auto_collapsed_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_hud_label(_auto_collapsed_label, 6, Color(0.98, 0.90, 0.66))
-	_auto_collapsed_pill.add_child(_auto_collapsed_label)
-
-	_dock_divider = ColorRect.new()
-	_dock_divider.name = "DockDivider"
-	_dock_divider.color = Color(0.0, 0.0, 0.0, 0.0)
-	_dock_divider.custom_minimum_size = Vector2(2.0, 28.0)
-	_dock_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_dock_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dock_divider.draw.connect(_draw_bronze_pillar_divider.bind(_dock_divider))
-	_dock_hbox.add_child(_dock_divider)
-
-	# Zones 3 & 4: Tactical Action Cluster (PRML | DDG | GRD | AUTO) | Divider | Catch Ball
-	_utility_dock = HBoxContainer.new()
-	_utility_dock.name = "BottomUtilityDock"
-	_utility_dock.alignment = BoxContainer.ALIGNMENT_END
-	_utility_dock.add_theme_constant_override("separation", 2)
-	_dock_hbox.add_child(_utility_dock)
-
-	# Ornate carved-bronze filigree corner L-brackets, specular top rail & amber rivets around the dock!
-	_dock_ornament_trim = Control.new()
-	_dock_ornament_trim.name = "BottomDockOrnamentTrim"
-	_dock_ornament_trim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dock_ornament_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dock_ornament_trim.z_index = 4
-	_dock_ornament_trim.draw.connect(_draw_bottom_dock_trim.bind(_dock_ornament_trim))
-	_bottom_dock_panel.add_child(_dock_ornament_trim)
-
-	# Compact carved-bronze [TAB] tag anchored cleanly atop the bottom-left Bench Portrait Frame!
-	var bench_badge_layer := Control.new()
-	bench_badge_layer.name = "BenchKeyBadgeLayer"
-	bench_badge_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bench_badge_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bench_badge_layer.z_index = 6
-	_bottom_dock_panel.add_child(bench_badge_layer)
+	var bench_tray_hb := HBoxContainer.new()
+	bench_tray_hb.name = "BenchTrayRow"
+	bench_tray_hb.alignment = BoxContainer.ALIGNMENT_BEGIN
+	bench_tray_hb.add_theme_constant_override("separation", 3)
+	_bench_tray_panel.add_child(bench_tray_hb)
 
 	var b_badge := _create_hotkey_micro_badge("BenchSwitchKeyBadge", "TAB")
 	_bench_key_badge = b_badge["panel"] as PanelContainer
 	_bench_key_label = b_badge["label"] as Label
-	_bench_key_badge.anchor_left = 0.0
-	_bench_key_badge.anchor_right = 0.0
-	_bench_key_badge.anchor_top = 0.0
-	_bench_key_badge.anchor_bottom = 0.0
-	_bench_key_badge.offset_left = 5.0
-	_bench_key_badge.offset_right = 20.0
-	_bench_key_badge.offset_top = -6.2
-	_bench_key_badge.offset_bottom = 0.0
+	_bench_key_badge.custom_minimum_size = Vector2(18.0, 14.0)
+	_bench_key_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_bench_key_badge.visible = false
 	_bench_key_badge.mouse_filter = Control.MOUSE_FILTER_STOP
 	_bench_key_badge.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -1671,7 +1614,112 @@ func _build_ui() -> void:
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 				swap_wheel_requested.emit()
 	)
-	bench_badge_layer.add_child(_bench_key_badge)
+	bench_tray_hb.add_child(_bench_key_badge)
+
+	# Zone 1: Party [TAB] Bench Switch Strip host (spacious 24x16 portraits!)
+	_bench_dock = HBoxContainer.new()
+	_bench_dock.name = "BottomBenchDock"
+	_bench_dock.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_bench_dock.add_theme_constant_override("separation", 2)
+	bench_tray_hb.add_child(_bench_dock)
+
+	var wings_spacer := Control.new()
+	wings_spacer.name = "WingsOpenArenaSpacer"
+	wings_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wings_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_upper_wings_row.add_child(wings_spacer)
+
+	_quick_belt_panel = PanelContainer.new()
+	_quick_belt_panel.name = "UpperQuickBeltTray"
+	_quick_belt_panel.visible = true
+	_quick_belt_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_quick_belt_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_quick_belt_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(3, 2, false))
+	_upper_wings_row.add_child(_quick_belt_panel)
+
+	_quick_belt_dock = HBoxContainer.new()
+	_quick_belt_dock.name = "QuickBeltDock"
+	_quick_belt_dock.alignment = BoxContainer.ALIGNMENT_END
+	_quick_belt_dock.add_theme_constant_override("separation", 3)
+	_quick_belt_panel.add_child(_quick_belt_dock)
+
+	# Main Bottom Command Dock: Moves [1-4] | Divider | Tactics (PRML / DDG / GRD / AUTO)
+	_bottom_dock_panel = PanelContainer.new()
+	_bottom_dock_panel.name = "BottomCommandDock"
+	_bottom_dock_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_bottom_dock_panel.clip_contents = false
+	_bottom_dock_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bottom_dock_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_bottom_dock_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(4, 3, false))
+	_console_vbox.add_child(_bottom_dock_panel)
+
+	_dock_hbox = HBoxContainer.new()
+	_dock_hbox.name = "BottomCommandRow"
+	_dock_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_dock_hbox.add_theme_constant_override("separation", 3)
+	_bottom_dock_panel.add_child(_dock_hbox)
+
+	_bench_divider = ColorRect.new()
+	_bench_divider.name = "BenchDivider"
+	_bench_divider.visible = false
+	_bench_divider.color = Color(0.0, 0.0, 0.0, 0.0)
+	_bench_divider.custom_minimum_size = Vector2(2.0, 30.0)
+	_bench_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bench_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_hbox.add_child(_bench_divider)
+
+	# Zone 2: Moves [1-4]
+	_moves_bar = HBoxContainer.new()
+	_moves_bar.name = "MovesBar"
+	_moves_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_moves_bar.add_theme_constant_override("separation", 3)
+	_dock_hbox.add_child(_moves_bar)
+
+	# Lightweight centered AUTO indicator shown when AUTO collapses the 4 move pills
+	_auto_collapsed_pill = PanelContainer.new()
+	_auto_collapsed_pill.name = "AutoCollapsedPill"
+	_auto_collapsed_pill.visible = false
+	_auto_collapsed_pill.custom_minimum_size = Vector2(0.0, 34.0)
+	_auto_collapsed_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_auto_collapsed_pill.add_theme_stylebox_override(
+		"panel",
+		MesozoicUIStyle.make_chamfered_card_9slice(Color("#221B11"), Color("#D8A23C"), 8, 3, 2, false)
+	)
+	_dock_hbox.add_child(_auto_collapsed_pill)
+
+	_auto_collapsed_label = Label.new()
+	_auto_collapsed_label.name = "AutoCollapsedLabel"
+	_auto_collapsed_label.text = "AUTO  •  [1-4] CALL MOVE  •  [M] MANUAL"
+	_auto_collapsed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_auto_collapsed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_auto_collapsed_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_hud_label(_auto_collapsed_label, 7, Color(0.98, 0.90, 0.66))
+	_auto_collapsed_pill.add_child(_auto_collapsed_label)
+
+	_dock_divider = ColorRect.new()
+	_dock_divider.name = "DockDivider"
+	_dock_divider.color = Color(0.0, 0.0, 0.0, 0.0)
+	_dock_divider.custom_minimum_size = Vector2(2.0, 30.0)
+	_dock_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_dock_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_divider.draw.connect(_draw_bronze_pillar_divider.bind(_dock_divider))
+	_dock_hbox.add_child(_dock_divider)
+
+	# Zone 3: Tactical Action Cluster (PRML | DDG | GRD | AUTO)
+	_utility_dock = HBoxContainer.new()
+	_utility_dock.name = "BottomUtilityDock"
+	_utility_dock.alignment = BoxContainer.ALIGNMENT_END
+	_utility_dock.add_theme_constant_override("separation", 2)
+	_dock_hbox.add_child(_utility_dock)
+
+	# Ornate carved-bronze filigree corner L-brackets, specular top rail & amber rivets around the dock!
+	_dock_ornament_trim = Control.new()
+	_dock_ornament_trim.name = "BottomDockOrnamentTrim"
+	_dock_ornament_trim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dock_ornament_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_ornament_trim.z_index = 4
+	_dock_ornament_trim.draw.connect(_draw_bottom_dock_trim.bind(_dock_ornament_trim))
+	_bottom_dock_panel.add_child(_dock_ornament_trim)
 	refresh_keybind_badges()
 
 
@@ -1681,15 +1729,15 @@ func _create_hotkey_micro_badge(node_name: String, key_txt: String) -> Dictionar
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var kb_sb := StyleBoxFlat.new()
-	kb_sb.bg_color = Color("#161412")
-	kb_sb.border_color = Color("#F4A236")
+	kb_sb.bg_color = Color("#141210")
+	kb_sb.border_color = Color("#E8A63E")
 	kb_sb.set_border_width_all(1)
 	kb_sb.set_corner_radius_all(1)
 	kb_sb.anti_aliasing = false
-	kb_sb.content_margin_left = 1.2
-	kb_sb.content_margin_right = 1.2
+	kb_sb.content_margin_left = 1.6
+	kb_sb.content_margin_right = 1.6
 	kb_sb.content_margin_top = 0.0
-	kb_sb.content_margin_bottom = 0.2
+	kb_sb.content_margin_bottom = 0.3
 	badge.add_theme_stylebox_override("panel", kb_sb)
 
 	var lbl := Label.new()
@@ -1698,7 +1746,7 @@ func _create_hotkey_micro_badge(node_name: String, key_txt: String) -> Dictionar
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_style_hud_label(lbl, 4, Color("#FFE28A"))
+	_style_hud_label(lbl, 5, Color("#FFE69A"))
 	badge.add_child(lbl)
 	return { "panel": badge, "label": lbl }
 
@@ -1720,12 +1768,13 @@ func attach_tactical_keybind_badge(target_btn: Button, node_name: String, key_tx
 	badge.anchor_right = 1.0
 	badge.anchor_top = 0.0
 	badge.anchor_bottom = 0.0
-	var bw := 11.4 if key_txt.length() >= 3 else (8.6 if key_txt.length() == 2 else 6.8)
-	var right_inset := 3.2 if node_name == "OrbKeyBadge" else 2.0
+	var bw := 13.5 if key_txt.length() >= 3 else (10.5 if key_txt.length() == 2 else 8.5)
+	var right_inset := 2.2
 	badge.offset_left = -(bw + right_inset)
 	badge.offset_right = -right_inset
-	badge.offset_top = 2.0
-	badge.offset_bottom = 7.6
+	var is_belt_pill := node_name in ["OrbKeyBadge", "QuickHealKeyBadge"]
+	badge.offset_top = 3.0 if is_belt_pill else 2.0
+	badge.offset_bottom = 12.5 if is_belt_pill else 9.0
 	target_btn.add_child(badge)
 	if node_name == "PrimalKeyBadge":
 		_primal_key_badge = badge
@@ -1865,19 +1914,18 @@ func flash_move_slot(slot_idx: int, gleam_only: bool = false) -> void:
 	_move_buttons[slot_idx]["flash_tween"] = tw
 
 
-func set_compact_dock_spacing(compact: bool) -> void:
-	## Optional compact horizontal spacing when all 5 bench portraits + Quick-Heal + Catch appear together.
+func set_compact_dock_spacing(_compact: bool) -> void:
+	## Bench & Quick-Belt now sit in dedicated upper floating wings, so all 4 Move Cards & 4 Tactical Tiles
+	## ALWAYS keep full spacious 57x34 / 25.5x34 proportions with zero squishing!
 	if is_instance_valid(_moves_bar):
-		_moves_bar.add_theme_constant_override("separation", 1 if compact else 2)
-		var card_w := 41.5 if compact else 44.5
-		var empty_w := 32.0 if compact else 35.0
+		_moves_bar.add_theme_constant_override("separation", 3)
 		for ch in _moves_bar.get_children():
 			if ch is Button:
-				(ch as Button).custom_minimum_size = Vector2(card_w, 32.0)
+				(ch as Button).custom_minimum_size = Vector2(57.0, 34.0)
 			elif ch is PanelContainer and ch.name.begins_with("EmptyMoveSlot_"):
-				(ch as PanelContainer).custom_minimum_size = Vector2(empty_w, 32.0)
+				(ch as PanelContainer).custom_minimum_size = Vector2(44.0, 34.0)
 	if is_instance_valid(_utility_dock):
-		_utility_dock.add_theme_constant_override("separation", 1 if compact else 2)
+		_utility_dock.add_theme_constant_override("separation", 2)
 
 
 func attach_auto_mode_keybind_badge(mode_btn: Button) -> PanelContainer:
@@ -1993,8 +2041,8 @@ func _update_badge_width_and_text(badge: PanelContainer, lbl: Label, key_txt: St
 	if is_instance_valid(lbl):
 		lbl.text = key_txt
 	if is_instance_valid(badge):
-		var bw := 11.4 if key_txt.length() >= 3 else (8.6 if key_txt.length() == 2 else 6.8)
-		var right_inset := 3.2 if str(badge.name) == "OrbKeyBadge" else 2.0
+		var bw := 13.5 if key_txt.length() >= 3 else (10.5 if key_txt.length() == 2 else 8.5)
+		var right_inset := 2.2
 		badge.offset_left = -(bw + right_inset)
 		badge.offset_right = -right_inset
 
@@ -2042,11 +2090,22 @@ func get_bench_dock() -> HBoxContainer:
 	return _bench_dock
 
 
+func get_quick_belt_dock() -> HBoxContainer:
+	return _quick_belt_dock
+
+
+func set_quick_belt_visible(vis: bool) -> void:
+	if is_instance_valid(_quick_belt_panel):
+		_quick_belt_panel.visible = vis
+
+
 func set_bench_dock_visible(vis: bool) -> void:
+	if is_instance_valid(_bench_tray_panel):
+		_bench_tray_panel.visible = vis
 	if is_instance_valid(_bench_dock):
 		_bench_dock.visible = vis
 	if is_instance_valid(_bench_divider):
-		_bench_divider.visible = vis
+		_bench_divider.visible = false
 	if is_instance_valid(_bench_key_badge):
 		_bench_key_badge.visible = vis
 
@@ -3234,7 +3293,7 @@ func _style_hud_label(lbl: Label, size: int, color: Color) -> void:
 		lbl.add_theme_font_override("font", f)
 	lbl.add_theme_font_size_override("font_size", size)
 	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.06, 0.84))
+	lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.06, 0.68))
 	lbl.add_theme_constant_override("shadow_offset_x", 1)
 	lbl.add_theme_constant_override("shadow_offset_y", 1)
 
@@ -3263,7 +3322,7 @@ func _rebuild_move_buttons() -> void:
 			var empty_slot := PanelContainer.new()
 			empty_slot.name = "EmptyMoveSlot_%d" % (i + 1)
 			empty_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			empty_slot.custom_minimum_size = Vector2(35.0, 32.0)
+			empty_slot.custom_minimum_size = Vector2(44.0, 34.0)
 			empty_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			empty_slot.add_theme_stylebox_override(
 				"panel",
@@ -3274,14 +3333,14 @@ func _rebuild_move_buttons() -> void:
 			dash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			dash.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_style_hud_label(dash, 6, Color(0.56, 0.52, 0.44, 0.42))
+			_style_hud_label(dash, 7, Color(0.56, 0.52, 0.44, 0.42))
 			empty_slot.add_child(dash)
 			_moves_bar.add_child(empty_slot)
 			continue
 		var mv: MoveVFXData = player_battler.moves[i]
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		btn.custom_minimum_size = Vector2(44.5, 32.0)
+		btn.custom_minimum_size = Vector2(57.0, 34.0)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.clip_text = true
@@ -3368,7 +3427,7 @@ func _rebuild_move_buttons() -> void:
 		accent_bar.add_theme_stylebox_override("panel", ab_sb)
 		btn.add_child(accent_bar)
 
-		# Compact Elemental Type Pill cleanly lifted 2.6px above bottom card border (zero border clipping!)
+		# Compact Elemental Type Pill cleanly lifted 2.2px above bottom card border (zero border clipping!)
 		var type_pill := PanelContainer.new()
 		type_pill.name = "MoveTypePill"
 		type_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3377,20 +3436,20 @@ func _rebuild_move_buttons() -> void:
 		type_pill.anchor_right = 0.0
 		type_pill.anchor_top = 1.0
 		type_pill.anchor_bottom = 1.0
-		type_pill.offset_left = 4.6
-		type_pill.offset_right = 4.6
-		type_pill.offset_top = -9.6
-		type_pill.offset_bottom = -2.4
+		type_pill.offset_left = 5.5
+		type_pill.offset_right = 5.5
+		type_pill.offset_top = -10.8
+		type_pill.offset_bottom = -2.0
 		var tp_sb := StyleBoxFlat.new()
-		tp_sb.bg_color = type_col.darkened(0.32)
-		tp_sb.border_color = type_col.lightened(0.30)
+		tp_sb.bg_color = type_col.darkened(0.26)
+		tp_sb.border_color = type_col.lightened(0.32)
 		tp_sb.set_border_width_all(1)
-		tp_sb.set_corner_radius_all(1)
+		tp_sb.set_corner_radius_all(2)
 		tp_sb.anti_aliasing = false
-		tp_sb.content_margin_left = 2.4
-		tp_sb.content_margin_right = 2.4
-		tp_sb.content_margin_top = -0.3
-		tp_sb.content_margin_bottom = 0.7
+		tp_sb.content_margin_left = 3.0
+		tp_sb.content_margin_right = 3.0
+		tp_sb.content_margin_top = 0.6
+		tp_sb.content_margin_bottom = 0.2
 		type_pill.add_theme_stylebox_override("panel", tp_sb)
 		btn.add_child(type_pill)
 
@@ -3400,7 +3459,7 @@ func _rebuild_move_buttons() -> void:
 		type_pill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		type_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		type_pill_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_hud_label(type_pill_lbl, 4, Color("#FFF9EE"))
+		_style_hud_label(type_pill_lbl, 5, Color("#FFF9EE"))
 		type_pill.add_child(type_pill_lbl)
 
 		# Crisp Pixel-Art Category (Physical/Special/Status) + Type Icons cleanly aligned bottom-right!
@@ -3408,21 +3467,21 @@ func _rebuild_move_buttons() -> void:
 		icons_row.name = "MoveMetaIcons"
 		icons_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icons_row.alignment = BoxContainer.ALIGNMENT_END
-		icons_row.add_theme_constant_override("separation", 1)
+		icons_row.add_theme_constant_override("separation", 2)
 		icons_row.anchor_left = 1.0
 		icons_row.anchor_right = 1.0
 		icons_row.anchor_top = 1.0
 		icons_row.anchor_bottom = 1.0
-		icons_row.offset_left = -13.2
-		icons_row.offset_right = -2.0
-		icons_row.offset_top = -8.8
-		icons_row.offset_bottom = -3.0
+		icons_row.offset_left = -16.0
+		icons_row.offset_right = -2.4
+		icons_row.offset_top = -9.6
+		icons_row.offset_bottom = -2.8
 		btn.add_child(icons_row)
 
 		var cat_icon_r := TextureRect.new()
 		cat_icon_r.name = "MoveCategoryIcon"
 		cat_icon_r.texture = get_category_mini_icon(mv.category)
-		cat_icon_r.custom_minimum_size = Vector2(5.0, 5.0)
+		cat_icon_r.custom_minimum_size = Vector2(6.0, 6.0)
 		cat_icon_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		cat_icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		cat_icon_r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -3432,7 +3491,7 @@ func _rebuild_move_buttons() -> void:
 		var type_icon_r := TextureRect.new()
 		type_icon_r.name = "MoveTypeIcon"
 		type_icon_r.texture = get_element_mini_icon(eff_elem)
-		type_icon_r.custom_minimum_size = Vector2(5.0, 5.0)
+		type_icon_r.custom_minimum_size = Vector2(6.0, 6.0)
 		type_icon_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		type_icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		type_icon_r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -3474,7 +3533,7 @@ func _rebuild_move_buttons() -> void:
 		cd_bar.visible = false
 		btn.add_child(cd_bar)
 
-		# Bold Move Title centered-left in spacious middle band (y = 10.4..19.6 — clear of top strip & bottom pills!)
+		# Bold Move Title centered-left in spacious middle band (y = 10.5..22.0 — crisp 7px native-DPI!)
 		var title_lbl := Label.new()
 		title_lbl.name = "MoveTitleLabel"
 		title_lbl.text = title
@@ -3484,21 +3543,22 @@ func _rebuild_move_buttons() -> void:
 		title_lbl.anchor_right = 1.0
 		title_lbl.anchor_top = 0.0
 		title_lbl.anchor_bottom = 0.0
-		title_lbl.offset_left = 5.8
-		title_lbl.offset_right = -2.2
-		title_lbl.offset_top = 10.4
-		title_lbl.offset_bottom = 19.6
+		title_lbl.offset_left = 6.0
+		title_lbl.offset_right = -2.4
+		title_lbl.offset_top = 11.4
+		title_lbl.offset_bottom = 22.6
 		title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var title_f := MesozoicUIStyle.get_title_font()
 		title_lbl.add_theme_font_override("font", title_f if title_f != null else f)
-		title_lbl.add_theme_font_size_override("font_size", 6)
+		title_lbl.add_theme_font_size_override("font_size", 7)
 		title_lbl.add_theme_color_override("font_color", Color(0.99, 0.98, 0.94, 1.0))
-		title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
-		title_lbl.add_theme_constant_override("outline_size", 1)
+		title_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.05, 0.72))
+		title_lbl.add_theme_constant_override("shadow_offset_x", 1)
+		title_lbl.add_theme_constant_override("shadow_offset_y", 1)
 		btn.add_child(title_lbl)
 
-		# Inset Dark-Backed Cooldown Countdown Pill cleanly inside top-right strip (y = 2.0..7.8 — zero top-border clipping!)
+		# Inset Dark-Backed Cooldown Countdown Pill cleanly inside top-right strip
 		var cd_center_pill := PanelContainer.new()
 		cd_center_pill.name = "CooldownCenterPill"
 		cd_center_pill.visible = false
@@ -3508,19 +3568,19 @@ func _rebuild_move_buttons() -> void:
 		cd_center_pill.anchor_right = 1.0
 		cd_center_pill.anchor_top = 0.0
 		cd_center_pill.anchor_bottom = 0.0
-		cd_center_pill.offset_left = -2.0
-		cd_center_pill.offset_right = -2.0
-		cd_center_pill.offset_top = 2.0
-		cd_center_pill.offset_bottom = 7.8
+		cd_center_pill.offset_left = -2.2
+		cd_center_pill.offset_right = -2.2
+		cd_center_pill.offset_top = 2.6
+		cd_center_pill.offset_bottom = 10.8
 		var cdcp_sb := StyleBoxFlat.new()
 		cdcp_sb.bg_color = Color("#101218")
 		cdcp_sb.border_color = Color("#F4A236")
 		cdcp_sb.set_border_width_all(1)
 		cdcp_sb.set_corner_radius_all(1)
 		cdcp_sb.anti_aliasing = false
-		cdcp_sb.content_margin_left = 2.2
-		cdcp_sb.content_margin_right = 2.2
-		cdcp_sb.content_margin_top = -0.2
+		cdcp_sb.content_margin_left = 2.4
+		cdcp_sb.content_margin_right = 2.4
+		cdcp_sb.content_margin_top = 0.4
 		cdcp_sb.content_margin_bottom = 0.2
 		cd_center_pill.add_theme_stylebox_override("panel", cdcp_sb)
 		btn.add_child(cd_center_pill)
@@ -3532,7 +3592,7 @@ func _rebuild_move_buttons() -> void:
 		cd_center_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cd_center_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cd_center_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_style_hud_label(cd_center_lbl, 4, Color("#FFE8A0"))
+		_style_hud_label(cd_center_lbl, 5, Color("#FFE8A0"))
 		cd_center_pill.add_child(cd_center_lbl)
 
 		var captured_mv := mv
@@ -3567,19 +3627,19 @@ func _rebuild_move_buttons() -> void:
 		key_badge.anchor_right = 0.0
 		key_badge.anchor_top = 0.0
 		key_badge.anchor_bottom = 0.0
-		key_badge.offset_left = 5.8
-		key_badge.offset_right = 15.0
-		key_badge.offset_top = 2.0
-		key_badge.offset_bottom = 7.8
+		key_badge.offset_left = 5.6
+		key_badge.offset_right = 18.0
+		key_badge.offset_top = 2.6
+		key_badge.offset_bottom = 10.8
 		var kb_sb := StyleBoxFlat.new()
 		kb_sb.bg_color = Color("#1B1712")
 		kb_sb.border_color = Color("#F4A236")
 		kb_sb.set_border_width_all(1)
 		kb_sb.set_corner_radius_all(1)
 		kb_sb.anti_aliasing = false
-		kb_sb.content_margin_left = 1.2
-		kb_sb.content_margin_right = 1.2
-		kb_sb.content_margin_top = -0.2
+		kb_sb.content_margin_left = 1.6
+		kb_sb.content_margin_right = 1.6
+		kb_sb.content_margin_top = 0.4
 		kb_sb.content_margin_bottom = 0.2
 		key_badge.add_theme_stylebox_override("panel", kb_sb)
 		btn.add_child(key_badge)
@@ -3591,7 +3651,7 @@ func _rebuild_move_buttons() -> void:
 		key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_style_hud_label(key_lbl, 4, Color("#FFE28A"))
+		_style_hud_label(key_lbl, 5, Color("#FFE28A"))
 		key_badge.add_child(key_lbl)
 
 		# Inset Status / Queued Badge (GO! / NEXT / TAUNT) cleanly right-aligned in top strip
@@ -3604,19 +3664,19 @@ func _rebuild_move_buttons() -> void:
 		cd_badge.anchor_right = 1.0
 		cd_badge.anchor_top = 0.0
 		cd_badge.anchor_bottom = 0.0
-		cd_badge.offset_left = -2.0
-		cd_badge.offset_right = -2.0
-		cd_badge.offset_top = 2.0
-		cd_badge.offset_bottom = 7.8
+		cd_badge.offset_left = -2.2
+		cd_badge.offset_right = -2.2
+		cd_badge.offset_top = 2.6
+		cd_badge.offset_bottom = 10.8
 		var cdb_sb := StyleBoxFlat.new()
 		cdb_sb.bg_color = Color("#121318")
 		cdb_sb.border_color = Color("#8C6239")
 		cdb_sb.set_border_width_all(1)
 		cdb_sb.set_corner_radius_all(1)
 		cdb_sb.anti_aliasing = false
-		cdb_sb.content_margin_left = 2.2
-		cdb_sb.content_margin_right = 2.2
-		cdb_sb.content_margin_top = -0.2
+		cdb_sb.content_margin_left = 2.4
+		cdb_sb.content_margin_right = 2.4
+		cdb_sb.content_margin_top = 0.4
 		cdb_sb.content_margin_bottom = 0.2
 		cd_badge.add_theme_stylebox_override("panel", cdb_sb)
 		btn.add_child(cd_badge)
@@ -3627,7 +3687,7 @@ func _rebuild_move_buttons() -> void:
 		cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_style_hud_label(cd_lbl, 4, Color("#F4E5C2"))
+		_style_hud_label(cd_lbl, 5, Color("#F4E5C2"))
 		cd_badge.add_child(cd_lbl)
 
 		# High-Contrast Effectiveness Corner Pill (4× SUPER, 2× SUPER, ½× RES, ¼× RES, 0× IMMUNE) cleanly inset top-right!
@@ -3640,17 +3700,17 @@ func _rebuild_move_buttons() -> void:
 		eff_panel.anchor_right = 1.0
 		eff_panel.anchor_top = 0.0
 		eff_panel.anchor_bottom = 0.0
-		eff_panel.offset_left = -2.0
-		eff_panel.offset_right = -2.0
-		eff_panel.offset_top = 2.0
-		eff_panel.offset_bottom = 7.8
+		eff_panel.offset_left = -2.2
+		eff_panel.offset_right = -2.2
+		eff_panel.offset_top = 2.6
+		eff_panel.offset_bottom = 10.8
 		btn.add_child(eff_panel)
 
 		var eff_lbl := Label.new()
 		eff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		eff_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		eff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_hud_label(eff_lbl, 4, Color.WHITE)
+		_style_hud_label(eff_lbl, 5, Color.WHITE)
 		eff_panel.add_child(eff_lbl)
 
 		# Tactile Press-Punch & Ready-Gleam overlay
@@ -3877,7 +3937,7 @@ func refresh_type_effectiveness_badges() -> void:
 			sb.set_corner_radius_all(1)
 			sb.content_margin_left = 2.8
 			sb.content_margin_right = 2.8
-			sb.content_margin_top = -0.3
+			sb.content_margin_top = 0.4
 			sb.content_margin_bottom = 0.2
 			eff_panel.add_theme_stylebox_override("panel", sb)
 			eff_lbl.text = display_tag
@@ -4249,19 +4309,19 @@ func get_trio_boss_segment_count() -> int:
 
 
 func _apply_auto_fit_move_font(entry: Dictionary) -> void:
-	## Auto-fits move card label font (6 -> 5 -> 4px) across the full unobstructed middle row
-	## (hotkey + effectiveness sit top strip; elemental type pill + category/type icons sit bottom strip!).
+	## Auto-fits move card label font (7 -> 6 -> 5px) across the full spacious 57px middle row!
 	var btn := entry.get("button") as Button
 	if not is_instance_valid(btn):
 		return
-	var f := _active_font()
+	var f := MesozoicUIStyle.get_title_font()
+	if f == null:
+		f = _active_font()
 	if f == null:
 		return
 	var btn_w := maxf(btn.custom_minimum_size.x, btn.size.x)
-	# Full middle band minus left accent+pad (6.2px) and right margin (2.2px)
-	var avail_w := maxf(34.0, btn_w - 8.4)
-	var chosen_fs := 4
-	for fs in [6, 5, 4]:
+	var avail_w := maxf(46.0, btn_w - 8.6)
+	var chosen_fs := 5
+	for fs in [7, 6, 5]:
 		var tw := f.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if tw <= avail_w:
 			chosen_fs = fs

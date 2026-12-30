@@ -1009,12 +1009,12 @@ func _process(delta: float) -> void:
 		stun_to_catch_timer = maxf(0.0, stun_to_catch_timer - unscaled_dt)
 		if is_instance_valid(_catch_btn):
 			_catch_btn.tooltip_text = "STUN-CATCH! [T] Throw Pokéball (100%% • %.1fs)" % stun_to_catch_timer
-			_catch_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#261B12"), Color("#F4A236")))
+			_catch_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#261B12"), Color("#F4A236"), 34, 13))
 		if stun_to_catch_timer <= 0.0:
 			is_enemy_stunned_for_catch = false
 			if is_instance_valid(_catch_btn):
 				_catch_btn.tooltip_text = "[T] Throw Pokéball • [V] Cycle Ball"
-				_catch_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), Color("#8C6239")))
+				_catch_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#1A1B20"), Color("#8C6239"), 34, 13))
 				_catch_btn.disabled = true
 			if _wild_ko_post_stun_pending and not _capture_throw_in_progress and _battle_exit_outcome != "catch":
 				_wild_ko_post_stun_pending = false
@@ -5599,9 +5599,9 @@ func _build_utility_overlay() -> void:
 	_log_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_log_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_log_label.add_theme_font_override("font", BattleHUD.get_display_font())
-	_log_label.add_theme_font_size_override("font_size", 6)
+	_log_label.add_theme_font_size_override("font_size", 7)
 	_log_label.add_theme_color_override("font_color", Color("#F6EED9"))
-	_log_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.06, 0.86))
+	_log_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.06, 0.70))
 	_log_label.add_theme_constant_override("shadow_offset_x", 1)
 	_log_label.add_theme_constant_override("shadow_offset_y", 1)
 	_toast_panel.add_child(_log_label)
@@ -5610,9 +5610,9 @@ func _build_utility_overlay() -> void:
 	_top_right_util_bar = HBoxContainer.new()
 	_top_right_util_bar.name = "TopRightUtilityBar"
 	_top_right_util_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_top_right_util_bar.offset_left = -124
+	_top_right_util_bar.offset_left = -136
 	_top_right_util_bar.offset_right = -4
-	_top_right_util_bar.offset_top = 32
+	_top_right_util_bar.offset_top = 30
 	_top_right_util_bar.offset_bottom = 44
 	_top_right_util_bar.alignment = BoxContainer.ALIGNMENT_END
 	_top_right_util_bar.add_theme_constant_override("separation", 2)
@@ -5632,9 +5632,10 @@ func _build_utility_overlay() -> void:
 	_battle_style_btn.name = "BattleStyleToggleButton"
 	_battle_style_btn.process_mode = Node.PROCESS_MODE_ALWAYS
 	_battle_style_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_battle_style_btn.custom_minimum_size = Vector2(20.0, 12.0)
+	_battle_style_btn.custom_minimum_size = Vector2(22.0, 14.0)
 	_battle_style_btn.tooltip_text = "Switch Battle Style: Real-Time Arena ↔ Classic Pokémon Turn-Based"
-	_battle_style_btn.add_theme_font_size_override("font_size", 5)
+	_battle_style_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_battle_style_btn.add_theme_font_size_override("font_size", 6)
 	_battle_style_btn.add_theme_color_override("font_color", Color("#76DCFF"))
 	_battle_style_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
 	_battle_style_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
@@ -5656,9 +5657,10 @@ func _build_utility_overlay() -> void:
 	_help_util_btn.name = "BattleControlsHelpButton"
 	_help_util_btn.process_mode = Node.PROCESS_MODE_ALWAYS
 	_help_util_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_help_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_help_util_btn.custom_minimum_size = Vector2(15.0, 14.0)
 	_help_util_btn.tooltip_text = "[H] Battle Controls Guide (Pauses Battle)"
-	_help_util_btn.add_theme_font_size_override("font_size", 5)
+	_help_util_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_help_util_btn.add_theme_font_size_override("font_size", 6)
 	_help_util_btn.add_theme_color_override("font_color", Color("#8CE8FF"))
 	_help_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
 	_help_util_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
@@ -5677,9 +5679,10 @@ func _build_utility_overlay() -> void:
 	_summary_util_btn = _make_util_btn("I", Color("#1A1B20"), Color("#8C6239"))
 	_summary_util_btn.name = "BattleSummaryButton"
 	_summary_util_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_summary_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_summary_util_btn.custom_minimum_size = Vector2(15.0, 14.0)
 	_summary_util_btn.tooltip_text = "[I] Inspect Creature Summary (Pauses Battle)"
-	_summary_util_btn.add_theme_font_size_override("font_size", 5)
+	_summary_util_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_summary_util_btn.add_theme_font_size_override("font_size", 6)
 	_summary_util_btn.add_theme_color_override("font_color", Color("#FFE28A"))
 	_summary_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
 	_summary_util_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
@@ -5698,9 +5701,10 @@ func _build_utility_overlay() -> void:
 	_bag_util_btn = _make_util_btn("B", Color("#1A1B20"), Color("#8C6239"))
 	_bag_util_btn.name = "BattleBagButton"
 	_bag_util_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_bag_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_bag_util_btn.custom_minimum_size = Vector2(15.0, 14.0)
 	_bag_util_btn.tooltip_text = "[B] Open Bag & Pokéballs (Pauses Battle)"
-	_bag_util_btn.add_theme_font_size_override("font_size", 5)
+	_bag_util_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_bag_util_btn.add_theme_font_size_override("font_size", 6)
 	_bag_util_btn.add_theme_color_override("font_color", Color("#F4A236"))
 	_bag_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
 	_bag_util_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
@@ -5725,7 +5729,7 @@ func _build_utility_overlay() -> void:
 	_flee_btn = _make_util_btn("", Color("#1E1618"), Color("#A64A3E"))
 	_flee_btn.name = "RunBattleButton"
 	_flee_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_flee_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_flee_btn.custom_minimum_size = Vector2(15.0, 14.0)
 	_flee_btn.icon = _make_flee_icon()
 	_flee_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_flee_btn.expand_icon = false
@@ -5750,7 +5754,7 @@ func _build_utility_overlay() -> void:
 	_fullscreen_btn = _make_util_btn("", Color("#1A1B20"), Color("#8C6239"))
 	_fullscreen_btn.name = "FullscreenBattleButton"
 	_fullscreen_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_fullscreen_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_fullscreen_btn.custom_minimum_size = Vector2(15.0, 14.0)
 	_fullscreen_btn.icon = _make_fullscreen_icon()
 	_fullscreen_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fullscreen_btn.expand_icon = false
@@ -5773,7 +5777,7 @@ func _build_utility_overlay() -> void:
 	_settings_btn.name = "BattleSettingsButton"
 	_settings_btn.process_mode = Node.PROCESS_MODE_ALWAYS
 	_settings_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_settings_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_settings_btn.custom_minimum_size = Vector2(15.0, 14.0)
 	_settings_btn.icon = _make_settings_gear_icon()
 	_settings_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_settings_btn.expand_icon = false
@@ -5941,8 +5945,9 @@ func _build_utility_overlay() -> void:
 	)
 	root.add_child(_target_btn)
 
-	# 4. Bottom-Right Carved-Basalt & Bronze Icon-Backed Tactical Action Cluster (32px tall): PRML | DDG | GRD | AUTO | ORB!
+	# 4. Bottom-Right Carved-Basalt & Bronze Icon-Backed Tactical Action Cluster (34px tall, spacious 25.5px tiles): PRML | DDG | GRD | AUTO!
 	var util_host: Control = battle_hud.get_utility_dock() if (battle_hud != null and is_instance_valid(battle_hud.get_utility_dock())) else root
+	var belt_host: Control = battle_hud.get_quick_belt_dock() if (battle_hud != null and battle_hud.has_method("get_quick_belt_dock") and is_instance_valid(battle_hud.get_quick_belt_dock())) else util_host
 
 	if battle_hud != null:
 		var p_btn := battle_hud.get_primal_button()
@@ -5952,9 +5957,11 @@ func _build_utility_overlay() -> void:
 			p_btn.focus_mode = Control.FOCUS_NONE
 			p_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			p_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			p_btn.custom_minimum_size = Vector2(19.0, 32.0)
+			p_btn.custom_minimum_size = Vector2(25.5, 34.0)
 			p_btn.text = "PRML"
-			p_btn.add_theme_font_size_override("font_size", 5)
+			p_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+			p_btn.add_theme_font_size_override("font_size", 6)
+			p_btn.add_theme_constant_override("outline_size", 0)
 			p_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), Color("#8C6239")))
 			p_btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(Color("#2D2112"), Color("#FFE28A")))
 			p_btn.add_theme_stylebox_override("pressed", _make_tactical_dock_style(Color("#3C2B14"), Color("#FFE28A"), true))
@@ -5980,10 +5987,10 @@ func _build_utility_overlay() -> void:
 			p_flame.anchor_right = 0.5
 			p_flame.anchor_top = 0.0
 			p_flame.anchor_bottom = 0.0
-			p_flame.offset_left = -3.8
-			p_flame.offset_right = 3.8
-			p_flame.offset_top = 11.0
-			p_flame.offset_bottom = 18.6
+			p_flame.offset_left = -4.2
+			p_flame.offset_right = 4.2
+			p_flame.offset_top = 11.2
+			p_flame.offset_bottom = 19.6
 			p_btn.add_child(p_flame)
 			battle_hud.attach_tactical_keybind_badge(p_btn, "PrimalKeyBadge", "R")
 			var p_icon := p_btn.get_node_or_null("PrimalFlameIcon") as TextureRect
@@ -6002,7 +6009,7 @@ func _build_utility_overlay() -> void:
 			_primal_hud_btn = p_btn
 			util_host.add_child(p_btn)
 
-	_dodge_btn = _make_tactical_action_btn("DDG", _make_dodge_dash_icon(), "DodgeIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(21.5, 32.0))
+	_dodge_btn = _make_tactical_action_btn("DDG", _make_dodge_dash_icon(), "DodgeIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(25.5, 34.0))
 	_dodge_btn.name = "DodgeActionButton"
 	_dodge_btn.tooltip_text = "[Space / Q / Mid-Click] Dodge Roll — Quick evasive dash with brief invincibility (2 charges)"
 	if battle_hud != null:
@@ -6051,7 +6058,7 @@ func _build_utility_overlay() -> void:
 	_dodge_btn.add_child(_dodge_radial_overlay)
 	util_host.add_child(_dodge_btn)
 
-	_guard_btn = _make_tactical_action_btn("GRD", _make_guard_shield_icon(), "GuardIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(19.5, 32.0))
+	_guard_btn = _make_tactical_action_btn("GRD", _make_guard_shield_icon(), "GuardIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(25.5, 34.0))
 	_guard_btn.name = "GuardActionButton"
 	_guard_btn.tooltip_text = "[Shift / G / Right-Click / E] Guard & Parry — Block hits, or time right before impact for a Perfect Parry!"
 	if battle_hud != null:
@@ -6093,7 +6100,7 @@ func _build_utility_overlay() -> void:
 	_guard_btn.add_child(_guard_radial_overlay)
 	util_host.add_child(_guard_btn)
 
-	_mode_btn = _make_tactical_action_btn("AUTO", null, "", Color("#241C12"), Color("#F4A236"), Vector2(21.0, 32.0))
+	_mode_btn = _make_tactical_action_btn("AUTO", null, "", Color("#241C12"), Color("#F4A236"), Vector2(25.5, 34.0))
 	_mode_btn.name = "AutoModeButton"
 	_mode_btn.tooltip_text = "[M] Toggle AUTO / MANUAL — Move cards [1-4], WASD/Click-Move, Dodge [Space] & Guard [Shift/G] work in BOTH modes!"
 	_mode_btn.set_meta("is_manual_mode", false)
@@ -6119,48 +6126,59 @@ func _build_utility_overlay() -> void:
 	)
 	util_host.add_child(_mode_btn)
 
-	# 4th-Zone Carved Bronze Pillar Divider separating Tactics (PRML/DDG/GRD/AUTO) from Catch Ball!
+	# Keep hidden catch divider reference for backward compatibility (Heal & Catch now sit cleanly in Upper Right Quick Belt!)
 	_catch_divider = ColorRect.new()
 	_catch_divider.name = "CatchZoneDivider"
+	_catch_divider.visible = false
 	_catch_divider.color = Color(0.0, 0.0, 0.0, 0.0)
 	_catch_divider.custom_minimum_size = Vector2(2.0, 28.0)
 	_catch_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_catch_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if battle_hud != null and battle_hud.has_method("_draw_bronze_pillar_divider"):
-		_catch_divider.draw.connect(battle_hud._draw_bronze_pillar_divider.bind(_catch_divider))
 	util_host.add_child(_catch_divider)
 
-	_quick_heal_btn = _make_tactical_action_btn("HEAL", _make_quick_heal_potion_icon(), "QuickHealIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(25.0, 32.0))
+	# Upper-Right Quick-Belt Pill 1: Spacious Horizontal Quick-Heal Slot (56x16 — zero icon/text collision!)
+	_quick_heal_btn = Button.new()
 	_quick_heal_btn.name = "QuickHealSlotButton"
+	_quick_heal_btn.text = "HEAL"
+	_quick_heal_btn.focus_mode = Control.FOCUS_NONE
+	_quick_heal_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_quick_heal_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_quick_heal_btn.custom_minimum_size = Vector2(56.0, 16.0)
+	_quick_heal_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_quick_heal_btn.tooltip_text = "[5 / U] Quick-Heal Active Partner • [Shift+5 / RMB / Scroll]: Cycle Healing Item"
+	_quick_heal_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_quick_heal_btn.add_theme_font_size_override("font_size", 6)
 	_quick_heal_btn.add_theme_color_override("font_color", Color("#74F4B8"))
-	_quick_heal_icon_rect = _quick_heal_btn.get_node_or_null("QuickHealIcon") as TextureRect
-	if is_instance_valid(_quick_heal_icon_rect):
-		_quick_heal_icon_rect.anchor_left = 0.0
-		_quick_heal_icon_rect.anchor_right = 0.0
-		_quick_heal_icon_rect.offset_left = 2.0
-		_quick_heal_icon_rect.offset_right = 11.0
-		_quick_heal_icon_rect.offset_top = 10.2
-		_quick_heal_icon_rect.offset_bottom = 19.2
+	_quick_heal_btn.add_theme_color_override("font_hover_color", Color("#B6FFD8"))
+	_quick_heal_btn.add_theme_color_override("font_disabled_color", Color("#8C8478"))
+	_quick_heal_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#1A1B20"), Color("#4B9E78"), 29, 12))
+	_quick_heal_btn.add_theme_stylebox_override("hover", _make_quick_belt_style(Color("#22322A"), Color("#86FFC4"), 29, 12))
+	_quick_heal_btn.add_theme_stylebox_override("pressed", _make_quick_belt_style(Color("#1B2D24"), Color("#FFE28A"), 29, 12, true))
+	_quick_heal_btn.add_theme_stylebox_override("disabled", _make_quick_belt_style(Color("#14151A"), Color("#52402E"), 29, 12, true))
+	_quick_heal_icon_rect = TextureRect.new()
+	_quick_heal_icon_rect.name = "QuickHealIcon"
+	_quick_heal_icon_rect.texture = _make_quick_heal_potion_icon()
+	_quick_heal_icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_quick_heal_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_quick_heal_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_quick_heal_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quick_heal_icon_rect.position = Vector2(3.0, 3.0)
+	_quick_heal_icon_rect.size = Vector2(10.0, 10.0)
+	_quick_heal_btn.add_child(_quick_heal_icon_rect)
 	_quick_heal_qty_lbl = Label.new()
 	_quick_heal_qty_lbl.name = "QuickHealCountLabel"
 	_quick_heal_qty_lbl.text = "x0"
 	_quick_heal_qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_quick_heal_qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_quick_heal_qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_quick_heal_qty_lbl.anchor_left = 0.0
-	_quick_heal_qty_lbl.anchor_right = 0.0
-	_quick_heal_qty_lbl.anchor_top = 0.0
-	_quick_heal_qty_lbl.anchor_bottom = 0.0
-	_quick_heal_qty_lbl.offset_left = 11.4
-	_quick_heal_qty_lbl.offset_right = 24.4
-	_quick_heal_qty_lbl.offset_top = 11.0
-	_quick_heal_qty_lbl.offset_bottom = 19.0
+	_quick_heal_qty_lbl.position = Vector2(14.0, 1.0)
+	_quick_heal_qty_lbl.size = Vector2(15.0, 14.0)
 	_quick_heal_qty_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
-	_quick_heal_qty_lbl.add_theme_font_size_override("font_size", 5)
+	_quick_heal_qty_lbl.add_theme_font_size_override("font_size", 6)
 	_quick_heal_qty_lbl.add_theme_color_override("font_color", Color("#F6EED9"))
-	_quick_heal_qty_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
-	_quick_heal_qty_lbl.add_theme_constant_override("outline_size", 1)
+	_quick_heal_qty_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.05, 0.68))
+	_quick_heal_qty_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_quick_heal_qty_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	_quick_heal_btn.add_child(_quick_heal_qty_lbl)
 	_quick_heal_cd_fill = ColorRect.new()
 	_quick_heal_cd_fill.name = "QuickHealCooldownFill"
@@ -6210,39 +6228,51 @@ func _build_utility_overlay() -> void:
 		if is_instance_valid(battle_hud):
 			battle_hud.clear_dock_inspect()
 	)
-	util_host.add_child(_quick_heal_btn)
+	belt_host.add_child(_quick_heal_btn)
 
-	_catch_btn = _make_tactical_action_btn("BALL", _make_classic_pokeball_icon(), "PokeballIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(26.0, 32.0))
+	# Upper-Right Quick-Belt Pill 2: Spacious Horizontal Catch Ball Slot (66x16 — zero icon/text collision!)
+	_catch_btn = Button.new()
 	_catch_btn.name = "CaptureOrbButton"
+	_catch_btn.text = "BALL"
+	_catch_btn.focus_mode = Control.FOCUS_NONE
+	_catch_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_catch_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_catch_btn.custom_minimum_size = Vector2(66.0, 16.0)
+	_catch_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_catch_btn.tooltip_text = "[T] Throw Pokéball • [V] / Scroll: Cycle Ball • [O]: All Balls"
+	_catch_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_catch_btn.add_theme_font_size_override("font_size", 6)
 	_catch_btn.add_theme_color_override("font_color", Color("#FFE28A"))
-	_catch_icon_rect = _catch_btn.get_node_or_null("PokeballIcon") as TextureRect
-	if is_instance_valid(_catch_icon_rect):
-		_catch_icon_rect.anchor_left = 0.0
-		_catch_icon_rect.anchor_right = 0.0
-		_catch_icon_rect.offset_left = 2.4
-		_catch_icon_rect.offset_right = 12.4
-		_catch_icon_rect.offset_top = 9.8
-		_catch_icon_rect.offset_bottom = 19.8
+	_catch_btn.add_theme_color_override("font_hover_color", Color("#FFF8D4"))
+	_catch_btn.add_theme_color_override("font_disabled_color", Color("#8C6A6A"))
+	_catch_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#1A1B20"), Color("#8C6239"), 34, 13))
+	_catch_btn.add_theme_stylebox_override("hover", _make_quick_belt_style(Color("#2D2418"), Color("#FFE28A"), 34, 13))
+	_catch_btn.add_theme_stylebox_override("pressed", _make_quick_belt_style(Color("#382814"), Color("#F4A236"), 34, 13, true))
+	_catch_btn.add_theme_stylebox_override("disabled", _make_quick_belt_style(Color("#14151A"), Color("#52402E"), 34, 13, true))
+	_catch_icon_rect = TextureRect.new()
+	_catch_icon_rect.name = "PokeballIcon"
+	_catch_icon_rect.texture = _make_classic_pokeball_icon()
+	_catch_icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_catch_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_catch_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_catch_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_catch_icon_rect.position = Vector2(3.0, 3.0)
+	_catch_icon_rect.size = Vector2(10.0, 10.0)
+	_catch_btn.add_child(_catch_icon_rect)
 	_catch_qty_lbl = Label.new()
 	_catch_qty_lbl.name = "BallCountLabel"
 	_catch_qty_lbl.text = "x0"
 	_catch_qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_catch_qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_catch_qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_catch_qty_lbl.anchor_left = 0.0
-	_catch_qty_lbl.anchor_right = 0.0
-	_catch_qty_lbl.anchor_top = 0.0
-	_catch_qty_lbl.anchor_bottom = 0.0
-	_catch_qty_lbl.offset_left = 12.8
-	_catch_qty_lbl.offset_right = 25.8
-	_catch_qty_lbl.offset_top = 11.0
-	_catch_qty_lbl.offset_bottom = 19.0
+	_catch_qty_lbl.position = Vector2(14.0, 1.0)
+	_catch_qty_lbl.size = Vector2(19.0, 14.0)
 	_catch_qty_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
-	_catch_qty_lbl.add_theme_font_size_override("font_size", 5)
+	_catch_qty_lbl.add_theme_font_size_override("font_size", 6)
 	_catch_qty_lbl.add_theme_color_override("font_color", Color("#F6EED9"))
-	_catch_qty_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
-	_catch_qty_lbl.add_theme_constant_override("outline_size", 1)
+	_catch_qty_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.05, 0.68))
+	_catch_qty_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_catch_qty_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	_catch_btn.add_child(_catch_qty_lbl)
 	if battle_hud != null and battle_hud.has_method("attach_orb_keybind_badge"):
 		battle_hud.attach_orb_keybind_badge(_catch_btn)
@@ -6277,7 +6307,7 @@ func _build_utility_overlay() -> void:
 		if is_instance_valid(battle_hud):
 			battle_hud.clear_dock_inspect()
 	)
-	util_host.add_child(_catch_btn)
+	belt_host.add_child(_catch_btn)
 
 	_nectar_btn = _make_tactical_action_btn("NCT", _make_amber_nectar_icon(), "AmberNectarIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.5, 32.0))
 	_nectar_btn.name = "AmberNectarButton"
@@ -7246,15 +7276,18 @@ func _refresh_quick_heal_slot() -> void:
 	if str(_quick_heal_btn.get_meta("dock_style_state", "")) != style_state:
 		_quick_heal_btn.set_meta("dock_style_state", style_state)
 		if style_state == "urgent":
-			_quick_heal_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#153024"), Color("#58F2A2")))
+			_quick_heal_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#153024"), Color("#58F2A2"), 29, 12))
 			_quick_heal_btn.add_theme_color_override("font_color", Color("#A4FFD0"))
 		elif style_state == "ready":
-			_quick_heal_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), Color("#4B9E78")))
+			_quick_heal_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#1A1B20"), Color("#4B9E78"), 29, 12))
 			_quick_heal_btn.add_theme_color_override("font_color", Color("#74F4B8"))
 		else:
-			_quick_heal_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#14151A"), Color("#52402E")))
-			_quick_heal_btn.add_theme_stylebox_override("disabled", _make_tactical_dock_style(Color("#14151A"), Color("#52402E")))
+			_quick_heal_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#14151A"), Color("#52402E"), 29, 12, true))
+			_quick_heal_btn.add_theme_stylebox_override("disabled", _make_quick_belt_style(Color("#14151A"), Color("#52402E"), 29, 12, true))
 			_quick_heal_btn.add_theme_color_override("font_disabled_color", Color("#8C8478"))
+	if is_instance_valid(battle_hud) and battle_hud.has_method("set_quick_belt_visible"):
+		var any_belt_vis := _quick_heal_btn.visible or (is_instance_valid(_catch_btn) and _catch_btn.visible)
+		battle_hud.set_quick_belt_visible(any_belt_vis and not is_turn_based_mode())
 
 
 func _set_wild_target_absorbed_hidden(hidden: bool) -> void:
@@ -8129,12 +8162,11 @@ func _rebuild_bench_switch_strip() -> void:
 	if is_instance_valid(battle_hud):
 		battle_hud.set_bench_dock_visible((not bench_indices.is_empty()) and (not is_turn_based_mode()))
 	_bench_strip.visible = (not bench_indices.is_empty()) and (not is_turn_based_mode())
-	_bench_strip.add_theme_constant_override("separation", 2 if bench_indices.size() <= 3 else 1)
+	_bench_strip.add_theme_constant_override("separation", 2)
 
-	var has_both_extra: bool = is_instance_valid(_catch_btn) and _catch_btn.visible and is_instance_valid(_quick_heal_btn) and _quick_heal_btn.visible
 	if is_instance_valid(battle_hud) and battle_hud.has_method("set_compact_dock_spacing"):
-		battle_hud.set_compact_dock_spacing(bench_indices.size() >= 4 or (bench_indices.size() >= 3 and has_both_extra))
-	var card_w: float = 15.5 if bench_indices.size() <= 2 else (13.5 if bench_indices.size() == 3 else (11.5 if bench_indices.size() == 4 else (9.0 if has_both_extra else 10.0)))
+		battle_hud.set_compact_dock_spacing(false)
+	var card_w: float = 24.0
 	var bench_keys: Array[String] = [
 		str(TrainerSettings.get_action_prompt_info("bench_1", "keyboard").get("label", "Z")).left(2) if TrainerSettings != null else "Z",
 		str(TrainerSettings.get_action_prompt_info("bench_2", "keyboard").get("label", "X")).left(2) if TrainerSettings != null else "X",
@@ -8157,14 +8189,14 @@ func _rebuild_bench_switch_strip() -> void:
 		btn.name = "BenchSlot_%d" % p_idx
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.custom_minimum_size = Vector2(card_w, 32.0)
+		btn.custom_minimum_size = Vector2(card_w, 16.0)
 		btn.tooltip_text = "%s Switch to %s (%d/%d HP)" % [key_tag, disp_name, hp_val, max_hp_val]
 		btn.disabled = not is_alive
 		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_chamfered_card_9slice(Color("#1A1B20"), Color("#8C6239"), 2, 2, 2, false))
-		btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_chamfered_card_9slice(Color("#29251C"), Color("#FFE28A"), 2, 2, 2, false))
-		btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.make_chamfered_card_9slice(Color("#382A16"), Color("#FFE28A"), 2, 2, 2, true))
-		btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.make_chamfered_card_9slice(Color("#121318"), Color("#4A3A2A"), 2, 2, 2, true))
+		btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_chamfered_card_9slice(Color("#1A1B20"), Color("#8C6239"), 2, 1, 1, false))
+		btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_chamfered_card_9slice(Color("#29251C"), Color("#FFE28A"), 2, 1, 1, false))
+		btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.make_chamfered_card_9slice(Color("#382A16"), Color("#FFE28A"), 2, 1, 1, true))
+		btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.make_chamfered_card_9slice(Color("#121318"), Color("#4A3A2A"), 2, 1, 1, true))
 		var cap_idx := p_idx
 		var cap_key_tag := key_tag
 		btn.pressed.connect(func() -> void: _on_bench_slot_clicked(cap_idx))
@@ -8189,10 +8221,10 @@ func _rebuild_bench_switch_strip() -> void:
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.anchor_left = 0.08
-		icon.anchor_right = 0.92
-		icon.anchor_top = 0.22
-		icon.anchor_bottom = 0.80
+		icon.anchor_left = 0.06
+		icon.anchor_right = 0.62
+		icon.anchor_top = 0.06
+		icon.anchor_bottom = 0.78
 		var bench_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(m) if DeoxysFormDB.is_deoxys_member(m) else sp_id
 		var bench_visual_mon: Dictionary = m.duplicate()
 		if bench_vis_id != sp_id:
@@ -8214,9 +8246,9 @@ func _rebuild_bench_switch_strip() -> void:
 			sh_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			sh_star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			sh_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			sh_star.position = Vector2(2.0, 2.0)
-			sh_star.custom_minimum_size = Vector2(7.0, 7.0)
-			sh_star.size = Vector2(7.0, 7.0)
+			sh_star.position = Vector2(1.0, 1.0)
+			sh_star.custom_minimum_size = Vector2(6.0, 6.0)
+			sh_star.size = Vector2(6.0, 6.0)
 			btn.add_child(sh_star)
 
 		# Subtle primary-type accent hairline along top edge + recessed portrait vignette & framed HP bar bezel!
@@ -8232,7 +8264,7 @@ func _rebuild_bench_switch_strip() -> void:
 		btn.add_child(b_trim)
 		btn.move_child(b_trim, 0)
 
-		# PB Ranked instant bench keycap hint (Z / X / C) cleanly tucked top-right inside bench portrait!
+		# PB Ranked instant bench keycap hint (Z / X / C) cleanly tucked top-right inside roomy 24x16 bench card!
 		if not key_hint.is_empty():
 			var bk_lbl := Label.new()
 			bk_lbl.name = "BenchKeyHint"
@@ -8245,26 +8277,27 @@ func _rebuild_bench_switch_strip() -> void:
 			bk_lbl.anchor_top = 0.0
 			bk_lbl.anchor_bottom = 0.0
 			bk_lbl.offset_left = 1.0
-			bk_lbl.offset_right = -2.0
-			bk_lbl.offset_top = 2.6
-			bk_lbl.offset_bottom = 8.6
-			bk_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
-			bk_lbl.add_theme_font_size_override("font_size", 4)
+			bk_lbl.offset_right = -2.5
+			bk_lbl.offset_top = 2.0
+			bk_lbl.offset_bottom = 11.0
+			bk_lbl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+			bk_lbl.add_theme_font_size_override("font_size", 5)
 			bk_lbl.add_theme_color_override("font_color", Color("#FFE28A") if is_alive else Color(0.55, 0.52, 0.48, 0.60))
-			bk_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.05, 0.95))
-			bk_lbl.add_theme_constant_override("outline_size", 1)
+			bk_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.72))
+			bk_lbl.add_theme_constant_override("shadow_offset_x", 1)
+			bk_lbl.add_theme_constant_override("shadow_offset_y", 1)
 			btn.add_child(bk_lbl)
 
-		# Crisp 3px HP bar comfortably inset above bottom border inside 32px bench slot
+		# Crisp 2.4px HP bar comfortably inset along the bottom of the 24x16 bench card
 		var hp_bg := ColorRect.new()
 		hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hp_bg.color = Color(0.08, 0.10, 0.14, 0.96)
-		hp_bg.anchor_left = 0.12
-		hp_bg.anchor_right = 0.88
+		hp_bg.anchor_left = 0.08
+		hp_bg.anchor_right = 0.92
 		hp_bg.anchor_top = 1.0
 		hp_bg.anchor_bottom = 1.0
-		hp_bg.offset_top = -5.4
-		hp_bg.offset_bottom = -2.4
+		hp_bg.offset_top = -3.4
+		hp_bg.offset_bottom = -1.2
 		btn.add_child(hp_bg)
 
 		var hp_fill := ColorRect.new()
@@ -8570,8 +8603,16 @@ func _draw_auto_led_indicator(led_ctrl: Control, mode_btn: Button) -> void:
 
 
 func _make_tactical_dock_style(bg: Color, border: Color, recessed: bool = false) -> StyleBox:
-	## Consistent chamfered 9-slice carved-basalt/bronze button frame (32px tall with generous upper icon bay + crisp 5px label lane).
-	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 1, 21, 1, recessed)
+	## Consistent chamfered 9-slice carved-basalt/bronze button frame (34px tall with generous upper icon bay + crisp 6px label lane).
+	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 1, 22, 1, recessed)
+
+
+func _make_quick_belt_style(bg: Color, border: Color, left_pad: int = 29, right_pad: int = 12, recessed: bool = false) -> StyleBox:
+	## Clean horizontal quick-belt pill style (16px tall) for Quick-Heal & Catch Ball in the upper-right command wing.
+	var sb := MesozoicUIStyle.make_chamfered_card_9slice(bg, border, left_pad, 1, 1, recessed)
+	sb.content_margin_left = float(left_pad)
+	sb.content_margin_right = float(right_pad)
+	return sb
 
 
 func _flash_dock_button(btn: Button, flash_col: Color = Color("#FFE28A")) -> void:
@@ -8611,13 +8652,12 @@ func _draw_bench_card_trim(ctrl: Control, type_col: Color, is_alive: bool) -> vo
 	if not is_instance_valid(ctrl):
 		return
 	var s := ctrl.size
-	if s.x < 8.0 or s.y < 16.0:
+	if s.x < 8.0 or s.y < 12.0:
 		return
-	# Top primary-type accent bar + recessed portrait backdrop + metallic bezel around HP bar
+	# Top primary-type accent bar + recessed portrait backdrop + metallic bezel around bottom HP bar
 	var top_c := type_col if is_alive else type_col.darkened(0.55)
-	ctrl.draw_rect(Rect2(1.5, 1.4, s.x - 3.0, 1.3), Color(top_c.r, top_c.g, top_c.b, 0.86))
-	ctrl.draw_circle(Vector2(s.x * 0.5, s.y * 0.45), minf(s.x * 0.36, 5.2), Color(top_c.r, top_c.g, top_c.b, 0.12))
-	ctrl.draw_rect(Rect2(s.x * 0.12 - 0.6, s.y - 6.0, s.x * 0.76 + 1.2, 4.2), Color("#8C6239"), false, 0.65)
+	ctrl.draw_rect(Rect2(1.5, 1.2, s.x - 3.0, 1.2), Color(top_c.r, top_c.g, top_c.b, 0.86))
+	ctrl.draw_rect(Rect2(s.x * 0.08 - 0.5, s.y - 3.8, s.x * 0.84 + 1.0, 3.0), Color("#8C6239"), false, 0.65)
 
 
 func _draw_tactical_card_socket(ctrl: Control, btn: Button, accent: Color, has_circle_socket: bool) -> void:
@@ -8635,10 +8675,10 @@ func _draw_tactical_card_socket(ctrl: Control, btn: Button, accent: Color, has_c
 	ctrl.draw_rect(Rect2(1.8, s.y - 2.6, 1.0, 1.0), rv)
 	ctrl.draw_rect(Rect2(s.x - 2.8, s.y - 2.6, 1.0, 1.0), rv)
 	if has_circle_socket:
-		var center := Vector2(s.x * 0.50, 14.8)
-		ctrl.draw_circle(center, 5.4, Color(0.055, 0.062, 0.088, 0.84))
-		ctrl.draw_arc(center, 5.4, 0.0, TAU, 24, Color(accent.r, accent.g, accent.b, 0.30).lerp(Color("#8C6239"), 0.50), 0.85, true)
-		ctrl.draw_arc(center, 4.7, -PI * 0.85, -PI * 0.15, 12, Color(1.0, 0.94, 0.78, 0.22), 0.6, true)
+		var center := Vector2(s.x * 0.50, 15.2)
+		ctrl.draw_circle(center, 5.6, Color(0.055, 0.062, 0.088, 0.84))
+		ctrl.draw_arc(center, 5.6, 0.0, TAU, 24, Color(accent.r, accent.g, accent.b, 0.30).lerp(Color("#8C6239"), 0.50), 0.85, true)
+		ctrl.draw_arc(center, 4.9, -PI * 0.85, -PI * 0.15, 12, Color(1.0, 0.94, 0.78, 0.22), 0.6, true)
 
 
 func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_name: String, bg: Color, border: Color, min_sz: Vector2) -> Button:
@@ -8649,8 +8689,8 @@ func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_nam
 	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.custom_minimum_size = min_sz
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	btn.add_theme_font_override("font", BattleHUD.get_display_font())
-	btn.add_theme_font_size_override("font_size", 5)
+	btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	btn.add_theme_font_size_override("font_size", 6)
 	btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(bg, border))
 	btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(bg.lightened(0.13), Color("#FFE28A")))
 	btn.add_theme_stylebox_override("pressed", _make_tactical_dock_style(bg.darkened(0.08).lerp(Color("#4A3418"), 0.34), Color("#FFE28A"), true))
@@ -8659,8 +8699,7 @@ func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_nam
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.99, 0.92))
 	btn.add_theme_color_override("font_pressed_color", Color("#FFE89C"))
 	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.66, 0.74))
-	btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
-	btn.add_theme_constant_override("outline_size", 1)
+	btn.add_theme_constant_override("outline_size", 0)
 	var sock_accent := Color("#4CE6FF") if label_text == "DDG" else (Color("#E4A846") if label_text == "GRD" else Color("#F4A236"))
 	var has_circ := icon_tex != null and icon_name != "PokeballIcon"
 	var sock_ctrl := Control.new()
@@ -8681,10 +8720,10 @@ func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_nam
 		ic.anchor_right = 0.5
 		ic.anchor_top = 0.0
 		ic.anchor_bottom = 0.0
-		ic.offset_left = -4.6
-		ic.offset_right = 4.6
-		ic.offset_top = 10.2
-		ic.offset_bottom = 19.4
+		ic.offset_left = -4.8
+		ic.offset_right = 4.8
+		ic.offset_top = 10.4
+		ic.offset_bottom = 20.0
 		btn.add_child(ic)
 	return btn
 
@@ -8830,9 +8869,9 @@ func _show_toast_entry(entry: Dictionary) -> void:
 	_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_card_9slice(bg_c, bd_c, 8, 3, 2, false))
 	_log_label.add_theme_color_override("font_color", fg_c)
 	var f := BattleHUD.get_display_font()
-	var max_lbl_w := 336.0
-	var measured := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x if f != null else float(txt.length()) * 4.5
-	_log_label.custom_minimum_size = Vector2(minf(measured + 4.0, max_lbl_w), 0.0)
+	var max_lbl_w := 340.0
+	var measured := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x if f != null else float(txt.length()) * 5.2
+	_log_label.custom_minimum_size = Vector2(minf(ceilf(measured) + 8.0, max_lbl_w), 0.0)
 	_log_label.clip_text = measured > max_lbl_w
 	_log_label.text = txt
 	_toast_panel.visible = true
@@ -9139,8 +9178,9 @@ func _draw_hd2d_hud_overlay() -> void:
 
 
 func _draw_text_shadow(canvas: CanvasItem, font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, size: int, color: Color) -> void:
-	canvas.draw_string(font, pos + Vector2(0.75, 0.75), text, align, width, size, Color(0.02, 0.03, 0.06, 0.82 * color.a))
-	canvas.draw_string(font, pos, text, align, width, size, color)
+	var snapped := pos.round()
+	canvas.draw_string(font, snapped + Vector2(0.5, 0.5), text, align, width, size, Color(0.02, 0.03, 0.06, 0.65 * color.a))
+	canvas.draw_string(font, snapped, text, align, width, size, color)
 
 
 func _draw_player_defense_tempo_strip_on(canvas: CanvasItem, font: Font) -> void:
@@ -9157,43 +9197,43 @@ func _draw_player_defense_tempo_strip_on(canvas: CanvasItem, font: Font) -> void
 	if is_triple:
 		return
 	var strip_x := 17.0
-	var strip_y := maxf(27.2, _player_stat_strip_bottom_y + 2.4)
-	var strip_w := 102.0
-	var strip_h := 9.0
+	var strip_y := maxf(28.5, _player_stat_strip_bottom_y + 2.5)
+	var strip_w := 108.0
+	var strip_h := 10.5
 	# Carved dark basalt tray with subtle aged-bronze border + corner rivets
-	canvas.draw_rect(Rect2(strip_x, strip_y, strip_w, strip_h), Color(0.08, 0.09, 0.12, 0.90))
-	canvas.draw_rect(Rect2(strip_x, strip_y, strip_w, strip_h), Color(0.549, 0.384, 0.224, 0.86), false, 0.8)
+	canvas.draw_rect(Rect2(strip_x, strip_y, strip_w, strip_h), Color(0.08, 0.09, 0.12, 0.92))
+	canvas.draw_rect(Rect2(strip_x, strip_y, strip_w, strip_h), Color(0.549, 0.384, 0.224, 0.88), false, 0.8)
 	canvas.draw_rect(Rect2(strip_x + 1.0, strip_y + 1.0, 1.1, 1.1), Color("#F4A236"))
 	canvas.draw_rect(Rect2(strip_x + strip_w - 2.1, strip_y + 1.0, 1.1, 1.1), Color("#F4A236"))
 
 	# Left half: DDG + 2 crisp cyan/slate charge diamonds
 	var fatigued := pf.dodge_fatigue_timer > 0.0
-	_draw_text_shadow(canvas, font, Vector2(strip_x + 2.8, strip_y + 6.4), "DDG", HORIZONTAL_ALIGNMENT_LEFT, 16.0, 4, Color("#9EAEC4") if fatigued else Color("#7EE8FF"))
+	_draw_text_shadow(canvas, font, Vector2(strip_x + 3.0, strip_y + 7.5), "DDG", HORIZONTAL_ALIGNMENT_LEFT, 18.0, 5, Color("#9EAEC4") if fatigued else Color("#7EE8FF"))
 	for ci in range(PBRankedArenaEngine.DODGE_MAX_CHARGES):
-		var cx := strip_x + 18.5 + float(ci) * 6.0
-		var cy := strip_y + 4.3
+		var cx := strip_x + 21.0 + float(ci) * 6.5
+		var cy := strip_y + 5.2
 		var filled := ci < pf.dodge_charges
 		var pcol := (Color("#7E8DA3") if fatigued else Color("#4CE6FF")) if filled else Color("#202632")
 		var pts := PackedVector2Array([
-			Vector2(cx, cy - 2.2),
-			Vector2(cx + 2.2, cy),
-			Vector2(cx, cy + 2.2),
-			Vector2(cx - 2.2, cy),
+			Vector2(cx, cy - 2.4),
+			Vector2(cx + 2.4, cy),
+			Vector2(cx, cy + 2.4),
+			Vector2(cx - 2.4, cy),
 		])
 		canvas.draw_colored_polygon(pts, pcol)
 		canvas.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color("#0A0C12"), 0.7)
 
 	# Divider
-	canvas.draw_line(Vector2(strip_x + 31.5, strip_y + 1.5), Vector2(strip_x + 31.5, strip_y + strip_h - 1.5), Color(0.549, 0.384, 0.224, 0.55), 0.7)
+	canvas.draw_line(Vector2(strip_x + 34.5, strip_y + 1.5), Vector2(strip_x + 34.5, strip_y + strip_h - 1.5), Color(0.549, 0.384, 0.224, 0.55), 0.7)
 
 	# Right half: GRD STRAIN meter
 	var strain_ratio := clampf(pf.guard_strain / PBRankedArenaEngine.GUARD_STRAIN_MAX, 0.0, 1.0)
-	var grd_col := Color("#F4A236").lerp(Color("#FF3028"), strain_ratio) if strain_ratio > 0.02 else Color("#B8A88A")
-	_draw_text_shadow(canvas, font, Vector2(strip_x + 34.0, strip_y + 6.4), "GRD", HORIZONTAL_ALIGNMENT_LEFT, 16.0, 4, grd_col)
-	var bar_x := strip_x + 49.5
-	var bar_y := strip_y + 2.4
-	var bar_w := 49.0
-	var bar_h := 3.7
+	var grd_col := Color("#F4A236").lerp(Color("#FF3028"), strain_ratio) if strain_ratio > 0.02 else Color("#C8B89A")
+	_draw_text_shadow(canvas, font, Vector2(strip_x + 37.5, strip_y + 7.5), "GRD", HORIZONTAL_ALIGNMENT_LEFT, 18.0, 5, grd_col)
+	var bar_x := strip_x + 54.0
+	var bar_y := strip_y + 3.0
+	var bar_w := 50.0
+	var bar_h := 4.4
 	canvas.draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.04, 0.05, 0.07, 0.96))
 	if strain_ratio > 0.01:
 		var fill_c := Color("#F4A236").lerp(Color("#FF3428"), strain_ratio)
@@ -9603,10 +9643,10 @@ func _sync_top_right_util_bar_y() -> void:
 	var target_top := int(round(maxf(base_top, _enemy_stat_strip_bottom_y + 2.5)))
 	if int(_top_right_util_bar.offset_top) != target_top:
 		_top_right_util_bar.offset_top = target_top
-		_top_right_util_bar.offset_bottom = target_top + 12
+		_top_right_util_bar.offset_bottom = target_top + 14
 		if is_instance_valid(_settings_dropdown):
-			_settings_dropdown.offset_top = target_top + 14
-			_settings_dropdown.offset_bottom = target_top + 134
+			_settings_dropdown.offset_top = target_top + 16
+			_settings_dropdown.offset_bottom = target_top + 136
 	if is_instance_valid(battle_hud) and battle_hud.has_method("set_side_toast_clearance_y"):
 		var enemy_toast_y := float(target_top + 15)
 		if target_top > int(base_top) and enemy_toast_y < 63.0:
@@ -9998,9 +10038,9 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 	# Segmented HP Bar with white/gold trailing damage bar + %, and dedicated Recessed Lower Tray
 	# housing classic Poké Ball party pips & active status/buff micro-icons!
 	var is_player := (b == player_battler)
-	var total_w: float = 153.0
-	var h: float = 22.0
-	var port_r: float = 11.4
+	var total_w: float = 154.0
+	var h: float = 23.5
+	var port_r: float = 11.8
 	var primary_t := str(b.types[0]) if not b.types.is_empty() else "Normal"
 	var t_col := _hud_type_color(primary_t)
 	var basalt_bg := Color("#1A1B20") if is_player else Color("#1C1A1F")
@@ -10021,13 +10061,13 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 	var title := clean_name.left(18).to_upper()
 	var title_col := ShinyVisuals.SHINY_GOLD_COLOR if b.is_shiny else (ShinyVisuals.ALPHA_AMBER_COLOR if b.is_alpha else Color(0.98, 0.97, 0.93))
 	var lv_txt := "Lv.%d" % b.level
-	var lv_w := clampf(font.get_string_size(lv_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x + 2.5, 16.0, 23.0)
+	var lv_w := clampf(font.get_string_size(lv_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 2.5, 18.0, 26.0)
 	var row1_limit_x := content_r - lv_w - 1.5
-	var primary_pill_reserve: float = 18.0
+	var primary_pill_reserve: float = 20.0
 	if not b.types.is_empty():
 		var t0_txt := str(b.types[0]).strip_edges().to_upper()
 		if not t0_txt.is_empty():
-			primary_pill_reserve = clampf(font.get_string_size(t0_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 7.5, 18.0, 36.0)
+			primary_pill_reserve = clampf(font.get_string_size(t0_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x + 7.5, 20.0, 38.0)
 	var badge_icon_w: float = 0.0
 	if b.is_alpha:
 		# Carved crimson-and-bronze ALPHA HUD badge pill with glowing eye pip!
@@ -10055,7 +10095,7 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 	var name_x := content_l + badge_icon_w
 	var dual_type_reserve := primary_pill_reserve + (24.0 if b.types.size() >= 2 else 0.0)
 	var max_title_budget := clampf((row1_limit_x - name_x) - primary_pill_reserve, 52.0, 82.0)
-	var title_fs := 6
+	var title_fs := 7
 	var raw_title_w := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
 	if (raw_title_w > (row1_limit_x - name_x) - dual_type_reserve or raw_title_w > max_title_budget - 1.5) and title.contains(" ("):
 		# Preserve crisp full readability for long parenthetical forms like "SHADOW LUGIA (XD001)"
@@ -10064,32 +10104,32 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 			title = compact_title
 			raw_title_w = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
 	if raw_title_w > max_title_budget - 1.5:
-		title_fs = 5
+		title_fs = 6
 		raw_title_w = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
 	if raw_title_w > max_title_budget - 1.5:
-		title_fs = 4
+		title_fs = 5
 		raw_title_w = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
 	var title_w := minf(max_title_budget, ceilf(raw_title_w) + 1.5)
 	_last_drawn_header_names["player" if is_player else "enemy"] = title
 	_last_header_name_fitting["player" if is_player else "enemy"] = (raw_title_w <= title_w + 0.5)
-	_draw_text_shadow(canvas, font, Vector2(name_x, y + 6.7), title, HORIZONTAL_ALIGNMENT_LEFT, title_w + 2.0, title_fs, title_col)
+	_draw_text_shadow(canvas, font, Vector2(name_x, y + 7.4), title, HORIZONTAL_ALIGNMENT_LEFT, title_w + 2.0, title_fs, title_col)
 
 	# Full-name Type Pills (NEVER 3-letter truncation!)
 	var drawn_types: Array[String] = []
 	var overflow_types: Array[String] = []
-	var pill_x := name_x + title_w + 1.2
+	var pill_x := name_x + title_w + 1.4
 	var max_types := mini(2, b.types.size())
 	var has_status_1v1 := not ArenaBattler.status_to_string(b.status).is_empty()
-	var status_reserve := 14.2 if has_status_1v1 else 0.0
+	var status_reserve := 15.0 if has_status_1v1 else 0.0
 	var pills_budget_r := row1_limit_x - status_reserve
 	var use_compact_fs := false
 	if max_types >= 2:
-		var total_w4 := 0.0
+		var total_w5 := 0.0
 		for ti_pre in range(max_types):
 			var tn_pre := str(b.types[ti_pre]).strip_edges().to_upper()
 			if not tn_pre.is_empty():
-				total_w4 += maxf(13.5, ceilf(font.get_string_size(tn_pre, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x) + 2.8) + 1.3
-		if pill_x + total_w4 - 1.3 > pills_budget_r:
+				total_w5 += maxf(15.0, ceilf(font.get_string_size(tn_pre, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x) + 3.4) + 1.4
+		if pill_x + total_w5 - 1.4 > pills_budget_r:
 			use_compact_fs = true
 
 	for ti in range(max_types):
@@ -10098,14 +10138,14 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 			continue
 		var tag_txt := t_name.to_upper()
 		var tc := _hud_type_color(t_name)
-		var pill_fs := 3 if use_compact_fs else 4
+		var pill_fs := 4 if use_compact_fs else 5
 		var str_w := font.get_string_size(tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_fs).x
-		var pad_h := 2.2 if pill_fs == 3 else 2.8
-		var pw := maxf(11.5 if pill_fs == 3 else 13.5, ceilf(str_w) + pad_h)
-		if pill_fs == 4 and pill_x + pw > pills_budget_r:
-			pill_fs = 3
+		var pad_h := 2.8 if pill_fs == 4 else 3.4
+		var pw := maxf(13.5 if pill_fs == 4 else 15.5, ceilf(str_w) + pad_h)
+		if pill_fs == 5 and pill_x + pw > pills_budget_r:
+			pill_fs = 4
 			str_w = font.get_string_size(tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_fs).x
-			pw = maxf(11.5, ceilf(str_w) + 2.2)
+			pw = maxf(13.5, ceilf(str_w) + 2.8)
 		if pill_x + pw <= row1_limit_x:
 			var t_sb := StyleBoxFlat.new()
 			t_sb.bg_color = Color(tc.r, tc.g, tc.b, 0.94)
@@ -10113,10 +10153,10 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 			t_sb.border_width_top = 1
 			t_sb.set_corner_radius_all(2)
 			t_sb.anti_aliasing = true
-			t_sb.draw(canvas.get_canvas_item(), Rect2(pill_x, y + 1.6, pw, 5.5))
-			var tx := pill_x + (pw - str_w) * 0.5
-			canvas.draw_string(font, Vector2(tx, y + (6.1 if pill_fs == 4 else 5.7)), tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_fs, Color.WHITE)
-			pill_x += pw + 1.3
+			t_sb.draw(canvas.get_canvas_item(), Rect2(pill_x, y + 1.5, pw, 6.2))
+			var tx := roundf(pill_x + (pw - str_w) * 0.5)
+			canvas.draw_string(font, Vector2(tx, roundf(y + (6.6 if pill_fs == 5 else 6.2))), tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_fs, Color.WHITE)
+			pill_x += pw + 1.4
 			drawn_types.append(tag_txt)
 		else:
 			overflow_types.append(t_name)
@@ -10183,7 +10223,7 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 				_draw_mini_pokeball(canvas, Vector2(ebx_start + float(ej_top) * 5.8, y + 4.4), ej_top < alive_e_top, "poke_ball", 5.6)
 			balls_drawn_above_hp = true
 
-	_draw_text_shadow(canvas, font, Vector2(content_r - lv_w, y + 6.7), lv_txt, HORIZONTAL_ALIGNMENT_RIGHT, lv_w, 5, Color(0.98, 0.86, 0.52))
+	_draw_text_shadow(canvas, font, Vector2(content_r - lv_w, y + 7.4), lv_txt, HORIZONTAL_ALIGNMENT_RIGHT, lv_w, 6, Color(0.98, 0.86, 0.52))
 
 	# Row 2: Crisp Segmented HP Bar with White/Gold Trailing Damage Ghost Bar + Live % Readout
 	var max_v := maxf(1.0, float(b.max_hp))
@@ -10193,9 +10233,9 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 	if b.hp > 0 and hp_pct < 1:
 		hp_pct = 1
 	var hp_col := Color(0.22, 0.88, 0.44) if ratio > 0.5 else (Color(0.98, 0.76, 0.18) if ratio > 0.22 else Color(0.95, 0.26, 0.24))
-	var bar_w := content_w - 22.5
-	var bar_y := y + 8.6
-	var bar_h := 5.2
+	var bar_w := content_w - 24.5
+	var bar_y := y + 9.2
+	var bar_h := 5.4
 	var fill_c := Color(0.98, 0.30, 0.22) if b.is_unstable_chimera else hp_col
 	_draw_segmented_hp_bar(canvas, content_l, bar_y, bar_w, bar_h, ratio, trail_r, fill_c, b.boss_hp_segments)
 
@@ -10226,14 +10266,14 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 			var filled := si < b.boss_shield_bars
 			canvas.draw_rect(Rect2(sx, bar_y + bar_h + 0.5, seg_w, 1.3), Color(0.20, 0.90, 1.0, 0.95) if filled else Color(0.18, 0.22, 0.28, 0.65))
 
-	_draw_text_shadow(canvas, font, Vector2(content_l + bar_w + 1.5, y + 13.1), "%d%%" % hp_pct, HORIZONTAL_ALIGNMENT_RIGHT, 21.0, 5, Color(0.98, 0.96, 0.90))
+	_draw_text_shadow(canvas, font, Vector2(content_l + bar_w + 1.5, y + 14.2), "%d%%" % hp_pct, HORIZONTAL_ALIGNMENT_RIGHT, 23.0, 6, Color(0.98, 0.96, 0.90))
 
 	# Dedicated Lower Badge Lane (ONLY draws recessed bronze tray when anomaly tags, overflow types, or overflow Poké Balls are active — PB Ranked stat chips now render in their dedicated docked strip cleanly beneath the plate!)
 	var has_lower_content := (not balls_drawn_above_hp) or (not overflow_types.is_empty()) or (not b.anomaly_variant.is_empty())
 	var tray_x := content_l - 1.0
 	var tray_w := content_w - (2.5 if is_player else 0.0)
-	var tray_y := y + 14.5
-	var tray_h := 5.6
+	var tray_y := y + 15.6
+	var tray_h := 5.8
 	if has_lower_content:
 		var tray_sb := StyleBoxFlat.new()
 		tray_sb.bg_color = Color("#111216")

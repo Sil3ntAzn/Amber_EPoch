@@ -478,25 +478,22 @@ func setup_banner(
 	var weather_tex := null if is_gym_banner else get_weather_icon_texture(active_weather)
 	var has_weather_icon := weather_tex != null
 
-	var title_font_sz := 12
-	var t_px := title_font.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_font_sz).x if title_font != null else float(title_text.length()) * 6.4
+	var title_font_sz := 9
+	var t_px := title_font.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_font_sz).x if title_font != null else float(title_text.length()) * 5.2
 	var icon_extra_w := 12.0 if has_weather_icon else 0.0
 	var title_x := 22.0 + icon_extra_w
 	# Smart font scaling on long zone titles so the top-left banner NEVER collides with top-right Medal toasts!
 	if title_x + t_px + 10.0 > 206.0:
-		title_font_sz = 10
-		t_px = title_font.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_font_sz).x if title_font != null else float(title_text.length()) * 5.2
-	var sub_font_sz := 10
-	var s_px := sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_sz).x if (has_sub and sub_font != null) else (float(subtitle_text.length()) * 4.9 if has_sub else 0.0)
+		title_font_sz = 8
+		t_px = title_font.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_font_sz).x if title_font != null else float(title_text.length()) * 4.6
+	var sub_font_sz := 7
+	var s_px := sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_sz).x if (has_sub and sub_font != null) else (float(subtitle_text.length()) * 4.1 if has_sub else 0.0)
 	if has_sub and 9.0 + s_px + 10.0 > 206.0:
-		sub_font_sz = 8
-		s_px = sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_sz).x if sub_font != null else float(subtitle_text.length()) * 4.0
-		if 9.0 + s_px + 10.0 > 206.0:
-			sub_font_sz = 7
-			s_px = sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_sz).x if sub_font != null else float(subtitle_text.length()) * 3.5
+		sub_font_sz = 6
+		s_px = sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_sz).x if sub_font != null else float(subtitle_text.length()) * 3.5
 	var content_right_w := maxf(title_x + ceilf(t_px), 9.0 + ceilf(s_px))
-	var ribbon_w := clampf(content_right_w + 10.0, 96.0, 206.0)
-	var ribbon_h := 30.0 if has_sub else 19.0
+	var ribbon_w := clampf(content_right_w + 12.0, 102.0, 206.0)
+	var ribbon_h := 31.0 if has_sub else 20.0
 	custom_minimum_size = Vector2(ribbon_w, ribbon_h)
 	size = Vector2(ribbon_w, ribbon_h)
 
@@ -580,19 +577,19 @@ func setup_banner(
 			weather_icon.texture = weather_tex
 			add_child(weather_icon)
 
-	# 3. Bold warm gold-ivory pixel display title with crisp 1px drop shadow
+	# 3. Bold warm gold-ivory display title with clean crisp shadow
 	_title_lbl = Label.new()
 	_title_lbl.name = "ZoneTitleLabel"
 	_title_lbl.text = title_text
-	_title_lbl.position = Vector2(title_x, 2.0 if has_sub else 3.0)
-	_title_lbl.size = Vector2(ribbon_w - title_x - 6.0, 13.0)
+	_title_lbl.position = Vector2(title_x, 3.0 if has_sub else 4.0)
+	_title_lbl.size = Vector2(ribbon_w - title_x - 6.0, 12.0)
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_lbl.add_theme_font_override("font", title_font)
 	_title_lbl.add_theme_font_size_override("font_size", title_font_sz)
 	_title_lbl.clip_text = true
 	_title_lbl.add_theme_color_override("font_color", TITLE_COLOR)
-	_title_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.98))
+	_title_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.68))
 	_title_lbl.add_theme_constant_override("shadow_offset_x", 1)
 	_title_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	add_child(_title_lbl)
@@ -604,7 +601,7 @@ func setup_banner(
 		_hairline.texture = _make_hairline_texture(Color("#C8924C"))
 		_hairline.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_hairline.stretch_mode = TextureRect.STRETCH_SCALE
-		_hairline.position = Vector2(9.0, 15.5)
+		_hairline.position = Vector2(9.0, 16.0)
 		_hairline.size = Vector2(ribbon_w - 16.0, 1.0)
 		_hairline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_hairline)
@@ -613,8 +610,8 @@ func setup_banner(
 		_sub_lbl = Label.new()
 		_sub_lbl.name = "ZoneSubtitleLabel"
 		_sub_lbl.text = subtitle_text
-		_sub_lbl.position = Vector2(9.0, 16.5)
-		_sub_lbl.size = Vector2(ribbon_w - 16.0, 11.0)
+		_sub_lbl.position = Vector2(9.0, 18.0)
+		_sub_lbl.size = Vector2(ribbon_w - 16.0, 10.0)
 		_sub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_sub_lbl.add_theme_font_override("font", sub_font)
@@ -622,7 +619,7 @@ func setup_banner(
 		_sub_lbl.clip_text = true
 		_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_sub_lbl.add_theme_color_override("font_color", SUBTITLE_COLOR)
-		_sub_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.96))
+		_sub_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.65))
 		_sub_lbl.add_theme_constant_override("shadow_offset_x", 1)
 		_sub_lbl.add_theme_constant_override("shadow_offset_y", 1)
 		add_child(_sub_lbl)
@@ -831,9 +828,9 @@ class _ZoneControlHintBar extends PanelContainer:
 			var sc := raw_c.strip_edges()
 			if not sc.is_empty():
 				valid_chunks.append(sc)
-		# Fit cleanly within 372px even on dense bars (auto-pick 9px or 8px font)
-		var fs := 9 if valid_chunks.size() <= 5 else 8
-		var key_fs := 8 if fs == 9 else 7
+		# Fit cleanly within 368px with refined crisp keycap breathing room
+		var fs := 7
+		var key_fs := 6
 		for idx in range(valid_chunks.size()):
 			if idx > 0:
 				var sep := Label.new()
@@ -845,7 +842,7 @@ class _ZoneControlHintBar extends PanelContainer:
 				sep.add_theme_font_size_override("font_size", 5)
 				sep.add_theme_color_override("font_color", Color("#C89242"))
 				_chips_row.add_child(sep)
-				est_w += 8.0
+				est_w += 9.0
 			var item := valid_chunks[idx]
 			var rb := item.find("]")
 			if item.begins_with("[") and rb > 1:
@@ -853,7 +850,7 @@ class _ZoneControlHintBar extends PanelContainer:
 				var desc_txt := item.substr(rb + 1).strip_edges()
 				var pair := HBoxContainer.new()
 				pair.alignment = BoxContainer.ALIGNMENT_CENTER
-				pair.add_theme_constant_override("separation", 2)
+				pair.add_theme_constant_override("separation", 3)
 				pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				_chips_row.add_child(pair)
 
@@ -867,11 +864,11 @@ class _ZoneControlHintBar extends PanelContainer:
 				ksb.border_width_right = 1
 				ksb.border_width_top = 1
 				ksb.border_width_bottom = 2
-				ksb.set_corner_radius_all(1)
+				ksb.set_corner_radius_all(2)
 				ksb.anti_aliasing = false
-				ksb.content_margin_left = 2.5
-				ksb.content_margin_right = 2.5
-				ksb.content_margin_top = 0.0
+				ksb.content_margin_left = 3.5
+				ksb.content_margin_right = 3.5
+				ksb.content_margin_top = 0.5
 				ksb.content_margin_bottom = 0.5
 				kp.add_theme_stylebox_override("panel", ksb)
 				pair.add_child(kp)
@@ -884,12 +881,12 @@ class _ZoneControlHintBar extends PanelContainer:
 					kl.add_theme_font_override("font", font_sub)
 				kl.add_theme_font_size_override("font_size", key_fs)
 				kl.add_theme_color_override("font_color", Color("#FFE89C"))
-				kl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.96))
+				kl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.65))
 				kl.add_theme_constant_override("shadow_offset_x", 1)
 				kl.add_theme_constant_override("shadow_offset_y", 1)
 				kp.add_child(kl)
 
-				var kw := (font_sub.get_string_size(key_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, key_fs).x if font_sub != null else float(key_txt.length()) * 4.2) + 7.0
+				var kw := (font_sub.get_string_size(key_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, key_fs).x if font_sub != null else float(key_txt.length()) * 3.8) + 9.0
 				est_w += kw
 				if not desc_txt.is_empty():
 					var dl := Label.new()
@@ -900,11 +897,11 @@ class _ZoneControlHintBar extends PanelContainer:
 						dl.add_theme_font_override("font", font_sub)
 					dl.add_theme_font_size_override("font_size", fs)
 					dl.add_theme_color_override("font_color", Color("#F2EAD3"))
-					dl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.05, 0.96))
+					dl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.05, 0.65))
 					dl.add_theme_constant_override("shadow_offset_x", 1)
 					dl.add_theme_constant_override("shadow_offset_y", 1)
 					pair.add_child(dl)
-					var dw := (font_sub.get_string_size(desc_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font_sub != null else float(desc_txt.length()) * 4.0) + 3.0
+					var dw := (font_sub.get_string_size(desc_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font_sub != null else float(desc_txt.length()) * 3.8) + 5.0
 					est_w += dw
 			else:
 				var pl := Label.new()

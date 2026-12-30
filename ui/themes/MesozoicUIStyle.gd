@@ -81,7 +81,7 @@ static func get_pixel_font(fallback: Font = null) -> Font:
 		var fv := FontVariation.new()
 		fv.base_font = base
 		fv.variation_embolden = 0.0
-		fv.variation_opentype = { "wght": 520, "wdth": 100 }
+		fv.variation_opentype = { "wght": 560, "wdth": 100 }
 		fv.spacing_space = 1
 		_cached_clean_body_font = fv
 		return _cached_clean_body_font
@@ -102,7 +102,7 @@ static func get_title_font(fallback: Font = null) -> Font:
 		var fv := FontVariation.new()
 		fv.base_font = base
 		fv.variation_embolden = 0.0
-		fv.variation_opentype = { "wght": 680, "wdth": 100 }
+		fv.variation_opentype = { "wght": 700, "wdth": 100 }
 		fv.spacing_glyph = 0
 		fv.spacing_space = 1
 		_cached_clean_title_font = fv

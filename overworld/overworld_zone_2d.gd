@@ -2942,9 +2942,9 @@ func _build_zone_hud_banner() -> void:
 	_reg_key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if pixel_font != null:
 		_reg_key_lbl.add_theme_font_override("font", pixel_font)
-	_reg_key_lbl.add_theme_font_size_override("font_size", 5)
+	_reg_key_lbl.add_theme_font_size_override("font_size", 6)
 	_reg_key_lbl.add_theme_color_override("font_color", Color("#FFE69A"))
-	_reg_key_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.94))
+	_reg_key_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.72))
 	_reg_key_lbl.add_theme_constant_override("shadow_offset_x", 1)
 	_reg_key_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	rk_hb.add_child(_reg_key_lbl)
@@ -2977,9 +2977,9 @@ func _build_zone_hud_banner() -> void:
 	ar_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if pixel_font != null:
 		ar_lbl.add_theme_font_override("font", pixel_font)
-	ar_lbl.add_theme_font_size_override("font_size", 5)
+	ar_lbl.add_theme_font_size_override("font_size", 6)
 	ar_lbl.add_theme_color_override("font_color", Color("#FFD8B8"))
-	ar_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.94))
+	ar_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.72))
 	ar_lbl.add_theme_constant_override("shadow_offset_x", 1)
 	ar_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	ar_hb.add_child(ar_lbl)
@@ -3007,8 +3007,11 @@ func _build_zone_hud_banner() -> void:
 	_toast_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if pixel_font != null:
 		_toast_lbl.add_theme_font_override("font", pixel_font)
-	_toast_lbl.add_theme_font_size_override("font_size", 5)
+	_toast_lbl.add_theme_font_size_override("font_size", 6)
 	_toast_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.68))
+	_toast_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.72))
+	_toast_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_toast_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	_toast_panel.add_child(_toast_lbl)
 
 	if GameState != null:
@@ -3044,9 +3047,9 @@ func _make_ecosystem_pill(pill_name: String, accent: Color) -> Dictionary:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if pixel_font != null:
 		lbl.add_theme_font_override("font", pixel_font)
-	lbl.add_theme_font_size_override("font_size", 5)
+	lbl.add_theme_font_size_override("font_size", 6)
 	lbl.add_theme_color_override("font_color", Color("#F2EAD3"))
-	lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.94))
+	lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.72))
 	lbl.add_theme_constant_override("shadow_offset_x", 1)
 	lbl.add_theme_constant_override("shadow_offset_y", 1)
 	pc.add_child(lbl)

@@ -668,8 +668,49 @@ func _pt_sb(asset_stem: String, pad_h: float = 5.0, pad_v: float = 3.0) -> Style
 	return MesozoicUIStyle.load_paleo_tech_stylebox(asset_stem, pad_h, pad_v, pad_h, pad_v)
 
 
+func _classic_panel_sb(bg: Color = Color("#15161D"), border: Color = Color("#B8894F"), pad_h: int = 8, pad_v: int = 6) -> StyleBox:
+	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, pad_h, pad_v, pad_v, false)
+
+
+func _classic_card_sb(bg: Color, border: Color, recessed: bool = false) -> StyleBox:
+	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 4, 2, 2, recessed)
+
+
+func _attach_classic_frame_trim(panel: PanelContainer) -> void:
+	## Draws subtle carved-bronze outer corner L-brackets, specular top rail, and warm amber corner rivets
+	## flush on the panel's outer border (outside content margins) so it NEVER overlaps inner text or buttons!
+	if not is_instance_valid(panel):
+		return
+	panel.draw.connect(func() -> void:
+		var s := panel.size
+		if s.x < 16.0 or s.y < 12.0:
+			return
+		panel.draw_line(Vector2(7.0, 1.5), Vector2(s.x - 7.0, 1.5), Color(1.0, 0.92, 0.68, 0.24), 0.9)
+		panel.draw_line(Vector2(7.0, s.y - 1.8), Vector2(s.x - 7.0, s.y - 1.8), Color(0.02, 0.02, 0.04, 0.50), 0.9)
+		var br_c := Color("#D8A656")
+		var bl := 5.5
+		panel.draw_line(Vector2(1.5, 1.5), Vector2(1.5 + bl, 1.5), br_c, 1.0)
+		panel.draw_line(Vector2(1.5, 1.5), Vector2(1.5, 1.5 + bl), br_c, 1.0)
+		panel.draw_line(Vector2(s.x - 1.5, 1.5), Vector2(s.x - 1.5 - bl, 1.5), br_c, 1.0)
+		panel.draw_line(Vector2(s.x - 1.5, 1.5), Vector2(s.x - 1.5, 1.5 + bl), br_c, 1.0)
+		panel.draw_line(Vector2(1.5, s.y - 1.5), Vector2(1.5 + bl, s.y - 1.5), br_c, 1.0)
+		panel.draw_line(Vector2(1.5, s.y - 1.5), Vector2(1.5, s.y - 1.5 - bl), br_c, 1.0)
+		panel.draw_line(Vector2(s.x - 1.5, s.y - 1.5), Vector2(s.x - 1.5 - bl, s.y - 1.5), br_c, 1.0)
+		panel.draw_line(Vector2(s.x - 1.5, s.y - 1.5), Vector2(s.x - 1.5, s.y - 1.5 - bl), br_c, 1.0)
+		for pt: Vector2 in [
+			Vector2(1.8, 1.8),
+			Vector2(s.x - 3.6, 1.8),
+			Vector2(1.8, s.y - 3.6),
+			Vector2(s.x - 3.6, s.y - 3.6),
+		]:
+			panel.draw_rect(Rect2(pt, Vector2(1.8, 1.8)), Color("#F4A236"))
+			panel.draw_rect(Rect2(pt, Vector2(0.9, 0.9)), Color("#FFF4C2"))
+	)
+
+
 func _build_ui() -> void:
 	var fnt := MesozoicUIStyle.get_pixel_font()
+	var title_fnt := MesozoicUIStyle.get_title_font()
 	_root = Control.new()
 	_root.name = "ClassicTurnBattleRoot"
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -677,20 +718,21 @@ func _build_ui() -> void:
 	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_root)
 
-	# --- 1. MAIN MENU DOCK (Left Message Box + Right 2x2 FIGHT/BAG/POKéMON/RUN) ---
+	# --- 1. MAIN MENU DOCK (Left Message Box + Right 2x2 FIGHT/BAG/POKéMON/RUN — spacious 70px tall!) ---
 	_dock_main = Control.new()
 	_dock_main.name = "ClassicMainDock"
-	_dock_main.position = Vector2(4.0, 172.0)
-	_dock_main.size = Vector2(376.0, 64.0)
+	_dock_main.position = Vector2(4.0, 166.0)
+	_dock_main.size = Vector2(376.0, 70.0)
 	_dock_main.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_dock_main)
 
 	_msg_panel = PanelContainer.new()
 	_msg_panel.name = "ClassicMessagePanel"
 	_msg_panel.position = Vector2(0.0, 0.0)
-	_msg_panel.size = Vector2(232.0, 64.0)
-	_msg_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 10.0, 7.0))
+	_msg_panel.size = Vector2(226.0, 70.0)
+	_msg_panel.add_theme_stylebox_override("panel", _classic_panel_sb(Color("#15171F"), Color("#B8894F"), 10, 7))
 	_dock_main.add_child(_msg_panel)
+	_attach_classic_frame_trim(_msg_panel)
 
 	var msg_rel := Control.new()
 	msg_rel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -700,13 +742,13 @@ func _build_ui() -> void:
 	_msg_label = Label.new()
 	_msg_label.name = "ClassicMainMessageLabel"
 	_msg_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_msg_label.offset_right = -10.0
+	_msg_label.offset_right = -12.0
 	_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_msg_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_msg_label.add_theme_font_override("font", fnt)
-	_msg_label.add_theme_font_size_override("font_size", 7)
+	_msg_label.add_theme_font_size_override("font_size", 8)
 	_msg_label.add_theme_color_override("font_color", Color("#FAF3E0"))
-	_msg_label.add_theme_color_override("font_shadow_color", Color("#0C0906"))
+	_msg_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.68))
 	_msg_label.add_theme_constant_override("shadow_offset_x", 1)
 	_msg_label.add_theme_constant_override("shadow_offset_y", 1)
 	msg_rel.add_child(_msg_label)
@@ -717,16 +759,17 @@ func _build_ui() -> void:
 	_msg_arrow.offset_left = -10.0
 	_msg_arrow.offset_top = -10.0
 	_msg_arrow.add_theme_font_override("font", fnt)
-	_msg_arrow.add_theme_font_size_override("font_size", 6)
+	_msg_arrow.add_theme_font_size_override("font_size", 7)
 	_msg_arrow.add_theme_color_override("font_color", Color("#F4A236"))
 	msg_rel.add_child(_msg_arrow)
 
 	_cmd_panel = PanelContainer.new()
 	_cmd_panel.name = "ClassicCommandPanel"
-	_cmd_panel.position = Vector2(234.0, 0.0)
-	_cmd_panel.size = Vector2(142.0, 64.0)
-	_cmd_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 7.0, 6.0))
+	_cmd_panel.position = Vector2(230.0, 0.0)
+	_cmd_panel.size = Vector2(146.0, 70.0)
+	_cmd_panel.add_theme_stylebox_override("panel", _classic_panel_sb(Color("#15171F"), Color("#B8894F"), 6, 6))
 	_dock_main.add_child(_cmd_panel)
+	_attach_classic_frame_trim(_cmd_panel)
 
 	var cmd_grid := GridContainer.new()
 	cmd_grid.columns = 2
@@ -735,10 +778,10 @@ func _build_ui() -> void:
 	_cmd_panel.add_child(cmd_grid)
 
 	var cmd_specs: Array[Dictionary] = [
-		{ "id": "fight",   "label": "FIGHT",   "style": "btn_crimson_bronze",    "focus": "btn_crimson_bronze_focus", "col": Color("#FFF2D8") },
-		{ "id": "bag",     "label": "BAG",     "style": "plaque_amber_selected", "focus": "header_bronze_bar",        "col": Color("#FFE699") },
-		{ "id": "pokemon", "label": "POKéMON", "style": "plaque_slate_row",      "focus": "plaque_slate_hover",       "col": Color("#76F4A8") },
-		{ "id": "run",     "label": "RUN",     "style": "plaque_slate_row",      "focus": "plaque_slate_hover",       "col": Color("#74DCFF") },
+		{ "id": "fight",   "label": "FIGHT",   "bg": Color("#4C1B1E"), "bd": Color("#C85242"), "col": Color("#FFF5E0") },
+		{ "id": "bag",     "label": "BAG",     "bg": Color("#423015"), "bd": Color("#D89B3C"), "col": Color("#FFE9A4") },
+		{ "id": "pokemon", "label": "POKéMON", "bg": Color("#173628"), "bd": Color("#46B87A"), "col": Color("#86F8B4") },
+		{ "id": "run",     "label": "RUN",     "bg": Color("#182B3E"), "bd": Color("#4C9ED8"), "col": Color("#8CE2FF") },
 	]
 	_cmd_buttons.clear()
 	for ci in range(cmd_specs.size()):
@@ -750,13 +793,16 @@ func _build_ui() -> void:
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_override("font", fnt)
-		b.add_theme_font_size_override("font_size", 7)
+		b.set_meta("cmd_bg", cs["bg"])
+		b.set_meta("cmd_bd", cs["bd"])
+		b.add_theme_font_override("font", title_fnt)
+		b.add_theme_font_size_override("font_size", 8)
 		b.add_theme_color_override("font_color", cs["col"] as Color)
-		b.add_theme_color_override("font_hover_color", Color("#FFF8E0"))
-		b.add_theme_stylebox_override("normal", _pt_sb(str(cs["style"]), 4.0, 2.0))
-		b.add_theme_stylebox_override("hover", _pt_sb(str(cs["focus"]), 4.0, 2.0))
-		b.add_theme_stylebox_override("pressed", _pt_sb("plaque_amber_selected", 4.0, 2.0))
+		b.add_theme_color_override("font_hover_color", Color("#FFFBF0"))
+		b.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.72))
+		b.add_theme_stylebox_override("normal", _classic_card_sb(cs["bg"] as Color, cs["bd"] as Color))
+		b.add_theme_stylebox_override("hover", _classic_card_sb((cs["bg"] as Color).lightened(0.16), Color("#FFE28A")))
+		b.add_theme_stylebox_override("pressed", _classic_card_sb((cs["bg"] as Color).lightened(0.08), Color("#F4A236"), true))
 		var idx := ci
 		b.mouse_entered.connect(func() -> void:
 			_main_cursor = idx
@@ -766,11 +812,11 @@ func _build_ui() -> void:
 		cmd_grid.add_child(b)
 		_cmd_buttons.append(b)
 
-	# --- 2. FIGHT MOVE DOCK (Left 2x2 Move Cards + Right Move Inspector & Primal/Back) ---
+	# --- 2. FIGHT MOVE DOCK (Left 2x2 Move Cards + Right Move Inspector & Primal/Back — spacious 70px tall!) ---
 	_dock_fight = Control.new()
 	_dock_fight.name = "ClassicFightDock"
-	_dock_fight.position = Vector2(4.0, 172.0)
-	_dock_fight.size = Vector2(376.0, 64.0)
+	_dock_fight.position = Vector2(4.0, 166.0)
+	_dock_fight.size = Vector2(376.0, 70.0)
 	_dock_fight.visible = false
 	_dock_fight.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_dock_fight)
@@ -778,14 +824,15 @@ func _build_ui() -> void:
 	_move_grid_panel = PanelContainer.new()
 	_move_grid_panel.name = "ClassicMoveGridPanel"
 	_move_grid_panel.position = Vector2(0.0, 0.0)
-	_move_grid_panel.size = Vector2(246.0, 64.0)
-	_move_grid_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 7.0, 6.0))
+	_move_grid_panel.size = Vector2(242.0, 70.0)
+	_move_grid_panel.add_theme_stylebox_override("panel", _classic_panel_sb(Color("#15171F"), Color("#B8894F"), 5, 5))
 	_dock_fight.add_child(_move_grid_panel)
+	_attach_classic_frame_trim(_move_grid_panel)
 
 	var mv_grid := GridContainer.new()
 	mv_grid.columns = 2
 	mv_grid.add_theme_constant_override("h_separation", 4)
-	mv_grid.add_theme_constant_override("v_separation", 2)
+	mv_grid.add_theme_constant_override("v_separation", 4)
 	_move_grid_panel.add_child(mv_grid)
 
 	_move_buttons.clear()
@@ -797,63 +844,112 @@ func _build_ui() -> void:
 		mb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		mb.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 4.0, 2.0))
-		mb.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 4.0, 2.0))
-		mb.add_theme_stylebox_override("pressed", _pt_sb("plaque_amber_selected", 4.0, 2.0))
-		mb.add_theme_stylebox_override("disabled", _pt_sb("recessed_slate_pill", 4.0, 2.0))
+		mb.add_theme_stylebox_override("normal", _classic_card_sb(Color("#1B1E28"), Color("#7E5D3A")))
+		mb.add_theme_stylebox_override("hover", _classic_card_sb(Color("#28241C"), Color("#FFE28A")))
+		mb.add_theme_stylebox_override("pressed", _classic_card_sb(Color("#362816"), Color("#F4A236"), true))
+		mb.add_theme_stylebox_override("disabled", _classic_card_sb(Color("#13151B"), Color("#42382D"), true))
+
+		# Crisp 3px left elemental color stripe cleanly inset inside the card!
+		var stripe := ColorRect.new()
+		stripe.name = "MoveTypeStripe"
+		stripe.color = Color("#8C6239")
+		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stripe.anchor_left = 0.0
+		stripe.anchor_right = 0.0
+		stripe.anchor_top = 0.0
+		stripe.anchor_bottom = 1.0
+		stripe.offset_left = 2.0
+		stripe.offset_right = 4.6
+		stripe.offset_top = 2.0
+		stripe.offset_bottom = -2.0
+		mb.add_child(stripe)
 
 		var vb := VBoxContainer.new()
 		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 6.0
-		vb.offset_right = -6.0
-		vb.offset_top = 4.0
+		vb.offset_left = 7.0
+		vb.offset_right = -5.0
+		vb.offset_top = 3.0
 		vb.offset_bottom = -3.0
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_theme_constant_override("separation", 1)
+		vb.add_theme_constant_override("separation", 2)
 		mb.add_child(vb)
 
 		var row_top := HBoxContainer.new()
 		row_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row_top.add_theme_constant_override("separation", 2)
+		row_top.add_theme_constant_override("separation", 3)
 		vb.add_child(row_top)
 
 		var name_lbl := Label.new()
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.clip_text = true
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		name_lbl.add_theme_font_override("font", fnt)
-		name_lbl.add_theme_font_size_override("font_size", 6)
+		name_lbl.add_theme_font_override("font", title_fnt)
+		name_lbl.add_theme_font_size_override("font_size", 7)
 		name_lbl.add_theme_color_override("font_color", Color("#FAF3E0"))
+		name_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.68))
+		name_lbl.add_theme_constant_override("shadow_offset_x", 1)
+		name_lbl.add_theme_constant_override("shadow_offset_y", 1)
 		row_top.add_child(name_lbl)
+
+		var eff_pill := PanelContainer.new()
+		eff_pill.visible = false
+		eff_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		eff_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row_top.add_child(eff_pill)
 
 		var eff_lbl := Label.new()
 		eff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		eff_lbl.add_theme_font_override("font", fnt)
+		eff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		eff_lbl.add_theme_font_override("font", title_fnt)
 		eff_lbl.add_theme_font_size_override("font_size", 5)
 		eff_lbl.add_theme_color_override("font_color", Color("#FFD84D"))
-		row_top.add_child(eff_lbl)
+		eff_pill.add_child(eff_lbl)
 
 		var row_bot := HBoxContainer.new()
 		row_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_bot.alignment = BoxContainer.ALIGNMENT_BEGIN
 		row_bot.add_theme_constant_override("separation", 3)
 		vb.add_child(row_bot)
 
+		var type_pill := PanelContainer.new()
+		type_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		type_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row_bot.add_child(type_pill)
+
 		var type_lbl := Label.new()
-		type_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		type_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		type_lbl.add_theme_font_override("font", fnt)
+		type_lbl.add_theme_font_override("font", title_fnt)
 		type_lbl.add_theme_font_size_override("font_size", 5)
-		type_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
+		type_lbl.add_theme_color_override("font_color", Color("#FFFDF6"))
+		type_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.65))
 		type_lbl.add_theme_constant_override("shadow_offset_x", 1)
 		type_lbl.add_theme_constant_override("shadow_offset_y", 1)
-		row_bot.add_child(type_lbl)
+		type_pill.add_child(type_lbl)
+
+		var cat_ico := TextureRect.new()
+		cat_ico.custom_minimum_size = Vector2(7.0, 7.0)
+		cat_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cat_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cat_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cat_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		cat_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_bot.add_child(cat_ico)
+
+		var bot_spacer := Control.new()
+		bot_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bot_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_bot.add_child(bot_spacer)
 
 		var pp_lbl := Label.new()
 		pp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		pp_lbl.add_theme_font_override("font", fnt)
-		pp_lbl.add_theme_font_size_override("font_size", 5)
-		pp_lbl.add_theme_color_override("font_color", Color("#DCD4C0"))
+		pp_lbl.add_theme_font_size_override("font_size", 6)
+		pp_lbl.add_theme_color_override("font_color", Color("#E6DFC8"))
+		pp_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.65))
+		pp_lbl.add_theme_constant_override("shadow_offset_x", 1)
+		pp_lbl.add_theme_constant_override("shadow_offset_y", 1)
 		row_bot.add_child(pp_lbl)
 
 		var m_idx := mi
@@ -865,45 +961,61 @@ func _build_ui() -> void:
 		mb.pressed.connect(_on_move_card_pressed.bind(m_idx))
 		mv_grid.add_child(mb)
 		_move_buttons.append(mb)
-		_move_meta.append({ "name": name_lbl, "eff": eff_lbl, "type": type_lbl, "pp": pp_lbl, "move": null })
+		_move_meta.append({
+			"name": name_lbl,
+			"eff": eff_lbl,
+			"eff_pill": eff_pill,
+			"type": type_lbl,
+			"type_pill": type_pill,
+			"cat_ico": cat_ico,
+			"stripe": stripe,
+			"pp": pp_lbl,
+			"move": null,
+		})
 
 	_info_panel = PanelContainer.new()
 	_info_panel.name = "ClassicMoveInfoPanel"
-	_info_panel.position = Vector2(248.0, 0.0)
-	_info_panel.size = Vector2(128.0, 64.0)
-	_info_panel.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 7.0, 6.0))
+	_info_panel.position = Vector2(246.0, 0.0)
+	_info_panel.size = Vector2(130.0, 70.0)
+	_info_panel.add_theme_stylebox_override("panel", _classic_panel_sb(Color("#15171F"), Color("#B8894F"), 7, 6))
 	_dock_fight.add_child(_info_panel)
+	_attach_classic_frame_trim(_info_panel)
 
 	var ivb := VBoxContainer.new()
-	ivb.add_theme_constant_override("separation", 2)
+	ivb.add_theme_constant_override("separation", 3)
 	_info_panel.add_child(ivb)
 
 	_info_type_lbl = Label.new()
-	_info_type_lbl.add_theme_font_override("font", fnt)
+	_info_type_lbl.add_theme_font_override("font", title_fnt)
 	_info_type_lbl.add_theme_font_size_override("font_size", 6)
 	_info_type_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
-	_info_type_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
+	_info_type_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.68))
 	_info_type_lbl.add_theme_constant_override("shadow_offset_x", 1)
 	_info_type_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	ivb.add_child(_info_type_lbl)
 
 	_info_stats_lbl = Label.new()
 	_info_stats_lbl.add_theme_font_override("font", fnt)
-	_info_stats_lbl.add_theme_font_size_override("font_size", 5)
-	_info_stats_lbl.add_theme_color_override("font_color", Color("#EDE4CE"))
+	_info_stats_lbl.add_theme_font_size_override("font_size", 6)
+	_info_stats_lbl.add_theme_color_override("font_color", Color("#F2EBD6"))
 	ivb.add_child(_info_stats_lbl)
 
 	_info_extra_lbl = Label.new()
 	_info_extra_lbl.clip_text = true
-	_info_extra_lbl.custom_minimum_size = Vector2(0.0, 8.0)
+	_info_extra_lbl.custom_minimum_size = Vector2(0.0, 9.0)
 	_info_extra_lbl.add_theme_font_override("font", fnt)
-	_info_extra_lbl.add_theme_font_size_override("font_size", 5)
-	_info_extra_lbl.add_theme_color_override("font_color", Color("#98DCFF"))
+	_info_extra_lbl.add_theme_font_size_override("font_size", 6)
+	_info_extra_lbl.add_theme_color_override("font_color", Color("#9CE2FF"))
 	ivb.add_child(_info_extra_lbl)
 
+	var info_spacer := Control.new()
+	info_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ivb.add_child(info_spacer)
+
 	var act_row := HBoxContainer.new()
-	act_row.add_theme_constant_override("separation", 3)
-	act_row.custom_minimum_size = Vector2(0.0, 15.0)
+	act_row.add_theme_constant_override("separation", 4)
+	act_row.custom_minimum_size = Vector2(0.0, 17.0)
 	ivb.add_child(act_row)
 
 	_primal_toggle_btn = Button.new()
@@ -912,10 +1024,12 @@ func _build_ui() -> void:
 	_primal_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_primal_toggle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_primal_toggle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_primal_toggle_btn.add_theme_font_override("font", fnt)
-	_primal_toggle_btn.add_theme_font_size_override("font_size", 5)
-	_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("recessed_slate_pill", 3.0, 1.0))
-	_primal_toggle_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_amber_selected", 3.0, 1.0))
+	_primal_toggle_btn.add_theme_font_override("font", title_fnt)
+	_primal_toggle_btn.add_theme_font_size_override("font_size", 6)
+	_primal_toggle_btn.add_theme_color_override("font_disabled_color", Color("#C4BCA8"))
+	_primal_toggle_btn.add_theme_stylebox_override("normal", _classic_card_sb(Color("#1C1E26"), Color("#6C5840"), true))
+	_primal_toggle_btn.add_theme_stylebox_override("disabled", _classic_card_sb(Color("#1A1C24"), Color("#5B4C3B"), true))
+	_primal_toggle_btn.add_theme_stylebox_override("hover", _classic_card_sb(Color("#362814"), Color("#FFE28A")))
 	_primal_toggle_btn.pressed.connect(_on_primal_toggle_pressed)
 	act_row.add_child(_primal_toggle_btn)
 
@@ -926,39 +1040,40 @@ func _build_ui() -> void:
 	_target_cycle_btn.custom_minimum_size = Vector2(22.0, 0.0)
 	_target_cycle_btn.focus_mode = Control.FOCUS_NONE
 	_target_cycle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_target_cycle_btn.add_theme_font_override("font", fnt)
-	_target_cycle_btn.add_theme_font_size_override("font_size", 5)
+	_target_cycle_btn.add_theme_font_override("font", title_fnt)
+	_target_cycle_btn.add_theme_font_size_override("font_size", 6)
 	_target_cycle_btn.add_theme_color_override("font_color", Color("#FFE28A"))
-	_target_cycle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 2.0, 1.0))
-	_target_cycle_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 2.0, 1.0))
+	_target_cycle_btn.add_theme_stylebox_override("normal", _classic_card_sb(Color("#202430"), Color("#8C6239")))
+	_target_cycle_btn.add_theme_stylebox_override("hover", _classic_card_sb(Color("#2C281E"), Color("#FFE28A")))
 	_target_cycle_btn.pressed.connect(_cycle_target_enemy)
 	act_row.add_child(_target_cycle_btn)
 
 	_fight_back_btn = Button.new()
 	_fight_back_btn.name = "ClassicFightBackBtn"
 	_fight_back_btn.text = "BACK"
-	_fight_back_btn.custom_minimum_size = Vector2(28.0, 0.0)
+	_fight_back_btn.custom_minimum_size = Vector2(36.0, 0.0)
 	_fight_back_btn.focus_mode = Control.FOCUS_NONE
 	_fight_back_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_fight_back_btn.add_theme_font_override("font", fnt)
-	_fight_back_btn.add_theme_font_size_override("font_size", 5)
-	_fight_back_btn.add_theme_color_override("font_color", Color("#E6DCC6"))
-	_fight_back_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 3.0, 1.0))
-	_fight_back_btn.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 3.0, 1.0))
+	_fight_back_btn.add_theme_font_override("font", title_fnt)
+	_fight_back_btn.add_theme_font_size_override("font_size", 6)
+	_fight_back_btn.add_theme_color_override("font_color", Color("#F2EAD4"))
+	_fight_back_btn.add_theme_stylebox_override("normal", _classic_card_sb(Color("#232530"), Color("#9A7145")))
+	_fight_back_btn.add_theme_stylebox_override("hover", _classic_card_sb(Color("#32291C"), Color("#FFE28A")))
 	_fight_back_btn.pressed.connect(func() -> void:
 		_play_ui_sfx("ui_cancel")
 		_show_main_menu(_default_prompt_text())
 	)
 	act_row.add_child(_fight_back_btn)
 
-	# --- 3. FULL-WIDTH EXECUTION MESSAGE BOX (Classic Pokémon Narration) ---
+	# --- 3. FULL-WIDTH EXECUTION MESSAGE BOX (Classic Pokémon Narration — spacious 70px tall!) ---
 	_dock_exec = PanelContainer.new()
 	_dock_exec.name = "ClassicExecutionMessageBox"
-	_dock_exec.position = Vector2(4.0, 172.0)
-	_dock_exec.size = Vector2(376.0, 64.0)
+	_dock_exec.position = Vector2(4.0, 166.0)
+	_dock_exec.size = Vector2(376.0, 70.0)
 	_dock_exec.visible = false
-	_dock_exec.add_theme_stylebox_override("panel", _pt_sb("frame_bronze_outer", 10.0, 7.0))
+	_dock_exec.add_theme_stylebox_override("panel", _classic_panel_sb(Color("#15171F"), Color("#B8894F"), 10, 7))
 	_root.add_child(_dock_exec)
+	_attach_classic_frame_trim(_dock_exec)
 
 	var erel := Control.new()
 	erel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -972,9 +1087,9 @@ func _build_ui() -> void:
 	_exec_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_exec_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_exec_label.add_theme_font_override("font", fnt)
-	_exec_label.add_theme_font_size_override("font_size", 7)
+	_exec_label.add_theme_font_size_override("font_size", 8)
 	_exec_label.add_theme_color_override("font_color", Color("#FAF3E0"))
-	_exec_label.add_theme_color_override("font_shadow_color", Color("#0C0906"))
+	_exec_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.68))
 	_exec_label.add_theme_constant_override("shadow_offset_x", 1)
 	_exec_label.add_theme_constant_override("shadow_offset_y", 1)
 	erel.add_child(_exec_label)
@@ -985,7 +1100,7 @@ func _build_ui() -> void:
 	_exec_arrow.offset_left = -10.0
 	_exec_arrow.offset_top = -10.0
 	_exec_arrow.add_theme_font_override("font", fnt)
-	_exec_arrow.add_theme_font_size_override("font_size", 6)
+	_exec_arrow.add_theme_font_size_override("font_size", 7)
 	_exec_arrow.add_theme_color_override("font_color", Color("#F4A236"))
 	erel.add_child(_exec_arrow)
 
@@ -1086,9 +1201,12 @@ func _highlight_main_cursor() -> void:
 		var b := _cmd_buttons[i]
 		if not is_instance_valid(b):
 			continue
-		var base_styles := ["btn_crimson_bronze", "plaque_amber_selected", "plaque_slate_row", "plaque_slate_row"]
-		var hi_styles := ["btn_crimson_bronze_focus", "header_bronze_bar", "plaque_slate_hover", "plaque_slate_hover"]
-		b.add_theme_stylebox_override("normal", _pt_sb(hi_styles[i] if i == _main_cursor else base_styles[i], 4.0, 2.0))
+		var base_bg: Color = b.get_meta("cmd_bg", Color("#1C202B")) as Color
+		var base_bd: Color = b.get_meta("cmd_bd", Color("#8C6239")) as Color
+		if i == _main_cursor:
+			b.add_theme_stylebox_override("normal", _classic_card_sb(base_bg.lightened(0.18), Color("#FFE28A")))
+		else:
+			b.add_theme_stylebox_override("normal", _classic_card_sb(base_bg, base_bd))
 
 
 func _readable_type_color(type_name: String) -> Color:
@@ -1105,7 +1223,12 @@ func _highlight_move_cursor() -> void:
 		var mb := _move_buttons[i]
 		if not is_instance_valid(mb) or mb.disabled:
 			continue
-		mb.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected" if i == _move_cursor else "plaque_slate_row", 4.0, 1.5))
+		var t_col: Color = mb.get_meta("move_type_col", Color("#8C6239")) as Color
+		var base_bg := Color("#1A1D26").lerp(t_col.darkened(0.62), 0.22)
+		if i == _move_cursor:
+			mb.add_theme_stylebox_override("normal", _classic_card_sb(base_bg.lightened(0.16), Color("#FFE28A")))
+		else:
+			mb.add_theme_stylebox_override("normal", _classic_card_sb(base_bg, Color("#7E5D3A").lerp(t_col, 0.25)))
 
 
 func _highlight_party_cursor() -> void:
@@ -1199,11 +1322,24 @@ func _refresh_move_grid() -> void:
 		var meta := _move_meta[i]
 		var mv: MoveVFXData = pb.moves[i] if i < pb.moves.size() else null
 		meta["move"] = mv
+		var eff_pill := meta.get("eff_pill") as PanelContainer
+		var type_pill := meta.get("type_pill") as PanelContainer
+		var cat_ico := meta.get("cat_ico") as TextureRect
+		var stripe := meta.get("stripe") as ColorRect
 		if mv == null:
 			mb.disabled = true
+			mb.set_meta("move_type_col", Color("#524536"))
 			(meta["name"] as Label).text = "—"
 			(meta["eff"] as Label).text = ""
+			if is_instance_valid(eff_pill):
+				eff_pill.visible = false
 			(meta["type"] as Label).text = ""
+			if is_instance_valid(type_pill):
+				type_pill.visible = false
+			if is_instance_valid(cat_ico):
+				cat_ico.visible = false
+			if is_instance_valid(stripe):
+				stripe.color = Color("#3A352E")
 			(meta["pp"] as Label).text = ""
 			continue
 		var cur_pp := get_current_pp(pb, true, _selecting_player_slot, mv)
@@ -1211,40 +1347,88 @@ func _refresh_move_grid() -> void:
 		var locked_out := _is_move_locked_in_classic(pb, true, _selecting_player_slot, mv)
 		mb.disabled = locked_out
 		var eff_type := pb.get_effective_move_type(mv)
-		var tcol: Color = _readable_type_color(eff_type)
+		var raw_tcol: Color = MoveDatabase.TYPE_COLORS.get(eff_type, Color("#8C94A4")) as Color
+		mb.set_meta("move_type_col", raw_tcol)
+		if is_instance_valid(stripe):
+			stripe.color = raw_tcol.darkened(0.45) if locked_out else raw_tcol
 		var name_lbl := meta["name"] as Label
-		name_lbl.text = "%d.%s" % [i + 1, mv.display_name]
+		name_lbl.text = "%d. %s" % [i + 1, mv.display_name]
 		name_lbl.add_theme_color_override("font_color", Color("#727A8C") if locked_out else Color("#FAF3E0"))
-		var cat_s := "PHYS" if mv.category == MoveVFXData.Category.PHYSICAL else ("SPEC" if mv.category == MoveVFXData.Category.SPECIAL else "STAT")
+
 		var type_lbl := meta["type"] as Label
-		type_lbl.text = "%s · %s" % [eff_type.to_upper(), cat_s]
-		type_lbl.add_theme_color_override("font_color", tcol.darkened(0.38) if locked_out else tcol)
+		type_lbl.text = eff_type.to_upper()
+		type_lbl.add_theme_color_override("font_color", Color("#B0B6C2") if locked_out else Color("#FFFDF6"))
+		if is_instance_valid(type_pill):
+			type_pill.visible = true
+			var tp_sb := StyleBoxFlat.new()
+			var pill_base := raw_tcol.darkened(0.45) if locked_out else raw_tcol.darkened(0.18)
+			tp_sb.bg_color = pill_base
+			tp_sb.border_color = raw_tcol.lightened(0.28) if not locked_out else Color("#525866")
+			tp_sb.set_border_width_all(1)
+			tp_sb.set_corner_radius_all(2)
+			tp_sb.anti_aliasing = false
+			tp_sb.content_margin_left = 3.5
+			tp_sb.content_margin_right = 3.5
+			tp_sb.content_margin_top = 0.6
+			tp_sb.content_margin_bottom = 0.3
+			type_pill.add_theme_stylebox_override("panel", tp_sb)
+		if is_instance_valid(cat_ico):
+			cat_ico.visible = true
+			cat_ico.texture = BattleHUD.get_category_mini_icon(mv.category)
+			cat_ico.modulate = Color(0.55, 0.55, 0.60, 0.75) if locked_out else Color.WHITE
+
 		var pp_lbl := meta["pp"] as Label
 		pp_lbl.text = "%d/%d" % [cur_pp, max_pp]
-		pp_lbl.add_theme_color_override("font_color", Color("#FF5A4A") if cur_pp == 0 else (Color("#6A7080") if locked_out else (Color("#FFD24C") if cur_pp * 2 <= max_pp else Color("#DCD4C0"))))
+		pp_lbl.add_theme_color_override("font_color", Color("#FF6454") if cur_pp == 0 else (Color("#6A7080") if locked_out else (Color("#FFD24C") if cur_pp * 2 <= max_pp else Color("#E8E1CC"))))
 
 		var eff_lbl := meta["eff"] as Label
+		var eff_txt := ""
+		var eff_fg := Color("#FFD84D")
+		var eff_bg := Color("#2B2412")
+		var eff_bd := Color("#E6B840")
 		if locked_out:
-			eff_lbl.text = "0 PP" if cur_pp <= 0 else "LOCK"
-			eff_lbl.add_theme_color_override("font_color", Color("#E86658"))
+			eff_txt = "0 PP" if cur_pp <= 0 else "LOCK"
+			eff_fg = Color("#FF8C80")
+			eff_bg = Color("#341518")
+			eff_bd = Color("#C84A42")
 		elif mv.category != MoveVFXData.Category.STATUS and is_instance_valid(tgt):
 			var mult := pb.get_type_effectiveness(eff_type, tgt, mv.move_id)
 			if mult >= 3.9:
-				eff_lbl.text = "4x!"
-				eff_lbl.add_theme_color_override("font_color", Color("#FF6A28"))
+				eff_txt = "4x!"
+				eff_fg = Color("#FFF48A")
+				eff_bg = Color("#3E210C")
+				eff_bd = Color("#FF8630")
 			elif mult >= 1.9:
-				eff_lbl.text = "2x"
-				eff_lbl.add_theme_color_override("font_color", Color("#FFD84D"))
+				eff_txt = "2x"
+				eff_fg = Color("#76FFAC")
+				eff_bg = Color("#123020")
+				eff_bd = Color("#46D880")
 			elif mult <= 0.01:
-				eff_lbl.text = "0x"
-				eff_lbl.add_theme_color_override("font_color", Color("#FF4E4E"))
+				eff_txt = "0x"
+				eff_fg = Color("#FF8280")
+				eff_bg = Color("#361418")
+				eff_bd = Color("#D84A48")
 			elif mult < 0.95:
-				eff_lbl.text = "½x"
-				eff_lbl.add_theme_color_override("font_color", Color("#8E9CB2"))
-			else:
-				eff_lbl.text = ""
-		else:
-			eff_lbl.text = ""
+				eff_txt = "½x"
+				eff_fg = Color("#D8CEBC")
+				eff_bg = Color("#242228")
+				eff_bd = Color("#7C7488")
+		eff_lbl.text = eff_txt
+		eff_lbl.add_theme_color_override("font_color", eff_fg)
+		if is_instance_valid(eff_pill):
+			eff_pill.visible = not eff_txt.is_empty()
+			if eff_pill.visible:
+				var ep_sb := StyleBoxFlat.new()
+				ep_sb.bg_color = eff_bg
+				ep_sb.border_color = eff_bd
+				ep_sb.set_border_width_all(1)
+				ep_sb.set_corner_radius_all(2)
+				ep_sb.anti_aliasing = false
+				ep_sb.content_margin_left = 3.0
+				ep_sb.content_margin_right = 3.0
+				ep_sb.content_margin_top = 0.5
+				ep_sb.content_margin_bottom = 0.2
+				eff_pill.add_theme_stylebox_override("panel", ep_sb)
 
 	# Target button visible when 2+ live enemies (2v2 Doubles / 1v3 Trio Boss)
 	var alive_enemies := 0
@@ -1269,18 +1453,18 @@ func _refresh_move_grid() -> void:
 		elif armed:
 			_primal_toggle_btn.text = "ULTRA!" if is_ultra_z else ("MEGA!" if is_mega_ready else "PRML!")
 			_primal_toggle_btn.add_theme_color_override("font_color", Color("#FFF6C8"))
-			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("btn_crimson_bronze_focus", 2.0, 1.0))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _classic_card_sb(Color("#541C1A"), Color("#FF9642")))
 		elif can_awaken:
 			if show_tgt_btn:
 				_primal_toggle_btn.text = "ULTRA" if is_ultra_z else ("MEGA" if is_mega_ready else "PRML")
 			else:
 				_primal_toggle_btn.text = "[R]ULTRA" if is_ultra_z else ("[R]MEGA" if is_mega_ready else "[R]PRML")
 			_primal_toggle_btn.add_theme_color_override("font_color", Color("#76FFBA") if is_mega_ready else Color("#FFE28A"))
-			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected", 2.0, 1.0))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _classic_card_sb(Color("#342812"), Color("#F4B842")))
 		else:
 			_primal_toggle_btn.text = ("%d%%" if show_tgt_btn else "PRML %d%%") % int(round(pb.primal_charge))
-			_primal_toggle_btn.add_theme_color_override("font_color", Color("#98A0B0"))
-			_primal_toggle_btn.add_theme_stylebox_override("normal", _pt_sb("recessed_slate_pill", 2.0, 1.0))
+			_primal_toggle_btn.add_theme_color_override("font_color", Color("#D2C8B4"))
+			_primal_toggle_btn.add_theme_stylebox_override("normal", _classic_card_sb(Color("#1A1C24"), Color("#63523E"), true))
 
 
 func _refresh_move_inspector(slot_idx: int) -> void:

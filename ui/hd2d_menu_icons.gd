@@ -31,6 +31,12 @@ static func get_display_font() -> Font:
 	if ResourceLoader.exists("res://assets/fonts/pb_esports_display.ttf"):
 		var f := ResourceLoader.load("res://assets/fonts/pb_esports_display.ttf") as Font
 		if f != null:
+			if f is FontFile:
+				var ff := f as FontFile
+				ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+				ff.hinting = TextServer.HINTING_LIGHT
+				ff.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+				ff.oversampling = 0.0
 			_display_font = f
 			return _display_font
 	return ThemeDB.fallback_font
