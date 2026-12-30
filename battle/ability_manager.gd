@@ -1749,9 +1749,9 @@ static func on_after_hit(
 		if move_data.is_contact:
 			var burn_ch: float = float(d_ab.get("contact_burn_chance", 0.0))
 			if burn_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and randf() < burn_ch:
-				attacker.try_apply_status(ArenaBattler.StatusCondition.BURN, defender)
-				defender._emit_callout("MAGMA MANTLE BURN!", Color("#FF6424"), Vector2(0, -16))
-				emit_ability_proc(defender, defender.ability, "SCORCHED")
+				if attacker.try_apply_status(ArenaBattler.StatusCondition.BURN, defender):
+					defender._emit_callout(str(d_ab.get("callout", "MAGMA MANTLE BURN!")), d_ab.get("color", Color("#FF6424")) as Color, Vector2(0, -16))
+					emit_ability_proc(defender, defender.ability, "SCORCHED")
 			var poi_ch: float = float(d_ab.get("contact_poison_chance", 0.0))
 			if poi_ch > 0.0 and defender.has_ability("boiling_pitch"):
 				if not attacker.is_immune_to_stat_drop("spd"):
@@ -1765,7 +1765,7 @@ static func on_after_hit(
 					defender._emit_callout(str(d_ab.get("callout", "POISON POINT!")), d_ab.get("color", Color("#B65CF0")) as Color, Vector2(0, -16))
 					emit_ability_proc(defender, defender.ability, "POISONED")
 			var spore_ch: float = float(d_ab.get("contact_spore_chance", 0.0))
-			if spore_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and not attacker.has_ability("overcoat") and randf() < spore_ch:
+			if spore_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and not attacker.has_ability("overcoat") and not attacker.has_type("grass") and randf() < spore_ch:
 				var choices := [ArenaBattler.StatusCondition.POISON, ArenaBattler.StatusCondition.PARALYSIS, ArenaBattler.StatusCondition.SLEEP]
 				var picked_st: int = int(choices[randi() % choices.size()])
 				if attacker.try_apply_status(picked_st, defender):
@@ -1857,12 +1857,20 @@ static func on_after_hit(
 				attacker._handle_faint()
 		var sap_par: float = float(d_def.get("contact_paralyze_chance", 0.0))
 		if sap_par > 0.0 and attacker.hp > 0 and randf() < sap_par:
-			attacker.apply_status(ArenaBattler.StatusCondition.PARALYSIS)
+			var did_par: bool = (attacker.status == ArenaBattler.StatusCondition.NONE) and attacker.try_apply_status(ArenaBattler.StatusCondition.PARALYSIS, defender)
 			var slow_d: int = int(d_def.get("contact_slow_delta", -1))
-			if slow_d < 0:
-				attacker.modify_stat_stage("spd", slow_d, true)
-			defender._emit_callout(str(d_def.get("callout", "STATIC SAP!")), Color(1.0, 0.84, 0.22), Vector2(0, -16))
-			emit_ability_proc(defender, defender.ability, "PARALYZED")
+			var did_slow: bool = false
+			if slow_d < 0 and not attacker.is_immune_to_stat_drop("spd"):
+				var applied_spd: int = attacker.modify_stat_stage("spd", slow_d, true)
+				if applied_spd < 0:
+					did_slow = true
+					if attacker.has_ability("defiant"):
+						attacker.modify_stat_stage("atk", 2, true)
+					elif attacker.has_ability("competitive"):
+						attacker.modify_stat_stage("sp_atk", 2, true)
+			if did_par or did_slow:
+				defender._emit_callout(str(d_def.get("callout", "STATIC SAP!")), Color(1.0, 0.84, 0.22), Vector2(0, -16))
+				emit_ability_proc(defender, defender.ability, "PARALYZED" if did_par else "SPD -1")
 
 
 # ==============================================================================

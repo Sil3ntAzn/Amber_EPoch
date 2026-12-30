@@ -1334,7 +1334,7 @@ func _refresh_move_inspector(slot_idx: int) -> void:
 		extras.insert(0, "ENCORED")
 	elif pb._cursed_body_disabled_turns > 0 and not pb._cursed_body_disabled_move.is_empty() and mv.move_id == pb._cursed_body_disabled_move:
 		extras.insert(0, "DISABLED")
-	if extras.is_empty() and mv.category != MoveVFXData.Category.STATUS and pb.types.has(eff_t):
+	if extras.is_empty() and mv.category != MoveVFXData.Category.STATUS and pb.has_type(eff_t):
 		extras.append("STAB ×1.5")
 	_info_extra_lbl.text = " · ".join(extras)
 
@@ -2061,7 +2061,7 @@ func _choose_enemy_classic_move(eb: ArenaBattler, target: ArenaBattler, slot_idx
 		else:
 			var eff_t := eb.get_effective_move_type(mv)
 			var mult := eb.get_type_effectiveness(eff_t, target, mv.move_id) if is_instance_valid(target) else 1.0
-			var stab := 1.5 if eb.types.has(eff_t) else 1.0
+			var stab := 1.5 if eb.has_type(eff_t) else 1.0
 			var eff_pwr := float(maxi(20, mv.power)) * mult * stab
 			score += eff_pwr
 			if mult <= 0.01:
@@ -2313,7 +2313,7 @@ func _resolve_run_attempt() -> bool:
 	var eb := _current_target_enemy()
 	var guaranteed := false
 	if is_instance_valid(pb):
-		if pb.has_ability("run_away") or pb.get_held_item_id() == "smoke_ball" or pb.types.has("Ghost"):
+		if pb.has_ability("run_away") or pb.get_held_item_id() == "smoke_ball" or pb.has_type("ghost"):
 			guaranteed = true
 	var p_spd := _compute_effective_speed(pb)
 	var e_spd := _compute_effective_speed(eb)
@@ -2595,6 +2595,14 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			var abs_enc := _get_bstate(attacker)
 			abs_enc["encore_turns"] = 3
 			abs_enc["encore_move_id"] = attacker._encore_move_id
+		if mv.clears_screens and is_instance_valid(attacker):
+			var sm_ref: Dictionary = _side_screens_turns[attacker.get_battle_side()] as Dictionary
+			for scr_k in ["reflect", "light_screen", "aurora_veil"]:
+				if sm_ref.has(scr_k):
+					sm_ref.erase(scr_k)
+		if GameState.active_terrain == GameState.Terrain.NONE and _terrain_turns_left > 0:
+			_terrain_turns_left = 0
+			_sync_hud_field_turns()
 	elif not move_failed:
 		if mv.sets_weather != GameState.Weather.NONE and GameState.active_weather == mv.sets_weather:
 			var rock_id := attacker.get_held_item_id()
@@ -2613,18 +2621,16 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				var s_turns := 4 if mv.sets_screen == "tailwind" else (8 if attacker.get_held_item_id() == "light_clay" else 5)
 				(_side_screens_turns[side] as Dictionary)[mv.sets_screen] = s_turns
 		if mv.clears_screens:
-			var sides_to_clear: Array[String] = []
-			if mv.category == MoveVFXData.Category.STATUS:
-				sides_to_clear.append("player")
-				sides_to_clear.append("enemy")
-			else:
-				sides_to_clear.append(target.get_battle_side() if is_instance_valid(target) else attacker.get_opposing_side())
-			for sk in sides_to_clear:
-				var sm: Dictionary = _side_screens_turns[sk] as Dictionary
-				for scr_k in ["reflect", "light_screen", "aurora_veil"]:
-					if sm.has(scr_k):
-						shattered_barrier = true
-						sm.erase(scr_k)
+			# Canon Gen 6-9 Defog & screen-breakers (Brick Break, Psychic Fangs, Titan Breaker) only clear opposing screens!
+			var opp_scr_side: String = target.get_battle_side() if is_instance_valid(target) else attacker.get_opposing_side()
+			var sm: Dictionary = _side_screens_turns[opp_scr_side] as Dictionary
+			for scr_k in ["reflect", "light_screen", "aurora_veil"]:
+				if sm.has(scr_k):
+					shattered_barrier = true
+					sm.erase(scr_k)
+		if GameState.active_terrain == GameState.Terrain.NONE and _terrain_turns_left > 0:
+			_terrain_turns_left = 0
+			_sync_hud_field_turns()
 		if mv.toggles_trick_room:
 			_trick_room_turns_left = 5 if GameState.is_trick_room_active() else 0
 		if mv.wish_delay > 0.0:
@@ -2987,7 +2993,7 @@ func _resolve_end_of_turn() -> void:
 			for b in all_b:
 				if not _is_same_eot_mon.call(b):
 					continue
-				if b.types.has("Rock") or b.types.has("Ground") or b.types.has("Steel") or b.has_ability("magic_guard") or b.has_ability("sand_veil") or b.has_ability("sand_rush") or b.has_ability("sand_force") or b.has_ability("overcoat"):
+				if b.has_type("rock") or b.has_type("ground") or b.has_type("steel") or b.has_ability("magic_guard") or b.has_ability("sand_veil") or b.has_ability("sand_rush") or b.has_ability("sand_force") or b.has_ability("overcoat"):
 					continue
 				var chip := maxi(1, int(floor(float(b.max_hp) / 16.0)))
 				var lbl := _format_battler_label(b, b.is_player)
@@ -3073,11 +3079,11 @@ func _resolve_end_of_turn() -> void:
 			b.battle_vfx_cue.emit("heal_rise", Color("#48CAE4"), "water")
 			await _show_turn_message("%s restored HP using its Tidal Shell!" % lbl, 0.52)
 		elif hitem == "black_sludge":
-			if b.types.has("Poison") and b.hp < b.max_hp:
+			if b.has_type("poison") and b.hp < b.max_hp:
 				_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
 				b.battle_vfx_cue.emit("heal_rise", Color("#9E5CE6"), "poison")
 				await _show_turn_message("%s restored HP using its Black Sludge!" % lbl, 0.52)
-			elif not b.types.has("Poison") and not b.has_ability("magic_guard"):
+			elif not b.has_type("poison") and not b.has_ability("magic_guard"):
 				b.battle_vfx_cue.emit("status_poison", Color("#B848E8"), "poison")
 				if await _apply_eot_damage_with_faint(b, maxi(1, int(floor(float(b.max_hp) / 8.0))), "%s was hurt by its Black Sludge!" % lbl, 0.55):
 					return

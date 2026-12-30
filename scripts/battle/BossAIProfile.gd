@@ -211,7 +211,7 @@ func score_move_tactical_bonus(
 		if mv.category != MoveVFXData.Category.STATUS:
 			var eff_type_boss := actor.get_effective_move_type(mv)
 			var eff := actor.get_type_effectiveness(eff_type_boss, opp, mv.move_id)
-			var is_stab := actor.types.has(eff_type_boss)
+			var is_stab := actor.has_type(eff_type_boss)
 			if eff >= 2.0:
 				bonus += 28.0 if opp_vulnerable else 16.0
 			if is_stab and mv.power >= 80 and opp_vulnerable:

@@ -350,9 +350,18 @@ func _get_active_follower_info() -> Dictionary:
 		if "species_id" in _owner_zone.follower:
 			sp_id = str(_owner_zone.follower.get("species_id")).strip_edges().to_lower()
 	if GameState != null:
-		var lead: Dictionary = GameState.get_lead_healthy_creature() if GameState.has_method("get_lead_healthy_creature") else {}
-		if lead.is_empty() and not GameState.party.is_empty():
-			lead = GameState.party[0] as Dictionary
+		var lead: Dictionary = {}
+		for m_v in GameState.party:
+			if not (m_v is Dictionary):
+				continue
+			var md: Dictionary = m_v as Dictionary
+			if bool(md.get("is_egg", false)):
+				continue
+			if int(md.get("hp", 0)) > 0:
+				lead = md
+				break
+			if lead.is_empty():
+				lead = md
 		if not lead.is_empty():
 			if sp_id.is_empty():
 				sp_id = str(lead.get("species_id", "")).strip_edges().to_lower()

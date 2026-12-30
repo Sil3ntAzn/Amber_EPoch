@@ -3902,7 +3902,7 @@ func _build_move_inspect_bbcode(mv: MoveVFXData, slot_num: int, live_target: Are
 		cat_str = "STAT"
 	var pwr_str := "PWR [color=#FFF2B0]%d[/color]" % mv.power if mv.power > 0 else "[color=#8CE8FF]STATUS[/color]"
 	var acc_str := "ACC [color=#8CE8FF]%d%%[/color]" % int(round(mv.accuracy * 100.0)) if mv.accuracy > 0.0 else "[color=#8CE8FF]SURE-HIT[/color]"
-	var cd_val: float = float(player_battler.get_move_effective_cooldown(mv)) if (is_instance_valid(player_battler) and player_battler.has_method("get_move_effective_cooldown")) else mv.cooldown
+	var cd_val: float = float(player_battler.get_effective_move_cooldown(mv.cooldown, mv)) if is_instance_valid(player_battler) else mv.cooldown
 	var parts: PackedStringArray = [
 		"[color=#FFE28A][%d][/color] [color=#FFF8E4]%s[/color]" % [slot_num, title],
 		"[color=%s]%s %s[/color]" % [t_hex, eff_elem.to_upper(), cat_str],
@@ -3935,7 +3935,7 @@ func _build_move_inspect_line(mv: MoveVFXData, slot_num: int, live_target: Arena
 		cat_str = "STAT"
 	var pwr_str := "PWR %d" % mv.power if mv.power > 0 else "STATUS"
 	var acc_str := "ACC %d%%" % int(round(mv.accuracy * 100.0)) if mv.accuracy > 0.0 else "SURE-HIT"
-	var cd_val: float = float(player_battler.get_move_effective_cooldown(mv)) if (is_instance_valid(player_battler) and player_battler.has_method("get_move_effective_cooldown")) else mv.cooldown
+	var cd_val: float = float(player_battler.get_effective_move_cooldown(mv.cooldown, mv)) if is_instance_valid(player_battler) else mv.cooldown
 	var parts: PackedStringArray = [
 		"[%d] %s" % [slot_num, title],
 		"%s %s" % [eff_elem.to_upper(), cat_str],
@@ -3969,7 +3969,7 @@ func _build_move_tooltip_text(mv: MoveVFXData, slot_num: int, live_target: Arena
 	var pwr_str := str(mv.power) if mv.power > 0 else "—"
 	var acc_str := ("%d%%" % int(round(mv.accuracy * 100.0))) if mv.accuracy > 0.0 else "Always"
 	var reach_str := ArenaBattler.get_move_reach_band(mv)
-	var cd_val: float = float(player_battler.get_move_effective_cooldown(mv)) if (is_instance_valid(player_battler) and player_battler.has_method("get_move_effective_cooldown")) else mv.cooldown
+	var cd_val: float = float(player_battler.get_effective_move_cooldown(mv.cooldown, mv)) if is_instance_valid(player_battler) else mv.cooldown
 	var lines: PackedStringArray = [
 		"%s [%d]  •  %s (%s)" % [title, slot_num, eff_elem.to_upper(), cat_str],
 		"Power: %s  |  Acc: %s  |  CD: %.1fs  |  Reach: %s" % [pwr_str, acc_str, cd_val, reach_str],

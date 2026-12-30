@@ -796,10 +796,9 @@ static func _format_move_name(move_id: String) -> String:
 	var key := move_id.strip_edges().to_lower()
 	if key.is_empty():
 		return ""
-	if GameState != null and GameState.has_method("get_move_data"):
-		var md: Dictionary = GameState.get_move_data(key)
-		if not md.is_empty() and md.has("name"):
-			return str(md["name"])
+	var mv: MoveVFXData = MoveDatabase.get_move(key)
+	if mv != null and not mv.display_name.strip_edges().is_empty():
+		return mv.display_name.strip_edges()
 	return key.replace("_", " ").capitalize()
 
 

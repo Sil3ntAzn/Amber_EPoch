@@ -2208,8 +2208,14 @@ func _apply_move_hazard_effects(move_data: MoveVFXData) -> void:
 		var cleared_h := GameState.clear_all_hazards()
 		var cleared_s := false
 		if move_data.clears_screens:
-			cleared_s = GameState.clear_all_screens()
-		if cleared_h or cleared_s:
+			# Canon Gen 6-9 Defog clears screens ONLY on the opposing side, never the user's own screens!
+			cleared_s = GameState.clear_side_screens(get_opposing_side())
+		var cleared_t := false
+		if move_data.move_id == "defog" and GameState.active_terrain != GameState.Terrain.NONE:
+			# Canon Gen 8-9 Defog also clears active Terrain!
+			GameState.clear_terrain()
+			cleared_t = true
+		if cleared_h or cleared_s or cleared_t:
 			_emit_callout("DEFOG CLEARED FIELD!", Color(0.75, 0.92, 1.0), Vector2(0, -12))
 
 

@@ -11638,8 +11638,11 @@ func is_species_registered(species_id: String) -> bool:
 	for arr in [party, storage_box]:
 		for pm in arr:
 			if pm is Dictionary:
-				var pid := str((pm as Dictionary).get("species_id", "")).strip_edges().to_lower()
-				var base_id := str((pm as Dictionary).get("base_species_id", "")).strip_edges().to_lower()
+				var pm_d: Dictionary = pm as Dictionary
+				if bool(pm_d.get("is_egg", false)):
+					continue
+				var pid := str(pm_d.get("species_id", "")).strip_edges().to_lower()
+				var base_id := str(pm_d.get("base_species_id", "")).strip_edges().to_lower()
 				if pid == key or base_id == key or pid.begins_with(key + "_"):
 					return true
 	return false

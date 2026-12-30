@@ -636,8 +636,12 @@ func _is_species_caught(species_id: String) -> bool:
 		if pc is Dictionary and bool((pc as Dictionary).get(key, false)):
 			return true
 	for mon_v in GameState.party:
-		if mon_v is Dictionary and str((mon_v as Dictionary).get("species_id", "")).strip_edges().to_lower() == key:
-			return true
+		if mon_v is Dictionary:
+			var mon_d: Dictionary = mon_v as Dictionary
+			if bool(mon_d.get("is_egg", false)):
+				continue
+			if str(mon_d.get("species_id", "")).strip_edges().to_lower() == key:
+				return true
 	return false
 
 

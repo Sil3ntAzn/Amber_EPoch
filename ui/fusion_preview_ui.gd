@@ -173,14 +173,10 @@ func confirm_fuse(orientation: String = "forward", consume_splicer: bool = true,
 	if _preview_data.is_empty() or _is_splicing:
 		return { "ok": false, "reason": "no_preview_or_busy" }
 	var has_inf: bool = GameState.has_infinite_splicers()
-	if consume_splicer and not has_inf:
-		var sp_cnt: int = int(GameState.bag.get(FusionSystem.ITEM_RESONANCE_SPLICER, 0))
-		if sp_cnt <= 0:
-			_set_status("Need 1 Resonance Splicer (or Infinite Splicers) to fuse!")
-			return { "ok": false, "reason": "no_splicer" }
-		GameState.bag[FusionSystem.ITEM_RESONANCE_SPLICER] = maxi(0, sp_cnt - 1)
-		if int(GameState.bag[FusionSystem.ITEM_RESONANCE_SPLICER]) <= 0:
-			GameState.bag.erase(FusionSystem.ITEM_RESONANCE_SPLICER)
+	var sp_cnt: int = int(GameState.bag.get(FusionSystem.ITEM_RESONANCE_SPLICER, 0))
+	if consume_splicer and not has_inf and sp_cnt <= 0:
+		_set_status("Need 1 Resonance Splicer (or Infinite Splicers) to fuse!")
+		return { "ok": false, "reason": "no_splicer" }
 
 	var head_idx: int = _idx_b if orientation == "reversed" else _idx_a
 	var body_idx: int = _idx_a if orientation == "reversed" else _idx_b
@@ -192,6 +188,12 @@ func confirm_fuse(orientation: String = "forward", consume_splicer: bool = true,
 	var res := GameState.fuse_party_members(head_idx, body_idx, chosen_var, 0, false)
 	if not bool(res.get("ok", false)):
 		return res
+	if consume_splicer and not has_inf:
+		var post_cnt: int = maxi(0, int(GameState.bag.get(FusionSystem.ITEM_RESONANCE_SPLICER, 0)) - 1)
+		if post_cnt <= 0:
+			GameState.bag.erase(FusionSystem.ITEM_RESONANCE_SPLICER)
+		else:
+			GameState.bag[FusionSystem.ITEM_RESONANCE_SPLICER] = post_cnt
 
 	var fused_idx: int = mini(head_idx, body_idx)
 	if fused_idx >= 0 and fused_idx < GameState.party.size():
@@ -331,8 +333,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					toggle_sprite_variant("both")
 				JOY_BUTTON_A:
 					get_viewport().set_input_as_handled()
-					if has_method("_trigger_fuse"):
-						call("_trigger_fuse", _focused_side == "reversed")
+					confirm_fuse("reversed" if _focused_side == "reversed" else "forward")
 
 
 func _build_ui() -> void:

@@ -2798,6 +2798,146 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(hdb_poison_ok), str(haze_web_ok), str(nc_post_ok), str(save_egg_ok),
 		])
 
+	# =========================================================================
+	# I8.34 (v1.8.56):
+	#  - Static Sap contact paralysis no longer crashes on nonexistent apply_status(),
+	#    respects Electric immunity & Speed-drop immunity / Defiant!
+	#  - Effect Spore respects Gen 6+ Grass-type immunity!
+	#  - Canon Gen 6-9 Defog preserves user's own screens while clearing foe screens,
+	#    both sides' hazards, and active Terrain!
+	#  - Real-Time BattleHUD move inspector displays live modified effective cooldown!
+	#  - FusionPreviewUI preserves Resonance Splicer on failed fusion!
+	#  - EvolutionCutscene._format_move_name resolves canonical hyphenated MoveDatabase names!
+	#  - WorldMapUI._is_species_caught ignores unhatched Fossil Eggs!
+	# =========================================================================
+	var p56_m: Dictionary = GameState.create_creature("pikachu", 60)
+	if p56_m.is_empty():
+		p56_m = GameState.create_creature("charizard", 60)
+	p56_m["types"] = ["Electric"]
+	p56_m["moves"] = ["tackle", "defog", "flamethrower", "protect"]
+	_reset_party([p56_m])
+	var v56_arena: Node = await _spawn_arena({
+		"enemy_species": "blastoise",
+		"enemy_level": 60,
+		"enemy_moves": ["tackle", "protect"],
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p56: ArenaBattler = v56_arena.player_battler as ArenaBattler
+	var e56: ArenaBattler = v56_arena.enemy_battler as ArenaBattler
+	var mv_tackle56: MoveVFXData = MoveDatabase.get_move("tackle")
+	var mv_defog56: MoveVFXData = MoveDatabase.get_move("defog")
+	var mv_flame56: MoveVFXData = MoveDatabase.get_move("flamethrower")
+
+	# 1. Static Sap: Electric-type never paralyzed & gets Speed -1 without crashing; non-Electric gets Paralyzed!
+	e56.ability = "static_sap"
+	p56.types = ["Electric"]
+	p56.ability = "defiant"
+	p56.status = ArenaBattler.StatusCondition.NONE
+	p56.reset_stat_stages()
+	for _i in range(45):
+		if p56.get_stat_stage("spd") < 0:
+			break
+		AbilityManager.on_after_hit(p56, e56, mv_tackle56, 20)
+	var sap_elec_ok: bool = (p56.status == ArenaBattler.StatusCondition.NONE) \
+		and (p56.get_stat_stage("spd") < 0) \
+		and (p56.get_stat_stage("atk") >= 2)
+	p56.types = ["Fire"]
+	p56.ability = "blaze"
+	p56.status = ArenaBattler.StatusCondition.NONE
+	p56.reset_stat_stages()
+	for _i in range(45):
+		if p56.status == ArenaBattler.StatusCondition.PARALYSIS:
+			break
+		AbilityManager.on_after_hit(p56, e56, mv_tackle56, 20)
+	var sap_par_ok: bool = (p56.status == ArenaBattler.StatusCondition.PARALYSIS)
+
+	# 2. Effect Spore: Grass-type attacker is immune!
+	e56.ability = "effect_spore"
+	p56.types = ["Grass", "Poison"]
+	p56.ability = "overgrow"
+	p56.status = ArenaBattler.StatusCondition.NONE
+	for _i in range(45):
+		AbilityManager.on_after_hit(p56, e56, mv_tackle56, 20)
+	var spore_grass_ok: bool = (p56.status == ArenaBattler.StatusCondition.NONE)
+
+	# 3. Canon Defog: preserves player's own Reflect, clears enemy Light Screen, Terrain & both sides' hazards!
+	GameState.reset_battle_field_effects()
+	GameState.set_side_screen("player", "reflect", 15.0)
+	GameState.set_side_screen("enemy", "light_screen", 15.0)
+	GameState.set_terrain(GameState.Terrain.GRASSY, 15.0)
+	GameState.add_entry_hazard("player", "stealth_rock")
+	GameState.add_entry_hazard("enemy", "spikes")
+	p56.use_move(mv_defog56, e56)
+	var defog_canon_ok: bool = GameState.has_side_screen("player", "reflect") \
+		and (not GameState.has_side_screen("enemy", "light_screen")) \
+		and (GameState.active_terrain == GameState.Terrain.NONE) \
+		and (not GameState.has_any_hazards("player")) \
+		and (not GameState.has_any_hazards("enemy"))
+
+	# 4. Real-Time BattleHUD live modified cooldown display under Tailwind!
+	GameState.reset_battle_field_effects()
+	var hud56: BattleHUD = v56_arena.battle_hud as BattleHUD
+	var line_base56: String = hud56._build_move_inspect_line(mv_flame56, 1, e56)
+	GameState.set_side_screen("player", "tailwind", 15.0)
+	var line_tw56: String = hud56._build_move_inspect_line(mv_flame56, 1, e56)
+	var expected_tw_cd: float = p56.get_effective_move_cooldown(mv_flame56.cooldown, mv_flame56)
+	var hud_cd_ok: bool = (line_base56 != line_tw56) and (line_tw56.find("CD %.1fs" % expected_tw_cd) >= 0)
+	GameState.reset_battle_field_effects()
+	await _despawn(v56_arena)
+
+	# 5. FusionPreviewUI preserves Resonance Splicer on failed fusion (e.g. Fossil Egg in pair)!
+	var saved_inf_bool: bool = GameState.infinite_resonance_splicers
+	var saved_inf_flag: bool = bool(GameState.get_flag(StoryFlags.HAS_INFINITE_SPLICERS, false))
+	var saved_reg_sp: Variant = GameState.bag.get(FusionSystem.ITEM_RESONANCE_SPLICER, null)
+	GameState.infinite_resonance_splicers = false
+	GameState.set_flag(StoryFlags.HAS_INFINITE_SPLICERS, false)
+	GameState.bag[FusionSystem.ITEM_RESONANCE_SPLICER] = 1
+	var egg56: Dictionary = GameState.create_creature("kindlony", 1)
+	egg56["is_egg"] = true
+	_reset_party([egg56, GameState.create_creature("charizard", 50)])
+	var fprev56 := FusionPreviewUI.new()
+	add_child(fprev56)
+	fprev56.setup_pair(0, 1)
+	var fuse_fail_res: Dictionary = fprev56.confirm_fuse("forward", true, false)
+	var splicer_safe_ok: bool = (not bool(fuse_fail_res.get("ok", true))) \
+		and int(GameState.bag.get(FusionSystem.ITEM_RESONANCE_SPLICER, 0)) == 1
+	fprev56.queue_free()
+	await get_tree().process_frame
+	GameState.infinite_resonance_splicers = saved_inf_bool
+	GameState.set_flag(StoryFlags.HAS_INFINITE_SPLICERS, saved_inf_flag)
+	if saved_reg_sp != null:
+		GameState.bag[FusionSystem.ITEM_RESONANCE_SPLICER] = saved_reg_sp
+	else:
+		GameState.bag.erase(FusionSystem.ITEM_RESONANCE_SPLICER)
+
+	# 6. EvolutionCutscene._format_move_name resolves canonical hyphenated MoveDatabase display_name!
+	var mv_wow56: MoveVFXData = MoveDatabase.get_move("will_o_wisp")
+	var evo_mv_str: String = EvolutionCutscene._format_move_name("will_o_wisp")
+	var evo_name_ok: bool = (mv_wow56 != null) and (evo_mv_str == mv_wow56.display_name) and (evo_mv_str.find("-") >= 0)
+
+	# 7. WorldMapUI._is_species_caught & GameState.is_species_registered ignore unhatched Fossil Eggs!
+	var egg_rare56: Dictionary = GameState.create_creature("mewtwo", 1)
+	if egg_rare56.is_empty():
+		egg_rare56 = GameState.create_creature("kindlony", 1)
+	var rare_sp56: String = str(egg_rare56.get("species_id", "mewtwo")).strip_edges().to_lower()
+	egg_rare56["is_egg"] = true
+	var had_dex56: bool = GameState.paleodex.has(rare_sp56)
+	var saved_dex56: Variant = GameState.paleodex.get(rare_sp56, null)
+	GameState.paleodex.erase(rare_sp56)
+	_reset_party([egg_rare56])
+	var wmap56 := WorldMapUI.new()
+	var wmap_egg_ok: bool = (not wmap56._is_species_caught(rare_sp56)) and (not GameState.is_species_registered(rare_sp56))
+	wmap56.free()
+	if had_dex56:
+		GameState.paleodex[rare_sp56] = saved_dex56
+
+	_check(sap_elec_ok and sap_par_ok and spore_grass_ok and defog_canon_ok and hud_cd_ok and splicer_safe_ok and evo_name_ok and wmap_egg_ok,
+		"I8.34 v1.8.56 SapElec=%s, SapPar=%s, SporeGrass=%s, DefogCanon=%s, HudCD=%s(%.1fs), SplicerSafe=%s, EvoMove=%s(%s), WMapEgg=%s" % [
+			str(sap_elec_ok), str(sap_par_ok), str(spore_grass_ok), str(defog_canon_ok),
+			str(hud_cd_ok), expected_tw_cd, str(splicer_safe_ok), str(evo_name_ok), evo_mv_str, str(wmap_egg_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()
