@@ -3140,6 +3140,10 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	GameState.anomaly_dex.erase(cid58)
 	v58_arena.force_catch_outcome = -1
 	v58_arena.throw_capture_orb("poke_ball")
+	var wait_bf58 := 0
+	while wait_bf58 < 60 and (v58_arena._capture_throw_in_progress or (is_instance_valid(v58_arena.classic_turn_controller) and v58_arena.classic_turn_controller.is_executing_turn)):
+		await _wait_frames(1)
+		wait_bf58 += 1
 	await _wait_frames(2)
 	var breakfree_no_anom: bool = not bool((GameState.anomaly_dex.get(cid58, {}) as Dictionary).get("caught", false))
 	var pre_party_sz58: int = GameState.party.size()
@@ -3189,6 +3193,57 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 		"I8.36 v1.8.58 SellGuard=%s, HealStatus=%s, CatchFlow=%s(bf=%s,anom=%s,st=%s), DiveRain=%s(%.1f->%.1f), BallEgg=%s(lv=%.0f,love=%.0f), AnchorOrb=%s" % [
 			str(sell_guard_ok), str(heal_status_ok), str(catch_flow_ok), str(breakfree_no_anom), str(caught_anom_ok), str(caught_st_ok),
 			str(dive_rain_ok), dive_dry, dive_rain, str(ball_egg_ok), lv_mult58, love_mult58, str(anchor_orb_ok),
+		])
+
+	# =========================================================================
+	# I8.37 (v1.8.59):
+	#  - Party/Save preview icons (Charizard, Blastoise, Chansey, Magikarp, Kindlony, Egg)
+	#    all use uncropped full-body textures with uniform square framing (~82-88% fill,
+	#    zero chopped waists or tiny padded sprites)!
+	#  - SpriteRegistry.get_menu_icon() produces clean 32x32 uncropped full-body icons!
+	# =========================================================================
+	var icon_probe59 := TextureRect.new()
+	var egg59: Dictionary = GameState.create_creature("kindlony", 1)
+	egg59["is_egg"] = true
+	var test_mons59: Array[Dictionary] = [
+		GameState.create_creature("charizard", 60),
+		GameState.create_creature("blastoise", 60),
+		GameState.create_creature("chansey", 60),
+		GameState.create_creature("magikarp", 20),
+		GameState.create_creature("kindlony", 20),
+		egg59,
+	]
+	var uniform_icons_ok: bool = true
+	var fill_log59: PackedStringArray = []
+	for tm59 in test_mons59:
+		icon_probe59.texture = null
+		FusionSpriteBuilder.apply_creature_icon(icon_probe59, tm59)
+		var tx59: Texture2D = icon_probe59.texture
+		if tx59 == null:
+			uniform_icons_ok = false
+			continue
+		var im59: Image = tx59.get_image()
+		var ur59: Rect2i = im59.get_used_rect()
+		var side59: int = maxi(im59.get_width(), im59.get_height())
+		var fill59: float = float(maxi(ur59.size.x, ur59.size.y)) / float(maxi(1, side59))
+		var is_sq59: bool = (im59.get_width() == im59.get_height())
+		var is_full_res: bool = bool(tm59.get("is_egg", false)) or side59 > 32
+		if (not is_sq59) or (not is_full_res) or fill59 < 0.72 or fill59 > 0.92:
+			uniform_icons_ok = false
+		fill_log59.append("%s:%dpx(%.0f%%)" % [str(tm59.get("species_id", "?")), side59, fill59 * 100.0])
+	icon_probe59.free()
+
+	var m32_char: Texture2D = SpriteRegistry.get_menu_icon("charizard", 0)
+	var m32_tri: Texture2D = SpriteRegistry.get_menu_icon("zekyushiram", 0)
+	var menu32_ok: bool = (m32_char != null and m32_char.get_width() == 32 and m32_char.get_height() == 32) \
+		and (m32_tri != null and m32_tri.get_width() == 32 and m32_tri.get_height() == 32)
+	if menu32_ok:
+		var c32_ur: Rect2i = m32_char.get_image().get_used_rect()
+		menu32_ok = (c32_ur.position.x >= 1 and c32_ur.position.y >= 1 and c32_ur.end.x <= 31 and c32_ur.end.y <= 31)
+
+	_check(uniform_icons_ok and menu32_ok,
+		"I8.37 v1.8.59 UniformIcons=%s(%s), Menu32FullBody=%s" % [
+			str(uniform_icons_ok), ", ".join(fill_log59), str(menu32_ok),
 		])
 
 	GameState.clear_weather()

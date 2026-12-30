@@ -25,6 +25,8 @@ static var _species_to_dex: Dictionary = {}   # species_id -> int dex_id
 
 static var _tex_lru: Dictionary = {}          # res_path -> Texture2D
 static var _tex_lru_order: Array[String] = []
+static var _menu_icon_lru: Dictionary = {}    # "clean_id#alt" -> 32x32 full-body Texture2D
+static var _menu_icon_lru_order: Array[String] = []
 
 
 static func reload_manifest() -> void:
@@ -38,6 +40,8 @@ static func reload_manifest() -> void:
 	_species_to_dex.clear()
 	_tex_lru.clear()
 	_tex_lru_order.clear()
+	_menu_icon_lru.clear()
+	_menu_icon_lru_order.clear()
 	ensure_loaded()
 
 
@@ -347,36 +351,70 @@ static func get_battle_sprite(species_or_fusion_id: String, alt_index: int = 0, 
 	return BW2SpriteAtlas.get_species_texture(clean_id)
 
 
-## Unified 32x32 Nearest-Neighbor Menu Icon Resolver (PartyMenu, AmberBoxUI, PaleodexUI).
+## Unified 32x32 Nearest-Neighbor Full-Body Menu Icon Resolver (PartyMenu, AmberBoxUI, PaleodexUI).
+## Builds an uncropped, aspect-preserving, centered 32x32 full-body silhouette from the battle sprite
+## so every species, fusion, and triple shares consistent framing with zero cropped waists/limbs.
 static func get_menu_icon(species_or_fusion_id: String, alt_index: int = 0) -> Texture2D:
 	ensure_loaded()
 	var clean_id := species_or_fusion_id.strip_edges().to_lower()
 	if clean_id.is_empty():
 		return null
 
-	var entry := get_manifest_entry(clean_id)
-	if not entry.is_empty():
-		# For custom alt variants, if user chose an alt sprite, show its crisp sprite or base icon
-		if alt_index == 0:
+	var cache_key := "%s#%d" % [clean_id, alt_index]
+	if _menu_icon_lru.has(cache_key):
+		return _menu_icon_lru[cache_key] as Texture2D
+
+	var full_tex: Texture2D = get_battle_sprite(clean_id, alt_index, false)
+	if full_tex == null:
+		var entry := get_manifest_entry(clean_id)
+		if not entry.is_empty():
 			var icon_path := str(entry.get("icon", ""))
 			if not icon_path.is_empty():
-				var i_tex := _load_texture_cached(icon_path)
-				if i_tex != null:
-					return i_tex
-		var alt_tex := get_battle_sprite(clean_id, alt_index, false)
-		if alt_tex != null:
-			return alt_tex
+				full_tex = _load_texture_cached(icon_path)
+	if full_tex == null:
+		return null
 
-	# Fallback to TriCore icon or full battle sprite
-	var tc := TriCoreRegistry.resolve_triple_fusion_id(clean_id)
-	if not tc.is_empty():
-		var tri_ico := TriCoreRegistry.get_if_triple_icon_path(tc)
-		if not tri_ico.is_empty():
-			var ti_tex := _load_texture_cached(tri_ico)
-			if ti_tex != null:
-				return ti_tex
+	var out_tex := _build_full_body_32_icon(full_tex)
+	if out_tex == null:
+		return full_tex
 
-	return get_battle_sprite(clean_id, alt_index, false)
+	_menu_icon_lru[cache_key] = out_tex
+	_menu_icon_lru_order.append(cache_key)
+	while _menu_icon_lru_order.size() > MAX_CACHED_TEXTURES:
+		var oldest: String = _menu_icon_lru_order.pop_front()
+		_menu_icon_lru.erase(oldest)
+	return out_tex
+
+
+static func _build_full_body_32_icon(src_tex: Texture2D) -> Texture2D:
+	if src_tex == null:
+		return null
+	var img: Image = src_tex.get_image()
+	if img == null or img.is_empty():
+		return src_tex
+	if img.is_compressed():
+		img = img.duplicate() as Image
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img = img.duplicate() as Image
+		img.convert(Image.FORMAT_RGBA8)
+	var used: Rect2i = img.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return src_tex
+
+	var cropped: Image = img.get_region(used)
+	var max_dim: int = maxi(used.size.x, used.size.y)
+	var scale_f: float = 28.0 / float(max_dim)
+	var dst_w: int = clampi(int(round(float(used.size.x) * scale_f)), 1, 28)
+	var dst_h: int = clampi(int(round(float(used.size.y) * scale_f)), 1, 28)
+	cropped.resize(dst_w, dst_h, Image.INTERPOLATE_NEAREST)
+
+	var out_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	out_img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var ox: int = int(floor(float(32 - dst_w) * 0.5))
+	var oy: int = int(floor(float(32 - dst_h) * 0.5))
+	out_img.blit_rect(cropped, Rect2i(0, 0, dst_w, dst_h), Vector2i(ox, oy))
+	return ImageTexture.create_from_image(out_img)
 
 
 static func resolve_creature_key(mon: Dictionary) -> String:

@@ -2599,6 +2599,56 @@ static func _apply_visual_dict(target_node: CanvasItem, vis: Dictionary, is_shin
 
 
 static var _egg_tex_cache: Dictionary = {}
+static var _full_body_icon_cache: Dictionary = {} # key -> normalized square full-body Texture2D
+static var _full_body_icon_order: Array[String] = []
+const MAX_FULL_BODY_ICON_CACHE: int = 512
+
+
+static func normalize_full_body_icon_texture(src_tex: Texture2D, margin_ratio: float = 0.08) -> Texture2D:
+	## Re-frames ANY creature texture onto a centered square RGBA8 canvas sized tightly around its
+	## full opaque bounding box (`get_used_rect()`) with uniform breathing margin (~8% each side).
+	## Preserves native pixel-art sharpness (zero resampling/cropping!) while giving every base
+	## species, Mesozoic native, fusion, triple, and Fossil Egg the exact same visual scale in
+	## Party, Save Slot, AmberBox, and Bag icon strips!
+	if src_tex == null:
+		return null
+	var ckey := "%s|%d|%.2f" % [src_tex.resource_path, src_tex.get_instance_id(), margin_ratio]
+	if _full_body_icon_cache.has(ckey):
+		return _full_body_icon_cache[ckey] as Texture2D
+
+	var img: Image = src_tex.get_image()
+	if img == null or img.is_empty():
+		return src_tex
+	if img.is_compressed():
+		img = img.duplicate() as Image
+		img.decompress()
+	var used: Rect2i = img.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return src_tex
+
+	var max_dim: int = maxi(used.size.x, used.size.y)
+	var pad: int = maxi(2, int(round(float(max_dim) * clampf(margin_ratio, 0.0, 0.25))))
+	var side: int = max_dim + pad * 2
+	var dst_x: int = int(floor(float(side - used.size.x) * 0.5))
+	var dst_y: int = int(floor(float(side - used.size.y) * 0.5))
+
+	var out_tex: Texture2D = src_tex
+	if not (img.get_width() == side and img.get_height() == side and used.position.x == dst_x and used.position.y == dst_y):
+		var rgba_src: Image = img
+		if rgba_src.get_format() != Image.FORMAT_RGBA8:
+			rgba_src = img.duplicate() as Image
+			rgba_src.convert(Image.FORMAT_RGBA8)
+		var out_img := Image.create(side, side, false, Image.FORMAT_RGBA8)
+		out_img.fill(Color(0.0, 0.0, 0.0, 0.0))
+		out_img.blit_rect(rgba_src, used, Vector2i(dst_x, dst_y))
+		out_tex = ImageTexture.create_from_image(out_img)
+
+	_full_body_icon_cache[ckey] = out_tex
+	_full_body_icon_order.append(ckey)
+	while _full_body_icon_order.size() > MAX_FULL_BODY_ICON_CACHE:
+		var oldest_k: String = _full_body_icon_order.pop_front()
+		_full_body_icon_cache.erase(oldest_k)
+	return out_tex
 
 
 static func get_fossil_egg_texture(accent_hex: String = "ffb020") -> Texture2D:
@@ -2692,10 +2742,9 @@ static func _apply_fossil_egg_visual(target_node: CanvasItem, mon: Dictionary) -
 
 
 static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dictionary:
-	## Applies a crisp 32x32 TEXTURE_FILTER_NEAREST party/box menu icon via SpriteRegistry
-	## for all ported Infinite Fusion Base, 2-Way Fusion, and Triple Fusion entries (with Shiny
-	## shader/palette support), falling back seamlessly to `apply_creature_visual()` for Mesozoic natives
-	## and active Legendary / Deoxys alternate formes!
+	## Applies a crisp, UNCROPPED, uniformly-framed full-body TEXTURE_FILTER_NEAREST icon
+	## for all ported Infinite Fusion Base, 2-Way Fusion, Triple Fusion, Mesozoic native,
+	## Legendary/Deoxys alternate forme, and Fossil Egg entries (with Shiny support)!
 	if target_node == null:
 		return {}
 	target_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -2707,11 +2756,15 @@ static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dic
 	# Active Legendary / Deoxys alternate formes (e.g. kyurem_white, necrozma_dusk_mane, deoxys_attack)
 	# MUST NEVER silently fall back to their base species icon when absent from SpriteRegistry!
 	if is_single and not eff_vis_id.is_empty() and eff_vis_id != base_sp and not SpriteRegistry.has_manifest_entry(eff_vis_id):
-		return apply_creature_visual(target_node, mon)
+		return _apply_normalized_fallback_icon(target_node, mon)
 	var sr_key := eff_vis_id if (is_single and not eff_vis_id.is_empty() and SpriteRegistry.has_manifest_entry(eff_vis_id)) else SpriteRegistry.resolve_creature_key(mon)
 	if not sr_key.is_empty() and SpriteRegistry.has_manifest_entry(sr_key):
 		var sr_alt := SpriteRegistry.get_creature_alt_index(mon)
-		var ic_tex := SpriteRegistry.get_menu_icon(sr_key, sr_alt)
+		# Use the crisp full-body battle sprite (never cropped upper-body *_icon.png mugshots!)
+		# and frame its tight opaque silhouette uniformly so every species matches in scale!
+		var ic_tex := SpriteRegistry.get_battle_sprite(sr_key, sr_alt, false)
+		if ic_tex == null:
+			ic_tex = SpriteRegistry.get_menu_icon(sr_key, sr_alt)
 		if ic_tex != null:
 			var is_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
 			var sp_hint := eff_vis_id if (is_single and not eff_vis_id.is_empty()) else str(mon.get("species_id", sr_key)).strip_edges().to_lower()
@@ -2721,6 +2774,7 @@ static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dic
 				if ded_sh != null:
 					ic_tex = ded_sh
 					used_ded_shiny = true
+			ic_tex = normalize_full_body_icon_texture(ic_tex)
 			if target_node is TextureRect:
 				(target_node as TextureRect).texture = ic_tex
 			elif target_node is Sprite2D:
@@ -2750,10 +2804,12 @@ static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dic
 		if not direct_sp.is_empty():
 			if_entry = TriCoreRegistry.get_if_triple_entry_by_id(direct_sp)
 	if not if_entry.is_empty():
-		var icon_p := str(if_entry.get("icon_path", "")).strip_edges()
+		var full_p := str(if_entry.get("sprite_path", "")).strip_edges()
+		var icon_p := full_p if (not full_p.is_empty() and (ResourceLoader.exists(full_p) or FileAccess.file_exists(full_p))) else str(if_entry.get("icon_path", "")).strip_edges()
 		if not icon_p.is_empty() and (ResourceLoader.exists(icon_p) or FileAccess.file_exists(icon_p)):
 			var ic_tex: Texture2D = ResourceLoader.load(icon_p) as Texture2D if ResourceLoader.exists(icon_p) else PortedDexLoader.get_texture_cached(icon_p)
 			if ic_tex != null:
+				ic_tex = normalize_full_body_icon_texture(ic_tex)
 				var is_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
 				var sp_id := str(if_entry.get("species_id", "zekyushiram"))
 				var sh_mat: ShaderMaterial = ShinyVisuals.make_shiny_material_2d(sp_id) if is_sh else null
@@ -2767,7 +2823,28 @@ static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dic
 				}
 				_apply_visual_dict(target_node, vis, is_sh)
 				return vis
-	return apply_creature_visual(target_node, mon)
+	return _apply_normalized_fallback_icon(target_node, mon)
+
+
+static func _apply_normalized_fallback_icon(target_node: CanvasItem, mon: Dictionary) -> Dictionary:
+	var vis: Dictionary = apply_creature_visual(target_node, mon)
+	var raw_tex: Texture2D = null
+	if target_node is TextureRect:
+		raw_tex = (target_node as TextureRect).texture
+	elif target_node is Sprite2D:
+		raw_tex = (target_node as Sprite2D).texture
+	elif vis.get("texture") is Texture2D:
+		raw_tex = vis["texture"] as Texture2D
+	if raw_tex != null:
+		var norm_tex: Texture2D = normalize_full_body_icon_texture(raw_tex)
+		if norm_tex != null:
+			if target_node is TextureRect:
+				(target_node as TextureRect).texture = norm_tex
+			elif target_node is Sprite2D:
+				(target_node as Sprite2D).texture = norm_tex
+			vis["texture"] = norm_tex
+	vis["is_icon"] = true
+	return vis
 
 
 static func apply_creature_visual(target_node: CanvasItem, mon: Dictionary) -> Dictionary:

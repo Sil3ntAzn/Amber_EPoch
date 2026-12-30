@@ -547,8 +547,10 @@ func _build_ui() -> void:
 			var sq_tex := SpriteRegistry.get_menu_icon(sp_key)
 			if sq_tex == null:
 				sq_tex = FusionSpriteBuilder._resolve_base_texture(sp_key)
-			if sq_tex == null:
-				sq_tex = BW2SpriteAtlas.get_species_texture(sp_key)
+				if sq_tex == null:
+					sq_tex = BW2SpriteAtlas.get_species_texture(sp_key)
+				if sq_tex != null:
+					sq_tex = FusionSpriteBuilder.normalize_full_body_icon_texture(sq_tex)
 			ico.texture = sq_tex
 			ico.custom_minimum_size = Vector2(32.0, 32.0)
 			ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

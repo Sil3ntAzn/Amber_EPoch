@@ -196,7 +196,7 @@ func _ready() -> void:
 	var party_ico_vis := FusionSpriteBuilder.apply_creature_icon(icon_probe, GameState.party[fused_party_idx])
 	_assert(bool(party_ico_vis.get("from_if_manifest", false)) and icon_probe.texture != null and icon_probe.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "PartyMenu/AmberBoxUI apply_creature_icon resolves via SpriteRegistry manifest + NEAREST")
 	var base_ico_vis := FusionSpriteBuilder.apply_creature_icon(icon_probe, GameState.storage_box[1])
-	_assert(bool(base_ico_vis.get("from_if_manifest", false)) and icon_probe.texture != null and icon_probe.texture.get_width() == 32, "PartyMenu/AmberBoxUI unfused IF species resolves 32x32 menu icon via SpriteRegistry")
+	_assert(bool(base_ico_vis.get("from_if_manifest", false)) and icon_probe.texture != null and icon_probe.texture.get_width() == icon_probe.texture.get_height() and icon_probe.texture.get_width() >= 32, "PartyMenu/AmberBoxUI unfused IF species resolves square full-body icon via SpriteRegistry")
 	icon_probe.queue_free()
 
 	# Build Showcase Grid Capture (89c): Alts 0..3 + Shiny Fusion + 32x32 Icons + Base + 128x128 Triples
