@@ -6726,7 +6726,8 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 			clean_types.append(str(tp))
 	mon["types"] = clean_types
 	mon["held_item"] = str(mon.get("held_item", "")).strip_edges().to_lower()
-	mon["status"] = str(mon.get("status", ""))
+	var raw_st: String = str(mon.get("status", "")).strip_edges().to_lower()
+	mon["status"] = "" if (raw_st.is_empty() or raw_st == "0" or raw_st == "none") else raw_st
 	mon["ability"] = str(mon.get("ability", ""))
 	mon["is_shiny"] = bool(mon.get("is_shiny", mon.get("shiny", false)))
 	var pkrs_st := clampi(int(mon.get("pokerus_state", PokerusState.NONE)), PokerusState.NONE, PokerusState.CURED)
@@ -11103,7 +11104,8 @@ func create_vex_starter_tricore(level: int = 74) -> Dictionary:
 func has_everstone(party_index: int) -> bool:
 	if party_index < 0 or party_index >= party.size():
 		return false
-	return str(party[party_index].get("held_item", "")) == "everstone"
+	var held_l := str(party[party_index].get("held_item", "")).strip_edges().to_lower()
+	return held_l == "everstone" or held_l == "amber_anchor"
 
 
 func evolve_party_member(
@@ -12677,19 +12679,53 @@ func is_orb_item(item_id: String) -> bool:
 	var key := item_id.strip_edges().to_lower()
 	if key.is_empty():
 		return false
-	return CATCH_ORBS_CATALOG.has(key) or key in ["poke_ball", "great_ball", "ultra_ball", "master_ball", "master_amber_orb", "premier_ball", "dusk_ball", "quick_ball", "timer_ball", "net_ball", "repeat_ball", "luxury_ball", "heavy_ball", "fast_ball", "level_ball", "lure_ball", "moon_ball", "friend_ball", "love_ball", "dream_ball", "beast_ball"]
+	return CATCH_ORBS_CATALOG.has(key) or PokeBallDatabase.is_ball_item(key)
+
+
+func is_unsellable_key_or_unique_item(item_id: String) -> bool:
+	var key := item_id.strip_edges().to_lower()
+	if key.is_empty() or key.begins_with("tm_"):
+		return true
+	if KEY_ITEMS_CATALOG.has(key) or key in [
+		"running_shoes", "bicycle", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod",
+		"bone_flute", "cosmic_meteorite", "challenger_beacon", "mount_whistle",
+		"shiny_charm", "oval_charm", "starlight_tablet", "amber_pickaxe", "relic_radar",
+		"grand_accord_crown", "infinite_resonance_splicers", "tricore_splicer",
+		"dna_splicers", "n_solarizer", "n_lunarizer", "reins_of_unity",
+		"prison_bottle", "gracidea", "reveal_glass",
+		"relic_shards", "expedition_ore", "amber_shards",
+	]:
+		return true
+	if PokeBallDatabase.is_special_reward_ball(key):
+		return true
+	if MultitypeHelper.is_plate(key):
+		return true
+	var rel_d: Dictionary = RelicManager.get_relic_data(key)
+	if not rel_d.is_empty():
+		if bool(rel_d.get("is_mega_stone", false)):
+			return true
+		var rcat := str(rel_d.get("category", "")).strip_edges().to_lower()
+		if rcat in ["mega_stone", "arceus_plate", "legendary_relic"]:
+			return true
+	return false
 
 
 func get_item_sell_price(item_id: String) -> int:
 	var key := item_id.strip_edges().to_lower()
-	if key.is_empty() or key == "shiny_charm" or key.begins_with("tm_"):
+	if is_unsellable_key_or_unique_item(key):
 		return 0
 	if RECOVERY_ITEMS.has(key):
 		return maxi(50, int((RECOVERY_ITEMS[key] as Dictionary).get("price", 200)) / 2)
 	if CATCH_ORBS_CATALOG.has(key):
-		return maxi(50, int((CATCH_ORBS_CATALOG[key] as Dictionary).get("price", 200)) / 2)
+		var orb_price: int = int((CATCH_ORBS_CATALOG[key] as Dictionary).get("price", 200))
+		if orb_price <= 0:
+			return 0
+		return maxi(50, orb_price / 2)
 	if HELD_RELIC_CATALOG.has(key):
-		return maxi(200, int((HELD_RELIC_CATALOG[key] as Dictionary).get("price", 1600)) / 2)
+		var rel_price: int = int((HELD_RELIC_CATALOG[key] as Dictionary).get("price", 1600))
+		if rel_price <= 0:
+			return 0
+		return maxi(200, rel_price / 2)
 	if EVOLUTION_RELICS.has(key):
 		return maxi(400, int((EVOLUTION_RELICS[key] as Dictionary).get("price", 2000)) / 2)
 	if VITAMINS.has(key):

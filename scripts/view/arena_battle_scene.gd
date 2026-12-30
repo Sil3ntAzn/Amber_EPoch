@@ -7369,6 +7369,7 @@ func _on_catch_orb_pressed() -> void:
 			if enc_src.get("types") is Array and not (enc_src["types"] as Array).is_empty():
 				caught_mon["types"] = (enc_src["types"] as Array).duplicate()
 	caught_mon["hp"] = clampi(enemy_battler.hp, 1, int(caught_mon.get("max_hp", enemy_battler.max_hp)))
+	caught_mon["status"] = ArenaBattler.status_to_string(enemy_battler.status)
 	caught_mon["held_item"] = enemy_battler.held_item
 	caught_mon["ability"] = enemy_battler.ability
 	caught_mon["is_shiny"] = enemy_battler.is_shiny
@@ -7376,7 +7377,6 @@ func _on_catch_orb_pressed() -> void:
 	caught_mon["is_shadow"] = enemy_battler.is_shadow
 	if not enemy_battler.anomaly_variant.is_empty():
 		caught_mon["anomaly_variant"] = enemy_battler.anomaly_variant
-		GameState.record_anomaly_encounter(enemy_battler.species_id, enemy_battler.anomaly_variant, true, false, enemy_battler.is_shiny)
 	if _battle_context.get("encounter") is Dictionary:
 		var enc_meta: Dictionary = _battle_context["encounter"] as Dictionary
 		if bool(enc_meta.get("has_hidden_ability", false)):
@@ -7520,6 +7520,8 @@ func _on_catch_orb_pressed() -> void:
 		return
 	_capture_completed_this_battle = true
 	var res := GameState.add_caught_creature(caught_mon, false)
+	if is_instance_valid(enemy_battler) and not enemy_battler.anomaly_variant.is_empty():
+		GameState.record_anomaly_encounter(enemy_battler.species_id, enemy_battler.anomaly_variant, true, false, enemy_battler.is_shiny)
 	var capture_flag_id := str(_battle_context.get("flag_on_capture", "")).strip_edges()
 	if not capture_flag_id.is_empty():
 		GameState.set_flag(capture_flag_id, true)

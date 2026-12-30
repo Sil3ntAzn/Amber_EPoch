@@ -475,7 +475,7 @@ static func compute_ball_multiplier(
 			var weather_str := str(battle_context.get("weather", "")).to_lower()
 			if weather_str.is_empty() and GameState != null:
 				weather_str = str(GameState.current_weather).to_lower()
-			var is_rain := weather_str.contains("rain")
+			var is_rain := weather_str.contains("rain") or (GameState != null and GameState.active_weather == GameState.Weather.RAIN)
 			var is_fished := bool(battle_context.get("from_fishing", false)) or str(battle_context.get("source", "")).to_lower() == "fishing"
 			var zstr := (str(battle_context.get("habitat_id", "")) + " " + str(battle_context.get("arena_theme", "")) + " " + str(battle_context.get("zone_id", ""))).to_lower()
 			var is_aquatic := is_fished or is_rain
@@ -529,8 +529,10 @@ static func compute_ball_multiplier(
 			return bal_cfg.fast_ball_mult if base_spe >= 90 else 1.0
 		"level_ball":
 			var player_lv := int(battle_context.get("active_player_level", 0))
-			if player_lv <= 0 and GameState != null and not GameState.party.is_empty():
-				player_lv = int(GameState.party[0].get("level", 5))
+			if player_lv <= 0:
+				var lead_m := _get_first_non_egg_party_member()
+				if not lead_m.is_empty():
+					player_lv = int(lead_m.get("level", 5))
 			var tgt_lv := maxi(1, enemy_level)
 			if player_lv >= tgt_lv * 4:
 				return 8.0
@@ -557,14 +559,33 @@ static func compute_ball_multiplier(
 		"love_ball":
 			var p_sp := str(battle_context.get("active_player_species_id", "")).strip_edges().to_lower()
 			var p_gen := str(battle_context.get("active_player_gender", "")).strip_edges().to_upper()
-			if p_sp.is_empty() and GameState != null and not GameState.party.is_empty():
-				p_sp = str(GameState.party[0].get("species_id", "")).strip_edges().to_lower()
-				p_gen = str(GameState.party[0].get("gender", "M")).strip_edges().to_upper()
+			if p_sp.is_empty():
+				var lead_love := _get_first_non_egg_party_member()
+				if not lead_love.is_empty():
+					p_sp = str(lead_love.get("species_id", "")).strip_edges().to_lower()
+					p_gen = str(lead_love.get("gender", "M")).strip_edges().to_upper()
 			var e_gen := str(enc.get("gender", battle_context.get("enemy_gender", "F"))).strip_edges().to_upper()
 			var opposite := (p_gen == "M" and e_gen == "F") or (p_gen == "F" and e_gen == "M")
 			return 8.0 if (not p_sp.is_empty() and p_sp == sp and opposite) else 1.0
 		_:
 			return 1.0
+
+
+static func _get_first_non_egg_party_member() -> Dictionary:
+	if GameState == null or GameState.party.is_empty():
+		return {}
+	var fallback: Dictionary = {}
+	for m_v in GameState.party:
+		if not (m_v is Dictionary):
+			continue
+		var md: Dictionary = m_v as Dictionary
+		if bool(md.get("is_egg", false)):
+			continue
+		if int(md.get("hp", 0)) > 0:
+			return md
+		if fallback.is_empty():
+			fallback = md
+	return fallback
 
 
 static func apply_post_catch_ball_effects(caught_mon: Dictionary, raw_ball_id: String) -> void:
@@ -574,7 +595,7 @@ static func apply_post_catch_ball_effects(caught_mon: Dictionary, raw_ball_id: S
 	match cid:
 		"heal_ball":
 			caught_mon["hp"] = int(caught_mon.get("max_hp", caught_mon.get("hp", 50)))
-			caught_mon["status"] = 0
+			caught_mon["status"] = ""
 			caught_mon["status_name"] = ""
 		"friend_ball":
 			caught_mon["friendship"] = maxi(200, int(caught_mon.get("friendship", 70)))

@@ -62,7 +62,8 @@ static func try_evolve_friendship(party_idx: int) -> bool:
 	if GameState == null or party_idx < 0 or party_idx >= GameState.party.size():
 		return false
 	var mon: Dictionary = GameState.party[party_idx]
-	if str(mon.get("held_item", "")).strip_edges().to_lower() == "everstone":
+	var held_ev := str(mon.get("held_item", "")).strip_edges().to_lower()
+	if held_ev == "everstone" or held_ev == "amber_anchor":
 		return false
 	if int(mon.get("friendship", 0)) < AmbreeEvolutionDB.FRIENDSHIP_THRESHOLD:
 		return false

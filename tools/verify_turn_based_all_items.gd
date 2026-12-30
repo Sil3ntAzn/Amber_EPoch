@@ -3080,6 +3080,117 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(recoil_berry_ok), str(cap_guard_ok), str(mint_case_ok), str(bag_egg_msg_ok),
 		])
 
+	# =========================================================================
+	# I8.36 (v1.8.58):
+	#  - Key Items, Master Ball, Mega Stones, Arceus Plates & Legendary Relics
+	#    return 0 sell price & cannot be sold in Tech Mart!
+	#  - Heal Ball clears status to "" (not int 0 / "0") & _normalize_creature_dict sanitizes "0"!
+	#  - Wild status preserved on normal Poké Ball catch, cleared on Heal Ball catch!
+	#  - Anomaly caught flag NOT recorded when a Poké Ball breaks free!
+	#  - Dive Ball grants 3.5x bonus during in-battle Rain Dance / Drizzle!
+	#  - Level Ball & Love Ball ignore unhatched Fossil Eggs in party slot 0!
+	#  - Amber Anchor blocks auto-evolution (has_everstone) & is_orb_item recognizes heal_ball/nest_ball!
+	# =========================================================================
+	# 1. Irreplaceable items unsellable; normal consumables still sellable!
+	var unsell_keys: Array[String] = [
+		"bicycle", "cosmic_meteorite", "master_ball", "mewtwonite_x",
+		"flame_plate", "red_orb", "ultranecrozium_z", "shiny_charm", "tm_earthquake",
+	]
+	var sell_guard_ok: bool = true
+	for uk in unsell_keys:
+		if GameState.get_item_sell_price(uk) != 0:
+			sell_guard_ok = false
+	sell_guard_ok = sell_guard_ok and GameState.get_item_sell_price("potion") > 0 and GameState.get_item_sell_price("ultra_ball") > 0
+	var saved_mb58: Variant = GameState.bag.get("master_ball", null)
+	GameState.bag["master_ball"] = 1
+	var mb_sell_res: Dictionary = GameState.sell_item("master_ball", 1, false)
+	sell_guard_ok = sell_guard_ok and (not bool(mb_sell_res.get("ok", true))) and int(GameState.bag.get("master_ball", 0)) == 1
+	if saved_mb58 != null:
+		GameState.bag["master_ball"] = saved_mb58
+	else:
+		GameState.bag.erase("master_ball")
+
+	# 2. Heal Ball clears status to "" & _normalize_creature_dict sanitizes legacy "0"!
+	var m_hb58: Dictionary = GameState.create_creature("charizard", 40)
+	m_hb58["hp"] = 10
+	m_hb58["status"] = "paralysis"
+	PokeBallDatabase.apply_post_catch_ball_effects(m_hb58, "heal_ball")
+	var hb_clean_ok: bool = (str(m_hb58.get("status", "X")) == "") and (int(m_hb58.get("hp", 0)) == int(m_hb58.get("max_hp", -1)))
+	m_hb58["status"] = "0"
+	var m_norm58: Dictionary = GameState._normalize_creature_dict(m_hb58)
+	var norm_zero_ok: bool = str(m_norm58.get("status", "X")) == ""
+	var heal_status_ok: bool = hb_clean_ok and norm_zero_ok
+
+	# 3. Break-free does NOT mark Anomaly caught; regular Poké Ball catch preserves wild status!
+	var saved_anom_dex58: Dictionary = GameState.anomaly_dex.duplicate(true)
+	var saved_pb58: Variant = GameState.bag.get("poke_ball", null)
+	GameState.bag["poke_ball"] = 5
+	_reset_party([GameState.create_creature("charizard", 60)])
+	var v58_arena: Node = await _spawn_arena({
+		"enemy_species": "blastoise",
+		"enemy_level": 40,
+		"enemy_moves": ["tackle"],
+		"is_trainer": false,
+		"is_simulated": false,
+	})
+	var e58: ArenaBattler = v58_arena.enemy_battler as ArenaBattler
+	e58.status = ArenaBattler.StatusCondition.PARALYSIS
+	e58.anomaly_variant = "eclipse"
+	var cid58: String = AnomalyVariantDB.find_catalog_id(e58.species_id, "eclipse")
+	GameState.anomaly_dex.erase(cid58)
+	v58_arena.force_catch_outcome = -1
+	v58_arena.throw_capture_orb("poke_ball")
+	await _wait_frames(2)
+	var breakfree_no_anom: bool = not bool((GameState.anomaly_dex.get(cid58, {}) as Dictionary).get("caught", false))
+	var pre_party_sz58: int = GameState.party.size()
+	v58_arena.force_catch_outcome = 1
+	v58_arena.throw_capture_orb("poke_ball")
+	await _wait_frames(2)
+	var caught_anom_ok: bool = bool((GameState.anomaly_dex.get(cid58, {}) as Dictionary).get("caught", false))
+	var caught_st_ok: bool = (GameState.party.size() > pre_party_sz58) \
+		and str((GameState.party[pre_party_sz58] as Dictionary).get("status", "")) == "paralysis"
+	var catch_flow_ok: bool = breakfree_no_anom and caught_anom_ok and caught_st_ok
+	await _despawn(v58_arena)
+	GameState.anomaly_dex = saved_anom_dex58
+	if saved_pb58 != null:
+		GameState.bag["poke_ball"] = saved_pb58
+	else:
+		GameState.bag.erase("poke_ball")
+
+	# 4. Dive Ball in-battle Rain bonus!
+	var saved_ow_w58: String = GameState.current_weather
+	GameState.current_weather = ""
+	GameState.set_weather(GameState.Weather.NONE, 0.0)
+	var dive_dry: float = PokeBallDatabase.compute_ball_multiplier("dive_ball", "charizard", 40, 0, {})
+	GameState.set_weather(GameState.Weather.RAIN, 15.0)
+	var dive_rain: float = PokeBallDatabase.compute_ball_multiplier("dive_ball", "charizard", 40, 0, {})
+	GameState.set_weather(GameState.Weather.NONE, 0.0)
+	GameState.current_weather = saved_ow_w58
+	var dive_rain_ok: bool = (dive_dry <= 1.01) and (dive_rain >= 3.49)
+
+	# 5. Level Ball & Love Ball ignore unhatched Fossil Eggs in party slot 0!
+	var egg58: Dictionary = GameState.create_creature("charizard", 1)
+	egg58["is_egg"] = true
+	egg58["gender"] = "M"
+	var lv80_58: Dictionary = GameState.create_creature("blastoise", 80)
+	lv80_58["gender"] = "F"
+	_reset_party([egg58, lv80_58])
+	var lv_mult58: float = PokeBallDatabase.compute_ball_multiplier("level_ball", "pikachu", 10, 0, {})
+	var love_mult58: float = PokeBallDatabase.compute_ball_multiplier("love_ball", "charizard", 10, 0, { "enemy_gender": "F" })
+	var ball_egg_ok: bool = (lv_mult58 >= 7.99) and (love_mult58 <= 1.01)
+
+	# 6. Amber Anchor blocks auto-evolution (has_everstone) & is_orb_item recognizes heal_ball / nest_ball!
+	var anc_mon: Dictionary = GameState.create_creature("kindlony", 20)
+	anc_mon["held_item"] = "amber_anchor"
+	_reset_party([anc_mon])
+	var anchor_orb_ok: bool = GameState.has_everstone(0) and GameState.is_orb_item("heal_ball") and GameState.is_orb_item("nest_ball")
+
+	_check(sell_guard_ok and heal_status_ok and catch_flow_ok and dive_rain_ok and ball_egg_ok and anchor_orb_ok,
+		"I8.36 v1.8.58 SellGuard=%s, HealStatus=%s, CatchFlow=%s(bf=%s,anom=%s,st=%s), DiveRain=%s(%.1f->%.1f), BallEgg=%s(lv=%.0f,love=%.0f), AnchorOrb=%s" % [
+			str(sell_guard_ok), str(heal_status_ok), str(catch_flow_ok), str(breakfree_no_anom), str(caught_anom_ok), str(caught_st_ok),
+			str(dive_rain_ok), dive_dry, dive_rain, str(ball_egg_ok), lv_mult58, love_mult58, str(anchor_orb_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()
