@@ -310,10 +310,7 @@ func _refresh_ui() -> void:
 		row_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		row_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		row_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if is_egg:
-			row_ico.texture = HD2DMenuIcons.get_menu_icon("treasure", COL_AMBER)
-		else:
-			FusionSpriteBuilder.apply_creature_icon(row_ico, mon)
+		FusionSpriteBuilder.apply_creature_icon(row_ico, mon)
 		hbox.add_child(row_ico)
 
 		var lbl := Label.new()

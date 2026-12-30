@@ -1037,10 +1037,7 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if is_egg:
-		icon.texture = HD2DMenuIcons.get_menu_icon("treasure", HD2DMenuIcons.COL_AMBER_FOCUS)
-	else:
-		FusionSpriteBuilder.apply_creature_icon(icon, member)
+	FusionSpriteBuilder.apply_creature_icon(icon, member)
 	icon_box.add_child(icon)
 
 	btn.set_meta("sock_sb_norm", sock_sb_norm)

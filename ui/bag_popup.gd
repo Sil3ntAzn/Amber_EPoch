@@ -2323,8 +2323,16 @@ func _refresh_party_target_list() -> void:
 				# Red StatusBadge_FNT is already shown; no duplicate FNT text label needed
 				badge_txt = ""
 			elif med_cures and not st_raw.is_empty():
-				badge_txt = "CURE"
-				badge_col = Color("#58E088")
+				var st_lo := st_raw.to_lower()
+				var c_filt: Array = med_spec.get("cure_filter", []) as Array
+				var b_filt: Array = med_spec.get("cures_statuses", []) as Array
+				var can_cure_this := (c_filt.is_empty() and b_filt.is_empty()) or c_filt.has(st_lo) or b_filt.has(st_lo)
+				if can_cure_this:
+					badge_txt = "CURE"
+					badge_col = Color("#58E088")
+				elif med_heal > 0 and hp < mhp:
+					badge_txt = "HEAL"
+					badge_col = Color("#58E088")
 			elif med_heal > 0 and hp < mhp:
 				badge_txt = "HEAL"
 				badge_col = Color("#58E088")
@@ -2366,10 +2374,7 @@ func _refresh_party_target_list() -> void:
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if is_egg:
-			ico.texture = HD2DMenuIcons.get_menu_icon("treasure", MesozoicUIStyle.COL_AMBER_GOLD)
-		else:
-			FusionSpriteBuilder.apply_creature_icon(ico, mon)
+		FusionSpriteBuilder.apply_creature_icon(ico, mon)
 		ico_wrap.add_child(ico)
 
 		var is_sh_mon := (not is_egg) and bool(mon.get("is_shiny", mon.get("shiny", false)))
@@ -2520,6 +2525,8 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 				if ok and int(res.get("exp_gained", 0)) > 0:
 					var lv_g := int(res.get("levels_gained", 0))
 					msg = ("%s +%d EXP%s!" % [_target_name(), int(res.get("exp_gained", 0)), (" (Lv.%d!)" % int(res.get("new_level", 1))) if lv_g > 0 else ""])
+				elif not ok and str(res.get("reason", "")) == "level_cap_reached":
+					msg = "%s is already at the Level Cap (Lv.%d)!" % [_target_name(), int(res.get("level_cap", GameState.get_current_level_cap()))]
 				else:
 					msg = ("Used %s on %s!" % [str(item["name"]), _target_name()]) if ok else "No effect on %s." % _target_name()
 			"berry":
@@ -2529,11 +2536,21 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 			"vitamin":
 				var res := GameState.use_vitamin(party_idx, iid, true)
 				ok = bool(res.get("ok", false))
-				msg = ("%s +%d EVs!" % [_target_name(), int(res.get("gained", 0))]) if ok else "EVs already capped!"
+				if ok:
+					msg = "%s +%d EVs!" % [_target_name(), int(res.get("gained", 0))]
+				elif str(res.get("reason", "")) == "minimal_grinding_active":
+					msg = "Minimal Grinding ON (EVs disabled)!"
+				else:
+					msg = "EVs already capped!"
 			"ev_berry":
 				var res := GameState.use_ev_berry(party_idx, iid, true)
 				ok = bool(res.get("ok", false))
-				msg = ("Trimmed -%d EVs!" % int(res.get("reduced", 0))) if ok else "Already at 0 EVs."
+				if ok:
+					msg = "Trimmed -%d EVs!" % int(res.get("reduced", 0))
+				elif str(res.get("reason", "")) == "minimal_grinding_active":
+					msg = "Minimal Grinding ON (EVs disabled)!"
+				else:
+					msg = "Already at 0 EVs."
 			"mint":
 				var res := GameState.apply_nature_mint(party_idx, iid, true)
 				ok = bool(res.get("ok", false))

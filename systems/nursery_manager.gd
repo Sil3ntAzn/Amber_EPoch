@@ -514,12 +514,19 @@ static func generate_egg_from_parents(parent_a: Dictionary, parent_b: Dictionary
 				break
 
 	var accent_col := _pick_egg_accent_color(offspring_types)
+	# Inherit parent Poké Ball (canonical Gen 6+: Master Ball / Cherish Ball / Prime Amber Orb fall back to Poke Ball)
+	var inherited_ball := "poke_ball"
+	var ball_donor: Dictionary = parent_b if is_universal_breeder(str(parent_a.get("species_id", ""))) else parent_a
+	var donor_ball := PokeBallDatabase.normalize_ball_id(str(ball_donor.get("caught_ball_id", "poke_ball")))
+	if donor_ball not in ["master_ball", "cherish_ball", "prime_amber_orb"]:
+		inherited_ball = donor_ball
 	var egg_dict: Dictionary = {
 		"is_egg": true,
 		"species_id": offspring_sp,
 		"egg_species_id": offspring_sp,
 		"display_name": "Fossil Egg",
 		"is_nicknamed": false,
+		"caught_ball_id": inherited_ball,
 		"types": offspring_types,
 		"level": 1,
 		"exp": 0,
@@ -649,6 +656,9 @@ static func hatch_egg_in_party(party_index: int, auto_save: bool = true) -> Dict
 	hatchling["is_egg"] = false
 	hatchling["is_shiny"] = bool(egg.get("is_shiny", false))
 	hatchling["origin_zone"] = "fossil_nursery"
+	var egg_ball := PokeBallDatabase.normalize_ball_id(str(egg.get("caught_ball_id", "poke_ball")))
+	if egg_ball not in ["master_ball", "cherish_ball", "prime_amber_orb"]:
+		hatchling["caught_ball_id"] = egg_ball
 
 	var raw_ivs: Variant = egg.get("ivs", {})
 	if raw_ivs is Dictionary and not (raw_ivs as Dictionary).is_empty():
@@ -666,6 +676,16 @@ static func hatch_egg_in_party(party_index: int, auto_save: bool = true) -> Dict
 				m_list.append(ms)
 		if not m_list.is_empty():
 			hatchling["moves"] = m_list
+			var h_learned: Array[String] = []
+			for existing_lm in (hatchling.get("learned_moves", []) as Array):
+				var elms := str(existing_lm).strip_edges().to_lower()
+				if not elms.is_empty() and not h_learned.has(elms):
+					h_learned.append(elms)
+			for hm in m_list:
+				if not h_learned.has(hm):
+					h_learned.append(hm)
+			hatchling["learned_moves"] = h_learned
+			hatchling["learned_move_history"] = h_learned.duplicate()
 
 	GameState._recalculate_member_stats(hatchling)
 	hatchling["hp"] = int(hatchling.get("max_hp", 12))

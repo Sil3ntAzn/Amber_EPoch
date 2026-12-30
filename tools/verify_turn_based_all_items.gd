@@ -3630,7 +3630,7 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	f_head["ivs"] = { "hp": 31, "atk": 12, "def": 25, "sp_atk": 31, "sp_def": 20, "spd": 31 }
 	f_head["hyper_trained_stats"] = ["hp", "sp_atk", "spd"]
 	f_head["friendship"] = 222
-	f_head["caught_ball"] = "nest_ball"
+	f_head["caught_ball_id"] = "nest_ball"
 	var f_body: Dictionary = GameState.create_creature("blastoise", 50, "bold")
 	f_body["ivs"] = { "hp": 20, "atk": 31, "def": 31, "sp_atk": 10, "sp_def": 28, "spd": 15 }
 	_reset_party([f_head, f_body])
@@ -3643,7 +3643,7 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 		and str(fused63.get("nature_stat_override", "")) == "timid" \
 		and (fused63.get("hyper_trained_stats", []) as Array).has("sp_atk") \
 		and int(fused63.get("friendship", 0)) == 222 \
-		and str(fused63.get("caught_ball", "")) == "nest_ball" \
+		and str(fused63.get("caught_ball_id", "")) == "nest_ball" \
 		and (fused63.get("learned_moves", []) as Array).size() > 0
 	var rev_res := FusionSystem.use_dna_reverser_on_party(0, true, false)
 	var rev_key_ok: bool = bool(rev_res.get("ok", false)) and not str(GameState.party[0].get("selected_sprite_key", "")).is_empty()
@@ -3653,6 +3653,106 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(dmg_trap_applied), str(trap_released_on_sw), str(ghost_trap_immune),
 			str(amb_anchor_ok), str(em_anchor_ok), str(sig_moves_valid),
 			str(ee_evo_ab_ok), str(fuse_keep_ok), str(rev_key_ok),
+		])
+
+	# =========================================================================
+	# I8.42 (v1.8.64):
+	#  - Save/Load serialization (_serialize_creature_dict -> _normalize_creature_dict) preserves
+	#    uid, caught_ball_id, gender & is_shadow!
+	#  - EXP Candy refuses to waste bag items when already at Level Cap / Soft Level Cap!
+	#  - Thermal Nectar on damaged Poisoned mon returns cured_status=false!
+	#  - use_nature_mint preserves original birth nature; Ability Capsule/Patch sync ability_id & HA flags!
+	#  - Botany Key Item amber_gourd_pail is unsellable (0G), fossilized_sap_chunk=1200G, slightly_warm_rock=5G!
+	#  - NurseryManager egg hatching preserves Egg Moves in learned_moves & inherits parent caught_ball_id (excluding Master Ball)!
+	# =========================================================================
+	var ser_in: Dictionary = GameState.create_creature("charizard", 50, "modest")
+	ser_in["uid"] = "uid_v1864_test_99"
+	ser_in["caught_ball_id"] = "dusk_ball"
+	ser_in["gender"] = "F"
+	ser_in["is_shadow"] = true
+	var ser_out: Dictionary = GameState._normalize_creature_dict(GameState._serialize_creature_dict(ser_in))
+	var ser_roundtrip_ok: bool = str(ser_out.get("uid", "")) == "uid_v1864_test_99" \
+		and str(ser_out.get("caught_ball_id", "")) == "dusk_ball" \
+		and str(ser_out.get("gender", "")) == "F" \
+		and bool(ser_out.get("is_shadow", false))
+
+	# EXP Candy at Level Cap does NOT consume bag item; Thermal Nectar on Poisoned mon reports cured_status=false!
+	var prev_soft_cap64: bool = GameState.soft_level_caps_enabled
+	GameState.soft_level_caps_enabled = true
+	var cap_lv: int = mini(GameState.get_current_level_cap(), DifficultyManager.get_active_soft_level_cap())
+	if cap_lv >= GameState.MAX_LEVEL:
+		cap_lv = GameState.MAX_LEVEL
+	var cap_mon: Dictionary = GameState.create_creature("charizard", cap_lv, "modest")
+	cap_mon["hp"] = maxi(1, int(cap_mon.get("max_hp", 100)) - 30)
+	cap_mon["status"] = "poison"
+	_reset_party([cap_mon])
+	GameState.bag["exp_candy_xl"] = 2
+	var exp_cap_res: Dictionary = GameState.use_recovery_item(0, "exp_candy_xl", false)
+	var exp_cap_guard_ok: bool = (not bool(exp_cap_res.get("ok", false))) \
+		and str(exp_cap_res.get("reason", "")) in ["level_cap_reached", "max_level"] \
+		and int(GameState.bag.get("exp_candy_xl", 0)) == 2
+	GameState.soft_level_caps_enabled = prev_soft_cap64
+	GameState.bag["thermal_nectar"] = 1
+	var tn_res: Dictionary = GameState.use_recovery_item(0, "thermal_nectar", false)
+	var tn_status_ok: bool = bool(tn_res.get("ok", false)) \
+		and (not bool(tn_res.get("cured_status", true))) \
+		and str(GameState.party[0].get("status", "")) == "poison"
+
+	# use_nature_mint preserves original birth nature; Ability Patch + Capsule sync ability_id & HA flags!
+	var mint_mon: Dictionary = GameState.create_creature("kindlony", 25, "modest")
+	mint_mon["ability"] = "blaze"
+	mint_mon["ability_id"] = "blaze"
+	_reset_party([mint_mon])
+	GameState.bag["adamant_mint"] = 1
+	var mint_res64: Dictionary = GameState.use_nature_mint(0, "adamant_mint", false)
+	var mint_birth_ok: bool = bool(mint_res64.get("ok", false)) \
+		and str(GameState.party[0].get("nature", "")) == "modest" \
+		and str(GameState.party[0].get("nature_stat_override", "")) == "adamant"
+	GameState.bag["ability_patch"] = 1
+	GameState.bag["ability_capsule"] = 1
+	var ap_res64: Dictionary = GameState.apply_ability_patch(0, "", false)
+	var ap_sync_ok: bool = bool(ap_res64.get("ok", false)) \
+		and bool(GameState.party[0].get("hidden_ability_unlocked", false)) \
+		and bool(GameState.party[0].get("has_hidden_ability", false)) \
+		and str(GameState.party[0].get("ability_id", "")) == str(GameState.party[0].get("ability", ""))
+	var ac_res64: Dictionary = GameState.apply_ability_capsule(0, "", false)
+	var ac_sync_ok: bool = bool(ac_res64.get("ok", false)) \
+		and (not bool(GameState.party[0].get("hidden_ability_unlocked", true))) \
+		and (not bool(GameState.party[0].get("has_hidden_ability", true))) \
+		and str(GameState.party[0].get("ability_id", "")) == str(GameState.party[0].get("ability", ""))
+
+	# Botany Key Item unsellable + explicit Botany sell prices!
+	var botany_prices_ok: bool = GameState.is_unsellable_key_or_unique_item("amber_gourd_pail") \
+		and GameState.get_item_sell_price("amber_gourd_pail") == 0 \
+		and GameState.get_item_sell_price("fossilized_sap_chunk") == 1200 \
+		and GameState.get_item_sell_price("slightly_warm_rock") == 5
+
+	# Nursery Egg Move learned_moves persistence & Poké Ball inheritance (excluding Master Ball)!
+	var pa64: Dictionary = GameState.create_creature("charizard", 50, "timid")
+	pa64["caught_ball_id"] = "luxury_ball"
+	pa64["moves"] = ["flamethrower", "dragon_pulse", "air_slash", "roost"]
+	var pb64: Dictionary = GameState.create_creature("charizard", 50, "modest")
+	pb64["caught_ball_id"] = "master_ball"
+	var egg64: Dictionary = NurseryManager.generate_egg_from_parents(pa64, pb64)
+	var egg_mb64: Dictionary = NurseryManager.generate_egg_from_parents(pb64, pa64)
+	_reset_party([egg64])
+	var hatch64: Dictionary = NurseryManager.hatch_egg_in_party(0, false)
+	var h_mon64: Dictionary = GameState.party[0]
+	var h_learned64: Array = h_mon64.get("learned_moves", []) as Array
+	var h_moves_in_learned: bool = true
+	for hm64 in (h_mon64.get("moves", []) as Array):
+		if not h_learned64.has(hm64):
+			h_moves_in_learned = false
+			break
+	var nursery64_ok: bool = bool(hatch64.get("ok", false)) \
+		and str(h_mon64.get("caught_ball_id", "")) == "luxury_ball" \
+		and str(egg_mb64.get("caught_ball_id", "")) == "poke_ball" \
+		and h_moves_in_learned
+
+	_check(ser_roundtrip_ok and exp_cap_guard_ok and tn_status_ok and mint_birth_ok and ap_sync_ok and ac_sync_ok and botany_prices_ok and nursery64_ok,
+		"I8.42 v1.8.64 SerRT=%s, ExpCap=%s, ThermNect=%s, MintBirth=%s, AP=%s, AC=%s, BotanySell=%s, Nursery=%s" % [
+			str(ser_roundtrip_ok), str(exp_cap_guard_ok), str(tn_status_ok), str(mint_birth_ok),
+			str(ap_sync_ok), str(ac_sync_ok), str(botany_prices_ok), str(nursery64_ok),
 		])
 
 	GameState.clear_weather()

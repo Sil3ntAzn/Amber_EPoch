@@ -4333,11 +4333,14 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 	var nick_str := str(mon.get("nickname", "")).strip_edges().left(MAX_NICKNAME_LENGTH).strip_edges()
 	var is_nick_flag := bool(mon.get("is_nicknamed", false)) or not nick_str.is_empty()
 	var out_dict: Dictionary = {
+		"uid": str(mon.get("uid", "")).strip_edges(),
 		"species_id": str(mon.get("species_id", "kindlony")).strip_edges().to_lower(),
 		"current_form_id": str(mon.get("current_form_id", "")).strip_edges().to_lower(),
 		"display_name": str(mon.get("display_name", "Kindlony")),
 		"nickname": nick_str,
 		"is_nicknamed": is_nick_flag,
+		"caught_ball_id": PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", mon.get("caught_ball", "poke_ball")))),
+		"gender": str(mon.get("gender", "M")).strip_edges().to_upper(),
 		"types": clean_types,
 		"level": clampi(int(mon.get("level", 1)), 1, MAX_LEVEL),
 		"exp": maxi(0, int(mon.get("exp", 0))),
@@ -4359,6 +4362,7 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 		"hidden_ability_unlocked": bool(mon.get("hidden_ability_unlocked", false)),
 		"has_hidden_ability": bool(mon.get("has_hidden_ability", mon.get("hidden_ability_unlocked", false))),
 		"is_shiny": bool(mon.get("is_shiny", false)),
+		"is_shadow": bool(mon.get("is_shadow", false)),
 		"is_alpha": bool(mon.get("is_alpha", false)),
 		"anomaly_variant": AnomalyVariantDB.resolve_effective_variant(mon),
 		"purified_eclipse": bool(mon.get("purified_eclipse", false)),
@@ -4427,14 +4431,6 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 			out_dict["original_head_snapshot"] = (mon["original_head_snapshot"] as Dictionary).duplicate(true)
 		if mon.get("original_body_snapshot") is Dictionary and not (mon["original_body_snapshot"] as Dictionary).is_empty():
 			out_dict["original_body_snapshot"] = (mon["original_body_snapshot"] as Dictionary).duplicate(true)
-	if mon.get("fused_partners_data") is Array and not (mon["fused_partners_data"] as Array).is_empty():
-		var norm_partners: Array[Dictionary] = []
-		for raw_np in (mon["fused_partners_data"] as Array):
-			if raw_np is Dictionary and not (raw_np as Dictionary).is_empty() and norm_partners.size() < 2:
-				norm_partners.append(_normalize_creature_dict((raw_np as Dictionary).duplicate(true)))
-		mon["fused_partners_data"] = norm_partners
-	if mon.get("original_host_snapshot") is Dictionary and not (mon["original_host_snapshot"] as Dictionary).is_empty():
-		mon["original_host_snapshot"] = _normalize_creature_dict((mon["original_host_snapshot"] as Dictionary).duplicate(true))
 	if not out_dict.has("sprite_alt_index") and mon.has("sprite_alt_index"):
 		out_dict["sprite_alt_index"] = maxi(0, int(mon.get("sprite_alt_index", 0)))
 	if bool(mon.get("is_triple_fused", false)):
@@ -6677,7 +6673,7 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 	mon["level"] = clampi(int(mon.get("level", 1)), 1, MAX_LEVEL)
 	mon["exp"] = maxi(0, int(mon.get("exp", 0)))
 	mon["friendship"] = clampi(int(mon.get("friendship", 70)), 0, 255)
-	mon["caught_ball_id"] = PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", "poke_ball")))
+	mon["caught_ball_id"] = PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", mon.get("caught_ball", "poke_ball"))))
 	var g_str := str(mon.get("gender", "")).strip_edges().to_upper()
 	if g_str not in ["M", "F", "N"]:
 		g_str = "M" if (sp_id.hash() % 2 == 0) else "F"
@@ -10268,9 +10264,9 @@ func fuse_party_members(
 	var fused_mint_ov := str(head_mon.get("nature_stat_override", "")).strip_edges().to_lower()
 	if fused_mint_ov.is_empty():
 		fused_mint_ov = str(body_mon.get("nature_stat_override", "")).strip_edges().to_lower()
-	var fused_ball := str(head_mon.get("caught_ball", "")).strip_edges().to_lower()
+	var fused_ball := str(head_mon.get("caught_ball_id", head_mon.get("caught_ball", ""))).strip_edges().to_lower()
 	if fused_ball.is_empty():
-		fused_ball = str(body_mon.get("caught_ball", "")).strip_edges().to_lower()
+		fused_ball = str(body_mon.get("caught_ball_id", body_mon.get("caught_ball", ""))).strip_edges().to_lower()
 
 	var fused: Dictionary = {
 		"species_id": str(calc["species_id"]),
@@ -10315,7 +10311,7 @@ func fuse_party_members(
 	if not fused_ht.is_empty():
 		fused["hyper_trained_stats"] = fused_ht
 	if not fused_ball.is_empty():
-		fused["caught_ball"] = fused_ball
+		fused["caught_ball_id"] = PokeBallDatabase.normalize_ball_id(fused_ball)
 	# Preserve Anomaly signature move eligibility & armor ability on fused Anomaly Variants!
 	var fused_anom := str(fused.get("anomaly_variant", ""))
 	if not fused_anom.is_empty():
@@ -10952,7 +10948,7 @@ func fuse_triple_party_members(
 	]
 	var fused_ivs: Dictionary = (ordered_snaps[0].get("ivs", {}) as Dictionary).duplicate(true) if (ordered_snaps[0].get("ivs") is Dictionary) else {}
 	var tri_mint_ov := str(ordered_snaps[0].get("nature_stat_override", "")).strip_edges().to_lower()
-	var tri_ball := str(ordered_snaps[0].get("caught_ball", "")).strip_edges().to_lower()
+	var tri_ball := str(ordered_snaps[0].get("caught_ball_id", ordered_snaps[0].get("caught_ball", ""))).strip_edges().to_lower()
 	var tri_ht: Array[String] = []
 	if ordered_snaps[0].get("hyper_trained_stats") is Array:
 		for raw_tht in (ordered_snaps[0]["hyper_trained_stats"] as Array):
@@ -11000,7 +10996,7 @@ func fuse_triple_party_members(
 	if not tri_ht.is_empty():
 		fused["hyper_trained_stats"] = tri_ht
 	if not tri_ball.is_empty():
-		fused["caught_ball"] = tri_ball
+		fused["caught_ball_id"] = PokeBallDatabase.normalize_ball_id(tri_ball)
 	_recalculate_member_stats(fused)
 	fused["hp"] = int(fused.get("max_hp", 20))
 
@@ -12524,31 +12520,7 @@ func apply_nature_mint(party_index: int, mint_item_id: String, auto_save: bool =
 
 
 func use_nature_mint(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
-	var item_key := item_id.strip_edges().to_lower()
-	if not can_use_nature_mint(party_index, item_key):
-		return { "ok": false, "reason": "cannot_use" }
-	var target_nature := get_mint_nature_id(item_key)
-	party[party_index]["nature_stat_override"] = target_nature
-	var nature_res := set_party_nature(party_index, target_nature, false)
-	var remaining := maxi(0, int(bag.get(item_key, 0)) - 1)
-	if remaining <= 0:
-		bag.erase(item_key)
-	else:
-		bag[item_key] = remaining
-	if AudioManager != null:
-		AudioManager.play_sfx("stat_up", 0.02, -1.0)
-	creature_mint_applied.emit(party_index, target_nature)
-	if auto_save:
-		save_game()
-	return {
-		"ok": true,
-		"item_id": item_key,
-		"old_nature": str(nature_res.get("old_nature", "")),
-		"new_nature": target_nature,
-		"nature_stat_override": target_nature,
-		"remaining": remaining,
-		"stat_changes": nature_res.get("stat_changes", {}),
-	}
+	return apply_nature_mint(party_index, item_id, auto_save)
 
 
 func get_species_standard_abilities(species_id: String) -> Array[String]:
@@ -12664,6 +12636,10 @@ func apply_ability_capsule(party_index: int, target_ability: String = "", auto_s
 			return { "ok": false, "reason": "no_alternate_ability", "available_abilities": pool }
 
 	member["ability"] = chosen
+	member["ability_id"] = chosen
+	if bool(member.get("hidden_ability_unlocked", false)):
+		member["hidden_ability_unlocked"] = false
+		member["has_hidden_ability"] = false
 	var remaining := maxi(0, int(bag.get("ability_capsule", 0)) - 1)
 	if remaining <= 0:
 		bag.erase("ability_capsule")
@@ -12720,7 +12696,9 @@ func apply_ability_patch(party_index: int, target_hidden_ability: String = "", a
 			return { "ok": false, "reason": "already_has_hidden_ability", "available_hidden_abilities": ha_pool }
 
 	member["hidden_ability_unlocked"] = true
+	member["has_hidden_ability"] = true
 	member["ability"] = chosen
+	member["ability_id"] = chosen
 	var remaining := maxi(0, int(bag.get("ability_patch", 0)) - 1)
 	if remaining <= 0:
 		bag.erase("ability_patch")
@@ -12747,6 +12725,8 @@ func apply_ability_patch(party_index: int, target_hidden_ability: String = "", a
 func buy_item(item_id: String, unit_price: int, quantity: int = 1, auto_save: bool = true) -> bool:
 	var key := item_id.strip_edges().to_lower()
 	if key.is_empty() or unit_price < 0 or quantity <= 0:
+		return false
+	if BOTANY_ITEMS.has(key) and bool((BOTANY_ITEMS[key] as Dictionary).get("is_key_item", false)):
 		return false
 	if PokeBallDatabase.is_special_reward_ball(key):
 		return false
@@ -12794,6 +12774,8 @@ func is_unsellable_key_or_unique_item(item_id: String) -> bool:
 		"relic_shards", "expedition_ore", "amber_shards",
 	]:
 		return true
+	if BOTANY_ITEMS.has(key) and bool((BOTANY_ITEMS[key] as Dictionary).get("is_key_item", false)):
+		return true
 	if PokeBallDatabase.is_special_reward_ball(key):
 		return true
 	if MultitypeHelper.is_plate(key):
@@ -12826,6 +12808,14 @@ func get_item_sell_price(item_id: String) -> int:
 		return maxi(200, rel_price / 2)
 	if EVOLUTION_RELICS.has(key):
 		return maxi(400, int((EVOLUTION_RELICS[key] as Dictionary).get("price", 2000)) / 2)
+	if BOTANY_ITEMS.has(key):
+		var b_spec: Dictionary = BOTANY_ITEMS[key] as Dictionary
+		if bool(b_spec.get("is_key_item", false)):
+			return 0
+		if b_spec.has("sell_price"):
+			return maxi(0, int(b_spec["sell_price"]))
+		var b_price := int(b_spec.get("price", 0))
+		return maxi(0, b_price / 2) if b_price > 0 else 0
 	if VITAMINS.has(key):
 		return 1000
 	if EV_BERRIES.has(key):
@@ -12894,11 +12884,22 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 		var mon_exp: Dictionary = party[party_index]
 		if bool(mon_exp.get("is_egg", false)):
 			return { "ok": false, "reason": "is_egg" }
-		if int(mon_exp.get("level", 1)) >= MAX_LEVEL:
+		var cur_exp_lv: int = clampi(int(mon_exp.get("level", 1)), 1, MAX_LEVEL)
+		if cur_exp_lv >= MAX_LEVEL:
 			return { "ok": false, "reason": "max_level" }
+		var old_exp_val: int = maxi(0, int(mon_exp.get("exp", 0)))
+		var eff_cap_e: int = clampi(get_current_level_cap(), 1, MAX_LEVEL)
+		var soft_cap_e: int = DifficultyManager.get_active_soft_level_cap() if soft_level_caps_enabled else MAX_LEVEL
+		if soft_level_caps_enabled and cur_exp_lv >= soft_cap_e:
+			return { "ok": false, "reason": "level_cap_reached", "level_cap": soft_cap_e }
+		var max_cap_exp: int = maxi(0, get_exp_for_next_level(cur_exp_lv) - 1)
+		if cur_exp_lv >= eff_cap_e and old_exp_val >= max_cap_exp:
+			return { "ok": false, "reason": "level_cap_reached", "level_cap": eff_cap_e }
 		var exp_res := award_party_exp(party_index, exp_grant, false, true)
-		if int(exp_res.get("total", 0)) <= 0:
-			return { "ok": false, "reason": "no_effect" }
+		var new_lv_e: int = clampi(int(mon_exp.get("level", cur_exp_lv)), 1, MAX_LEVEL)
+		var new_exp_val: int = maxi(0, int(mon_exp.get("exp", old_exp_val)))
+		if int(exp_res.get("total", 0)) <= 0 or (new_lv_e <= cur_exp_lv and new_exp_val <= old_exp_val):
+			return { "ok": false, "reason": "level_cap_reached", "level_cap": int(exp_res.get("level_cap", eff_cap_e)) }
 		bag[key] = maxi(0, int(bag.get(key, 0)) - 1)
 		if int(bag[key]) == 0:
 			bag.erase(key)
@@ -12923,6 +12924,7 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 
 	var applied := false
 	var healed := 0
+	var actually_cured_status := false
 	if is_revive:
 		if cur_hp > 0:
 			return { "ok": false, "reason": "not_fainted" }
@@ -12931,6 +12933,7 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 		mon["hp"] = target_hp
 		mon["status"] = ""
 		healed = target_hp
+		actually_cured_status = not cur_status.is_empty()
 		applied = true
 	else:
 		if cur_hp <= 0:
@@ -12944,6 +12947,7 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 			var c_filter: Array = spec.get("cure_filter", []) as Array
 			if c_filter.is_empty() or c_filter.has(cur_status.to_lower()):
 				mon["status"] = ""
+				actually_cured_status = true
 				applied = true
 		if bool(spec.get("restores_pp", false)) and force_pp_restore:
 			applied = true
@@ -12958,7 +12962,7 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 	party_changed.emit()
 	if auto_save:
 		save_game()
-	return { "ok": true, "healed": healed, "cured_status": cure_st and not cur_status.is_empty() }
+	return { "ok": true, "healed": healed, "cured_status": actually_cured_status }
 
 
 func get_berry_data(berry_id: String) -> Dictionary:

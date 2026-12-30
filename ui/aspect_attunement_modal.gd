@@ -342,7 +342,7 @@ func _refresh_all() -> void:
 		var mon: Dictionary = GameState.party[party_index]
 		if bool(mon.get("is_egg", false)):
 			_mon_name_lbl.text = "FOSSIL EGG"
-			_mon_sprite.texture = HD2DMenuIcons.get_menu_icon("treasure", MesozoicUIStyle.COL_AMBER_GOLD)
+			FusionSpriteBuilder.apply_creature_visual(_mon_sprite, mon)
 			_mon_sprite.modulate = Color.WHITE
 			_mon_type_lbl.text = "TYPE: MYSTERY EGG"
 			_mon_aspect_lbl.text = "ASPECT: UNHATCHED"
