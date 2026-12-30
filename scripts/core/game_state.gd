@@ -12242,6 +12242,8 @@ func set_party_nature(party_index: int, nature_id: String, auto_save: bool = tru
 	if party_index < 0 or party_index >= party.size() or not NATURES.has(key):
 		return { "ok": false, "reason": "invalid" }
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var old_nature: String = str(member.get("nature", "hardy")).to_lower()
 	member["nature"] = key
 	var stat_changes: Dictionary = _recalculate_member_stats(member)
@@ -12287,9 +12289,10 @@ func can_use_nature_mint(party_index: int, item_id: String) -> bool:
 		return false
 	if bool(party[party_index].get("is_egg", false)):
 		return false
-	if int(bag.get(item_id, 0)) <= 0:
+	var item_key := item_id.strip_edges().to_lower()
+	if int(bag.get(item_key, 0)) <= 0:
 		return false
-	var target_nature := get_mint_nature_id(item_id)
+	var target_nature := get_mint_nature_id(item_key)
 	if target_nature.is_empty():
 		return false
 	var cur_eff := get_effective_nature(party[party_index])
@@ -12337,23 +12340,32 @@ func apply_amber_bottle_cap(
 	var trained_now: Array[String] = []
 	if use_gold_cap:
 		for k in EV_STAT_KEYS:
-			ivs[k] = 31
-			if not ht_list.has(k):
-				ht_list.append(k)
-			trained_now.append(k)
+			if int(ivs.get(k, 0)) < 31:
+				ivs[k] = 31
+				if not ht_list.has(k):
+					ht_list.append(k)
+				trained_now.append(k)
+		if trained_now.is_empty():
+			return { "ok": false, "reason": "already_max_iv" }
 	else:
 		var clean_sk := stat_key.strip_edges().to_lower()
 		if not EV_STAT_KEYS.has(clean_sk):
 			clean_sk = "atk"
+		if int(ivs.get(clean_sk, 0)) >= 31:
+			return { "ok": false, "reason": "already_max_iv", "stat": clean_sk }
 		ivs[clean_sk] = 31
 		if not ht_list.has(clean_sk):
 			ht_list.append(clean_sk)
 		trained_now.append(clean_sk)
 
+	var pre_hp: int = int(member.get("hp", 20))
 	member["ivs"] = ivs
 	member["hyper_trained_stats"] = ht_list
 	var stat_changes: Dictionary = _recalculate_member_stats(member)
-	member["hp"] = mini(int(member.get("max_hp", 20)), maxi(int(member.get("hp", 20)), 1))
+	if pre_hp <= 0:
+		member["hp"] = 0
+	else:
+		member["hp"] = mini(int(member.get("max_hp", 20)), maxi(int(member.get("hp", pre_hp)), 1))
 
 	var rem := maxi(0, int(bag.get(cap_item, 0)) - 1)
 	if rem <= 0:
@@ -12412,16 +12424,17 @@ func apply_nature_mint(party_index: int, mint_item_id: String, auto_save: bool =
 
 
 func use_nature_mint(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
-	if not can_use_nature_mint(party_index, item_id):
+	var item_key := item_id.strip_edges().to_lower()
+	if not can_use_nature_mint(party_index, item_key):
 		return { "ok": false, "reason": "cannot_use" }
-	var target_nature := get_mint_nature_id(item_id)
+	var target_nature := get_mint_nature_id(item_key)
 	party[party_index]["nature_stat_override"] = target_nature
 	var nature_res := set_party_nature(party_index, target_nature, false)
-	var remaining := maxi(0, int(bag.get(item_id, 0)) - 1)
+	var remaining := maxi(0, int(bag.get(item_key, 0)) - 1)
 	if remaining <= 0:
-		bag.erase(item_id)
+		bag.erase(item_key)
 	else:
-		bag[item_id] = remaining
+		bag[item_key] = remaining
 	if AudioManager != null:
 		AudioManager.play_sfx("stat_up", 0.02, -1.0)
 	creature_mint_applied.emit(party_index, target_nature)
@@ -12429,7 +12442,7 @@ func use_nature_mint(party_index: int, item_id: String, auto_save: bool = true) 
 		save_game()
 	return {
 		"ok": true,
-		"item_id": item_id,
+		"item_id": item_key,
 		"old_nature": str(nature_res.get("old_nature", "")),
 		"new_nature": target_nature,
 		"nature_stat_override": target_nature,

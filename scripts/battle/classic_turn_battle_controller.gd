@@ -2371,6 +2371,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		bs["two_turn_target"] = null
 		attacker._untargetable_timer = 0.0
 		attacker._untargetable_move_id = ""
+		attacker.on_non_protect_move_used()
 		_set_two_turn_sprite_hidden(attacker, false)
 		await _show_turn_message("%s flinched and couldn't move!" % atk_label, 0.75)
 		if attacker.has_ability("steadfast"):
@@ -2390,6 +2391,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
 			attacker._untargetable_move_id = ""
+			attacker.on_non_protect_move_used()
 			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is fast asleep." % atk_label, 0.72)
 			return
@@ -2406,6 +2408,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
 			attacker._untargetable_move_id = ""
+			attacker.on_non_protect_move_used()
 			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is frozen solid!" % atk_label, 0.72)
 			return
@@ -2416,12 +2419,14 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
 			attacker._untargetable_move_id = ""
+			attacker.on_non_protect_move_used()
 			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is paralyzed! It can't move!" % atk_label, 0.75)
 			return
 
 	# 2. Classic Conditional Checks (Fake Out turn-1, Sucker Punch target attacking)
 	if mv.requires_fresh_switch_in_sec > 0.0 and int(bs.get("turns_on_field", 0)) > 0:
+		attacker.on_non_protect_move_used()
 		_consume_pp(attacker, is_p, slot_i, mv, target)
 		await _show_turn_message("%s used %s! But it failed!" % [atk_label, mv.display_name.to_upper()], 0.72)
 		return
@@ -2436,6 +2441,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 					foe_attacking_later = true
 					break
 		if not foe_attacking_later:
+			attacker.on_non_protect_move_used()
 			_consume_pp(attacker, is_p, slot_i, mv, target)
 			await _show_turn_message("%s used %s! But it failed!" % [atk_label, mv.display_name.to_upper()], 0.72)
 			return
@@ -2719,7 +2725,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	elif bool(res.get("blocked_by_substitute", false)):
 		await _show_turn_message("%s's Substitute blocked the move!" % tgt_label, 0.70)
 	elif mv.grants_protect:
-		await _show_turn_message("%s protected itself!" % atk_label if bool(res.get("protected", false)) else "But it failed!", 0.68)
+		var prot_ok_msg: String = ("%s braced itself!" % atk_label) if mv.move_id.strip_edges().to_lower() == "endure" else ("%s protected itself!" % atk_label)
+		await _show_turn_message(prot_ok_msg if bool(res.get("protected", false)) else "But it failed!", 0.68)
 	elif mv.creates_substitute:
 		await _show_turn_message("%s put in a substitute!" % atk_label if bool(res.get("substitute_created", false)) else "Not enough HP for a substitute!", 0.68)
 	else:
@@ -2804,6 +2811,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				lines.append("All Pokémon that heard the song will faint in 3 turns!")
 			elif mv.destiny_bond_duration > 0.0:
 				lines.append("%s is hoping to take its attacker down with it!" % atk_label)
+			elif mv.move_id == "magnet_rise":
+				lines.append("%s levitated with electromagnetism!" % atk_label)
 			elif mv.wish_delay > 0.0:
 				lines.append("%s made a wish!" % atk_label)
 			elif mv.cures_party_status:

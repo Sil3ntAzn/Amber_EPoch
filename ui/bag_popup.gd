@@ -2482,6 +2482,12 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 	var ok := false
 	var msg := ""
 
+	if party_idx >= 0 and party_idx < GameState.party.size() and bool((GameState.party[party_idx] as Dictionary).get("is_egg", false)):
+		_feedback_lbl.text = "Can't use items on an unhatched Fossil Egg!"
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.02, -4.0)
+		return
+
 	if _party_target_mode == "give":
 		var res := GameState.equip_held_item_from_bag(party_idx, iid, true)
 		ok = bool(res.get("ok", false))

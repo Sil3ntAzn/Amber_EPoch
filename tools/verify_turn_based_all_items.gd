@@ -2938,6 +2938,148 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(hud_cd_ok), expected_tw_cd, str(splicer_safe_ok), str(evo_name_ok), evo_mv_str, str(wmap_egg_ok),
 		])
 
+	# =========================================================================
+	# I8.35 (v1.8.57):
+	#  - Endure runs BEFORE Focus Sash / Sturdy so Focus Sash is preserved!
+	#  - Mold Breaker + Knock Off bypasses Sticky Hold!
+	#  - Stealth Rock, Substitute & Recoil (Flare Blitz) trigger held Pinch Berries!
+	#  - Bottle Cap refuses already-31 IVs without consuming item & never revives fainted!
+	#  - set_party_nature blocks Fossil Eggs & Nature Mint lookup is case-insensitive!
+	#  - BagPopup displays clear Fossil Egg rejection feedback!
+	# =========================================================================
+	var p57_m: Dictionary = GameState.create_creature("charizard", 60)
+	p57_m["types"] = ["Fire", "Flying"]
+	p57_m["moves"] = ["endure", "knock_off", "substitute", "flare_blitz"]
+	_reset_party([p57_m])
+	var v57_arena: Node = await _spawn_arena({
+		"enemy_species": "blastoise",
+		"enemy_level": 60,
+		"enemy_moves": ["tackle", "protect"],
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p57: ArenaBattler = v57_arena.player_battler as ArenaBattler
+	var e57: ArenaBattler = v57_arena.enemy_battler as ArenaBattler
+	var mv_endure57: MoveVFXData = MoveDatabase.get_move("endure")
+	var mv_ko57: MoveVFXData = MoveDatabase.get_move("knock_off")
+	var mv_fb57: MoveVFXData = MoveDatabase.get_move("flare_blitz")
+	var mv_tackle57: MoveVFXData = MoveDatabase.get_move("tackle")
+
+	# 1. Endure preserves Focus Sash!
+	p57.hp = p57.max_hp
+	p57.held_item = "focus_sash"
+	p57.reset_protect_state()
+	p57.use_move(mv_endure57, e57)
+	p57.take_damage(p57.max_hp + 500, MoveVFXData.Category.PHYSICAL, 1.0, e57, mv_tackle57)
+	var endure_sash_ok: bool = (p57.hp == 1) and (p57.get_held_item_id() == "focus_sash")
+
+	# 2. Mold Breaker + Knock Off bypasses Sticky Hold (normal ability does not)!
+	p57.hp = p57.max_hp
+	p57.reset_protect_state()
+	e57.hp = e57.max_hp
+	e57.ability = "sticky_hold"
+	e57.held_item = "leftovers"
+	p57.ability = "blaze"
+	p57.use_move(mv_ko57, e57)
+	var kept_vs_normal: bool = e57.get_held_item_id() == "leftovers"
+	p57.ability = "mold_breaker"
+	e57.hp = e57.max_hp
+	p57.use_move(mv_ko57, e57)
+	var mb_sticky_ok: bool = kept_vs_normal and e57.get_held_item_id().is_empty()
+
+	# 3. Stealth Rock, Substitute & Flare Blitz Recoil trigger held Sitrus Berry!
+	# (Ensure even max_hp per canon Pokemon Stealth Rock + Sitrus Berry parity so 4x SR lands at exact 50% HP!)
+	GameState.reset_battle_field_effects()
+	p57.types = ["Fire", "Flying"]
+	p57.ability = "blaze"
+	if p57.max_hp % 2 != 0:
+		p57.max_hp += 1
+	p57.hp = p57.max_hp
+	p57.held_item = "sitrus_berry"
+	GameState.add_entry_hazard("player", "stealth_rock")
+	p57.apply_entry_hazards_on_switch_in()
+	var sr_berry_ok: bool = p57.get_held_item_id().is_empty() and p57.hp > int(floor(float(p57.max_hp) * 0.50))
+	GameState.reset_battle_field_effects()
+
+	p57.clear_substitute(false)
+	p57.hp = int(floor(float(p57.max_hp) * 0.65))
+	p57.held_item = "sitrus_berry"
+	var sub_ok57: bool = p57.try_create_substitute()
+	var sub_berry_ok: bool = sub_ok57 and p57.get_held_item_id().is_empty() and p57.hp > int(floor(float(p57.max_hp) * 0.50))
+	p57.clear_substitute(false)
+
+	e57.ability = "torrent"
+	e57.types = ["Normal"]
+	e57.hp = e57.max_hp
+	p57.hp = int(floor(float(p57.max_hp) * 0.60))
+	p57.held_item = "sitrus_berry"
+	p57.use_move(mv_fb57, e57)
+	var recoil_berry_ok: bool = p57.get_held_item_id().is_empty() and p57.hp > 0
+	await _despawn(v57_arena)
+
+	# 4. Bottle Cap refuses already-31 IVs without consuming item & never revives fainted!
+	var saved_cap57: Variant = GameState.bag.get("amber_bottle_cap", null)
+	var saved_gcap57: Variant = GameState.bag.get("gold_amber_bottle_cap", null)
+	GameState.bag["amber_bottle_cap"] = 1
+	GameState.bag["gold_amber_bottle_cap"] = 1
+	var max_iv_mon: Dictionary = GameState.create_creature("charizard", 50)
+	max_iv_mon["ivs"] = { "hp": 31, "atk": 31, "def": 31, "sp_atk": 31, "sp_def": 31, "spd": 31 }
+	max_iv_mon["hp"] = 0
+	_reset_party([max_iv_mon])
+	var cap_dup_res: Dictionary = GameState.apply_amber_bottle_cap(0, "atk", false, false)
+	var gcap_dup_res: Dictionary = GameState.apply_amber_bottle_cap(0, "atk", true, false)
+	var caps_preserved: bool = (not bool(cap_dup_res.get("ok", true))) \
+		and str(cap_dup_res.get("reason", "")) == "already_max_iv" \
+		and (not bool(gcap_dup_res.get("ok", true))) \
+		and int(GameState.bag.get("amber_bottle_cap", 0)) == 1 \
+		and int(GameState.bag.get("gold_amber_bottle_cap", 0)) == 1
+	(GameState.party[0]["ivs"] as Dictionary)["atk"] = 10
+	var cap_fainted_res: Dictionary = GameState.apply_amber_bottle_cap(0, "atk", false, false)
+	var cap_no_revive: bool = bool(cap_fainted_res.get("ok", false)) \
+		and int((GameState.party[0]["ivs"] as Dictionary).get("atk", 0)) == 31 \
+		and int(GameState.party[0].get("hp", -1)) == 0
+	var cap_guard_ok: bool = caps_preserved and cap_no_revive
+	if saved_cap57 != null:
+		GameState.bag["amber_bottle_cap"] = saved_cap57
+	else:
+		GameState.bag.erase("amber_bottle_cap")
+	if saved_gcap57 != null:
+		GameState.bag["gold_amber_bottle_cap"] = saved_gcap57
+	else:
+		GameState.bag.erase("gold_amber_bottle_cap")
+
+	# 5. set_party_nature Egg guard, case-insensitive Nature Mint & BagPopup Fossil Egg message!
+	var saved_mint57: Variant = GameState.bag.get("adamant_mint", null)
+	GameState.bag["adamant_mint"] = 1
+	var egg57: Dictionary = GameState.create_creature("kindlony", 1)
+	egg57["is_egg"] = true
+	var hardy57: Dictionary = GameState.create_creature("charizard", 50, "hardy")
+	_reset_party([egg57, hardy57])
+	var egg_nat_res: Dictionary = GameState.set_party_nature(0, "adamant", false)
+	var mint_case_ok: bool = (not bool(egg_nat_res.get("ok", true))) \
+		and str(egg_nat_res.get("reason", "")) == "is_egg" \
+		and GameState.can_use_nature_mint(1, "ADAMANT_MINT")
+	if saved_mint57 != null:
+		GameState.bag["adamant_mint"] = saved_mint57
+	else:
+		GameState.bag.erase("adamant_mint")
+
+	var bag57 := BagPopup.new()
+	add_child(bag57)
+	await _wait_frames(2)
+	bag57._party_target_item = { "id": "protein", "name": "Protein", "kind": "vitamin" }
+	bag57._party_target_mode = "use"
+	bag57._apply_item_to_party_slot(0)
+	var bag_egg_msg_ok: bool = is_instance_valid(bag57._feedback_lbl) and bag57._feedback_lbl.text.find("Fossil Egg") >= 0
+	bag57.queue_free()
+	await _wait_frames(2)
+
+	_check(endure_sash_ok and mb_sticky_ok and sr_berry_ok and sub_berry_ok and recoil_berry_ok and cap_guard_ok and mint_case_ok and bag_egg_msg_ok,
+		"I8.35 v1.8.57 EndureSash=%s, MBSticky=%s, SRBerry=%s, SubBerry=%s, RecoilBerry=%s, CapGuard=%s, MintEgg=%s, BagEgg=%s" % [
+			str(endure_sash_ok), str(mb_sticky_ok), str(sr_berry_ok), str(sub_berry_ok),
+			str(recoil_berry_ok), str(cap_guard_ok), str(mint_case_ok), str(bag_egg_msg_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

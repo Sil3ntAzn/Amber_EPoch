@@ -1413,6 +1413,7 @@ func try_create_substitute() -> bool:
 	hp = maxi(1, hp - cost)
 	_sync_hp_to_party()
 	hp_changed.emit(hp, max_hp)
+	try_trigger_held_berry()
 
 	var forward := _get_substitute_forward_dir()
 	var spawn_pos := global_position + forward * 32.0
@@ -2142,6 +2143,7 @@ func apply_entry_hazards_on_switch_in() -> void:
 		if hp <= 0:
 			_handle_faint()
 			return
+		try_trigger_held_berry()
 
 	# 2. Spikes (grounded only: 1/8, 1/6, or 1/4 max HP)
 	var spike_layers := int(h["spikes"])
@@ -2155,6 +2157,7 @@ func apply_entry_hazards_on_switch_in() -> void:
 		if hp <= 0:
 			_handle_faint()
 			return
+		try_trigger_held_berry()
 
 	# 3. Toxic Spikes (grounded only; Poison-types absorb & clear them)
 	var toxic_layers := int(h["toxic_spikes"])
@@ -3944,6 +3947,8 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				battle_vfx_cue.emit("recoil_hit", Color(0.98, 0.48, 0.35), "fire")
 				if hp <= 0:
 					_handle_faint(null)
+				else:
+					try_trigger_held_berry()
 
 		if total_dealt > 0 and not strip_secondaries and not is_beam_followup:
 			_apply_move_secondary_status(move_data, target)
@@ -4116,8 +4121,15 @@ func take_damage(
 	if beam_uid_now >= 0 and _beam_endured_uid == beam_uid_now and damage >= hp and hp >= 1:
 		damage = hp - 1
 
+	# Move-based Endure runs FIRST (canon Pokémon rule: never wastes Focus Sash, Monarch's Band, or Sturdy!)
+	if is_enduring() and damage >= hp and hp >= 1:
+		damage = hp - 1
+		if beam_uid_now >= 0:
+			_beam_endured_uid = beam_uid_now
+		_spawn_callout("ENDURED!", Color(1.0, 0.84, 0.36))
+
 	# Sturdy: blocked by Mold Breaker
-	if not ignore_ability and ability.to_lower() == "sturdy" and was_full_hp and damage >= hp and hp > 1:
+	if not ignore_ability and has_ability("sturdy") and was_full_hp and damage >= hp and hp > 1:
 		damage = hp - 1
 		if beam_uid_now >= 0:
 			_beam_endured_uid = beam_uid_now
@@ -4131,19 +4143,12 @@ func take_damage(
 			if beam_uid_now >= 0:
 				_beam_endured_uid = beam_uid_now
 
-	# Focus Sash (via RelicManager): after Sturdy & Amber Stasis, ignores Mold Breaker
+	# Focus Sash (via RelicManager): after Endure, Sturdy & Amber Stasis, ignores Mold Breaker
 	var sash_res := RelicManager.on_lethal_check(self, damage, was_full_hp)
 	if bool(sash_res.get("triggered", false)):
 		damage = int(sash_res["damage"])
 		if beam_uid_now >= 0:
 			_beam_endured_uid = beam_uid_now
-
-	# Move-based Endure: survive lethal hit with 1 HP remaining
-	if is_enduring() and damage >= hp and hp >= 1:
-		damage = hp - 1
-		if beam_uid_now >= 0:
-			_beam_endured_uid = beam_uid_now
-		_spawn_callout("ENDURED!", Color(1.0, 0.84, 0.36))
 
 	# High-Bond Camp Loyalty Endure (strictly disabled inside competitive Battle Tower!)
 	if is_player and damage >= hp and hp > 1 and CampBondingUI.can_trigger_loyalty_endure(friendship, _loyalty_endure_used, is_battle_tower_match):
@@ -4193,9 +4198,9 @@ func take_damage(
 	if hp > 0 and type_effectiveness > 1.0:
 		try_trigger_weakness_policy(type_effectiveness)
 
-	# Knock Off / removes_held_item (after Weakness Policy; Plates, Mega Stones, Primal Orbs & Sticky Hold cannot be removed)
+	# Knock Off / removes_held_item (after Weakness Policy; Plates, Mega Stones, Primal Orbs & Sticky Hold cannot be removed; Mold Breaker bypasses Sticky Hold!)
 	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty() and not is_item_knock_off_locked():
-		if has_ability("sticky_hold"):
+		if not ignore_ability and has_ability("sticky_hold"):
 			_emit_callout("STICKY HOLD!", Color("#7ED46C"), Vector2(0, -16))
 			AbilityManager.emit_ability_proc(self, "sticky_hold", "ITEM KEPT")
 		else:
