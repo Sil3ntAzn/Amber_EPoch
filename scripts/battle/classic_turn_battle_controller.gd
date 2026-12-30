@@ -1960,6 +1960,8 @@ func _compute_effective_speed(b: ArenaBattler) -> float:
 		s *= 1.20
 	if b.protosynthesis_active and b.protosynthesis_stat == "spd":
 		s *= 1.50
+	if b.beast_boost_stat == "spd" and b.beast_boost_bonus > 0.0:
+		s *= (1.0 + clampf(b.beast_boost_bonus, 0.0, 0.45))
 	if b._unburden_active:
 		s *= 2.0
 	if b._sticky_web_debuffed:
@@ -2572,7 +2574,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			attacker.pb_damage_multiplier = prev_spread_mult
 			var sp_dmg := int(sp_res.get("damage", 0))
 			if sp_dmg > 0 or bool(sp_res.get("blocked_by_protect", false)):
-				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)))
+				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)), attacker, sp_tgt)
 			if sp_dmg > 0 and mv.flinch_duration > 0.0 and is_instance_valid(sp_tgt) and sp_tgt.hp > 0:
 				var sf_strips_s := bool(AbilityManager.get_ability_data(attacker.ability).get("strips_secondaries", false))
 				if not sf_strips_s and not AbilityManager.is_flinch_immune(sp_tgt, attacker, mv):
@@ -2674,7 +2676,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 
 	# Fire HD-2D impact bursts, camera punch, floating damage & audio!
 	if dealt > 0 or bool(res.get("blocked_by_protect", false)):
-		arena_scene._on_pb_attack_landed(is_p, mv, res, dst_xz, bool(res.get("blocked_by_protect", false)))
+		arena_scene._on_pb_attack_landed(is_p, mv, res, dst_xz, bool(res.get("blocked_by_protect", false)), attacker, target)
 
 	# 6. Classic Pokémon Narration Messages!
 	if not bool(res.get("ok", true)):
@@ -3029,11 +3031,18 @@ func _resolve_end_of_turn() -> void:
 					await _show_turn_message("%s restored HP with Storm Sail!" % _format_battler_label(b, b.is_player), 0.52)
 		elif GameState.active_weather == GameState.Weather.SUN:
 			for b in all_b:
-				if _is_same_eot_mon.call(b) and b.has_ability("cycad_bloom") and b.hp < b.max_hp:
+				if not _is_same_eot_mon.call(b):
+					continue
+				if b.has_ability("cycad_bloom") and b.hp < b.max_hp:
 					_apply_eot_heal(b, maxi(1, int(floor(float(b.max_hp) / 16.0))))
 					AbilityManager.emit_ability_proc(b, "cycad_bloom", "+1/16 HP")
 					b.battle_vfx_cue.emit("heal_rise", Color("#5EE878"), "grass")
 					await _show_turn_message("%s restored HP with Cycad Bloom!" % _format_battler_label(b, b.is_player), 0.52)
+				if b.has_ability("solar_power") and not b.has_ability("magic_guard"):
+					var sp_chip := maxi(1, int(floor(float(b.max_hp) / 8.0)))
+					b.battle_vfx_cue.emit("status_burn", Color("#FF9436"), "fire")
+					if await _apply_eot_damage_with_faint(b, sp_chip, "%s lost HP from its Solar Power!" % _format_battler_label(b, b.is_player), 0.52):
+						return
 		elif GameState.active_weather == GameState.Weather.SNOW:
 			for b in all_b:
 				if _is_same_eot_mon.call(b) and b.has_ability("ice_body") and b.hp < b.max_hp:

@@ -2513,7 +2513,8 @@ static func play_legendary_signature_vfx(
 				var arch_id := str(reg_entry.get("archetype_id", "cosmic_beam"))
 				var pal_cols := resolve_signature_palette(reg_entry.get("palette", []) as Array)
 				var eff_tgt := caster_pos if (mid == "geomancy" or move_data.category == MoveVFXData.Category.STATUS) else (target_ground if arch_id == "aura_pillar" else target_pos)
-				await play_archetype_vfx(arch_id, pal_cols, caster_pos, eff_tgt, host_arena, s2_pad, move_data.category != MoveVFXData.Category.STATUS)
+				var is_tb_c := (caster_battler is ArenaBattler) and (caster_battler as ArenaBattler).turn_based_mode
+				await play_archetype_vfx(arch_id, pal_cols, caster_pos, eff_tgt, host_arena, s2_pad, (move_data.category != MoveVFXData.Category.STATUS) and not is_tb_c)
 
 	# Ensure final frame cleanup ticks cleanly so zero VFX nodes ever linger after Stage 3
 	if is_instance_valid(host_arena) and host_arena.get_tree() != null:
@@ -2528,12 +2529,14 @@ static func _resolve_action_vfx_style(move_data: MoveVFXData, arch_style: String
 	if ArenaBattler.is_spread_move(move_data):
 		return "aoe_area"
 	var mid := move_data.move_id.strip_edges().to_lower()
-	if mid.contains("bite") or mid.contains("crunch") or mid.contains("fang") or mid.contains("jaw") or mid.contains("chomp") or mid.contains("gnaw") or mid.contains("bug_bite"):
+	if mid.contains("bite") or mid.contains("crunch") or mid.contains("fang") or mid.contains("jaw") or mid.contains("chomp") or mid.contains("gnaw") or mid.contains("bug_bite") or mid.contains("clamp"):
 		return "bite"
 	if mid.contains("scratch") or mid.contains("claw") or mid.contains("fury_swipes") or mid.contains("crush_claw") or mid.contains("shadow_claw") or mid.contains("metal_claw") or mid.contains("dragon_claw") or mid.contains("rake") or mid.contains("hone"):
 		return "claw"
-	if mid.contains("slash") or mid.contains("cut") or mid.contains("blade") or mid.contains("sword") or mid.contains("chop") or mid.contains("razor") or mid.contains("x_scissor") or mid.contains("wing") or mid.contains("slice") or mid.contains("aerial_ace"):
+	if move_data.is_slicing or mid.contains("slash") or mid.contains("cut") or mid.contains("blade") or mid.contains("sword") or mid.contains("chop") or mid.contains("razor") or mid.contains("x_scissor") or mid.contains("wing") or mid.contains("slice") or mid.contains("aerial_ace") or mid.contains("cleave") or mid.contains("sabre") or mid.contains("scythe"):
 		return "slash"
+	if mid.contains("punch") or mid.contains("fist") or mid.contains("hammer_arm") or mid.contains("meteor_mash") or mid.contains("head_smash") or mid.contains("body_slam") or mid.contains("heavy_slam"):
+		return "slam"
 	if mid.contains("beam") or mid.contains("flamethrower") or mid.contains("water_gun") or mid.contains("hydro") or mid.contains("thunderbolt") or mid.contains("thunder") or mid.contains("breath") or mid.contains("pulse") or mid.contains("psychic") or mid.contains("cannon") or mid.contains("ray") or mid.contains("jet") or mid.contains("wave") or mid.contains("flares"):
 		return "beam"
 	if move_data.is_multi_hit or mid.contains("barrage") or mid.contains("bullet") or mid.contains("spear") or mid.contains("blast") and mid.contains("rock") or mid.contains("pin_missile") or mid.contains("scale_shot"):
@@ -9147,6 +9150,110 @@ static func play_archetype_vfx(
 			aw.emitting = true
 			await tree.create_timer(0.80, true, false, true).timeout
 
+		"tidal_surge":
+			# Stage 1 (0.42s): Gathering ocean-pressure ring + optional RT parry cue
+			var t_ring := Sprite2D.new()
+			t_ring.texture = _make_iso_1px_ring_tex(38, 16, mid_c, core_c)
+			t_ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			t_ring.position = c_pos + Vector2(0.0, 10.0)
+			t_ring.scale = Vector2(0.35, 0.35)
+			t_ring.z_index = 6
+			seq_root.add_child(t_ring)
+			var ttw := t_ring.create_tween()
+			ttw.tween_property(t_ring, "scale", Vector2(1.28, 1.28), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			await tree.create_timer(0.27, true, false, true).timeout
+			if not is_instance_valid(seq_root):
+				return
+			if include_parry_cue:
+				_spawn_perfect_parry_cue_reticle(layer, t_pos, 0.15, "cyan", seq_root)
+				last_shadow_vfx_telemetry["parry_cue_fired"] = true
+			await tree.create_timer(0.15, true, false, true).timeout
+			if not is_instance_valid(seq_root):
+				return
+			if is_instance_valid(t_ring):
+				t_ring.queue_free()
+			last_shadow_vfx_telemetry["stage1_done"] = true
+
+			# Stage 2 (0.28s): Crashing pixel tidal torrent + origin foam crest + dual expanding splash rings + 0.07s hit-stop
+			var s2_d := 0.28 + s2_pad
+			var torrent := _spawn_pixel_beam(layer, c_pos, t_pos, core_c, mid_c, 24.0, s2_d, 1.2, 0.04, edge_c, seq_root)
+			if is_instance_valid(torrent):
+				torrent.z_index = 10
+			var origin_cap := Sprite2D.new()
+			var w_sheet := PixelBattleVFX.get_hd2d_element_sheet("water", mid_c)
+			if w_sheet != null:
+				origin_cap.texture = w_sheet
+				origin_cap.hframes = 4
+				origin_cap.vframes = 1
+				origin_cap.frame = 0
+				origin_cap.scale = Vector2(0.52, 0.52)
+			else:
+				origin_cap.texture = _make_iso_1px_ring_tex(28, 28, core_c, mid_c)
+				origin_cap.scale = Vector2(0.75, 0.75)
+			origin_cap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			origin_cap.position = c_pos
+			origin_cap.z_index = 11
+			seq_root.add_child(origin_cap)
+			var octw := origin_cap.create_tween()
+			if w_sheet != null:
+				octw.tween_method(func(fr: float) -> void:
+					if is_instance_valid(origin_cap):
+						origin_cap.frame = clampi(int(fr), 0, 3)
+				, 0.0, 3.9, s2_d)
+			else:
+				octw.tween_property(origin_cap, "scale", Vector2(1.15, 1.15), minf(0.14, s2_d * 0.55)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			var splash_rings: Array[Sprite2D] = []
+			for si in range(2):
+				var sp_r := Sprite2D.new()
+				sp_r.texture = _make_iso_1px_ring_tex(44 + si * 12, 18 + si * 6, core_c if si == 0 else mid_c, edge_c)
+				sp_r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				sp_r.position = t_pos + Vector2(0.0, 8.0)
+				sp_r.scale = Vector2(0.25, 0.25)
+				sp_r.z_index = 11
+				seq_root.add_child(sp_r)
+				splash_rings.append(sp_r)
+				var stw := sp_r.create_tween()
+				stw.tween_property(sp_r, "scale", Vector2(1.32 + float(si) * 0.22, 1.32 + float(si) * 0.22), s2_d).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			if is_instance_valid(host) and host.has_method("trigger_hit_stop"):
+				host.call("trigger_hit_stop", 0.07)
+			_apply_shadow_vfx_camera_shake(host, 3.0, (t_pos - c_pos).normalized(), 0.22)
+			if AudioManager != null:
+				AudioManager.play_sfx("hit_super_effective", 0.02, -1.5)
+			await tree.create_timer(s2_d, true, false, true).timeout
+			if not is_instance_valid(seq_root):
+				return
+			if is_instance_valid(torrent):
+				torrent.queue_free()
+			if is_instance_valid(origin_cap):
+				origin_cap.queue_free()
+			for sp_r in splash_rings:
+				if is_instance_valid(sp_r):
+					sp_r.queue_free()
+			last_shadow_vfx_telemetry["stage2_done"] = true
+
+			# Stage 3 (0.72s): Crisp arcing sea-spray droplet particles
+			var spray := CPUParticles2D.new()
+			spray.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			spray.texture = _make_pixel_ember_tex(4)
+			spray.position = t_pos
+			spray.amount = 16
+			spray.one_shot = true
+			spray.explosiveness = 0.86
+			spray.lifetime = 0.68
+			spray.direction = Vector2(0.0, -1.0)
+			spray.spread = 145.0
+			spray.gravity = Vector2(0.0, 84.0)
+			spray.initial_velocity_min = 26.0
+			spray.initial_velocity_max = 66.0
+			var wg := Gradient.new()
+			wg.colors = PackedColorArray([core_c, mid_c, edge_c, Color(edge_c.r, edge_c.g, edge_c.b, 0.0)])
+			wg.offsets = PackedFloat32Array([0.0, 0.36, 0.76, 1.0])
+			spray.color_ramp = wg
+			spray.z_index = 9
+			seq_root.add_child(spray)
+			spray.emitting = true
+			await tree.create_timer(0.72, true, false, true).timeout
+
 		_, "prism_starburst":
 			# Stage 1 (0.55s): Rotating crystalline prism ring + 6 orbiting jewel shards + 0.15s parry cue
 			var p_tint := ColorRect.new()
@@ -9524,7 +9631,8 @@ static func play_signature_move_vfx(
 	var travel: Dictionary = stages.get("travel", {}) as Dictionary if stages.get("travel") is Dictionary else {}
 	var travel_dur: float = maxf(0.05, float(travel.get("duration", 0.20)))
 	var archetype: String = str(entry.get("archetype", "cosmic_beam")).strip_edges().to_lower()
-	play_archetype_vfx(archetype, colors, att_pos, tgt_pos, host)
+	var is_tb_sig: bool = (attacker is ArenaBattler) and (attacker as ArenaBattler).turn_based_mode
+	play_archetype_vfx(archetype, colors, att_pos, tgt_pos, host, 0.0, not is_tb_sig)
 	await tree.create_timer(travel_dur, true, false, true).timeout
 	if not is_instance_valid(host):
 		return

@@ -887,8 +887,12 @@ func apply_focus_energy() -> bool:
 	return true
 
 
-func is_immune_to_crits() -> bool:
-	return has_ability("battle_armor") or has_ability("shell_armor") or RelicManager.blocks_crits(self)
+func is_immune_to_crits(attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
+	if RelicManager.blocks_crits(self):
+		return true
+	if AbilityManager.move_ignores_defender_ability(attacker, move_data, self):
+		return false
+	return has_ability("battle_armor") or has_ability("shell_armor")
 
 
 func get_crit_stage(move_data: MoveVFXData) -> int:
@@ -912,7 +916,7 @@ func roll_critical_hit(move_data: MoveVFXData, target: ArenaBattler) -> bool:
 	# Never roll extra crits on follow-up ticks of multi-tick sustained beams!
 	if _suppress_secondary_tick_procs:
 		return false
-	if is_instance_valid(target) and target.is_immune_to_crits():
+	if is_instance_valid(target) and target.is_immune_to_crits(self, move_data):
 		return false
 	# Merciless: attacks against Poisoned or Badly Poisoned targets always land a Critical Hit!
 	if has_ability("merciless") and is_instance_valid(target) and (target.status == StatusCondition.POISON or target.status == StatusCondition.BADLY_POISONED):
@@ -2223,6 +2227,10 @@ func _apply_move_hazard_effects(move_data: MoveVFXData) -> void:
 			cleared_t = true
 		if cleared_h or cleared_s or cleared_t:
 			_emit_callout("DEFOG CLEARED FIELD!", Color(0.75, 0.92, 1.0), Vector2(0, -12))
+	elif move_data.clears_screens and move_data.category == MoveVFXData.Category.STATUS:
+		# Status screen-clearing moves without hazard clear (e.g. Shadow Shed) shatter opposing Reflect/Light Screen/Aurora Veil!
+		if GameState.clear_side_screens(get_opposing_side()):
+			_emit_callout("BARRIERS SHATTERED!", Color(0.98, 0.74, 0.34), Vector2(0, -16))
 
 
 func consume_held_item(is_knock_off: bool = false) -> String:
@@ -4316,6 +4324,8 @@ func _calculate_move_damage(
 	var move_power: float = float(move_data.power) * float(ab_ctx.get("power_mult", 1.0))
 	if move_data.move_id in ["eruption", "water_spout", "dragon_energy"] and max_hp > 0:
 		move_power = maxf(1.0, move_power * clampf(float(hp) / float(max_hp), 0.01, 1.0))
+	elif move_data.move_id == "crush_grip" and is_instance_valid(target) and target.max_hp > 0:
+		move_power = maxf(1.0, move_power * clampf(float(target.hp) / float(target.max_hp), 0.01, 1.0))
 	if move_data.move_id == "venoshock" and is_instance_valid(target) and (target.status == StatusCondition.POISON or target.status == StatusCondition.BADLY_POISONED):
 		move_power *= 2.0
 	elif move_data.move_id == "sap_scythe" and is_instance_valid(target) and (target.status != StatusCondition.NONE or int(target.stat_stages.get("spd", 0)) < 0):

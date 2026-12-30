@@ -1801,6 +1801,7 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 		if not target_xz_override.is_finite() and is_instance_valid(pb_engine):
 			tgt_xz = pb_engine.enemy_pos if is_player else pb_engine.player_pos
 		var sig_caster_b: Node = launch_caster
+		var sig_lookup_id := move_data.signature_vfx_id if not move_data.signature_vfx_id.is_empty() else move_data.move_id
 		if hd2d_stage.has_cinematic_signature_vfx(move_data.move_id):
 			hd2d_stage.play_cinematic_signature_vfx(move_data.move_id, _origin_xz, tgt_xz, _dir_xz, rim_col, eff_elem, is_player, sig_caster_b)
 			if move_data.move_id.strip_edges().to_lower() == "sacred_fire_plus" and has_method("trigger_sacred_fire_burn_wave_check"):
@@ -1808,10 +1809,10 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 		elif MesozoicVFXManager.is_legendary_3stage_move(move_data.move_id):
 			# Runs asynchronously via coroutine so BattleHUD inputs are NEVER blocked!
 			MesozoicVFXManager.play_legendary_signature_vfx(self, hd2d_stage, launch_caster, launch_target, move_data, _origin_xz, tgt_xz, is_player)
-		elif MesozoicVFXManager.has_signature_vfx_for_move(move_data.move_id):
-			var sig_entry := MesozoicVFXManager.get_signature_vfx_entry(move_data.move_id)
+		elif MesozoicVFXManager.has_signature_vfx_for_move(sig_lookup_id):
+			var sig_entry := MesozoicVFXManager.get_signature_vfx_entry(sig_lookup_id)
 			if sig_entry.has("stages"):
-				MesozoicVFXManager.play_signature_move_vfx(move_data.move_id, launch_caster, launch_target, battle_camera)
+				MesozoicVFXManager.play_signature_move_vfx(sig_lookup_id, launch_caster, launch_target, battle_camera)
 			else:
 				MesozoicVFXManager.play_move_launch_vfx(hd2d_stage, move_data, _origin_xz, tgt_xz, _dir_xz, eff_elem)
 		else:
@@ -1916,9 +1917,9 @@ func get_floating_popups_snapshot() -> Array[Dictionary]:
 	return out
 
 
-func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool) -> void:
+func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool, attacker_override: ArenaBattler = null, defender_override: ArenaBattler = null) -> void:
 	var dealt: int = int(result.get("damage", 0))
-	var atk_battler_hit: ArenaBattler = player_battler if attacker_is_player else enemy_battler
+	var atk_battler_hit: ArenaBattler = attacker_override if is_instance_valid(attacker_override) else (player_battler if attacker_is_player else enemy_battler)
 	var eff_elem_hit: String = atk_battler_hit.get_effective_move_type(move_data) if (is_instance_valid(atk_battler_hit) and move_data != null) else (move_data.element_type if move_data != null else "Normal")
 	var col: Color = MoveDatabase.TYPE_COLORS.get(eff_elem_hit, Color("#FFB020")) as Color
 	var is_crit := bool(result.get("crit", false))
@@ -1980,7 +1981,7 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 				hd2d_stage.trigger_crowd_cheer(1.18 if (is_crit and eff >= 2.0) else 0.96, "crit" if is_crit else "super_effective")
 				if TrainerSettings == null or not TrainerSettings.calm_camera:
 					_speedline_timer = maxf(_speedline_timer, 0.24)
-	var def_battler_hit := enemy_battler if attacker_is_player else player_battler
+	var def_battler_hit := defender_override if is_instance_valid(defender_override) else (enemy_battler if attacker_is_player else player_battler)
 	var def_anom_var := AnomalyVariantDB.sanitize_variant(def_battler_hit.anomaly_variant) if is_instance_valid(def_battler_hit) else ""
 	if was_shielded:
 		var guard_lbl := "ARMOR GUARD!" if def_anom_var == AnomalyVariantDB.VARIANT_ARMORED else ("GUARDED!" if dealt > 0 else "SHIELDED!")

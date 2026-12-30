@@ -37,6 +37,15 @@ const SOUND_MOVE_IDS: PackedStringArray = [
 	"parting_shot",
 	"heal_bell",
 	"roar",
+	"bio_plasma_scream",
+	"relic_song",
+	"harmonic_gale",
+	"clanging_scales",
+	"sparkling_aria",
+	"boomburst",
+	"snarl",
+	"torch_song",
+	"overdrive",
 ]
 
 static var _cache: Dictionary = {}
@@ -161,6 +170,7 @@ static func _reg(
 	mv.creates_substitute = bool(opts.get("creates_substitute", false))
 	mv.bypasses_substitute = bool(opts.get("bypasses_substitute", false))
 	mv.is_sound_based = bool(opts.get("is_sound_based", false))
+	mv.is_slicing = bool(opts.get("is_slicing", false))
 	if SOUND_MOVE_IDS.has(mv.move_id):
 		mv.is_sound_based = true
 		mv.bypasses_substitute = true
@@ -192,6 +202,7 @@ static func _reg(
 	var default_style: String = "aura" if cat == MoveVFXData.Category.STATUS else ("slash" if mv.is_contact else "projectile")
 	mv.vfx_style = str(opts.get("vfx_style", default_style))
 	mv.vfx_id = str(opts.get("vfx_id", MesozoicVFXManager.resolve_vfx_id_for_move(mv)))
+	mv.signature_vfx_id = str(opts.get("signature_vfx_id", ""))
 	mv.sfx_id = str(opts.get("sfx_id", MesozoicVFXManager.resolve_sfx_id_for_move(mv)))
 
 	_cache[id] = mv

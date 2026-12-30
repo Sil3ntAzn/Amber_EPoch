@@ -3396,6 +3396,103 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(eb_mgm_ok), str(egg_learn_ok),
 		])
 
+	# =========================================================================
+	# I8.39 (v1.8.61):
+	#  - Sharpness boosts ALL slicing moves (including is_slicing flag & Sacred Sword/
+	#    Secret Sword/Night Slash/Psyblade/Mighty Cleave/Tachyon Cutter/Bone Sabre Cleave)!
+	#  - Strong Jaw boosts Fire Fang, Thunder Fang & Extinction Fang; Mega Launcher boosts Hydro Pulse!
+	#  - Soundproof blocks Bio-Plasma Scream; Shadow Shed shatters opposing Reflect!
+	#  - Crush Grip scales power proportionally to target HP ratio!
+	#  - Mold Breaker bypasses Battle Armor / Shell Armor crit immunity!
+	#  - Classic TB applies Beast Boost Speed & Solar Power Sun EoT drain!
+	#  - Thunder Punch routes to 'slam' VFX (never 'beam'); 'tidal_surge' archetype valid!
+	# =========================================================================
+	var m61_p: Dictionary = GameState.create_creature("charizard", 60)
+	m61_p["ability"] = "sharpness"
+	m61_p["moves"] = ["tackle"]
+	_reset_party([m61_p])
+	var v61_arena: Node = await _spawn_arena({
+		"enemy_species": "blastoise",
+		"enemy_level": 60,
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p61: ArenaBattler = v61_arena.player_battler as ArenaBattler
+	var e61: ArenaBattler = v61_arena.enemy_battler as ArenaBattler
+	# 1. Sharpness, Strong Jaw, Mega Launcher & Soundproof move-table completeness!
+	p61.ability = "sharpness"
+	var sharp_ok: bool = true
+	for sl_id in ["secret_sword", "psyblade", "mighty_cleave", "night_slash", "behemoth_blade", "sacred_sword", "tachyon_cutter", "bone_sabre_cleave", "razor_leaf", "amber_swarm"]:
+		var sl_mv := MoveDatabase.get_move(sl_id)
+		var sl_ctx := AbilityManager.on_before_hit(p61, e61, sl_mv, { "preview_only": true })
+		if sl_mv == null or float(sl_ctx.get("power_mult", 1.0)) < 1.29:
+			sharp_ok = false
+	p61.ability = "strong_jaw"
+	var sj_ok: bool = true
+	for bt_id in ["fire_fang", "thunder_fang", "extinction_fang", "crunch"]:
+		var bt_mv := MoveDatabase.get_move(bt_id)
+		var bt_ctx := AbilityManager.on_before_hit(p61, e61, bt_mv, { "preview_only": true })
+		if bt_mv == null or float(bt_ctx.get("power_mult", 1.0)) < 1.34:
+			sj_ok = false
+	p61.ability = "mega_launcher"
+	var ml_mv := MoveDatabase.get_move("hydro_pulse")
+	var ml_ok: bool = ml_mv != null and float(AbilityManager.on_before_hit(p61, e61, ml_mv, { "preview_only": true }).get("power_mult", 1.0)) >= 1.49
+	var bps_mv := MoveDatabase.get_move("bio_plasma_scream")
+	e61.ability = "soundproof"
+	var bps_sound_ok: bool = bps_mv != null and bps_mv.is_sound_based and e61.is_immune_to_move(bps_mv, p61)
+
+	# 2. Shadow Shed shatters opposing Reflect & Crush Grip scales with target HP ratio!
+	GameState.set_side_screen(e61.get_battle_side(), "reflect", 18.0)
+	p61.ability = "blaze"
+	e61.ability = "torrent"
+	p61.use_move(MoveDatabase.get_move("shadow_shed"), e61)
+	var shadow_shed_ok: bool = not GameState.has_side_screen(e61.get_battle_side(), "reflect")
+	var cg_mv := MoveDatabase.get_move("crush_grip")
+	e61.hp = e61.max_hp
+	var cg_full: int = p61._calculate_move_damage(cg_mv, e61, false, 1.0)
+	e61.hp = maxi(1, int(floor(float(e61.max_hp) * 0.25)))
+	var cg_low: int = p61._calculate_move_damage(cg_mv, e61, false, 1.0)
+	var crush_grip_ok: bool = cg_full > cg_low * 3
+
+	# 3. Mold Breaker bypasses Battle Armor / Shell Armor crit immunity!
+	e61.ability = "shell_armor"
+	p61.ability = "blaze"
+	var crit_blocked_normal: bool = e61.is_immune_to_crits(p61, MoveDatabase.get_move("tackle"))
+	p61.ability = "mold_breaker"
+	var crit_bypassed_mb: bool = not e61.is_immune_to_crits(p61, MoveDatabase.get_move("tackle"))
+	var mb_crit_ok: bool = crit_blocked_normal and crit_bypassed_mb
+
+	# 4. Classic TB Beast Boost Speed & Solar Power Sun EoT drain!
+	p61.ability = "beast_boost"
+	p61.beast_boost_stat = ""
+	p61.beast_boost_bonus = 0.0
+	var spd_base61: float = v61_arena.classic_turn_controller._compute_effective_speed(p61)
+	p61.beast_boost_stat = "spd"
+	p61.beast_boost_bonus = 0.30
+	var spd_boost61: float = v61_arena.classic_turn_controller._compute_effective_speed(p61)
+	var bb_spd_ok: bool = spd_boost61 > spd_base61 * 1.25
+	p61.ability = "solar_power"
+	p61.hp = p61.max_hp
+	e61.hp = e61.max_hp
+	GameState.set_weather(GameState.Weather.SUN, 15.0)
+	v61_arena.classic_turn_controller._weather_turns_left = 5
+	await v61_arena.classic_turn_controller._resolve_end_of_turn()
+	var sp_drain_ok: bool = p61.hp < p61.max_hp and p61.hp >= p61.max_hp - maxi(2, int(floor(float(p61.max_hp) / 8.0)) + 1)
+	await _despawn(v61_arena)
+
+	# 5. Thunder Punch routes to 'slam' VFX (not 'beam') & 'tidal_surge' archetype is registered!
+	var tp_mv := MoveDatabase.get_move("thunder_punch")
+	var tp_style_ok: bool = tp_mv != null and MesozoicVFXManager._resolve_action_vfx_style(tp_mv, "") == "slam"
+	var ts_entry := MesozoicVFXManager.get_signature_vfx_entry("surging_strikes")
+	var ts_arch_ok: bool = str(ts_entry.get("archetype", "")) == "tidal_surge"
+
+	_check(sharp_ok and sj_ok and ml_ok and bps_sound_ok and shadow_shed_ok and crush_grip_ok and mb_crit_ok and bb_spd_ok and sp_drain_ok and tp_style_ok and ts_arch_ok,
+		"I8.39 v1.8.61 Sharp=%s, SJ=%s, ML=%s, Sound=%s, ShadowShed=%s, CrushGrip=%s(%d>%d), MBCrit=%s, BBSpd=%s, SolarPower=%s, VFX=%s/%s" % [
+			str(sharp_ok), str(sj_ok), str(ml_ok), str(bps_sound_ok), str(shadow_shed_ok),
+			str(crush_grip_ok), cg_full, cg_low, str(mb_crit_ok), str(bb_spd_ok), str(sp_drain_ok),
+			str(tp_style_ok), str(ts_arch_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

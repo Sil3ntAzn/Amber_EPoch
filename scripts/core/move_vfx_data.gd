@@ -71,6 +71,7 @@ enum Category {
 @export var creates_substitute: bool = false  # Substitute (25% max HP decoy)
 @export var bypasses_substitute: bool = false # Non-sound bypass moves
 @export var is_sound_based: bool = false      # Hyper Voice, Bug Buzz, Perish Song, etc.
+@export var is_slicing: bool = false          # Sharpness-boosted blade/slash/cut moves
 
 @export_group("Disruption & Multi-Hit")
 @export var applies_taunt: bool = false          # Taunt (blocks STATUS moves)
@@ -103,6 +104,7 @@ enum Category {
 @export var vfx_color: Color = Color.WHITE
 @export_enum("slash", "projectile", "beam", "burst", "aura") var vfx_style: String = "burst"
 @export var vfx_id: String = ""
+@export var signature_vfx_id: String = ""
 @export var sfx_id: String = ""
 
 # Compatibility aliases for existing weather_to_set / terrain_to_set references

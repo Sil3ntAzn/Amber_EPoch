@@ -41,9 +41,12 @@ const LEGACY_ABILITY_ALIASES: Dictionary = {
 const SLICING_MOVES: PackedStringArray = [
 	"x_scissor", "sap_scythe", "leaf_blade", "air_slash", "slash",
 	"psycho_cut", "shadow_claw", "dragon_claw", "aerial_ace", "stone_edge", "brick_break",
+	"razor_leaf", "behemoth_blade", "sacred_sword", "secret_sword", "night_slash",
+	"psyblade", "mighty_cleave", "tachyon_cutter", "bone_sabre_cleave", "amber_swarm",
 ]
 const BITING_MOVES: PackedStringArray = [
 	"bite", "crunch", "bug_bite", "fossil_clamp", "deluge_fang",
+	"fire_fang", "ice_fang", "thunder_fang", "poison_fang", "psychic_fangs", "extinction_fang",
 ]
 const PUNCHING_MOVES: PackedStringArray = [
 	"mach_punch", "drain_punch", "bullet_punch", "ice_punch", "fire_punch",
@@ -55,7 +58,7 @@ const POWDER_MOVES: PackedStringArray = [
 	"spore", "sleep_powder", "stun_spore", "poison_powder", "rage_powder", "cotton_spore",
 ]
 const PULSE_AURA_MOVES: PackedStringArray = [
-	"aura_sphere", "dark_pulse", "dragon_pulse", "water_pulse", "origin_pulse", "terrain_pulse", "heal_pulse",
+	"aura_sphere", "dark_pulse", "dragon_pulse", "water_pulse", "origin_pulse", "terrain_pulse", "heal_pulse", "hydro_pulse",
 ]
 
 const ABILITIES: Dictionary = {
@@ -1473,7 +1476,7 @@ static func on_before_hit(
 
 		# Sharpness (+30% slicing/claw moves), Strong Jaw (+35% biting/jaw), Iron Fist (+20% punching), Reckless (+20% recoil)
 		var mv_id_low := move_data.move_id.strip_edges().to_lower()
-		if float(a_def.get("slicing_mult", 1.0)) > 1.0 and SLICING_MOVES.has(mv_id_low):
+		if float(a_def.get("slicing_mult", 1.0)) > 1.0 and (move_data.is_slicing or SLICING_MOVES.has(mv_id_low)):
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["slicing_mult"])
 		if float(a_def.get("biting_mult", 1.0)) > 1.0 and BITING_MOVES.has(mv_id_low):
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["biting_mult"])

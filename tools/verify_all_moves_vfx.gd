@@ -222,10 +222,39 @@ func _run() -> void:
 	_check(stg._burst_nodes.size() >= 10, "Status choreographies spawn rising ▲ chevrons, descending ▼ chevrons & parabolic hazard arcs", "active_nodes=%d" % stg._burst_nodes.size())
 	await _save_shot("vfx_move_status_choreo.png")
 
+	# Verify 100% of signature_vfx_registry.json entries reference valid archetypes!
+	MesozoicVFXManager.ensure_signature_registry_loaded()
+	var reg_file := FileAccess.open(MesozoicVFXManager.SIGNATURE_VFX_REGISTRY_PATH, FileAccess.READ)
+	var bad_sig_archs: Array[String] = []
+	if reg_file != null:
+		var parsed: Variant = JSON.parse_string(reg_file.get_as_text())
+		if parsed is Dictionary:
+			var valid_archs: Array = (parsed as Dictionary).get("archetypes", []) as Array
+			var reg_mvs: Dictionary = (parsed as Dictionary).get("moves", {}) as Dictionary
+			for rk in reg_mvs.keys():
+				var re_d: Dictionary = reg_mvs[rk] as Dictionary
+				var r_arch := str(re_d.get("archetype", "")).strip_edges().to_lower()
+				if not r_arch.is_empty() and not valid_archs.has(r_arch):
+					bad_sig_archs.append("%s:%s" % [str(rk), r_arch])
+	_check(bad_sig_archs.is_empty(), "100% of signature_vfx_registry.json moves use valid registered archetypes (including tidal_surge)", "bad=%s" % str(bad_sig_archs))
+
 	# Verify deterministic zero-leak cleanup after 1.2s
 	for _s in range(25):
 		stg._process(0.06)
 	_check(stg._burst_nodes.is_empty() and stg._attack_nodes.is_empty(), "Zero-leak deterministic cleanup clears all bursts, status icons & attack nodes cleanly", "bursts=%d attacks=%d" % [stg._burst_nodes.size(), stg._attack_nodes.size()])
+
+	# Showcase D (v1.8.61): Live 3-stage bespoke 'tidal_surge' pixel choreography (Surging Strikes / Heart-Wave Splash) + Thunder Punch melee slam!
+	var tp_mv := MoveDatabase.get_move("thunder_punch")
+	MesozoicVFXManager.play_move_launch_vfx(stg, tp_mv, p_xz, e_xz, Vector2.RIGHT, "Electric")
+	var tidal_pal: Array[Color] = [Color("#F0FEFF"), Color("#38B8FF"), Color("#0F4DC2")]
+	MesozoicVFXManager.play_archetype_vfx("tidal_surge", tidal_pal, Vector2(118.0, 146.0), Vector2(266.0, 122.0), arena, 0.35, false)
+	await get_tree().create_timer(0.55).timeout
+	stg._process(0.04)
+	await _save_shot("vfx_move_tidal_surge.png")
+	await get_tree().create_timer(1.20).timeout
+	for _s2 in range(25):
+		stg._process(0.06)
+	_check(stg._burst_nodes.is_empty(), "Zero-leak cleanup after tidal_surge & Thunder Punch showcase", "bursts=%d" % stg._burst_nodes.size())
 
 	arena.queue_free()
 	await _pump(4)
