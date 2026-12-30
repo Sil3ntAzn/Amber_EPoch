@@ -1767,27 +1767,37 @@ static func on_after_hit(
 					emit_ability_proc(defender, defender.ability, "SCORCHED")
 			var poi_ch: float = float(d_ab.get("contact_poison_chance", 0.0))
 			if poi_ch > 0.0 and defender.has_ability("boiling_pitch"):
-				if not attacker.is_immune_to_stat_drop("spd"):
-					attacker.modify_stat_stage("spd", int(d_ab.get("contact_slow_delta", -1)), true)
-				if attacker.status == ArenaBattler.StatusCondition.NONE and randf() < poi_ch:
+				if attacker.hp > 0 and not attacker.is_immune_to_stat_drop("spd"):
+					var bp_drop := attacker.modify_stat_stage("spd", int(d_ab.get("contact_slow_delta", -1)), true)
+					if bp_drop < 0 and attacker != defender:
+						if attacker.has_ability("defiant"):
+							attacker.modify_stat_stage("atk", 2, true)
+						elif attacker.has_ability("competitive"):
+							attacker.modify_stat_stage("sp_atk", 2, true)
+				if attacker.hp > 0 and attacker.status == ArenaBattler.StatusCondition.NONE and randf() < poi_ch:
 					attacker.try_apply_status(ArenaBattler.StatusCondition.POISON, defender)
 				defender._emit_callout("BOILING PITCH!", Color("#A852E0"), Vector2(0, -16))
 				emit_ability_proc(defender, "boiling_pitch", "TAR SPD -1")
-			elif poi_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and randf() < poi_ch:
+			elif poi_ch > 0.0 and attacker.hp > 0 and attacker.status == ArenaBattler.StatusCondition.NONE and randf() < poi_ch:
 				if attacker.try_apply_status(ArenaBattler.StatusCondition.POISON, defender):
 					defender._emit_callout(str(d_ab.get("callout", "POISON POINT!")), d_ab.get("color", Color("#B65CF0")) as Color, Vector2(0, -16))
 					emit_ability_proc(defender, defender.ability, "POISONED")
 			var spore_ch: float = float(d_ab.get("contact_spore_chance", 0.0))
-			if spore_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and not attacker.has_ability("overcoat") and not attacker.has_type("grass") and randf() < spore_ch:
+			if spore_ch > 0.0 and attacker.hp > 0 and attacker.status == ArenaBattler.StatusCondition.NONE and not attacker.has_ability("overcoat") and not attacker.has_type("grass") and randf() < spore_ch:
 				var choices := [ArenaBattler.StatusCondition.POISON, ArenaBattler.StatusCondition.PARALYSIS, ArenaBattler.StatusCondition.SLEEP]
 				var picked_st: int = int(choices[randi() % choices.size()])
 				if attacker.try_apply_status(picked_st, defender):
 					defender._emit_callout("EFFECT SPORE!", Color("#8CE064"), Vector2(0, -16))
 					emit_ability_proc(defender, "effect_spore", "SPORE PROC")
 			var charm_ch: float = float(d_ab.get("contact_charm_chance", 0.0))
-			if charm_ch > 0.0 and defender.has_ability("cute_charm") and randf() < charm_ch:
+			if charm_ch > 0.0 and defender.has_ability("cute_charm") and attacker.hp > 0 and randf() < charm_ch:
 				if not attacker.is_immune_to_stat_drop("atk"):
-					attacker.modify_stat_stage("atk", -1, true)
+					var cc_drop := attacker.modify_stat_stage("atk", -1, true)
+					if cc_drop < 0 and attacker != defender:
+						if attacker.has_ability("defiant"):
+							attacker.modify_stat_stage("atk", 2, true)
+						elif attacker.has_ability("competitive"):
+							attacker.modify_stat_stage("sp_atk", 2, true)
 				defender._emit_callout("CUTE CHARM!", Color("#FF8EC6"), Vector2(0, -16))
 				emit_ability_proc(defender, "cute_charm", "ATK -1")
 		# Justified: taking a Dark-type hit raises Attack +1
@@ -1803,9 +1813,9 @@ static func on_after_hit(
 			defender.modify_stat_stage("spd", wa_spd, true)
 			defender._emit_callout("WEAK ARMOR!", Color("#9EC8E4"), Vector2(0, -16))
 			emit_ability_proc(defender, "weak_armor", "DEF -1 · SPD +2")
-		# Cursed Body: 30% chance on taking a hit to add +2.5s cooldown lock (Real-Time) or 3-turn Disable (Classic!)
+		# Cursed Body: 30% chance on taking a hit to add +2.5s cooldown lock (Real-Time) or 3-turn Disable (Classic!); never disables Struggle!
 		var cb_ch: float = float(d_ab.get("disable_chance", 0.0))
-		if cb_ch > 0.0 and randf() < cb_ch and not move_data.move_id.is_empty():
+		if cb_ch > 0.0 and randf() < cb_ch and not move_data.move_id.is_empty() and move_data.move_id != "struggle":
 			if attacker.turn_based_mode:
 				if attacker._cursed_body_disabled_turns <= 0:
 					attacker._cursed_body_disabled_move = move_data.move_id

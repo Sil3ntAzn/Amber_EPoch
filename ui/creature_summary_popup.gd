@@ -1704,6 +1704,7 @@ func _build_stats_tab(mon: Dictionary) -> void:
 		["SP.DEF", "sp_def", "sp_def"],
 		["SPEED",  "spd",    "spd"],
 	]
+	var ht_list: Array = mon.get("hyper_trained_stats", []) as Array if (mon.get("hyper_trained_stats") is Array) else []
 	for spec in stat_rows:
 		var lbl_txt: String = str(spec[0])
 		var stat_k: String = str(spec[1])
@@ -1711,6 +1712,7 @@ func _build_stats_tab(mon: Dictionary) -> void:
 		var val: int = int(mon.get(stat_k, 10))
 		var ev_v: int = int(evs.get(ev_k, 0))
 		var is_max_ev: bool = ev_v >= GameState.MAX_EV_PER_STAT
+		var is_ht: bool = (not min_grind) and ht_list.has(ev_k)
 		var nat_mod: float = GameState.get_nature_modifier(nat_id, ev_k)
 		var nat_mark: String = "▲" if nat_mod > 1.01 else ("▼" if nat_mod < 0.99 else "")
 
@@ -1736,16 +1738,28 @@ func _build_stats_tab(mon: Dictionary) -> void:
 		row.add_child(bar)
 
 		var ev_l := Label.new()
-		ev_l.custom_minimum_size = Vector2(40.0, 0.0)
+		ev_l.custom_minimum_size = Vector2(46.0, 0.0)
 		ev_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		ev_l.text = "★31 IV" if min_grind else ("★252" if is_max_ev else "EV %d" % ev_v)
-		_style_label(ev_l, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_BRIGHT if (min_grind or is_max_ev) else MesozoicUIStyle.COL_MUTED_SAND, min_grind or is_max_ev)
+		if min_grind:
+			ev_l.text = "★31 IV"
+		elif is_ht and is_max_ev:
+			ev_l.text = "HT·252"
+		elif is_ht:
+			ev_l.text = "HT %d" % ev_v
+		elif is_max_ev:
+			ev_l.text = "★252"
+		else:
+			ev_l.text = "EV %d" % ev_v
+		_style_label(ev_l, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_BRIGHT if (min_grind or is_max_ev or is_ht) else MesozoicUIStyle.COL_MUTED_SAND, min_grind or is_max_ev or is_ht)
 		row.add_child(ev_l)
 
+	var birth_nat := str(mon.get("nature", nat_id)).strip_edges().to_lower()
+	var mint_ov_s := str(mon.get("nature_stat_override", "")).strip_edges().to_lower()
+	var mint_tag := " [MINTED]" if (not mint_ov_s.is_empty() and mint_ov_s != birth_nat) else ""
 	var nat_foot := Label.new()
-	nat_foot.text = "NATURE: %s  (▲ +10%% / ▼ -10%%)" % _format_nature_inline(nat_id)
+	nat_foot.text = "NATURE: %s%s  (▲ +10%% / ▼ -10%%)" % [_format_nature_inline(nat_id), mint_tag]
 	nat_foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(nat_foot, FONT_SZ_BODY, MesozoicUIStyle.COL_MUTED_SAND, false)
+	_style_label(nat_foot, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_GOLD if not mint_tag.is_empty() else MesozoicUIStyle.COL_MUTED_SAND, false)
 	right.add_child(nat_foot)
 
 

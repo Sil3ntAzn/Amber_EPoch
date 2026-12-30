@@ -3878,6 +3878,132 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(intim65_ok), str(intim_synapse_blocked), str(intim_sub_blocked), str(intim_normal_lands),
 		])
 
+	# =========================================================================
+	# I8.44 (v1.8.66):
+	#  - Parting Shot does NOT pivot when stat drops are blocked by Clear Body / Clear Amulet,
+	#    and DOES pivot when stats actually drop!
+	#  - Mold Breaker bypasses Oblivious (Taunt), Water Veil (Burn), Insomnia (Sleep) & Leaf Guard (Sun)!
+	#  - Burning Bulwark burns contact moves (Tackle) and does NOT burn non-contact physical moves (Earthquake)!
+	#  - Heal Bell cures conscious party members while skipping Fossil Eggs & fainted party members!
+	#  - Cursed Body never disables Struggle & Boiling Pitch triggers Defiant (+2 Atk)!
+	# =========================================================================
+	var p66_a: Dictionary = GameState.create_creature("charizard", 55)
+	var p66_b: Dictionary = GameState.create_creature("blastoise", 55)
+	p66_b["status"] = "burn"
+	var p66_faint: Dictionary = GameState.create_creature("venusaur", 55)
+	p66_faint["hp"] = 0
+	p66_faint["status"] = "poison"
+	var p66_egg: Dictionary = GameState.create_creature("kindlony", 1)
+	p66_egg["is_egg"] = true
+	p66_egg["status"] = "poison"
+	_reset_party([p66_a, p66_b, p66_faint, p66_egg])
+	var v66_arena: Node = await _spawn_arena({
+		"enemy_species": "blastoise",
+		"enemy_level": 55,
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p66: ArenaBattler = v66_arena.player_battler as ArenaBattler
+	var e66: ArenaBattler = v66_arena.enemy_battler as ArenaBattler
+	var ps_mv := MoveDatabase.get_move("parting_shot")
+	var taunt_mv := MoveDatabase.get_move("taunt")
+	var wow_mv := MoveDatabase.get_move("will_o_wisp")
+	var spore_mv := MoveDatabase.get_move("spore")
+	var tox_mv := MoveDatabase.get_move("toxic")
+	var eq_mv := MoveDatabase.get_move("earthquake")
+	var tack_mv := MoveDatabase.get_move("tackle")
+
+	# 1. Parting Shot blocked by Clear Body / Clear Amulet does NOT pivot; succeeds vs normal target!
+	p66.ability = "blaze"
+	e66.ability = "clear_body"
+	e66.types = ["Water"]
+	e66.reset_stat_stages()
+	var ps_cb_res: Dictionary = p66.use_move(ps_mv, e66)
+	var ps_no_pivot_cb: bool = not bool(ps_cb_res.get("pivot_switch", true))
+	e66.ability = "torrent"
+	e66.held_item = "clear_amulet"
+	var ps_ca_res: Dictionary = p66.use_move(ps_mv, e66)
+	var ps_no_pivot_ca: bool = not bool(ps_ca_res.get("pivot_switch", true))
+	e66.held_item = ""
+	var ps_ok_res: Dictionary = p66.use_move(ps_mv, e66)
+	var ps_pivots_ok: bool = bool(ps_ok_res.get("pivot_switch", false)) and int(e66.stat_stages.get("atk", 0)) == -1
+	var parting_ok: bool = ps_no_pivot_cb and ps_no_pivot_ca and ps_pivots_ok
+
+	# 2. Mold Breaker bypasses Oblivious (Taunt), Water Veil (Burn), Insomnia (Sleep) & Leaf Guard (Sun)!
+	p66.ability = "blaze"
+	e66.ability = "oblivious"
+	e66.clear_taunt(false)
+	var ob_blocks: bool = not e66.apply_taunt(12.0, p66, taunt_mv)
+	p66.ability = "mold_breaker"
+	var mb_taunt: bool = e66.apply_taunt(12.0, p66, taunt_mv)
+	e66.clear_taunt(false)
+
+	e66.clear_status()
+	e66.ability = "water_veil"
+	e66.types = ["Water"]
+	p66.ability = "blaze"
+	var wv_blocks: bool = not e66.try_apply_status(ArenaBattler.StatusCondition.BURN, p66, wow_mv)
+	p66.ability = "mold_breaker"
+	var mb_burn: bool = e66.try_apply_status(ArenaBattler.StatusCondition.BURN, p66, wow_mv)
+
+	e66.clear_status()
+	e66.ability = "insomnia"
+	p66.ability = "blaze"
+	var ins_blocks: bool = not e66.try_apply_status(ArenaBattler.StatusCondition.SLEEP, p66, spore_mv)
+	p66.ability = "mold_breaker"
+	var mb_sleep: bool = e66.try_apply_status(ArenaBattler.StatusCondition.SLEEP, p66, spore_mv)
+
+	e66.clear_status()
+	e66.ability = "leaf_guard"
+	GameState.set_weather(GameState.Weather.SUN, 15.0)
+	p66.ability = "blaze"
+	var lg_blocks: bool = not e66.try_apply_status(ArenaBattler.StatusCondition.BADLY_POISONED, p66, tox_mv)
+	p66.ability = "mold_breaker"
+	var mb_sun_tox: bool = e66.try_apply_status(ArenaBattler.StatusCondition.BADLY_POISONED, p66, tox_mv)
+	GameState.clear_weather()
+	e66.clear_status()
+	var mb66_ok: bool = ob_blocks and mb_taunt and wv_blocks and mb_burn and ins_blocks and mb_sleep and lg_blocks and mb_sun_tox
+
+	# 3. Burning Bulwark burns contact moves (Tackle), NOT non-contact physical moves (Earthquake)!
+	p66.types = ["Normal"]
+	p66.ability = "blaze"
+	p66.clear_status()
+	e66.reset_protect_state()
+	e66.try_activate_protect(MoveDatabase.get_move("burning_bulwark"))
+	e66.try_block_with_protect(eq_mv, p66)
+	var bb_eq_safe: bool = p66.status == ArenaBattler.StatusCondition.NONE
+	e66.try_block_with_protect(tack_mv, p66)
+	var bb_contact_burns: bool = p66.status == ArenaBattler.StatusCondition.BURN
+	p66.clear_status()
+	e66.reset_protect_state()
+	var bulwark_ok: bool = bb_eq_safe and bb_contact_burns
+
+	# 4. Heal Bell cures conscious ally, skips fainted ally & Fossil Egg!
+	p66._execute_heal_bell()
+	var hb66_ok: bool = str(GameState.party[1].get("status", "X")).is_empty() \
+		and str(GameState.party[2].get("status", "")) == "poison" \
+		and str(GameState.party[3].get("status", "")) == "poison"
+
+	# 5. Cursed Body never disables Struggle; Boiling Pitch triggers Defiant (+2 Atk)!
+	p66.ability = "defiant"
+	p66.reset_stat_stages()
+	p66._cursed_body_disabled_move = ""
+	p66._cursed_body_disabled_turns = 0
+	e66.ability = "cursed_body"
+	for _cb_i in range(25):
+		AbilityManager.on_after_hit(p66, e66, p66.get_struggle_move(), 10)
+	var cb_no_struggle: bool = p66._cursed_body_disabled_turns == 0 and p66._cursed_body_disabled_move.is_empty()
+	e66.ability = "boiling_pitch"
+	AbilityManager.on_after_hit(p66, e66, tack_mv, 10)
+	var bp_defiant_ok: bool = int(p66.stat_stages.get("spd", 0)) == -1 and int(p66.stat_stages.get("atk", 0)) == 2
+	await _despawn(v66_arena)
+
+	_check(parting_ok and mb66_ok and bulwark_ok and hb66_ok and cb_no_struggle and bp_defiant_ok,
+		"I8.44 v1.8.66 Parting=%s, MB66=%s, Bulwark=%s, HealBell=%s, CBNoStrug=%s, BPDefiant=%s" % [
+			str(parting_ok), str(mb66_ok), str(bulwark_ok), str(hb66_ok),
+			str(cb_no_struggle), str(bp_defiant_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

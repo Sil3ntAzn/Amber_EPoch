@@ -1317,7 +1317,7 @@ func try_block_with_protect(move_data: MoveVFXData, attacker: ArenaBattler = nul
 			if attacker.hp <= 0:
 				attacker._handle_faint(self)
 
-	if _burning_bulwark_active and move_data != null and (move_data.is_contact or move_data.category == MoveVFXData.Category.PHYSICAL) and is_instance_valid(attacker) and attacker != self and attacker.hp > 0:
+	if _burning_bulwark_active and move_data != null and move_data.is_contact and is_instance_valid(attacker) and attacker != self and attacker.hp > 0:
 		attacker.try_apply_status(StatusCondition.BURN)
 		refund_active_cooldowns_pct(0.25)
 		_emit_callout("BULWARK BURN! -25% CD", Color(1.0, 0.56, 0.18), Vector2(0, -18))
@@ -1504,11 +1504,11 @@ func clear_taunt(emit_change: bool = true) -> void:
 		taunt_state_changed.emit(false)
 
 
-func apply_taunt(duration: float = 12.0) -> bool:
+func apply_taunt(duration: float = 12.0, attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
 	if state == State.FAINT or hp <= 0:
 		return false
 
-	if has_ability("oblivious"):
+	if has_ability("oblivious") and not AbilityManager.move_ignores_defender_ability(attacker, move_data, self):
 		_emit_callout("OBLIVIOUS!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 		return false
 
@@ -1890,7 +1890,7 @@ func _handle_faint(killer: ArenaBattler = null) -> void:
 	fainted.emit(self)
 
 
-func try_apply_status(status_input: Variant, source_battler: ArenaBattler = null) -> bool:
+func try_apply_status(status_input: Variant, source_battler: ArenaBattler = null, source_move: MoveVFXData = null) -> bool:
 	if state == State.FAINT or hp <= 0:
 		return false
 	if status != StatusCondition.NONE:
@@ -1900,8 +1900,10 @@ func try_apply_status(status_input: Variant, source_battler: ArenaBattler = null
 	if new_status == StatusCondition.NONE:
 		return false
 
-	# Leaf Guard: blocks status conditions during Harsh Sunlight
-	if has_ability("leaf_guard") and GameState != null and GameState.active_weather == GameState.Weather.SUN:
+	var ignore_def_ab := AbilityManager.move_ignores_defender_ability(source_battler, source_move, self)
+
+	# Leaf Guard: blocks status conditions during Harsh Sunlight (bypassed by Mold Breaker / Teravolt / Turboblaze)
+	if not ignore_def_ab and has_ability("leaf_guard") and GameState != null and GameState.active_weather == GameState.Weather.SUN:
 		_emit_callout("LEAF GUARD!", Color("#6CE068"), Vector2(0, -10))
 		AbilityManager.emit_ability_proc(self, "leaf_guard", "STATUS BLOCKED")
 		return false
@@ -1921,11 +1923,11 @@ func try_apply_status(status_input: Variant, source_battler: ArenaBattler = null
 		return false
 	if src_corrosion and (new_status == StatusCondition.POISON or new_status == StatusCondition.BADLY_POISONED) and (has_type("poison") or has_type("steel")):
 		AbilityManager.emit_ability_proc(source_battler, "corrosion", "ARMOR CORRODED")
-	if new_status == StatusCondition.BURN and (has_type("fire") or has_ability("water_veil")):
-		if has_ability("water_veil"):
+	if new_status == StatusCondition.BURN and (has_type("fire") or (not ignore_def_ab and has_ability("water_veil"))):
+		if not ignore_def_ab and has_ability("water_veil"):
 			_emit_callout("WATER VEIL!", Color("#5CE1FF"), Vector2(0, -10))
 		return false
-	if new_status == StatusCondition.SLEEP and has_ability("insomnia"):
+	if new_status == StatusCondition.SLEEP and not ignore_def_ab and has_ability("insomnia"):
 		_emit_callout("INSOMNIA!", Color("#D888FF"), Vector2(0, -10))
 		AbilityManager.emit_ability_proc(self, "insomnia", "SLEEP IMMUNE")
 		return false
@@ -3520,7 +3522,7 @@ func _apply_move_secondary_status(move_data: MoveVFXData, target: ArenaBattler) 
 		chance = clampf(chance * sg_mult, 0.0, 1.0)
 	if chance < 1.0 and randf() > chance:
 		return false
-	var applied_st := target.try_apply_status(status_code, self)
+	var applied_st := target.try_apply_status(status_code, self, move_data)
 	if applied_st and sg_mult > 1.0 and move_data.category != MoveVFXData.Category.STATUS:
 		AbilityManager.emit_ability_proc(self, "serene_grace", "2x EFFECT")
 	return applied_st
@@ -3620,6 +3622,8 @@ func _execute_heal_bell() -> int:
 					cured_count += 1
 	if is_in_group("player_battlers"):
 		for member in GameState.party:
+			if bool(member.get("is_egg", false)) or int(member.get("hp", 0)) <= 0:
+				continue
 			if str(member.get("status", "")).strip_edges() != "":
 				member["status"] = ""
 				cured_count += 1
@@ -3840,17 +3844,18 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			and not target.does_move_bypass_substitute(move_data, self)
 		)
 		var status_trapped_target := false
+		var target_stat_changed := false
 		if blocked_by_sub:
 			_apply_move_stat_changes(move_data, null)
 			target._emit_callout("BLOCKED BY SUBSTITUTE!", Color(0.55, 0.94, 0.68), Vector2(0, -14))
 		else:
-			_apply_move_stat_changes(move_data, target)
+			target_stat_changed = _apply_move_stat_changes(move_data, target)
 			if is_instance_valid(target) and target != self:
 				_apply_move_secondary_status(move_data, target)
 				if move_data.traps_target:
 					status_trapped_target = target.apply_move_trap(self, move_data.display_name)
 				if move_data.applies_taunt:
-					target.apply_taunt(move_data.taunt_duration)
+					target.apply_taunt(move_data.taunt_duration, self, move_data)
 				if move_data.applies_encore_duration > 0.0:
 					target.apply_encore(move_data.applies_encore_duration)
 				if move_data.forces_target_switch:
@@ -3861,10 +3866,14 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 						target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
 						forced_switch_requested.emit(target, move_data.move_id)
 
+		var did_status_pivot := false
 		if move_data.triggers_baton_pass:
 			execute_baton_pass()
 		elif move_data.triggers_pivot_switch and state != State.FAINT and hp > 0:
-			execute_pivot_switch(move_data)
+			var allow_pivot := (move_data.move_id != "parting_shot") or target_stat_changed
+			if allow_pivot:
+				execute_pivot_switch(move_data)
+				did_status_pivot = true
 		return {
 			"ok": true,
 			"damage": 0,
@@ -3873,7 +3882,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			"blocked_by_substitute": blocked_by_sub,
 			"trapped_target": status_trapped_target,
 			"baton_pass": move_data.triggers_baton_pass,
-			"pivot_switch": move_data.triggers_pivot_switch and state != State.FAINT and hp > 0,
+			"pivot_switch": did_status_pivot,
 			"forced_switch": move_data.forces_target_switch,
 		}
 
@@ -4064,16 +4073,16 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	return out_res
 
 
-func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = null) -> void:
+func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = null) -> bool:
 	if move_data == null:
-		return
+		return false
 	if move_data.self_stat_changes.is_empty() and move_data.target_stat_changes.is_empty() and move_data.timed_target_debuff.is_empty():
-		return
+		return false
 
 	var sg_stat_mult: float = AbilityManager.get_secondary_chance_multiplier(self) if move_data.category != MoveVFXData.Category.STATUS else 1.0
 	var chance := clampf(move_data.stat_change_chance * sg_stat_mult, 0.0, 1.0)
 	if chance < 1.0 and randf() > chance:
-		return
+		return false
 
 	# 1. Self stat changes (e.g., Swords Dance, Dragon Dance, Flame Charge, Close Combat)
 	if state != State.FAINT and hp > 0:
@@ -4084,14 +4093,17 @@ func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = nul
 				modify_stat_stage(key, delta, true)
 
 	# 2. Target stat changes (timed % debuffs like Growl/Tail Whip/Leer OR standard stage changes)
+	var any_target_changed := false
 	if is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
 		var opponent_dropped_stat := false
 		if not turn_based_mode and not move_data.timed_target_debuff.is_empty():
 			var d_stat := str(move_data.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
 			var d_mult := float(move_data.timed_target_debuff.get("mult", 0.85))
 			var d_dur := float(move_data.timed_target_debuff.get("duration", 8.0))
-			if target.apply_timed_stat_debuff(d_stat, d_mult, d_dur, true, self, move_data) and target != self:
-				opponent_dropped_stat = true
+			if target.apply_timed_stat_debuff(d_stat, d_mult, d_dur, true, self, move_data):
+				any_target_changed = true
+				if target != self:
+					opponent_dropped_stat = true
 		else:
 			var stage_changes_dict: Dictionary = move_data.target_stat_changes
 			if turn_based_mode and stage_changes_dict.is_empty() and not move_data.timed_target_debuff.is_empty():
@@ -4108,6 +4120,8 @@ func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = nul
 					continue
 
 				var applied := target.modify_stat_stage(key, delta, true)
+				if applied != 0:
+					any_target_changed = true
 				if applied < 0 and target != self:
 					opponent_dropped_stat = true
 
@@ -4116,6 +4130,7 @@ func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = nul
 				target.modify_stat_stage("atk", 2, true)
 			elif target.has_ability("competitive"):
 				target.modify_stat_stage("sp_atk", 2, true)
+	return any_target_changed
 
 
 func take_damage(
