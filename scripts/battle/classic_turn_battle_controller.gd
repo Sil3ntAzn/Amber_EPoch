@@ -23,6 +23,7 @@ extends CanvasLayer
 signal turn_started(turn_number: int)
 signal turn_completed(turn_number: int)
 signal menu_state_changed(state_name: String)
+signal pivot_choice_selected(party_idx: int)
 
 enum MenuState {
 	HIDDEN,
@@ -82,6 +83,9 @@ var _queued_primal_for_slot: Dictionary = {} # slot_idx -> bool
 var _selected_target_enemy_slot: int = 0
 var _forced_faint_switch: bool = false
 var _forced_faint_slot: int = 0
+var _awaiting_pivot_switch: bool = false
+var _pending_pivot_request: Dictionary = {}
+var force_interactive_pivot_in_tests: bool = false
 var _last_forced_switch_result: String = "" # "" | "switched" | "wild_flee" | "failed"
 var _enemy_replaced_this_turn: Dictionary = {}
 var _player_replaced_this_turn: Dictionary = {}
@@ -147,6 +151,18 @@ func is_forced_faint_switch() -> bool:
 	return _forced_faint_switch
 
 
+func is_awaiting_pivot_switch() -> bool:
+	return _awaiting_pivot_switch
+
+
+func queue_interactive_pivot_switch(outgoing: ArenaBattler, move_id: String, baton_payload: Dictionary = {}) -> void:
+	_pending_pivot_request = {
+		"outgoing": outgoing,
+		"move_id": move_id.strip_edges().to_lower(),
+		"baton_payload": baton_payload.duplicate(true),
+	}
+
+
 func party_member_needs_pp(party_idx: int) -> bool:
 	if party_idx < 0 or party_idx >= GameState.party.size():
 		return false
@@ -185,8 +201,12 @@ func activate(initial_message: String = "") -> void:
 	visible = true
 	is_executing_turn = false
 	_forced_faint_switch = false
+	_awaiting_pivot_switch = false
+	_pending_pivot_request.clear()
 	_queued_player_actions.clear()
 	_queued_primal_for_slot.clear()
+	if is_instance_valid(arena_scene.battle_controller):
+		arena_scene.battle_controller.defer_player_pivot_to_classic = true
 	_selecting_player_slot = _first_alive_player_slot()
 	_selected_target_enemy_slot = _first_alive_enemy_slot()
 	if GameState != null:
@@ -207,6 +227,10 @@ func deactivate() -> void:
 	visible = false
 	is_executing_turn = false
 	_forced_faint_switch = false
+	_awaiting_pivot_switch = false
+	_pending_pivot_request.clear()
+	if is_instance_valid(arena_scene) and is_instance_valid(arena_scene.battle_controller):
+		arena_scene.battle_controller.defer_player_pivot_to_classic = false
 	# Restore any Turn-Based 99s semi-invulnerable timers (Fly/Dig/Dive/Phantom Force)
 	# and per-turn Endure/Protect timers before resuming Real-Time combat!
 	for b in _get_active_player_battlers() + _get_active_enemy_battlers():
@@ -216,6 +240,7 @@ func deactivate() -> void:
 				bs["two_turn_move"] = null
 				bs["two_turn_target"] = null
 				b._untargetable_timer = 0.0
+				b._untargetable_move_id = ""
 				_set_two_turn_sprite_hidden(b, false)
 			_clear_transient_turn_flags(b)
 	if GameState != null:
@@ -1352,9 +1377,10 @@ func select_target_enemy_slot(slot_idx: int, play_sfx: bool = true) -> bool:
 	return true
 
 
-func _open_party_menu(forced: bool) -> void:
+func _open_party_menu(forced: bool, custom_title: String = "") -> void:
 	_forced_faint_switch = forced
-	if not forced:
+	var is_mandatory := forced or _awaiting_pivot_switch
+	if not is_mandatory:
 		var pb := _current_selecting_battler()
 		if is_instance_valid(pb):
 			var trap := pb.get_trapping_ability_name()
@@ -1370,8 +1396,11 @@ func _open_party_menu(forced: bool) -> void:
 		ch.queue_free()
 	_party_buttons.clear()
 	_party_indices.clear()
-	_party_cancel_btn.visible = not forced
-	_party_title_lbl.text = "CHOOSE NEXT POKéMON!" if forced else "SWITCH TO WHICH POKéMON?"
+	_party_cancel_btn.visible = not is_mandatory
+	if not custom_title.is_empty():
+		_party_title_lbl.text = custom_title
+	else:
+		_party_title_lbl.text = "CHOOSE NEXT POKéMON!" if forced else "SWITCH TO WHICH POKéMON?"
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
 	var active_p_idxs: Array[int] = []
@@ -1689,7 +1718,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if menu_state == MenuState.PARTY:
 		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 			var pkc := (event as InputEventKey).keycode
-			if pkc in [KEY_ESCAPE, KEY_BACKSPACE] and not _forced_faint_switch:
+			if pkc in [KEY_ESCAPE, KEY_BACKSPACE] and not _forced_faint_switch and not _awaiting_pivot_switch:
 				_play_ui_sfx("ui_cancel")
 				_show_main_menu(_default_prompt_text())
 				get_viewport().set_input_as_handled()
@@ -1718,14 +1747,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					_play_ui_sfx("ui_cancel")
 				get_viewport().set_input_as_handled()
-		elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT and not _forced_faint_switch:
+		elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT and not _forced_faint_switch and not _awaiting_pivot_switch:
 			_play_ui_sfx("ui_cancel")
 			_show_main_menu(_default_prompt_text())
 			get_viewport().set_input_as_handled()
 		elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
 			match (event as InputEventJoypadButton).button_index:
 				JOY_BUTTON_B:
-					if not _forced_faint_switch:
+					if not _forced_faint_switch and not _awaiting_pivot_switch:
 						_play_ui_sfx("ui_cancel")
 						_show_main_menu(_default_prompt_text())
 						get_viewport().set_input_as_handled()
@@ -1803,10 +1832,13 @@ func _on_party_slot_chosen(party_idx: int) -> void:
 		return
 	if party_idx < 0 or party_idx >= GameState.party.size():
 		return
-	if int(GameState.party[party_idx].get("hp", 0)) <= 0:
+	if bool(GameState.party[party_idx].get("is_egg", false)) or int(GameState.party[party_idx].get("hp", 0)) <= 0:
 		_play_ui_sfx("ui_cancel")
 		return
 	_play_ui_sfx("ui_confirm")
+	if _awaiting_pivot_switch:
+		pivot_choice_selected.emit(party_idx)
+		return
 	if _forced_faint_switch:
 		_forced_faint_switch = false
 		_perform_forced_switch_and_continue(party_idx)
@@ -2215,6 +2247,33 @@ func _execute_full_turn() -> void:
 			while not _pending_sendout_announce.is_empty():
 				var s_line: String = str(_pending_sendout_announce.pop_front())
 				await _show_turn_message(s_line, 0.65)
+			if not _pending_pivot_request.is_empty() and active and is_instance_valid(arena_scene) and not arena_scene._battle_over:
+				var preq: Dictionary = _pending_pivot_request.duplicate(true)
+				_pending_pivot_request.clear()
+				var p_out: ArenaBattler = preq.get("outgoing") as ArenaBattler
+				var p_mid: String = str(preq.get("move_id", ""))
+				var p_bp: Dictionary = preq.get("baton_payload", {}) as Dictionary
+				var is_bp_req: bool = (p_mid == "baton_pass") or (not p_bp.is_empty())
+				var elig: Array[int] = arena_scene.battle_controller.get_eligible_player_switch_indices(p_out) if is_instance_valid(arena_scene.battle_controller) else []
+				if is_instance_valid(p_out) and p_out.hp > 0 and not elig.is_empty():
+					var chosen_pivot_idx: int = elig[0]
+					if elig.size() >= 2 and (not instant_turn_pacing or force_interactive_pivot_in_tests):
+						_awaiting_pivot_switch = true
+						var piv_title := "PASS BATON TO WHICH POKéMON?" if is_bp_req else "CHOOSE ALLY TO PIVOT INTO!"
+						_open_party_menu(false, piv_title)
+						chosen_pivot_idx = await pivot_choice_selected
+						_awaiting_pivot_switch = false
+						_set_menu_state(MenuState.EXECUTING)
+					if active and is_instance_valid(arena_scene) and not arena_scene._battle_over:
+						arena_scene.battle_controller.complete_player_pivot_or_baton(p_out, chosen_pivot_idx, p_bp, is_bp_req)
+						if arena_scene._faint_transition_in_progress:
+							var pv_w := 0.0
+							while arena_scene._faint_transition_in_progress and pv_w < 4.5:
+								await get_tree().process_frame
+								pv_w += get_process_delta_time()
+						while not _pending_sendout_announce.is_empty():
+							var ps_line: String = str(_pending_sendout_announce.pop_front())
+							await _show_turn_message(ps_line, 0.65)
 			if _forced_faint_switch:
 				is_executing_turn = false
 				_open_party_menu(true)

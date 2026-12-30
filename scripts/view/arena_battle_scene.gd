@@ -525,6 +525,7 @@ func _ready() -> void:
 	battle_controller.forced_switch_completed.connect(_on_forced_switch_completed)
 	battle_controller.enemy_forced_switch_requested.connect(_on_enemy_forced_switch_requested)
 	battle_controller.enemy_pivot_or_baton_requested.connect(_on_enemy_pivot_or_baton_requested)
+	battle_controller.player_pivot_choice_requested.connect(_on_classic_player_pivot_choice_requested)
 	add_child(battle_controller)
 
 	# PB Ranked Real-Time 1v1 & 2v2 Arena Engine
@@ -4599,6 +4600,18 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 			if sw_b.hp <= 0:
 				classic_turn_controller._pending_sendout_announce.append("%s fainted from the entry hazards!" % sw_b.display_name.to_upper())
 	trigger_switch_pause(sw_b.display_name, SWITCH_IN_PAUSE_SEC)
+
+
+func _on_classic_player_pivot_choice_requested(outgoing: ArenaBattler, move_id: String = "", baton_payload: Dictionary = {}) -> void:
+	if _battle_over or not is_instance_valid(outgoing):
+		return
+	if is_turn_based_mode() and is_instance_valid(classic_turn_controller) and classic_turn_controller.is_executing_turn:
+		classic_turn_controller.queue_interactive_pivot_switch(outgoing, move_id, baton_payload)
+		return
+	var eligible := battle_controller.get_eligible_player_switch_indices(outgoing)
+	if not eligible.is_empty():
+		var is_bp := (move_id == "baton_pass") or (not baton_payload.is_empty())
+		battle_controller.complete_player_pivot_or_baton(outgoing, eligible[0], baton_payload, is_bp)
 
 
 func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:

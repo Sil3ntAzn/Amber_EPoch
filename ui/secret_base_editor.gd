@@ -121,10 +121,15 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(side_scroll)
 	side_tray.add_child(side_scroll)
 
+	var palette_pad := MarginContainer.new()
+	palette_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	palette_pad.add_theme_constant_override("margin_right", 5)
+	side_scroll.add_child(palette_pad)
+
 	_palette_list = VBoxContainer.new()
 	_palette_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_palette_list.add_theme_constant_override("separation", 2)
-	side_scroll.add_child(_palette_list)
+	palette_pad.add_child(_palette_list)
 
 	_status_lbl = Label.new()
 	_status_lbl.text = "Left-Click Grid: Place Item  |  Right-Click Grid: Pick Up  |  Camp Bed heals party free!"

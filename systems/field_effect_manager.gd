@@ -29,14 +29,21 @@ const FIELD_GLITCH_LAB: String = "glitch_lab"
 const HEAVY_FIRE_MOVES: PackedStringArray = [
 	"flamethrower", "lava_plume", "fire_blast", "heat_wave", "eruption",
 	"inferno", "flare_blitz", "overheat", "ember", "flame_wheel", "incinerate", "mystical_fire",
+	"sacred_fire", "sacred_fire_plus", "v_create", "blue_flare", "fusion_flare", "pyro_ball",
+	"armor_cannon", "bitter_blade", "torch_song", "magma_storm", "blaze_kick", "fire_punch",
+	"fire_fang", "heat_crash", "flame_charge",
 ]
 const DOUSING_WATER_MOVES: PackedStringArray = [
 	"surf", "hydro_pump", "water_pulse", "scald", "muddy_water",
 	"bubble_beam", "water_gun", "aqua_jet", "rain_dance", "liquidation", "whirlpool", "origin_pulse",
+	"hydro_steam", "water_spout", "surging_strikes", "flip_turn", "steam_eruption", "wave_crash",
+	"aqua_step", "jet_punch", "crabhammer", "razor_shell", "sparkling_aria",
 ]
 const SEISMIC_MOVES: PackedStringArray = [
 	"earthquake", "bulldoze", "magnitude", "stomping_tantrum", "fissure",
 	"earth_power", "tectonic_slam", "high_horsepower",
+	"precipice_blades", "thousand_arrows", "thousand_waves", "headlong_rush",
+	"lands_wrath", "fault_line", "sandsear_storm",
 ]
 const SOUND_MOVES: PackedStringArray = [
 	"hyper_voice", "boomburst", "bug_buzz", "uproar", "disarming_voice",
@@ -320,15 +327,15 @@ static func on_move_used(move_id: String, move_type: String) -> Dictionary:
 		"glitch_seed_stat": "",
 	}
 
+	var is_igniting_fire := mtype == "fire" and (HEAVY_FIRE_MOVES.has(mid) or mid in ["techno_blast", "judgment", "multi_attack"])
 	match prev_field:
 		FIELD_GRASSY:
-			if mtype == "fire" and (HEAVY_FIRE_MOVES.has(mid) or not mid.is_empty()):
-				if HEAVY_FIRE_MOVES.has(mid):
-					active_field_id = FIELD_BURNING
-					out["transformed"] = true
-					out["active_field"] = FIELD_BURNING
-					out["callout"] = "FIELD IGNITED! CYCAD FOREST -> BURNING FIELD!"
-					last_transformation_callout = str(out["callout"])
+			if is_igniting_fire:
+				active_field_id = FIELD_BURNING
+				out["transformed"] = true
+				out["active_field"] = FIELD_BURNING
+				out["callout"] = "FIELD IGNITED! CYCAD FOREST -> BURNING FIELD!"
+				last_transformation_callout = str(out["callout"])
 		FIELD_BURNING:
 			if mtype == "water" or DOUSING_WATER_MOVES.has(mid):
 				active_field_id = FIELD_GRASSY
@@ -346,7 +353,7 @@ static func on_move_used(move_id: String, move_type: String) -> Dictionary:
 				out["trigger_falling_shale"] = true
 				out["callout"] = "FALLING SHALE! Tremors rain rock shards across the bedrock!"
 		FIELD_GLACIAL:
-			if mtype == "fire" and HEAVY_FIRE_MOVES.has(mid):
+			if is_igniting_fire:
 				active_field_id = FIELD_WATER_SURFACE
 				out["transformed"] = true
 				out["active_field"] = FIELD_WATER_SURFACE

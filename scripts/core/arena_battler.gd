@@ -1298,9 +1298,14 @@ func try_block_with_protect(move_data: MoveVFXData, attacker: ArenaBattler = nul
 	_emit_callout("BLOCKED!", Color(0.42, 0.94, 0.88), Vector2(0, -16))
 
 	if _spiky_shield_active and move_data != null and move_data.is_contact and is_instance_valid(attacker) and attacker != self and attacker.hp > 0:
-		var spiky_dmg: int = maxi(1, int(floor(float(attacker.max_hp) / 8.0)))
-		attacker.take_damage(spiky_dmg, MoveVFXData.Category.PHYSICAL, 1.0, self, null)
-		attacker._emit_callout("SPIKY RECOIL!", Color(0.54, 0.96, 0.44), Vector2(0, -14))
+		if not attacker.has_ability("magic_guard"):
+			var spiky_dmg: int = maxi(1, int(floor(float(attacker.max_hp) / 8.0)))
+			attacker.hp = maxi(0, attacker.hp - spiky_dmg)
+			attacker._sync_hp_to_party()
+			attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
+			attacker._emit_callout("SPIKY RECOIL!", Color(0.54, 0.96, 0.44), Vector2(0, -14))
+			if attacker.hp <= 0:
+				attacker._handle_faint(self)
 
 	if _burning_bulwark_active and move_data != null and (move_data.is_contact or move_data.category == MoveVFXData.Category.PHYSICAL) and is_instance_valid(attacker) and attacker != self and attacker.hp > 0:
 		attacker.try_apply_status(StatusCondition.BURN)
@@ -4422,6 +4427,8 @@ func _calculate_move_damage(
 			GameState.Terrain.GRASSY:
 				if attacker_grounded and elem == "grass":
 					damage = maxi(1, int(round(float(damage) * 1.3)))
+				if mv_id_lower in ["earthquake", "bulldoze", "magnitude"]:
+					damage = maxi(1, int(round(float(damage) * 0.5)))
 			GameState.Terrain.PSYCHIC:
 				if attacker_grounded and elem == "psychic":
 					damage = maxi(1, int(round(float(damage) * 1.3)))

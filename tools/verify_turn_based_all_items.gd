@@ -2578,6 +2578,112 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(perish_sync_ok), str(leg_egg_blocked), str(leg_item_safe_ok), str(hof_egg_ok),
 		])
 
+	# I8.32 v1.8.54 Fixes:
+	#  - Canon Grassy Terrain halves Earthquake & Bulldoze damage (0.5x) while keeping +1.3x Grass!
+	#  - Spiky Shield contact recoil respects Magic Guard (0 chip to Magic Guard; 1/8 max HP to non-Magic-Guard)!
+	#  - FieldEffectManager ignites Grassy Arena on Burn-Drive Fire Techno Blast & Sacred Fire, douses on Hydro Steam, triggers Falling Shale on Precipice Blades!
+	#  - Classic Turn-Based interactive mid-turn Baton Pass & Pivot Switch lets the player choose ANY healthy bench ally (e.g. Slot 2 instead of default Slot 1) with Baton Pass boosts preserved!
+	var m54_a: Dictionary = GameState.create_creature("scizor", 70)
+	if m54_a.is_empty():
+		m54_a = GameState.create_creature("charizard", 70)
+	m54_a["moves"] = ["baton_pass", "u_turn", "earthquake", "swords_dance"]
+	var m54_b: Dictionary = GameState.create_creature("charizard", 70)
+	var m54_c: Dictionary = GameState.create_creature("blastoise", 70)
+	_reset_party([m54_a, m54_b, m54_c])
+	var v54_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p54: ArenaBattler = v54_arena.player_battler
+	var e54: ArenaBattler = v54_arena.enemy_battler
+	var ctrl54: ClassicTurnBattleController = v54_arena.classic_turn_controller
+	ctrl54.instant_turn_pacing = true
+	p54.ability = "overgrow"
+	p54.held_item = ""
+	e54.types = ["Normal"]
+	e54.ability = "battle_armor"
+	e54.held_item = ""
+	e54.max_hp = 9999
+	e54.hp = 9999
+
+	# 1. Grassy Terrain halves Earthquake & Bulldoze damage
+	GameState.clear_terrain()
+	var eq_no_gt: int = p54._calculate_move_damage(MoveDatabase.get_move("earthquake"), e54, false, 1.0, {})
+	var bd_no_gt: int = p54._calculate_move_damage(MoveDatabase.get_move("bulldoze"), e54, false, 1.0, {})
+	GameState.set_terrain(GameState.Terrain.GRASSY, 15.0)
+	var eq_on_gt: int = p54._calculate_move_damage(MoveDatabase.get_move("earthquake"), e54, false, 1.0, {})
+	var bd_on_gt: int = p54._calculate_move_damage(MoveDatabase.get_move("bulldoze"), e54, false, 1.0, {})
+	var gt_quake_ok: bool = eq_no_gt > 10 and eq_on_gt <= int(round(float(eq_no_gt) * 0.55)) \
+		and bd_no_gt > 10 and bd_on_gt <= int(round(float(bd_no_gt) * 0.55))
+	GameState.clear_terrain()
+
+	# 2. Spiky Shield respects Magic Guard
+	e54.reset_protect_state()
+	e54.try_activate_protect(MoveDatabase.get_move("spiky_shield"))
+	p54.ability = "magic_guard"
+	p54.hp = p54.max_hp
+	var pre_mg_hp: int = p54.hp
+	e54.try_block_with_protect(MoveDatabase.get_move("tackle"), p54)
+	var mg_safe: bool = p54.hp == pre_mg_hp
+	p54.ability = "overgrow"
+	e54.try_block_with_protect(MoveDatabase.get_move("tackle"), p54)
+	var non_mg_hurt: bool = p54.hp < pre_mg_hp
+	var spiky_mg_ok: bool = mg_safe and non_mg_hurt
+	e54.reset_protect_state()
+	p54.hp = p54.max_hp
+
+	# 3. FieldEffectManager signature move & dynamic Fire Techno Blast parity
+	FieldEffectManager.set_active_field(FieldEffectManager.FIELD_GRASSY)
+	var fe_tb: Dictionary = FieldEffectManager.on_move_used("techno_blast", "Fire")
+	var fe_douse: Dictionary = FieldEffectManager.on_move_used("hydro_steam", "Water")
+	FieldEffectManager.set_active_field(FieldEffectManager.FIELD_AMBER_CAVERN)
+	var fe_shale: Dictionary = FieldEffectManager.on_move_used("precipice_blades", "Ground")
+	var field_sig_ok: bool = bool(fe_tb.get("transformed", false)) and str(fe_tb.get("active_field", "")) == FieldEffectManager.FIELD_BURNING \
+		and bool(fe_douse.get("transformed", false)) and str(fe_douse.get("active_field", "")) == FieldEffectManager.FIELD_GRASSY \
+		and bool(fe_shale.get("trigger_falling_shale", false))
+
+	# 4. Classic Turn-Based interactive mid-turn Baton Pass choice (selecting Slot 2 Blastoise instead of default Slot 1!)
+	ctrl54.force_interactive_pivot_in_tests = true
+	p54.stat_stages["atk"] = 2
+	ctrl54._queued_player_actions.clear()
+	ctrl54._queued_player_actions.append({
+		"kind": "move",
+		"is_player": true,
+		"slot": 0,
+		"battler": p54,
+		"move": MoveDatabase.get_move("baton_pass"),
+		"target_slot": 0,
+		"priority": 0,
+		"primal": false,
+		"two_turn_release": false,
+	})
+	ctrl54._execute_full_turn()
+	var wait_piv: int = 0
+	while not ctrl54.is_awaiting_pivot_switch() and wait_piv < 40:
+		await _wait_frames(1)
+		wait_piv += 1
+	var piv_prompt_open: bool = ctrl54.is_awaiting_pivot_switch() and ctrl54._party_title_lbl.text == "PASS BATON TO WHICH POKéMON?"
+	if ctrl54.is_awaiting_pivot_switch():
+		ctrl54._on_party_slot_chosen(2) # Explicitly choose Blastoise (Slot 2), NOT default Slot 1!
+	var wait_turn: int = 0
+	while ctrl54.is_executing_turn and wait_turn < 60:
+		await _wait_frames(1)
+		wait_turn += 1
+	ctrl54.force_interactive_pivot_in_tests = false
+	var final_pidx54: int = v54_arena.player_battler.party_index
+	var piv_chose_slot2_ok: bool = piv_prompt_open \
+		and final_pidx54 == 2 \
+		and int(v54_arena.player_battler.stat_stages.get("atk", 0)) == 2
+	await _despawn(v54_arena)
+
+	_check(gt_quake_ok and spiky_mg_ok and field_sig_ok and piv_chose_slot2_ok,
+		"I8.32 v1.8.54 GrassyQuake=%s(%d->%d), SpikyMG=%s, FieldSig=%s, InteractiveBaton=%s(prompt=%s,pidx=%d)" % [
+			str(gt_quake_ok), eq_no_gt, eq_on_gt, str(spiky_mg_ok), str(field_sig_ok),
+			str(piv_chose_slot2_ok), str(piv_prompt_open), final_pidx54,
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

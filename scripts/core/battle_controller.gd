@@ -12,6 +12,7 @@ signal manual_switch_completed(is_player: bool, new_party_index: int)
 signal forced_switch_completed(is_player: bool, new_party_index: int)
 signal enemy_forced_switch_requested(target_battler: ArenaBattler, move_id: String)
 signal enemy_pivot_or_baton_requested(outgoing: ArenaBattler, move_id: String, baton_payload: Dictionary)
+signal player_pivot_choice_requested(outgoing: ArenaBattler, move_id: String, baton_payload: Dictionary)
 
 @export var fallback_scene_path: String = "res://scenes/overworld.tscn"
 @export var base_exp_reward: int = 120
@@ -27,6 +28,7 @@ var battle_hud: BattleHUD = null
 var is_simulated_bout: bool = false
 var route_moves_through_pb_engine: bool = false
 var suppress_auto_faint_end: bool = false
+var defer_player_pivot_to_classic: bool = false
 var enemy_roster_remaining: int = 0
 var last_switched_battler: ArenaBattler = null
 var _battle_ended: bool = false
@@ -146,17 +148,14 @@ func _on_baton_pass_requested(outgoing: ArenaBattler, payload: Dictionary) -> vo
 	if not is_player:
 		enemy_pivot_or_baton_requested.emit(outgoing, "baton_pass", payload)
 		return
-	var next_index := _choose_switch_target(is_player)
-	if next_index < 0:
+	var eligible := get_eligible_player_switch_indices(outgoing)
+	if eligible.is_empty():
 		outgoing.show_callout("NO ALLY TO PASS TO!", Color(0.85, 0.45, 0.45))
 		return
-
-	var incoming := _swap_active_battler(is_player, next_index, outgoing)
-	if is_instance_valid(incoming):
-		if battle_hud != null and incoming == player_battler:
-			battle_hud.bind_battlers(player_battler, enemy_battler)
-		incoming.on_switch_in(payload)
-		baton_pass_completed.emit(is_player, next_index)
+	if defer_player_pivot_to_classic and eligible.size() >= 2:
+		player_pivot_choice_requested.emit(outgoing, "baton_pass", payload.duplicate(true))
+		return
+	complete_player_pivot_or_baton(outgoing, eligible[0], payload, true)
 
 
 func _is_battle_over() -> bool:
@@ -193,16 +192,61 @@ func _on_pivot_switch_requested(outgoing: ArenaBattler, _move_id: String = "") -
 	if not is_player:
 		enemy_pivot_or_baton_requested.emit(outgoing, _move_id, {})
 		return
-	var next_index := _choose_switch_target(is_player)
-	if next_index < 0:
+	var eligible := get_eligible_player_switch_indices(outgoing)
+	if eligible.is_empty():
 		return # Last creature standing: damage/debuff still applied, stay on field
+	if defer_player_pivot_to_classic and eligible.size() >= 2:
+		player_pivot_choice_requested.emit(outgoing, _move_id, {})
+		return
+	complete_player_pivot_or_baton(outgoing, eligible[0], {}, false)
 
-	var incoming := _swap_active_battler(is_player, next_index, outgoing)
+
+func get_eligible_player_switch_indices(outgoing: ArenaBattler = null) -> Array[int]:
+	var out: Array[int] = []
+	if GameState == null or GameState.party.size() <= 1:
+		return out
+	var cur_idx: int = outgoing.party_index if is_instance_valid(outgoing) else (player_battler.party_index if is_instance_valid(player_battler) else 0)
+	var active_indices: Array[int] = [cur_idx]
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group("player_battlers"):
+			if n is ArenaBattler and is_instance_valid(n):
+				var ab := n as ArenaBattler
+				if ab.hp > 0 and ab.party_index >= 0 and not active_indices.has(ab.party_index):
+					active_indices.append(ab.party_index)
+	for offset in range(1, GameState.party.size()):
+		var candidate: int = (cur_idx + offset) % GameState.party.size()
+		if active_indices.has(candidate):
+			continue
+		if bool(GameState.party[candidate].get("is_egg", false)):
+			continue
+		if int(GameState.party[candidate].get("hp", 0)) > 0:
+			out.append(candidate)
+	return out
+
+
+func complete_player_pivot_or_baton(
+	outgoing: ArenaBattler,
+	target_party_index: int,
+	baton_payload: Dictionary = {},
+	is_baton: bool = false
+) -> bool:
+	if _battle_ended or not is_instance_valid(outgoing):
+		return false
+	if target_party_index < 0 or target_party_index >= GameState.party.size():
+		return false
+	if bool(GameState.party[target_party_index].get("is_egg", false)) or int(GameState.party[target_party_index].get("hp", 0)) <= 0:
+		return false
+	var incoming := _swap_active_battler(true, target_party_index, outgoing)
 	if is_instance_valid(incoming):
 		if battle_hud != null and incoming == player_battler:
 			battle_hud.bind_battlers(player_battler, enemy_battler)
-		incoming.on_switch_in() # Empty payload: resets stages/Focus Energy, triggers hazards & switch-in abilities
-		pivot_switch_completed.emit(is_player, next_index)
+		incoming.on_switch_in(baton_payload)
+		if is_baton or not baton_payload.is_empty():
+			baton_pass_completed.emit(true, target_party_index)
+		else:
+			pivot_switch_completed.emit(true, target_party_index)
+		return true
+	return false
 
 
 func request_manual_switch(is_player: bool, target_party_index: int) -> bool:
