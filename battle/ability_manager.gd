@@ -923,6 +923,8 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 	battler._cycad_bloom_timer = 0.0
 	battler._cursed_body_disabled_move = ""
 	battler._cursed_body_disabled_turns = 0
+	battler.beast_boost_stat = ""
+	battler.beast_boost_bonus = 0.0
 	battler._berserk_armed = battler.max_hp > 0 and (float(battler.hp) / float(battler.max_hp)) >= 0.50
 	battler.protosynthesis_active = false
 	battler.protosynthesis_stat = ""
@@ -1103,7 +1105,7 @@ static func has_synapse_link_aura(battler: ArenaBattler) -> bool:
 		return false
 	if battler.is_player and GameState != null:
 		for m in GameState.party:
-			if m is Dictionary and int((m as Dictionary).get("hp", 0)) > 0:
+			if m is Dictionary and not bool((m as Dictionary).get("is_egg", false)) and int((m as Dictionary).get("hp", 0)) > 0:
 				var mab := normalize_id(str((m as Dictionary).get("ability", (m as Dictionary).get("ability_id", ""))))
 				if mab == "synapse_link":
 					return true

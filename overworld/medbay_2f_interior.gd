@@ -506,8 +506,10 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 
 	func build_sparring_battle_context(is_doubles: bool = false, archetype: String = "triassic") -> Dictionary:
 		var lead_lv: int = 12
-		if GameState != null and not GameState.party.is_empty():
-			lead_lv = clampi(int(GameState.party[0].get("level", 12)), 8, GameState.MAX_LEVEL)
+		if GameState != null:
+			var spar_lead := GameState.get_first_non_egg_party_member(false)
+			if not spar_lead.is_empty():
+				lead_lv = clampi(int(spar_lead.get("level", 12)), 8, GameState.MAX_LEVEL)
 		var roster: Array[Dictionary] = []
 		match archetype:
 			"monsoon":
@@ -865,9 +867,9 @@ class _RelicAppraiserNPC extends StaticBody2D:
 		return "Relic Appraiser Desk"
 
 	func appraise_lead_creature() -> Dictionary:
-		if GameState == null or GameState.party.is_empty():
+		var lead: Dictionary = GameState.get_first_non_egg_party_member(false) if GameState != null else {}
+		if lead.is_empty():
 			return { "lead_name": "None", "held_item": "", "recommendation": "Bring a partner to appraise!" }
-		var lead: Dictionary = GameState.party[0]
 		var lname := str(lead.get("display_name", str(lead.get("species_id", "Partner")).capitalize()))
 		var held := str(lead.get("held_item", "")).strip_edges().to_lower()
 		var atk_v := int(lead.get("atk", 10))
@@ -1092,24 +1094,24 @@ class _TeaMasterNPC extends StaticBody2D:
 		if item.is_empty() or GameState == null:
 			return { "ok": false, "reason": "unknown_treat" }
 		var cost: int = int(item["price"])
-		if GameState == null or GameState.party.is_empty():
+		var tea_lead_idx := GameState.get_first_non_egg_party_index(false) if GameState != null else -1
+		if tea_lead_idx < 0:
 			return { "ok": false, "reason": "no_party" }
 		if not GameState.spend_currency(cost, false):
 			return { "ok": false, "reason": "insufficient_funds" }
 
 		match tid:
 			"warm_amber_tea":
-				GameState.add_creature_friendship(0, 25, false)
+				GameState.add_creature_friendship(tea_lead_idx, 25, false)
 				GameState.tea_held_item_buff_timer = GameState.TEA_HELD_ITEM_BUFF_DURATION_SEC
 			"spiced_cycad_brew":
-				GameState.add_creature_friendship(0, 20, false)
+				GameState.add_creature_friendship(tea_lead_idx, 20, false)
 				GameState.tea_berry_growth_charges += 1
 			"paleo_biscuit":
 				GameState.add_party_friendship(18, false)
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
-			if not GameState.party.is_empty():
-				AudioManager.play_cheerful_cry(GameState.party[0])
+			AudioManager.play_cheerful_cry(GameState.party[tea_lead_idx])
 		if auto_save:
 			GameState.save_game()
 		return { "ok": true, "treat_id": tid, "name": str(item["name"]) }

@@ -2598,15 +2598,19 @@ func _sync_actors(delta: float) -> void:
 				camera.look_at(Vector3(p3.x * 0.26, look_y, p3.z * 0.18 - 0.25), Vector3.UP)
 
 	if is_instance_valid(_follower_2d) and is_instance_valid(follower_billboard):
-		var has_lead := (GameState != null and not GameState.party.is_empty())
+		var lead_m := GameState.get_first_non_egg_party_member(false) if GameState != null else {}
+		var has_lead := not lead_m.is_empty()
 		follower_billboard.visible = has_lead and _follower_2d.visible
 		if follower_billboard.visible:
-			var lead_sp := str(GameState.party[0].get("species_id", "kindlony")).to_lower()
+			var lead_sp := str(lead_m.get("species_id", "kindlony")).to_lower()
+			var lead_sh := bool(lead_m.get("is_shiny", false))
 			if lead_sp != _follower_species_loaded:
 				_follower_species_loaded = lead_sp
 				var tex := BW2SpriteAtlas.get_species_texture(lead_sp)
 				if tex != null:
-					follower_billboard.set_creature_texture(tex, 1.08, false, true)
+					follower_billboard.set_creature_texture(tex, 1.08, false, true, lead_sp)
+					if follower_billboard.sprite != null:
+						ShinyVisuals.apply_to_sprite_3d(follower_billboard.sprite, lead_sp, lead_sh, false)
 			var f3 := _map_2d_to_3d(_follower_2d.position)
 			var elev := get_lab_elevation_y(_follower_2d.position) if room_kind == "valencius_lab" else (_get_elemental_gym_elevation_y(_follower_2d.position) if (room_kind == "trial_arena" and _is_elemental_gym) else (get_trial_arena_elevation_y(_follower_2d.position) if room_kind == "trial_arena" else 0.002))
 			var hop := absf(sin(_anim_t * 6.5)) * 0.08 if (_player_2d != null and _player_2d.velocity.length() > 6.0) else 0.0

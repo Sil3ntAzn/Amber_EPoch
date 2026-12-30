@@ -100,14 +100,10 @@ static func distribute_battle_exp(
 static func get_lead_party_level() -> int:
 	if GameState == null or GameState.party.is_empty():
 		return 1
-	for mon in GameState.party:
-		if not (mon is Dictionary):
-			continue
-		if bool((mon as Dictionary).get("is_egg", false)):
-			continue
-		if int((mon as Dictionary).get("hp", 0)) > 0:
-			return maxi(1, int((mon as Dictionary).get("level", 1)))
-	return maxi(1, int(GameState.party[0].get("level", 1)))
+	var lead := GameState.get_first_non_egg_party_member(true)
+	if not lead.is_empty():
+		return maxi(1, int(lead.get("level", 1)))
+	return 1
 
 
 static func should_repel_suppress_encounter(encounter_level: int) -> bool:

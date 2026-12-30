@@ -3493,6 +3493,72 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(tp_style_ok), str(ts_arch_ok),
 		])
 
+	# =========================================================================
+	# I8.40 (v1.8.62):
+	#  - Switch-out & switch-in cleanly reset Unburden, Flash Fire, Cursed Body Disable,
+	#    Magnet Rise, Choice Lock, Protosynthesis & Beast Boost volatiles!
+	#  - Synapse Link aura ignores unhatched Bug Fossil Eggs!
+	#  - GameState.get_first_non_egg_party_index/member & add_creature_friendship Egg guard!
+	#  - EncounterQoL.get_lead_party_level skips Slot-0 Egg even when non-Eggs are fainted!
+	# =========================================================================
+	var egg62: Dictionary = GameState.create_creature("kindlony", 1)
+	egg62["is_egg"] = true
+	egg62["ability"] = "synapse_link"
+	egg62["hp"] = 1 # Defensive test: even if hp > 0, Egg MUST NOT trigger Synapse Link or friendship!
+	egg62["friendship"] = 0
+	var bug62: Dictionary = GameState.create_creature("scizor", 50)
+	bug62["ability"] = "technician"
+	bug62["types"] = ["Bug", "Steel"]
+	bug62["hp"] = 0
+	_reset_party([egg62, bug62])
+	var non_egg_idx_ok: bool = GameState.get_first_non_egg_party_index(false) == 1 \
+		and str(GameState.get_first_non_egg_party_member(false).get("species_id", "")) == "scizor"
+	var egg_fr_after: int = GameState.add_creature_friendship(0, 50, false)
+	var egg_fr_guard_ok: bool = egg_fr_after == 0 and int(GameState.party[0].get("friendship", -1)) == 0
+	var repel_lv_ok: bool = EncounterQoL.get_lead_party_level() == 50
+	bug62["hp"] = int(bug62.get("max_hp", 140))
+	GameState.party[1] = bug62
+	var v62_arena: Node = await _spawn_arena({
+		"enemy_species": "blastoise",
+		"enemy_level": 50,
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p62: ArenaBattler = v62_arena.player_battler as ArenaBattler
+	p62.types = ["Bug", "Steel"]
+	p62.ability = "technician"
+	var synapse_egg_ok: bool = not AbilityManager.has_synapse_link_aura(p62)
+	# Switch-out & switch-in volatile cleanup!
+	p62._unburden_active = true
+	p62._flash_fire_boosted = true
+	p62._magnet_rise_timer = 10.0
+	p62._cursed_body_disabled_move = "tackle"
+	p62._cursed_body_disabled_turns = 3
+	p62._choice_locked_move_id = "tackle"
+	p62.beast_boost_stat = "spd"
+	p62.beast_boost_bonus = 0.45
+	p62.protosynthesis_active = true
+	p62.on_switch_out()
+	var sw_out_clean_ok: bool = (not p62._unburden_active) \
+		and (not p62._flash_fire_boosted) \
+		and p62._magnet_rise_timer <= 0.0 \
+		and p62._cursed_body_disabled_turns == 0 \
+		and p62._choice_locked_move_id.is_empty() \
+		and p62.beast_boost_bonus <= 0.0 \
+		and p62.beast_boost_stat.is_empty() \
+		and (not p62.protosynthesis_active)
+	p62.beast_boost_stat = "atk"
+	p62.beast_boost_bonus = 0.30
+	AbilityManager.on_switch_in(p62)
+	var sw_in_bb_clean_ok: bool = p62.beast_boost_bonus <= 0.0 and p62.beast_boost_stat.is_empty()
+	await _despawn(v62_arena)
+
+	_check(non_egg_idx_ok and egg_fr_guard_ok and repel_lv_ok and synapse_egg_ok and sw_out_clean_ok and sw_in_bb_clean_ok,
+		"I8.40 v1.8.62 NonEggLead=%s, EggFriend=%s, RepelLv=%s, SynapseEgg=%s, SwOutClean=%s, SwInBB=%s" % [
+			str(non_egg_idx_ok), str(egg_fr_guard_ok), str(repel_lv_ok),
+			str(synapse_egg_ok), str(sw_out_clean_ok), str(sw_in_bb_clean_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

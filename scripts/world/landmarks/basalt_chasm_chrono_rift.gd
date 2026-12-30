@@ -648,12 +648,16 @@ func _build_hd2d_stage_3d() -> void:
 	_follower_sprite_3d.shaded = false
 	_follower_sprite_3d.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	_follower_sprite_3d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if GameState != null and not GameState.party.is_empty():
-		var lead_sp := str(GameState.party[0].get("species_id", "kindlony")).strip_edges().to_lower()
+	var rift_lead := GameState.get_first_non_egg_party_member(false) if GameState != null else {}
+	if not rift_lead.is_empty():
+		var lead_sp := str(rift_lead.get("species_id", "kindlony")).strip_edges().to_lower()
 		var f_tex := BW2SpriteAtlas.get_species_texture(lead_sp)
 		if f_tex != null:
 			_follower_sprite_3d.texture = f_tex
 			_follower_sprite_3d.pixel_size = 0.88 / maxf(1.0, float(f_tex.get_height()))
+			ShinyVisuals.apply_to_sprite_3d(_follower_sprite_3d, lead_sp, bool(rift_lead.get("is_shiny", false)), false)
+	else:
+		_follower_sprite_3d.visible = false
 	hd2d_stage.add_child(_follower_sprite_3d)
 
 	# 9. Floating 3D [E] Interact Prompt (appears cleanly above nearby Spire or Swarmlord!)

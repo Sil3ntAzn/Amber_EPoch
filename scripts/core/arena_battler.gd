@@ -3144,8 +3144,19 @@ func on_switch_out() -> void:
 	AbilityManager.on_switch_out(self)
 	if is_instance_valid(_flash_tween) and _flash_tween.is_running():
 		_flash_tween.kill()
+	_choice_locked_move_id = ""
 	_sticky_web_debuffed = false
 	_grounded_by_move = false
+	_unburden_active = false
+	_flash_fire_boosted = false
+	_magnet_rise_timer = 0.0
+	_cursed_body_disabled_move = ""
+	_cursed_body_disabled_turns = 0
+	beast_boost_stat = ""
+	beast_boost_bonus = 0.0
+	protosynthesis_active = false
+	protosynthesis_stat = ""
+	protosynthesis_source = ""
 	_encore_timer = 0.0
 	_encore_move_id = ""
 	_destiny_bond_timer = 0.0

@@ -7890,10 +7890,32 @@ func swap_creature_active_move(
 	return { "ok": true, "move_id": clean_id, "replaced_move_id": replaced_id, "moves": moves }
 
 
+func get_first_non_egg_party_index(prefer_healthy: bool = true) -> int:
+	if prefer_healthy:
+		for i in range(party.size()):
+			var m: Variant = party[i]
+			if m is Dictionary and not bool((m as Dictionary).get("is_egg", false)) and int((m as Dictionary).get("hp", 0)) > 0:
+				return i
+	for i in range(party.size()):
+		var m2: Variant = party[i]
+		if m2 is Dictionary and not bool((m2 as Dictionary).get("is_egg", false)):
+			return i
+	return -1
+
+
+func get_first_non_egg_party_member(prefer_healthy: bool = true) -> Dictionary:
+	var idx := get_first_non_egg_party_index(prefer_healthy)
+	if idx >= 0 and idx < party.size() and party[idx] is Dictionary:
+		return party[idx] as Dictionary
+	return {}
+
+
 func add_creature_friendship(party_index: int, amount: int, auto_save: bool = false) -> int:
 	if party_index < 0 or party_index >= party.size():
 		return 0
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return int(member.get("friendship", 0))
 	var mult: int = PokeBallDatabase.get_friendship_gain_multiplier(member) if amount > 0 else 1
 	var cur: int = clampi(int(member.get("friendship", 70)) + amount * mult, 0, 255)
 	member["friendship"] = cur

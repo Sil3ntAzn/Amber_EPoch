@@ -78,7 +78,8 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 		else:
 			BattleSFX.play_cue("heal", self)
 
-	var lead_fr: int = int(GameState.party[0].get("friendship", 70)) if not GameState.party.is_empty() else 70
+	var camp_lead_m := GameState.get_first_non_egg_party_member(false) if GameState != null else {}
+	var lead_fr: int = int(camp_lead_m.get("friendship", 70)) if not camp_lead_m.is_empty() else 70
 	campsite_rested.emit(campsite_id, healed_count, lead_fr)
 
 	# 2. Launch CampBondingUI so the player can Pet / Toss Toy / Cook Stew with active party!

@@ -1000,12 +1000,13 @@ func _complete_stew_dish(ingredients: Array[String], sweet_hits: int, auto_save:
 		_spawn_party_actors()
 	if auto_save:
 		GameState.save_game()
+	var camp_lead := GameState.get_first_non_egg_party_member(false) if GameState != null else {}
 	if AudioManager != null:
 		if AudioManager.current_track_id == "bgm_cooking":
 			AudioManager.play_bgm("bgm_campfire", 0.55, true)
 		AudioManager.play_cue("sfx_stew_fanfare", false, 0.0)
-		if not GameState.party.is_empty():
-			AudioManager.play_partner_cry(GameState.party[0], 1.08)
+		if not camp_lead.is_empty():
+			AudioManager.play_partner_cry(camp_lead, 1.08)
 
 	if used_real_ingredients:
 		_set_status("Served %s %s (%s)! Full HP & +%d Bond + 15m %s!" % [
@@ -1015,7 +1016,7 @@ func _complete_stew_dish(ingredients: Array[String], sweet_hits: int, auto_save:
 		_set_status("Served %s! Restored HP & +%d Bond — gather Berries/Honey for 15m Overworld Buffs!" % [
 			stew_name, fr_gain
 		])
-	var lead_fr: int = int(GameState.party[0].get("friendship", 70)) if not GameState.party.is_empty() else 70
+	var lead_fr: int = int(camp_lead.get("friendship", 70)) if not camp_lead.is_empty() else 70
 	stew_cooked.emit(stew_name, buff_id, quality)
 	bonding_action_performed.emit("cook_stew", -1, lead_fr)
 	_refresh_labels()

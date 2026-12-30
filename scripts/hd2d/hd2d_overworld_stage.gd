@@ -4049,9 +4049,11 @@ func _sync_follower_texture() -> void:
 	follower_billboard.visible = f.visible and not f.is_recalled_in_orb and not f.species_id.is_empty()
 	if not follower_billboard.visible:
 		return
-	var lead_shiny: bool = false
-	if GameState != null and not GameState.party.is_empty():
-		lead_shiny = bool(GameState.party[0].get("is_shiny", false))
+	var lead_shiny: bool = bool(f.is_shiny)
+	if not lead_shiny and GameState != null:
+		var lead_m := GameState.get_first_non_egg_party_member(false)
+		if not lead_m.is_empty() and str(lead_m.get("species_id", "")).strip_edges().to_lower() == f.species_id.strip_edges().to_lower():
+			lead_shiny = bool(lead_m.get("is_shiny", false))
 	if f.species_id != _last_follower_species or lead_shiny != _last_follower_shiny:
 		_last_follower_species = f.species_id
 		_last_follower_shiny = lead_shiny

@@ -1558,14 +1558,18 @@ func _build_player_and_follower_actors() -> void:
 	follower_sprite_3d.shaded = false
 	add_child(follower_sprite_3d)
 
-	if GameState != null and not GameState.party.is_empty():
-		var lead_sp := str(GameState.party[0].get("species_id", "kindlony")).strip_edges().to_lower()
+	var shrine_lead := GameState.get_first_non_egg_party_member(false) if GameState != null else {}
+	if not shrine_lead.is_empty():
+		var lead_sp := str(shrine_lead.get("species_id", "kindlony")).strip_edges().to_lower()
 		var ftex := BW2SpriteAtlas.get_species_texture(lead_sp)
 		if ftex == null:
 			ftex = PortedDexLoader.get_base_sprite(lead_sp)
 		follower_sprite_3d.texture = ftex
 		if ftex != null:
 			follower_sprite_3d.pixel_size = clampf(1.05 / maxf(1.0, float(ftex.get_height())), 0.012, 0.034)
+			ShinyVisuals.apply_to_sprite_3d(follower_sprite_3d, lead_sp, bool(shrine_lead.get("is_shiny", false)), false)
+	else:
+		follower_sprite_3d.visible = false
 
 
 func _build_biome_particles() -> void:
