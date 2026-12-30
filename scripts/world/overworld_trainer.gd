@@ -389,6 +389,10 @@ func _has_clear_line_of_sight(target_pos: Vector2, player: OverworldPlayer) -> b
 func can_spot_player(player: OverworldPlayer) -> bool:
 	if not is_instance_valid(player) or player.movement_locked or not visible:
 		return false
+	if GameState != null and GameState.is_pause_menu_open:
+		return false
+	if MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0:
+		return false
 	var eff_range := _effective_sight_range_px()
 	if eff_range <= 0.0:
 		return false

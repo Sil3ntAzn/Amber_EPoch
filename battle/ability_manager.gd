@@ -1839,8 +1839,8 @@ static func on_after_hit(
 					emit_ability_proc(defender, "cursed_body", "DISABLED 3T")
 			else:
 				var pen_sec := float(d_ab.get("disable_cd_penalty", 2.5))
-				var cur_cd := float(attacker.move_cooldowns.get(move_data.move_id, 0.0))
-				attacker.move_cooldowns[move_data.move_id] = cur_cd + pen_sec
+				var cur_cd := float(attacker._move_cooldowns.get(move_data.move_id, 0.0))
+				attacker._move_cooldowns[move_data.move_id] = cur_cd + pen_sec
 				defender._emit_callout("CURSED BODY!", Color("#9A5CE6"), Vector2(0, -16))
 				emit_ability_proc(defender, "cursed_body", "+2.5s DISABLE")
 		# Pickup (in-battle 1x scavenge): if opponent consumed a berry and Pickup bearer has no item & HP < 75%, scavenge 15% heal!
@@ -2287,8 +2287,6 @@ static func on_weather_tick(battler: ArenaBattler, weather: int) -> void:
 		evaluate_quark_drive(battler)
 	if weather == GameState.Weather.SANDSTORM:
 		battler._apply_sandstorm_tick()
-	elif weather == GameState.Weather.SNOW and battler.pb_ranked_rules_enabled:
-		battler._apply_hail_tick()
 	var ab := get_ability_data(battler.ability)
 	if str(ab.get("category", "")) == "weather_heal" and weather == int(ab.get("weather", -1)):
 		if bool(ab.get("rain_cures_status", false)) and battler.status != ArenaBattler.StatusCondition.NONE:

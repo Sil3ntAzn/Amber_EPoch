@@ -1954,7 +1954,9 @@ func launch_basalt_chasm_rift() -> Dictionary:
 		return { "ok": false, "reason": "missing_rift_scene" }
 	if GameState != null:
 		var ret_scene := str(get_tree().current_scene.scene_file_path) if (get_tree() != null and get_tree().current_scene != null) else "res://scenes/overworld/basalt_haven.tscn"
-		GameState.snapshot_overworld_return_state(ret_scene, Vector2.ZERO, Vector2.DOWN)
+		var live_p := get_tree().get_first_node_in_group("player") as Node2D if get_tree() != null else null
+		var ret_pos := live_p.global_position if is_instance_valid(live_p) else GameState.last_saved_position
+		GameState.snapshot_overworld_return_state(ret_scene, ret_pos, Vector2.DOWN)
 	if AudioManager != null:
 		AudioManager.play_sfx("sfx_shrine_awaken", 0.02, -2.5)
 	if perform_scene_change and is_inside_tree():
@@ -1987,7 +1989,9 @@ func launch_mythic_echo_battle(echo_id: String = "") -> Dictionary:
 	var payload := OperationSynapseManager.build_boss_encounter_payload(sid, lv, bonus_rolls, eid, ret_scene)
 	if GameState != null:
 		GameState.pending_battle_context = payload.duplicate(true)
-		GameState.snapshot_overworld_return_state(ret_scene, Vector2.ZERO, Vector2.DOWN)
+		var live_p2 := get_tree().get_first_node_in_group("player") as Node2D if get_tree() != null else null
+		var ret_pos2 := live_p2.global_position if is_instance_valid(live_p2) else GameState.last_saved_position
+		GameState.snapshot_overworld_return_state(ret_scene, ret_pos2, Vector2.DOWN)
 	if AudioManager != null:
 		AudioManager.play_sfx("sfx_shrine_awaken", 0.02, -2.5)
 	if perform_scene_change and is_inside_tree():

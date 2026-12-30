@@ -71,6 +71,8 @@ var _enemy_pp_by_slot: Dictionary = {}       # enemy_slot_key -> { move_id: int 
 var _battler_state: Dictionary = {}          # instance_id -> { turns_on_field, sleep_turns, flinched, protect_active, two_turn_move, two_turn_target, toxic_n, taunt_turns, encore_turns, encore_move_id, perish_count }
 var _weather_turns_left: int = 0
 var _terrain_turns_left: int = 0
+var _tracked_weather_id: int = 0
+var _tracked_terrain_id: int = 0
 var _trick_room_turns_left: int = 0
 var _side_screens_turns: Dictionary = { "player": {}, "enemy": {} } # screen_name -> turns_left
 var _side_wish_turns: Dictionary = { "player": {}, "enemy": {} }    # { turns: int, heal: int }
@@ -212,6 +214,7 @@ func activate(initial_message: String = "") -> void:
 	if GameState != null:
 		GameState.turn_based_field_timers_paused = true
 	_ensure_all_battlers_initialized()
+	sync_timers_from_realtime()
 	if is_instance_valid(arena_scene.battle_hud):
 		arena_scene.battle_hud.set_turn_based_mode(true, turn_number)
 	_sync_hud_field_turns()
@@ -275,13 +278,52 @@ func _clear_transient_turn_flags(b: ArenaBattler) -> void:
 
 
 func _set_two_turn_sprite_hidden(b: ArenaBattler, vanished: bool) -> void:
-	if not is_instance_valid(b) or not is_instance_valid(arena_scene):
+	if not is_instance_valid(b):
+		return
+	b._two_turn_vanished = vanished
+	if not is_instance_valid(arena_scene):
 		return
 	if is_instance_valid(arena_scene.pb_engine):
 		for f in arena_scene.pb_engine.get_all_fighters():
 			if is_instance_valid(f) and f.battler == b and is_instance_valid(f.billboard) and is_instance_valid(f.billboard.sprite):
+				f.billboard.base_modulate.a = 0.22 if vanished else 1.0
 				f.billboard.sprite.modulate.a = 0.22 if vanished else 1.0
 				return
+
+
+func sync_timers_from_realtime() -> void:
+	## Converts any live Real-Time field/screen/status timers into Classic Turn-Based turn counters
+	## so toggling RT -> TB never permanently freezes Reflect, Light Screen, Tailwind, Trick Room,
+	## Wish, Taunt, Encore, Perish Song, or Destiny Bond!
+	if GameState != null:
+		for side_k in ["player", "enemy"]:
+			var scr_map: Dictionary = _side_screens_turns[side_k] as Dictionary
+			for sname in ["reflect", "light_screen", "aurora_veil", "tailwind"]:
+				if GameState.has_side_screen(side_k, sname) and int(scr_map.get(sname, 0)) <= 0:
+					scr_map[sname] = 4 if sname == "tailwind" else 5
+			if GameState.pending_wishes.has(side_k) and (_side_wish_turns[side_k] as Dictionary).is_empty():
+				var sw: Dictionary = GameState.pending_wishes[side_k] as Dictionary
+				if float(sw.get("time_left", 0.0)) > 0.0 and int(sw.get("heal_amount", 0)) > 0:
+					_side_wish_turns[side_k] = { "turns": 1, "heal": int(sw["heal_amount"]), "slot": 0 }
+					GameState.pending_wishes[side_k] = {}
+		if GameState.is_trick_room_active() and _trick_room_turns_left <= 0:
+			_trick_room_turns_left = 5
+	for b in _get_active_player_battlers() + _get_active_enemy_battlers():
+		if not is_instance_valid(b):
+			continue
+		var bs := _get_bstate(b)
+		if b._taunt_timer > 0.0 and int(bs.get("taunt_turns", 0)) <= 0:
+			bs["taunt_turns"] = maxi(1, int(ceil(b._taunt_timer / 4.0)))
+		if b._encore_timer > 0.0 and not b._encore_move_id.is_empty() and int(bs.get("encore_turns", 0)) <= 0:
+			bs["encore_turns"] = maxi(1, int(ceil(b._encore_timer / 4.0)))
+			bs["encore_move_id"] = b._encore_move_id
+		if b._perish_count > 0 and int(bs.get("perish_count", 0)) <= 0:
+			bs["perish_count"] = b._perish_count
+		if b._destiny_bond_timer > 0.0:
+			bs["destiny_bond"] = true
+			b._destiny_bond_timer = 0.0
+		if b._monarch_haste_timer > 0.0 and int(bs.get("monarch_haste_turns", 0)) <= 0:
+			bs["monarch_haste_turns"] = 2
 
 
 func set_capture_sequence_hidden(hidden: bool) -> void:
@@ -329,14 +371,21 @@ func _sync_entry_field_turn_counters(b: ArenaBattler) -> void:
 	var hitem := b.get_held_item_id()
 	if _is_any_extreme_weather_active():
 		_weather_turns_left = 0
-	elif GameState.active_weather != GameState.Weather.NONE and _weather_turns_left <= 0:
+		_tracked_weather_id = GameState.active_weather
+	elif GameState.active_weather != GameState.Weather.NONE and (_weather_turns_left <= 0 or GameState.active_weather != _tracked_weather_id):
 		var ext_w := (GameState.active_weather == GameState.Weather.SUN and hitem == "heat_rock") \
 			or (GameState.active_weather == GameState.Weather.RAIN and hitem == "damp_rock") \
 			or (GameState.active_weather == GameState.Weather.SANDSTORM and hitem == "smooth_rock") \
 			or (GameState.active_weather == GameState.Weather.SNOW and hitem == "icy_rock")
 		_weather_turns_left = 8 if ext_w else 5
-	if GameState.active_terrain != GameState.Terrain.NONE and _terrain_turns_left <= 0:
+		_tracked_weather_id = GameState.active_weather
+	elif GameState.active_weather == GameState.Weather.NONE:
+		_tracked_weather_id = GameState.Weather.NONE
+	if GameState.active_terrain != GameState.Terrain.NONE and (_terrain_turns_left <= 0 or GameState.active_terrain != _tracked_terrain_id):
 		_terrain_turns_left = 8 if hitem == "terrain_extender" else 5
+		_tracked_terrain_id = GameState.active_terrain
+	elif GameState.active_terrain == GameState.Terrain.NONE:
+		_tracked_terrain_id = GameState.Terrain.NONE
 	_sync_hud_field_turns()
 
 
@@ -1270,6 +1319,18 @@ func _is_move_locked_in_classic(b: ArenaBattler, is_player_side: bool, slot_idx:
 	if not choice_lock.is_empty() and mv.move_id != choice_lock:
 		return true
 	var encore_lock := str(bs.get("encore_move_id", "")) if int(bs.get("encore_turns", 0)) > 0 else ""
+	if not encore_lock.is_empty():
+		var enc_mv: MoveVFXData = null
+		for cand_m in b.moves:
+			if cand_m != null and cand_m.move_id == encore_lock:
+				enc_mv = cand_m
+				break
+		if enc_mv == null or get_current_pp(b, is_player_side, slot_idx, enc_mv) <= 0:
+			bs["encore_turns"] = 0
+			bs["encore_move_id"] = ""
+			b._encore_timer = 0.0
+			b._encore_move_id = ""
+			encore_lock = ""
 	if not encore_lock.is_empty() and mv.move_id != encore_lock:
 		return true
 	var taunted := int(bs.get("taunt_turns", 0)) > 0
@@ -2460,13 +2521,9 @@ func _execute_full_turn() -> void:
 						while not _pending_sendout_announce.is_empty():
 							var ps_line: String = str(_pending_sendout_announce.pop_front())
 							await _show_turn_message(ps_line, 0.65)
-			if _forced_faint_switch:
-				is_executing_turn = false
-				_open_party_menu(true)
-				return
 
-	# End-of-Turn Classic Pokémon Phase!
-	if active and is_instance_valid(arena_scene) and not arena_scene._battle_over and not _forced_faint_switch:
+	# End-of-Turn Classic Pokémon Phase! Always runs for surviving battlers even if a slot fainted mid-turn!
+	if active and is_instance_valid(arena_scene) and not arena_scene._battle_over:
 		await _resolve_end_of_turn()
 
 	is_executing_turn = false
@@ -2721,11 +2778,42 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var prev_spread_mult := attacker.pb_damage_multiplier
 	if is_multi_spread:
 		attacker.pb_damage_multiplier = prev_spread_mult * 0.75
+	var is_triple_boss_target: bool = (
+		is_p
+		and not target.is_player
+		and is_instance_valid(arena_scene.triple_boss_controller)
+		and arena_scene.triple_boss_controller.is_active()
+	)
+	var prev_tb_supp := target._suppress_faint_for_triple_boss
+	if is_triple_boss_target:
+		target.types = [arena_scene.triple_boss_controller.get_active_head_element_type()]
+		target._suppress_faint_for_triple_boss = true
 	var prev_tgt_windup := target._is_winding_up_attack
 	if thunderclap_interrupt:
 		target._is_winding_up_attack = true
 	var res: Dictionary = attacker.use_move(mv, target)
 	target._is_winding_up_attack = prev_tgt_windup
+	target._suppress_faint_for_triple_boss = prev_tb_supp
+	if is_triple_boss_target:
+		var tbc: Variant = arena_scene.triple_boss_controller
+		var raw_boss_dealt: int = int(res.get("damage", 0))
+		if raw_boss_dealt > 0:
+			var hres: Dictionary = tbc.apply_damage_to_targeted_head(raw_boss_dealt, mv)
+			res["damage"] = int(hres.get("damage", raw_boss_dealt))
+			res["head_index"] = int(hres.get("head_index", tbc.active_target_index))
+			res["head_broken"] = bool(hres.get("head_broken", false))
+			res["was_tri_broken"] = bool(hres.get("was_tri_broken", false))
+			res["apex_overdrive"] = bool(hres.get("apex_overdrive", false))
+		target.max_hp = tbc.get_total_max_hp()
+		target.hp = tbc.get_total_hp()
+		if target.hp > 0:
+			if target.state == ArenaBattler.State.FAINT:
+				target.state = ArenaBattler.State.IDLE
+			target.types = [tbc.get_active_head_element_type()]
+			target.hp_changed.emit(target.hp, target.max_hp)
+		else:
+			target.hp_changed.emit(0, target.max_hp)
+			target._handle_faint(attacker)
 	if mv.category == MoveVFXData.Category.STATUS and attacker.has_ability("thermal_updraft") and attacker.hp > 0:
 		attacker._thermal_updraft_timer = 1.0
 	if is_multi_spread:
@@ -2754,7 +2842,10 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				if sp_slot_i >= 0 and sp_slot_i < dst_arr_s.size() and is_instance_valid(dst_arr_s[sp_slot_i]):
 					sp_dst_xz = dst_arr_s[sp_slot_i].arena_pos_xz
 			attacker.pb_damage_multiplier = prev_spread_mult * 0.75
+			var prev_once_supp := attacker._suppress_attacker_once_per_cast
+			attacker._suppress_attacker_once_per_cast = true
 			var sp_res: Dictionary = attacker.use_move(mv, sp_tgt)
+			attacker._suppress_attacker_once_per_cast = prev_once_supp
 			attacker.pb_damage_multiplier = prev_spread_mult
 			var sp_dmg := int(sp_res.get("damage", 0))
 			if sp_dmg > 0 or bool(sp_res.get("blocked_by_protect", false)):
@@ -3122,19 +3213,21 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			arena_scene._finish_and_exit_battle("flee")
 		return
 
-	# 7. Check for Faint / Destiny Bond!
-	var target_replaced_sync := (not is_p and bool(_player_replaced_this_turn.get(opp_list.find(target), false))) \
-		or (is_p and bool(_enemy_replaced_this_turn.get(opp_list.find(target), false))) \
+	# 7. Check for Faint / Destiny Bond! (Phazed targets dragged out via Roar/Dragon Tail are ALIVE — never narrate "fainted!" or trigger Destiny Bond!)
+	var was_phazed_target := mv.forces_target_switch and _last_forced_switch_result == "switched"
+	var target_replaced_sync := (not was_phazed_target) and (
+		(not is_p and bool(_player_replaced_this_turn.get(opp_list.find(target), false)))
+		or (is_p and bool(_enemy_replaced_this_turn.get(opp_list.find(target), false)))
 		or (is_instance_valid(target) and target.species_id != pre_target_species)
-	if is_instance_valid(target) and pre_target_hp > 0 and (target.hp <= 0 or target_replaced_sync):
+	)
+	if is_instance_valid(target) and pre_target_hp > 0 and (not was_phazed_target) and (target.hp <= 0 or target_replaced_sync):
 		await _show_turn_message("%s fainted!" % tgt_label, 0.78)
 		if pre_target_dbond and dealt > 0 and is_instance_valid(attacker):
 			if attacker.hp > 0:
 				attacker.hp = 0
-				attacker.state = ArenaBattler.State.FAINT
 				attacker._sync_hp_to_party()
 				attacker.hp_changed.emit(0, attacker.max_hp)
-				attacker.fainted.emit(attacker)
+				attacker._handle_faint(target)
 			await _show_turn_message("%s took its attacker down with it!" % tgt_label, 0.78)
 
 	# Narrate additional spread-target hits & faints in 2v2 Doubles / 1v3 Bosses!
@@ -3447,7 +3540,7 @@ func _apply_eot_damage_with_faint(b: ArenaBattler, dmg: int, chip_msg: String, h
 	while not _pending_sendout_announce.is_empty():
 		var s_line: String = str(_pending_sendout_announce.pop_front())
 		await _show_turn_message(s_line, 0.65)
-	return (not active) or arena_scene._battle_over or _forced_faint_switch
+	return (not active) or arena_scene._battle_over
 
 
 func _apply_eot_damage(b: ArenaBattler, dmg: int) -> void:
@@ -3457,8 +3550,7 @@ func _apply_eot_damage(b: ArenaBattler, dmg: int) -> void:
 	b._sync_hp_to_party()
 	b.hp_changed.emit(b.hp, b.max_hp)
 	if b.hp <= 0:
-		b.state = ArenaBattler.State.FAINT
-		b.fainted.emit(b)
+		b._handle_faint(null)
 
 
 func _apply_eot_heal(b: ArenaBattler, amt: int) -> void:

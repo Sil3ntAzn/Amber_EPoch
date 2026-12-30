@@ -542,7 +542,7 @@ func _finish_current_page_instantly() -> void:
 	_body.visible_characters = -1
 	_stop_typewriter_bleeps()
 	_swap_expression_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, -1))
-	_por.position.y = 6.0
+	_por.position.y = 2.0
 	if is_instance_valid(_ff_lbl):
 		_ff_lbl.visible = false
 	# Arm brief 0.12s advance_debounce_timer so a fast double-tap never accidentally skips the next line!
@@ -582,6 +582,13 @@ func _open_choice_modal() -> void:
 		b.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
 		b.add_theme_font_size_override("font_size", 7)
 		var cap_ci := ci
+		b.mouse_entered.connect(func() -> void:
+			if _choice_open and _selected_choice_idx != cap_ci:
+				_selected_choice_idx = cap_ci
+				_refresh_choice_highlights()
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cursor", 0.01, -5.0, "SFX_UI")
+		)
 		b.pressed.connect(func() -> void: _confirm_choice(cap_ci))
 		vb.add_child(b)
 		_choice_buttons.append(b)
@@ -772,6 +779,15 @@ func _input(event: InputEvent) -> void:
 	if not is_pressed and event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if _choice_open:
+				# Let Godot GUI deliver clicks directly to the hovered choice Button (or hit-test explicitly)!
+				for bi in range(_choice_buttons.size()):
+					var cb := _choice_buttons[bi]
+					if is_instance_valid(cb) and cb.get_global_rect().has_point(mb.position):
+						get_viewport().set_input_as_handled()
+						_confirm_choice(bi)
+						return
+				return
 			is_pressed = true
 	if not is_pressed and event is InputEventKey:
 		var k := event as InputEventKey

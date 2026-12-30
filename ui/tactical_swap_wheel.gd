@@ -252,6 +252,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var is_pressed := event.is_pressed()
 		var is_echo := (event is InputEventKey and (event as InputEventKey).echo)
 		if is_pressed and not is_echo:
+			if is_open and is_faint_switch:
+				get_viewport().set_input_as_handled()
+				return
 			if can_open_check.is_valid() and not bool(can_open_check.call()):
 				get_viewport().set_input_as_handled()
 				return
@@ -303,6 +306,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				KEY_I:
 					get_viewport().set_input_as_handled()
+					if is_faint_switch:
+						return
 					var inspect_i := _selected_cursor_idx if (_selected_cursor_idx >= 0 and _selected_cursor_idx < GameState.party.size()) else _active_party_index
 					close_wheel(true)
 					inspect_requested.emit(inspect_i)
@@ -331,6 +336,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				JOY_BUTTON_BACK, JOY_BUTTON_Y:
 					get_viewport().set_input_as_handled()
+					if is_faint_switch:
+						return
 					var target_i := _selected_cursor_idx if (_selected_cursor_idx >= 0 and _selected_cursor_idx < GameState.party.size()) else _active_party_index
 					close_wheel(true)
 					inspect_requested.emit(target_i)

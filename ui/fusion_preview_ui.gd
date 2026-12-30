@@ -206,12 +206,15 @@ func confirm_fuse(orientation: String = "forward", consume_splicer: bool = true,
 		GameState.save_game()
 
 	var fused_mon: Dictionary = GameState.party[fused_idx].duplicate(true) if fused_idx < GameState.party.size() else {}
+	# Invalidate stale preview indices immediately so clicking FUSE again cannot splice shifted party members!
+	_preview_data.clear()
+	_idx_a = -1
+	_idx_b = -1
 	fusion_confirmed.emit(fused_idx, orientation, chosen_ab, fused_mon)
 	_set_status("SPLICED %s (%s)! Inherited Ability: %s." % [str(fused_mon.get("display_name", "Fusion")).to_upper(), chosen_var.to_upper(), chosen_ab.replace("_", " ").capitalize()])
 
 	# Launch ~1.8s Infinite Fusion-style Resonance Splice sequence + blended Head/Body cry & -10 dB BGM duck!
 	play_splice_animation(h_sp, b_sp, fused_mon, chosen_var)
-	_refresh_visuals()
 	return {
 		"ok": true,
 		"party_index": fused_idx,

@@ -448,6 +448,9 @@ func cycle_reversed_alt(delta: int) -> int:
 	return _reversed_variant_idx
 
 
+var preserve_higher_level: bool = false
+
+
 func confirm_fusion(use_reversed: bool = false, auto_save: bool = false) -> Dictionary:
 	var pair := get_selected_party_pair()
 	if pair.x < 0 or pair.y < 0:
@@ -455,12 +458,22 @@ func confirm_fusion(use_reversed: bool = false, auto_save: bool = false) -> Dict
 
 	var head_idx: int = pair.y if use_reversed else pair.x
 	var body_idx: int = pair.x if use_reversed else pair.y
+	var max_parent_lv: int = maxi(int(GameState.party[head_idx].get("level", 1)), int(GameState.party[body_idx].get("level", 1)))
 	var chosen_var: String = _reversed_variant if use_reversed else _forward_variant
 	var chosen_idx: int = _reversed_variant_idx if use_reversed else _forward_variant_idx
 
 	var res := GameState.fuse_party_members(head_idx, body_idx, chosen_var, chosen_idx, auto_save)
 	if not bool(res.get("ok", false)):
 		return res
+
+	var fused_idx: int = int(res["party_index"])
+	if preserve_higher_level and fused_idx >= 0 and fused_idx < GameState.party.size():
+		if int(GameState.party[fused_idx].get("level", 1)) < max_parent_lv:
+			GameState.party[fused_idx]["level"] = max_parent_lv
+			GameState._recalculate_member_stats(GameState.party[fused_idx])
+			GameState.party[fused_idx]["hp"] = int(GameState.party[fused_idx].get("max_hp", 20))
+			res["creature"] = GameState.party[fused_idx].duplicate(true)
+			GameState.party_changed.emit()
 
 	var fused_mon: Dictionary = res["creature"] as Dictionary
 	if AudioManager != null:
@@ -1414,6 +1427,11 @@ func _refresh_tricore_preview() -> void:
 		_tri_ab_lbl.text = "ABILITY: ---"
 		_tri_sprite.texture = null
 		_tri_sprite.material = null
+		_tri_sprite.modulate = Color.WHITE
+		if is_instance_valid(_tri_padlock_icon):
+			_tri_padlock_icon.visible = false
+		if is_instance_valid(_tri_lock_banner):
+			_tri_lock_banner.visible = false
 		_tri_fuse_btn.disabled = true
 		_tri_sprite_btn.disabled = true
 		_tri_move_pool.clear()

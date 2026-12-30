@@ -3244,7 +3244,13 @@ func dismiss_repel_reuse_prompt() -> void:
 
 
 func is_blocking_pause_menu() -> bool:
-	return is_repel_reuse_prompt_open()
+	if is_repel_reuse_prompt_open():
+		return true
+	if is_instance_valid(player) and player.is_input_locked():
+		return true
+	if RoamingCutsceneDirector != null and RoamingCutsceneDirector.is_playing():
+		return true
+	return false
 
 
 func _on_player_back_strike(_creature: Node) -> void:
@@ -3542,9 +3548,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("open_map"):
 		if is_instance_valid(_world_map_popup):
 			return
+		if is_instance_valid(player) and player.is_input_locked():
+			return
 		if MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0:
 			return
 		if GameState != null and GameState.is_pause_menu_open:
+			return
+		if RoamingCutsceneDirector != null and RoamingCutsceneDirector.is_playing():
 			return
 		if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
 			return

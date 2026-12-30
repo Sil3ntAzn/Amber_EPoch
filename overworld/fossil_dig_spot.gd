@@ -82,8 +82,11 @@ func refresh_spot_state() -> void:
 		_col.disabled = not avail
 
 
+var _active_dig_ui: FossilDigMiniGame = null
+
+
 func interact(_player: OverworldPlayer = null) -> void:
-	if not can_excavate():
+	if not can_excavate() or is_instance_valid(_active_dig_ui):
 		return
 
 	if use_underground_minigame and is_inside_tree():
@@ -91,9 +94,12 @@ func interact(_player: OverworldPlayer = null) -> void:
 			_player.set_movement_locked(true)
 		var dig_scene: PackedScene = load("res://ui/fossil_dig.tscn") as PackedScene
 		var dig_ui: FossilDigMiniGame = (dig_scene.instantiate() as FossilDigMiniGame) if dig_scene != null else FossilDigMiniGame.new()
+		_active_dig_ui = dig_ui
 		dig_ui.generate_wall(dig_wall_site_id if not dig_wall_site_id.is_empty() else "amber_spine_pass")
-		get_tree().root.add_child(dig_ui)
+		var host_parent: Node = get_tree().current_scene if (get_tree() != null and is_instance_valid(get_tree().current_scene)) else get_tree().root
+		host_parent.add_child(dig_ui)
 		dig_ui.closed.connect(func() -> void:
+			_active_dig_ui = null
 			if is_instance_valid(_player):
 				_player.set_movement_locked(false)
 		, CONNECT_ONE_SHOT)

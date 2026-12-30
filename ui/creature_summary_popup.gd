@@ -64,6 +64,7 @@ var _rename_edit: LineEdit = null
 var _relic_modal: Control = null
 var _manage_feedback_lbl: Label = null
 var _footer_lbl: Label = null
+var overlay_layer_override: int = -1
 
 
 func setup(p_party_index: int = 0, p_font: Font = null, p_from_box: bool = false, p_in_battle: bool = false) -> void:
@@ -81,7 +82,7 @@ func _get_source_list() -> Array:
 
 func _ready() -> void:
 	MesozoicUIStyle.push_modal_overlay(self)
-	layer = 88 if from_box else (87 if in_battle_locked else 78)
+	layer = overlay_layer_override if overlay_layer_override >= 0 else (88 if from_box else (87 if in_battle_locked else 78))
 	if process_mode == Node.PROCESS_MODE_INHERIT:
 		process_mode = Node.PROCESS_MODE_WHEN_PAUSED if in_battle_locked else Node.PROCESS_MODE_ALWAYS
 	_font = MesozoicUIStyle.get_pixel_font()
@@ -1502,7 +1503,7 @@ func _build_overview_tab(mon: Dictionary) -> void:
 		var_btn.pressed.connect(func() -> void: cycle_active_fusion_variant())
 		fusion_row.add_child(var_btn)
 
-		var rev_count := int(GameState.bag.get("amber_reverser", 0)) + int(GameState.bag.get("dna_reverser", 0))
+		var rev_count := int(GameState.bag.get("helix_reverser", 0)) + int(GameState.bag.get("amber_reverser", 0)) + int(GameState.bag.get("dna_reverser", 0))
 		var can_rev := GameState.can_reverse_party_fusion(party_index, is_at_valencius_lab)
 		var rev_txt := "REVERSE (LAB)" if is_at_valencius_lab else "REVERSE (x%d)" % rev_count
 		var rev_btn := _make_compact_button(rev_txt, false, 4, 2, 1)

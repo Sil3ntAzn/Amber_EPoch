@@ -600,8 +600,9 @@ func _apply_pending_spawn_or_return() -> void:
 		global_position = respawn_pos as Vector2
 		return
 
-	# 2. Battle return-coordinate restoration (win, catch, flee)
-	var ret_state: Dictionary = GameState.consume_overworld_return_state()
+	# 2. Battle return-coordinate restoration (win, catch, flee) — strictly validate scene path!
+	var cur_scene_p := str(get_tree().current_scene.scene_file_path) if (get_tree() != null and get_tree().current_scene != null) else ""
+	var ret_state: Dictionary = GameState.consume_overworld_return_state(cur_scene_p)
 	if not ret_state.is_empty():
 		var pos_val: Variant = ret_state.get("position", global_position)
 		if pos_val is Vector2:

@@ -2285,14 +2285,54 @@ const EVOLUTION_RELICS: Dictionary = {
 	"hard_stone":      { "display_name": "Hard Stone",      "species_id": "ambree", "into": "lithobreon", "price": 2100, "bp_cost": 12, "desc": "Dense basalt evolution stone. Evolves Ambree into Lithobreon." },
 	"amber_fossil":    { "display_name": "Amber Fossil",    "species_id": "ambree", "into": "lithobreon", "price": 2400, "bp_cost": 14, "desc": "Crystallized resin fossil. Evolves Ambree into Lithobreon." },
 	"amber_core":      { "display_name": "Amber Core",      "species_id": "ambree", "into": "primebreon", "price": 0,    "bp_cost": 0,  "desc": "Primordial Worldhearth core. Awakens Ambree into Primebreon without being consumed." },
-	"moon_stone":      { "display_name": "Moon Stone",      "species_id": "*",      "into": "",           "price": 2100, "bp_cost": 12, "desc": "Lunar mineral stone. Evolves Clefairy, Jigglypuff, and Nidorino." },
-	"sun_stone":       { "display_name": "Sun Stone",       "species_id": "*",      "into": "",           "price": 2100, "bp_cost": 12, "desc": "Radiant solar stone. Evolves Gloom into Bellossom and Sunkern into Sunflora." },
+	"volcanic_core":   { "display_name": "Volcanic Core",   "species_id": "ambree", "into": "pyrobreon",  "price": 2400, "bp_cost": 14, "desc": "Molten subterranean core unearthed from fossil strata. Evolves Fire-stone species and Ambree into Pyrobreon." },
+	"moon_stone":      { "display_name": "Moon Stone",      "species_id": "",       "into": "",           "price": 2100, "bp_cost": 12, "desc": "Lunar mineral stone. Evolves Clefairy, Jigglypuff, Nidorina, and Nidorino." },
+	"sun_stone":       { "display_name": "Sun Stone",       "species_id": "",       "into": "",           "price": 2100, "bp_cost": 12, "desc": "Radiant solar stone. Evolves Gloom into Bellossom and Sunkern into Sunflora." },
 	# --- Operation Synapse Tyranid Bio-Form Evolution Catalysts ---
-	"sky_stone":       { "display_name": "Sky Stone",       "species_id": "*", "into": "", "price": 2400, "bp_cost": 14, "desc": "Aerodynamic Hive catalyst. Evolves Hormite into Gargoyl or Lv.45+ Warriarch into Winged Hive Tyrant." },
-	"dusk_stone":      { "display_name": "Dusk Stone",      "species_id": "*", "into": "", "price": 2600, "bp_cost": 16, "desc": "Shadow-resonant Swarm stone. Evolves Genestealth into Broodlord." },
-	"synapse_shard":   { "display_name": "Synapse Shard",   "species_id": "*", "into": "", "price": 2800, "bp_cost": 16, "desc": "Psychic Hive crystal. Evolves Genestealth into Neurolictor." },
-	"deep_core_stone": { "display_name": "Deep Core Stone", "species_id": "*", "into": "", "price": 3200, "bp_cost": 18, "desc": "Tectonic subterranean ore. Evolves Lv.40+ Ravenite into Mawloc." },
-	"shadow_mantle":   { "display_name": "Shadow Mantle",   "species_id": "*", "into": "", "price": 3600, "bp_cost": 20, "desc": "Adaptive chameleon cloak. Evolves Lv.50+ Lictoris into Deathleaper." },
+	"sky_stone":       { "display_name": "Sky Stone",       "species_id": "", "into": "", "price": 2400, "bp_cost": 14, "desc": "Aerodynamic Hive catalyst. Evolves Hormite into Gargoyl or Lv.45+ Warriarch into Winged Hive Tyrant." },
+	"dusk_stone":      { "display_name": "Dusk Stone",      "species_id": "", "into": "", "price": 2600, "bp_cost": 16, "desc": "Shadow-resonant Swarm stone. Evolves Genestealth into Broodlord and Ghost/Dark stone species." },
+	"synapse_shard":   { "display_name": "Synapse Shard",   "species_id": "", "into": "", "price": 2800, "bp_cost": 16, "desc": "Psychic Hive crystal. Evolves Genestealth into Neurolictor." },
+	"deep_core_stone": { "display_name": "Deep Core Stone", "species_id": "", "into": "", "price": 3200, "bp_cost": 18, "desc": "Tectonic subterranean ore. Evolves Lv.40+ Ravenite into Mawloc." },
+	"shadow_mantle":   { "display_name": "Shadow Mantle",   "species_id": "", "into": "", "price": 3600, "bp_cost": 20, "desc": "Adaptive chameleon cloak. Evolves Lv.50+ Lictoris into Deathleaper." },
+}
+
+const CLASSIC_STONE_EVOLUTIONS: Dictionary = {
+	"fire_stone": {
+		"eevee": "flareon", "vulpix": "ninetales", "growlithe": "arcanine",
+		"pansear": "simisear", "capsakid": "scovillain",
+	},
+	"volcanic_core": {
+		"eevee": "flareon", "vulpix": "ninetales", "growlithe": "arcanine",
+		"ambree": "pyrobreon",
+	},
+	"water_stone": {
+		"eevee": "vaporeon", "poliwhirl": "poliwrath", "shellder": "cloyster",
+		"staryu": "starmie", "lombre": "ludicolo", "panpour": "simipour",
+	},
+	"thunder_stone": {
+		"eevee": "jolteon", "pikachu": "raichu", "magneton": "magnezone",
+		"eelektrik": "eelektross", "charjabug": "vikavolt", "nosepass": "probopass",
+	},
+	"leaf_stone": {
+		"eevee": "leafeon", "gloom": "vileplume", "weepinbell": "victreebel",
+		"exeggcute": "exeggutor", "nuzleaf": "shiftry", "pansage": "simisage",
+	},
+	"ice_stone": {
+		"eevee": "glaceon", "vulpix_alola": "ninetales_alola", "sandshrew_alola": "sandslash_alola",
+		"cetoddle": "cetitan",
+	},
+	"moon_stone": {
+		"nidorina": "nidoqueen", "nidorino": "nidoking", "clefairy": "clefable",
+		"jigglypuff": "wigglytuff", "skitty": "delcatty", "munna": "musharna",
+	},
+	"sun_stone": {
+		"gloom": "bellossom", "sunkern": "sunflora", "cottonee": "whimsicott",
+		"petilil": "lilligant", "helioptile": "heliolisk",
+	},
+	"dusk_stone": {
+		"murkrow": "honchkrow", "misdreavus": "mismagius",
+		"lampent": "chandelure", "doublade": "aegislash",
+	},
 }
 
 # Paleo-Tech Fishing Rods (Key Items — Old -> Good -> Super tier progression!)
@@ -2632,6 +2672,21 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 		"display_name": "Molten Core Relic",
 		"flag": "has_molten_core",
 		"desc": "A volcanic obsidian heart pulsing with Triassic mantle heat. Unseals the Worldhearth Magma Vault pedestal.",
+	},
+	"ptero_whistle": {
+		"display_name": "Ptero-Whistle",
+		"flag": "has_ptero_whistle",
+		"desc": "Carved amber wind-flute that summons a Sky-Pteranodon for instant Fast Travel across discovered Kindle Isles.",
+	},
+	"synapse_dampener": {
+		"display_name": "Synapse Dampener",
+		"flag": "has_synapse_dampener",
+		"desc": "Paleo-Tech psychic resonator that shields your squad inside the Basalt Chasm Chrono-Rift.",
+	},
+	"hive_mind_master_emblem": {
+		"display_name": "Hive Mind Master Emblem",
+		"flag": "has_hive_mind_master_emblem",
+		"desc": "Mythic crest forged after conquering the Swarmlord inside the Basalt Chasm Chrono-Rift.",
 	},
 	"cryo_shard": {
 		"display_name": "Cryo Shard Relic",
@@ -3607,7 +3662,7 @@ const BASE_LEVEL_CAP: int = 15
 const LEVEL_CAP_BY_TRIALS: Array[int] = [15, 22, 30, 38, 46, 54, 62, 70, 80]
 
 # --- Persistent State ---
-const PC_BOX_COUNT: int = 16
+const PC_BOX_COUNT: int = 32
 const PC_BOX_SLOTS: int = 30
 const PC_WALLPAPER_COUNT: int = 8
 
@@ -4367,6 +4422,12 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 		"anomaly_variant": AnomalyVariantDB.resolve_effective_variant(mon),
 		"purified_eclipse": bool(mon.get("purified_eclipse", false)),
 		"pre_armor_ability": str(mon.get("pre_armor_ability", "")),
+		"pre_armor_variant": str(mon.get("pre_armor_variant", "")),
+		"attuned_aspect_id": str(mon.get("attuned_aspect_id", "")).strip_edges().to_lower(),
+		"attuned_aspect_type": str(mon.get("attuned_aspect_type", "")).strip_edges(),
+		"attuned_aspect_name": str(mon.get("attuned_aspect_name", "")).strip_edges(),
+		"spliced_move_id": str(mon.get("spliced_move_id", "")).strip_edges().to_lower(),
+		"ng_plus_inherited": bool(mon.get("ng_plus_inherited", false)),
 		"pokerus_state": clampi(int(mon.get("pokerus_state", PokerusState.NONE)), PokerusState.NONE, PokerusState.CURED),
 		"pokerus_days_remaining": maxi(0, int(mon.get("pokerus_days_remaining", 0))),
 		"rare_egg_move": str(mon.get("rare_egg_move", "")).strip_edges().to_lower(),
@@ -4409,6 +4470,14 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 				clean_ht.append(hks)
 		if not clean_ht.is_empty():
 			out_dict["hyper_trained_stats"] = clean_ht
+	if mon.get("ribbons") is Array and not (mon["ribbons"] as Array).is_empty():
+		var clean_rib: Array[String] = []
+		for r_val in (mon["ribbons"] as Array):
+			var rs := str(r_val).strip_edges()
+			if not rs.is_empty() and not clean_rib.has(rs):
+				clean_rib.append(rs)
+		if not clean_rib.is_empty():
+			out_dict["ribbons"] = clean_rib
 	if bool(mon.get("is_fused", false)):
 		var h_sp := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
 		var b_sp := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
@@ -5458,11 +5527,15 @@ func from_save_dict(raw_data: Dictionary) -> void:
 					"completion_timestamp_playtime_sec": maxf(0.0, float(rec_d.get("completion_timestamp_playtime_sec", 0.0))),
 					"finishing_party_species": sp_list,
 				}
-	# Sync any bag TM entries into collected_tms for backward compatibility with older saves
+	# Sync bag <-> collected_tms both ways so NG+ carried TMs and older saves stay usable in Bag!
 	for raw_bk in bag.keys():
 		var bk := str(raw_bk).strip_edges().to_lower()
 		if bk.begins_with("tm_") and int(bag.get(raw_bk, 0)) > 0 and not collected_tms.has(bk):
 			collected_tms[bk] = { "collected": true, "source": "bag_sync", "capsule_id": "" }
+	for raw_tk in collected_tms.keys():
+		var tk := str(raw_tk).strip_edges().to_lower()
+		if tk.begins_with("tm_") and int(bag.get(tk, 0)) <= 0:
+			bag[tk] = 1
 	active_quests = (data.get("active_quests", {}) as Dictionary).duplicate(true) if data.get("active_quests") is Dictionary else {}
 	completed_quests.clear()
 	if data.get("completed_quests") is Array:
@@ -5989,7 +6062,22 @@ func devolve_creature_for_ng_plus(mon: Dictionary, target_level: int = 5) -> Dic
 	var orig_fus_var := str(mon.get("fusion_sprite_variant", ""))
 
 	var out_mon: Dictionary = {}
-	if bool(mon.get("is_fused", false)):
+	if bool(mon.get("is_triple_fused", false)):
+		# Preserve Triple Fusion trio identity, partner snapshots & Lv. 5 stats!
+		out_mon = mon.duplicate(true)
+		out_mon["level"] = lv
+		out_mon["exp"] = 0
+		out_mon["held_item"] = ""
+		out_mon["status"] = ""
+		out_mon["evs"] = { "hp": 0, "atk": 0, "def": 0, "sp_atk": 0, "sp_def": 0, "spd": 0 }
+		out_mon["moves"] = get_default_moves_for_level(str(out_mon.get("species_id", "kindlony")), lv)
+		if out_mon.get("fused_partners_data") is Array:
+			var dev_fps: Array[Dictionary] = []
+			for raw_fp in (out_mon["fused_partners_data"] as Array):
+				if raw_fp is Dictionary:
+					dev_fps.append(devolve_creature_for_ng_plus(raw_fp as Dictionary, lv))
+			out_mon["fused_partners_data"] = dev_fps
+	elif bool(mon.get("is_fused", false)):
 		var h_orig := str(mon.get("head_species_id", mon.get("head_id", mon.get("species_id", "kindlony")))).strip_edges().to_lower()
 		var b_orig := str(mon.get("body_species_id", mon.get("body_id", "finnyx"))).strip_edges().to_lower()
 		var h_base := get_base_evolution_species(h_orig)
@@ -5997,6 +6085,16 @@ func devolve_creature_for_ng_plus(mon: Dictionary, target_level: int = 5) -> Dic
 		out_mon = PostgameEncounterManager.create_fused_creature(h_base, b_base, lv, is_sh, false)
 		if not orig_fus_var.is_empty():
 			out_mon["fusion_sprite_variant"] = orig_fus_var
+	elif mon.get("fused_partner_data") is Dictionary and not (mon["fused_partner_data"] as Dictionary).is_empty():
+		# Preserve Legendary Form Fusions (White/Black Kyurem, Dusk Mane/Dawn Wings Necrozma, Ice/Shadow Rider Calyrex) and their fused partner!
+		out_mon = mon.duplicate(true)
+		out_mon["level"] = lv
+		out_mon["exp"] = 0
+		out_mon["held_item"] = ""
+		out_mon["status"] = ""
+		out_mon["evs"] = { "hp": 0, "atk": 0, "def": 0, "sp_atk": 0, "sp_def": 0, "spd": 0 }
+		out_mon["moves"] = get_default_moves_for_level(str(out_mon.get("species_id", "kyurem")), lv)
+		out_mon["fused_partner_data"] = devolve_creature_for_ng_plus(mon["fused_partner_data"] as Dictionary, lv)
 	else:
 		var sp_orig := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
 		var sp_base := get_base_evolution_species(sp_orig)
@@ -6073,8 +6171,9 @@ func start_new_game_plus(
 	var inherited_rival_name := str(src_data.get("rival_name", "Vex")).strip_edges()
 	var inherited_trainer_style := str(src_data.get("trainer_style", "scout_a")).strip_edges().to_lower()
 
-	# Gather devolved Lv. 5 collection from Party + AmberBox (Pokémon Infinite Fusion style!)
+	# Gather devolved Lv. 5 collection from Party + AmberBox (Pokémon Infinite Fusion style!) & salvage held items!
 	var inherited_box: Array[Dictionary] = []
+	var salvaged_held_items: Dictionary = {}
 	if carry_pokemon:
 		for raw_arr_key in ["party", "amber_box"]:
 			var raw_list: Variant = src_data.get(raw_arr_key, [])
@@ -6082,6 +6181,9 @@ func start_new_game_plus(
 				for raw_m in (raw_list as Array):
 					if raw_m is Dictionary:
 						var norm_m := _normalize_creature_dict(raw_m as Dictionary)
+						var h_id := str(norm_m.get("held_item", "")).strip_edges().to_lower()
+						if not h_id.is_empty():
+							salvaged_held_items[h_id] = int(salvaged_held_items.get(h_id, 0)) + 1
 						inherited_box.append(devolve_creature_for_ng_plus(norm_m, 5))
 
 	# Snapshot Dex, Sprites, Unlocks & Economy before fresh reset
@@ -6138,6 +6240,23 @@ func start_new_game_plus(
 		trainer_wardrobe = saved_wardrobe
 		collected_tms = saved_tms
 		collected_relics = saved_relics
+		for raw_tm_id in collected_tms.keys():
+			var tm_k := str(raw_tm_id).strip_edges().to_lower()
+			if tm_k.begins_with("tm_"):
+				bag[tm_k] = maxi(int(bag.get(tm_k, 0)), 1)
+		for raw_rel_id in collected_relics.keys():
+			var rel_k := str(raw_rel_id).strip_edges().to_lower()
+			if not rel_k.is_empty():
+				bag[rel_k] = maxi(int(bag.get(rel_k, 0)), 1)
+		var src_bag: Variant = src_data.get("bag", {})
+		if src_bag is Dictionary:
+			for raw_sbk in (src_bag as Dictionary).keys():
+				var sbk := str(raw_sbk).strip_edges().to_lower()
+				var sbq := int((src_bag as Dictionary).get(raw_sbk, 0))
+				if sbq > 0 and (sbk.begins_with("tm_") or HELD_RELIC_CATALOG.has(sbk) or not RelicManager.get_relic_data(sbk).is_empty() or MultitypeHelper.is_plate(sbk)):
+					bag[sbk] = maxi(int(bag.get(sbk, 0)), sbq)
+		for salv_k in salvaged_held_items.keys():
+			bag[salv_k] = int(bag.get(salv_k, 0)) + int(salvaged_held_items[salv_k])
 		infinite_resonance_splicers = saved_inf_splicers
 		if saved_inf_splicers:
 			set_flag(StoryFlags.HAS_INFINITE_SPLICERS, true, false)
@@ -6215,10 +6334,13 @@ func get_save_preview(path: String = "") -> Dictionary:
 					prev_entry["body_species_id"] = str(m.get("body_species_id", m.get("body_id", ""))).strip_edges().to_lower()
 					if m.has("fusion_sprite_variant"):
 						prev_entry["fusion_sprite_variant"] = str(m.get("fusion_sprite_variant", ""))
-					if m.has("fusion_variant_index"):
-						prev_entry["fusion_variant_index"] = int(m.get("fusion_variant_index", 0))
-					if m.has("selected_sprite_key"):
-						prev_entry["selected_sprite_key"] = str(m.get("selected_sprite_key", ""))
+					var f_alt := maxi(0, int(m.get("fusion_sprite_index", m.get("sprite_alt_index", m.get("fusion_variant_index", 0)))))
+					if f_alt > 0 or m.has("fusion_sprite_index") or m.has("sprite_alt_index") or m.has("fusion_variant_index"):
+						prev_entry["fusion_sprite_index"] = f_alt
+						prev_entry["sprite_alt_index"] = f_alt
+						prev_entry["fusion_variant_index"] = f_alt
+				if not str(m.get("selected_sprite_key", "")).strip_edges().is_empty():
+					prev_entry["selected_sprite_key"] = str(m.get("selected_sprite_key", ""))
 				if bool(m.get("is_triple_fused", false)):
 					prev_entry["is_triple_fused"] = true
 					prev_entry["triple_species_ids"] = (m.get("triple_species_ids", []) as Array).duplicate()
@@ -6243,9 +6365,10 @@ func get_save_preview(path: String = "") -> Dictionary:
 	)
 
 	var is_sovereign := bool(data.get("is_prime_sovereign", false))
-	var fusion_unlocked := bool(data.get("fusion_region_unlocked", is_sovereign))
-	var raw_flags: Variant = data.get("flags", {})
-	var champ_flag: bool = (raw_flags is Dictionary and bool((raw_flags as Dictionary).get("champion_defeated", false)))
+	var raw_flags: Variant = data.get("story_flags", data.get("flags", {}))
+	var flags_d: Dictionary = raw_flags as Dictionary if raw_flags is Dictionary else {}
+	var fusion_unlocked := bool(data.get("fusion_region_unlocked", false)) or bool(flags_d.get("fusion_region_unlocked", false)) or is_sovereign
+	var champ_flag: bool = bool(flags_d.get("champion_defeated", false))
 	var hof_list: Variant = data.get("hall_of_epochs_records", [])
 	var has_hof: bool = (hof_list is Array and not (hof_list as Array).is_empty())
 	var ng_cycle: int = maxi(0, int(data.get("ng_plus_cycle", 0)))
@@ -6944,6 +7067,7 @@ func trigger_white_out(fallback_scene_path: String = "", banner_font: Font = nul
 	if _is_whiting_out:
 		return
 	_is_whiting_out = true
+	defer_post_battle_popups = false
 
 	var target_scene: String = last_heal_scene_path if not last_heal_scene_path.is_empty() else fallback_scene_path
 
@@ -11658,6 +11782,16 @@ func has_ambree_in_party() -> bool:
 	return false
 
 
+func _get_classic_stone_target(species_id: String, stone_item_id: String) -> String:
+	var stone_map: Dictionary = CLASSIC_STONE_EVOLUTIONS.get(stone_item_id.strip_edges().to_lower(), {}) as Dictionary
+	if stone_map.is_empty():
+		return ""
+	var target_sp := str(stone_map.get(species_id.strip_edges().to_lower(), "")).strip_edges().to_lower()
+	if target_sp.is_empty() or not has_species(target_sp):
+		return ""
+	return target_sp
+
+
 func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 	if party_index < 0 or party_index >= party.size():
 		return false
@@ -11675,13 +11809,17 @@ func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 				return true
 	if not EVOLUTION_RELICS.has(key) or int(bag.get(key, 0)) <= 0:
 		return false
-	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "*")).strip_edges().to_lower()
 	var member: Dictionary = party[party_index]
 	if bool(member.get("is_egg", false)):
 		return false
+	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
+	if not bool(member.get("is_fused", false)) and not _get_classic_stone_target(sp_id, key).is_empty():
+		return true
+	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "")).strip_edges().to_lower()
+	if req_sp.is_empty():
+		return false
 	if bool(member.get("is_fused", false)):
 		return bool(get_pending_fusion_half_evolutions(member, int(member.get("level", 1)), req_sp)["can_evolve"])
-	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
 	if get_species_evolution_entry(sp_id).is_empty():
 		return false
 	return req_sp == "*" or req_sp == sp_id
@@ -11701,13 +11839,16 @@ func use_evolution_relic(party_index: int, relic_item_id: String, fast_mode: boo
 			return use_tyranid_evolution_item(party_index, key, auto_save)
 	if not can_use_evolution_relic(party_index, relic_item_id):
 		return { "ok": false, "reason": "incompatible" }
-	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "*")).strip_edges().to_lower()
+	var member: Dictionary = party[party_index]
+	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
+	var classic_target := _get_classic_stone_target(sp_id, key) if not bool(member.get("is_fused", false)) else ""
+	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "")).strip_edges().to_lower()
 	bag[key] = maxi(0, int(bag.get(key, 0)) - 1)
 	if int(bag[key]) == 0:
 		bag.erase(key)
 	if auto_save:
 		save_game()
-	var popup := start_evolution_ceremony(party_index, false, fast_mode, font, req_sp)
+	var popup := start_evolution_ceremony(party_index, false, fast_mode, font, req_sp, classic_target)
 	return {
 		"ok": true,
 		"popup": popup,
@@ -12833,6 +12974,7 @@ func is_unsellable_key_or_unique_item(item_id: String) -> bool:
 		"grand_accord_crown", "infinite_resonance_splicers", "tricore_splicer",
 		"dna_splicers", "n_solarizer", "n_lunarizer", "reins_of_unity",
 		"prison_bottle", "gracidea", "reveal_glass",
+		"ptero_whistle", "synapse_dampener", "hive_mind_master_emblem",
 		"relic_shards", "expedition_ore", "amber_shards",
 	]:
 		return true
@@ -12886,6 +13028,8 @@ func get_item_sell_price(item_id: String) -> int:
 		return 750
 	if key.ends_with("_mint"):
 		return 1250
+	if key == "amber_mosquito":
+		return 2400
 	if key == "ability_capsule":
 		return 2500
 	if key == "ability_patch":
@@ -13998,6 +14142,7 @@ func is_non_holdable_key_or_tm(item_id: String) -> bool:
 		"grand_accord_crown", "infinite_resonance_splicers", "tricore_splicer",
 		"dna_splicers", "n_solarizer", "n_lunarizer", "reins_of_unity",
 		"prison_bottle", "gracidea", "reveal_glass",
+		"ptero_whistle", "synapse_dampener", "hive_mind_master_emblem",
 		"relic_shards", "expedition_ore", "amber_shards",
 	]
 
@@ -15790,8 +15935,12 @@ func snapshot_overworld_return_state(scene_path: String, pos: Vector2, facing_di
 	}
 
 
-func consume_overworld_return_state() -> Dictionary:
+func consume_overworld_return_state(expected_scene_path: String = "") -> Dictionary:
 	if return_overworld_state.is_empty():
+		return {}
+	var saved_scene := str(return_overworld_state.get("scene_path", "")).strip_edges()
+	var exp_clean := expected_scene_path.strip_edges()
+	if not exp_clean.is_empty() and not saved_scene.is_empty() and saved_scene != exp_clean:
 		return {}
 	var snap: Dictionary = return_overworld_state.duplicate(true)
 	return_overworld_state.clear()
@@ -17983,6 +18132,7 @@ func handle_party_blackout(
 		}
 
 	_blackout_in_progress = true
+	defer_post_battle_popups = false
 	if AudioManager != null:
 		AudioManager.set_low_hp_alert(false)
 		AudioManager.set_battle_intensity("normal")
@@ -18805,12 +18955,23 @@ func check_roaming_fulguiraptor_encounter(force_roll: bool = false) -> Dictionar
 	if not force_roll and randf() > ROAMER_ENCOUNTER_CHANCE:
 		return {}
 
+	var is_sh := false
+	if roaming_legendaries is Dictionary and roaming_legendaries.get("fulguiraptor") is Dictionary:
+		var r_rec: Dictionary = roaming_legendaries["fulguiraptor"] as Dictionary
+		if r_rec.has("is_shiny"):
+			is_sh = bool(r_rec["is_shiny"])
+		else:
+			is_sh = roll_is_shiny(1)
+			r_rec["is_shiny"] = is_sh
+	else:
+		is_sh = roll_is_shiny(1)
+
 	return {
 		"species_id": "fulguiraptor",
 		"level": 50,
 		"is_roamer": true,
 		"hp_ratio": clampf(roaming_fulguiraptor_hp_ratio, 0.01, 1.0),
-		"is_shiny": roll_is_shiny(1),
+		"is_shiny": is_sh,
 	}
 
 

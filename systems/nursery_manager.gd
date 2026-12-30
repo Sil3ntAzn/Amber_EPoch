@@ -630,7 +630,8 @@ static func on_overworld_step(steps: int = 1) -> Dictionary:
 		var prev_steps: int = int(mon.get("hatch_steps_remaining", DEFAULT_HATCH_STEPS))
 		var next_steps: int = maxi(0, prev_steps - hatch_delta)
 		mon["hatch_steps_remaining"] = next_steps
-		if next_steps == 0 and prev_steps > 0:
+		# Trigger on 0 even if prev_steps was already 0 (recovers eggs whose hatch popup was interrupted by a warp/battle!)
+		if next_steps <= 0:
 			ready_indices.append(i)
 
 	result["ready_to_hatch_indices"] = ready_indices

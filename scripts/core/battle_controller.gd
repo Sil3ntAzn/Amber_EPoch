@@ -331,6 +331,7 @@ func _swap_active_battler(is_player: bool, next_index: int, target_battler: Aren
 	var swap_b: ArenaBattler = target_battler if (is_player and is_instance_valid(target_battler)) else (player_battler if is_player else null)
 	if is_player and is_instance_valid(swap_b) and next_index >= 0 and next_index < GameState.party.size():
 		swap_b.on_switch_out()
+		swap_b.reset_primal_awakening()
 		swap_b.party_index = next_index
 		swap_b.sync_from_party(next_index)
 		swap_b.reset_move_cooldowns()

@@ -907,27 +907,33 @@ func _confirm_action() -> void:
 		if kind == "triple_direct":
 			var td_res := LegendaryFormManager.fuse_legendary_trio(_host_idx, int(ac["donor1_idx"]), int(ac["donor2_idx"]), _key_item_id, _auto_save, GameState)
 			if bool(td_res.get("ok", false)):
-				_play_flash(Color("#88F4FF"))
 				fusion_completed.emit(td_res)
-				close_modal()
+				_play_flash_and_close(Color("#88F4FF"))
 		elif kind == "triple_upgrade":
 			var up_res := LegendaryFormManager.upgrade_pair_fusion_to_trio(_host_idx, int(ac["third_donor_idx"]), _key_item_id, _auto_save, GameState)
 			if bool(up_res.get("ok", false)):
-				_play_flash(Color("#88F4FF"))
 				fusion_completed.emit(up_res)
-				close_modal()
+				_play_flash_and_close(Color("#88F4FF"))
 		elif kind == "separate_pair":
 			var sp_res := LegendaryFormManager.separate_legendary_fusion(_host_idx, _auto_save, GameState)
 			if bool(sp_res.get("ok", false)):
-				_play_flash(Color("#88E8FF"))
 				separation_completed.emit(sp_res)
-				close_modal()
+				_play_flash_and_close(Color("#88E8FF"))
 		else:
 			var fres := LegendaryFormManager.fuse_legendary_pair(_host_idx, int(ac["party_index"]), _key_item_id, _auto_save, GameState)
 			if bool(fres.get("ok", false)):
-				_play_flash(Color("#FFE478"))
 				fusion_completed.emit(fres)
-				close_modal()
+				_play_flash_and_close(Color("#FFE478"))
+
+
+func _play_flash_and_close(col: Color) -> void:
+	_play_flash(col)
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		close_modal()
+		return
+	var tw := create_tween()
+	tw.tween_interval(0.24)
+	tw.tween_callback(close_modal)
 
 
 func _play_flash(col: Color) -> void:

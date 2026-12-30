@@ -384,7 +384,7 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_instance_valid(_sub_overlay):
+	if is_instance_valid(_sub_overlay) or is_instance_valid(_active_summary_popup):
 		return
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
@@ -417,6 +417,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_active_summary_popup):
+		return
 	# Only debounce confirm keys during the opening 90ms so LB/RB box switches, D-Pad & [B] work immediately!
 	var in_open_grace: bool = (Time.get_ticks_msec() - _opened_msec) < 90
 	if in_open_grace:
@@ -1319,11 +1321,17 @@ func _on_context_menu_button_pressed() -> void:
 	open_creature_action_menu(_sel_zone, _sel_index)
 
 
+var _active_summary_popup: CreatureSummaryPopup = null
+
+
 func _on_summary_pressed() -> void:
+	if is_instance_valid(_active_summary_popup):
+		return
 	var mon := _get_member_at(_sel_zone, _sel_index)
 	if mon.is_empty():
 		return
 	var pop := CreatureSummaryPopup.new()
+	pop.overlay_layer_override = 88
 	if _sel_zone == "box":
 		var si := GameState.get_pc_slot_storage_index(current_box_page, _sel_index)
 		if si < 0:
@@ -1332,6 +1340,12 @@ func _on_summary_pressed() -> void:
 		pop.setup(si, pixel_font, true, false)
 	else:
 		pop.setup(_sel_index, pixel_font, false, false)
+	_active_summary_popup = pop
+	pop.tree_exited.connect(func() -> void:
+		if _active_summary_popup == pop:
+			_active_summary_popup = null
+		_refresh_all()
+	, CONNECT_ONE_SHOT)
 	add_child(pop)
 
 
@@ -1632,6 +1646,7 @@ func open_markings_modal(zone: String, box_idx: int, slot_or_party: int) -> void
 		gb.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
 		row.add_child(gb)
 		glyph_btns.append(gb)
+		_sub_buttons.append(gb)
 
 	var btn_bar := HBoxContainer.new()
 	btn_bar.add_theme_constant_override("separation", 6)

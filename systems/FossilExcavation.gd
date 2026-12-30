@@ -273,6 +273,7 @@ var _cursor_cell: Vector2i = Vector2i(6, 5)
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	layer = 92
@@ -842,6 +843,10 @@ func _finish_dig(end_outcome: String) -> void:
 			modal_tw.tween_callback(_show_haul_summary_modal)
 
 	dig_completed.emit(outcome, excavated_loot.duplicate())
+
+
+func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 
 
 func close_minigame() -> void:

@@ -4130,6 +4130,121 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			hb_hg_mult, hb_titan_mult, lure_bog_mult, lure_dry_mult,
 		])
 
+	# ------------------------------------------------------------------
+	# I8.46 v1.8.69 Deep-Dive Audit & Stress-Test Regression Suite
+	# ------------------------------------------------------------------
+	var m69a: Dictionary = GameState.create_creature("charizard", 50, "timid")
+	m69a["moves"] = ["flamethrower", "tackle", "protect", "roar"]
+	m69a["held_item"] = "scope_lens"
+	var m69b: Dictionary = GameState.create_creature("blastoise", 50, "modest")
+	m69b["moves"] = ["surf", "tackle"]
+	_reset_party([m69a, m69b])
+	var v69_arena: Node = await _spawn_arena({
+		"enemy_species": "gengar",
+		"enemy_level": 50,
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p69: ArenaBattler = v69_arena.player_battler as ArenaBattler
+	var e69: ArenaBattler = v69_arena.enemy_battler as ArenaBattler
+	var c69: ClassicTurnBattleController = v69_arena.classic_turn_controller as ClassicTurnBattleController
+	c69.instant_turn_pacing = true
+
+	# 1. Real-Time Cursed Body proc accesses _move_cooldowns cleanly (zero crash)
+	p69.turn_based_mode = false
+	e69.ability = "cursed_body"
+	p69._move_cooldowns.clear()
+	var tackle69: MoveVFXData = MoveDatabase.get_move("tackle")
+	for _cb_try in range(25):
+		AbilityManager.on_after_hit(p69, e69, tackle69, 10)
+	var cb_rt_ok: bool = float(p69._move_cooldowns.get("tackle", 0.0)) > 0.0
+	p69.turn_based_mode = true
+
+	# 2. Classic Turn-Based switch / Amber Stasis NEVER grants permanent swap invulnerability
+	p69.grant_swap_invulnerability(1.5)
+	var tb_no_perm_invuln: bool = (not p69.is_swap_invulnerable()) and p69.take_damage(15, MoveVFXData.Category.PHYSICAL, 1.0, e69, tackle69) > 0
+
+	# 3. Scope Lens / Razor Claw gives +1 crit stage (not double-counted +2)
+	p69.held_item = "scope_lens"
+	p69.ability = "blaze"
+	p69._focus_energy_active = false
+	var scope_stage: int = p69.get_crit_stage(tackle69)
+	p69.held_item = "razor_claw"
+	var claw_stage: int = p69.get_crit_stage(tackle69)
+	var crit_fix_ok: bool = (scope_stage == 1) and (claw_stage == 1)
+
+	# 4. RT -> TB toggle clears pb_guard_active and syncs RT Reflect/Taunt timers into Classic turns
+	v69_arena.apply_battle_style_mode(false)
+	p69.pb_guard_active = true
+	p69._taunt_timer = 8.0
+	GameState.set_side_screen("player", "reflect", 15.0)
+	v69_arena.apply_battle_style_mode(true)
+	var rt_tb_sync_ok: bool = (not p69.pb_guard_active) \
+		and int((c69._side_screens_turns["player"] as Dictionary).get("reflect", 0)) > 0 \
+		and int(c69._get_bstate(p69).get("taunt_turns", 0)) > 0
+
+	# 5. Classic Encore ends cleanly when encored move hits 0 PP instead of locking all moves
+	c69._get_bstate(p69)["encore_turns"] = 3
+	c69._get_bstate(p69)["encore_move_id"] = "tackle"
+	var pp_map69: Dictionary = c69._pp_by_party_idx.get(p69.party_index, {}) as Dictionary
+	pp_map69["tackle"] = 0
+	var flame69: MoveVFXData = MoveDatabase.get_move("flamethrower")
+	var encore_0pp_ok: bool = (not c69._is_move_locked_in_classic(p69, true, 0, flame69)) and int(c69._get_bstate(p69).get("encore_turns", 0)) == 0
+	await _despawn(v69_arena)
+
+	# 6. Save serialization preserves Aspect Attunement, pre_armor_variant, spliced_move_id, ribbons, ng_plus_inherited
+	var ser69_src: Dictionary = GameState.create_creature("charizard", 40)
+	ser69_src["attuned_aspect_id"] = "solar_aspect"
+	ser69_src["attuned_aspect_type"] = "Dragon"
+	ser69_src["attuned_aspect_name"] = "Solar Aspect"
+	ser69_src["pre_armor_variant"] = "crystal"
+	ser69_src["spliced_move_id"] = "flare_blitz"
+	ser69_src["ribbons"] = ["Epoch Champion"]
+	ser69_src["ng_plus_inherited"] = true
+	var ser69_out: Dictionary = GameState._serialize_creature_dict(ser69_src)
+	var ser69_ok: bool = str(ser69_out.get("attuned_aspect_id", "")) == "solar_aspect" \
+		and str(ser69_out.get("attuned_aspect_type", "")) == "Dragon" \
+		and str(ser69_out.get("pre_armor_variant", "")) == "crystal" \
+		and str(ser69_out.get("spliced_move_id", "")) == "flare_blitz" \
+		and (ser69_out.get("ribbons", []) as Array).has("Epoch Champion") \
+		and bool(ser69_out.get("ng_plus_inherited", false))
+
+	# 7. Evolution Stones (Eevee + Fire Stone OK, Kindlony Lv.5 + Moon Stone blocked, Amber Catalyst OK) + Key Items unsellable
+	var eev69: Dictionary = GameState.create_creature("eevee", 10)
+	var kin69: Dictionary = GameState.create_creature("kindlony", 5)
+	_reset_party([eev69, kin69])
+	GameState.bag["fire_stone"] = 1
+	GameState.bag["moon_stone"] = 1
+	GameState.bag["amber_catalyst"] = 1
+	var stone69_ok: bool = GameState.can_use_evolution_relic(0, "fire_stone") \
+		and (not GameState.can_use_evolution_relic(1, "moon_stone")) \
+		and GameState.can_use_evolution_relic(1, "amber_catalyst")
+	var key69_ok: bool = GameState.is_unsellable_key_or_unique_item("ptero_whistle") \
+		and GameState.is_unsellable_key_or_unique_item("synapse_dampener") \
+		and GameState.is_unsellable_key_or_unique_item("hive_mind_master_emblem") \
+		and GameState.get_item_sell_price("ptero_whistle") == 0 \
+		and GameState.is_non_holdable_key_or_tm("synapse_dampener")
+
+	# 8. Quick-Heal never writes status="none" and cures full-HP statused creatures; Return state validates scene_path
+	GameState.party[0]["hp"] = int(GameState.party[0]["max_hp"])
+	GameState.party[0]["status"] = "poison"
+	GameState.party[1]["hp"] = maxi(1, int(GameState.party[1]["max_hp"]) - 5)
+	GameState.party[1]["status"] = ""
+	GameState.bag["potion"] = 2
+	GameState.bag["full_heal"] = 2
+	AspectAttunementManager.smart_quick_heal_party()
+	var qh69_ok: bool = str(GameState.party[0].get("status", "X")) == "" and str(GameState.party[1].get("status", "X")) == ""
+	GameState.snapshot_overworld_return_state("res://scenes/overworld/basalt_haven.tscn", Vector2(100, 100), Vector2.DOWN)
+	var wrong_ret: Dictionary = GameState.consume_overworld_return_state("res://scenes/landmarks/BasaltChasmChronoRift.tscn")
+	var right_ret: Dictionary = GameState.consume_overworld_return_state("res://scenes/overworld/basalt_haven.tscn")
+	var ret69_ok: bool = wrong_ret.is_empty() and (not right_ret.is_empty())
+
+	_check(cb_rt_ok and tb_no_perm_invuln and crit_fix_ok and rt_tb_sync_ok and encore_0pp_ok and ser69_ok and stone69_ok and key69_ok and qh69_ok and ret69_ok,
+		"I8.46 v1.8.69 CursedBodyRT=%s, TBNoInvuln=%s, Crit=%s(%d/%d), RTTBSync=%s, Encore0PP=%s, Ser=%s, Stones=%s, Keys=%s, QHeal=%s, RetState=%s" % [
+			str(cb_rt_ok), str(tb_no_perm_invuln), str(crit_fix_ok), scope_stage, claw_stage,
+			str(rt_tb_sync_ok), str(encore_0pp_ok), str(ser69_ok), str(stone69_ok), str(key69_ok), str(qh69_ok), str(ret69_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

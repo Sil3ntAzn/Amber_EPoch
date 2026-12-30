@@ -1069,7 +1069,7 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"desc": "Unlocks & equips Hidden Ability (cycles Head/Body Hidden Abilities on fusions).",
 					"tint": Color("#FFB84D"), "can_use": true, "can_give": false,
 				})
-			for fh_id in ["repel", "super_repel", "amber_lure", "super_amber_lure"]:
+			for fh_id in ["repel", "super_repel", "max_repel", "scent_repel", "amber_lure", "super_amber_lure"]:
 				var fh_qty := int(GameState.bag.get(fh_id, 0))
 				if fh_qty <= 0:
 					continue
@@ -1455,11 +1455,13 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 				var kqty := int(GameState.bag.get(raw_k, 0))
 				if kqty <= 0 or kid == "fossilized_sap_chunk":
 					continue
-				if (kid.contains("scale") or kid.contains("nugget") or kid.contains("pearl") or kid.contains("shard")) and not GameState.HELD_RELIC_CATALOG.has(kid):
+				if (kid == "amber_mosquito" or kid.contains("scale") or kid.contains("nugget") or kid.contains("pearl") or kid.contains("shard")) and not GameState.HELD_RELIC_CATALOG.has(kid):
+					var t_price := 2400 if kid == "amber_mosquito" else GameState.get_item_sell_price(kid)
+					var t_desc := "A prehistoric mosquito preserved in radiant golden amber. Sells for ₽2,400 at any Tech-Mart." if kid == "amber_mosquito" else "A rare Mesozoic curiosity prized by Tech-Mart buyers and collectors."
 					items.append({
 						"id": kid, "name": kid.replace("_", " ").capitalize(), "qty": kqty, "qty_str": "x%d" % kqty,
-						"category": "TREASURE", "kind": "treasure", "price": 1500, "effect_short": "SELLABLE",
-						"desc": "A rare Mesozoic curiosity prized by Tech-Mart buyers and collectors.",
+						"category": "TREASURE", "kind": "treasure", "price": maxi(1500, t_price), "effect_short": "SELLABLE",
+						"desc": t_desc,
 						"tint": Color("#E8C468"), "can_use": false, "can_give": false,
 					})
 	return items
@@ -2706,12 +2708,19 @@ func use_fusion_splicer_from_bag(splicer_id: String = "dna_splicer") -> Dictiona
 	var host: Node = get_parent() if is_instance_valid(get_parent()) else self
 	host.add_child(crucible)
 	var clean_id := splicer_id.strip_edges().to_lower()
+	crucible.preserve_higher_level = (clean_id == "prime_splicer")
 	var is_infinite: bool = (clean_id == "infinite_resonance_splicers") or (GameState != null and (GameState.has_infinite_splicers() or int(GameState.bag.get("infinite_resonance_splicers", 0)) > 0))
 	crucible.fusion_completed.connect(func(_pidx: int, creature: Dictionary) -> void:
+		if bool(creature.get("is_triple_fused", false)):
+			if is_instance_valid(_feedback_lbl):
+				_feedback_lbl.text = "Tri-Core Spliced %s!" % str(creature.get("display_name", "Fusion")).to_upper()
+			return
 		if not is_infinite and GameState != null and int(GameState.bag.get(clean_id, 0)) > 0:
 			GameState.remove_item(clean_id, 1, false)
 		if is_instance_valid(_feedback_lbl):
 			_feedback_lbl.text = "Spliced %s!" % str(creature.get("display_name", "Fusion")).to_upper()
+		if not is_infinite and GameState != null and int(GameState.bag.get(clean_id, 0)) <= 0 and is_instance_valid(crucible):
+			crucible.call_deferred("close_popup")
 	)
 	crucible.closed.connect(func() -> void:
 		_busy = false

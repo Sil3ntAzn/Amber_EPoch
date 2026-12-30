@@ -211,10 +211,11 @@ func _sync_mass_outbreak_cluster_for_zone() -> Array[OverworldWildCreature]:
 		)
 		if zone_ref.is_point_blocked_for_creature_spawn(spos):
 			spos = zone_ref.find_nearest_walkable_ground_pos(spos, null, 144.0, rect)
-		var lv := randi_range(5, 8)
+		var sample_enc := HabitatEncounterTables.roll_habitat_encounter(hab_id, GameState.BASE_SHINY_ODDS, false)
+		var lv := clampi(int(sample_enc.get("level", randi_range(5, 8))), 2, GameState.MAX_LEVEL)
 		var enc := GameState.create_creature(sp_id, lv)
 		enc["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
-		enc["is_shiny"] = GameState.roll_is_shiny(GameState.BOOSTED_SHINY_ODDS, true, true, sp_id, extra_rolls - 3)
+		enc["is_shiny"] = GameState.roll_is_shiny(GameState.BOOSTED_SHINY_ODDS, true, true, sp_id, extra_rolls)
 		enc["is_mass_outbreak"] = true
 		enc["habitat_id"] = hab_id
 		var creature := _instantiate_creature(host_hz, enc, rect, spos, hab_id)
@@ -430,7 +431,9 @@ func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool 
 				valid_rares.append(rsp)
 		if not valid_rares.is_empty():
 			var chosen_r := valid_rares[randi() % valid_rares.size()]
-			enc = GameState.prepare_wild_encounter(chosen_r, randi_range(5, 8), GameState.BASE_SHINY_ODDS, force_shiny)
+			var sample_rare := HabitatEncounterTables.roll_habitat_encounter(hab_id, GameState.BASE_SHINY_ODDS, false)
+			var rare_lv := clampi(int(sample_rare.get("level", randi_range(5, 8))), 2, GameState.MAX_LEVEL)
+			enc = GameState.prepare_wild_encounter(chosen_r, rare_lv, GameState.BASE_SHINY_ODDS, force_shiny)
 			enc["habitat_id"] = hab_id
 			enc["is_rare_spawn"] = true
 

@@ -799,6 +799,8 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 					# or +8% unshaded brightness lift for Shiny battlers on warm/dark arenas!
 					var idle_mod := SHINY_WARM_ARENA_LIFT if (is_instance_valid(battler) and battler.is_shiny and _is_warm_or_dark_arena) else Color.WHITE
 					billboard.base_modulate = Color(1.06, 0.90, 0.88, 1.0) if (is_mirror_match_enemy and not is_player()) else idle_mod
+			if is_instance_valid(battler) and (battler._two_turn_vanished or battler._untargetable_timer > 0.0):
+				billboard.base_modulate.a = 0.22
 			if is_instance_valid(trio_crack_overlay):
 				trio_crack_overlay.visible = false
 

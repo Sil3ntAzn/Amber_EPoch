@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 
 func strike_or_interact(instant: bool = false) -> bool:
 	## Advances the magnetized boulder along its magnetic rail into the next anchor / chasm socket!
-	if is_sliding or rail_points.size() < 2:
+	if is_sliding or is_bridged or rail_points.size() < 2:
 		return false
 	var next_idx := (current_rail_index + 1) % rail_points.size()
 	if not is_bridged and socket_rail_index >= 0 and socket_rail_index < rail_points.size():

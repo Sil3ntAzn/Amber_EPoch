@@ -998,6 +998,9 @@ func _on_advance_pressed() -> void:
 
 
 func _dismiss() -> void:
+	if not _sequence_alive and not _ready_to_dismiss:
+		return
+	_ready_to_dismiss = false
 	_sequence_alive = false
 	if AudioManager != null:
 		AudioManager.stop_exp_bar_sfx()

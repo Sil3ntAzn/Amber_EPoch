@@ -81,6 +81,12 @@ func _on_body_exited(body: Node) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not require_interact or not _player_in_range or _is_transitioning:
 		return
+	if GameState != null and GameState.is_pause_menu_open:
+		return
+	if MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0:
+		return
+	if is_instance_valid(_player_ref) and _player_ref.has_method("is_input_locked") and bool(_player_ref.call("is_input_locked")):
+		return
 	var pressed_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed_interact and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
 		pressed_interact = true

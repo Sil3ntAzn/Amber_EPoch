@@ -432,23 +432,31 @@ static func smart_quick_heal_party() -> Dictionary:
 		["max_potion", 9999],
 		["full_restore", 9999],
 	]
+	var status_cures := ["full_heal", "full_restore", "amber_nectar", "amber_elixir"]
 	for i in range(GameState.party.size()):
 		var mon: Dictionary = GameState.party[i]
 		if bool(mon.get("is_egg", false)):
 			continue
 		var max_hp: int = maxi(1, int(mon.get("max_hp", 100)))
 		var cur_hp: int = clampi(int(mon.get("hp", max_hp)), 0, max_hp)
-		var st_raw := str(mon.get("status", "none")).strip_edges().to_lower()
+		var st_raw := str(mon.get("status", "")).strip_edges().to_lower()
 		var needs_status := (not st_raw.is_empty() and st_raw != "none" and st_raw != "0")
 		if cur_hp >= max_hp and not needs_status:
+			if st_raw == "none":
+				mon["status"] = ""
 			continue
+		var changed_this := false
 		if cur_hp <= 0:
 			if _consume_bag_item("revive", 1):
 				cur_hp = maxi(1, int(max_hp * 0.5))
 				used_items += 1
+				changed_this = true
+				needs_status = false
+				mon["status"] = ""
 			else:
 				continue
 		var safety := 0
+		var cured_status := false
 		while cur_hp < max_hp and safety < 6:
 			safety += 1
 			var drank := false
@@ -458,13 +466,25 @@ static func smart_quick_heal_party() -> Dictionary:
 					cur_hp = mini(max_hp, cur_hp + int(pspec[1]))
 					used_items += 1
 					drank = true
+					changed_this = true
+					if pid in ["full_restore", "amber_nectar", "amber_elixir"]:
+						cured_status = true
 					break
 			if not drank:
 				break
-		if cur_hp > int(mon.get("hp", 0)):
+		if needs_status and not cured_status:
+			for sc_id in status_cures:
+				if _consume_bag_item(sc_id, 1):
+					used_items += 1
+					cured_status = true
+					changed_this = true
+					if sc_id in ["full_restore", "amber_nectar", "amber_elixir"]:
+						cur_hp = max_hp
+					break
+		if changed_this:
 			mon["hp"] = cur_hp
-			if cur_hp >= max_hp:
-				mon["status"] = "none"
+			if cured_status or not needs_status:
+				mon["status"] = ""
 			GameState.party[i] = mon
 			healed_count += 1
 	if healed_count > 0:
@@ -477,7 +497,9 @@ static func smart_quick_heal_party() -> Dictionary:
 	for mon in GameState.party:
 		if bool((mon as Dictionary).get("is_egg", false)):
 			continue
-		if int((mon as Dictionary).get("hp", 1)) < int((mon as Dictionary).get("max_hp", 1)):
+		var m_st := str((mon as Dictionary).get("status", "")).strip_edges().to_lower()
+		var m_has_st := (not m_st.is_empty() and m_st != "none" and m_st != "0")
+		if int((mon as Dictionary).get("hp", 1)) < int((mon as Dictionary).get("max_hp", 1)) or m_has_st:
 			any_hurt = true
 			break
 	if not any_hurt:

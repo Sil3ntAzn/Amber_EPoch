@@ -788,6 +788,30 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 		log_event.emit("⚡ %s is paralyzed! It can't move!" % actor.display_name)
 		return { "ok": false, "reason": "paralyzed" }
 
+	# Enforce Choice Band / Specs / Scarf lock and Encore lock in Real-Time mode!
+	if move_data.move_id != "struggle" and not actor._choice_locked_move_id.is_empty() and move_data.move_id != actor._choice_locked_move_id:
+		fighter.queued_move = null
+		actor.show_callout("CHOICE LOCKED!", Color("#FFB020"))
+		return { "ok": false, "reason": "choice_locked" }
+	if move_data.move_id != "struggle" and actor.is_encored() and move_data.move_id != actor._encore_move_id:
+		fighter.queued_move = null
+		actor.show_callout("ENCORE LOCKED!", Color("#9AE6FF"))
+		return { "ok": false, "reason": "encore_locked" }
+
+	# Enforce Fake Out (fresh switch-in window), Sucker Punch (target winding up), and Aurora Veil (Snowscape)!
+	if move_data.requires_fresh_switch_in_sec > 0.0 and actor._time_since_switch_in > move_data.requires_fresh_switch_in_sec:
+		fighter.queued_move = null
+		actor.show_callout("FAKE OUT FAILED!", Color(0.88, 0.45, 0.45))
+		return { "ok": false, "reason": "fake_out_expired" }
+	if move_data.requires_target_winding_up and not (is_instance_valid(target) and is_instance_valid(target.battler) and (target.battler.is_winding_up_attack() or target.fighter_state == BattleFighterNode.FighterState.WINDUP)):
+		fighter.queued_move = null
+		actor.show_callout("SUCKER PUNCH FAILED!", Color(0.88, 0.45, 0.45))
+		return { "ok": false, "reason": "target_not_winding_up" }
+	if move_data.sets_screen == "aurora_veil" and GameState != null and GameState.active_weather != GameState.Weather.SNOW:
+		fighter.queued_move = null
+		actor.show_callout("NEEDS SNOWSCAPE!", Color(0.70, 0.86, 1.0))
+		return { "ok": false, "reason": "requires_snow" }
+
 	# Enforce stat-boost cap (max 2 per stay on field; resets on switch)
 	if actor.pb_ranked_rules_enabled and ArenaBattler.is_stat_boost_move(move_data):
 		if actor.pb_stat_boost_uses_this_switch >= ArenaBattler.PB_MAX_STAT_BOOST_USES_PER_SWITCH:
@@ -840,6 +864,26 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 		windup_dur = maxf(windup_dur, 0.32)
 	elif is_heavy_or_sig:
 		windup_dur = maxf(windup_dur, 0.24)
+
+	# Two-stage untargetable vanish moves (Fly / Dig / Dive / Phantom Force): become semi-invulnerable during windup!
+	if move_data.untargetable_duration > 0.0:
+		var vanish_dur := clampf(move_data.untargetable_duration, 0.45, 0.85)
+		windup_dur = maxf(windup_dur, vanish_dur)
+		actor._untargetable_timer = windup_dur
+		actor._untargetable_move_id = move_data.move_id.strip_edges().to_lower()
+		actor._two_turn_vanished = true
+		var vanish_lbl := "VANISHED!"
+		match actor._untargetable_move_id:
+			"dig": vanish_lbl = "DUG UNDERGROUND!"
+			"fly": vanish_lbl = "FLEW UP HIGH!"
+			"dive": vanish_lbl = "DOVE UNDERWATER!"
+			"phantom_force", "shadow_force": vanish_lbl = "PHANTOM PHASE!"
+		actor.show_callout(vanish_lbl, Color(0.76, 0.58, 1.0))
+
+	# Mark offensive windup on ArenaBattler so Sucker Punch & Thunderclap 1.4x windup interrupt work in Real-Time!
+	if move_data.category != MoveVFXData.Category.STATUS:
+		actor._is_winding_up_attack = true
+		actor._windup_timer = windup_dur
 
 	fighter.windup_move = move_data
 	fighter.set_last_cast_from_move(move_data)
@@ -923,6 +967,22 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 		return
 
 	var actor := fighter.battler
+	actor._is_winding_up_attack = false
+	actor._windup_timer = 0.0
+	if actor._two_turn_vanished:
+		actor._two_turn_vanished = false
+		actor._untargetable_timer = 0.0
+		actor._untargetable_move_id = ""
+	if move_data.move_id != "struggle":
+		actor._last_used_move_id = move_data.move_id
+		if RelicManager.is_choice_item(actor.held_item) and actor._choice_locked_move_id.is_empty():
+			actor._choice_locked_move_id = move_data.move_id
+			actor.choice_lock_changed.emit(actor._choice_locked_move_id)
+	if not move_data.grants_protect:
+		actor.on_non_protect_move_used()
+	if move_data.move_id == "magnet_rise":
+		actor._magnet_rise_timer = 12.0
+		actor.show_callout("MAGNET RISE!", Color(0.32, 0.92, 1.0))
 	var opps := _get_opponents_for(fighter)
 	if opps.is_empty():
 		fighter.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
@@ -2194,7 +2254,10 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 
 	var eff_damage_scale := damage_scale * _get_enemy_damage_scale(src_f, def_f, mv)
 
+	var prev_tb_supp := def_f.battler._suppress_faint_for_triple_boss
+	def_f.battler._suppress_faint_for_triple_boss = is_triple_boss_target
 	var res := src_f.battler.resolve_pb_ranked_hit(mv, def_f.battler, eff_damage_scale, is_followup_beam_tick, uid)
+	def_f.battler._suppress_faint_for_triple_boss = prev_tb_supp
 	def_f.battler.pb_guard_active = prev_guard_flag
 	def_f.battler.pb_perfect_parry_active = prev_perfect_flag
 	def_f.battler.pb_whiff_counter_active = prev_counter_flag
@@ -2214,7 +2277,10 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 			if def_f.battler.state == ArenaBattler.State.FAINT:
 				def_f.battler.state = ArenaBattler.State.IDLE
 			def_f.battler.types = [triple_boss_controller.get_active_head_element_type()]
-		def_f.battler.hp_changed.emit(def_f.battler.hp, def_f.battler.max_hp)
+			def_f.battler.hp_changed.emit(def_f.battler.hp, def_f.battler.max_hp)
+		else:
+			def_f.battler.hp_changed.emit(0, def_f.battler.max_hp)
+			def_f.battler._handle_faint(src_f.battler)
 
 	var was_protected: bool = bool(res.get("blocked_by_protect", false))
 	res["perfect_parry"] = any_perfect_parry

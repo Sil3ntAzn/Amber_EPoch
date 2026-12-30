@@ -540,9 +540,11 @@ func trigger_move_slot(slot_idx: int) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if turn_based_mode_active:
 		return
+	if _bottom_bar_hidden_for_catch:
+		return
 	if BugReporter != null and BugReporter.is_open():
 		return
-	if player_battler == null or not is_instance_valid(player_battler):
+	if player_battler == null or not is_instance_valid(player_battler) or player_battler.combat_paused:
 		return
 	var primal_pressed := (InputMap.has_action("primal_awaken") and event.is_action_pressed("primal_awaken"))
 	if not primal_pressed and event is InputEventKey:
@@ -563,8 +565,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var o_claimed := TrainerSettings != null and TrainerSettings.is_keycode_bound_to_battle_action(KEY_O)
 		if fk.pressed and not fk.echo and ((fk.keycode == KEY_O and not o_claimed) or ((fk.keycode == KEY_T or fk.keycode == KEY_C) and fk.shift_pressed)):
-			get_viewport().set_input_as_handled()
-			toggle_orb_wheel()
+			if is_instance_valid(_quick_belt_panel) and _quick_belt_panel.visible:
+				get_viewport().set_input_as_handled()
+				toggle_orb_wheel()
 			return
 
 	# Moves 1-4 (via active InputMap preset + direct digit/numpad + Gamepad Y/X/A/RT)
@@ -3570,8 +3573,8 @@ func _rebuild_move_buttons() -> void:
 		cd_center_pill.anchor_bottom = 0.0
 		cd_center_pill.offset_left = -2.2
 		cd_center_pill.offset_right = -2.2
-		cd_center_pill.offset_top = 2.6
-		cd_center_pill.offset_bottom = 10.8
+		cd_center_pill.offset_top = 3.2
+		cd_center_pill.offset_bottom = 11.4
 		var cdcp_sb := StyleBoxFlat.new()
 		cdcp_sb.bg_color = Color("#101218")
 		cdcp_sb.border_color = Color("#F4A236")
@@ -3629,8 +3632,8 @@ func _rebuild_move_buttons() -> void:
 		key_badge.anchor_bottom = 0.0
 		key_badge.offset_left = 5.6
 		key_badge.offset_right = 18.0
-		key_badge.offset_top = 2.6
-		key_badge.offset_bottom = 10.8
+		key_badge.offset_top = 3.2
+		key_badge.offset_bottom = 11.4
 		var kb_sb := StyleBoxFlat.new()
 		kb_sb.bg_color = Color("#1B1712")
 		kb_sb.border_color = Color("#F4A236")
@@ -3666,8 +3669,8 @@ func _rebuild_move_buttons() -> void:
 		cd_badge.anchor_bottom = 0.0
 		cd_badge.offset_left = -2.2
 		cd_badge.offset_right = -2.2
-		cd_badge.offset_top = 2.6
-		cd_badge.offset_bottom = 10.8
+		cd_badge.offset_top = 3.2
+		cd_badge.offset_bottom = 11.4
 		var cdb_sb := StyleBoxFlat.new()
 		cdb_sb.bg_color = Color("#121318")
 		cdb_sb.border_color = Color("#8C6239")
@@ -3702,8 +3705,8 @@ func _rebuild_move_buttons() -> void:
 		eff_panel.anchor_bottom = 0.0
 		eff_panel.offset_left = -2.2
 		eff_panel.offset_right = -2.2
-		eff_panel.offset_top = 2.6
-		eff_panel.offset_bottom = 10.8
+		eff_panel.offset_top = 3.2
+		eff_panel.offset_bottom = 11.4
 		btn.add_child(eff_panel)
 
 		var eff_lbl := Label.new()
@@ -4491,7 +4494,7 @@ func reset_bottom_bar() -> void:
 		_bottom_center.offset_top = BOTTOM_CENTER_BASE_OFFSET_TOP
 		_bottom_center.offset_bottom = BOTTOM_CENTER_BASE_OFFSET_BOTTOM
 		_bottom_center.modulate = Color.WHITE
-		_bottom_center.visible = true
+		_bottom_center.visible = not turn_based_mode_active
 	if is_instance_valid(_bottom_dock_panel):
 		_bottom_dock_panel.modulate = Color.WHITE
 		_bottom_dock_panel.visible = true

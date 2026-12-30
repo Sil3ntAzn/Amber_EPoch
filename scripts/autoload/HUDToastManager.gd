@@ -178,11 +178,24 @@ func show_zone_banner(
 	_accent_rect.texture = _make_solid_pixel_texture(2, 18, accent_color)
 	_divider_rect.texture = _make_solid_pixel_texture(64, 1, accent_color.lerp(Color("#8C6239"), 0.45))
 
+	_zone_title_lbl.clip_text = false
+	_zone_sub_lbl.clip_text = false
+	_zone_banner.custom_minimum_size = Vector2(138.0, 28.0)
 	_zone_banner.reset_size()
-	var snapped_w: float = clampf(ceilf(_zone_banner.get_combined_minimum_size().x), 138.0, 204.0)
+	var title_font := MesozoicUIStyle.get_title_font()
+	var body_font := MesozoicUIStyle.get_pixel_font()
+	var title_w: float = title_font.get_string_size(clean_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x if title_font != null else 0.0
+	if title_w <= 0.1:
+		title_w = float(clean_title.length()) * 5.8
+	var sub_w: float = body_font.get_string_size(clean_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x if body_font != null else 0.0
+	if sub_w <= 0.1:
+		sub_w = float(clean_sub.length()) * 4.6
+	var measured_txt_w: float = maxf(title_w, sub_w) + 28.0
+	var snapped_w: float = clampf(ceilf(maxf(_zone_banner.get_combined_minimum_size().x, measured_txt_w)), 138.0, 214.0)
 	var snapped_h: float = maxf(28.0, ceilf(_zone_banner.get_combined_minimum_size().y))
 	_zone_title_lbl.clip_text = true
 	_zone_sub_lbl.clip_text = true
+	_zone_banner.custom_minimum_size = Vector2(snapped_w, snapped_h)
 	_zone_banner.size = Vector2(snapped_w, snapped_h)
 	_zone_banner.visible = true
 	_zone_banner.modulate = Color(1.0, 1.0, 1.0, 0.0)

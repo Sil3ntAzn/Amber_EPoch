@@ -173,6 +173,9 @@ var pb_heal_uses_this_battle: int = 0
 var pb_stat_boost_uses_this_switch: int = 0
 var pb_protect_escalation_uses: int = 0
 var _suppress_secondary_tick_procs: bool = false
+var _suppress_attacker_once_per_cast: bool = false
+var _suppress_faint_for_triple_boss: bool = false
+var _two_turn_vanished: bool = false
 var _active_beam_uid: int = -1
 var _beam_endured_uid: int = -1
 const PB_HEAL_PERCENT: float = 0.30
@@ -473,6 +476,34 @@ func sync_from_party(index: int = -1) -> void:
 		return
 	party_index = idx
 	var member: Dictionary = GameState.party[idx]
+	var keep_live_prml_form: bool = (
+		is_primal_awakened
+		and not _pre_prml_snapshot.is_empty()
+		and str(member.get("species_id", "")).strip_edges().to_lower() == species_id.strip_edges().to_lower()
+	)
+	if keep_live_prml_form:
+		# Preserve active Mega Evolution / Ultra Burst / Primal form mid-battle (e.g. Bag heal or multi-Pokemon trainer EXP gain)
+		# while syncing fresh HP, level, status, held item, and friendship from GameState.party!
+		var prev_max_hp := maxi(1, max_hp)
+		var new_base_max_hp := maxi(1, int(member.get("max_hp", max_hp)))
+		var hp_delta := new_base_max_hp - int(_pre_prml_snapshot.get("max_hp", prev_max_hp))
+		if hp_delta > 0:
+			max_hp = maxi(1, max_hp + hp_delta)
+			_pre_prml_snapshot["max_hp"] = new_base_max_hp
+			_pre_prml_snapshot["atk"] = maxi(1, int(member.get("atk", _pre_prml_snapshot.get("atk", atk))))
+			_pre_prml_snapshot["def"] = maxi(1, int(member.get("def", _pre_prml_snapshot.get("def", def))))
+			_pre_prml_snapshot["sp_atk"] = maxi(1, int(member.get("sp_atk", _pre_prml_snapshot.get("sp_atk", sp_atk))))
+			_pre_prml_snapshot["sp_def"] = maxi(1, int(member.get("sp_def", _pre_prml_snapshot.get("sp_def", sp_def))))
+			_pre_prml_snapshot["spd"] = maxi(1, int(member.get("spd", _pre_prml_snapshot.get("spd", spd))))
+		level = int(member.get("level", level))
+		hp = clampi(int(member.get("hp", hp)), 0, max_hp)
+		var raw_held_prml := str(member.get("held_item", ""))
+		held_item = "" if (GameState != null and GameState.is_party_item_knocked_off(idx)) else raw_held_prml
+		status = parse_status_value(member.get("status", StatusCondition.NONE))
+		friendship = clampi(int(member.get("friendship", 70)), 0, 255)
+		hp_changed.emit(hp, max_hp)
+		status_changed.emit(status)
+		return
 	species_id = str(member.get("species_id", species_id)).to_lower()
 	current_form_id = DeoxysFormDB.get_member_form_id(member) if DeoxysFormDB.is_deoxys_member(member) else str(member.get("current_form_id", "")).strip_edges().to_lower()
 	display_name = str(member.get("display_name", display_name))
@@ -905,8 +936,6 @@ func get_crit_stage(move_data: MoveVFXData) -> int:
 	if ab_crit > 0:
 		stage += ab_crit
 	elif has_ability("super_luck"):
-		stage += 1
-	if get_held_item_id() == "scope_lens" or get_held_item_id() == "razor_claw":
 		stage += 1
 	stage += RelicManager.get_crit_stage_bonus(self)
 	return clampi(stage, 0, CRIT_CHANCES.size() - 1)
@@ -1644,7 +1673,7 @@ func get_opposing_battlers() -> Array[ArenaBattler]:
 
 
 func is_immune_to_intimidate() -> bool:
-	if get_held_item_id() == "clear_amulet":
+	if RelicManager.blocks_stat_drops(self):
 		return true
 	if AbilityManager.has_synapse_link_aura(self):
 		return true
@@ -1663,7 +1692,7 @@ func is_immune_to_intimidate() -> bool:
 
 
 func is_immune_to_stat_drop(stat_key: String, attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
-	if get_held_item_id() == "clear_amulet":
+	if RelicManager.blocks_stat_drops(self):
 		return true
 	if AbilityManager.has_synapse_link_aura(self):
 		return true
@@ -3010,10 +3039,15 @@ func activate_primal_awakening() -> bool:
 
 
 func is_swap_invulnerable() -> bool:
+	if turn_based_mode:
+		return false
 	return _swap_invuln_timer > 0.0 and state != State.FAINT and hp > 0
 
 
 func grant_swap_invulnerability(duration: float = 0.4) -> void:
+	if turn_based_mode:
+		_swap_invuln_timer = 0.0
+		return
 	_swap_invuln_timer = maxf(_swap_invuln_timer, maxf(0.0, duration))
 
 
@@ -3973,12 +4007,13 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	var total_hit_dmg: int = total_dealt + total_sub_dealt
 	var strip_secondaries: bool = bool(ab_before.get("strip_secondaries", false))
 	var is_beam_followup: bool = _suppress_secondary_tick_procs
+	var suppress_once_per_cast: bool = is_beam_followup or _suppress_attacker_once_per_cast
 	if total_dealt > 0 and not is_beam_followup:
 		AbilityManager.on_after_hit(self, target, move_data, total_dealt)
-	if total_hit_dmg > 0 and not is_beam_followup:
+	if total_hit_dmg > 0 and not suppress_once_per_cast:
 		RelicManager.on_after_hit(self, target, move_data, total_hit_dmg, { "strip_secondaries": strip_secondaries, "direct_damage": total_dealt })
 
-	if total_hit_dmg > 0 and state != State.FAINT and hp > 0:
+	if total_hit_dmg > 0 and state != State.FAINT and hp > 0 and not _suppress_attacker_once_per_cast:
 		var charge_gain: float = 14.0 + (12.0 if any_crit else 0.0)
 		add_primal_charge(charge_gain * (0.34 if is_beam_followup else 1.0))
 	var drained: int = 0
@@ -4012,7 +4047,8 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 
 		if total_dealt > 0 and not strip_secondaries and not is_beam_followup:
 			_apply_move_secondary_status(move_data, target)
-			_apply_move_stat_changes(move_data, target)
+			if not _suppress_attacker_once_per_cast or not move_data.target_stat_changes.is_empty():
+				_apply_move_stat_changes(move_data, target)
 			if not turn_based_mode and move_data.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
 				var sg_fl_mult: float = AbilityManager.get_secondary_chance_multiplier(self)
 				var fl_ch := clampf(move_data.flinch_chance * sg_fl_mult, 0.0, 1.0)
@@ -4291,7 +4327,7 @@ func take_damage(
 	if hp > 0:
 		try_trigger_held_berry()
 
-	if hp <= 0:
+	if hp <= 0 and not _suppress_faint_for_triple_boss:
 		_handle_faint(attacker)
 
 	return damage

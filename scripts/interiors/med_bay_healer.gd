@@ -45,7 +45,7 @@ static func get_party_orb_tiers() -> Array[String]:
 		if bool(member.get("is_egg", false)):
 			continue
 		var tier := ""
-		for key in ["caught_orb", "capture_orb", "orb_type", "ball_type"]:
+		for key in ["caught_ball_id", "caught_orb", "capture_orb", "orb_type", "ball_type"]:
 			if member.has(key) and not str(member.get(key, "")).strip_edges().is_empty():
 				tier = str(member.get(key, "")).strip_edges().to_lower()
 				break

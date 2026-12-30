@@ -327,9 +327,13 @@ func _wire_focus() -> void:
 	if is_instance_valid(_start_btn) and _start_btn.visible:
 		btns.append(_start_btn)
 	if is_instance_valid(_close_btn):
-		btns.append(_close_btn)
-	UIFocusHelper.ensure_focus_mode_all(btns)
-	UIFocusHelper.wire_vertical_list(btns, true)
+		# Keep EXIT unfocused during active surfing so [SPACE]/[ENTER] Air Tricks never exit the cabinet!
+		_close_btn.focus_mode = Control.FOCUS_NONE if is_running else Control.FOCUS_ALL
+		if not is_running:
+			btns.append(_close_btn)
+	if not btns.is_empty():
+		UIFocusHelper.ensure_focus_mode_all(btns)
+		UIFocusHelper.wire_vertical_list(btns, true)
 	if not is_running and not btns.is_empty():
 		btns[0].grab_focus()
 
