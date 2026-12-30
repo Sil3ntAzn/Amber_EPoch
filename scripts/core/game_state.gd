@@ -6174,11 +6174,16 @@ func get_save_preview(path: String = "") -> Dictionary:
 				var m: Dictionary = raw_mon as Dictionary
 				var sp_id := str(m.get("species_id", "kindlony")).strip_edges().to_lower()
 				party_species_ids.append(sp_id)
+				var is_egg_mon := bool(m.get("is_egg", false))
 				var prev_entry: Dictionary = {
 					"species_id": sp_id,
 					"level": clampi(int(m.get("level", 1)), 1, MAX_LEVEL),
-					"is_shiny": bool(m.get("is_shiny", m.get("shiny", false))),
+					"is_shiny": (not is_egg_mon) and bool(m.get("is_shiny", m.get("shiny", false))),
 				}
+				if is_egg_mon:
+					prev_entry["is_egg"] = true
+					if m.has("egg_accent_hex"):
+						prev_entry["egg_accent_hex"] = str(m.get("egg_accent_hex", "ffb020"))
 				if bool(m.get("is_fused", false)):
 					prev_entry["is_fused"] = true
 					prev_entry["head_species_id"] = str(m.get("head_species_id", m.get("head_id", ""))).strip_edges().to_lower()
@@ -6805,6 +6810,25 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 # ==============================================================================
 # A. Full Party Heal
 # ==============================================================================
+
+func apply_post_battle_natural_cure() -> int:
+	## Canon Gen 3-9 Natural Cure: cures non-volatile status on every living non-Egg party member
+	## with Natural Cure upon exiting battle.
+	var cured: int = 0
+	for i in range(party.size()):
+		var member: Dictionary = party[i]
+		if bool(member.get("is_egg", false)) or int(member.get("hp", 0)) <= 0:
+			continue
+		if str(member.get("ability", "")).strip_edges().to_lower() != "natural_cure":
+			continue
+		var cur_st: String = str(member.get("status", "")).strip_edges().to_lower()
+		if not cur_st.is_empty() and cur_st != "none" and cur_st != "0":
+			member["status"] = ""
+			cured += 1
+	if cured > 0:
+		party_changed.emit()
+	return cured
+
 
 func heal_full_party(auto_save: bool = true) -> void:
 	for member in party:

@@ -838,8 +838,15 @@ const ABILITY_IGNORING_MOVES: Array[String] = [
 	"photon_geyser",
 	"light_that_burns_the_sky",
 ]
+const UNSUPPRESSIBLE_DEFENDER_ABILITIES: Array[String] = [
+	"shadow_shield",
+	"prism_armor",
+	"full_metal_body",
+]
 
-static func move_ignores_defender_ability(attacker: ArenaBattler, move_data: MoveVFXData) -> bool:
+static func move_ignores_defender_ability(attacker: ArenaBattler, move_data: MoveVFXData, defender: ArenaBattler = null) -> bool:
+	if defender != null and UNSUPPRESSIBLE_DEFENDER_ABILITIES.has(normalize_id(defender.ability)):
+		return false
 	if attacker != null and bool(get_ability_data(attacker.ability).get("ignores_defender_ability", false)):
 		return true
 	if move_data != null and ABILITY_IGNORING_MOVES.has(move_data.move_id.strip_edges().to_lower()):
@@ -847,8 +854,10 @@ static func move_ignores_defender_ability(attacker: ArenaBattler, move_data: Mov
 	return false
 
 
-static func _is_ability_suppressed(attacker: ArenaBattler, _defender: ArenaBattler) -> bool:
+static func _is_ability_suppressed(attacker: ArenaBattler, defender: ArenaBattler) -> bool:
 	if attacker == null:
+		return false
+	if defender != null and UNSUPPRESSIBLE_DEFENDER_ABILITIES.has(normalize_id(defender.ability)):
 		return false
 	var a_def := get_ability_data(attacker.ability)
 	return bool(a_def.get("ignores_defender_ability", false))
@@ -1249,7 +1258,7 @@ static func on_before_hit(
 
 	var a_def := get_ability_data(attacker.ability) if attacker != null else {}
 	var d_def := get_ability_data(defender.ability) if defender != null else {}
-	var suppressed := _is_ability_suppressed(attacker, defender) or move_ignores_defender_ability(attacker, move_data)
+	var suppressed := _is_ability_suppressed(attacker, defender) or move_ignores_defender_ability(attacker, move_data, defender)
 	var preview_only := bool(hit_ctx.get("preview_only", false))
 	var eff_move_type := (attacker.get_effective_move_type(move_data) if attacker != null else move_data.element_type).strip_edges()
 	var elem_lower := eff_move_type.to_lower()

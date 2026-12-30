@@ -633,6 +633,7 @@ func reset_stat_stages() -> void:
 	is_apex_overdrive = false
 	set_protosynthesis_aura_active(false)
 	_timed_stat_debuffs.clear()
+	_sticky_web_debuffed = false
 	stat_stages_changed.emit(stat_stages.duplicate())
 
 
@@ -2118,12 +2119,16 @@ func apply_entry_hazards_on_switch_in() -> void:
 	if not GameState.has_any_hazards(side):
 		return
 
+	var h := GameState.get_side_hazards(side)
+	var grounded := is_grounded()
 	if has_heavy_duty_boots():
+		# Canon Gen 8-9: grounded Poison-types wearing Heavy-Duty Boots still absorb & clear Toxic Spikes!
+		if grounded and has_type("poison") and int(h["toxic_spikes"]) > 0:
+			if GameState.clear_toxic_spikes(side):
+				_emit_callout("ABSORBED TOXIC SPIKES!", Color(0.75, 0.40, 0.95), Vector2(0, -12))
 		_emit_callout("HEAVY-DUTY BOOTS!", Color(0.65, 0.85, 1.0), Vector2(0, -10))
 		return
 
-	var h := GameState.get_side_hazards(side)
-	var grounded := is_grounded()
 	var magic_guard := has_ability("magic_guard")
 
 	# 1. Stealth Rock (hits all targets, scaled by Rock effectiveness)
@@ -4072,7 +4077,7 @@ func take_damage(
 			return 0
 
 	var was_full_hp: bool = (hp >= max_hp)
-	var ignore_ability: bool = AbilityManager.move_ignores_defender_ability(attacker, move_data)
+	var ignore_ability: bool = AbilityManager.move_ignores_defender_ability(attacker, move_data, self)
 	var dmg_f: float = float(raw_damage)
 
 	# Eviolite: 2/3 incoming Physical and Special damage (ignores Mold Breaker)
@@ -4334,7 +4339,7 @@ func _calculate_move_damage(
 		dmg *= 2.0
 	if eff > 1.0 and move_data.move_id in ["collision_course", "electro_drift"]:
 		dmg *= (4.0 / 3.0)
-	var attacker_ignores_def_ab := AbilityManager.move_ignores_defender_ability(self, move_data)
+	var attacker_ignores_def_ab := AbilityManager.move_ignores_defender_ability(self, move_data, target)
 	if eff > 1.0 and target != null and not attacker_ignores_def_ab:
 		var def_se_mult: float = float(AbilityManager.get_ability_data(target.ability).get("super_effective_dmg_mult", 1.0))
 		if def_se_mult > 0.0 and def_se_mult < 1.0:

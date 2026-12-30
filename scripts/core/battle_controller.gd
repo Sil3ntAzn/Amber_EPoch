@@ -382,6 +382,8 @@ func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Diction
 	var is_final_enemy: bool = (enemy_roster_remaining <= 0)
 	if is_final_enemy:
 		GameState.clear_battle_knocked_off_items()
+		if GameState.has_method("apply_post_battle_natural_cure"):
+			GameState.call("apply_post_battle_natural_cure")
 		restore_simulated_held_items()
 
 	var exp_amt: int = exp_override if exp_override >= 0 else base_exp_reward

@@ -2684,6 +2684,120 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(piv_chose_slot2_ok), str(piv_prompt_open), final_pidx54,
 		])
 
+	# I8.33 v1.8.55 Fixes:
+	#  - Unsuppressible Shadow Shield (Lunala) & Prism Armor (Necrozma) resist Mold Breaker / Sunsteel Strike / Moongeist Beam, while Multiscale & Filter ARE ignored!
+	#  - Grounded Poison-type wearing Heavy-Duty Boots still absorbs & clears Toxic Spikes on switch-in while ignoring Stealth Rock!
+	#  - Haze clears Sticky Web speed debuff (_sticky_web_debuffed = false)!
+	#  - Natural Cure cures status on living party members at end of battle (apply_post_battle_natural_cure)!
+	#  - GameState.get_save_preview() preserves is_egg and hides shiny spoiler for Fossil Eggs on Save/Load cards!
+	var m55: Dictionary = GameState.create_creature("mewtwo", 70)
+	if m55.is_empty():
+		m55 = GameState.create_creature("charizard", 70)
+	m55["moves"] = ["sunsteel_strike", "moongeist_beam", "psychic", "haze"]
+	_reset_party([m55])
+	var v55_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p55: ArenaBattler = v55_arena.player_battler
+	var e55: ArenaBattler = v55_arena.enemy_battler
+	p55.ability = "mold_breaker"
+	p55.held_item = ""
+	e55.held_item = ""
+	e55.max_hp = 9999
+	e55.hp = 9999
+
+	# 1. Shadow Shield & Prism Armor resist Mold Breaker / Sunsteel Strike, while Multiscale & Filter are ignored!
+	e55.types = ["Normal"]
+	e55.ability = "battle_armor"
+	var dmg_plain_ss: int = p55._calculate_move_damage(MoveDatabase.get_move("sunsteel_strike"), e55, false, 1.0, {})
+	e55.ability = "multiscale"
+	var dmg_ms_ss: int = p55._calculate_move_damage(MoveDatabase.get_move("sunsteel_strike"), e55, false, 1.0, {})
+	e55.ability = "shadow_shield"
+	var dmg_shsh_ss: int = p55._calculate_move_damage(MoveDatabase.get_move("sunsteel_strike"), e55, false, 1.0, {})
+	e55.types = ["Fighting"]
+	e55.ability = "battle_armor"
+	var dmg_se_plain: int = p55._calculate_move_damage(MoveDatabase.get_move("psychic"), e55, false, 2.0, {})
+	e55.ability = "filter"
+	var dmg_se_filter: int = p55._calculate_move_damage(MoveDatabase.get_move("psychic"), e55, false, 2.0, {})
+	e55.ability = "prism_armor"
+	var dmg_se_prism: int = p55._calculate_move_damage(MoveDatabase.get_move("psychic"), e55, false, 2.0, {})
+	var unsuppressible_ok: bool = dmg_ms_ss == dmg_plain_ss \
+		and dmg_shsh_ss <= int(round(float(dmg_plain_ss) * 0.55)) \
+		and dmg_se_filter == dmg_se_plain \
+		and dmg_se_prism <= int(round(float(dmg_se_plain) * 0.80))
+
+	# 2. Grounded Poison-type with Heavy-Duty Boots absorbs Toxic Spikes while ignoring Stealth Rock!
+	GameState.reset_battle_field_effects()
+	GameState.add_entry_hazard("player", "stealth_rock")
+	GameState.add_entry_hazard("player", "toxic_spikes")
+	p55.types = ["Poison"]
+	p55.ability = "overgrow"
+	p55.held_item = "heavy_duty_boots"
+	p55.hp = p55.max_hp
+	var pre_hdb_hp: int = p55.hp
+	p55.apply_entry_hazards_on_switch_in()
+	var hdb_poison_ok: bool = p55.hp == pre_hdb_hp and int(GameState.get_side_hazards("player").get("toxic_spikes", 1)) == 0
+
+	# 3. Haze clears Sticky Web speed debuff!
+	GameState.reset_battle_field_effects()
+	GameState.add_entry_hazard("player", "sticky_web")
+	p55.held_item = ""
+	p55._sticky_web_debuffed = false
+	p55.apply_entry_hazards_on_switch_in()
+	var web_applied: bool = p55._sticky_web_debuffed
+	p55.execute_haze()
+	var haze_web_ok: bool = web_applied and (not p55._sticky_web_debuffed)
+	GameState.reset_battle_field_effects()
+	await _despawn(v55_arena)
+
+	# 4. Natural Cure post-battle party status cure!
+	var nc_alive: Dictionary = GameState.create_creature("starmie", 50)
+	if nc_alive.is_empty():
+		nc_alive = GameState.create_creature("charizard", 50)
+	nc_alive["ability"] = "natural_cure"
+	nc_alive["status"] = "burn"
+	var nc_fainted: Dictionary = GameState.create_creature("charizard", 50)
+	nc_fainted["ability"] = "natural_cure"
+	nc_fainted["status"] = "poison"
+	nc_fainted["hp"] = 0
+	var non_nc: Dictionary = GameState.create_creature("blastoise", 50)
+	non_nc["ability"] = "torrent"
+	non_nc["status"] = "paralysis"
+	_reset_party([nc_alive, nc_fainted, non_nc])
+	var nc_cured_cnt: int = GameState.apply_post_battle_natural_cure()
+	var nc_post_ok: bool = nc_cured_cnt == 1 \
+		and str(GameState.party[0].get("status", "")).is_empty() \
+		and str(GameState.party[1].get("status", "")) == "poison" \
+		and str(GameState.party[2].get("status", "")) == "paralysis"
+
+	# 5. GameState.get_save_preview() preserves is_egg and suppresses shiny spoiler on Fossil Eggs!
+	var egg55: Dictionary = GameState.create_creature("kindlony", 1)
+	egg55["is_egg"] = true
+	egg55["is_shiny"] = true
+	_reset_party([GameState.create_creature("charizard", 60), egg55])
+	var tmp_save55: String = "user://_tmp_verify_v1855_egg_preview.json"
+	GameState.save_game(tmp_save55)
+	var prev55: Dictionary = GameState.get_save_preview(tmp_save55)
+	var plist55: Array = prev55.get("party_species", []) as Array
+	var save_egg_ok: bool = bool(prev55.get("exists", false)) \
+		and plist55.size() >= 2 \
+		and bool((plist55[1] as Dictionary).get("is_egg", false)) \
+		and (not bool((plist55[1] as Dictionary).get("is_shiny", true)))
+	if FileAccess.file_exists(tmp_save55):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_save55))
+	var tmp_bak55: String = GameState.get_backup_save_path(tmp_save55)
+	if FileAccess.file_exists(tmp_bak55):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_bak55))
+
+	_check(unsuppressible_ok and hdb_poison_ok and haze_web_ok and nc_post_ok and save_egg_ok,
+		"I8.33 v1.8.55 Unsuppressible=%s(ms:%d/%d,sh:%d,fl:%d/%d,pr:%d), HDBToxic=%s, HazeWeb=%s, NatCure=%s, SaveEgg=%s" % [
+			str(unsuppressible_ok), dmg_ms_ss, dmg_plain_ss, dmg_shsh_ss, dmg_se_filter, dmg_se_plain, dmg_se_prism,
+			str(hdb_poison_ok), str(haze_web_ok), str(nc_post_ok), str(save_egg_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()
