@@ -119,7 +119,8 @@ func interact(player: OverworldPlayer = null) -> void:
 	if is_instance_valid(player) and player.is_skimming:
 		return
 
-	if not GameState.has_field_gear("thermal_skimmer"):
+	var mount_can_cross: bool = liquid_type != "lava" and (MountSystem.can_cross_water() or (is_instance_valid(player) and bool(player.get_meta("can_cross_water", false))))
+	if not GameState.has_field_gear("thermal_skimmer") and not mount_can_cross:
 		BattleSFX.play_cue("cancel", self)
 		var hint := (
 			"Molten Triassic lava blocks the path. A Thermal Skimmer is required to glide across."

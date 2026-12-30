@@ -73,6 +73,8 @@ func check_unlock_source() -> Dictionary:
 
 	match obstacle_kind:
 		"boulder":
+			if MountSystem.can_smash_boulders():
+				return { "can_clear": true, "source": "Prehistoric Mount (Rock Charge)" }
 			if GameState.is_trial_cleared("trial_01_taro") or GameState.has_field_gear("sonic_breaker") or bool(GameState.get_flag(GameState.StoryFlags.APEX_TRIAL_1_CLEARED, false)):
 				return { "can_clear": true, "source": "Basalt Emblem / Sonic Breaker" }
 			if allow_partner_trait_bypass:
@@ -87,6 +89,8 @@ func check_unlock_source() -> Dictionary:
 				if not p_name.is_empty():
 					return { "can_clear": true, "source": "%s (Cut)" % p_name }
 		"stream":
+			if MountSystem.can_cross_water():
+				return { "can_clear": true, "source": "Prehistoric Mount (Water Glide)" }
 			if GameState.cleared_apex_trials.size() >= 2 or GameState.has_field_gear("thermal_skimmer"):
 				return { "can_clear": true, "source": "Thermal Skimmer / 2 Badges" }
 			if allow_partner_trait_bypass:

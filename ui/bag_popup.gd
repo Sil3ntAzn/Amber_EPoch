@@ -1069,6 +1069,24 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"desc": "Unlocks & equips Hidden Ability (cycles Head/Body Hidden Abilities on fusions).",
 					"tint": Color("#FFB84D"), "can_use": true, "can_give": false,
 				})
+			var bc_qty := int(GameState.bag.get("amber_bottle_cap", 0))
+			if bc_qty > 0:
+				items.append({
+					"id": "amber_bottle_cap", "name": "Amber Bottle Cap", "qty": bc_qty, "qty_str": "x%d" % bc_qty,
+					"category": "TUNING", "kind": "bottle_cap",
+					"price": 6000, "effect_short": "HYPER TRAIN IV",
+					"desc": "Hyper Trains a creature's lowest non-max IV to 31 immediately.",
+					"tint": Color("#F4B844"), "can_use": true, "can_give": false,
+				})
+			var gbc_qty := int(GameState.bag.get("gold_amber_bottle_cap", 0))
+			if gbc_qty > 0:
+				items.append({
+					"id": "gold_amber_bottle_cap", "name": "Gold Amber Bottle Cap", "qty": gbc_qty, "qty_str": "x%d" % gbc_qty,
+					"category": "TUNING", "kind": "gold_bottle_cap",
+					"price": 20000, "effect_short": "MAX ALL 6 IVS",
+					"desc": "Hyper Trains ALL SIX IVs to 31 immediately.",
+					"tint": Color("#FFE26A"), "can_use": true, "can_give": false,
+				})
 			for fh_id in ["repel", "super_repel", "max_repel", "scent_repel", "amber_lure", "super_amber_lure"]:
 				var fh_qty := int(GameState.bag.get(fh_id, 0))
 				if fh_qty <= 0:
@@ -1761,7 +1779,7 @@ func _refresh_selected_preview() -> void:
 	if kind == "recovery":
 		var rec_sp: Dictionary = GameState.RECOVERY_ITEMS.get(str(item.get("id", "")).strip_edges().to_lower(), {}) as Dictionary
 		is_exp_candy_or_rc = bool(rec_sp.get("level_up", false)) or int(rec_sp.get("exp_grant", 0)) > 0
-	if in_battle_mode and (is_exp_candy_or_rc or kind in ["bicycle", "rod", "escape_rope", "running_shoes", "challenger_beacon", "mount_whistle", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "fusion_splicer", "fusion_reverser", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch"]):
+	if in_battle_mode and (is_exp_candy_or_rc or kind in ["bicycle", "rod", "escape_rope", "running_shoes", "challenger_beacon", "mount_whistle", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "fusion_splicer", "fusion_reverser", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch", "bottle_cap", "gold_bottle_cap"]):
 		allow_use = false
 	if in_battle_mode and kind in ["recovery", "berry"]:
 		if not battle_medicine_allowed:
@@ -2287,7 +2305,7 @@ func _refresh_party_target_list() -> void:
 				badge_txt = "LEARNED"
 				badge_col = Color("#82C8F4")
 				row_disabled = true
-			elif GameState.can_species_learn_tm(sp_id_m, target_iid):
+			elif GameState.can_member_learn_tm(mon, target_iid):
 				badge_txt = "ABLE"
 				badge_col = Color("#58E088")
 			else:
@@ -2565,6 +2583,33 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 				var res := GameState.apply_ability_patch(party_idx, "", true)
 				ok = bool(res.get("ok", false))
 				msg = ("Hidden Ability unlocked!") if ok else "Already has Hidden Ability."
+			"bottle_cap":
+				var mon_bc: Dictionary = GameState.party[party_idx]
+				var ivs_bc: Dictionary = mon_bc.get("ivs", {}) as Dictionary if mon_bc.get("ivs") is Dictionary else {}
+				var best_sk: String = "atk"
+				var low_v: int = 99
+				for sk in GameState.EV_STAT_KEYS:
+					var cur_iv := int(ivs_bc.get(sk, 15))
+					if cur_iv < 31 and cur_iv < low_v:
+						low_v = cur_iv
+						best_sk = sk
+				var res := GameState.apply_amber_bottle_cap(party_idx, best_sk, false, true)
+				ok = bool(res.get("ok", false))
+				if ok:
+					msg = "Hyper Trained %s's %s IV to 31!" % [_target_name(), best_sk.to_upper()]
+				elif str(res.get("reason", "")) == "minimal_grinding_active":
+					msg = "Minimal Grinding ON (IVs already 31)!"
+				else:
+					msg = "%s already has max IVs!" % _target_name()
+			"gold_bottle_cap":
+				var res := GameState.apply_amber_bottle_cap(party_idx, "atk", true, true)
+				ok = bool(res.get("ok", false))
+				if ok:
+					msg = "Hyper Trained ALL 6 IVs of %s to 31!" % _target_name()
+				elif str(res.get("reason", "")) == "minimal_grinding_active":
+					msg = "Minimal Grinding ON (IVs already 31)!"
+				else:
+					msg = "%s already has 6x31 IVs!" % _target_name()
 			"evo_relic":
 				var res := GameState.use_evolution_relic(party_idx, iid, false, pixel_font)
 				ok = bool(res.get("ok", false))

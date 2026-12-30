@@ -137,10 +137,12 @@ func start_council_bout(councilor_idx: int, do_scene_change: bool = false) -> Di
 			GameState.create_creature("gildodon", int(c["lv"]) - 1),
 		],
 		"landmark_id": landmark_id,
+		"poi_flag_max_on_victory": { "amphitheater_council_cleared": councilor_idx + 1 },
 	}
-	cleared_councilors = maxi(cleared_councilors, councilor_idx + 1)
-	if QuestManager != null:
-		QuestManager.set_poi_flag("amphitheater_council_cleared", cleared_councilors)
+	if not do_scene_change:
+		cleared_councilors = maxi(cleared_councilors, councilor_idx + 1)
+		if QuestManager != null:
+			QuestManager.set_poi_flag("amphitheater_council_cleared", cleared_councilors)
 	council_bout_started.emit(councilor_idx, bctx.duplicate(true))
 	_refresh_amphitheater_hint_bar()
 	return launch_landmark_battle(bctx, do_scene_change)

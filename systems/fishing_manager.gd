@@ -334,7 +334,7 @@ func press_hook_input(launch_battle: bool = true) -> Dictionary:
 		AudioManager.play_sfx("ui_confirm", 0.05, -1.0)
 
 	var zone_id: String = str(_zone.get("zone_id")) if is_instance_valid(_zone) and "zone_id" in _zone else "basalt_haven"
-	var roll := roll_aquatic_encounter(zone_id, active_rod_id)
+	var roll := FishingSystem.roll_aquatic_encounter(zone_id, active_rod_id)
 	var encounter: Dictionary = roll["encounter"] as Dictionary
 	var bonus_relic: Dictionary = roll["bonus_relic"] as Dictionary
 
@@ -444,9 +444,12 @@ static func roll_aquatic_encounter(zone_id: String, rod_id: String, force_bonus_
 	var max_lv := int(chosen.get("max_lv", 7))
 	var lv := randi_range(min_lv, maxi(min_lv, max_lv))
 
-	# Authentic Pokemon shiny chance: 1/4096 base (+2 Shiny Charm rolls -> 3/4096, +1 Amber Lure roll)
+	# Authentic Pokemon shiny chance scaled by Amber Rod tier (1.0x Old / 2.0x Good / 3.5x Super) + Shiny Charm / Amber Lure
+	var rod_spec: Dictionary = FishingSystem.get_rod_spec(clean_r)
+	var shiny_mult: float = maxf(1.0, float(rod_spec.get("shiny_mult", 1.0)))
+	var rod_shiny_odds: int = maxi(1, int(round(float(GameState.SHINY_BASE_ODDS) / shiny_mult))) if GameState != null else 4096
 	var extra_fish_rolls: int = 1 if (GameState != null and GameState.is_amber_lure_active()) else 0
-	var is_shiny: bool = GameState.roll_shiny_odds(extra_fish_rolls, true, GameState.SHINY_BASE_ODDS) if GameState != null else ((randi() % 4096) == 0)
+	var is_shiny: bool = GameState.roll_shiny_odds(extra_fish_rolls, true, rod_shiny_odds) if GameState != null else ((randi() % rod_shiny_odds) == 0)
 
 	var mon: Dictionary = GameState.create_creature(sp_id, lv)
 	mon["is_shiny"] = is_shiny

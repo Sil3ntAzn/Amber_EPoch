@@ -483,6 +483,16 @@ func _open_plant_berry_modal(player: OverworldPlayer) -> void:
 		player.set_movement_locked(true)
 	var mulch_note := " [MULCHED: +2 YIELD, 50% FASTER]" if already_mulched else ""
 	var vbox := _build_modal_shell("VOLCANIC SOIL PLOT%s" % mulch_note, "The volcanic soil is rich and soft. Plant a Berry?", Color(0.76, 0.58, 0.32))
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.custom_minimum_size = Vector2(0.0, 52.0)
+	vbox.add_child(sc)
+	var list_vb := VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 3)
+	sc.add_child(list_vb)
 	var btns: Array[Button] = []
 	if not already_mulched and mulch_qty > 0:
 		var mulch_btn := _make_modal_btn("APPLY RICH VOLCANIC MULCH (x%d) [+2 YIELD]" % mulch_qty, Color(0.96, 0.68, 0.24))
@@ -490,7 +500,7 @@ func _open_plant_berry_modal(player: OverworldPlayer) -> void:
 			_close_modal_ui(true)
 			apply_mulch_direct()
 		)
-		vbox.add_child(mulch_btn)
+		list_vb.add_child(mulch_btn)
 		btns.append(mulch_btn)
 	for entry in owned_berries:
 		var bid: String = str(entry["id"])
@@ -499,7 +509,7 @@ func _open_plant_berry_modal(player: OverworldPlayer) -> void:
 			_close_modal_ui(true)
 			plant_berry_direct(bid, false)
 		)
-		vbox.add_child(btn)
+		list_vb.add_child(btn)
 		btns.append(btn)
 	var cancel_btn := _make_modal_btn("CANCEL", Color(0.54, 0.62, 0.72))
 	cancel_btn.pressed.connect(func() -> void:

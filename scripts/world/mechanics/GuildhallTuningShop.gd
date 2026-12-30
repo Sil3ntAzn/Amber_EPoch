@@ -123,6 +123,17 @@ static func apply_item_to_party_member(item_id: String, party_idx: int) -> bool:
 			return true
 
 		"bottle_cap":
+			var cur_ivs: Dictionary = mon.get("ivs", {}) as Dictionary
+			var all_maxed: bool = bool(mon.get("hyper_trained", false))
+			if not all_maxed and not cur_ivs.is_empty():
+				all_maxed = true
+				for sk in ["hp", "atk", "def", "sp_atk", "sp_def", "spd"]:
+					if int(cur_ivs.get(sk, 0)) < 31:
+						all_maxed = false
+						break
+			if all_maxed:
+				_toast("%s is already Hyper Trained / 6x31 IVs!" % species_id.capitalize())
+				return false
 			mon["ivs"] = {
 				"hp": 31, "atk": 31, "def": 31, "sp_atk": 31, "sp_def": 31, "spd": 31,
 				"attack": 31, "defense": 31, "special-attack": 31, "special-defense": 31, "speed": 31,
@@ -136,7 +147,11 @@ static func apply_item_to_party_member(item_id: String, party_idx: int) -> bool:
 
 		_:
 			if SHOP_CATALOG.has(item_id) and (SHOP_CATALOG[item_id] as Dictionary).has("nature"):
-				var new_nature: String = str((SHOP_CATALOG[item_id] as Dictionary)["nature"])
+				var new_nature: String = str((SHOP_CATALOG[item_id] as Dictionary)["nature"]).strip_edges().to_lower()
+				var cur_eff_nature: String = str(mon.get("nature_stat_override", mon.get("nature", ""))).strip_edges().to_lower()
+				if cur_eff_nature == new_nature:
+					_toast("%s already has %s stat growth!" % [species_id.capitalize(), new_nature.capitalize()])
+					return false
 				mon["nature"] = new_nature
 				mon["nature_stat_override"] = new_nature
 				_recalc_and_emit(party_idx, mon)

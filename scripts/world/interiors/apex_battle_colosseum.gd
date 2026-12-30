@@ -182,10 +182,16 @@ func open_battle_dojo_desk(_actor: OverworldPlayer = null) -> BattleDojoConsole:
 	desk_opened.emit("dojo")
 	var console := BattleDojoConsole.new()
 	console.bout_selected.connect(func(ctx: Dictionary) -> void:
-		if GameState != null and GameState.has_method("set_pending_battle_context"):
-			GameState.call("set_pending_battle_context", ctx)
-		elif GameState != null and "pending_battle_context" in GameState:
-			GameState.set("pending_battle_context", ctx)
+		if GameState != null:
+			var cur_path := str(scene_file_path)
+			var p_pos := player.global_position if is_instance_valid(player) else Vector2.ZERO
+			var p_dir: Vector2 = player.facing_dir if is_instance_valid(player) else Vector2.DOWN
+			if not cur_path.is_empty():
+				GameState.snapshot_overworld_return_state(cur_path, p_pos, p_dir)
+			if GameState.has_method("set_pending_battle_context"):
+				GameState.call("set_pending_battle_context", ctx)
+			elif "pending_battle_context" in GameState:
+				GameState.set("pending_battle_context", ctx)
 		close_active_modal()
 		if ResourceLoader.exists(BATTLE_SCENE_PATH) and get_tree() != null:
 			get_tree().change_scene_to_file(BATTLE_SCENE_PATH)

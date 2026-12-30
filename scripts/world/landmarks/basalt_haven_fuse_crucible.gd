@@ -190,10 +190,11 @@ func _on_landmark_process(delta: float) -> void:
 
 func trigger_talon_raid_stage_1(do_scene_change: bool = false) -> Dictionary:
 	## Stage 1 of the Rival Vex Team-Up: 2v2 defense vs Obsidian Syndicate Raiders targeting the Ancient Spark Core!
-	raid_stage = 1
-	if QuestManager != null:
-		QuestManager.set_poi_flag("fuse_crucible_raid_stage", 1)
-		QuestManager.set_quest_progress("msq_act1_fuse_crucible", 1, 1, true)
+	if not do_scene_change:
+		raid_stage = maxi(raid_stage, 1)
+		if QuestManager != null:
+			QuestManager.set_poi_flag("fuse_crucible_raid_stage", 1)
+			QuestManager.set_quest_progress("msq_act1_fuse_crucible", 1, 1, true)
 	var rname: String = GameState.get_rival_name() if GameState != null else "Vex"
 	show_bronze_dialogue(
 		"RIVAL %s" % rname.to_upper(),
@@ -214,20 +215,24 @@ func trigger_talon_raid_stage_1(do_scene_change: bool = false) -> Dictionary:
 		],
 		"landmark_id": landmark_id,
 		"raid_stage": 1,
+		"poi_flag_max_on_victory": { "fuse_crucible_raid_stage": 1 },
+		"quest_progress_on_victory": { "quest_id": "msq_act1_fuse_crucible", "step": 1, "target": 1 },
 	}
-	raid_stage_changed.emit(1)
+	if not do_scene_change:
+		raid_stage_changed.emit(1)
 	_refresh_crucible_hint_bar()
 	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func trigger_fusion_anomaly_stage_2(do_scene_change: bool = false) -> Dictionary:
 	## Stage 2 of the Rival Vex Team-Up: Syndicate siphon ruptures -> First Fusion Anomaly unleashed!
-	raid_stage = 2
 	if is_instance_valid(_anomaly_sprite):
 		_anomaly_sprite.visible = true
-	if QuestManager != null:
-		QuestManager.set_poi_flag("fuse_crucible_raid_stage", 2)
-		QuestManager.set_quest_progress("msq_act1_fuse_crucible", 2, 2, true)
+	if not do_scene_change:
+		raid_stage = maxi(raid_stage, 2)
+		if QuestManager != null:
+			QuestManager.set_poi_flag("fuse_crucible_raid_stage", 2)
+			QuestManager.set_quest_progress("msq_act1_fuse_crucible", 2, 2, true)
 	var rname2: String = GameState.get_rival_name() if GameState != null else "Vex"
 	show_bronze_dialogue(
 		"PROF. VON VALENCIUS",
@@ -251,8 +256,11 @@ func trigger_fusion_anomaly_stage_2(do_scene_change: bool = false) -> Dictionary
 		"landmark_id": landmark_id,
 		"raid_stage": 2,
 		"flag_on_victory": "fuse_crucible_stage2_cleared",
+		"poi_flag_max_on_victory": { "fuse_crucible_raid_stage": 2 },
+		"quest_progress_on_victory": { "quest_id": "msq_act1_fuse_crucible", "step": 2, "target": 2 },
 	}
-	raid_stage_changed.emit(2)
+	if not do_scene_change:
+		raid_stage_changed.emit(2)
 	fusion_anomaly_awakened.emit(bctx.duplicate(true))
 	_refresh_crucible_hint_bar()
 	return launch_landmark_battle(bctx, do_scene_change)

@@ -2893,9 +2893,11 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				or (mv.sets_weather == GameState.Weather.RAIN and rock_id == "damp_rock") \
 				or (mv.sets_weather == GameState.Weather.SANDSTORM and rock_id == "smooth_rock") \
 				or (mv.sets_weather == GameState.Weather.SNOW and rock_id == "icy_rock")
+			_tracked_weather_id = GameState.active_weather
 			_weather_turns_left = 8 if ext else 5
 			_sync_hud_field_turns()
 		if mv.sets_terrain != GameState.Terrain.NONE and GameState.active_terrain == mv.sets_terrain:
+			_tracked_terrain_id = GameState.active_terrain
 			_terrain_turns_left = 8 if attacker.get_held_item_id() == "terrain_extender" else 5
 			_sync_hud_field_turns()
 		if not mv.sets_screen.is_empty():
@@ -3502,6 +3504,8 @@ func _resolve_end_of_turn() -> void:
 				var wheal := int(w_dict.get("heal", 0))
 				var wslot := int(w_dict.get("slot", 0))
 				_side_wish_turns[side_k] = {}
+				if GameState != null and GameState.pending_wishes.has(side_k):
+					GameState.pending_wishes[side_k] = {}
 				var side_list := _get_active_player_battlers() if side_k == "player" else _get_active_enemy_battlers()
 				var target_b: ArenaBattler = side_list[wslot] if (wslot >= 0 and wslot < side_list.size()) else ((arena_scene.player_battler as ArenaBattler) if side_k == "player" else (arena_scene.enemy_battler as ArenaBattler))
 				if is_instance_valid(target_b) and target_b.hp > 0 and wheal > 0:

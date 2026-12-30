@@ -1043,7 +1043,9 @@ static func on_after_hit(
 		return
 
 	# 1. Life Orb (Volatile Core): 8% max HP recoil per attack (negated by Magic Guard or Sheer Force)
-	if attacker != null and attacker.hp > 0 and attacker.state != ArenaBattler.State.FAINT:
+	var skip_attacker_relics: bool = bool(hit_ctx.get("skip_attacker_relics", false))
+	var skip_defender_relics: bool = bool(hit_ctx.get("skip_defender_relics", false))
+	if not skip_attacker_relics and attacker != null and attacker.hp > 0 and attacker.state != ArenaBattler.State.FAINT:
 		var a_id := attacker.get_held_item_id()
 		var a_def := get_relic_data(a_id)
 		var recoil_r: float = float(a_def.get("recoil_ratio", 0.0))
@@ -1059,6 +1061,9 @@ static func on_after_hit(
 				if attacker.hp <= 0:
 					attacker._handle_faint(null)
 
+	if skip_defender_relics:
+		return
+
 	# 2. Rocky Helmet (Spiked Carapace): 12% max HP chip damage to melee attackers on direct contact
 	var direct_dmg: int = int(hit_ctx.get("direct_damage", damage_dealt))
 	if attacker != null and defender != null and move_data.is_contact and direct_dmg > 0 and attacker.hp > 0 and attacker.state != ArenaBattler.State.FAINT:
@@ -1073,7 +1078,7 @@ static func on_after_hit(
 			attacker._emit_callout("%s -%d!" % [str(d_def.get("callout", "ROCKY HELMET")), chip_dmg], d_def.get("color", Color(0.92, 0.68, 0.34)) as Color, Vector2(0, -14))
 			attacker.battle_vfx_cue.emit("contact_chip", d_def.get("color", Color(0.92, 0.68, 0.34)) as Color, "steel")
 			if attacker.hp <= 0:
-				attacker._handle_faint(defender)
+				attacker._handle_faint(null)
 
 	# 3. Pinch-Heal Berries (Sweet Strawberry, Sitrus Berry) — requires direct HP damage (never off Substitute); Gluttony elevates trigger threshold to 50% HP! (Blocked by opposing Unnerve)
 	if defender != null and direct_dmg > 0 and defender.hp > 0 and defender.state != ArenaBattler.State.FAINT:

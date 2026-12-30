@@ -432,31 +432,49 @@ func play_static_encounter(data: Resource, context: Dictionary = {}) -> Dictiona
 
 	if perform_scene_change and not battle_scene_path.is_empty() and is_inside_tree():
 		# Directly load BattleArena under the glowing elemental flash (ZERO cut to black void!)
+		# Attach the iris-reveal dissolve & autoload-HUD restore directly onto persist_wipe (root child)
+		# BEFORE change_scene_to_file() frees LegendaryEncounterDirector so persist_wipe ALWAYS clears!
 		var tree := get_tree()
+		var hud_refs: Array[WeakRef] = []
+		for cl in _hidden_hud_layers:
+			if is_instance_valid(cl):
+				hud_refs.append(weakref(cl))
+		_hidden_hud_layers.clear()
+		for ci in _hidden_prompt_items:
+			if is_instance_valid(ci):
+				ci.visible = false
+		_hidden_prompt_items.clear()
+		if is_instance_valid(persist_wipe):
+			var out_tw := persist_wipe.create_tween()
+			out_tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			out_tw.tween_interval(0.08)
+			out_tw.tween_callback(func() -> void:
+				for wr in hud_refs:
+					var ref_obj: Variant = wr.get_ref()
+					if ref_obj is CanvasLayer and is_instance_valid(ref_obj):
+						(ref_obj as CanvasLayer).visible = true
+				if wipe_mat != null:
+					wipe_mat.set_shader_parameter("focal_uv", Vector2(0.50, 0.50))
+					wipe_mat.set_shader_parameter("reveal_iris_mode", true)
+			)
+			out_tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			if wipe_mat != null:
+				out_tw.tween_method(
+					func(u: float) -> void:
+						if wipe_mat != null:
+							wipe_mat.set_shader_parameter("wipe_progress", lerpf(0.05, 1.05, u))
+							wipe_mat.set_shader_parameter("global_alpha", clampf(1.0 - u * 0.92, 0.0, 1.0)),
+					0.0,
+					1.0,
+					0.34
+				)
+			else:
+				out_tw.tween_interval(0.18)
+			out_tw.tween_callback(persist_wipe.queue_free)
 		_cleanup_local_layers()
 		tree.paused = false
-		tree.change_scene_to_file(battle_scene_path)
-		await tree.process_frame
-		# Restore surviving global/autoload HUD CanvasLayers only once BattleArena is active
-		_restore_overworld_huds()
-		await tree.process_frame
-		# Dissolve element-tinted iris starburst right onto the live matching BattleArena!
-		if is_instance_valid(persist_wipe) and wipe_mat != null:
-			wipe_mat.set_shader_parameter("focal_uv", Vector2(0.50, 0.50))
-			wipe_mat.set_shader_parameter("reveal_iris_mode", true)
-			var out_tw := persist_wipe.create_tween()
-			out_tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			out_tw.tween_method(
-				func(u: float) -> void:
-					if wipe_mat != null:
-						wipe_mat.set_shader_parameter("wipe_progress", lerpf(0.05, 1.05, u))
-						wipe_mat.set_shader_parameter("global_alpha", clampf(1.0 - u * 0.92, 0.0, 1.0)),
-				0.0,
-				1.0,
-				0.34
-			)
-			out_tw.tween_callback(persist_wipe.queue_free)
 		_is_playing = false
+		tree.change_scene_to_file(battle_scene_path)
 	else:
 		# Non-scene-changing verification/preview mode: keep wipe clean, then fade or restore!
 		if is_instance_valid(persist_wipe):

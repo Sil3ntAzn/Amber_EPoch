@@ -166,6 +166,8 @@ func challenge_selected(do_scene_change: bool = false) -> Dictionary:
 			GameState.pending_legendary_level = int(ctx.get("enemy_level", 75))
 			GameState.enter_canon_legendary_domain(sp, return_scene, Vector2.ZERO, Vector2.DOWN, true)
 		else:
+			if GameState != null and not return_scene.is_empty():
+				GameState.snapshot_overworld_return_state(return_scene, Vector2.ZERO, Vector2.DOWN)
 			get_tree().change_scene_to_file("res://scenes/arena_battle.tscn")
 	return ctx
 

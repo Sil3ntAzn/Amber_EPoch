@@ -141,6 +141,7 @@ var _wall_base: Color = Color(0.20, 0.24, 0.31)
 var _title_text: String = "PALEO-TECH INTERIOR"
 
 var _is_exiting: bool = false
+var _restored_from_battle_return: bool = false
 var _exit_grace_timer: float = 0.35
 var _anim_time: float = 0.0
 var _trial_hd2d_stage: HD2DInteriorStage = null
@@ -2570,6 +2571,7 @@ func _setup_player_and_follower() -> void:
 
 	# Only snap to EntrySpawn if not returning from an in-room battle or loading an indoor save
 	var restored_from_return := false
+	_restored_from_battle_return = false
 	if GameState != null and not GameState.return_overworld_state.is_empty():
 		var ret_scene := str(GameState.return_overworld_state.get("scene_path", ""))
 		if not scene_file_path.is_empty() and ret_scene == scene_file_path:
@@ -2582,6 +2584,7 @@ func _setup_player_and_follower() -> void:
 				if saved_dir.length_squared() > 0.01:
 					player.set_facing(saved_dir.normalized())
 				restored_from_return = true
+				_restored_from_battle_return = true
 	if interior_preset == "med_bay" and GameState != null and GameState.pending_warp_spawn_id == "MedBay1FLiftReturn":
 		player.global_position = Vector2(-108.0, -40.0)
 		player.set_facing(Vector2.DOWN)

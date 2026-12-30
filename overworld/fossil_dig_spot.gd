@@ -103,9 +103,15 @@ func interact(_player: OverworldPlayer = null) -> void:
 			if is_instance_valid(_player):
 				_player.set_movement_locked(false)
 		, CONNECT_ONE_SHOT)
-		dig_ui.dig_completed.connect(func(_outcome: String, loot: Array[String]) -> void:
+		dig_ui.dig_completed.connect(func(outcome: String, loot: Array[String]) -> void:
+			if outcome == "exited_early" and loot.is_empty():
+				return
 			_excavated_this_visit = true
-			if not is_preserve_vein and not dig_spot_id.strip_edges().is_empty():
+			if is_preserve_vein:
+				for fid in loot:
+					if not str(fid).strip_edges().is_empty():
+						GameState.record_preserve_fossil(str(fid).strip_edges().to_lower())
+			elif not dig_spot_id.strip_edges().is_empty():
 				GameState.collected_pickups[dig_spot_id.strip_edges().to_lower()] = true
 			if auto_save_on_dig:
 				GameState.save_game()

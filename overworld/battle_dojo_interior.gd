@@ -307,8 +307,15 @@ class _DojoMasterNPC extends StaticBody2D:
 		_overlay = console
 		console.connect("closed", _close_modal)
 		console.connect("bout_selected", func(ctx: Dictionary) -> void:
+			var ret_player := _active_player
 			_close_modal()
 			if GameState != null:
+				if get_tree() != null and is_instance_valid(get_tree().current_scene):
+					var cur_path := str(get_tree().current_scene.scene_file_path)
+					var p_pos := ret_player.global_position if is_instance_valid(ret_player) else Vector2.ZERO
+					var p_dir: Vector2 = ret_player.facing_dir if is_instance_valid(ret_player) else Vector2.DOWN
+					if not cur_path.is_empty():
+						GameState.snapshot_overworld_return_state(cur_path, p_pos, p_dir)
 				GameState.pending_battle_context = ctx
 			if get_tree() != null and ResourceLoader.exists(BATTLE_SCENE_PATH):
 				get_tree().change_scene_to_file(BATTLE_SCENE_PATH)

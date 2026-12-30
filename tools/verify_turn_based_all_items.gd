@@ -4245,6 +4245,178 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(rt_tb_sync_ok), str(encore_0pp_ok), str(ser69_ok), str(stone69_ok), str(key69_ok), str(qh69_ok), str(ret69_ok),
 		])
 
+	# ------------------------------------------------------------------
+	# I8.47 v1.8.70 Deep-Dive Audit & Stress-Test Regression Suite
+	# ------------------------------------------------------------------
+	# 1. Battle Tower / Proving Pit simulated exit restores tower_party_backup, clears is_tower_run_active & awards BP
+	var orig_p70: Dictionary = GameState.create_creature("charizard", 60)
+	var rent_p70: Dictionary = GameState.create_creature("tyrantrum", 50)
+	_reset_party([orig_p70])
+	GameState.tower_party_backup = GameState.party.duplicate(true)
+	GameState.is_tower_run_active = true
+	GameState.party = [rent_p70]
+	var pre_bp70: int = GameState.battle_points
+	GameState.resolve_battle_exit("win", {
+		"is_simulated_bout": true,
+		"is_battle_tower": true,
+		"bp_reward": 12,
+	}, false)
+	var tower_exit70_ok: bool = (not GameState.is_tower_run_active) \
+		and GameState.tower_party_backup.is_empty() \
+		and GameState.party.size() == 1 \
+		and str(GameState.party[0].get("species_id", "")) == "charizard" \
+		and GameState.battle_points == pre_bp70 + 12
+	GameState.battle_points = pre_bp70
+
+	# 2. Daily Grid same-day replay grants 0 extra Relic Shards
+	var pre_shards70: int = GameState.get_relic_shards()
+	var pre_grid_date70: String = GameState.daily_grid_last_date
+	var pre_grid_streak70: int = GameState.daily_grid_streak
+	var grid70 := DailyGridUI.new()
+	add_child(grid70)
+	GameState.daily_grid_last_date = grid70.date_key
+	grid70._complete_daily_grid()
+	var grid_no_farm70_ok: bool = GameState.get_relic_shards() == pre_shards70
+	grid70.queue_free()
+	GameState.daily_grid_last_date = pre_grid_date70
+	GameState.daily_grid_streak = pre_grid_streak70
+
+	# 3. Bag Pocket 0 exposes Amber Bottle Cap & Gold Amber Bottle Cap
+	var pre_bc70: int = int(GameState.bag.get("amber_bottle_cap", 0))
+	var pre_gbc70: int = int(GameState.bag.get("gold_amber_bottle_cap", 0))
+	GameState.bag["amber_bottle_cap"] = 1
+	GameState.bag["gold_amber_bottle_cap"] = 1
+	var bag70 := BagPopup.new()
+	var p0_items70: Array[Dictionary] = bag70._collect_items_for_pocket(0)
+	var saw_bc70: bool = false
+	var saw_gbc70: bool = false
+	for bi in p0_items70:
+		if str(bi.get("id", "")) == "amber_bottle_cap":
+			saw_bc70 = true
+		elif str(bi.get("id", "")) == "gold_amber_bottle_cap":
+			saw_gbc70 = true
+	bag70.free()
+	if pre_bc70 == 0:
+		GameState.bag.erase("amber_bottle_cap")
+	else:
+		GameState.bag["amber_bottle_cap"] = pre_bc70
+	if pre_gbc70 == 0:
+		GameState.bag.erase("gold_amber_bottle_cap")
+	else:
+		GameState.bag["gold_amber_bottle_cap"] = pre_gbc70
+	var bag_caps70_ok: bool = saw_bc70 and saw_gbc70
+
+	# 4. Triple Fusion never half-evolves + underscore fusion species TM eligibility
+	var tf70: Dictionary = GameState.create_creature("bulbasaur", 50)
+	tf70["is_fused"] = true
+	tf70["is_triple_fused"] = true
+	tf70["head_species_id"] = "bulbasaur"
+	tf70["body_species_id"] = "charmander"
+	_reset_party([tf70])
+	var tf_evo_res70: Dictionary = GameState.evolve_party_member(0, false, true)
+	var tf_guard70_ok: bool = (not GameState.can_member_evolve_at_level(tf70, 50)) \
+		and (not bool(tf_evo_res70.get("ok", true))) \
+		and str(tf_evo_res70.get("reason", "")) == "triple_fusion_locked"
+	var tm_under70_ok: bool = GameState.can_species_learn_tm("great_tusk_roaring_moon", "tm_earthquake")
+
+	# 5. Magic Bounce never reflects damaging hazard attacks (Gilded Meteor), still reflects Stealth Rock
+	var mb_gm70: bool = not AbilityManager.is_magic_bounce_reflectable(MoveDatabase.get_move("gilded_meteor"))
+	var mb_sr70: bool = AbilityManager.is_magic_bounce_reflectable(MoveDatabase.get_move("stealth_rock"))
+	var mb70_ok: bool = mb_gm70 and mb_sr70
+
+	# 6. Combat mechanics: Haze preserves Protosynthesis/Beast Boost, Bug Bite leaves Leftovers intact,
+	#    Rapid Spin faint doesn't clear hazards, Perish Song + Mold Breaker bypasses Soundproof,
+	#    Desolate Land resists Mold Breaker & Rain Dance, Classic Wish clears GameState.pending_wishes
+	var m70a: Dictionary = GameState.create_creature("garchomp", 60, "jolly")
+	m70a["moves"] = ["haze", "bug_bite", "rapid_spin", "perish_song"]
+	var m70b: Dictionary = GameState.create_creature("charizard", 60, "timid")
+	m70b["moves"] = ["rain_dance", "surf", "tackle", "wish"]
+	_reset_party([m70a, m70b])
+	var v70_arena: Node = await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p70: ArenaBattler = v70_arena.player_battler as ArenaBattler
+	var e70: ArenaBattler = v70_arena.enemy_battler as ArenaBattler
+	var c70: ClassicTurnBattleController = v70_arena.classic_turn_controller as ClassicTurnBattleController
+	c70.instant_turn_pacing = true
+	e70.types = ["Normal"]
+	e70.max_hp = 9999
+	e70.hp = 9999
+	e70.ability = "battle_armor"
+	p70.ability = "no_guard"
+
+	# 6a. Haze preserves Protosynthesis & Beast Boost while clearing stat_stages
+	p70.stat_stages["atk"] = 3
+	p70.protosynthesis_active = true
+	p70.protosynthesis_stat = "atk"
+	p70.beast_boost_bonus = 0.25
+	p70.execute_haze()
+	var haze70_ok: bool = int(p70.stat_stages.get("atk", -1)) == 0 and p70.protosynthesis_active and p70.beast_boost_bonus > 0.20
+
+	# 6b. Bug Bite does NOT knock off Leftovers (only eats Berries)
+	e70.hp = e70.max_hp
+	e70.held_item = "leftovers"
+	p70.use_move(MoveDatabase.get_move("bug_bite"), e70)
+	var bb_lefties_kept: bool = e70.held_item == "leftovers"
+	e70.hp = e70.max_hp
+	e70.held_item = "sitrus_berry"
+	p70.use_move(MoveDatabase.get_move("bug_bite"), e70)
+	var bb_berry_eaten: bool = e70.held_item.is_empty()
+	var bug_bite70_ok: bool = bb_lefties_kept and bb_berry_eaten
+
+	# 6c. Perish Song + Mold Breaker bypasses Soundproof
+	p70.ability = "mold_breaker"
+	e70.ability = "soundproof"
+	p70.clear_perish_song(false)
+	e70.clear_perish_song(false)
+	p70.execute_perish_song()
+	var perish_mb70_ok: bool = e70.get_perish_count() == 3
+	p70.clear_perish_song(false)
+	e70.clear_perish_song(false)
+
+	# 6d. Desolate Land resists Mold Breaker Water attacks & standard Rain overwrite
+	e70.ability = "desolate_land"
+	p70.ability = "mold_breaker"
+	GameState.set_weather(GameState.Weather.SUN, 30.0, true)
+	GameState.set_weather(GameState.Weather.RAIN, 15.0)
+	var dl_weather_kept: bool = GameState.active_weather == GameState.Weather.SUN
+	var dl_evap_res: Dictionary = AbilityManager.on_before_hit(p70, e70, MoveDatabase.get_move("surf"), { "preview_only": true, "effectiveness": 1.0 })
+	var dl_evap_mb: bool = bool(dl_evap_res.get("cancelled", false)) and str(dl_evap_res.get("reason", "")) == "desolate_land"
+	var ext_weather70_ok: bool = dl_weather_kept and dl_evap_mb
+	e70.ability = "iron_barbs"
+	e70.held_item = "rocky_helmet"
+	GameState.clear_weather()
+
+	# 6e. Rapid Spin fainting on Iron Barbs + Rocky Helmet does NOT clear player's Stealth Rock
+	GameState.clear_all_hazards()
+	GameState.add_entry_hazard("player", "stealth_rock")
+	p70.ability = "sand_veil"
+	p70.hp = 1
+	p70.use_move(MoveDatabase.get_move("rapid_spin"), e70)
+	var rs_faint_haz_kept: bool = bool(GameState.get_side_hazards("player").get("stealth_rock", false)) and p70.hp <= 0
+	GameState.clear_all_hazards()
+
+	# 6f. Classic Wish EoT clears GameState.pending_wishes["player"]
+	p70.state = ArenaBattler.State.IDLE
+	p70.hp = maxi(1, int(p70.max_hp / 2))
+	e70.ability = "battle_armor"
+	e70.held_item = ""
+	c70._side_wish_turns["player"] = { "turns": 1, "heal": 30, "slot": 0 }
+	GameState.pending_wishes["player"] = { "heal_amount": 30, "timer": 3.0 }
+	await c70._resolve_end_of_turn()
+	var wish_clear70_ok: bool = (GameState.pending_wishes.get("player", {}) as Dictionary).is_empty()
+	await _despawn(v70_arena)
+
+	_check(tower_exit70_ok and grid_no_farm70_ok and bag_caps70_ok and tf_guard70_ok and tm_under70_ok and mb70_ok and haze70_ok and bug_bite70_ok and perish_mb70_ok and ext_weather70_ok and rs_faint_haz_kept and wish_clear70_ok,
+		"I8.47 v1.8.70 TowerExit=%s, GridNoFarm=%s, BagCaps=%s, TripleNoEvo=%s, TMUnder=%s, MagicBounce=%s, Haze=%s, BugBite=%s, PerishMB=%s, ExtWeather=%s, RapidSpinFaint=%s, WishClear=%s" % [
+			str(tower_exit70_ok), str(grid_no_farm70_ok), str(bag_caps70_ok), str(tf_guard70_ok),
+			str(tm_under70_ok), str(mb70_ok), str(haze70_ok), str(bug_bite70_ok),
+			str(perish_mb70_ok), str(ext_weather70_ok), str(rs_faint_haz_kept), str(wish_clear70_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

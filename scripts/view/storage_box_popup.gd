@@ -2532,8 +2532,8 @@ func _sync_hand_cursor_visual() -> void:
 		if is_instance_valid(anchor_btn):
 			var r := anchor_btn.get_global_rect()
 			if _sel_zone == "party":
-				# Keep gauntlet cuff cleanly below the "ACTIVE PARTY" header label
-				target_pos = Vector2(r.position.x + r.size.x * 0.5, r.position.y + (16.0 if is_holding_creature() else 13.0))
+				# Keep gauntlet cuff cleanly above the lead sprite's head and below the "ACTIVE PARTY" header label
+				target_pos = Vector2(r.position.x + r.size.x * 0.5, r.position.y + (13.0 if is_holding_creature() else 10.0))
 			else:
 				target_pos = Vector2(r.position.x + r.size.x * 0.5, r.position.y + 3.0)
 	_hand_cursor.cursor_pos = target_pos

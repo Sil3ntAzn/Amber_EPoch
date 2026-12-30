@@ -1169,22 +1169,35 @@ func on_battle_concluded(battle_context: Dictionary, outcome: String) -> Diction
 			set_step(1, true)
 			if GameState != null:
 				GameState.set_flag("syndicate_act1_sparkcrag_cleared", true)
+				GameState.set_flag("act1_korr_relay_cleared", true)
+			if RoamingLegendaryManager != null and RoamingLegendaryManager.has_method("unlock_roamer"):
+				for b_sp in ["raikou", "entei", "suicune"]:
+					RoamingLegendaryManager.call("unlock_roamer", b_sp, false)
 			return { "ok": true, "trainer_id": tid, "step": get_step(), "chain_roamer_event": "event_johto_beasts" }
 		"admin_petra_act2":
 			set_step(2, true)
 			if GameState != null:
 				GameState.set_flag("syndicate_act2_ashcradle_cleared", true)
+				GameState.set_flag("act2_admin_korr_base_defeated", true)
+				GameState.set_flag("act2_hub_lockdown_cleared", true)
+				GameState.set_flag("act2_vespera_reveal_seen", true)
 			return { "ok": true, "trainer_id": tid, "step": get_step() }
 		"admin_voss_act2":
 			set_step(3, true)
 			if GameState != null:
 				GameState.set_flag("syndicate_act2_geyserwind_cleared", true)
+				GameState.set_flag("act2_fuse_crucible_cleared", true)
+				GameState.set_flag("act2_conduit_fossil_freed", true)
+			if RoamingLegendaryManager != null and RoamingLegendaryManager.has_method("unlock_roamer"):
+				for k_sp in ["articuno", "zapdos", "moltres"]:
+					RoamingLegendaryManager.call("unlock_roamer", k_sp, false)
 			return { "ok": true, "trainer_id": tid, "step": get_step(), "chain_roamer_event": "event_kanto_birds" }
 		"admin_voss_act3":
 			set_step(4, true)
 			if GameState != null:
 				GameState.set_flag("syndicate_act3_descent_cleared", true)
 				GameState.set_flag("worldhearth_caldera_lift_unlocked", true)
+				GameState.set_flag("act3_spire_breached", true)
 			return { "ok": true, "trainer_id": tid, "step": get_step() }
 		"director_kael_climax":
 			set_step(5, true)

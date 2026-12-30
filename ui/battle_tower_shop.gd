@@ -64,7 +64,7 @@ func _ready() -> void:
 	_refresh_all()
 
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_qty_modal):
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -88,6 +88,9 @@ func _input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					_step_selection(1)
 				KEY_E, KEY_ENTER, KEY_KP_ENTER:
+					var f_owner: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+					if f_owner is Button and not _row_btns.has(f_owner):
+						return
 					if _sel_idx >= 0 and _sel_idx < _row_btns.size():
 						var b := _row_btns[_sel_idx]
 						if is_instance_valid(b) and not b.disabled:
@@ -525,6 +528,9 @@ func _add_relic_row(rel_e: Dictionary) -> void:
 	var cap_name := str(rel_e["display_name"]).to_upper()
 	var cap_bp := bp_cost
 	btn.pressed.connect(func() -> void: _open_bp_qty_modal(cap_id, cap_name, cap_bp))
+	var row_i: int = _row_btns.size()
+	btn.focus_entered.connect(func() -> void: _sel_idx = row_i)
+	btn.mouse_entered.connect(func() -> void: _sel_idx = row_i)
 	hb.add_child(btn)
 	_row_btns.append(btn)
 	_list_box.add_child(row)
@@ -580,6 +586,9 @@ func _add_standard_bp_row(entry: Dictionary, cat_hint: String) -> void:
 	var cap_name := item_id.replace("_", " ").to_upper()
 	var cap_bp := bp_cost
 	btn.pressed.connect(func() -> void: _open_bp_qty_modal(cap_id, cap_name, cap_bp))
+	var row_i: int = _row_btns.size()
+	btn.focus_entered.connect(func() -> void: _sel_idx = row_i)
+	btn.mouse_entered.connect(func() -> void: _sel_idx = row_i)
 	hb.add_child(btn)
 	_row_btns.append(btn)
 	_list_box.add_child(row)

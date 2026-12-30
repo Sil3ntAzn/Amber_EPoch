@@ -438,6 +438,8 @@ func _input(event: InputEvent) -> void:
 			is_esc = true
 	if is_esc:
 		var vp := get_viewport()
+		if is_instance_valid(_active_radar_map_ui):
+			return
 		if vp != null:
 			vp.set_input_as_handled()
 		if stew_phase == StewPhase.PICK_INGREDIENTS or stew_phase == StewPhase.STIRRING:
@@ -587,13 +589,21 @@ func toggle_radar_collapsed() -> void:
 	_refresh_apex_radar_pill()
 
 
+var _active_radar_map_ui: Node = null
+
+
 func open_radar_map_view() -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or is_instance_valid(_active_radar_map_ui):
 		return
 	var map_scene := load("res://ui/TownMapUI.tscn") as PackedScene
 	if map_scene == null:
 		return
 	var map_ui := map_scene.instantiate()
+	_active_radar_map_ui = map_ui
+	map_ui.tree_exited.connect(func() -> void:
+		if _active_radar_map_ui == map_ui:
+			_active_radar_map_ui = null
+	, CONNECT_ONE_SHOT)
 	if map_ui is CanvasLayer:
 		(map_ui as CanvasLayer).layer = 90
 	get_tree().root.add_child(map_ui)
@@ -816,6 +826,9 @@ func open_stew_cooking_loop() -> void:
 		_set_status("Your party is still full from their last Paleo-Stew! Win battles or wait %ds before cooking again." % rem_s)
 		return
 	_clear_tossed_toy(0.14)
+	var focused_ctrl: Control = get_viewport().gui_get_focus_owner() if (is_inside_tree() and get_viewport() != null) else null
+	if is_instance_valid(focused_ctrl):
+		focused_ctrl.release_focus()
 	stew_phase = StewPhase.PICK_INGREDIENTS
 	_selected_ingredients.clear()
 	_stir_count = 0
@@ -1010,13 +1023,18 @@ func _complete_stew_dish(ingredients: Array[String], sweet_hits: int, auto_save:
 	_stew_steam_boost_t = 3.2
 	_fire_boost_t = 0.55
 
+	var actor_by_party_idx: Dictionary = {}
+	for act in _party_actors:
+		if is_instance_valid(act):
+			actor_by_party_idx[int(act.party_index)] = act
 	var evolutions: Array[Dictionary] = []
 	for i in range(GameState.party.size()):
-		if i < _party_actors.size() and is_instance_valid(_party_actors[i]):
-			_party_actors[i].refresh_from_gamestate()
-			_party_actors[i].celebrate_stew()
+		var act_nd: CampCreatureAI = actor_by_party_idx.get(i, null) as CampCreatureAI
+		if is_instance_valid(act_nd):
+			act_nd.refresh_from_gamestate()
+			act_nd.celebrate_stew()
 			if is_instance_valid(_hearts_fx_node):
-				_hearts_fx_node.spawn_hearts(_party_actors[i].get_heart_spawn_world_pos(), 4, Color("#FF94B4"))
+				_hearts_fx_node.spawn_hearts(act_nd.get_heart_spawn_world_pos(), 4, Color("#FF94B4"))
 		var evo := check_party_friendship_evolution(i, false)
 		if bool(evo.get("evolved", false)):
 			evolutions.append(evo)
@@ -1792,11 +1810,14 @@ func _rebuild_stew_picker_ui() -> void:
 		_stew_ing_grid.add_child(def_lbl)
 
 	if is_instance_valid(_stew_preview_lbl):
-		var bid := _resolve_stew_buff_id(_selected_ingredients)
-		var rec: Dictionary = STEW_RECIPES[bid] as Dictionary
-		_stew_preview_lbl.text = "RECIPE: %s  ->  100%% HP +20 BOND + 15m %s" % [
-			str(rec["stew_name"]).to_upper(), str(rec["label"])
-		]
+		if _selected_ingredients.is_empty():
+			_stew_preview_lbl.text = "RECIPE: CAMPFIRE WILD BROTH  ->  100%% HP +18 BOND (No Ingredients — No Buff)"
+		else:
+			var bid := _resolve_stew_buff_id(_selected_ingredients)
+			var rec: Dictionary = STEW_RECIPES[bid] as Dictionary
+			_stew_preview_lbl.text = "RECIPE: %s  ->  100%% HP +20 BOND + 15m %s" % [
+				str(rec["stew_name"]).to_upper(), str(rec["label"])
+			]
 
 
 func _sync_outbreak_radar_from_world() -> void:

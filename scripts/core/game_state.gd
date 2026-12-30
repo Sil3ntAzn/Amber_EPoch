@@ -8972,7 +8972,7 @@ func can_species_learn_tm(species_id: String, tm_id: String) -> bool:
 	if move_id in ["protect", "substitute", "taunt", "haze", "swords_dance"]:
 		return true
 
-	# Collect candidate species IDs (handles double/triple fusions cleanly)
+	# Collect candidate species IDs (handles double/triple fusions & multi-word underscore species like great_tusk_roaring_moon)
 	var sp_candidates: Array[String] = [clean_sp]
 	if clean_sp.contains("."):
 		for seg in clean_sp.split(".", false):
@@ -8983,9 +8983,14 @@ func can_species_learn_tm(species_id: String, tm_id: String) -> bool:
 			if not sp_candidates.has(seg):
 				sp_candidates.append(seg)
 	elif not has_species(clean_sp) and clean_sp.contains("_"):
-		for seg in clean_sp.split("_", false):
-			if has_species(seg) and not sp_candidates.has(seg):
-				sp_candidates.append(seg)
+		var toks := clean_sp.split("_", false)
+		var start_idx := 1 if (toks.size() >= 2 and toks[0] == "tricore") else 0
+		for i in range(start_idx, toks.size()):
+			var acc := ""
+			for j in range(i, toks.size()):
+				acc = toks[j] if acc.is_empty() else (acc + "_" + toks[j])
+				if has_species(acc) and not sp_candidates.has(acc):
+					sp_candidates.append(acc)
 
 	# 2. Check natural level-up learnsets of species (and fusion parents)
 	var sp_types: Array[String] = []
@@ -9053,6 +9058,36 @@ func can_species_learn_tm(species_id: String, tm_id: String) -> bool:
 			if allowed.has(st):
 				return true
 
+	return false
+
+
+func can_member_learn_tm(member: Dictionary, tm_id: String) -> bool:
+	if member.is_empty() or bool(member.get("is_egg", false)):
+		return false
+	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
+	if can_species_learn_tm(sp_id, tm_id):
+		return true
+	for k in ["head_species_id", "body_species_id", "head_id", "body_id"]:
+		var part_sp := str(member.get(k, "")).strip_edges().to_lower()
+		if not part_sp.is_empty() and can_species_learn_tm(part_sp, tm_id):
+			return true
+	if member.get("triple_species_ids") is Array:
+		for t_raw in (member["triple_species_ids"] as Array):
+			var tsp := str(t_raw).strip_edges().to_lower()
+			if not tsp.is_empty() and can_species_learn_tm(tsp, tm_id):
+				return true
+	var raw_tm := tm_id.strip_edges().to_lower()
+	var move_id := raw_tm
+	if TM_CATALOG.has(raw_tm):
+		move_id = str((TM_CATALOG[raw_tm] as Dictionary).get("move_id", "")).strip_edges().to_lower()
+	elif raw_tm.begins_with("tm_"):
+		move_id = raw_tm.trim_prefix("tm_")
+	var mv := MoveDatabase.get_move(move_id)
+	if mv != null and member.get("types") is Array:
+		var mv_elem := mv.element_type.strip_edges().to_lower()
+		for mt in (member["types"] as Array):
+			if str(mt).strip_edges().to_lower() == mv_elem:
+				return true
 	return false
 
 
@@ -9555,11 +9590,14 @@ func teach_tm_or_tutor_move(
 	if moves.size() < MAX_MOVES:
 		moves.append(clean_move_id)
 		member["moves"] = moves
+		_record_learned_move_history(member, clean_move_id)
 		party_move_learned.emit(party_index, clean_move_id, "")
 	elif force_replace_slot >= 0 and force_replace_slot < moves.size():
 		var replaced_direct := str(moves[force_replace_slot])
 		moves[force_replace_slot] = clean_move_id
 		member["moves"] = moves
+		_record_learned_move_history(member, replaced_direct)
+		_record_learned_move_history(member, clean_move_id)
 		party_move_learned.emit(party_index, clean_move_id, replaced_direct)
 	else:
 		if not is_inside_tree():
@@ -9579,6 +9617,8 @@ func teach_tm_or_tutor_move(
 		var replaced_id := str(moves[replace_slot])
 		moves[replace_slot] = clean_move_id
 		member["moves"] = moves
+		_record_learned_move_history(member, replaced_id)
+		_record_learned_move_history(member, clean_move_id)
 		party_move_learned.emit(party_index, clean_move_id, replaced_id)
 
 	# Gen 5 rule: TMs are infinitely reusable; non-TM tutor items are consumed
@@ -9629,6 +9669,8 @@ func replace_move(party_index: int, slot_index: int, new_move_id: String, auto_s
 		return false
 	var replaced_id: String = str(moves_arr[slot_index])
 	moves_arr[slot_index] = new_move_id
+	_record_learned_move_history(member, replaced_id)
+	_record_learned_move_history(member, new_move_id)
 	party_move_learned.emit(party_index, new_move_id, replaced_id)
 	party_changed.emit()
 	if auto_save:
@@ -10092,6 +10134,8 @@ func get_member_evolution_entry(member: Dictionary, plate_override: String = "",
 
 func can_member_evolve_at_level(member: Dictionary, level_override: int = -1, context: Dictionary = {}) -> bool:
 	var lv: int = level_override if level_override > 0 else int(member.get("level", 1))
+	if bool(member.get("is_triple_fused", false)):
+		return false
 	if bool(member.get("is_fused", false)):
 		return bool(get_pending_fusion_half_evolutions(member, lv, "")["can_evolve"])
 	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
@@ -10777,6 +10821,18 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 	head_mon["level"] = maxi(int(head_mon.get("level", 1)), fused_lvl)
 	head_mon["exp"] = int(head_mon.get("exp", 0)) + split_exp
 	head_mon["held_item"] = str(fused.get("held_item", "")).strip_edges().to_lower()
+	if fused.get("evs") is Dictionary and not (fused["evs"] as Dictionary).is_empty():
+		head_mon["evs"] = (fused["evs"] as Dictionary).duplicate(true)
+	if fused.get("hyper_trained_stats") is Array and not (fused["hyper_trained_stats"] as Array).is_empty():
+		head_mon["hyper_trained_stats"] = (fused["hyper_trained_stats"] as Array).duplicate(true)
+		if head_mon.get("ivs") is Dictionary:
+			var h_ivs: Dictionary = head_mon["ivs"] as Dictionary
+			for htk in (head_mon["hyper_trained_stats"] as Array):
+				h_ivs[str(htk)] = 31
+			head_mon["ivs"] = h_ivs
+	if not str(fused.get("nature_stat_override", "")).strip_edges().is_empty():
+		head_mon["nature_stat_override"] = str(fused.get("nature_stat_override", "")).strip_edges().to_lower()
+	head_mon["friendship"] = maxi(int(head_mon.get("friendship", 70)), int(fused.get("friendship", 70)))
 	_recalculate_member_stats(head_mon)
 	head_mon["hp"] = mini(int(head_mon.get("max_hp", 20)), maxi(1, int(fused.get("hp", int(head_mon.get("max_hp", 20))))))
 
@@ -10809,6 +10865,7 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 	body_mon["level"] = maxi(int(body_mon.get("level", 1)), fused_lvl)
 	body_mon["exp"] = int(body_mon.get("exp", 0)) + split_exp
 	body_mon["held_item"] = ""
+	body_mon["friendship"] = maxi(int(body_mon.get("friendship", 70)), int(fused.get("friendship", 70)))
 	_recalculate_member_stats(body_mon)
 	body_mon["hp"] = int(body_mon.get("max_hp", 20))
 
@@ -11379,6 +11436,8 @@ func evolve_party_member(
 	var member: Dictionary = party[party_index]
 	if bool(member.get("is_egg", false)):
 		return { "ok": false, "reason": "is_egg" }
+	if bool(member.get("is_triple_fused", false)):
+		return { "ok": false, "reason": "triple_fusion_locked" }
 	if bool(member.get("is_fused", false)):
 		return _evolve_fused_party_member(party_index, auto_save, ignore_everstone, relic_species_filter)
 
@@ -13179,7 +13238,10 @@ func get_berry_data(berry_id: String) -> Dictionary:
 
 
 func is_berry_item(item_id: String) -> bool:
-	return BERRIES.has(item_id.strip_edges().to_lower())
+	var k := item_id.strip_edges().to_lower()
+	if k.is_empty():
+		return false
+	return BERRIES.has(k) or bool(RelicManager.get_relic_data(k).get("is_berry", false))
 
 
 func use_berry_item(party_index: int, berry_id: String, auto_save: bool = true) -> Dictionary:
@@ -14518,10 +14580,30 @@ func get_ability_description(ability_id: String) -> String:
 # I. Battle-Wide Weather State
 # ==============================================================================
 
-func set_weather(weather: int, duration: float = 15.0) -> void:
+func set_weather(weather: int, duration: float = 15.0, force_override: bool = false) -> void:
 	if weather == Weather.NONE or duration <= 0.0:
 		clear_weather()
 		return
+	# Extreme Primal Weather (Desolate Land / Primordial Sea / Delta Stream) cannot be overwritten by standard weather moves!
+	if not force_override and is_inside_tree() and get_tree() != null:
+		var extreme_lock := ""
+		for grp in ["player_battlers", "enemy_battlers"]:
+			for nd in get_tree().get_nodes_in_group(grp):
+				if nd is ArenaBattler and is_instance_valid(nd):
+					var ab := nd as ArenaBattler
+					if ab.hp > 0 and ab.state != ArenaBattler.State.FAINT:
+						var ab_id := AbilityManager.normalize_id(ab.ability)
+						if ab_id in ["desolate_land", "primordial_sea", "delta_stream"]:
+							extreme_lock = ab_id
+							break
+			if not extreme_lock.is_empty():
+				break
+		if extreme_lock == "desolate_land" and weather != Weather.SUN:
+			return
+		if extreme_lock == "primordial_sea" and weather != Weather.RAIN:
+			return
+		if extreme_lock == "delta_stream":
+			return
 	active_weather = weather
 	_weather_time_left = duration
 	weather_changed.emit(active_weather, _weather_time_left)
@@ -16180,12 +16262,17 @@ func play_battle_transition(battle_context: Dictionary, duration_sec: float = 0.
 
 
 func return_from_battle(outcome: String = "win", fallback_scene_path: String = "res://scenes/overworld/basalt_haven.tscn") -> void:
+	var was_simulated: bool = is_simulated_battle(pending_battle_context)
 	_is_launching_battle = false
 	pending_battle_context.clear()
 	pending_legendary_id = ""
 	pending_legendary_level = 75
 	pending_legendary_return_portal.clear()
-	if outcome == "blackout" or is_party_wiped():
+	if was_simulated:
+		if not tower_party_backup.is_empty():
+			restore_tower_party_backup()
+		is_tower_run_active = false
+	elif outcome == "blackout" or is_party_wiped():
 		return_overworld_state.clear()
 		await trigger_white_out(fallback_scene_path)
 		return
@@ -16519,12 +16606,23 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 	var did_win := clean_outcome in ["win", "victory", "catch", "caught"]
 	var simulated := is_simulated_battle(battle_context)
 
-	# 0. Simulated Endgame / 2F Sparring Bouts (Battle Tower / Battle Dojo / Sparring Ring): zero story side-effects & non-lethal
+	# 0. Simulated Endgame / 2F Sparring Bouts (Battle Tower / Battle Dojo / Sparring Ring / Proving Pit): zero story side-effects & non-lethal
 	if simulated:
 		if bool(battle_context.get("is_dojo_rematch", false)) and did_win:
 			var opp_id := str(battle_context.get("dojo_opponent_id", "")).strip_edges().to_lower()
 			if not opp_id.is_empty():
 				mark_dojo_opponent_defeated(opp_id, false)
+		var sim_bp := int(battle_context.get("bp_reward", 0))
+		if did_win and sim_bp > 0:
+			add_battle_points(sim_bp, false)
+		if bool(battle_context.get("is_battle_factory", false)) and did_win:
+			factory_best_streak = maxi(factory_best_streak, 1)
+			if QuestManager != null:
+				QuestManager.set_poi_flag("proving_pit_rental_streak", maxi(int(QuestManager.get_poi_flag("proving_pit_rental_streak", 0)), 1))
+				QuestManager.complete_quest("side_proving_pit_rental", false)
+		if is_tower_run_active or not tower_party_backup.is_empty():
+			restore_tower_party_backup()
+			is_tower_run_active = false
 		if bool(battle_context.get("is_sparring_bout", false)):
 			heal_full_party(false)
 		process_post_battle_pokerus()
@@ -16573,6 +16671,19 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		var vic_flag := str(battle_context.get("flag_on_victory", "")).strip_edges()
 		if not vic_flag.is_empty():
 			set_flag(vic_flag, true, false)
+		if QuestManager != null:
+			var poi_max_v: Variant = battle_context.get("poi_flag_max_on_victory", {})
+			if poi_max_v is Dictionary:
+				for pfk_raw in (poi_max_v as Dictionary).keys():
+					var pfk := str(pfk_raw).strip_edges()
+					if not pfk.is_empty():
+						var cur_v := int(QuestManager.get_poi_flag(pfk, 0))
+						QuestManager.set_poi_flag(pfk, maxi(cur_v, int((poi_max_v as Dictionary)[pfk_raw])))
+			var qprog_v: Variant = battle_context.get("quest_progress_on_victory", {})
+			if qprog_v is Dictionary and not (qprog_v as Dictionary).is_empty():
+				var qid := str((qprog_v as Dictionary).get("quest_id", "")).strip_edges()
+				if not qid.is_empty():
+					QuestManager.set_quest_progress(qid, int((qprog_v as Dictionary).get("step", 1)), int((qprog_v as Dictionary).get("target", 1)), false)
 		var ctx_trainer_id := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
 		# Popular Superboss Champion & Secret First Accord Champion live battle victory rewards!
 		if bool(battle_context.get("is_superboss", false)):

@@ -302,14 +302,18 @@ func auto_solve_cells(count: int = 9) -> int:
 func _complete_daily_grid() -> void:
 	is_completed = true
 	var streak := 1
-	var shards := REWARD_BASE_SHARDS
+	var shards := 0
 	if GameState != null:
-		if GameState.daily_grid_last_date != date_key:
+		var first_clear_today: bool = GameState.daily_grid_last_date != date_key
+		if first_clear_today:
 			GameState.daily_grid_streak += 1
 			GameState.daily_grid_last_date = date_key
-		streak = maxi(1, GameState.daily_grid_streak)
-		shards = REWARD_BASE_SHARDS + mini(5, streak - 1)
-		GameState.add_relic_shards(shards, true)
+			streak = maxi(1, GameState.daily_grid_streak)
+			shards = REWARD_BASE_SHARDS + mini(5, streak - 1)
+			GameState.add_relic_shards(shards, true)
+		else:
+			streak = maxi(1, GameState.daily_grid_streak)
+			shards = 0
 	if AudioManager != null:
 		AudioManager.play_jingle("badge_get")
 	_refresh_all()
@@ -765,7 +769,7 @@ func _refresh_all() -> void:
 		var hb := HBoxContainer.new()
 		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		hb.offset_left = 4.0
-		hb.offset_right = -6.0
+		hb.offset_right = -11.0
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_theme_constant_override("separation", 3)
 		cb.add_child(hb)

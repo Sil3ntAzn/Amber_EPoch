@@ -205,9 +205,9 @@ func _build_landmark_geometry() -> void:
 	volcarona_area.add_child(vcol)
 	stage_root.add_child(volcarona_area)
 
-	# Act 1 Obsidian Syndicate Siphon Staging (visible ONLY in Act 1 while syndicate_story_step == 0):
+	# Act 1 Obsidian Syndicate Siphon Staging (visible whenever syndicate_story_step == 0 so it is never missable):
 	# Admin Petra + 2 Syndicate Grunts drilling into the basalt dais + Rival Vex backing you up!
-	var act1_syndicate_active := (GameState == null or GameState.main_story_act <= 1) and (SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() == 0)
+	var act1_syndicate_active := (SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() == 0)
 	if act1_syndicate_active:
 		var syn_group := Node3D.new()
 		syn_group.name = "Act1SyndicateStaging"
@@ -322,7 +322,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		super._unhandled_input(event)
 		_refresh_sanctum_hint_bar()
 		return
-	if is_interact and not is_volc_key and SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() == 0 and (GameState == null or GameState.main_story_act <= 1):
+	if is_interact and not is_volc_key and SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() == 0:
 		get_viewport().set_input_as_handled()
 		var live_sc := perform_scene_change or is_live_standalone_scene()
 		var sres := await trigger_syndicate_sparkcrag_siphon({ "fast_mode": DisplayServer.get_name() == "headless" })

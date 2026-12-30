@@ -88,8 +88,8 @@ func _ready() -> void:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
 	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
-	_wire_focus()
 	start_game()
+	_wire_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -120,6 +120,8 @@ func start_game() -> void:
 
 	if is_instance_valid(_start_btn):
 		_start_btn.visible = false
+		_start_btn.release_focus()
+	_wire_focus()
 	_set_status("Pop Red/Cyan/Gold Shards (max 5) & deposit at center pedestal!", COLOR_CYAN)
 	_refresh_hud()
 	if is_instance_valid(_arena_view):
@@ -385,9 +387,14 @@ func _wire_focus() -> void:
 	if is_instance_valid(_start_btn) and _start_btn.visible:
 		btns.append(_start_btn)
 	if is_instance_valid(_close_btn):
-		btns.append(_close_btn)
-	UIFocusHelper.ensure_focus_mode_all(btns)
-	UIFocusHelper.wire_vertical_list(btns, true)
+		_close_btn.focus_mode = Control.FOCUS_NONE if is_running else Control.FOCUS_ALL
+		if is_running:
+			_close_btn.release_focus()
+		else:
+			btns.append(_close_btn)
+	if not btns.is_empty():
+		UIFocusHelper.ensure_focus_mode_all(btns)
+		UIFocusHelper.wire_vertical_list(btns, true)
 	if not is_running and not btns.is_empty():
 		btns[0].grab_focus()
 

@@ -69,6 +69,8 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 
 		if friendship_rest_bonus > 0 and not GameState.party.is_empty():
 			GameState.add_party_friendship(friendship_rest_bonus, false)
+			for pi in range(GameState.party.size()):
+				KindleCampfire.check_party_friendship_evolution(pi, false)
 		GameState.camp_rest_cooldown_sec = GameState.CAMP_REST_COOLDOWN_DURATION
 		GameState.party_healed.emit()
 		GameState.party_changed.emit()

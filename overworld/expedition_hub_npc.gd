@@ -56,11 +56,12 @@ func interact(player: OverworldPlayer = null) -> ExpeditionDraftPopup:
 
 	if _manager == null:
 		_manager = ExpeditionManager.new()
+	_manager.begin_expedition()
 
 	_draft_popup = ExpeditionDraftPopup.new(_manager)
 	_draft_popup.pixel_font = pixel_font
-	_draft_popup.draft_confirmed.connect(_on_draft_confirmed)
-	_draft_popup.draft_cancelled.connect(_on_expedition_closed)
+	_draft_popup.draft_completed.connect(_on_draft_completed)
+	_draft_popup.cancelled.connect(_on_expedition_closed)
 	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
 		get_tree().current_scene.add_child(_draft_popup)
 	else:
@@ -69,15 +70,46 @@ func interact(player: OverworldPlayer = null) -> ExpeditionDraftPopup:
 	return _draft_popup
 
 
-func _on_draft_confirmed(_squad: Array) -> void:
+func _on_draft_completed(_squad: Array) -> void:
 	_draft_popup = null
 	_map_popup = ExpeditionMapPopup.new(_manager)
 	_map_popup.pixel_font = pixel_font
-	_map_popup.expedition_exited.connect(_on_expedition_closed)
+	_map_popup.expedition_aborted.connect(_on_expedition_closed)
+	_map_popup.node_battle_requested.connect(_on_node_battle_requested)
 	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
 		get_tree().current_scene.add_child(_map_popup)
 	else:
 		add_child(_map_popup)
+
+
+func _on_node_battle_requested(_node: Dictionary, battle_context: Dictionary) -> void:
+	if battle_context.is_empty():
+		return
+	var p := _active_player
+	if is_instance_valid(_map_popup):
+		_map_popup.queue_free()
+		_map_popup = null
+	if is_instance_valid(p):
+		p.set_movement_locked(false)
+	_active_player = null
+	if GameState != null:
+		if _manager != null and not _manager.rental_squad.is_empty():
+			if GameState.tower_party_backup.is_empty():
+				GameState.tower_party_backup = GameState.party.duplicate(true)
+			GameState.is_tower_run_active = true
+			GameState.party = _manager.rental_squad.duplicate(true)
+		var ctx := battle_context.duplicate(true)
+		ctx["is_simulated_bout"] = true
+		ctx["is_battle_tower"] = true
+		if is_inside_tree() and get_tree() != null and is_instance_valid(get_tree().current_scene):
+			var cur_path := str(get_tree().current_scene.scene_file_path)
+			var p_pos := p.global_position if is_instance_valid(p) else Vector2.ZERO
+			var p_dir: Vector2 = p.facing_dir if is_instance_valid(p) else Vector2.DOWN
+			if not cur_path.is_empty():
+				GameState.snapshot_overworld_return_state(cur_path, p_pos, p_dir)
+		GameState.pending_battle_context = ctx
+		if is_inside_tree() and get_tree() != null and ResourceLoader.exists("res://scenes/arena_battle.tscn"):
+			get_tree().change_scene_to_file("res://scenes/arena_battle.tscn")
 
 
 func _on_expedition_closed() -> void:

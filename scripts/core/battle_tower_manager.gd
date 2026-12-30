@@ -921,6 +921,8 @@ func advance_warden_tournament_round(player_won: bool = true, auto_save: bool = 
 	var bp_awarded: int = 5 if tournament_round == 1 else (8 if tournament_round == 2 else 20)
 	GameState.add_battle_points(bp_awarded, false)
 
+	# Snapshot the opponent we just defeated BEFORE trimming the bracket!
+	var defeated_opp: Dictionary = (tournament_entrants[1] as Dictionary).duplicate(true) if tournament_entrants.size() > 1 else {}
 	# Advance bracket pairs: player beats seat 1; simulate remaining NPC pairs deterministically
 	var next_entrants: Array[Dictionary] = [tournament_entrants[0]]
 	var idx: int = 2
@@ -953,13 +955,13 @@ func advance_warden_tournament_round(player_won: bool = true, auto_save: bool = 
 
 	tournament_round += 1
 	if is_catch_evolve_mode:
-		# Catch & Evolve rule: recruit 1 opponent species & evolve your lead starter for the next bracket round!
-		var defeated_opp: Dictionary = tournament_entrants[0]
-		var caught_sp: String = str(defeated_opp.get("starter", "finnyx"))
-		if tournament_round == 2:
-			caught_sp = "finnyx"
-		elif tournament_round == 3:
-			caught_sp = "cycylo"
+		# Catch & Evolve rule: recruit 1 species from the opponent you just defeated & evolve your lead!
+		var opp_team: Variant = defeated_opp.get("team", [])
+		var caught_sp: String = str(defeated_opp.get("starter", "")).strip_edges().to_lower()
+		if caught_sp.is_empty() and opp_team is Array and not (opp_team as Array).is_empty():
+			caught_sp = str((opp_team as Array)[0]).strip_edges().to_lower()
+		if caught_sp.is_empty() or not GameState.has_species(caught_sp):
+			caught_sp = "finnyx" if tournament_round == 2 else "cycylo"
 		var recruited := GameState.create_creature(caught_sp, TOWER_LEVEL)
 		recruited["moves"] = GameState.get_default_moves_for_level(caught_sp, TOWER_LEVEL)
 		recruited["held_item"] = "sitrus_berry"

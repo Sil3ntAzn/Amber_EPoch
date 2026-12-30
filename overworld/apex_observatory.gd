@@ -65,6 +65,11 @@ func _ready() -> void:
 	override_follower_policy = true
 	allow_follower = true
 	_title_text = "APEX OBSERVATORY SUMMIT"
+	if GameState != null and (
+		GameState.pending_completed_trial_id.strip_edges().to_lower() == "champion_vex"
+		or bool(GameState.get_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, false))
+	):
+		_cutscene_triggered = true
 
 	super._ready()
 	_build_dialogue_hud()
@@ -134,8 +139,8 @@ func _populate_preset_contents() -> void:
 	# 4. Observatory Twist Trigger Area2D
 	observatory_trigger = Area2D.new()
 	observatory_trigger.name = "ObservatoryTwistTrigger"
-	observatory_trigger.monitoring = true
-	observatory_trigger.monitorable = true
+	observatory_trigger.monitoring = not _cutscene_triggered
+	observatory_trigger.monitorable = not _cutscene_triggered
 	observatory_trigger.position = Vector2(0.0, 44.0)
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -202,6 +207,14 @@ func _build_dialogue_hud() -> void:
 
 func _on_observatory_trigger_entered(body: Node) -> void:
 	if _cutscene_triggered or _cutscene_running:
+		return
+	if GameState != null and (
+		GameState.pending_completed_trial_id.strip_edges().to_lower() == "champion_vex"
+		or bool(GameState.get_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, false))
+	):
+		_cutscene_triggered = true
+		if is_instance_valid(observatory_trigger):
+			observatory_trigger.set_deferred("monitoring", false)
 		return
 	if body is Node2D and body.is_in_group("player"):
 		start_twist_cutscene()
@@ -396,7 +409,10 @@ func build_champion_vex_roster() -> Array[Dictionary]:
 
 
 func on_champion_vex_defeated(open_ceremony: bool = true) -> Dictionary:
+	_cutscene_triggered = true
 	_cutscene_running = false
+	if is_instance_valid(observatory_trigger):
+		observatory_trigger.set_deferred("monitoring", false)
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
 

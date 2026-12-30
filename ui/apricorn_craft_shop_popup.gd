@@ -42,6 +42,7 @@ var _preview_apricorn_lbl: Label = null
 var _preview_fee_lbl: Label = null
 var _preview_desc_lbl: Label = null
 var _preview_craft_btn: Button = null
+var _preview_buy_apri_btn: Button = null
 
 
 func _ready() -> void:
@@ -418,15 +419,30 @@ func _build_ui() -> void:
 	_style_lbl(_preview_desc_lbl, 5, Color("#EAE1CE"))
 	desc_vb.add_child(_preview_desc_lbl)
 
-	# Tactile Crimson-Bronze CRAFT Button
+	# Bottom Workbench Actions: Buy Apricorn Supply + Tactile Crimson-Bronze CRAFT Button
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 4)
+	pvb.add_child(act_row)
+
+	_preview_buy_apri_btn = Button.new()
+	_preview_buy_apri_btn.name = "BuyApricornSupplyBtn"
+	_preview_buy_apri_btn.text = "BUY APRICORN · ₽150"
+	_preview_buy_apri_btn.custom_minimum_size = Vector2(0.0, 20.0)
+	_preview_buy_apri_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview_buy_apri_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(_preview_buy_apri_btn, pixel_font, 5, false, false)
+	_preview_buy_apri_btn.pressed.connect(_on_buy_apricorn_pressed)
+	act_row.add_child(_preview_buy_apri_btn)
+
 	_preview_craft_btn = Button.new()
 	_preview_craft_btn.name = "CraftSelectedBallBtn"
 	_preview_craft_btn.text = "CRAFT x1 · ₽150 [E]"
 	_preview_craft_btn.custom_minimum_size = Vector2(0.0, 20.0)
+	_preview_craft_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_preview_craft_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	MesozoicUIStyle.style_bronze_button(_preview_craft_btn, pixel_font, 6, false, true)
 	_preview_craft_btn.pressed.connect(_on_craft_selected_pressed)
-	pvb.add_child(_preview_craft_btn)
+	act_row.add_child(_preview_craft_btn)
 
 	# --- FOOTER FEEDBACK BAR ---
 	var foot_bar := PanelContainer.new()
@@ -588,10 +604,39 @@ func _refresh_preview_pane() -> void:
 		_preview_fee_lbl.add_theme_color_override("font_color", Color("#FFD66B") if enough_gold else Color("#F08A84"))
 	if is_instance_valid(_preview_desc_lbl):
 		_preview_desc_lbl.text = str(rec.get("description", "Specialty Apricorn Ball."))
+	if is_instance_valid(_preview_buy_apri_btn):
+		var apri_cost: int = 150 * qty
+		_preview_buy_apri_btn.text = "BUY x%d · %s" % [qty, GameState.format_pokedollars(apri_cost)]
+		_preview_buy_apri_btn.disabled = GameState.wallet < apri_cost
+		MesozoicUIStyle.style_bronze_button(_preview_buy_apri_btn, pixel_font, 5, false, false)
 	if is_instance_valid(_preview_craft_btn):
 		_preview_craft_btn.text = "CRAFT x%d · %s [E]" % [qty, GameState.format_pokedollars(total_fee)]
 		_preview_craft_btn.disabled = not can_craft
 		MesozoicUIStyle.style_bronze_button(_preview_craft_btn, pixel_font, 6, false, true)
+
+
+func _on_buy_apricorn_pressed() -> void:
+	if _recipes_cache.is_empty():
+		return
+	var idx := clampi(_selected_row_idx, 0, _recipes_cache.size() - 1)
+	var rec: Dictionary = _recipes_cache[idx]
+	var qty := get_active_craft_quantity()
+	var apri_id: String = str(rec["apricorn_id"])
+	var apri_lbl: String = str(rec["apricorn_label"])
+	var total_cost: int = 150 * qty
+	if GameState.wallet < total_cost:
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.02, -3.0)
+		return
+	GameState.wallet = maxi(0, GameState.wallet - total_cost)
+	GameState.bag[apri_id] = int(GameState.bag.get(apri_id, 0)) + qty
+	GameState.save_game()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.02, -2.5)
+	if is_instance_valid(_feedback_lbl):
+		_feedback_lbl.text = "Bought %dx %s from Artisan Kurtis's grove basket! (Have: %d)" % [qty, apri_lbl, int(GameState.bag.get(apri_id, 0))]
+		_feedback_lbl.add_theme_color_override("font_color", Color("#98F4B8"))
+	_refresh_rows()
 
 
 func _on_craft_selected_pressed() -> void:

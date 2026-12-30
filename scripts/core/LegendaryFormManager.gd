@@ -1351,8 +1351,22 @@ static func separate_legendary_trio(
 		host_restored["is_shiny"] = bool(host_snap["is_shiny"])
 	if host_snap.get("ivs") is Dictionary and not (host_snap["ivs"] as Dictionary).is_empty():
 		host_restored["ivs"] = (host_snap["ivs"] as Dictionary).duplicate(true)
-	if host_snap.get("evs") is Dictionary and not (host_snap["evs"] as Dictionary).is_empty():
+	if fused_mon.get("evs") is Dictionary and not (fused_mon["evs"] as Dictionary).is_empty():
+		host_restored["evs"] = (fused_mon["evs"] as Dictionary).duplicate(true)
+	elif host_snap.get("evs") is Dictionary and not (host_snap["evs"] as Dictionary).is_empty():
 		host_restored["evs"] = (host_snap["evs"] as Dictionary).duplicate(true)
+	if fused_mon.get("hyper_trained_stats") is Array and not (fused_mon["hyper_trained_stats"] as Array).is_empty():
+		host_restored["hyper_trained_stats"] = (fused_mon["hyper_trained_stats"] as Array).duplicate(true)
+		if host_restored.get("ivs") is Dictionary:
+			var hr_ivs: Dictionary = host_restored["ivs"] as Dictionary
+			for htk in (host_restored["hyper_trained_stats"] as Array):
+				hr_ivs[str(htk)] = 31
+			host_restored["ivs"] = hr_ivs
+	if not str(fused_mon.get("nature_stat_override", "")).strip_edges().is_empty():
+		host_restored["nature_stat_override"] = str(fused_mon.get("nature_stat_override", "")).strip_edges().to_lower()
+	host_restored["friendship"] = maxi(int(host_restored.get("friendship", 70)), int(fused_mon.get("friendship", 70)))
+	# Preserve the live held item from the fused mon (preventing item loss or stale-snapshot duplication!)
+	host_restored["held_item"] = str(fused_mon.get("held_item", "")).strip_edges().to_lower()
 	if host_snap.get("moves") is Array and not (host_snap["moves"] as Array).is_empty():
 		host_restored["moves"] = (host_snap["moves"] as Array).duplicate(true)
 	if host_snap.get("learned_moves") is Array and not (host_snap["learned_moves"] as Array).is_empty():

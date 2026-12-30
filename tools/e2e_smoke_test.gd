@@ -354,6 +354,8 @@ func _run_all() -> void:
 	var grid_ps := load("res://ui/DailyGridUI.tscn") as PackedScene
 	_assert_ok(grid_ps != null, "DailyGridUI.tscn loads")
 	if grid_ps != null:
+		var prev_dg_date := GameState.daily_grid_last_date
+		GameState.daily_grid_last_date = ""
 		var dgui := grid_ps.instantiate() as DailyGridUI
 		dgui.date_key = "2026-12-19"
 		add_child(dgui)
@@ -367,6 +369,7 @@ func _run_all() -> void:
 			"solved=%d flat=%d shards=%d->%d" % [solved_cnt, dgui_flat, shards_before, GameState.get_relic_shards()]
 		)
 		dgui.queue_free()
+		GameState.daily_grid_last_date = prev_dg_date
 		await get_tree().process_frame
 
 	# 6b. DialogueBox: Classic Instant-Reveal, 0.12s Advance Debounce, 2.5x Hold Fast-Forward & Instant Text

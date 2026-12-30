@@ -579,7 +579,16 @@ func stop_all_audio(clear_caches: bool = false) -> void:
 		_fanfare_duck_tween.kill()
 	if is_instance_valid(_ambient_loop_tween):
 		_ambient_loop_tween.kill()
+	if is_instance_valid(_overlay_duck_tween):
+		_overlay_duck_tween.kill()
+	if is_instance_valid(_weather_ambient_tween):
+		_weather_ambient_tween.kill()
+	if is_instance_valid(_overdrive_filter_tween):
+		_overdrive_filter_tween.kill()
+	if is_instance_valid(_overdrive_pitch_tween):
+		_overdrive_pitch_tween.kill()
 	set_low_hp_alert(false)
+	reset_triple_boss_audio_state()
 	is_jingle_playing = false
 	active_jingle_id = ""
 	is_bgm_ducked = false
@@ -589,7 +598,7 @@ func stop_all_audio(clear_caches: bool = false) -> void:
 	_bgm_paused_for_jingle = false
 	current_track_id = ""
 	current_ambient_id = ""
-	for p in [_bgm_deck_a, _bgm_deck_b, _bgm_intensity_layer, _jingle_player, _ambient_loop_player]:
+	for p in [_bgm_deck_a, _bgm_deck_b, _bgm_intensity_layer, _jingle_player, _overlay_jingle_player, _exp_bar_player, _ambient_loop_player, _weather_ambient_player, _weather_thunder_player]:
 		if is_instance_valid(p):
 			p.stream_paused = false
 			p.stop()
@@ -1149,6 +1158,11 @@ func get_track_bookmark(track_id: String) -> float:
 # 1. Dual-Deck Smooth Zone Crossfade & Overworld Bookmarks
 # ==============================================================================
 
+func _mark_current_scene_audio_claimed() -> void:
+	if is_inside_tree() and get_tree() != null and is_instance_valid(get_tree().current_scene):
+		_last_observed_scene_id = get_tree().current_scene.get_instance_id()
+
+
 func play_bgm(track_or_stream: Variant, fade_duration_or_loop: Variant = DEFAULT_BGM_FADE_SEC, resume_position: bool = false, target_db_override: float = NAN) -> void:
 	if track_or_stream is AudioStream:
 		var should_loop: bool = bool(fade_duration_or_loop) if (fade_duration_or_loop is bool) else true
@@ -1162,6 +1176,7 @@ func play_bgm(track_or_stream: Variant, fade_duration_or_loop: Variant = DEFAULT
 		key = "title_theme"
 	if key.is_empty():
 		return
+	_mark_current_scene_audio_claimed()
 
 	var active_deck: AudioStreamPlayer = get_active_bgm_deck()
 	var standby_deck: AudioStreamPlayer = get_standby_bgm_deck()
@@ -1274,6 +1289,7 @@ func play_bgm_stream(
 	## Plays a preloaded AudioStream directly on the dual-deck BGM player with optional looping.
 	if stream == null:
 		return false
+	_mark_current_scene_audio_claimed()
 	if should_loop:
 		stream = _ensure_bgm_looping(stream)
 	else:
@@ -1360,6 +1376,7 @@ func play_bgm_file(
 	var clean_path := res_path.strip_edges()
 	last_requested_bgm_path = clean_path
 	last_resolved_bgm_was_file = false
+	_mark_current_scene_audio_claimed()
 
 	var stream: AudioStream = null
 	if not clean_path.is_empty():
@@ -1568,8 +1585,14 @@ func resolve_scene_scenario(scene_or_path: Variant, zone_id: String = "", interi
 		return "AMBER_PRESERVE"
 	if combined.contains("hidden_grotto"):
 		return "HIDDEN_GROTTO"
-	if combined.contains("epoch_citadel") or combined.contains("council") or combined.contains("observatory"):
+	if combined.contains("epoch_citadel") or combined.contains("council") or combined.contains("observatory") or combined.contains("amphitheater") or combined.contains("ossuary"):
 		return "CITADEL"
+	if combined.contains("canonlegendarydomain") or combined.contains("sanctuary") or combined.contains("shrine") or combined.contains("chronorift") or combined.contains("geyserwind"):
+		return "STORM_GLASS"
+	if combined.contains("wardengym") or combined.contains("apex_trial") or combined.contains("elemental_trial"):
+		return "CITY_HUB"
+	if combined.contains("worldhearth") or combined.contains("ashcradle"):
+		return "VOLCANIC_DANGER"
 
 	# 4. World Map Node Metadata Lookup (Post-game Fusion Region, Era, Zone Type)
 	if not z_id.is_empty() and GameState != null:

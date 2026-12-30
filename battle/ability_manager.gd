@@ -869,9 +869,9 @@ static func _is_ability_suppressed(attacker: ArenaBattler, defender: ArenaBattle
 static func is_magic_bounce_reflectable(move_data: MoveVFXData) -> bool:
 	if move_data == null:
 		return false
-	if move_data.sets_hazard != "":
-		return true
 	if move_data.category == MoveVFXData.Category.STATUS:
+		if move_data.sets_hazard != "":
+			return true
 		if move_data.applies_taunt or move_data.applies_encore_duration > 0.0:
 			return true
 		if move_data.inflicts_status != 0 or not move_data.status_effect.is_empty():
@@ -1427,7 +1427,18 @@ static func on_before_hit(
 			result["reason"] = normalize_id(defender.ability)
 			return result
 
-		# Extreme Primal Weather Immunities (Field-wide Desolate Land evaporates Water / Primordial Sea fizzles Fire)
+		# Disguise: blocks first damaging hit per battle (never broken by 0x type-immune attacks or hits behind a Substitute!)
+		if not preview_only and bool(d_def.get("blocks_first_hit", false)) and not defender._disguise_broken and not defender.has_substitute() and float(hit_ctx.get("effectiveness", 1.0)) > 0.0:
+			defender._disguise_broken = true
+			defender._emit_callout("DISGUISE BUSTED!", Color(0.84, 0.64, 1.0), Vector2(0, -16))
+			emit_ability_proc(defender, defender.ability, "GUARDED")
+			defender._flash_tint(Color(1.3, 1.1, 1.4, 1.0))
+			result["cancelled"] = true
+			result["reason"] = "disguise"
+			return result
+
+	# 5b. Extreme Primal Weather Immunities (Field-wide weather rules — NEVER suppressed by Mold Breaker!)
+	if defender != null and defender != attacker and move_data.category != MoveVFXData.Category.STATUS:
 		var ext_w := str(d_def.get("extreme_weather", ""))
 		var dl_active := ext_w == "desolate_land" or is_extreme_weather_active(defender, "desolate_land")
 		var ps_active := ext_w == "primordial_sea" or is_extreme_weather_active(defender, "primordial_sea")
@@ -1440,16 +1451,6 @@ static func on_before_hit(
 				emit_ability_proc(defender, w_ab, w_msg)
 			result["cancelled"] = true
 			result["reason"] = "desolate_land" if dl_active else "primordial_sea"
-			return result
-
-		# Disguise: blocks first damaging hit per battle (never broken by 0x type-immune attacks!)
-		if not preview_only and bool(d_def.get("blocks_first_hit", false)) and not defender._disguise_broken and float(hit_ctx.get("effectiveness", 1.0)) > 0.0:
-			defender._disguise_broken = true
-			defender._emit_callout("DISGUISE BUSTED!", Color(0.84, 0.64, 1.0), Vector2(0, -16))
-			emit_ability_proc(defender, defender.ability, "GUARDED")
-			defender._flash_tint(Color(1.3, 1.1, 1.4, 1.0))
-			result["cancelled"] = true
-			result["reason"] = "disguise"
 			return result
 
 	# 6. Offensive Multipliers (Attacker)
@@ -1695,28 +1696,31 @@ static func on_after_hit(
 	attacker: ArenaBattler,
 	defender: ArenaBattler,
 	move_data: MoveVFXData,
-	damage_dealt: int
+	damage_dealt: int,
+	options: Dictionary = {}
 ) -> void:
 	if move_data == null or damage_dealt <= 0:
 		return
+	var skip_attacker_procs: bool = bool(options.get("skip_attacker_procs", false))
+	var skip_defender_procs: bool = bool(options.get("skip_defender_procs", false))
 
 	# Consume Tectonic Momentum charge after melee hit
-	if attacker != null and move_data.is_contact and attacker._tectonic_empowered:
+	if not skip_attacker_procs and attacker != null and move_data.is_contact and attacker._tectonic_empowered:
 		attacker._tectonic_empowered = false
 		attacker._tectonic_move_timer = 0.0
 		attacker._emit_callout("TECTONIC MOMENTUM!", Color(0.95, 0.64, 0.28), Vector2(0, -16))
 		emit_ability_proc(attacker, "tectonic_momentum", "+25% MELEE")
 
 	# Consume Amber Carapace & Apex Carapace first-hit shields
-	if defender != null and defender._amber_carapace_ready:
+	if not skip_defender_procs and defender != null and defender._amber_carapace_ready:
 		defender._amber_carapace_ready = false
-	if defender != null and defender._apex_carapace_ready and defender.has_ability("apex_carapace"):
+	if not skip_defender_procs and defender != null and defender._apex_carapace_ready and defender.has_ability("apex_carapace"):
 		defender._apex_carapace_ready = false
 		defender.modify_stat_stage("atk", 1, true)
 		emit_ability_proc(defender, "apex_carapace", "ATK +1")
 
 	# Attacker Real-Time Original Legendary Procs (Ash Squall Hunter 8.0s ICD, Abyssal Chill, Geyser Resonance)
-	if attacker != null and defender != null and attacker != defender:
+	if not skip_attacker_procs and attacker != null and defender != null and attacker != defender:
 		var a_def := get_ability_data(attacker.ability)
 		var elem_low := move_data.element_type.strip_edges().to_lower()
 		# Ash Squall Hunter (Fulguiraptor): 8.0s internal cooldown ambush proc!
@@ -1769,6 +1773,9 @@ static func on_after_hit(
 				defender.modify_stat_stage("sp_def", -1, false)
 			attacker._emit_callout("POISON PUPPETEER!", Color("#D058F2"), Vector2(0, -16))
 			emit_ability_proc(attacker, "poison_puppeteer", "VENOM SHATTER")
+
+	if skip_defender_procs:
+		return
 
 	# Defender Reactive Procs: Magma Mantle contact burn, Boiling Pitch tar slow/poison, Poison Point, Effect Spore, Cursed Body, Justified, Weak Armor, Ossuary Echo
 	if attacker != null and defender != null and attacker != defender and attacker.hp > 0:
@@ -1878,7 +1885,7 @@ static func on_after_hit(
 			defender._emit_callout("%s -%d" % [str(d_guard_def.get("callout", "AMBER CONDUIT!")), shock_dmg], Color(1.0, 0.82, 0.28), Vector2(0, -16))
 			emit_ability_proc(defender, defender.ability, "-%d SHOCK" % shock_dmg)
 			if attacker.hp <= 0:
-				attacker._handle_faint(defender)
+				attacker._handle_faint(null)
 
 	# Rough Skin / Iron Barbs contact chip & Static Sap (30% Paralyze + Speed slow on contact!)
 	if attacker != null and defender != null and move_data.is_contact and attacker.hp > 0:

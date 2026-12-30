@@ -654,6 +654,16 @@ func reset_move_cooldowns() -> void:
 	_swap_invuln_timer = 0.0
 
 
+func reset_stat_stages_only() -> void:
+	## Canon Haze reset: clears the 5 stat stages (-6..+6) and timed/Sticky Web stat debuffs
+	## without wiping Protosynthesis, Beast Boost, or Apex Overdrive!
+	for key in STAT_STAGE_KEYS:
+		stat_stages[key] = 0
+	_timed_stat_debuffs.clear()
+	_sticky_web_debuffed = false
+	stat_stages_changed.emit(stat_stages.duplicate())
+
+
 func reset_stat_stages() -> void:
 	for key in STAT_STAGE_KEYS:
 		stat_stages[key] = 0
@@ -1160,7 +1170,9 @@ func get_perish_count() -> int:
 	return _perish_count
 
 
-func is_immune_to_perish_song() -> bool:
+func is_immune_to_perish_song(caster: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
+	if caster != null and AbilityManager.move_ignores_defender_ability(caster, move_data, self):
+		return false
 	return has_ability("soundproof")
 
 
@@ -1172,11 +1184,11 @@ func clear_perish_song(emit_change: bool = true) -> void:
 		perish_count_changed.emit(0)
 
 
-func apply_perish_song() -> bool:
+func apply_perish_song(caster: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
 	if state == State.FAINT or hp <= 0 or _perish_count > 0:
 		return false
 
-	if is_immune_to_perish_song():
+	if is_immune_to_perish_song(caster, move_data):
 		_emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 		return false
 
@@ -1189,9 +1201,10 @@ func apply_perish_song() -> bool:
 
 
 func execute_perish_song() -> void:
-	var affected_any := apply_perish_song()
+	var ps_mv := MoveDatabase.get_move("perish_song")
+	var affected_any := apply_perish_song(self, ps_mv)
 	for opp in get_opposing_battlers():
-		if is_instance_valid(opp) and opp.apply_perish_song():
+		if is_instance_valid(opp) and opp.apply_perish_song(self, ps_mv):
 			affected_any = true
 
 	if affected_any and is_inside_tree():
@@ -1344,7 +1357,7 @@ func try_block_with_protect(move_data: MoveVFXData, attacker: ArenaBattler = nul
 			attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
 			attacker._emit_callout("SPIKY RECOIL!", Color(0.54, 0.96, 0.44), Vector2(0, -14))
 			if attacker.hp <= 0:
-				attacker._handle_faint(self)
+				attacker._handle_faint(null)
 
 	if _burning_bulwark_active and move_data != null and move_data.is_contact and is_instance_valid(attacker) and attacker != self and attacker.hp > 0:
 		attacker.try_apply_status(StatusCondition.BURN)
@@ -1364,7 +1377,7 @@ func try_block_with_protect(move_data: MoveVFXData, attacker: ArenaBattler = nul
 			AbilityManager.emit_ability_proc(self, "amber_conduit", "-%d SHOCK" % ac_shock)
 			attacker.battle_vfx_cue.emit("contact_chip", Color(1.0, 0.86, 0.28), "electric")
 			if attacker.hp <= 0:
-				attacker._handle_faint(self)
+				attacker._handle_faint(null)
 
 	if is_inside_tree():
 		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
@@ -1567,7 +1580,7 @@ func _tick_taunt(delta: float) -> void:
 
 func execute_haze() -> void:
 	var seen: Dictionary = {}
-	reset_stat_stages()
+	reset_stat_stages_only()
 	seen[get_instance_id()] = true
 	if is_inside_tree():
 		for grp in ["player_battlers", "enemy_battlers"]:
@@ -1576,11 +1589,11 @@ func execute_haze() -> void:
 					var ab := raw_n as ArenaBattler
 					if not seen.has(ab.get_instance_id()) and ab.state != State.FAINT and ab.hp > 0:
 						seen[ab.get_instance_id()] = true
-						ab.reset_stat_stages()
+						ab.reset_stat_stages_only()
 	for opp in get_opposing_battlers():
 		if is_instance_valid(opp) and not seen.has(opp.get_instance_id()) and opp.state != State.FAINT and opp.hp > 0:
 			seen[opp.get_instance_id()] = true
-			opp.reset_stat_stages()
+			opp.reset_stat_stages_only()
 
 	_emit_callout("ALL STAT CHANGES RESET!", Color(0.72, 0.84, 0.96), Vector2(0, -16))
 
@@ -3969,8 +3982,11 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	var hits_landed: int = 0
 	var any_crit: bool = false
 	var start_hit_idx: int = 1 if disguise_absorbed_hit1 else 0
+	var per_hit_defender_procs: bool = hits > 1
 	for hit_idx in range(start_hit_idx, hits):
 		if not is_instance_valid(target) or target.state == State.FAINT or target.hp <= 0:
+			break
+		if state == State.FAINT or hp <= 0:
 			break
 		var hit_ab_ctx: Dictionary = ab_before if hit_idx == 0 else AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true, "effectiveness": eff })
 		var is_crit := roll_critical_hit(move_data, target)
@@ -3986,9 +4002,13 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			var dealt: int = target.take_damage(raw, move_data.category, eff, self, move_data)
 			total_dealt += dealt
 			if dealt > 0:
-				# Consume Amber Carapace immediately after Hit #1 connects so hits #2-#5 deal full damage
+				# Consume Amber Carapace & Apex Carapace immediately after Hit #1 connects so hits #2-#5 deal full damage!
 				if target._amber_carapace_ready:
 					target._amber_carapace_ready = false
+				if target._apex_carapace_ready and target.has_ability("apex_carapace"):
+					target._apex_carapace_ready = false
+					target.modify_stat_stage("atk", 1, true)
+					AbilityManager.emit_ability_proc(target, "apex_carapace", "ATK +1")
 				hits_landed += 1
 				if is_crit and is_instance_valid(target):
 					any_crit = true
@@ -3998,6 +4018,11 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 						if sfx:
 							sfx.play(BattleSFX.Cue.PARRY, 0.04, 1.35)
 					target.try_trigger_anger_point(true)
+				if per_hit_defender_procs and not _suppress_secondary_tick_procs:
+					AbilityManager.on_after_hit(self, target, move_data, dealt, { "skip_attacker_procs": true })
+					RelicManager.on_after_hit(self, target, move_data, dealt, { "skip_attacker_relics": true, "direct_damage": dealt })
+					if state == State.FAINT or hp <= 0:
+						break
 
 	if hits_landed > 1:
 		_emit_callout("HIT %d TIMES!" % hits_landed, Color(0.96, 0.88, 0.42), Vector2(0, -18))
@@ -4009,9 +4034,14 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	var is_beam_followup: bool = _suppress_secondary_tick_procs
 	var suppress_once_per_cast: bool = is_beam_followup or _suppress_attacker_once_per_cast
 	if total_dealt > 0 and not is_beam_followup:
-		AbilityManager.on_after_hit(self, target, move_data, total_dealt)
-	if total_hit_dmg > 0 and not suppress_once_per_cast:
-		RelicManager.on_after_hit(self, target, move_data, total_hit_dmg, { "strip_secondaries": strip_secondaries, "direct_damage": total_dealt })
+		AbilityManager.on_after_hit(self, target, move_data, total_dealt, { "skip_defender_procs": per_hit_defender_procs })
+	if total_hit_dmg > 0 and not is_beam_followup:
+		RelicManager.on_after_hit(self, target, move_data, total_hit_dmg, {
+			"strip_secondaries": strip_secondaries,
+			"direct_damage": total_dealt,
+			"skip_attacker_relics": suppress_once_per_cast,
+			"skip_defender_relics": per_hit_defender_procs,
+		})
 
 	if total_hit_dmg > 0 and state != State.FAINT and hp > 0 and not _suppress_attacker_once_per_cast:
 		var charge_gain: float = 14.0 + (12.0 if any_crit else 0.0)
@@ -4058,7 +4088,8 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			# Incinerate: burns away the target's held Berry on hit!
 			if move_data.move_id == "incinerate" and is_instance_valid(target) and target.hp > 0:
 				var tgt_held := target.get_held_item_id()
-				if not tgt_held.is_empty() and GameState.is_berry_item(tgt_held):
+				var is_tgt_berry := (not tgt_held.is_empty()) and (GameState.is_berry_item(tgt_held) or bool(RelicManager.get_relic_data(tgt_held).get("is_berry", false)))
+				if is_tgt_berry:
 					target.consume_held_item()
 					target._emit_callout("BERRY INCINERATED!", Color(1.0, 0.44, 0.18), Vector2(0, -16))
 			# Thousand Arrows: grounds airborne / Flying / Levitate targets until they switch out (and slams down Fly!)
@@ -4078,7 +4109,9 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			_apply_move_stat_changes(move_data, null)
 
 		if not is_beam_followup:
-			_apply_move_hazard_effects(move_data)
+			var is_own_spin_clear := move_data.clears_own_hazards or (move_data.clears_hazards and move_data.category != MoveVFXData.Category.STATUS)
+			if (not is_own_spin_clear) or (state != State.FAINT and hp > 0):
+				_apply_move_hazard_effects(move_data)
 			if move_data.grants_focus_energy and hp > 0:
 				apply_focus_energy()
 			if state != State.FAINT and hp > 0:
@@ -4303,14 +4336,30 @@ func take_damage(
 	if hp > 0 and type_effectiveness > 1.0:
 		try_trigger_weakness_policy(type_effectiveness)
 
-	# Knock Off / removes_held_item (after Weakness Policy; Plates, Mega Stones, Primal Orbs & Sticky Hold cannot be removed; Mold Breaker bypasses Sticky Hold!)
-	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty() and not is_item_knock_off_locked():
-		if not ignore_ability and has_ability("sticky_hold"):
-			_emit_callout("STICKY HOLD!", Color("#7ED46C"), Vector2(0, -16))
-			AbilityManager.emit_ability_proc(self, "sticky_hold", "ITEM KEPT")
-		else:
-			var knocked: String = consume_held_item(true)
-			_spawn_callout("KNOCKED OFF %s!" % knocked.replace("_", " ").to_upper(), Color(0.96, 0.52, 0.72))
+	# Knock Off / Bug Bite item interaction (after Weakness Policy; Plates, Mega Stones, Primal Orbs & Sticky Hold cannot be removed; Mold Breaker bypasses Sticky Hold!)
+	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty():
+		var is_berry_steal_mv: bool = move_data.move_id in ["bug_bite", "pluck"]
+		if is_berry_steal_mv:
+			var is_held_berry := GameState.is_berry_item(held_item) or bool(RelicManager.get_relic_data(held_item).get("is_berry", false))
+			if is_held_berry:
+				var eaten_berry: String = consume_held_item(false)
+				_spawn_callout("ATE %s!" % eaten_berry.replace("_", " ").to_upper(), Color(0.72, 0.94, 0.42))
+				if is_instance_valid(attacker) and attacker.hp > 0:
+					var b_rel := RelicManager.get_relic_data(eaten_berry)
+					var b_heal_r := float(b_rel.get("pinch_heal_ratio", 0.25))
+					if b_heal_r > 0.0 and attacker.hp < attacker.max_hp:
+						var ah := maxi(1, int(round(float(attacker.max_hp) * b_heal_r)))
+						attacker.hp = mini(attacker.max_hp, attacker.hp + ah)
+						attacker._sync_hp_to_party()
+						attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
+						attacker._emit_callout("+%d %s!" % [ah, eaten_berry.replace("_", " ").to_upper()], Color(0.55, 0.96, 0.52), Vector2(0, -14))
+		elif not is_item_knock_off_locked():
+			if not ignore_ability and has_ability("sticky_hold"):
+				_emit_callout("STICKY HOLD!", Color("#7ED46C"), Vector2(0, -16))
+				AbilityManager.emit_ability_proc(self, "sticky_hold", "ITEM KEPT")
+			else:
+				var knocked: String = consume_held_item(true)
+				_spawn_callout("KNOCKED OFF %s!" % knocked.replace("_", " ").to_upper(), Color(0.96, 0.52, 0.72))
 
 	# Berserk (Galarian Moltres): dropping below 50% HP from >= 50% HP raises Sp. Atk +1!
 	if hp > 0 and max_hp > 0 and has_ability("berserk"):
@@ -4467,8 +4516,8 @@ func _calculate_move_damage(
 	if is_phys and status == StatusCondition.BURN and not has_ability("guts") and not RelicManager.ignores_burn_atk_drop(self):
 		dmg *= 0.50 if (pb_ranked_rules_enabled or turn_based_mode) else 0.65
 
-	# Knock Off / removes_held_item: 1.5x damage if target holds a removable item
-	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty() and not target.is_item_knock_off_locked():
+	# Knock Off: 1.5x damage if target holds a removable item (strictly Knock Off, NOT Bug Bite / Pluck!)
+	if move_data.move_id == "knock_off" and move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty() and not target.is_item_knock_off_locked():
 		dmg *= 1.5
 
 	# Weakness Policy now grants authentic +2 Atk / +2 Sp. Atk stat stages on trigger (Hazeable & respects Unaware).
@@ -5067,8 +5116,7 @@ func get_type_effectiveness(move_type: String, defender_or_types: Variant, move_
 	var scrappy_active := has_ability("scrappy") and (move_key == "normal" or move_key == "fighting")
 	var corrosion_active := has_ability("corrosion") and move_key == "poison"
 	var grounds_flying := move_key == "ground" and (mid_key == "thousand_arrows" or (def_b != null and def_b._grounded_by_move))
-	var ignore_def_ab := bool(AbilityManager.get_ability_data(ability).get("ignores_defender_ability", false))
-	var delta_stream_on := (not ignore_def_ab) and (
+	var delta_stream_on := (
 		AbilityManager.is_extreme_weather_active(self, "delta_stream")
 		or (def_b != null and AbilityManager.is_extreme_weather_active(def_b, "delta_stream"))
 	)

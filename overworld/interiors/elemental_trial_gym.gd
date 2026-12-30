@@ -509,7 +509,7 @@ func _ready() -> void:
 	_title_text = gym_title
 
 	super._ready()
-	if is_instance_valid(player):
+	if is_instance_valid(player) and not _restored_from_battle_return:
 		player.global_position = Vector2(0.0, 232.0)
 		player.set_facing(Vector2.UP)
 		if is_instance_valid(follower):

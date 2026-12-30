@@ -287,10 +287,18 @@ func _dispatch_battle(ctx: Dictionary) -> void:
 		_set_status("Unable to prepare bracket opponent.")
 		return
 	battle_launch_requested.emit(ctx)
-	if GameState != null and GameState.has_method("set_pending_battle_context"):
-		GameState.call("set_pending_battle_context", ctx)
-	elif GameState != null and "pending_battle_context" in GameState:
-		GameState.set("pending_battle_context", ctx)
+	if GameState != null:
+		if get_tree() != null and is_instance_valid(get_tree().current_scene):
+			var cur_path := str(get_tree().current_scene.scene_file_path)
+			var p_nd := get_tree().get_first_node_in_group("player") as Node2D
+			var p_pos := p_nd.global_position if is_instance_valid(p_nd) else Vector2.ZERO
+			var p_dir: Vector2 = (p_nd.get("facing_dir") as Vector2) if (is_instance_valid(p_nd) and "facing_dir" in p_nd) else Vector2.DOWN
+			if not cur_path.is_empty():
+				GameState.snapshot_overworld_return_state(cur_path, p_pos, p_dir)
+		if GameState.has_method("set_pending_battle_context"):
+			GameState.call("set_pending_battle_context", ctx)
+		elif "pending_battle_context" in GameState:
+			GameState.set("pending_battle_context", ctx)
 	_set_status("Registration confirmed! Entering the arena...")
 	close_modal()
 	if ResourceLoader.exists(BATTLE_SCENE_PATH) and get_tree() != null:

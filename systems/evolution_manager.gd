@@ -227,18 +227,46 @@ static func commit_evolution(plan: Dictionary, follower_node: Node = null, auto_
 
 	if bool(plan.get("is_fused", false)):
 		var new_h := str(plan["new_head"])
+		var old_sp_fused := str(mon.get("species_id", "")).strip_edges().to_lower()
 		var new_b := str(plan["new_body"])
 		var lv := int(mon.get("level", 1))
-		var calc := GameState.compute_fusion_stats(new_h, new_b, lv)
+		if mon.get("original_head_snapshot") is Dictionary:
+			var h_snap := (mon["original_head_snapshot"] as Dictionary).duplicate(true)
+			var h_meta := GameState.get_species_data(new_h)
+			h_snap["species_id"] = new_h
+			h_snap["display_name"] = str(h_meta.get("display_name", new_h.capitalize()))
+			if h_meta.has("base_stats"):
+				h_snap["base_stats"] = (h_meta["base_stats"] as Dictionary).duplicate(true)
+			if h_meta.has("types"):
+				h_snap["types"] = (h_meta["types"] as Array).duplicate()
+			mon["original_head_snapshot"] = h_snap
+		if mon.get("original_body_snapshot") is Dictionary:
+			var b_snap := (mon["original_body_snapshot"] as Dictionary).duplicate(true)
+			var b_meta := GameState.get_species_data(new_b)
+			b_snap["species_id"] = new_b
+			b_snap["display_name"] = str(b_meta.get("display_name", new_b.capitalize()))
+			if b_meta.has("base_stats"):
+				b_snap["base_stats"] = (b_meta["base_stats"] as Dictionary).duplicate(true)
+			if b_meta.has("types"):
+				b_snap["types"] = (b_meta["types"] as Array).duplicate()
+			mon["original_body_snapshot"] = b_snap
+		var calc := GameState.compute_fusion_stats(new_h, new_b, lv, mon.get("original_head_snapshot", {}) as Dictionary, mon.get("original_body_snapshot", {}) as Dictionary)
 		mon["head_species_id"] = new_h
 		mon["body_species_id"] = new_b
 		mon["head_id"] = new_h
 		mon["body_id"] = new_b
+		mon["head_dex_id"] = int(calc.get("head_dex_id", 0))
+		mon["body_dex_id"] = int(calc.get("body_dex_id", 0))
+		mon["is_self_fusion"] = (new_h == new_b)
 		mon["species_id"] = str(calc.get("species_id", "%s_%s" % [new_h, new_b]))
 		if not bool(mon.get("is_nicknamed", false)):
 			mon["display_name"] = str(calc.get("display_name", plan["new_name"]))
 		mon["types"] = (calc.get("types", mon.get("types", ["Normal"])) as Array).duplicate()
 		mon["base_stats"] = (calc.get("base_stats", mon.get("base_stats", {})) as Dictionary).duplicate(true)
+		mon["fusion_sprite_index"] = 0
+		mon["sprite_alt_index"] = 0
+		if GameState.has_method("_refresh_fused_member_sprite_keys"):
+			GameState._refresh_fused_member_sprite_keys(mon, new_h, new_b)
 		mon["anomaly_variant"] = kept_anom
 		mon["is_shiny"] = kept_shiny
 		mon["evs"] = kept_evs
@@ -253,6 +281,7 @@ static func commit_evolution(plan: Dictionary, follower_node: Node = null, auto_
 				sig_m = AmbreeEvolutionDB.get_signature_move(half_sp)
 			if not sig_m.is_empty():
 				_grant_evo_move(mon, sig_m, new_moves_learned, auto_equipped_moves)
+		GameState.party_evolved.emit(idx, old_sp_fused, final_sp)
 	else:
 		var old_sp := str(plan["from_species"])
 		var to_sp := str(plan["to_species"])

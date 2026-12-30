@@ -40,9 +40,31 @@ func _draw_room_architecture(canvas: CanvasItem, rect: Rect2, anim_time: float) 
 
 func _populate_interior() -> void:
 	add_hub_prop("ApricornWorkbench", Vector2(0, -28), Vector2(68, 18), "apricorn_bench", "APRICORN BENCH", open_apricorn_crafter)
+	add_hub_prop("ApricornGroveBasket", Vector2(-62, -16), Vector2(22, 16), "supply_crate", "DAILY APRICORN BASKET", claim_daily_apricorn_basket)
 	crafter_npc = add_hub_npc("ArtisanKurtis", Vector2(0, -48), "apricorn_artisan", Vector2.DOWN, "ARTISAN KURTIS", open_apricorn_crafter)
 	add_hub_prop("WorkshopLanternW", Vector2(-96, 18), Vector2(16, 14), "brazier", "")
 	add_hub_prop("WorkshopLanternE", Vector2(96, 18), Vector2(16, 14), "brazier", "")
+
+
+func claim_daily_apricorn_basket(_actor: OverworldPlayer = null) -> void:
+	if GameState == null:
+		return
+	var today := Time.get_date_string_from_system()
+	var last_day := str(GameState.get_flag("bogstilt_apricorn_basket_day", ""))
+	if last_day == today:
+		show_dialogue("APRICORN GROVE BASKET", PackedStringArray([
+			"You already gathered today's fresh Apricorn harvest! You can also buy extra Apricorns directly at Artisan Kurtis's workbench.",
+		]))
+		return
+	for apri_id in OrbArtisan.APRICORN_TYPES.keys():
+		GameState.bag[str(apri_id)] = int(GameState.bag.get(str(apri_id), 0)) + 2
+	GameState.set_flag("bogstilt_apricorn_basket_day", today, true)
+	if AudioManager != null:
+		AudioManager.play_jingle("item_get")
+	show_dialogue("APRICORN GROVE BASKET", PackedStringArray([
+		"Gathered 2 of each of the 7 Bogstilt Apricorns (White, Red, Blue, Black, Pink, Green & Yellow)!",
+		"Bring them to Artisan Kurtis's Workbench to forge specialty Apricorn Balls!",
+	]))
 
 
 func open_apricorn_crafter(_actor: OverworldPlayer = null) -> ApricornCraftShopPopup:

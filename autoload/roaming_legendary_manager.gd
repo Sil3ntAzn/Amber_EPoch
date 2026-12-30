@@ -32,6 +32,7 @@ var _roamer_order: Array[String] = []
 var _route_graph: Dictionary = {}       # route_id -> { display_name, short_name, from_id, to_id, adjacent, zone_aliases }
 var _alias_to_route: Dictionary = {}    # alias -> canonical route_id
 var _cue_layer: CanvasLayer = null
+var _cue_tween: Tween = null
 var pinned_roamer_id: String = ""
 var _last_weather_override_route: String = ""
 
@@ -52,6 +53,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_cue_tween):
+		_cue_tween.kill()
+		_cue_tween = null
 	if is_instance_valid(_cue_layer):
 		_cue_layer.queue_free()
 		_cue_layer = null
@@ -594,6 +598,9 @@ func trigger_overworld_cue(roamer_data: Dictionary, route_id: String, show_visua
 
 
 func _show_overworld_cue_overlay(cue_type: String, message: String, accent_col: Color) -> void:
+	if is_instance_valid(_cue_tween):
+		_cue_tween.kill()
+		_cue_tween = null
 	if is_instance_valid(_cue_layer):
 		_cue_layer.queue_free()
 		_cue_layer = null
@@ -663,15 +670,18 @@ func _show_overworld_cue_overlay(cue_type: String, message: String, accent_col: 
 	lbl.add_theme_color_override("font_color", accent_col.lerp(Color("#FFF6DC"), 0.58))
 	card.add_child(lbl)
 
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(flash, "color:a", 0.0, 0.55)
-	tw.chain().tween_interval(2.6)
-	tw.chain().tween_property(card, "modulate:a", 0.0, 0.35)
-	tw.chain().tween_callback(func() -> void:
-		if is_instance_valid(_cue_layer):
-			_cue_layer.queue_free()
+	var layer_ref := _cue_layer
+	_cue_tween = create_tween()
+	_cue_tween.set_parallel(true)
+	_cue_tween.tween_property(flash, "color:a", 0.0, 0.55)
+	_cue_tween.chain().tween_interval(2.6)
+	_cue_tween.chain().tween_property(card, "modulate:a", 0.0, 0.35)
+	_cue_tween.chain().tween_callback(func() -> void:
+		if is_instance_valid(layer_ref):
+			layer_ref.queue_free()
+		if _cue_layer == layer_ref:
 			_cue_layer = null
+		_cue_tween = null
 	)
 
 

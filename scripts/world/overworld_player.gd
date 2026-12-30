@@ -770,6 +770,8 @@ func mount_bicycle(silent: bool = false) -> bool:
 
 	if is_riding_bike:
 		return true
+	if not active_mount_id.is_empty():
+		MountSystem.dismount(self, true)
 	is_riding_bike = true
 	if is_sneaking:
 		is_sneaking = false

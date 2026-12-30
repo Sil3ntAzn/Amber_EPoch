@@ -389,9 +389,12 @@ func _refresh_hud() -> void:
 	if is_instance_valid(_rem_lbl):
 		_rem_lbl.text = "2x/3x LEFT: %d" % multipliers_remaining
 	if is_instance_valid(_bank_btn):
+		var was_disabled: bool = _bank_btn.disabled
 		var can_bank: bool = round_active and tiles_flipped >= 1 and round_pot > 0
 		_bank_btn.disabled = not can_bank
 		_bank_btn.text = "BANK +%d & QUIT" % round_pot if can_bank else "BANK & QUIT"
+		if was_disabled != _bank_btn.disabled:
+			_wire_focus()
 
 
 func _set_status(msg: String, col: Color) -> void:

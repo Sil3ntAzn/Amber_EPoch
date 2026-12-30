@@ -938,15 +938,17 @@ func _add_antiquarian_row(rel_e: Dictionary, idx: int) -> void:
 	var nm := Label.new()
 	nm.text = str(rel_e["display_name"]).to_upper()
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label(nm, 5, Color("#F6EFE2") if unlocked else Color("#9099AA"))
+	_style_label(nm, 5, Color("#F6EFE2") if unlocked else Color("#BCC6D6"))
 	top.add_child(nm)
+	row.set_meta("nm_lbl", nm)
 
 	if not req_sp_up.is_empty():
 		var sp_lbl := Label.new()
 		sp_lbl.text = "[%s]" % req_sp_up
 		sp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label(sp_lbl, 4, Color("#F4C86A") if unlocked else Color("#D87872"))
+		_style_label(sp_lbl, 4, Color("#F4C86A") if unlocked else Color("#F09488"))
 		top.add_child(sp_lbl)
+		row.set_meta("sp_lbl", sp_lbl)
 
 	var sub := Label.new()
 	sub.clip_text = true
@@ -958,8 +960,9 @@ func _add_antiquarian_row(rel_e: Dictionary, idx: int) -> void:
 	else:
 		sub.name = "PaleodexLockMessage"
 		sub.text = "DEFEAT ULTRA NECROZMA AT MEGALO TOWER TO UNLOCK" if ultra_locked else ("REGISTER %s IN PALEODEX TO UNLOCK" % req_sp_up)
-		_style_label(sub, 4, Color("#E4847A"))
+		_style_label(sub, 4, Color("#F29A8E"))
 	info.add_child(sub)
+	row.set_meta("sub_lbl", sub)
 
 	# Right-hand Status / Cost Badge
 	var badge := PanelContainer.new()
@@ -995,10 +998,21 @@ func _refresh_row_highlights() -> void:
 		var rp := _row_panels[i]
 		if not is_instance_valid(rp):
 			continue
+		var is_sel := (i == _sel_idx)
 		var unlocked := bool(rp.get_meta("unlocked", false))
 		var owned := bool(rp.get_meta("owned", false))
-		var style_name := "plaque_amber_selected" if (i == _sel_idx) else ("plaque_slate_row" if (unlocked and not owned) else "recessed_slate_pill")
+		var style_name := "plaque_amber_selected" if is_sel else ("plaque_slate_row" if (unlocked and not owned) else "recessed_slate_pill")
 		rp.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox(style_name, 5.0, 3.0, 5.0, 3.0))
+		rp.modulate = Color.WHITE if (unlocked or is_sel) else Color(0.86, 0.88, 0.92, 0.96)
+		var nm_lbl: Label = (rp.get_meta("nm_lbl") as Label) if rp.has_meta("nm_lbl") else null
+		if is_instance_valid(nm_lbl):
+			nm_lbl.add_theme_color_override("font_color", Color("#FFF8E4") if is_sel else (Color("#F6EFE2") if unlocked else Color("#BCC6D6")))
+		var sp_lbl: Label = (rp.get_meta("sp_lbl") as Label) if rp.has_meta("sp_lbl") else null
+		if is_instance_valid(sp_lbl):
+			sp_lbl.add_theme_color_override("font_color", Color("#FFE892") if is_sel else (Color("#F4C86A") if unlocked else Color("#F09488")))
+		var sub_lbl: Label = (rp.get_meta("sub_lbl") as Label) if rp.has_meta("sub_lbl") else null
+		if is_instance_valid(sub_lbl):
+			sub_lbl.add_theme_color_override("font_color", Color("#FFF0D4") if is_sel else (Color("#B4C4D8") if unlocked else Color("#F29A8E")))
 
 
 func _refresh_pedestal_preview() -> void:

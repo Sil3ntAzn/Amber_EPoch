@@ -43,7 +43,7 @@ func _ready() -> void:
 	allow_follower = true
 	super._ready()
 	_sync_initial_hd2d_puzzle_state()
-	if is_instance_valid(player):
+	if is_instance_valid(player) and not _restored_from_battle_return:
 		player.global_position = Vector2(0.0, 184.0)
 		player.set_facing(Vector2.UP)
 		if is_instance_valid(follower):

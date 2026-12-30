@@ -82,8 +82,8 @@ func _ready() -> void:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
 	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
-	_wire_focus()
 	start_run()
+	_wire_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -133,6 +133,8 @@ func start_run() -> void:
 
 	if is_instance_valid(_start_btn):
 		_start_btn.visible = false
+		_start_btn.release_focus()
+	_wire_focus()
 	_set_status("Dodge basalt boulders! Hit Cyan Geyser Ramps & tap [SPACE] for Apex Tricks!", COLOR_CYAN)
 	_refresh_hud()
 	if is_instance_valid(_wave_view):
@@ -329,7 +331,9 @@ func _wire_focus() -> void:
 	if is_instance_valid(_close_btn):
 		# Keep EXIT unfocused during active surfing so [SPACE]/[ENTER] Air Tricks never exit the cabinet!
 		_close_btn.focus_mode = Control.FOCUS_NONE if is_running else Control.FOCUS_ALL
-		if not is_running:
+		if is_running:
+			_close_btn.release_focus()
+		else:
 			btns.append(_close_btn)
 	if not btns.is_empty():
 		UIFocusHelper.ensure_focus_mode_all(btns)

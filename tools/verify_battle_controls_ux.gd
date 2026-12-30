@@ -145,7 +145,7 @@ func _run() -> void:
 	arena.pb_engine.enemy_pos = Vector2(2.0, 0.0)
 	var flame_mv := MoveDatabase.get_move("flamethrower")
 	arena.pb_engine.request_player_move(flame_mv, false)
-	for _s in range(12):
+	for _s in range(18):
 		arena.pb_engine.step(0.02, Vector2.ZERO)
 		if pf.fighter_state == BattleFighterNode.FighterState.ACTIVE_ATTACK:
 			break

@@ -294,6 +294,13 @@ func confirm_draft_team(do_scene_change: bool = false) -> Dictionary:
 		GameState.create_creature("verdalo", 50),
 	]
 	rental_team_locked.emit(active_rental_team.duplicate(true))
+	if do_scene_change and GameState != null:
+		if GameState.tower_party_backup.is_empty():
+			GameState.tower_party_backup = GameState.party.duplicate(true)
+		GameState.is_tower_run_active = true
+		GameState.party = active_rental_team.duplicate(true)
+		if is_inside_tree() and not str(scene_file_path).is_empty():
+			GameState.snapshot_overworld_return_state(str(scene_file_path), Vector2.ZERO, Vector2.DOWN)
 	var bctx := {
 		"mode": "trainer",
 		"is_battle_tower": true,
@@ -417,6 +424,7 @@ func open_rental_draft_ui() -> CanvasLayer:
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(grid)
 
+	var card_controls: Array[Control] = []
 	for i in range(draft_pool.size()):
 		var mon: Dictionary = draft_pool[i]
 		var picked := selected_indices.has(i)
@@ -427,6 +435,7 @@ func open_rental_draft_ui() -> CanvasLayer:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.focus_mode = Control.FOCUS_ALL
 		card.add_theme_stylebox_override(
 			"panel",
 			_get_burnished_selected_card_stylebox() if picked else MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 4.0, 4.0, 4.0, 4.0)
@@ -436,8 +445,12 @@ func open_rental_draft_ui() -> CanvasLayer:
 		card.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 				toggle_draft_pick(pick_idx)
+			elif ev.is_action_pressed("ui_accept") or (ev is InputEventKey and (ev as InputEventKey).pressed and not (ev as InputEventKey).echo and (ev as InputEventKey).keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
+				get_viewport().set_input_as_handled()
+				toggle_draft_pick(pick_idx)
 		)
 		grid.add_child(card)
+		card_controls.append(card)
 
 		var chb := HBoxContainer.new()
 		chb.add_theme_constant_override("separation", 4)
@@ -530,6 +543,13 @@ func open_rental_draft_ui() -> CanvasLayer:
 	btn.add_theme_font_size_override("font_size", 5)
 	btn.pressed.connect(func() -> void: confirm_draft_team(perform_scene_change or is_live_standalone_scene()))
 	foot.add_child(btn)
+
+	if not card_controls.is_empty():
+		UIFocusHelper.wire_grid(card_controls, 3, false)
+		for ci in range(maxi(0, card_controls.size() - 3), card_controls.size()):
+			card_controls[ci].focus_neighbor_bottom = btn.get_path()
+		btn.focus_neighbor_top = card_controls[card_controls.size() - 1].get_path()
+		(btn if selected_indices.size() == 3 else card_controls[0]).call_deferred("grab_focus")
 
 	return _modal_layer
 

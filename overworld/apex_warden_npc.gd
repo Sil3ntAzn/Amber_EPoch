@@ -184,7 +184,10 @@ func _start_trial_challenge(is_rematch: bool) -> void:
 	var banner_col: Color = meta.get("emblem_color", Color(1.0, 0.72, 0.22)) as Color
 	BattleSFX.play_cue("evolve", self)
 	if DisplayServer.get_name() != "headless" and not pre_battle_lines.is_empty() and is_inside_tree():
-		await _show_warden_dialogue_and_wait("APEX %s" % warden_name.to_upper(), pre_battle_lines, banner_col)
+		var typed_lines: Array[String] = []
+		for ln in pre_battle_lines:
+			typed_lines.append(str(ln))
+		await _show_warden_dialogue_and_wait("APEX %s" % warden_name.to_upper(), typed_lines, banner_col)
 	else:
 		_show_brief_banner("APEX %s CHALLENGES YOU!" % warden_name.to_upper(), pre_battle_lines[0] if not pre_battle_lines.is_empty() else "", banner_col, 0.45)
 		await get_tree().create_timer(0.32).timeout
@@ -372,8 +375,15 @@ func _show_brief_banner(title: String, body: String, accent: Color, duration: fl
 	HD2DDialogueBox.attach_dismiss_on_confirm(banner_ref, tw, close_banner)
 
 
-func _show_warden_dialogue_and_wait(speaker: String, lines: Array[String], accent: Color) -> void:
-	if lines.is_empty() or not is_inside_tree() or get_tree() == null:
+func _show_warden_dialogue_and_wait(speaker: String, lines: Variant, accent: Color) -> void:
+	var line_list: Array[String] = []
+	if lines is PackedStringArray:
+		for raw_s in (lines as PackedStringArray):
+			line_list.append(str(raw_s))
+	elif lines is Array:
+		for raw_s in (lines as Array):
+			line_list.append(str(raw_s))
+	if line_list.is_empty() or not is_inside_tree() or get_tree() == null:
 		return
 	var layer := CanvasLayer.new()
 	layer.name = "WardenChallengeDialogueLayer"
@@ -411,7 +421,7 @@ func _show_warden_dialogue_and_wait(speaker: String, lines: Array[String], accen
 	hint_lbl.add_theme_color_override("font_color", Color(0.96, 0.80, 0.34))
 	vb.add_child(hint_lbl)
 
-	for raw_ln in lines:
+	for raw_ln in line_list:
 		var msg := str(raw_ln).strip_edges()
 		if msg.is_empty():
 			continue

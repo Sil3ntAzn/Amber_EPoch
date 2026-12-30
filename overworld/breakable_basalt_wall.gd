@@ -81,7 +81,8 @@ func interact(player: OverworldPlayer = null) -> void:
 	if _is_shattering or is_instance_valid(_prompt_layer):
 		return
 
-	if not GameState.has_field_gear("sonic_breaker"):
+	var mount_can_smash: bool = obstacle_type != "ferns" and (MountSystem.can_smash_boulders() or (is_instance_valid(player) and bool(player.get_meta("can_smash_boulders", false))))
+	if not GameState.has_field_gear("sonic_breaker") and not mount_can_smash:
 		BattleSFX.play_cue("cancel", self)
 		var hint := (
 			"Dense prehistoric ferns block the path. A Sonic Breaker could clear this."

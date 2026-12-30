@@ -1467,7 +1467,7 @@ func _build_overview_tab(mon: Dictionary) -> void:
 
 	var rel_desc := Label.new()
 	rel_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rel_desc.max_lines_visible = 2
+	rel_desc.max_lines_visible = 4
 	rel_desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	rel_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if has_relic:
