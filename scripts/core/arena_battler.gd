@@ -211,6 +211,8 @@ var _weather_speed_was_active: bool = false
 var _focus_energy_active: bool = false
 var _trapped_by_move_source: ArenaBattler = null
 var _trapped_by_move_name: String = ""
+var _trapped_by_move_source_gen: int = -1
+var _switch_generation: int = 0
 var _perish_count: int = 0
 var _perish_tick_timer: float = 0.0
 var _protect_timer: float = 0.0
@@ -1037,11 +1039,12 @@ func apply_move_trap(source: ArenaBattler, move_name: String) -> bool:
 		_emit_callout("CANNOT BE TRAPPED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 		return false
 
-	if _trapped_by_move_source == source:
+	if _trapped_by_move_source == source and _trapped_by_move_source_gen == source._switch_generation:
 		return false # Already trapped by this battler
 
 	clear_move_trap(false)
 	_trapped_by_move_source = source
+	_trapped_by_move_source_gen = source._switch_generation
 	_trapped_by_move_name = move_name.strip_edges().to_upper()
 	if _trapped_by_move_name == "":
 		_trapped_by_move_name = "MEAN LOOK"
@@ -1072,6 +1075,7 @@ func clear_move_trap(emit_change: bool = true) -> void:
 	var was_trapped := _trapped_by_move_source != null or _trapped_by_move_name != ""
 	_trapped_by_move_source = null
 	_trapped_by_move_name = ""
+	_trapped_by_move_source_gen = -1
 
 	if emit_change and was_trapped:
 		trapped_state_changed.emit()
@@ -1089,13 +1093,14 @@ func get_trapping_ability_name() -> String:
 	if state == State.FAINT or hp <= 0 or is_immune_to_trapping():
 		return ""
 
-	# 1. Persistent move trap (Mean Look, Block, Spider Web)
+	# 1. Persistent move trap (Mean Look, Block, Spider Web, Fossil Clamp, Magma Storm, etc.)
 	if _trapped_by_move_source != null:
 		if (
 			is_instance_valid(_trapped_by_move_source)
 			and _trapped_by_move_source.is_inside_tree()
 			and _trapped_by_move_source.state != State.FAINT
 			and _trapped_by_move_source.hp > 0
+			and _trapped_by_move_source._switch_generation == _trapped_by_move_source_gen
 		):
 			return _trapped_by_move_name
 		clear_move_trap(false)
@@ -3141,6 +3146,11 @@ func _tick_grassy_terrain_regen(delta: float) -> void:
 
 
 func on_switch_out() -> void:
+	_switch_generation += 1
+	clear_move_trap(true)
+	for opp in get_opposing_battlers():
+		if is_instance_valid(opp) and opp._trapped_by_move_source == self:
+			opp.clear_move_trap(true)
 	AbilityManager.on_switch_out(self)
 	if is_instance_valid(_flash_tween) and _flash_tween.is_running():
 		_flash_tween.kill()
@@ -3171,6 +3181,10 @@ func on_switch_out() -> void:
 
 
 func on_switch_in(baton_payload: Dictionary = {}) -> void:
+	_switch_generation += 1
+	for opp in get_opposing_battlers():
+		if is_instance_valid(opp) and opp._trapped_by_move_source == self:
+			opp.clear_move_trap(true)
 	if is_instance_valid(_flash_tween) and _flash_tween.is_running():
 		_flash_tween.kill()
 	modulate.a = 1.0
@@ -3816,6 +3830,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			and target.has_substitute()
 			and not target.does_move_bypass_substitute(move_data, self)
 		)
+		var status_trapped_target := false
 		if blocked_by_sub:
 			_apply_move_stat_changes(move_data, null)
 			target._emit_callout("BLOCKED BY SUBSTITUTE!", Color(0.55, 0.94, 0.68), Vector2(0, -14))
@@ -3824,7 +3839,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			if is_instance_valid(target) and target != self:
 				_apply_move_secondary_status(move_data, target)
 				if move_data.traps_target:
-					target.apply_move_trap(self, move_data.display_name)
+					status_trapped_target = target.apply_move_trap(self, move_data.display_name)
 				if move_data.applies_taunt:
 					target.apply_taunt(move_data.taunt_duration)
 				if move_data.applies_encore_duration > 0.0:
@@ -3847,6 +3862,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			"healed": healed,
 			"status": move_data.status_effect,
 			"blocked_by_substitute": blocked_by_sub,
+			"trapped_target": status_trapped_target,
 			"baton_pass": move_data.triggers_baton_pass,
 			"pivot_switch": move_data.triggers_pivot_switch and state != State.FAINT and hp > 0,
 			"forced_switch": move_data.forces_target_switch,
@@ -3946,6 +3962,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		add_primal_charge(charge_gain * (0.34 if is_beam_followup else 1.0))
 	var drained: int = 0
 	var recoil_taken: int = 0
+	var trapped_target_now: bool = false
 	if total_hit_dmg > 0:
 		# Canon Pokémon rule: Drain moves (Giga Drain, Drain Punch, Oblivion Wing) ONLY heal from direct HP damage, never off a Substitute!
 		if total_dealt > 0 and move_data.drain_percent > 0.0 and state != State.FAINT and hp > 0 and hp < max_hp:
@@ -4008,6 +4025,8 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			if move_data.grants_focus_energy and hp > 0:
 				apply_focus_energy()
 			if state != State.FAINT and hp > 0:
+				if move_data.traps_target and total_dealt > 0 and is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
+					trapped_target_now = target.apply_move_trap(self, move_data.display_name)
 				if move_data.forces_target_switch and total_dealt > 0 and is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
 					if target.has_ability("guard_dog") and not AbilityManager.move_ignores_defender_ability(self, move_data, target):
 						target._emit_callout("GUARD DOG ANCHORED!", Color("#C89668"), Vector2(0, -16))
@@ -4029,6 +4048,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		"crit": any_crit,
 		"drained": drained,
 		"recoil": recoil_taken,
+		"trapped_target": trapped_target_now,
 		"pivot_switch": move_data.triggers_pivot_switch and total_hit_dmg > 0 and state != State.FAINT and hp > 0,
 	}
 	move_executed.emit(move_data, target, out_res)

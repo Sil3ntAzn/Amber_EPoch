@@ -10246,6 +10246,32 @@ func fuse_party_members(
 		else:
 			init_sprite_key = "%s:%d" % [norm_var, clean_vidx]
 
+	var fused_ivs: Dictionary = {}
+	var h_ivs_v: Variant = head_mon.get("ivs", null)
+	var b_ivs_v: Variant = body_mon.get("ivs", null)
+	if h_ivs_v is Dictionary or b_ivs_v is Dictionary:
+		var h_ivs: Dictionary = (h_ivs_v as Dictionary) if (h_ivs_v is Dictionary) else {}
+		var b_ivs: Dictionary = (b_ivs_v as Dictionary) if (b_ivs_v is Dictionary) else {}
+		for iv_k in EV_STAT_KEYS:
+			var hi := int(h_ivs.get(iv_k, -1))
+			var bi := int(b_ivs.get(iv_k, -1))
+			if hi >= 0 or bi >= 0:
+				fused_ivs[iv_k] = clampi(maxi(hi, bi), 0, 31)
+	var fused_ht: Array[String] = []
+	for p_ht_src in [head_mon, body_mon]:
+		var ht_v: Variant = p_ht_src.get("hyper_trained_stats", [])
+		if ht_v is Array:
+			for raw_ht in (ht_v as Array):
+				var ht_s := str(raw_ht).strip_edges().to_lower()
+				if EV_STAT_KEYS.has(ht_s) and not fused_ht.has(ht_s):
+					fused_ht.append(ht_s)
+	var fused_mint_ov := str(head_mon.get("nature_stat_override", "")).strip_edges().to_lower()
+	if fused_mint_ov.is_empty():
+		fused_mint_ov = str(body_mon.get("nature_stat_override", "")).strip_edges().to_lower()
+	var fused_ball := str(head_mon.get("caught_ball", "")).strip_edges().to_lower()
+	if fused_ball.is_empty():
+		fused_ball = str(body_mon.get("caught_ball", "")).strip_edges().to_lower()
+
 	var fused: Dictionary = {
 		"species_id": str(calc["species_id"]),
 		"display_name": str(calc["display_name"]),
@@ -10266,10 +10292,13 @@ func fuse_party_members(
 		"level": fused_level,
 		"exp": 0,
 		"nature": str(head_mon.get("nature", "hardy")),
+		"nature_stat_override": fused_mint_ov,
 		"base_stats": (calc["base_stats"] as Dictionary).duplicate(true),
 		"moves": (calc["moves"] as Array).duplicate(),
+		"learned_moves": combined_hist.duplicate(),
 		"learned_move_history": combined_hist,
 		"evs": _ensure_member_evs(head_mon).duplicate(true),
+		"friendship": maxi(int(head_mon.get("friendship", 70)), int(body_mon.get("friendship", 70))),
 		"held_item": fused_held,
 		"status": "",
 		"ability": str(calc["ability"]),
@@ -10281,11 +10310,17 @@ func fuse_party_members(
 		"original_head_snapshot": head_mon,
 		"original_body_snapshot": body_mon,
 	}
+	if not fused_ivs.is_empty():
+		fused["ivs"] = fused_ivs
+	if not fused_ht.is_empty():
+		fused["hyper_trained_stats"] = fused_ht
+	if not fused_ball.is_empty():
+		fused["caught_ball"] = fused_ball
 	# Preserve Anomaly signature move eligibility & armor ability on fused Anomaly Variants!
 	var fused_anom := str(fused.get("anomaly_variant", ""))
 	if not fused_anom.is_empty():
 		var f_moves: Array = (fused["moves"] as Array).duplicate() if fused.get("moves") is Array else []
-		var f_learned: Array = f_moves.duplicate()
+		var f_learned: Array = combined_hist.duplicate()
 		var sig_mvs := AnomalyVariantDB.get_signature_moves(fused_anom)
 		for sm in sig_mvs:
 			if not f_learned.has(sm):
@@ -10297,6 +10332,7 @@ func fuse_party_members(
 				f_moves[0] = sig_mvs[0]
 		fused["moves"] = f_moves
 		fused["learned_moves"] = f_learned
+		fused["learned_move_history"] = f_learned.duplicate()
 		var ab_ov := AnomalyVariantDB.get_ability_override(fused_anom)
 		if not ab_ov.is_empty():
 			fused["ability"] = ab_ov
@@ -10583,6 +10619,12 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 				head_mon["types"] = (h_meta["types"] as Array).duplicate()
 			if not bool(head_mon.get("is_nicknamed", false)):
 				head_mon["display_name"] = str(h_meta.get("display_name", head_sp.capitalize()))
+		if head_sp != orig_head_sp:
+			var evolved_h_ab := resolve_evolved_ability(head_mon, orig_head_sp, head_sp)
+			if not evolved_h_ab.is_empty():
+				head_mon["ability"] = evolved_h_ab
+				head_mon["ability_id"] = evolved_h_ab
+			head_mon["selected_sprite_key"] = get_preferred_species_sprite(head_sp)
 	head_mon["level"] = maxi(int(head_mon.get("level", 1)), fused_lvl)
 	head_mon["exp"] = int(head_mon.get("exp", 0)) + split_exp
 	head_mon["held_item"] = str(fused.get("held_item", "")).strip_edges().to_lower()
@@ -10609,6 +10651,12 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 				body_mon["types"] = (b_meta["types"] as Array).duplicate()
 			if not bool(body_mon.get("is_nicknamed", false)):
 				body_mon["display_name"] = str(b_meta.get("display_name", body_sp.capitalize()))
+		if body_sp != orig_body_sp:
+			var evolved_b_ab := resolve_evolved_ability(body_mon, orig_body_sp, body_sp)
+			if not evolved_b_ab.is_empty():
+				body_mon["ability"] = evolved_b_ab
+				body_mon["ability_id"] = evolved_b_ab
+			body_mon["selected_sprite_key"] = get_preferred_species_sprite(body_sp)
 	body_mon["level"] = maxi(int(body_mon.get("level", 1)), fused_lvl)
 	body_mon["exp"] = int(body_mon.get("exp", 0)) + split_exp
 	body_mon["held_item"] = ""
@@ -10903,6 +10951,14 @@ func fuse_triple_party_members(
 		_serialize_creature_dict(ordered_snaps[2]),
 	]
 	var fused_ivs: Dictionary = (ordered_snaps[0].get("ivs", {}) as Dictionary).duplicate(true) if (ordered_snaps[0].get("ivs") is Dictionary) else {}
+	var tri_mint_ov := str(ordered_snaps[0].get("nature_stat_override", "")).strip_edges().to_lower()
+	var tri_ball := str(ordered_snaps[0].get("caught_ball", "")).strip_edges().to_lower()
+	var tri_ht: Array[String] = []
+	if ordered_snaps[0].get("hyper_trained_stats") is Array:
+		for raw_tht in (ordered_snaps[0]["hyper_trained_stats"] as Array):
+			var tht_s := str(raw_tht).strip_edges().to_lower()
+			if EV_STAT_KEYS.has(tht_s) and not tri_ht.has(tht_s):
+				tri_ht.append(tht_s)
 	var fused_form_id := "fossil_tricore_sovereign" if str(calc["trio_id"]) == "legendary_fossils" else ""
 
 	var fused: Dictionary = {
@@ -10925,6 +10981,7 @@ func fuse_triple_party_members(
 		"level": fused_level,
 		"exp": 0,
 		"nature": str(ordered_snaps[0].get("nature", "hardy")),
+		"nature_stat_override": tri_mint_ov,
 		"base_stats": (calc["base_stats"] as Dictionary).duplicate(true),
 		"moves": final_moves,
 		"ivs": fused_ivs,
@@ -10940,6 +10997,10 @@ func fuse_triple_party_members(
 		"original_host_snapshot": ser_host_snap,
 		"original_parent_snapshots": [ser_host_snap.duplicate(true), ser_partners[0].duplicate(true), ser_partners[1].duplicate(true)],
 	}
+	if not tri_ht.is_empty():
+		fused["hyper_trained_stats"] = tri_ht
+	if not tri_ball.is_empty():
+		fused["caught_ball"] = tri_ball
 	_recalculate_member_stats(fused)
 	fused["hp"] = int(fused.get("max_hp", 20))
 
@@ -11132,6 +11193,30 @@ func has_everstone(party_index: int) -> bool:
 	return held_l == "everstone" or held_l == "amber_anchor"
 
 
+func resolve_evolved_ability(member: Dictionary, old_species_id: String, new_species_id: String) -> String:
+	var cur_ab := str(member.get("ability", member.get("ability_id", ""))).strip_edges().to_lower()
+	var anom_var := AnomalyVariantDB.resolve_effective_variant(member)
+	if not anom_var.is_empty():
+		var anom_ov := AnomalyVariantDB.get_ability_override(anom_var)
+		if not anom_ov.is_empty():
+			return anom_ov
+	var new_sp := new_species_id.strip_edges().to_lower()
+	if bool(member.get("hidden_ability_unlocked", false)):
+		var new_ha := get_species_hidden_ability(new_sp)
+		if not new_ha.is_empty():
+			return new_ha
+	var new_std := get_species_standard_abilities(new_sp)
+	if new_std.is_empty():
+		return cur_ab
+	if not cur_ab.is_empty() and new_std.has(cur_ab):
+		return cur_ab
+	var old_std := get_species_standard_abilities(old_species_id.strip_edges().to_lower())
+	var slot_idx := old_std.find(cur_ab) if not cur_ab.is_empty() else 0
+	if slot_idx < 0:
+		slot_idx = 0
+	return new_std[mini(slot_idx, new_std.size() - 1)]
+
+
 func evolve_party_member(
 	party_index: int,
 	auto_save: bool = true,
@@ -11209,21 +11294,10 @@ func evolve_party_member(
 	var new_sp_data: Dictionary = get_species_data(new_species_id)
 	if not new_sp_data.is_empty() and new_sp_data.has("types"):
 		member["types"] = (new_sp_data["types"] as Array).duplicate()
-	if AmbreeEvolutionDB.is_ambree_evolution(new_species_id):
-		var std_abs := AmbreeEvolutionDB.get_standard_abilities(new_species_id)
-		if not std_abs.is_empty():
-			member["ability"] = std_abs[0]
-			member["ability_id"] = std_abs[0]
-	elif TyranidSpeciesDB.is_tyranid(new_species_id):
-		var t_abs := TyranidSpeciesDB.get_standard_abilities(new_species_id)
-		if not t_abs.is_empty():
-			member["ability"] = t_abs[0]
-			member["ability_id"] = t_abs[0]
-	elif OtterLineSpeciesDB.is_otter_line(new_species_id):
-		var o_abs := OtterLineSpeciesDB.get_standard_abilities(new_species_id)
-		if not o_abs.is_empty():
-			member["ability"] = o_abs[0]
-			member["ability_id"] = o_abs[0]
+	var resolved_evo_ab := resolve_evolved_ability(member, old_species_id, new_species_id)
+	if not resolved_evo_ab.is_empty():
+		member["ability"] = resolved_evo_ab
+		member["ability_id"] = resolved_evo_ab
 
 	if evo.has("base_stats"):
 		member["base_stats"] = (evo["base_stats"] as Dictionary).duplicate(true)

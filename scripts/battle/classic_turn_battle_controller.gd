@@ -2749,6 +2749,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				lines.append("%s had its energy drained!" % tgt_label)
 			if recoil > 0:
 				lines.append("%s was damaged by the recoil!" % atk_label)
+			if bool(res.get("trapped_target", false)) and is_instance_valid(target) and target.hp > 0:
+				lines.append("%s can no longer escape!" % tgt_label)
 		elif sub_dmg > 0:
 			lines.append("The substitute took damage for %s!" % tgt_label)
 			if is_instance_valid(target) and not target.has_substitute():
@@ -2807,6 +2809,13 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			elif mv.applies_encore_duration > 0.0:
 				if is_instance_valid(target) and target.is_encored():
 					lines.append("%s must do an encore!" % tgt_label)
+				else:
+					lines.append("But it failed!")
+			elif mv.traps_target:
+				if bool(res.get("trapped_target", false)):
+					lines.append("%s can no longer escape!" % tgt_label)
+				elif is_instance_valid(target) and target.is_immune_to_trapping():
+					lines.append("It doesn't affect %s..." % tgt_label)
 				else:
 					lines.append("But it failed!")
 			elif mv.applies_perish_song:

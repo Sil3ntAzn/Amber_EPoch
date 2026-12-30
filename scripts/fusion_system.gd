@@ -214,13 +214,14 @@ static func use_dna_reverser_on_party(party_index: int, free_at_lab: bool = fals
 	if not kept_ability.is_empty():
 		after["ability"] = kept_ability
 	# Preserve locked-in Badass / Reference variant seamlessly across A/B <-> B/A DNA Reversal!
-	after["fusion_sprite_variant"] = kept_variant
-	after["fusion_sprite_index"] = 0
-	after["selected_sprite_key"] = ""
-	if auto_save:
-		GameState.save_game()
 	var rev_h := str(after.get("head_species_id", ""))
 	var rev_b := str(after.get("body_species_id", ""))
+	after["fusion_sprite_variant"] = kept_variant
+	after["fusion_sprite_index"] = 0
+	after["sprite_alt_index"] = 0
+	GameState._refresh_fused_member_sprite_keys(after, rev_h, rev_b)
+	if auto_save:
+		GameState.save_game()
 	var rev_vis := FusionSpriteBuilder.build_fusion_visual(rev_h, rev_b, bool(after.get("is_shiny", false)), "", kept_variant, 0)
 	res["preserved_moves"] = (after.get("moves", []) as Array).duplicate()
 	res["preserved_evs"] = (after.get("evs", {}) as Dictionary).duplicate(true)

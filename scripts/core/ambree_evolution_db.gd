@@ -450,7 +450,7 @@ static func get_evolution_for_member(
 		return {}
 
 	var held := str(member.get("held_item", "")).strip_edges().to_lower()
-	if held == "everstone":
+	if held == "everstone" or held == "amber_anchor":
 		return {}
 
 	# 3. Held Arceus Plate (any level — backwards-compatible!)

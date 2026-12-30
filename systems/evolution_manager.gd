@@ -33,8 +33,8 @@ const EVOLUTION_SIGNATURE_MOVES: Dictionary = {
 	"lucario":   "aura_sphere",
 	"espeon":    "psychic",
 	"umbreon":   "dark_pulse",
-	"blissey":   "soft_boiled",
-	"crobat":    "cross_poison",
+	"blissey":   "recover",
+	"crobat":    "poison_jab",
 	"flareon":   "flare_blitz",
 	"vaporeon":  "scald",
 	"jolteon":   "thunderbolt",
@@ -132,8 +132,8 @@ static func evaluate_party_evolution(party_index: int, stone_id: String = "", co
 		return { "can_evolve": false, "reason": "is_egg" }
 
 	var clean_stone := stone_id.strip_edges().to_lower()
-	# Everstone blocks level-up & friendship evolutions (not explicit stone use)
-	if clean_stone.is_empty() and str(mon.get("held_item", "")).strip_edges().to_lower() == "everstone":
+	# Everstone & Amber Anchor block level-up & friendship evolutions (not explicit stone use)
+	if clean_stone.is_empty() and GameState.has_everstone(party_index):
 		return { "can_evolve": false, "reason": "everstone" }
 
 	var lv: int = int(mon.get("level", 1))
@@ -265,11 +265,10 @@ static func commit_evolution(plan: Dictionary, follower_node: Node = null, auto_
 			mon["types"] = (to_meta["types"] as Array).duplicate()
 		if to_meta.get("base_stats") is Dictionary and not (to_meta["base_stats"] as Dictionary).is_empty():
 			mon["base_stats"] = (to_meta["base_stats"] as Dictionary).duplicate(true)
-		if AmbreeEvolutionDB.is_ambree_evolution(to_sp):
-			var std_abs := AmbreeEvolutionDB.get_standard_abilities(to_sp)
-			if not std_abs.is_empty():
-				mon["ability"] = std_abs[0]
-				mon["ability_id"] = std_abs[0]
+		var resolved_ab := GameState.resolve_evolved_ability(mon, old_sp, to_sp)
+		if not resolved_ab.is_empty():
+			mon["ability"] = resolved_ab
+			mon["ability_id"] = resolved_ab
 		mon["anomaly_variant"] = kept_anom
 		mon["is_shiny"] = kept_shiny
 		mon["evs"] = kept_evs
@@ -322,6 +321,8 @@ static func commit_evolution(plan: Dictionary, follower_node: Node = null, auto_
 
 
 static func _grant_evo_move(mon: Dictionary, move_id: String, out_list: Array[String], auto_eq_out: Array[String] = []) -> void:
+	if move_id.is_empty() or not MoveDatabase.has_move(move_id):
+		return
 	var mvs: Array = (mon.get("moves", []) as Array).duplicate()
 	var learned: Array = (mon.get("learned_moves", mvs) as Array).duplicate()
 	if not learned.has(move_id):

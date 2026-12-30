@@ -3559,6 +3559,102 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(synapse_egg_ok), str(sw_out_clean_ok), str(sw_in_bb_clean_ok),
 		])
 
+	# =========================================================================
+	# I8.41 (v1.8.63):
+	#  - Damaging trapping moves (Fossil Clamp, Magma Storm, etc.) trap non-Ghost/non-Shed-Shell
+	#    foes on direct hit & cleanly release when the trapper switches out!
+	#  - Amber Anchor blocks auto-evolution in EvolutionManager AND AmbreeEvolutionDB!
+	#  - All EvolutionManager.EVOLUTION_SIGNATURE_MOVES exist in MoveDatabase, and stone/level
+	#    evolution updates species-specific abilities (Eevee -> Flareon: Flash Fire)!
+	#  - fuse_party_members preserves IVs, hyper_trained_stats, nature_stat_override (Mints),
+	#    friendship, caught_ball & learned_moves; DNA Reverser preserves valid selected_sprite_key!
+	# =========================================================================
+	var trap_p: Dictionary = GameState.create_creature("tyranitar", 55)
+	trap_p["ability"] = "sand_stream"
+	var trap_e: Dictionary = GameState.create_creature("blastoise", 55)
+	_reset_party([trap_p, trap_e])
+	var v63_arena: Node = await _spawn_arena({
+		"enemy_species": "blastoise",
+		"enemy_level": 55,
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p63: ArenaBattler = v63_arena.player_battler as ArenaBattler
+	var e63: ArenaBattler = v63_arena.enemy_battler as ArenaBattler
+	p63.ability = "no_guard"
+	e63.types = ["Water"]
+	e63.held_item = ""
+	e63.hp = e63.max_hp
+	var fc_mv := MoveDatabase.get_move("fossil_clamp")
+	var fc_res: Dictionary = p63.use_move(fc_mv, e63)
+	var dmg_trap_applied: bool = bool(fc_res.get("trapped_target", false)) and e63.get_trapping_ability_name() == "FOSSIL CLAMP"
+	# Trapper switching out MUST immediately release the persistent move trap on opposing battler!
+	p63.on_switch_out()
+	var trap_released_on_sw: bool = e63.get_trapping_ability_name().is_empty()
+	# Ghost-type immunity against damaging trapping moves!
+	e63.types = ["Ghost"]
+	e63.hp = e63.max_hp
+	var fc_ghost_res: Dictionary = p63.use_move(fc_mv, e63)
+	var ghost_trap_immune: bool = (not bool(fc_ghost_res.get("trapped_target", false))) and e63.get_trapping_ability_name().is_empty()
+	await _despawn(v63_arena)
+
+	# 2. Amber Anchor blocks EvolutionManager AND AmbreeEvolutionDB!
+	var amb63: Dictionary = GameState.create_creature("ambree", 35)
+	amb63["friendship"] = 255
+	amb63["held_item"] = "amber_anchor"
+	var kd63: Dictionary = GameState.create_creature("kindlony", 25)
+	kd63["held_item"] = "amber_anchor"
+	_reset_party([amb63, kd63])
+	var amb_anchor_ok: bool = AmbreeEvolutionDB.get_evolution_for_member(GameState.party[0]).is_empty()
+	var em_anchor_ok: bool = not bool(EvolutionManager.evaluate_party_evolution(1).get("can_evolve", false))
+
+	# 3. EVOLUTION_SIGNATURE_MOVES all valid in MoveDatabase + Eevee -> Flareon updates ability to flash_fire!
+	var sig_moves_valid: bool = true
+	for sig_mid in EvolutionManager.EVOLUTION_SIGNATURE_MOVES.values():
+		if not MoveDatabase.has_move(str(sig_mid)):
+			sig_moves_valid = false
+			break
+	var ee63: Dictionary = GameState.create_creature("eevee", 25)
+	ee63["ability"] = "run_away"
+	_reset_party([ee63])
+	GameState.bag["fire_stone"] = maxi(1, int(GameState.bag.get("fire_stone", 0)))
+	var ee_plan := EvolutionManager.evaluate_party_evolution(0, "fire_stone")
+	var ee_commit := EvolutionManager.commit_evolution(ee_plan, null, false)
+	var ee_evo_ab_ok: bool = bool(ee_commit.get("ok", false)) \
+		and str(GameState.party[0].get("species_id", "")) == "flareon" \
+		and str(GameState.party[0].get("ability", "")) == "flash_fire"
+
+	# 4. Fusion preserves IVs, hyper_trained_stats, nature_stat_override (Mint), friendship, caught_ball & learned_moves!
+	var f_head: Dictionary = GameState.create_creature("charizard", 50, "modest")
+	f_head["nature_stat_override"] = "timid"
+	f_head["ivs"] = { "hp": 31, "atk": 12, "def": 25, "sp_atk": 31, "sp_def": 20, "spd": 31 }
+	f_head["hyper_trained_stats"] = ["hp", "sp_atk", "spd"]
+	f_head["friendship"] = 222
+	f_head["caught_ball"] = "nest_ball"
+	var f_body: Dictionary = GameState.create_creature("blastoise", 50, "bold")
+	f_body["ivs"] = { "hp": 20, "atk": 31, "def": 31, "sp_atk": 10, "sp_def": 28, "spd": 15 }
+	_reset_party([f_head, f_body])
+	var fuse_res := GameState.fuse_party_members(0, 1, FusionSpriteBuilder.VARIANT_BADASS, 0, false)
+	var fused63: Dictionary = GameState.party[0]
+	var f_ivs: Dictionary = fused63.get("ivs", {}) as Dictionary
+	var fuse_keep_ok: bool = bool(fuse_res.get("ok", false)) \
+		and int(f_ivs.get("sp_atk", 0)) == 31 \
+		and int(f_ivs.get("def", 0)) == 31 \
+		and str(fused63.get("nature_stat_override", "")) == "timid" \
+		and (fused63.get("hyper_trained_stats", []) as Array).has("sp_atk") \
+		and int(fused63.get("friendship", 0)) == 222 \
+		and str(fused63.get("caught_ball", "")) == "nest_ball" \
+		and (fused63.get("learned_moves", []) as Array).size() > 0
+	var rev_res := FusionSystem.use_dna_reverser_on_party(0, true, false)
+	var rev_key_ok: bool = bool(rev_res.get("ok", false)) and not str(GameState.party[0].get("selected_sprite_key", "")).is_empty()
+
+	_check(dmg_trap_applied and trap_released_on_sw and ghost_trap_immune and amb_anchor_ok and em_anchor_ok and sig_moves_valid and ee_evo_ab_ok and fuse_keep_ok and rev_key_ok,
+		"I8.41 v1.8.63 DmgTrap=%s, TrapSwRel=%s, GhostImm=%s, AmbAnc=%s, EMAnc=%s, SigMvs=%s, EvoAb=%s, FuseKeep=%s, RevKey=%s" % [
+			str(dmg_trap_applied), str(trap_released_on_sw), str(ghost_trap_immune),
+			str(amb_anchor_ok), str(em_anchor_ok), str(sig_moves_valid),
+			str(ee_evo_ab_ok), str(fuse_keep_ok), str(rev_key_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()
