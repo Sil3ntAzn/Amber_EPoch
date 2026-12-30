@@ -5963,14 +5963,26 @@ func get_base_evolution_species(species_id: String) -> String:
 
 func devolve_creature_for_ng_plus(mon: Dictionary, target_level: int = 5) -> Dictionary:
 	## Reverts a carried-over creature to its Lv. 5 base evolutionary stage (Infinite Fusion NG+),
-	## preserving Shiny status, Fusion status, Nature, IVs, Ability, Nickname, Ball, Custom Sprite & Anomaly Variant!
+	## preserving Shiny status, Fusion status, Nature (+ Mint override), IVs (+ Hyper Training),
+	## Ability (+ HA flag), Gender, Nickname, Ball, Custom Sprite, Anomaly Variant & unhatched Eggs!
+	if bool(mon.get("is_egg", false)):
+		var kept_egg := mon.duplicate(true)
+		kept_egg.erase("pc_box")
+		kept_egg.erase("pc_slot")
+		kept_egg["ng_plus_inherited"] = true
+		return kept_egg
+
 	var lv := clampi(target_level, 1, 20)
 	var is_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
 	var orig_nick := str(mon.get("nickname", "")).strip_edges()
 	var orig_ball := str(mon.get("caught_ball_id", "poke_ball"))
 	var orig_nature := str(mon.get("nature", ""))
+	var orig_mint_ov := str(mon.get("nature_stat_override", "")).strip_edges().to_lower()
+	var orig_gender := str(mon.get("gender", "")).strip_edges().to_upper()
 	var orig_ability := str(mon.get("ability", ""))
+	var orig_ha := bool(mon.get("hidden_ability_unlocked", false))
 	var orig_ivs: Dictionary = (mon.get("ivs", {}) as Dictionary).duplicate(true) if (mon.get("ivs") is Dictionary) else {}
+	var orig_ht: Array = (mon.get("hyper_trained_stats", []) as Array).duplicate(true) if (mon.get("hyper_trained_stats") is Array) else []
 	var orig_anom := str(mon.get("anomaly_variant", ""))
 	var orig_ribbons: Array = (mon.get("ribbons", []) as Array).duplicate(true) if (mon.get("ribbons") is Array) else []
 	var orig_spr_key := str(mon.get("selected_sprite_key", ""))
@@ -5992,23 +6004,37 @@ func devolve_creature_for_ng_plus(mon: Dictionary, target_level: int = 5) -> Dic
 
 	if not orig_nick.is_empty():
 		out_mon["nickname"] = orig_nick
+		out_mon["display_name"] = orig_nick
+		out_mon["is_nicknamed"] = true
 	if not orig_ball.is_empty():
-		out_mon["caught_ball_id"] = orig_ball
+		out_mon["caught_ball_id"] = PokeBallDatabase.normalize_ball_id(orig_ball)
 	if not orig_nature.is_empty():
 		out_mon["nature"] = orig_nature
+	if not orig_mint_ov.is_empty() and NATURES.has(orig_mint_ov):
+		out_mon["nature_stat_override"] = orig_mint_ov
+	if orig_gender in ["M", "F", "N"]:
+		out_mon["gender"] = orig_gender
 	if not orig_ability.is_empty():
 		out_mon["ability"] = orig_ability
+		out_mon["ability_id"] = orig_ability
+	if orig_ha:
+		out_mon["hidden_ability_unlocked"] = true
+		out_mon["has_hidden_ability"] = true
 	if not orig_ivs.is_empty():
 		out_mon["ivs"] = orig_ivs
+	if not orig_ht.is_empty():
+		out_mon["hyper_trained_stats"] = orig_ht
 	if not orig_anom.is_empty():
 		out_mon["anomaly_variant"] = orig_anom
 	if not orig_ribbons.is_empty():
 		out_mon["ribbons"] = orig_ribbons
 	if not orig_spr_key.is_empty() and str(out_mon.get("species_id", "")) == str(mon.get("species_id", "")):
 		out_mon["selected_sprite_key"] = orig_spr_key
+	out_mon.erase("pc_box")
+	out_mon.erase("pc_slot")
 	out_mon["is_shiny"] = is_sh
 	out_mon["shiny"] = is_sh
-	out_mon["evs"] = { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 }
+	out_mon["evs"] = { "hp": 0, "atk": 0, "def": 0, "sp_atk": 0, "sp_def": 0, "spd": 0 }
 	out_mon["ng_plus_inherited"] = true
 	_recalculate_member_stats(out_mon)
 	out_mon["hp"] = int(out_mon.get("max_hp", 20))
@@ -6094,6 +6120,7 @@ func start_new_game_plus(
 
 	if carry_pokemon:
 		storage_box = inherited_box
+		ensure_pc_box_layout()
 	if carry_dex:
 		paleodex = saved_paleodex
 		fusion_dex_entries = saved_fusion_dex
@@ -6112,6 +6139,8 @@ func start_new_game_plus(
 		collected_tms = saved_tms
 		collected_relics = saved_relics
 		infinite_resonance_splicers = saved_inf_splicers
+		if saved_inf_splicers:
+			set_flag(StoryFlags.HAS_INFINITE_SPLICERS, true, false)
 		bag["dna_splicer"] = maxi(int(bag.get("dna_splicer", 0)), 3)
 		for raw_hof in saved_hof:
 			if raw_hof is Dictionary:
@@ -11843,12 +11872,33 @@ func reset_campfire_cooldowns() -> void:
 	camp_bond_cooldowns.clear()
 
 
+func _would_leave_zero_healthy_battlers(party_index: int, incoming_mon: Dictionary = {}) -> bool:
+	if party_index < 0 or party_index >= party.size():
+		return false
+	var current_healthy := 0
+	for m in party:
+		if m is Dictionary and not bool((m as Dictionary).get("is_egg", false)) and int((m as Dictionary).get("hp", 0)) > 0:
+			current_healthy += 1
+	if current_healthy <= 0:
+		return false
+	if not incoming_mon.is_empty() and not bool(incoming_mon.get("is_egg", false)) and int(incoming_mon.get("hp", 0)) > 0:
+		return false
+	var remaining_healthy := 0
+	for i in range(party.size()):
+		if i == party_index:
+			continue
+		var m := party[i]
+		if m is Dictionary and not bool((m as Dictionary).get("is_egg", false)) and int((m as Dictionary).get("hp", 0)) > 0:
+			remaining_healthy += 1
+	return remaining_healthy <= 0
+
+
 func deposit_party_member(party_index: int, auto_save: bool = true) -> bool:
 	if party.size() <= 1:
 		return false
 	if party_index < 0 or party_index >= party.size():
 		return false
-	# Prevent soft-locking the player with an Egg-only party
+	# Prevent soft-locking the player with an Egg-only or 0-healthy-battler party
 	if not bool(party[party_index].get("is_egg", false)):
 		var other_non_eggs := 0
 		for i in range(party.size()):
@@ -11856,6 +11906,8 @@ func deposit_party_member(party_index: int, auto_save: bool = true) -> bool:
 				other_non_eggs += 1
 		if other_non_eggs <= 0:
 			return false
+	if _would_leave_zero_healthy_battlers(party_index):
+		return false
 	var member: Dictionary = (party[party_index] as Dictionary).duplicate(true)
 	var free_slot := find_first_empty_pc_slot(pc_active_box)
 	member["pc_box"] = int(free_slot["box"])
@@ -11908,6 +11960,8 @@ func swap_party_and_box(party_index: int, box_index: int, auto_save: bool = true
 				other_non_eggs += 1
 		if other_non_eggs <= 0:
 			return false
+	if _would_leave_zero_healthy_battlers(party_index, box_mon):
+		return false
 	var kept_b := int(box_mon.get("pc_box", -1))
 	var kept_s := int(box_mon.get("pc_slot", -1))
 	if kept_b >= 0 and kept_b < PC_BOX_COUNT and kept_s >= 0 and kept_s < PC_BOX_SLOTS:
@@ -12090,6 +12144,8 @@ func deposit_party_to_pc_slot(party_index: int, box_idx: int, slot_idx: int, aut
 		return false
 	if not _can_party_remove_or_replace_with_egg(party_index, true):
 		return false
+	if _would_leave_zero_healthy_battlers(party_index):
+		return false
 	var member: Dictionary = (party[party_index] as Dictionary).duplicate(true)
 	member["pc_box"] = box_idx
 	member["pc_slot"] = slot_idx
@@ -12167,7 +12223,7 @@ func release_pc_creature(box_idx: int, slot_idx: int, auto_save: bool = true) ->
 func release_party_creature(party_idx: int, auto_save: bool = true) -> Dictionary:
 	if party_idx < 0 or party_idx >= party.size():
 		return { "ok": false, "reason": "invalid_index" }
-	if party.size() <= 1 or not _can_party_remove_or_replace_with_egg(party_idx, true):
+	if party.size() <= 1 or not _can_party_remove_or_replace_with_egg(party_idx, true) or _would_leave_zero_healthy_battlers(party_idx):
 		return { "ok": false, "reason": "last_creature" }
 	var mon: Dictionary = (party[party_idx] as Dictionary).duplicate(true)
 	var held_id := str(mon.get("held_item", "")).strip_edges().to_lower()
@@ -12195,6 +12251,7 @@ func take_creature_held_item(zone: String, idx_or_box: int, slot_idx: int = -1, 
 	if held_id.is_empty():
 		return { "ok": false, "reason": "no_item" }
 	mon["held_item"] = ""
+	_apply_held_item_transition_hooks(mon, "", held_id)
 	bag[held_id] = int(bag.get(held_id, 0)) + 1
 	if zone == "party":
 		party_changed.emit()
@@ -12209,6 +12266,8 @@ func give_creature_held_item(item_id: String, zone: String, idx_or_box: int, slo
 	var clean_id := item_id.strip_edges().to_lower()
 	if clean_id.is_empty() or int(bag.get(clean_id, 0)) <= 0:
 		return { "ok": false, "reason": "not_in_bag" }
+	if is_non_holdable_key_or_tm(clean_id):
+		return { "ok": false, "reason": "not_holdable" }
 	var mon: Dictionary = {}
 	if zone == "party":
 		if idx_or_box < 0 or idx_or_box >= party.size():
@@ -12222,19 +12281,22 @@ func give_creature_held_item(item_id: String, zone: String, idx_or_box: int, slo
 	if bool(mon.get("is_egg", false)):
 		return { "ok": false, "reason": "is_egg" }
 	var prev_id := str(mon.get("held_item", "")).strip_edges().to_lower()
+	if prev_id == clean_id:
+		return { "ok": false, "reason": "already_equipped" }
 	bag[clean_id] = maxi(0, int(bag.get(clean_id, 0)) - 1)
 	if int(bag.get(clean_id, 0)) <= 0:
 		bag.erase(clean_id)
 	if not prev_id.is_empty():
 		bag[prev_id] = int(bag.get(prev_id, 0)) + 1
 	mon["held_item"] = clean_id
+	var form_res := _apply_held_item_transition_hooks(mon, clean_id, prev_id)
 	if zone == "party":
 		party_changed.emit()
 	else:
 		storage_box_changed.emit()
 	if auto_save:
 		save_game()
-	return { "ok": true, "item_id": clean_id, "previous_item_id": prev_id }
+	return { "ok": true, "item_id": clean_id, "previous_item_id": prev_id, "form_change": form_res }
 
 
 func set_creature_markings(zone: String, idx_or_box: int, slot_idx: int, mask: int, auto_save: bool = true) -> bool:
@@ -13921,12 +13983,58 @@ func set_riding_bicycle(active: bool) -> void:
 	bicycle_state_changed.emit(is_riding_bicycle)
 
 
+func is_non_holdable_key_or_tm(item_id: String) -> bool:
+	var key := item_id.strip_edges().to_lower()
+	if key.is_empty() or key.begins_with("tm_"):
+		return true
+	if BOTANY_ITEMS.has(key) and bool((BOTANY_ITEMS[key] as Dictionary).get("is_key_item", false)):
+		return true
+	if KEY_ITEMS_CATALOG.has(key):
+		return true
+	return key in [
+		"running_shoes", "bicycle", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod",
+		"bone_flute", "cosmic_meteorite", "challenger_beacon", "mount_whistle",
+		"shiny_charm", "oval_charm", "starlight_tablet", "amber_pickaxe", "relic_radar",
+		"grand_accord_crown", "infinite_resonance_splicers", "tricore_splicer",
+		"dna_splicers", "n_solarizer", "n_lunarizer", "reins_of_unity",
+		"prison_bottle", "gracidea", "reveal_glass",
+		"relic_shards", "expedition_ore", "amber_shards",
+	]
+
+
+func _apply_held_item_transition_hooks(mon: Dictionary, new_item: String, prev_item: String) -> Dictionary:
+	# Reversible Team Talon Suppressor Plate -> ARMORED variant & Battle Armor ability!
+	if new_item == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
+		if str(mon.get("pre_armor_variant", "")).is_empty() and str(mon.get("anomaly_variant", "")) != AnomalyVariantDB.VARIANT_ARMORED:
+			mon["pre_armor_variant"] = str(mon.get("anomaly_variant", ""))
+		if str(mon.get("pre_armor_ability", "")).is_empty():
+			mon["pre_armor_ability"] = str(mon.get("ability", ""))
+		mon["anomaly_variant"] = AnomalyVariantDB.VARIANT_ARMORED
+		mon["ability"] = "battle_armor"
+		mon["ability_id"] = "battle_armor"
+		_recalculate_member_stats(mon)
+		record_anomaly_encounter(str(mon.get("species_id", "")), AnomalyVariantDB.VARIANT_ARMORED, true, false, bool(mon.get("is_shiny", false)))
+	elif prev_item == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
+		mon["anomaly_variant"] = str(mon.get("pre_armor_variant", ""))
+		if not str(mon.get("pre_armor_ability", "")).is_empty():
+			var prev_ab := str(mon.get("pre_armor_ability", ""))
+			mon["ability"] = prev_ab
+			mon["ability_id"] = prev_ab
+		mon.erase("pre_armor_variant")
+		mon.erase("pre_armor_ability")
+		_recalculate_member_stats(mon)
+	# Unified Legendary Held-Relic & Arceus Multitype Plate form hook!
+	return LegendaryFormManager.on_held_item_changed(mon, new_item, prev_item, self)
+
+
 func equip_held_item_from_bag(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
 	if party_index < 0 or party_index >= party.size():
 		return { "ok": false, "reason": "invalid_index" }
 	var key := item_id.strip_edges().to_lower()
 	if key.is_empty() or int(bag.get(key, 0)) <= 0:
 		return { "ok": false, "reason": "no_item" }
+	if is_non_holdable_key_or_tm(key):
+		return { "ok": false, "reason": "not_holdable" }
 
 	var mon: Dictionary = party[party_index]
 	if bool(mon.get("is_egg", false)):
@@ -13942,25 +14050,7 @@ func equip_held_item_from_bag(party_index: int, item_id: String, auto_save: bool
 		bag[prev_item] = int(bag.get(prev_item, 0)) + 1
 
 	mon["held_item"] = key
-	# Reversible Team Talon Suppressor Plate -> ARMORED variant & Battle Armor ability!
-	if key == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
-		if str(mon.get("pre_armor_variant", "")).is_empty() and str(mon.get("anomaly_variant", "")) != AnomalyVariantDB.VARIANT_ARMORED:
-			mon["pre_armor_variant"] = str(mon.get("anomaly_variant", ""))
-		if str(mon.get("pre_armor_ability", "")).is_empty():
-			mon["pre_armor_ability"] = str(mon.get("ability", ""))
-		mon["anomaly_variant"] = AnomalyVariantDB.VARIANT_ARMORED
-		mon["ability"] = "battle_armor"
-		_recalculate_member_stats(mon)
-		record_anomaly_encounter(str(mon.get("species_id", "")), AnomalyVariantDB.VARIANT_ARMORED, true, false, bool(mon.get("is_shiny", false)))
-	elif prev_item == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
-		mon["anomaly_variant"] = str(mon.get("pre_armor_variant", ""))
-		if not str(mon.get("pre_armor_ability", "")).is_empty():
-			mon["ability"] = str(mon.get("pre_armor_ability", ""))
-		mon.erase("pre_armor_variant")
-		mon.erase("pre_armor_ability")
-		_recalculate_member_stats(mon)
-	# Unified Legendary Held-Relic & Arceus Multitype Plate form hook!
-	var leg_form_res := LegendaryFormManager.on_held_item_changed(mon, key, prev_item, self)
+	var leg_form_res := _apply_held_item_transition_hooks(mon, key, prev_item)
 	party_changed.emit()
 	if auto_save:
 		save_game()
@@ -13977,14 +14067,7 @@ func unequip_held_item_to_bag(party_index: int, auto_save: bool = true) -> Strin
 	if prev_item.is_empty():
 		return ""
 	mon["held_item"] = ""
-	if prev_item == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
-		mon["anomaly_variant"] = str(mon.get("pre_armor_variant", ""))
-		if not str(mon.get("pre_armor_ability", "")).is_empty():
-			mon["ability"] = str(mon.get("pre_armor_ability", ""))
-		mon.erase("pre_armor_variant")
-		mon.erase("pre_armor_ability")
-		_recalculate_member_stats(mon)
-	LegendaryFormManager.on_held_item_changed(mon, "", prev_item, self)
+	_apply_held_item_transition_hooks(mon, "", prev_item)
 	bag[prev_item] = int(bag.get(prev_item, 0)) + 1
 	party_changed.emit()
 	if auto_save:
@@ -14037,6 +14120,12 @@ func get_item_bag_pocket_name(item_id: String) -> String:
 	var key := item_id.strip_edges().to_lower()
 	if PokeBallDatabase.is_ball_item(key):
 		return "POKÉBALLS"
+	if BOTANY_ITEMS.has(key) and bool((BOTANY_ITEMS[key] as Dictionary).get("is_key_item", false)):
+		return "KEY ITEMS"
+	if KEY_ITEMS_CATALOG.has(key) or key in ["running_shoes", "bicycle", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod", "bone_flute", "cosmic_meteorite", "challenger_beacon", "mount_whistle", "shiny_charm", "oval_charm", "starlight_tablet", "dna_splicer", "amber_splicer", "prime_splicer", "super_splicer", "helix_reverser", "dna_reverser", "amber_reverser", "infinite_resonance_splicers"]:
+		return "KEY ITEMS"
+	if key in ["fossilized_sap_chunk", "slightly_warm_rock"] or key.contains("nugget") or key.contains("pearl") or key.contains("scale") or key.contains("shard"):
+		return "TREASURES"
 	if key.begins_with("tm_") or key.contains("fossil"):
 		return "FOSSILS & TMS"
 	if BOTANY_ITEMS.has(key) or EV_BERRIES.has(key) or key.contains("berry") or key.contains("honey") or key.contains("mulch"):
@@ -14045,10 +14134,6 @@ func get_item_bag_pocket_name(item_id: String) -> String:
 		return "HELD RELICS"
 	if RECOVERY_ITEMS.has(key) or VITAMINS.has(key) or FIELD_HUNTING_ITEMS.has(key) or key.ends_with("_mint") or key in ["amber_nectar", "ability_capsule", "ability_patch", "rare_candy", "escape_rope"]:
 		return "MEDICINE"
-	if KEY_ITEMS_CATALOG.has(key) or key in ["running_shoes", "bicycle", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod", "bone_flute", "cosmic_meteorite", "challenger_beacon", "mount_whistle", "shiny_charm", "oval_charm", "starlight_tablet", "dna_splicer", "amber_splicer", "prime_splicer", "super_splicer", "helix_reverser", "dna_reverser", "amber_reverser", "infinite_resonance_splicers"]:
-		return "KEY ITEMS"
-	if key == "fossilized_sap_chunk" or key.contains("nugget") or key.contains("pearl") or key.contains("scale") or key.contains("shard"):
-		return "TREASURES"
 	return "MEDICINE"
 
 

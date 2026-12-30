@@ -1646,6 +1646,8 @@ func get_opposing_battlers() -> Array[ArenaBattler]:
 func is_immune_to_intimidate() -> bool:
 	if get_held_item_id() == "clear_amulet":
 		return true
+	if AbilityManager.has_synapse_link_aura(self):
+		return true
 	if bool(AbilityManager.get_ability_data(ability).get("blocks_stat_drops", false)):
 		AbilityManager.emit_ability_proc(self, ability, "STAT BLOCKED")
 		return true
@@ -1662,6 +1664,8 @@ func is_immune_to_intimidate() -> bool:
 
 func is_immune_to_stat_drop(stat_key: String, attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
 	if get_held_item_id() == "clear_amulet":
+		return true
+	if AbilityManager.has_synapse_link_aura(self):
 		return true
 	if AbilityManager.move_ignores_defender_ability(attacker, move_data, self):
 		return false
@@ -1694,6 +1698,11 @@ func trigger_switch_in_intimidate() -> bool:
 
 	var affected_any := false
 	for opp in opponents:
+		if not is_instance_valid(opp) or opp.state == State.FAINT or opp.hp <= 0:
+			continue
+		if opp.has_substitute():
+			opp._emit_callout("BLOCKED BY SUBSTITUTE!", Color(0.55, 0.94, 0.68), Vector2(0, -14))
+			continue
 		if opp.has_ability("guard_dog"):
 			opp.modify_stat_stage("atk", 1, true)
 			opp._emit_callout("GUARD DOG ATK +1!", Color("#C89668"), Vector2(0, -14))

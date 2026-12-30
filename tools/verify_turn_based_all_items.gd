@@ -2947,7 +2947,7 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	#  - set_party_nature blocks Fossil Eggs & Nature Mint lookup is case-insensitive!
 	#  - BagPopup displays clear Fossil Egg rejection feedback!
 	# =========================================================================
-	var p57_m: Dictionary = GameState.create_creature("charizard", 60)
+	var p57_m: Dictionary = GameState.create_creature("charizard", 60, "adamant")
 	p57_m["types"] = ["Fire", "Flying"]
 	p57_m["moves"] = ["endure", "knock_off", "substitute", "flare_blitz"]
 	_reset_party([p57_m])
@@ -2976,7 +2976,9 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	# 2. Mold Breaker + Knock Off bypasses Sticky Hold (normal ability does not)!
 	p57.hp = p57.max_hp
 	p57.reset_protect_state()
+	e57.max_hp = maxi(e57.max_hp, 500)
 	e57.hp = e57.max_hp
+	e57.state = ArenaBattler.State.IDLE
 	e57.ability = "sticky_hold"
 	e57.held_item = "leftovers"
 	p57.ability = "blaze"
@@ -2984,6 +2986,7 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	var kept_vs_normal: bool = e57.get_held_item_id() == "leftovers"
 	p57.ability = "mold_breaker"
 	e57.hp = e57.max_hp
+	e57.state = ArenaBattler.State.IDLE
 	p57.use_move(mv_ko57, e57)
 	var mb_sticky_ok: bool = kept_vs_normal and e57.get_held_item_id().is_empty()
 
@@ -3011,7 +3014,8 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	e57.ability = "torrent"
 	e57.types = ["Normal"]
 	e57.hp = e57.max_hp
-	p57.hp = int(floor(float(p57.max_hp) * 0.60))
+	e57.state = ArenaBattler.State.IDLE
+	p57.hp = int(floor(float(p57.max_hp) * 0.56))
 	p57.held_item = "sitrus_berry"
 	p57.use_move(mv_fb57, e57)
 	var recoil_berry_ok: bool = p57.get_held_item_id().is_empty() and p57.hp > 0
@@ -3582,9 +3586,12 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	var p63: ArenaBattler = v63_arena.player_battler as ArenaBattler
 	var e63: ArenaBattler = v63_arena.enemy_battler as ArenaBattler
 	p63.ability = "no_guard"
+	e63.ability = "torrent"
 	e63.types = ["Water"]
 	e63.held_item = ""
+	e63.max_hp = maxi(e63.max_hp, 500)
 	e63.hp = e63.max_hp
+	e63.state = ArenaBattler.State.IDLE
 	var fc_mv := MoveDatabase.get_move("fossil_clamp")
 	var fc_res: Dictionary = p63.use_move(fc_mv, e63)
 	var dmg_trap_applied: bool = bool(fc_res.get("trapped_target", false)) and e63.get_trapping_ability_name() == "FOSSIL CLAMP"
@@ -3594,6 +3601,7 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	# Ghost-type immunity against damaging trapping moves!
 	e63.types = ["Ghost"]
 	e63.hp = e63.max_hp
+	e63.state = ArenaBattler.State.IDLE
 	var fc_ghost_res: Dictionary = p63.use_move(fc_mv, e63)
 	var ghost_trap_immune: bool = (not bool(fc_ghost_res.get("trapped_target", false))) and e63.get_trapping_ability_name().is_empty()
 	await _despawn(v63_arena)
@@ -3753,6 +3761,121 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 		"I8.42 v1.8.64 SerRT=%s, ExpCap=%s, ThermNect=%s, MintBirth=%s, AP=%s, AC=%s, BotanySell=%s, Nursery=%s" % [
 			str(ser_roundtrip_ok), str(exp_cap_guard_ok), str(tn_status_ok), str(mint_birth_ok),
 			str(ap_sync_ok), str(ac_sync_ok), str(botany_prices_ok), str(nursery64_ok),
+		])
+
+	# =========================================================================
+	# I8.43 (v1.8.65):
+	#  - PC give_creature_held_item / take_creature_held_item fire Suppressor Plate ARMORED
+	#    hooks cleanly & block non-holdable Key Items / TMs (amber_gourd_pail, bicycle, tm_*)!
+	#  - PC deposit / swap / release refuses to leave 0 healthy battlers when [Alive, Fainted]!
+	#  - devolve_creature_for_ng_plus preserves Fossil Eggs as Eggs, uses canonical EV keys
+	#    (sp_atk/sp_def/spd), and preserves nickname/is_nicknamed, Mint override, HT & HA!
+	#  - get_item_bag_pocket_name routes amber_gourd_pail->KEY ITEMS & fossilized_sap_chunk->TREASURES!
+	#  - Intimidate skips fainted targets, respects Substitute & respects Synapse Link Bug aura!
+	# =========================================================================
+	var saved_box65: Array[Dictionary] = GameState.storage_box.duplicate(true)
+	GameState.storage_box.clear()
+	var pc_mon65: Dictionary = GameState.create_creature("charizard", 50, "modest")
+	pc_mon65["ability"] = "blaze"
+	GameState.add_creature_to_storage_box(pc_mon65, false)
+	var sp_item65: String = AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID
+	GameState.bag[sp_item65] = 1
+	GameState.bag["amber_gourd_pail"] = 1
+	GameState.bag["tm_earthquake"] = 1
+	var pc_give_res: Dictionary = GameState.give_creature_held_item(sp_item65, "box", 0, -1, false)
+	var pc_armor_on: bool = bool(pc_give_res.get("ok", false)) \
+		and str(GameState.storage_box[0].get("anomaly_variant", "")) == AnomalyVariantDB.VARIANT_ARMORED \
+		and str(GameState.storage_box[0].get("ability", "")) == "battle_armor"
+	var pc_take_res: Dictionary = GameState.take_creature_held_item("box", 0, -1, false)
+	var pc_armor_off: bool = bool(pc_take_res.get("ok", false)) \
+		and str(GameState.storage_box[0].get("anomaly_variant", "")).is_empty() \
+		and str(GameState.storage_box[0].get("ability", "")) == "blaze"
+	var block_key_hold: bool = (not bool(GameState.give_creature_held_item("amber_gourd_pail", "box", 0, -1, false).get("ok", true))) \
+		and (not bool(GameState.give_creature_held_item("tm_earthquake", "box", 0, -1, false).get("ok", true)))
+	var pc_hooks_ok: bool = pc_armor_on and pc_armor_off and block_key_hold
+
+	# 2. PC deposit/swap/release refuses to strand player with 0 healthy battlers!
+	var alive65: Dictionary = GameState.create_creature("charizard", 50)
+	var fainted65: Dictionary = GameState.create_creature("blastoise", 50)
+	fainted65["hp"] = 0
+	var box_fainted65: Dictionary = GameState.create_creature("venusaur", 50)
+	box_fainted65["hp"] = 0
+	var box_alive65: Dictionary = GameState.create_creature("pikachu", 50)
+	GameState.storage_box.clear()
+	GameState.add_creature_to_storage_box(box_fainted65, false)
+	GameState.add_creature_to_storage_box(box_alive65, false)
+	_reset_party([alive65, fainted65])
+	var no_dep_last_alive: bool = not GameState.deposit_party_member(0, false)
+	var no_rel_last_alive: bool = not bool(GameState.release_party_creature(0, false).get("ok", true))
+	var no_swap_fainted: bool = not GameState.swap_party_and_box(0, 0, false)
+	var can_swap_healthy: bool = GameState.swap_party_and_box(0, 1, false) \
+		and str(GameState.party[0].get("species_id", "")) == "pikachu"
+	var healthy_guard_ok: bool = no_dep_last_alive and no_rel_last_alive and no_swap_fainted and can_swap_healthy
+	GameState.storage_box = saved_box65
+
+	# 3. NG+ devolve_creature_for_ng_plus preserves Egg, canonical EV keys, nickname, Mint, HT, gender & HA!
+	var ng_mon65: Dictionary = GameState.create_creature("charizard", 75, "modest")
+	ng_mon65["nickname"] = "EMBERKING"
+	ng_mon65["is_nicknamed"] = true
+	ng_mon65["nature_stat_override"] = "timid"
+	ng_mon65["hyper_trained_stats"] = ["sp_atk", "spd"]
+	ng_mon65["gender"] = "F"
+	ng_mon65["hidden_ability_unlocked"] = true
+	var ng_dev65: Dictionary = GameState.devolve_creature_for_ng_plus(ng_mon65, 5)
+	var ng_evs65: Dictionary = ng_dev65.get("evs", {}) as Dictionary
+	var ng_egg_in: Dictionary = GameState.create_creature("kindlony", 1)
+	ng_egg_in["is_egg"] = true
+	var ng_egg_out: Dictionary = GameState.devolve_creature_for_ng_plus(ng_egg_in, 5)
+	var ng_plus_ok: bool = bool(ng_egg_out.get("is_egg", false)) \
+		and ng_evs65.has("sp_atk") and ng_evs65.has("sp_def") and (not ng_evs65.has("spa")) \
+		and bool(ng_dev65.get("is_nicknamed", false)) and str(ng_dev65.get("display_name", "")) == "EMBERKING" \
+		and str(ng_dev65.get("nature_stat_override", "")) == "timid" \
+		and (ng_dev65.get("hyper_trained_stats", []) as Array).has("sp_atk") \
+		and str(ng_dev65.get("gender", "")) == "F" \
+		and bool(ng_dev65.get("hidden_ability_unlocked", false))
+
+	# 4. Bag pocket routing for amber_gourd_pail & fossilized_sap_chunk!
+	var pockets65_ok: bool = GameState.get_item_bag_pocket_name("amber_gourd_pail") == "KEY ITEMS" \
+		and GameState.get_item_bag_pocket_name("fossilized_sap_chunk") == "TREASURES"
+
+	# 5. Intimidate respects Substitute & Synapse Link Bug aura!
+	var bug_p65: Dictionary = GameState.create_creature("scizor", 50)
+	bug_p65["types"] = ["Bug", "Steel"]
+	bug_p65["ability"] = "technician"
+	var syn_ally65: Dictionary = GameState.create_creature("charizard", 50)
+	syn_ally65["ability"] = "synapse_link"
+	_reset_party([bug_p65, syn_ally65])
+	var v65_arena: Node = await _spawn_arena({
+		"enemy_species": "gyarados",
+		"enemy_level": 50,
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p65: ArenaBattler = v65_arena.player_battler as ArenaBattler
+	var e65: ArenaBattler = v65_arena.enemy_battler as ArenaBattler
+	e65.ability = "intimidate"
+	p65.types = ["Bug", "Steel"]
+	p65.ability = "technician"
+	p65.reset_stat_stages()
+	e65.trigger_switch_in_intimidate()
+	var intim_synapse_blocked: bool = int(p65.stat_stages.get("atk", 0)) == 0
+	# Now remove Synapse Link ally and verify Substitute blocks Intimidate!
+	GameState.party[1]["ability"] = "blaze"
+	p65.types = ["Fire"]
+	p65.hp = p65.max_hp
+	p65.try_create_substitute()
+	e65.trigger_switch_in_intimidate()
+	var intim_sub_blocked: bool = int(p65.stat_stages.get("atk", 0)) == 0
+	p65.clear_substitute(false)
+	e65.trigger_switch_in_intimidate()
+	var intim_normal_lands: bool = int(p65.stat_stages.get("atk", 0)) == -1
+	await _despawn(v65_arena)
+	var intim65_ok: bool = intim_synapse_blocked and intim_sub_blocked and intim_normal_lands
+
+	_check(pc_hooks_ok and healthy_guard_ok and ng_plus_ok and pockets65_ok and intim65_ok,
+		"I8.43 v1.8.65 PCHooks=%s, HealthyGuard=%s, NGPlus=%s, Pockets=%s, Intim=%s(%s/%s/%s)" % [
+			str(pc_hooks_ok), str(healthy_guard_ok), str(ng_plus_ok), str(pockets65_ok),
+			str(intim65_ok), str(intim_synapse_blocked), str(intim_sub_blocked), str(intim_normal_lands),
 		])
 
 	GameState.clear_weather()
