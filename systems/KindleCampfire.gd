@@ -238,6 +238,10 @@ static func check_party_friendship_evolution(party_index: int, auto_save: bool =
 	var mon: Dictionary = GameState.party[party_index]
 	if bool(mon.get("is_egg", false)):
 		return { "evolved": false, "reason": "is_egg" }
+	if bool(mon.get("is_fused", false)) or bool(mon.get("is_triple_fused", false)):
+		return { "evolved": false, "reason": "is_fused" }
+	if GameState != null and GameState.has_everstone(party_index):
+		return { "evolved": false, "reason": "everstone" }
 	var sp_id: String = str(mon.get("species_id", "")).strip_edges().to_lower()
 	if not FRIENDSHIP_EVOLUTIONS.has(sp_id):
 		return { "evolved": false, "reason": "no_friendship_evo" }
@@ -249,17 +253,38 @@ static func check_party_friendship_evolution(party_index: int, auto_save: bool =
 
 	var is_night: bool = (TimeOfDayManager != null and TimeOfDayManager.current_phase == "night")
 	var target_sp: String = str(rule.get("night", rule.get("day", ""))) if is_night else str(rule.get("day", ""))
+	if sp_id == AmbreeEvolutionDB.BASE_SPECIES_ID and AmbreeEvolutionDB.member_knows_move_of_type(mon, "fairy"):
+		target_sp = "sylphbreon"
 	if target_sp.is_empty():
 		return { "evolved": false, "reason": "missing_target" }
 
-	var old_name: String = str(mon.get("display_name", sp_id.capitalize()))
+	var old_meta: Dictionary = GameState.get_species_data(sp_id)
+	var to_meta: Dictionary = GameState.get_species_data(target_sp)
+	var old_name: String = str(mon.get("display_name", ""))
+	var old_default: String = str(old_meta.get("display_name", sp_id)).strip_edges().to_lower()
+	var is_default_name: bool = old_name.is_empty() or old_name.to_lower() == sp_id or old_name.to_lower() == old_default
+	var kept_shiny: bool = bool(mon.get("is_shiny", false))
 	mon["species_id"] = target_sp
-	if old_name.to_lower() == sp_id or old_name.is_empty():
-		mon["display_name"] = target_sp.capitalize()
+	if not bool(mon.get("is_nicknamed", false)) and is_default_name:
+		mon["display_name"] = str(to_meta.get("display_name", target_sp.capitalize()))
+	if to_meta.get("types") is Array and not (to_meta["types"] as Array).is_empty():
+		mon["types"] = (to_meta["types"] as Array).duplicate()
+	if to_meta.get("base_stats") is Dictionary and not (to_meta["base_stats"] as Dictionary).is_empty():
+		mon["base_stats"] = (to_meta["base_stats"] as Dictionary).duplicate(true)
+	var resolved_ab: String = GameState.resolve_evolved_ability(mon, sp_id, target_sp)
+	if not resolved_ab.is_empty():
+		mon["ability"] = resolved_ab
+		mon["ability_id"] = resolved_ab
 	GameState._recalculate_member_stats(mon)
 	mon["hp"] = int(mon.get("max_hp", mon.get("hp", 50)))
-	GameState.mark_species_seen(target_sp, false, false)
-	GameState.mark_species_caught(target_sp, false, false)
+	GameState.mark_species_seen(target_sp, kept_shiny, false)
+	GameState.mark_species_caught(target_sp, kept_shiny, false)
+	var sig_m: String = str(EvolutionManager.EVOLUTION_SIGNATURE_MOVES.get(target_sp, ""))
+	if sig_m.is_empty() and AmbreeEvolutionDB.is_ambree_evolution(target_sp):
+		sig_m = AmbreeEvolutionDB.get_signature_move(target_sp)
+	var new_moves_learned: Array[String] = []
+	if not sig_m.is_empty():
+		EvolutionManager._grant_evo_move(mon, sig_m, new_moves_learned)
 	GameState.party_evolved.emit(party_index, sp_id, target_sp)
 	GameState.party_changed.emit()
 	if auto_save:
@@ -270,6 +295,7 @@ static func check_party_friendship_evolution(party_index: int, auto_save: bool =
 		"from_species": sp_id,
 		"to_species": target_sp,
 		"friendship": cur_fr,
+		"new_moves": new_moves_learned,
 	}
 
 

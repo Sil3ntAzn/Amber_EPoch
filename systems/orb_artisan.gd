@@ -228,8 +228,10 @@ const HEAVY_SPECIES_IDS: PackedStringArray = [
 	"pyrodon", "ignisaur", "ignisaur_prime", "titanosaurus", "brontocrag",
 	"ashenmaw", "gildodon", "resinmaw", "monsoodon", "tectonadon",
 	"tyrantrum", "tyranitar", "aggron", "bastiodon", "aurorus", "snorlax",
-	"metagross", "steelix", "rhyperior", "groudon", "kyogre", "lugia",
-	"rayquaza", "dialga", "palkia", "giratina", "kyurem", "zekrom", "reshiram",
+	"metagross", "steelix", "rhyperior", "golem", "wailord", "heatran",
+	"regigigas", "avalugg", "melmetal", "copperajah", "celesteela", "cosmoem",
+	"groudon", "kyogre", "lugia", "rayquaza", "dialga", "palkia", "giratina",
+	"kyurem", "zekrom", "reshiram",
 ]
 
 const DARK_OR_CAVE_ZONE_KEYWORDS: PackedStringArray = [

@@ -4004,6 +4004,132 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(cb_no_struggle), str(bp_defiant_ok),
 		])
 
+	# =========================================================================
+	# I8.45 (v1.8.67):
+	#  - Entry hazards (Stealth Rock / Spikes) bypass opponent Protect, Fly untargetable,
+	#    Perfect Parry, Psychic Terrain & Prankster-Dark, while Magic Bounce STILL reflects them!
+	#  - Status-move type absorption triggers Volt Absorb on Thunder Wave (+25% HP heal, no paralysis)!
+	#  - KindleCampfire.check_party_friendship_evolution respects Everstone/Amber Anchor, updates
+	#    evolved types/base_stats/ability, registers Shiny in Paleodex, grants signature moves,
+	#    and evolves Fairy-move Ambree into Sylphbreon!
+	#  - PokeBallDatabase Heavy Ball parses weight_hg (/10 kg) & heavy titans, and Lure Ball checks zone_id!
+	# =========================================================================
+	var p67_m: Dictionary = GameState.create_creature("charizard", 55)
+	_reset_party([p67_m])
+	var v67_arena: Node = await _spawn_arena({
+		"enemy_species": "blastoise",
+		"enemy_level": 55,
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p67: ArenaBattler = v67_arena.player_battler as ArenaBattler
+	var e67: ArenaBattler = v67_arena.enemy_battler as ArenaBattler
+	var sr_mv67 := MoveDatabase.get_move("stealth_rock")
+	var spk_mv67 := MoveDatabase.get_move("spikes")
+	var tw_mv67 := MoveDatabase.get_move("thunder_wave")
+
+	# 1. Entry hazards bypass Protect + Psychic Terrain + Prankster-Dark + Fly untargetable; Magic Bounce reflects!
+	GameState.reset_battle_field_effects()
+	GameState.set_terrain(GameState.Terrain.PSYCHIC, 20.0)
+	p67.ability = "prankster"
+	e67.ability = "torrent"
+	e67.types = ["Dark"]
+	e67.reset_protect_state()
+	e67.try_activate_protect(MoveDatabase.get_move("protect"))
+	var sr_prot_res: Dictionary = p67.use_move(sr_mv67, e67)
+	var sr_through_prot: bool = (not bool(sr_prot_res.get("blocked_by_protect", false))) \
+		and bool(GameState.get_side_hazards(e67.get_battle_side()).get("stealth_rock", false))
+	e67.reset_protect_state()
+	e67._untargetable_timer = 1.5
+	e67._untargetable_move_id = "fly"
+	var spk_fly_res: Dictionary = p67.use_move(spk_mv67, e67)
+	var spk_through_fly: bool = (not bool(spk_fly_res.get("evaded_untargetable", false))) \
+		and int(GameState.get_side_hazards(e67.get_battle_side()).get("spikes", 0)) >= 1
+	e67._untargetable_timer = 0.0
+	e67._untargetable_move_id = ""
+	# Magic Bounce STILL reflects Stealth Rock even through Protect!
+	GameState.reset_battle_field_effects()
+	e67.ability = "magic_bounce"
+	e67.try_activate_protect(MoveDatabase.get_move("protect"))
+	var sr_mb_res: Dictionary = p67.use_move(sr_mv67, e67)
+	var sr_mb_reflected: bool = bool(sr_mb_res.get("reflected_by_magic_bounce", false)) \
+		and bool(GameState.get_side_hazards(p67.get_battle_side()).get("stealth_rock", false)) \
+		and (not bool(GameState.get_side_hazards(e67.get_battle_side()).get("stealth_rock", false)))
+	e67.reset_protect_state()
+	GameState.clear_terrain()
+	GameState.reset_battle_field_effects()
+	var hazard67_ok: bool = sr_through_prot and spk_through_fly and sr_mb_reflected
+
+	# 2. Volt Absorb heals +25% HP on Thunder Wave & cancels paralysis!
+	p67.ability = "no_guard"
+	e67.ability = "volt_absorb"
+	e67.types = ["Water"]
+	e67.clear_status()
+	var va_start_hp: int = maxi(1, int(floor(float(e67.max_hp) * 0.5)))
+	e67.hp = va_start_hp
+	var tw_va_res: Dictionary = p67.use_move(tw_mv67, e67)
+	var va_tw_ok: bool = bool(tw_va_res.get("immune", false)) \
+		and str(tw_va_res.get("cancelled_reason", "")) == "volt_absorb" \
+		and e67.hp > va_start_hp \
+		and e67.status == ArenaBattler.StatusCondition.NONE
+	await _despawn(v67_arena)
+
+	# 3. KindleCampfire.check_party_friendship_evolution fixes!
+	var riolu67: Dictionary = GameState.create_creature("riolu", 25, "adamant")
+	riolu67["friendship"] = 230
+	riolu67["is_shiny"] = true
+	riolu67["held_item"] = "everstone"
+	var amb67: Dictionary = GameState.create_creature("ambree", 25, "modest")
+	amb67["friendship"] = 230
+	amb67["held_item"] = "amber_anchor"
+	amb67["moves"] = ["disarming_voice", "tackle"]
+	_reset_party([riolu67, amb67])
+	var ev_block_riolu: Dictionary = KindleCampfire.check_party_friendship_evolution(0, false)
+	var ev_block_amb: Dictionary = KindleCampfire.check_party_friendship_evolution(1, false)
+	var camp_everstone_ok: bool = (not bool(ev_block_riolu.get("evolved", true))) \
+		and str(ev_block_riolu.get("reason", "")) == "everstone" \
+		and (not bool(ev_block_amb.get("evolved", true))) \
+		and str(ev_block_amb.get("reason", "")) == "everstone"
+	var pre_riolu_atk: int = int(GameState.party[0].get("atk", 0))
+	GameState.party[0]["held_item"] = ""
+	GameState.party[1]["held_item"] = ""
+	var prev_luc_dex: Variant = GameState.paleodex.get("lucario", null)
+	GameState.paleodex.erase("lucario")
+	var ev_ok_riolu: Dictionary = KindleCampfire.check_party_friendship_evolution(0, false)
+	var ev_ok_amb: Dictionary = KindleCampfire.check_party_friendship_evolution(1, false)
+	var luc_meta67: Dictionary = GameState.get_species_data("lucario")
+	var luc_mon67: Dictionary = GameState.party[0]
+	var syl_mon67: Dictionary = GameState.party[1]
+	var luc_dex67: Dictionary = GameState.paleodex.get("lucario", {}) as Dictionary
+	var camp_evo_full_ok: bool = bool(ev_ok_riolu.get("evolved", false)) \
+		and str(luc_mon67.get("species_id", "")) == "lucario" \
+		and (luc_mon67.get("types", []) as Array).has("Steel") \
+		and int((luc_mon67.get("base_stats", {}) as Dictionary).get("atk", 0)) == int((luc_meta67.get("base_stats", {}) as Dictionary).get("atk", -1)) \
+		and int(luc_mon67.get("atk", 0)) > pre_riolu_atk \
+		and (luc_mon67.get("learned_moves", []) as Array).has("aura_sphere") \
+		and bool(luc_dex67.get("shiny", false)) \
+		and bool(ev_ok_amb.get("evolved", false)) \
+		and str(syl_mon67.get("species_id", "")) == "sylphbreon" \
+		and (syl_mon67.get("types", []) as Array).has("Fairy")
+	if prev_luc_dex != null:
+		GameState.paleodex["lucario"] = prev_luc_dex
+	else:
+		GameState.paleodex.erase("lucario")
+
+	# 4. PokeBallDatabase Heavy Ball weight_hg fallback + heavy titans & Lure Ball zone_id!
+	var hb_hg_mult: float = PokeBallDatabase.compute_ball_multiplier("heavy_ball", "custom_weight_test", 40, 0, { "encounter": { "weight_hg": 3500 } })
+	var hb_titan_mult: float = PokeBallDatabase.compute_ball_multiplier("heavy_ball", "wailord", 40, 0, {})
+	var lure_bog_mult: float = PokeBallDatabase.compute_ball_multiplier("lure_ball", "blastoise", 40, 0, { "zone_id": "bogstilt_marsh" })
+	var lure_dry_mult: float = PokeBallDatabase.compute_ball_multiplier("lure_ball", "blastoise", 40, 0, { "zone_id": "route_1" })
+	var balls67_ok: bool = hb_hg_mult >= 3.5 and hb_titan_mult >= 3.5 and is_equal_approx(lure_bog_mult, 4.0) and is_equal_approx(lure_dry_mult, 1.0)
+
+	_check(hazard67_ok and va_tw_ok and camp_everstone_ok and camp_evo_full_ok and balls67_ok,
+		"I8.45 v1.8.67 Hazard=%s(%s/%s/%s), VoltAbsorbTW=%s, CampEverstone=%s, CampEvo=%s, Balls67=%s(%.1f/%.1f/%.1f/%.1f)" % [
+			str(hazard67_ok), str(sr_through_prot), str(spk_through_fly), str(sr_mb_reflected),
+			str(va_tw_ok), str(camp_everstone_ok), str(camp_evo_full_ok), str(balls67_ok),
+			hb_hg_mult, hb_titan_mult, lure_bog_mult, lure_dry_mult,
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

@@ -1353,7 +1353,7 @@ static func on_before_hit(
 			result["reason"] = "grass_powder"
 			return result
 
-	# 4c. Authentic Status-Move Type Absorptions (Flash Fire vs Will-O-Wisp, Lightning Rod vs Thunder Wave, Sap Sipper vs Grass Status!)
+	# 4c. Authentic Status-Move Type Absorptions (Flash Fire vs Will-O-Wisp, Lightning Rod / Volt Absorb vs Thunder Wave, Water Absorb / Storm Drain, Sap Sipper, Earth Eater!)
 	if defender != null and defender != attacker and not suppressed and move_data.category == MoveVFXData.Category.STATUS:
 		var def_ab_norm := normalize_id(defender.ability)
 		var imm_t_st := str(d_def.get("immune_type", ""))
@@ -1362,15 +1362,30 @@ static func on_before_hit(
 			or (not move_data.target_stat_changes.is_empty()) \
 			or (not move_data.timed_target_debuff.is_empty()) \
 			or move_data.traps_target or move_data.applies_taunt or (move_data.applies_encore_duration > 0.0)
-		if targets_opp_st and not imm_t_st.is_empty() and imm_t_st == elem_lower and def_ab_norm in ["flash_fire", "lightning_rod", "sap_sipper"]:
+		var is_absorb_ab := (str(d_def.get("category", "")) == "absorb") or (def_ab_norm in ["flash_fire", "lightning_rod", "volt_absorb", "water_absorb", "storm_drain", "sap_sipper", "earth_eater"])
+		if targets_opp_st and not imm_t_st.is_empty() and imm_t_st == elem_lower and is_absorb_ab:
 			if not preview_only:
 				var st_callout := str(d_def.get("callout", "IMMUNE!"))
+				var did_st_absorb := false
+				var st_heal_r: float = float(d_def.get("heal_ratio", 0.0))
+				if st_heal_r > 0.0 and defender.hp < defender.max_hp:
+					var st_heal_amt := maxi(1, int(round(float(defender.max_hp) * st_heal_r)))
+					defender.hp = mini(defender.max_hp, defender.hp + st_heal_amt)
+					defender._sync_hp_to_party()
+					defender.hp_changed.emit(defender.hp, defender.max_hp)
+					defender._emit_callout("%s +%d" % [st_callout, st_heal_amt], Color(0.45, 0.96, 0.64), Vector2(0, -14))
+					did_st_absorb = true
 				if not str(d_def.get("boost_stat", "")).is_empty():
 					defender.modify_stat_stage(str(d_def["boost_stat"]), int(d_def.get("boost_delta", 1)), true)
-					defender._emit_callout(st_callout, Color(1.0, 0.88, 0.34), Vector2(0, -14))
+					if not did_st_absorb:
+						defender._emit_callout(st_callout, Color(1.0, 0.88, 0.34), Vector2(0, -14))
+					did_st_absorb = true
 				elif str(d_def.get("boost_type", "")) == elem_lower:
 					defender._flash_fire_boosted = true
 					defender._emit_callout(st_callout, Color(1.0, 0.48, 0.18), Vector2(0, -14))
+					did_st_absorb = true
+				if not did_st_absorb:
+					defender._emit_callout(st_callout, Color(0.75, 0.88, 1.0), Vector2(0, -14))
 				emit_ability_proc(defender, defender.ability, st_callout)
 			result["cancelled"] = true
 			result["reason"] = def_ab_norm

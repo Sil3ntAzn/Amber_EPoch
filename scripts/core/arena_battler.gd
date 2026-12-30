@@ -3469,7 +3469,7 @@ func _roll_move_accuracy(move_data: MoveVFXData, ignore_accuracy: bool = false, 
 	if ignore_accuracy:
 		return true
 	# accuracy == 0.0 or cant_be_dodged bypasses accuracy checks (e.g., Aura Sphere, Aerial Ace, Tachyon Cutter, self-buffs)
-	if move_data.accuracy <= 0.0 or move_data.cant_be_dodged:
+	if move_data.accuracy <= 0.0 or move_data.cant_be_dodged or not move_data.sets_hazard.is_empty():
 		return true
 	var eff_acc: float = clampf(move_data.accuracy, 0.0, 1.0)
 	var ab_acc_mult: float = AbilityManager.get_accuracy_multiplier(self)
@@ -3768,29 +3768,32 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	AbilityManager.try_apply_protean(self, move_data)
 
 	if target_valid and _move_targets_opponent(move_data):
-		if target.pb_perfect_parry_active:
-			return { "ok": true, "damage": 0, "perfect_parry": true }
-		if target.is_immune_to_move(move_data, self):
-			target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
-			return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "soundproof" }
-		if target.is_untargetable() and not ignore_acc and not can_hit_untargetable_target(move_data, target):
-			target._emit_callout("EVADED!", Color(0.76, 0.62, 1.0), Vector2(0, -14))
-			return { "ok": true, "damage": 0, "evaded_untargetable": true }
-		if target.try_block_with_protect(move_data, self):
-			return { "ok": true, "damage": 0, "blocked_by_protect": true }
-		var eff_prio: int = AbilityManager.get_effective_move_priority(self, move_data)
-		if GameState.active_terrain == GameState.Terrain.PSYCHIC and target.is_grounded() and eff_prio > 0:
-			target._emit_callout("PSYCHIC TERRAIN BLOCK!", Color(0.95, 0.45, 0.85), Vector2(0, -10))
-			return { "ok": true, "damage": 0, "blocked": true }
-		if (
-			not is_reflected
-			and move_data.category == MoveVFXData.Category.STATUS
-			and move_data.sets_hazard.is_empty()
-			and int(AbilityManager.get_ability_data(ability).get("status_priority_bonus", 0)) > 0
-			and target.has_type("dark")
-		):
-			target._emit_callout("DARK IMMUNE!", Color("#8C68B8"), Vector2(0, -14))
-			return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "prankster_dark" }
+		# Entry hazards (Stealth Rock, Spikes, Toxic Spikes, Sticky Web) target the opposing side
+		# of the field—never the opposing battler—so Protect, Fly/Dig untargetable, Perfect Parry,
+		# Psychic Terrain, and Prankster-Dark NEVER block them (only Magic Bounce reflects them below).
+		if move_data.sets_hazard.is_empty():
+			if target.pb_perfect_parry_active:
+				return { "ok": true, "damage": 0, "perfect_parry": true }
+			if target.is_immune_to_move(move_data, self):
+				target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+				return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "soundproof" }
+			if target.is_untargetable() and not ignore_acc and not can_hit_untargetable_target(move_data, target):
+				target._emit_callout("EVADED!", Color(0.76, 0.62, 1.0), Vector2(0, -14))
+				return { "ok": true, "damage": 0, "evaded_untargetable": true }
+			if target.try_block_with_protect(move_data, self):
+				return { "ok": true, "damage": 0, "blocked_by_protect": true }
+			var eff_prio: int = AbilityManager.get_effective_move_priority(self, move_data)
+			if GameState.active_terrain == GameState.Terrain.PSYCHIC and target.is_grounded() and eff_prio > 0:
+				target._emit_callout("PSYCHIC TERRAIN BLOCK!", Color(0.95, 0.45, 0.85), Vector2(0, -10))
+				return { "ok": true, "damage": 0, "blocked": true }
+			if (
+				not is_reflected
+				and move_data.category == MoveVFXData.Category.STATUS
+				and int(AbilityManager.get_ability_data(ability).get("status_priority_bonus", 0)) > 0
+				and target.has_type("dark")
+			):
+				target._emit_callout("DARK IMMUNE!", Color("#8C68B8"), Vector2(0, -14))
+				return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "prankster_dark" }
 
 	if not _roll_move_accuracy(move_data, ignore_acc, target):
 		_emit_callout("MISSED!", Color(0.75, 0.78, 0.86), Vector2(0, -14))

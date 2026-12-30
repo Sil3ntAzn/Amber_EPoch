@@ -477,7 +477,10 @@ static func compute_ball_multiplier(
 				weather_str = str(GameState.current_weather).to_lower()
 			var is_rain := weather_str.contains("rain") or (GameState != null and GameState.active_weather == GameState.Weather.RAIN)
 			var is_fished := bool(battle_context.get("from_fishing", false)) or str(battle_context.get("source", "")).to_lower() == "fishing"
-			var zstr := (str(battle_context.get("habitat_id", "")) + " " + str(battle_context.get("arena_theme", "")) + " " + str(battle_context.get("zone_id", ""))).to_lower()
+			var dive_zone := str(battle_context.get("zone_id", ""))
+			if dive_zone.is_empty() and str(battle_context.get("habitat_id", "")).is_empty() and GameState != null:
+				dive_zone = str(GameState.current_zone_id)
+			var zstr := (str(battle_context.get("habitat_id", "")) + " " + str(battle_context.get("arena_theme", "")) + " " + dive_zone).to_lower()
 			var is_aquatic := is_fished or is_rain
 			if not is_aquatic:
 				for kw in AQUATIC_ZONE_KEYWORDS:
@@ -514,6 +517,10 @@ static func compute_ball_multiplier(
 			return 5.0 if is_ub else 0.2
 		"heavy_ball":
 			var wt := float(enc.get("weight_kg", sp_data.get("weight_kg", 0.0)))
+			if wt <= 0.0:
+				var wt_hg := float(enc.get("weight_hg", sp_data.get("weight_hg", 0.0)))
+				if wt_hg > 0.0:
+					wt = wt_hg / 10.0
 			if bool(enc.get("is_alpha", battle_context.get("is_alpha", false))) or OrbArtisan.HEAVY_SPECIES_IDS.has(sp):
 				wt = maxf(wt, 320.0)
 			if wt >= 300.0:
@@ -543,7 +550,10 @@ static func compute_ball_multiplier(
 			return 1.0
 		"lure_ball":
 			var is_fished := bool(battle_context.get("from_fishing", false)) or str(battle_context.get("source", "")).to_lower() == "fishing"
-			var zstr := (str(battle_context.get("habitat_id", "")) + " " + str(battle_context.get("arena_theme", ""))).to_lower()
+			var lure_zone := str(battle_context.get("zone_id", ""))
+			if lure_zone.is_empty() and str(battle_context.get("habitat_id", "")).is_empty() and GameState != null:
+				lure_zone = str(GameState.current_zone_id)
+			var zstr := (str(battle_context.get("habitat_id", "")) + " " + str(battle_context.get("arena_theme", "")) + " " + lure_zone).to_lower()
 			var is_aquatic := is_fished
 			if not is_aquatic:
 				for kw in AQUATIC_ZONE_KEYWORDS:
