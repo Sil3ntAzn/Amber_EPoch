@@ -3246,6 +3246,156 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(uniform_icons_ok), ", ".join(fill_log59), str(menu32_ok),
 		])
 
+	# =========================================================================
+	# I8.38 (v1.8.60):
+	#  - Classic Turn-Based flinch rolls ONCE (no RT apply_flinch double-roll
+	#    & no double Steadfast +2 SPD proc from a single flinch)!
+	#  - Canon Mold Breaker bypasses Inner Focus, Own Tempo, Soundproof,
+	#    Clear Body, and Guard Dog, while NEVER bypassing Full Metal Body or Clear Amulet!
+	#  - timed_target_debuff moves (Growl) target opponent & respect Soundproof / Magic Bounce!
+	#  - Rare Candy & EXP Candy ignore Lucky Egg 1.5x XP inflation!
+	#  - EV-reducing Berries blocked in Minimal Grinding Mode; try_learn_move rejects Eggs!
+	# =========================================================================
+	# 1. Classic TB single-roll flinch + single Steadfast (+1 SPD, never +2)!
+	var sf_mon60: Dictionary = GameState.create_creature("mewtwo", 60)
+	sf_mon60["ability"] = "steadfast"
+	sf_mon60["moves"] = ["tackle"]
+	_reset_party([sf_mon60])
+	var v60_arena: Node = await _spawn_arena({
+		"enemy_species": "charizard",
+		"enemy_level": 60,
+		"enemy_moves": ["fake_out"],
+		"is_trainer": false,
+		"is_simulated": true,
+	})
+	var p60: ArenaBattler = v60_arena.player_battler as ArenaBattler
+	var e60: ArenaBattler = v60_arena.enemy_battler as ArenaBattler
+	p60.ability = "steadfast"
+	p60.spd = 50
+	e60.spd = 300
+	var fake_out_mv60: MoveVFXData = MoveDatabase.get_move("fake_out")
+	var hyper_voice_mv60: MoveVFXData = MoveDatabase.get_move("hyper_voice")
+	var growl_mv60: MoveVFXData = MoveDatabase.get_move("growl")
+	var roar_mv60: MoveVFXData = MoveDatabase.get_move("roar")
+	var iron_head_mv60: MoveVFXData = MoveDatabase.get_move("iron_head")
+	var dragon_rush_mv60: MoveVFXData = MoveDatabase.get_move("dragon_rush")
+	var impact_winter_mv60: MoveVFXData = MoveDatabase.get_move("impact_winter")
+	var flinch_rates_ok: bool = fake_out_mv60.flinch_chance >= 0.99 \
+		and iron_head_mv60.flinch_chance <= 0.31 and iron_head_mv60.flinch_chance >= 0.29 \
+		and dragon_rush_mv60.flinch_chance <= 0.21 and dragon_rush_mv60.flinch_chance >= 0.19 \
+		and impact_winter_mv60.flinch_chance <= 0.21 and impact_winter_mv60.flinch_chance >= 0.19
+	e60.moves = [fake_out_mv60]
+	# Direct use_move in turn_based_mode MUST NOT pre-trigger RT apply_flinch or Steadfast!
+	e60.use_move(fake_out_mv60, p60)
+	var tb_no_rt_flinch_ok: bool = (not p60.is_flinched()) and int(p60.stat_stages.get("spd", 0)) == 0
+	# Now execute a full Classic TB turn where enemy Fake Out flinches Steadfast player!
+	p60.hp = p60.max_hp
+	v60_arena.classic_turn_controller._get_bstate(e60)["turns_on_field"] = 0
+	v60_arena.classic_turn_controller._open_fight_menu()
+	v60_arena.classic_turn_controller._on_move_card_pressed(0)
+	await _wait_turn_done(v60_arena.classic_turn_controller)
+	var tb_steadfast_once_ok: bool = flinch_rates_ok and int(p60.stat_stages.get("spd", 0)) == 1
+
+	# 2. Canon Mold Breaker bypasses Inner Focus, Own Tempo, Soundproof, Clear Body, Guard Dog,
+	#    while NEVER bypassing Full Metal Body or Clear Amulet!
+	e60.ability = "blaze"
+	p60.ability = "inner_focus"
+	var if_blocks_normal: bool = AbilityManager.is_flinch_immune(p60, e60, fake_out_mv60)
+	p60.ability = "own_tempo"
+	var ot_blocks_normal: bool = AbilityManager.is_confusion_immune(p60, e60, fake_out_mv60)
+	p60.ability = "soundproof"
+	var sp_blocks_normal: bool = p60.is_immune_to_move(hyper_voice_mv60, e60)
+	p60.ability = "clear_body"
+	var cb_blocks_normal: bool = p60.is_immune_to_stat_drop("atk", e60, growl_mv60)
+
+	e60.ability = "mold_breaker"
+	p60.ability = "inner_focus"
+	var mb_byp_if: bool = not AbilityManager.is_flinch_immune(p60, e60, fake_out_mv60)
+	p60.ability = "own_tempo"
+	var mb_byp_ot: bool = not AbilityManager.is_confusion_immune(p60, e60, fake_out_mv60)
+	p60.ability = "soundproof"
+	var mb_byp_sp: bool = not p60.is_immune_to_move(hyper_voice_mv60, e60)
+	p60.ability = "clear_body"
+	var mb_byp_cb: bool = not p60.is_immune_to_stat_drop("atk", e60, growl_mv60)
+	p60.ability = "full_metal_body"
+	var fmb_holds: bool = p60.is_immune_to_stat_drop("atk", e60, growl_mv60)
+	p60.ability = "clear_body"
+	p60.held_item = "clear_amulet"
+	var amulet_holds: bool = p60.is_immune_to_stat_drop("atk", e60, growl_mv60)
+	p60.held_item = ""
+	# Guard Dog vs Roar (Mold Breaker bypasses Guard Dog; normal Blaze is blocked!)
+	p60.ability = "guard_dog"
+	var gd_switched := { "v": false }
+	var gd_cb := func(_t: ArenaBattler, _mid: String) -> void: gd_switched["v"] = true
+	e60.forced_switch_requested.connect(gd_cb)
+	e60.ability = "blaze"
+	e60.use_move(roar_mv60, p60)
+	var gd_blocks_normal: bool = not bool(gd_switched["v"])
+	e60.ability = "mold_breaker"
+	e60.use_move(roar_mv60, p60)
+	var mb_byp_gd: bool = bool(gd_switched["v"])
+	e60.forced_switch_requested.disconnect(gd_cb)
+	var mb_parity_ok: bool = if_blocks_normal and ot_blocks_normal and sp_blocks_normal and cb_blocks_normal \
+		and mb_byp_if and mb_byp_ot and mb_byp_sp and mb_byp_cb and fmb_holds and amulet_holds \
+		and gd_blocks_normal and mb_byp_gd
+
+	# 3. Growl (timed_target_debuff) targets opponent, blocked by Soundproof, reflected by Magic Bounce!
+	e60.ability = "blaze"
+	p60.ability = "soundproof"
+	var growl_targets_ok: bool = e60._move_targets_opponent(growl_mv60) and AbilityManager.is_magic_bounce_reflectable(growl_mv60)
+	var growl_sp_res: Dictionary = e60.use_move(growl_mv60, p60)
+	var growl_soundproof_ok: bool = bool(growl_sp_res.get("immune", false)) and str(growl_sp_res.get("cancelled_reason", "")) == "soundproof"
+	await _despawn(v60_arena)
+
+	# 4. Rare Candy & EXP Candy ignore Lucky Egg 1.5x inflation + EV Berry MGM guard + try_learn_move Egg guard!
+	var saved_rc60: Variant = GameState.bag.get("rare_candy", null)
+	var saved_ec60: Variant = GameState.bag.get("exp_candy_s", null)
+	var saved_eb60: Variant = GameState.bag.get("pomeg_berry", null)
+	var saved_mgm60: bool = DifficultyManager.is_minimal_grinding_enabled()
+	GameState.bag["rare_candy"] = 1
+	GameState.bag["exp_candy_s"] = 1
+	GameState.bag["pomeg_berry"] = 1
+	DifficultyManager.set_minimal_grinding_enabled(false, false)
+	var rc_mon60: Dictionary = GameState.create_creature("kindlony", 10)
+	rc_mon60["exp"] = 0
+	rc_mon60["held_item"] = "lucky_egg"
+	var ec_mon60: Dictionary = GameState.create_creature("kindlony", 40)
+	ec_mon60["exp"] = 0
+	ec_mon60["held_item"] = "lucky_egg"
+	var egg60: Dictionary = GameState.create_creature("kindlony", 1)
+	egg60["is_egg"] = true
+	_reset_party([rc_mon60, ec_mon60, egg60])
+	var rc_res60: Dictionary = GameState.use_rare_candy(0, true, false)
+	var rc_exact_ok: bool = bool(rc_res60.get("ok", false)) and int(GameState.party[0].get("level", 0)) == 11 and int(GameState.party[0].get("exp", -1)) == 0
+	var ec_expected: int = int((GameState.RECOVERY_ITEMS.get("exp_candy_s", {}) as Dictionary).get("exp_grant", 800))
+	var ec_res60: Dictionary = GameState.use_recovery_item(1, "exp_candy_s", false)
+	var ec_exact_ok: bool = bool(ec_res60.get("ok", false)) and int(ec_res60.get("exp_gained", -1)) == ec_expected
+	(GameState.party[0]["evs"] as Dictionary)["hp"] = 20
+	DifficultyManager.set_minimal_grinding_enabled(true, false)
+	var eb_mgm_res: Dictionary = GameState.use_ev_berry(0, "pomeg_berry", false)
+	var eb_mgm_ok: bool = (not bool(eb_mgm_res.get("ok", true))) and str(eb_mgm_res.get("reason", "")) == "minimal_grinding_active" and int(GameState.bag.get("pomeg_berry", 0)) == 1
+	DifficultyManager.set_minimal_grinding_enabled(saved_mgm60, false)
+	var egg_learn_ok: bool = GameState.try_learn_move(2, "tackle", false) == "is_egg"
+	if saved_rc60 != null:
+		GameState.bag["rare_candy"] = saved_rc60
+	else:
+		GameState.bag.erase("rare_candy")
+	if saved_ec60 != null:
+		GameState.bag["exp_candy_s"] = saved_ec60
+	else:
+		GameState.bag.erase("exp_candy_s")
+	if saved_eb60 != null:
+		GameState.bag["pomeg_berry"] = saved_eb60
+	else:
+		GameState.bag.erase("pomeg_berry")
+
+	_check(tb_no_rt_flinch_ok and tb_steadfast_once_ok and mb_parity_ok and growl_targets_ok and growl_soundproof_ok and rc_exact_ok and ec_exact_ok and eb_mgm_ok and egg_learn_ok,
+		"I8.38 v1.8.60 TBFlinchOnce=%s/%s, MBParity=%s, GrowlTarget=%s/%s, CandyNoEggMult=%s/%s, EvBerryMGM=%s, EggLearn=%s" % [
+			str(tb_no_rt_flinch_ok), str(tb_steadfast_once_ok), str(mb_parity_ok),
+			str(growl_targets_ok), str(growl_soundproof_ok), str(rc_exact_ok), str(ec_exact_ok),
+			str(eb_mgm_ok), str(egg_learn_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

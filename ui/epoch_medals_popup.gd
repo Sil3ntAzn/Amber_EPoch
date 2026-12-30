@@ -1247,9 +1247,6 @@ func _refresh_original_legendary_plaques() -> void:
 		var b_name := str(tb_meta.get("boss_name", tb_id.capitalize()))
 		var s_name := str(tb_meta.get("shrine_name", "Kindle Isles"))
 		var ico_path := str(tb_meta.get("sprite_path", ""))
-		var icon_candidate := ico_path.replace(".png", "_icon.png")
-		if not icon_candidate.is_empty() and ResourceLoader.exists(icon_candidate):
-			ico_path = icon_candidate
 		var tb_def := {
 			"plaque_id": pid,
 			"display_name": b_name,
@@ -1294,7 +1291,8 @@ func _add_shrine_plaque_button(pdef: Dictionary, mounted: bool) -> void:
 
 	var ico := TextureRect.new()
 	if not ico_path.is_empty() and ResourceLoader.exists(ico_path):
-		ico.texture = ResourceLoader.load(ico_path) as Texture2D
+		var raw_plaque_tex := ResourceLoader.load(ico_path) as Texture2D
+		ico.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(raw_plaque_tex) if raw_plaque_tex != null else null
 	ico.custom_minimum_size = Vector2(15.0, 15.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1333,7 +1331,8 @@ func _show_original_legendary_plaque_detail(pdef: Dictionary, mounted: bool) -> 
 	if is_instance_valid(_detail_panel):
 		_detail_panel.add_theme_stylebox_override("panel", _make_engraved_bronze_style(mounted))
 	if is_instance_valid(_detail_icon_rect) and not ico_path.is_empty() and ResourceLoader.exists(ico_path):
-		_detail_icon_rect.texture = ResourceLoader.load(ico_path) as Texture2D
+		var raw_det_tex := ResourceLoader.load(ico_path) as Texture2D
+		_detail_icon_rect.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(raw_det_tex) if raw_det_tex != null else null
 		_detail_icon_rect.modulate = Color.WHITE if mounted else Color(0.02, 0.03, 0.05, 0.96)
 	if is_instance_valid(_detail_title_lbl):
 		_detail_title_lbl.text = ("★ %s" if mounted else "%s") % str(pdef.get("title", "SHRINE PLAQUE"))

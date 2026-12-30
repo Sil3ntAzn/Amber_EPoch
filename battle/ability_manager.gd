@@ -873,7 +873,7 @@ static func is_magic_bounce_reflectable(move_data: MoveVFXData) -> bool:
 			return true
 		if move_data.inflicts_status != 0 or not move_data.status_effect.is_empty():
 			return true
-		if not move_data.target_stat_changes.is_empty() or move_data.traps_target or move_data.forces_target_switch:
+		if not move_data.target_stat_changes.is_empty() or not move_data.timed_target_debuff.is_empty() or move_data.traps_target or move_data.forces_target_switch:
 			return true
 	return false
 
@@ -1196,18 +1196,26 @@ static func roll_post_battle_pickup(party_list: Array, force_drop: bool = false)
 	return {}
 
 
-static func is_flinch_immune(battler: ArenaBattler) -> bool:
+static func is_flinch_immune(battler: ArenaBattler, attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
 	if battler == null:
 		return false
-	var b_def := get_ability_data(battler.ability)
-	return bool(b_def.get("flinch_immune", false)) or has_synapse_link_aura(battler)
-
-
-static func is_confusion_immune(battler: ArenaBattler) -> bool:
-	if battler == null:
+	if has_synapse_link_aura(battler):
+		return true
+	if move_ignores_defender_ability(attacker, move_data, battler):
 		return false
 	var b_def := get_ability_data(battler.ability)
-	return bool(b_def.get("confusion_immune", false)) or has_synapse_link_aura(battler)
+	return bool(b_def.get("flinch_immune", false))
+
+
+static func is_confusion_immune(battler: ArenaBattler, attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
+	if battler == null:
+		return false
+	if has_synapse_link_aura(battler):
+		return true
+	if move_ignores_defender_ability(attacker, move_data, battler):
+		return false
+	var b_def := get_ability_data(battler.ability)
+	return bool(b_def.get("confusion_immune", false))
 
 
 static func should_ignore_accuracy(attacker: ArenaBattler, defender: ArenaBattler) -> bool:

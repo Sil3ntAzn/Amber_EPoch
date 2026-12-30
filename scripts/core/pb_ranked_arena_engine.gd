@@ -2304,8 +2304,8 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 			log_event.emit("⚠ COUNTER-HIT (1.15×)! Punished %s's Parry whiff!" % def_f.battler.display_name)
 		# Strict PB Ranked hitstun lockout: target cannot activate Guard while taking hits!
 		def_f.hit_stun_timer = maxf(def_f.hit_stun_timer, 0.25)
-		# Flinch check: applies stagger ONLY if defender is NOT mid-attack!
-		if mv != null and mv.flinch_duration > 0.0:
+		# Flinch check: applies stagger ONLY when ArenaBattler's canon flinch roll succeeded (respects flinch_chance, Inner Focus, Sheer Force, Mold Breaker)!
+		if mv != null and mv.flinch_duration > 0.0 and def_f.battler.is_flinched():
 			apply_flinch_to_fighter(def_f, minf(0.85, mv.flinch_duration))
 
 	if def_f.battler.hp <= 0:

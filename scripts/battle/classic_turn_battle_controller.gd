@@ -2575,7 +2575,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)))
 			if sp_dmg > 0 and mv.flinch_duration > 0.0 and is_instance_valid(sp_tgt) and sp_tgt.hp > 0:
 				var sf_strips_s := bool(AbilityManager.get_ability_data(attacker.ability).get("strips_secondaries", false))
-				if not sf_strips_s and not AbilityManager.is_flinch_immune(sp_tgt):
+				if not sf_strips_s and not AbilityManager.is_flinch_immune(sp_tgt, attacker, mv):
 					var fl_ch_s := clampf(mv.flinch_chance * AbilityManager.get_secondary_chance_multiplier(attacker), 0.0, 1.0)
 					if randf() <= fl_ch_s:
 						_get_bstate(sp_tgt)["flinched"] = true
@@ -2662,7 +2662,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	# Classic Flinch check (only interrupts targets that haven't acted yet this turn!)
 	if dealt > 0 and mv.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
 		var sf_strips := bool(AbilityManager.get_ability_data(attacker.ability).get("strips_secondaries", false))
-		if not sf_strips and not AbilityManager.is_flinch_immune(target):
+		if not sf_strips and not AbilityManager.is_flinch_immune(target, attacker, mv):
 			var fl_ch := clampf(mv.flinch_chance * AbilityManager.get_secondary_chance_multiplier(attacker), 0.0, 1.0)
 			if randf() <= fl_ch:
 				_get_bstate(target)["flinched"] = true

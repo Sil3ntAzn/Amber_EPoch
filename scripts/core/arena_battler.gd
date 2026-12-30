@@ -656,11 +656,11 @@ func _tick_timed_stat_debuffs(delta: float) -> void:
 		stat_stages_changed.emit(stat_stages.duplicate())
 
 
-func apply_timed_stat_debuff(stat_key: String, mult: float, duration: float, show_callout: bool = true) -> bool:
+func apply_timed_stat_debuff(stat_key: String, mult: float, duration: float, show_callout: bool = true, attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
 	var key := stat_key.strip_edges().to_lower()
 	if not stat_stages.has(key) or duration <= 0.0:
 		return false
-	if is_immune_to_stat_drop(key):
+	if is_immune_to_stat_drop(key, attacker, move_data):
 		if show_callout:
 			_emit_callout("STAT DROP BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 		return false
@@ -1360,9 +1360,10 @@ func get_substitute_max_hp() -> int:
 	return _active_substitute.max_hp if has_substitute() else 0
 
 
-func is_immune_to_move(move_data: MoveVFXData) -> bool:
+func is_immune_to_move(move_data: MoveVFXData, attacker: ArenaBattler = null) -> bool:
 	if move_data != null and move_data.is_sound_based and has_ability("soundproof"):
-		return true
+		if not AbilityManager.move_ignores_defender_ability(attacker, move_data, self):
+			return true
 	return false
 
 
@@ -1650,9 +1651,11 @@ func is_immune_to_intimidate() -> bool:
 	)
 
 
-func is_immune_to_stat_drop(stat_key: String) -> bool:
+func is_immune_to_stat_drop(stat_key: String, attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
 	if get_held_item_id() == "clear_amulet":
 		return true
+	if AbilityManager.move_ignores_defender_ability(attacker, move_data, self):
+		return false
 	if bool(AbilityManager.get_ability_data(ability).get("blocks_stat_drops", false)):
 		AbilityManager.emit_ability_proc(self, ability, "STAT BLOCKED")
 		return true
@@ -2356,10 +2359,10 @@ func is_flinched() -> bool:
 	return _flinch_timer > 0.0 and state != State.FAINT and hp > 0
 
 
-func apply_flinch(duration: float = 1.2) -> bool:
+func apply_flinch(duration: float = 1.2, attacker: ArenaBattler = null, move_data: MoveVFXData = null) -> bool:
 	if state == State.FAINT or hp <= 0 or duration <= 0.0:
 		return false
-	if AbilityManager.is_flinch_immune(self):
+	if AbilityManager.is_flinch_immune(self, attacker, move_data):
 		var fl_lbl := "INNER FOCUS!" if has_ability("inner_focus") else "SYNAPSE LINK!"
 		var fl_col := Color(0.75, 0.88, 1.0) if has_ability("inner_focus") else Color("#B458FF")
 		_emit_callout(fl_lbl, fl_col, Vector2(0, -14))
@@ -3506,7 +3509,7 @@ func _move_targets_opponent(move_data: MoveVFXData) -> bool:
 		return true
 	if _resolve_move_status_code(move_data) != StatusCondition.NONE:
 		return true
-	if not move_data.target_stat_changes.is_empty():
+	if not move_data.target_stat_changes.is_empty() or not move_data.timed_target_debuff.is_empty():
 		return true
 	if (
 		move_data.traps_target
@@ -3721,7 +3724,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	if target_valid and _move_targets_opponent(move_data):
 		if target.pb_perfect_parry_active:
 			return { "ok": true, "damage": 0, "perfect_parry": true }
-		if target.is_immune_to_move(move_data):
+		if target.is_immune_to_move(move_data, self):
 			target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 			return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "soundproof" }
 		if target.is_untargetable() and not ignore_acc and not can_hit_untargetable_target(move_data, target):
@@ -3808,7 +3811,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				if move_data.applies_encore_duration > 0.0:
 					target.apply_encore(move_data.applies_encore_duration)
 				if move_data.forces_target_switch:
-					if target.has_ability("guard_dog"):
+					if target.has_ability("guard_dog") and not AbilityManager.move_ignores_defender_ability(self, move_data, target):
 						target._emit_callout("GUARD DOG ANCHORED!", Color("#C89668"), Vector2(0, -16))
 						AbilityManager.emit_ability_proc(target, "guard_dog", "BLOCKED SWITCH")
 					else:
@@ -3953,11 +3956,11 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		if total_dealt > 0 and not strip_secondaries and not is_beam_followup:
 			_apply_move_secondary_status(move_data, target)
 			_apply_move_stat_changes(move_data, target)
-			if move_data.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
+			if not turn_based_mode and move_data.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
 				var sg_fl_mult: float = AbilityManager.get_secondary_chance_multiplier(self)
 				var fl_ch := clampf(move_data.flinch_chance * sg_fl_mult, 0.0, 1.0)
 				if fl_ch >= 1.0 or randf() <= fl_ch:
-					if target.apply_flinch(move_data.flinch_duration) and sg_fl_mult > 1.0:
+					if target.apply_flinch(move_data.flinch_duration, self, move_data) and sg_fl_mult > 1.0:
 						AbilityManager.emit_ability_proc(self, "serene_grace", "2x FLINCH")
 			# Incinerate: burns away the target's held Berry on hit!
 			if move_data.move_id == "incinerate" and is_instance_valid(target) and target.hp > 0:
@@ -3987,7 +3990,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				apply_focus_energy()
 			if state != State.FAINT and hp > 0:
 				if move_data.forces_target_switch and total_dealt > 0 and is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
-					if target.has_ability("guard_dog"):
+					if target.has_ability("guard_dog") and not AbilityManager.move_ignores_defender_ability(self, move_data, target):
 						target._emit_callout("GUARD DOG ANCHORED!", Color("#C89668"), Vector2(0, -16))
 						AbilityManager.emit_ability_proc(target, "guard_dog", "BLOCKED SWITCH")
 					else:
@@ -4039,7 +4042,7 @@ func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = nul
 			var d_stat := str(move_data.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
 			var d_mult := float(move_data.timed_target_debuff.get("mult", 0.85))
 			var d_dur := float(move_data.timed_target_debuff.get("duration", 8.0))
-			if target.apply_timed_stat_debuff(d_stat, d_mult, d_dur, true) and target != self:
+			if target.apply_timed_stat_debuff(d_stat, d_mult, d_dur, true, self, move_data) and target != self:
 				opponent_dropped_stat = true
 		else:
 			var stage_changes_dict: Dictionary = move_data.target_stat_changes
@@ -4052,7 +4055,7 @@ func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = nul
 				if delta == 0:
 					continue
 
-				if delta < 0 and target.is_immune_to_stat_drop(key):
+				if delta < 0 and target.is_immune_to_stat_drop(key, self, move_data):
 					target._emit_callout("STAT DROP BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 					continue
 

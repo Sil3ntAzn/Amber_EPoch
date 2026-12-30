@@ -685,7 +685,7 @@ func _refresh_all() -> void:
 				var tex := BW2SpriteAtlas.get_species_texture(sp)
 				if tex == null:
 					tex = FusionSpriteBuilder._resolve_base_texture(sp)
-				tr.texture = tex
+				tr.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(tex) if tex != null else null
 				tr.custom_minimum_size = Vector2(24.0, 24.0)
 				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -774,7 +774,7 @@ func _refresh_all() -> void:
 		var t_sp := BW2SpriteAtlas.get_species_texture(sp)
 		if t_sp == null:
 			t_sp = FusionSpriteBuilder._resolve_base_texture(sp)
-		ic.texture = t_sp
+		ic.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(t_sp) if t_sp != null else null
 		ic.custom_minimum_size = Vector2(14.0, 14.0)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

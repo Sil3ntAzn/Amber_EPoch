@@ -318,8 +318,8 @@ static func _register_elemental_attacks() -> void:
 
 	# --- ROCK (5) ---
 	_reg("rock_throw", "Rock Throw", "Rock", P, 50, 0.90, 1.6, { "range_px": 170.0, "vfx_style": "projectile" })
-	_reg("rock_slide", "Rock Slide", "Rock", P, 75, 0.90, 2.2, { "range_px": 180.0, "vfx_style": "burst" })
-	_reg("fossil_clamp", "Fossil Clamp", "Rock", P, 85, 0.95, 10.0, { "is_contact": true, "range_px": 108.0, "traps_target": true, "flinch_duration": 1.5, "vfx_style": "burst", "vfx_color": Color(0.96, 0.68, 0.22) })
+	_reg("rock_slide", "Rock Slide", "Rock", P, 75, 0.90, 2.2, { "range_px": 180.0, "flinch_duration": 0.65, "flinch_chance": 0.30, "vfx_style": "burst" })
+	_reg("fossil_clamp", "Fossil Clamp", "Rock", P, 85, 0.95, 10.0, { "is_contact": true, "range_px": 108.0, "traps_target": true, "flinch_duration": 1.5, "flinch_chance": 0.30, "vfx_style": "burst", "vfx_color": Color(0.96, 0.68, 0.22) })
 	_reg("power_gem", "Power Gem", "Rock", S, 80, 1.0, 2.2, { "range_px": 195.0, "vfx_style": "beam" })
 	_reg("stone_edge", "Stone Edge", "Rock", P, 100, 0.80, 2.9, { "range_px": 165.0, "crit_stage_bonus": 1, "vfx_style": "slash" })
 
@@ -331,7 +331,7 @@ static func _register_elemental_attacks() -> void:
 
 	# --- DRAGON (5) ---
 	_reg("dragon_claw", "Dragon Claw", "Dragon", P, 80, 1.0, 2.1, { "is_contact": true, "range_px": 105.0, "vfx_style": "slash" })
-	_reg("dragon_rush", "Dragon Rush", "Dragon", P, 100, 0.75, 7.0, { "is_contact": true, "range_px": 135.0, "flinch_duration": 0.8, "vfx_style": "burst" })
+	_reg("dragon_rush", "Dragon Rush", "Dragon", P, 100, 0.75, 7.0, { "is_contact": true, "range_px": 135.0, "flinch_duration": 0.8, "flinch_chance": 0.20, "vfx_style": "burst" })
 	_reg("dragon_pulse", "Dragon Pulse", "Dragon", S, 85, 1.0, 2.4, { "range_px": 200.0, "vfx_style": "beam" })
 	_reg("outrage", "Outrage", "Dragon", P, 120, 1.0, 3.3, { "is_contact": true, "range_px": 110.0, "vfx_style": "burst" })
 	_reg("draco_meteor", "Draco Meteor", "Dragon", S, 130, 0.90, 3.5, { "range_px": 215.0, "self_stat_changes": { "sp_atk": -2 }, "vfx_style": "burst" })
@@ -340,12 +340,12 @@ static func _register_elemental_attacks() -> void:
 	_reg("bite", "Bite", "Dark", P, 60, 1.0, 3.2, { "is_contact": true, "range_px": 98.0, "flinch_duration": 0.85, "flinch_chance": 0.30, "pb_cooldown_override": 3.2, "vfx_style": "burst" })
 	_reg("sucker_punch", "Sucker Punch", "Dark", P, 70, 1.0, 1.8, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "requires_target_winding_up": true, "range_px": 115.0, "vfx_style": "slash" })
 	_reg("crunch", "Crunch", "Dark", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 95.0, "target_stat_changes": { "def": -1 }, "stat_change_chance": 0.20, "vfx_style": "burst" })
-	_reg("dark_pulse", "Dark Pulse", "Dark", S, 80, 1.0, 2.3, { "range_px": 195.0, "vfx_style": "burst" })
+	_reg("dark_pulse", "Dark Pulse", "Dark", S, 80, 1.0, 2.3, { "range_px": 195.0, "flinch_duration": 0.55, "flinch_chance": 0.20, "vfx_style": "burst" })
 	_reg("knock_off", "Knock Off", "Dark", P, 65, 1.0, 2.2, { "is_contact": true, "range_px": 105.0, "removes_held_item": true, "vfx_style": "slash" })
 
 	# --- STEEL (4) ---
 	_reg("bullet_punch", "Bullet Punch", "Steel", P, 40, 1.0, 1.2, { "is_contact": true, "priority": 1, "range_px": 105.0, "vfx_style": "burst" })
-	_reg("iron_head", "Iron Head", "Steel", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 100.0, "flinch_duration": 0.55, "vfx_style": "burst" })
+	_reg("iron_head", "Iron Head", "Steel", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 100.0, "flinch_duration": 0.55, "flinch_chance": 0.30, "vfx_style": "burst" })
 	_reg("flash_cannon", "Flash Cannon", "Steel", S, 80, 1.0, 2.3, { "range_px": 205.0, "target_stat_changes": { "sp_def": -1 }, "stat_change_chance": 0.10, "vfx_style": "beam" })
 	_reg("meteor_mash", "Meteor Mash", "Steel", P, 90, 0.90, 2.6, { "is_contact": true, "range_px": 105.0, "self_stat_changes": { "atk": 1 }, "stat_change_chance": 0.20, "vfx_style": "burst" })
 
@@ -841,6 +841,7 @@ static func _register_anomaly_signature_moves() -> void:
 	_reg("impact_winter", "Impact Winter", "Dark", S, 125, 0.90, 6.0, {
 		"range_px": 230.0,
 		"flinch_duration": 0.45,
+		"flinch_chance": 0.20,
 		"inflicts_status": ArenaBattler.StatusCondition.BURN,
 		"status_chance": 0.20,
 		"pb_cooldown_override": 6.4,

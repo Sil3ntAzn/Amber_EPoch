@@ -1240,7 +1240,7 @@ func _refresh_continue_card() -> void:
 	var party_list: Array = preview.get("party_species", [])
 	var has_any_shiny := false
 	for pe in party_list:
-		if pe is Dictionary and bool((pe as Dictionary).get("is_shiny", false)):
+		if pe is Dictionary and not bool((pe as Dictionary).get("is_egg", false)) and bool((pe as Dictionary).get("is_shiny", false)):
 			has_any_shiny = true
 			break
 	for idx in range(6):
@@ -1252,10 +1252,11 @@ func _refresh_continue_card() -> void:
 
 		if idx < party_list.size():
 			var entry: Dictionary = party_list[idx] as Dictionary
+			var is_egg := bool(entry.get("is_egg", false))
 			var sp_id := str(entry.get("species_id", "kindlony"))
 			var mon_lv := clampi(int(entry.get("level", 5)), 1, 100)
-			var shiny := bool(entry.get("is_shiny", false))
-			var is_gold_slot := shiny or ((not has_any_shiny) and idx == 2)
+			var shiny := (not is_egg) and bool(entry.get("is_shiny", false))
+			var is_gold_slot := (not is_egg) and (shiny or ((not has_any_shiny) and idx == 2))
 			slot_box.add_theme_stylebox_override(
 				"panel",
 				MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_amber" if is_gold_slot else "portrait_bezel_bronze", 2.0, 2.0, 2.0, 2.0)
@@ -1273,18 +1274,18 @@ func _refresh_continue_card() -> void:
 			icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			var ts_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(entry) if DeoxysFormDB.is_deoxys_member(entry) else sp_id
+			var ts_vis_id := sp_id if is_egg else (DeoxysFormDB.resolve_effective_visual_species_id(entry) if DeoxysFormDB.is_deoxys_member(entry) else sp_id)
 			var ts_vis: Dictionary = entry.duplicate()
-			if ts_vis_id != sp_id:
+			if not is_egg and ts_vis_id != sp_id:
 				ts_vis["species_id"] = ts_vis_id
 			FusionSpriteBuilder.apply_creature_icon(icon, ts_vis)
 			if icon.texture == null:
-				icon.texture = BW2SpriteAtlas.get_species_texture(ts_vis_id)
+				icon.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(BW2SpriteAtlas.get_species_texture(ts_vis_id))
 			slot_vb.add_child(icon)
 
 			var lv_lbl := Label.new()
 			lv_lbl.name = "PartyLevelLabel"
-			lv_lbl.text = "Lv.%d" % mon_lv
+			lv_lbl.text = "EGG" if is_egg else ("Lv.%d" % mon_lv)
 			lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_style_label(lv_lbl, 6, COL_AMBER_BRIGHT if is_gold_slot else COL_IVORY_TEXT, Color(0.02, 0.02, 0.04, 0.96), 1, false)
 			slot_vb.add_child(lv_lbl)

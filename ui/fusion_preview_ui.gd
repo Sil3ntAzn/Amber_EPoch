@@ -633,13 +633,13 @@ func _refresh_visuals() -> void:
 			var rb := str(rev.get("body_species_id", "pyrodon"))
 
 			if is_instance_valid(_fwd_head_mini):
-				_fwd_head_mini.texture = FusionSpriteBuilder._resolve_base_texture(fh)
+				_fwd_head_mini.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(FusionSpriteBuilder._resolve_base_texture(fh))
 			if is_instance_valid(_fwd_body_mini):
-				_fwd_body_mini.texture = FusionSpriteBuilder._resolve_base_texture(fb)
+				_fwd_body_mini.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(FusionSpriteBuilder._resolve_base_texture(fb))
 			if is_instance_valid(_rev_head_mini):
-				_rev_head_mini.texture = FusionSpriteBuilder._resolve_base_texture(rh)
+				_rev_head_mini.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(FusionSpriteBuilder._resolve_base_texture(rh))
 			if is_instance_valid(_rev_body_mini):
-				_rev_body_mini.texture = FusionSpriteBuilder._resolve_base_texture(rb)
+				_rev_body_mini.texture = FusionSpriteBuilder.normalize_full_body_icon_texture(FusionSpriteBuilder._resolve_base_texture(rb))
 
 			if is_instance_valid(_fwd_sprite_rect):
 				var fv := FusionSpriteBuilder.apply_fusion_visual(_fwd_sprite_rect, fh, fb, bool(fwd.get("is_shiny", false)), "", _fwd_variant, 0)

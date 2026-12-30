@@ -7322,7 +7322,7 @@ func add_exp_to_member(party_index: int, base_exp: int, auto_save: bool = true) 
 	return award_party_exp(party_index, base_exp, auto_save)
 
 
-func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true) -> Dictionary:
+func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true, ignore_lucky_egg: bool = false) -> Dictionary:
 	if party_index < 0 or party_index >= party.size():
 		return {
 			"base": 0,
@@ -7347,7 +7347,7 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true) ->
 			"level_cap": get_current_level_cap(),
 		}
 	var cur_level: int = clampi(int(member.get("level", 1)), 1, MAX_LEVEL)
-	var boosted: bool = has_lucky_egg(party_index)
+	var boosted: bool = (not ignore_lucky_egg) and has_lucky_egg(party_index)
 	var total_exp: int = int(round(float(clean_base) * LUCKY_EGG_EXP_MULT)) if boosted else clean_base
 	var effective_cap: int = clampi(get_current_level_cap(), 1, MAX_LEVEL)
 	var cap_hit: bool = false
@@ -9428,6 +9428,8 @@ func try_learn_move(party_index: int, move_id: String, auto_save: bool = true) -
 	if party_index < 0 or party_index >= party.size() or move_id.is_empty():
 		return "invalid"
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return "is_egg"
 	if not (member.get("moves") is Array):
 		member["moves"] = []
 	var moves_arr: Array = member["moves"]
@@ -9674,7 +9676,7 @@ func use_rare_candy(party_index: int, consume_bag_item: bool = true, auto_save: 
 		return { "ok": false, "reason": "level_cap_reached", "level_cap": eff_cap }
 
 	var exp_needed: int = maxi(1, get_exp_for_next_level(cur_lv) - maxi(0, int(mon.get("exp", 0))))
-	var res := award_party_exp(party_index, exp_needed, false)
+	var res := award_party_exp(party_index, exp_needed, false, true)
 	if int(res.get("levels_gained", 0)) <= 0:
 		return { "ok": false, "reason": "level_cap_reached" }
 	if consume_bag_item:
@@ -12798,7 +12800,7 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 			return { "ok": false, "reason": "is_egg" }
 		if int(mon_exp.get("level", 1)) >= MAX_LEVEL:
 			return { "ok": false, "reason": "max_level" }
-		var exp_res := award_party_exp(party_index, exp_grant, false)
+		var exp_res := award_party_exp(party_index, exp_grant, false, true)
 		if int(exp_res.get("total", 0)) <= 0:
 			return { "ok": false, "reason": "no_effect" }
 		bag[key] = maxi(0, int(bag.get(key, 0)) - 1)
@@ -15715,6 +15717,8 @@ func _deserialize_building_exit(raw: Variant) -> void:
 
 
 func use_ev_berry(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
+	if DifficultyManager.is_minimal_grinding_enabled():
+		return { "ok": false, "reduced": 0, "stat": "", "reason": "minimal_grinding_active" }
 	if party_index < 0 or party_index >= party.size():
 		return { "ok": false, "reduced": 0, "stat": "" }
 	var key := item_id.strip_edges().to_lower()
