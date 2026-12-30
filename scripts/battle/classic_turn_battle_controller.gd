@@ -1203,7 +1203,7 @@ func _refresh_move_grid() -> void:
 			eff_lbl.text = "0 PP" if cur_pp <= 0 else "LOCK"
 			eff_lbl.add_theme_color_override("font_color", Color("#E86658"))
 		elif mv.category != MoveVFXData.Category.STATUS and is_instance_valid(tgt):
-			var mult := pb.get_type_effectiveness(eff_type, tgt)
+			var mult := pb.get_type_effectiveness(eff_type, tgt, mv.move_id)
 			if mult >= 3.9:
 				eff_lbl.text = "4x!"
 				eff_lbl.add_theme_color_override("font_color", Color("#FF6A28"))
@@ -1307,6 +1307,8 @@ func _refresh_move_inspector(slot_idx: int) -> void:
 		extras.insert(0, "TAUNTED")
 	elif int(bs_i.get("encore_turns", 0)) > 0 and not str(bs_i.get("encore_move_id", "")).is_empty() and mv.move_id != str(bs_i.get("encore_move_id", "")):
 		extras.insert(0, "ENCORED")
+	elif pb._cursed_body_disabled_turns > 0 and not pb._cursed_body_disabled_move.is_empty() and mv.move_id == pb._cursed_body_disabled_move:
+		extras.insert(0, "DISABLED")
 	if extras.is_empty() and mv.category != MoveVFXData.Category.STATUS and pb.types.has(eff_t):
 		extras.append("STAB ×1.5")
 	_info_extra_lbl.text = " · ".join(extras)
@@ -1437,7 +1439,7 @@ func _open_party_menu(forced: bool) -> void:
 			ico.modulate = Color(0.45, 0.45, 0.50, 0.7)
 		ico_wrap.add_child(ico)
 
-		var is_sh_party := bool(m.get("is_shiny", m.get("shiny", false)))
+		var is_sh_party := (not is_egg) and bool(m.get("is_shiny", m.get("shiny", false)))
 		if is_sh_party:
 			var sh_star := TextureRect.new()
 			sh_star.name = "ClassicPartyShinyStar"
@@ -1467,14 +1469,14 @@ func _open_party_menu(forced: bool) -> void:
 			ArenaBattler.StatusCondition.PARALYSIS: st_code = "PAR"
 			ArenaBattler.StatusCondition.SLEEP: st_code = "SLP"
 			ArenaBattler.StatusCondition.FREEZE: st_code = "FRZ"
-		var tag := " [OUT]" if is_act else (" [FNT]" if cur_hp <= 0 else ((" [%s]" % st_code) if not st_code.is_empty() else ""))
-		var sh_prefix := "★" if is_sh_party else ""
-		top_l.text = "%s%s Lv.%d%s" % [sh_prefix, str(m.get("display_name", "?")).left(11), int(m.get("level", 1)), tag]
+		var tag := " [EGG]" if is_egg else (" [OUT]" if is_act else (" [FNT]" if cur_hp <= 0 else ((" [%s]" % st_code) if not st_code.is_empty() else "")))
+		var sh_prefix := "" if is_egg else ("★" if is_sh_party else "")
+		top_l.text = "FOSSIL EGG [EGG]" if is_egg else ("%s%s Lv.%d%s" % [sh_prefix, str(m.get("display_name", "?")).left(11), int(m.get("level", 1)), tag])
 		top_l.clip_text = true
 		top_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_l.add_theme_font_override("font", fnt)
 		top_l.add_theme_font_size_override("font_size", 5)
-		top_l.add_theme_color_override("font_color", Color("#FFE28A") if is_act else (Color("#E85848") if cur_hp <= 0 else Color("#FAF3E0")))
+		top_l.add_theme_color_override("font_color", Color("#E8C478") if is_egg else (Color("#FFE28A") if is_act else (Color("#E85848") if cur_hp <= 0 else Color("#FAF3E0"))))
 		vb.add_child(top_l)
 
 		var hp_row := HBoxContainer.new()
@@ -1489,6 +1491,7 @@ func _open_party_menu(forced: bool) -> void:
 		bar_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar_bg.color = Color("#343C4C")
 		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar_bg.visible = not is_egg
 		hp_row.add_child(bar_bg)
 
 		var bar_track := ColorRect.new()
@@ -1506,11 +1509,11 @@ func _open_party_menu(forced: bool) -> void:
 		bar_track.add_child(bar_fill)
 
 		var bot_l := Label.new()
-		bot_l.text = "%d/%d" % [cur_hp, m_hp]
+		bot_l.text = "INCUBATING..." if is_egg else ("%d/%d" % [cur_hp, m_hp])
 		bot_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bot_l.add_theme_font_override("font", fnt)
 		bot_l.add_theme_font_size_override("font_size", 5)
-		bot_l.add_theme_color_override("font_color", bar_col)
+		bot_l.add_theme_color_override("font_color", Color("#B8A882") if is_egg else bar_col)
 		hp_row.add_child(bot_l)
 
 		var p_idx := i
@@ -2025,7 +2028,7 @@ func _choose_enemy_classic_move(eb: ArenaBattler, target: ArenaBattler, slot_idx
 				score += 24.0
 		else:
 			var eff_t := eb.get_effective_move_type(mv)
-			var mult := eb.get_type_effectiveness(eff_t, target) if is_instance_valid(target) else 1.0
+			var mult := eb.get_type_effectiveness(eff_t, target, mv.move_id) if is_instance_valid(target) else 1.0
 			var stab := 1.5 if eb.types.has(eff_t) else 1.0
 			var eff_pwr := float(maxi(20, mv.power)) * mult * stab
 			score += eff_pwr
@@ -2637,6 +2640,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				imm_msg = "%s's %s raised its Sp. Atk!" % [tgt_label, c_reason.replace("_", " ").to_upper()]
 			"sap_sipper":
 				imm_msg = "%s's Sap Sipper raised its Attack!" % tgt_label
+			"prankster_dark":
+				imm_msg = "%s's Dark typing blocked Prankster!" % tgt_label
 		await _show_turn_message(imm_msg, 0.72)
 	elif bool(res.get("blocked_by_substitute", false)):
 		await _show_turn_message("%s's Substitute blocked the move!" % tgt_label, 0.70)

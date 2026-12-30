@@ -12096,6 +12096,8 @@ func give_creature_held_item(item_id: String, zone: String, idx_or_box: int, slo
 		if si < 0 or si >= storage_box.size():
 			return { "ok": false, "reason": "invalid" }
 		mon = storage_box[si]
+	if bool(mon.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var prev_id := str(mon.get("held_item", "")).strip_edges().to_lower()
 	bag[clean_id] = maxi(0, int(bag.get(clean_id, 0)) - 1)
 	if int(bag.get(clean_id, 0)) <= 0:

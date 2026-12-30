@@ -147,6 +147,7 @@ class _OrbSpotlightStrip extends Control:
 		tray_sb.border_width_top = 1
 		tray_sb.border_width_bottom = 2
 		tray_sb.set_corner_radius_all(4)
+		tray_sb.anti_aliasing = false
 		tray_sb.draw(get_canvas_item(), Rect2(0.0, 0.0, size.x, size.y))
 		draw_line(Vector2(3.0, 1.2), Vector2(size.x - 3.0, 1.2), Color(0.0, 0.0, 0.0, 0.55), 1.0)
 
@@ -172,6 +173,7 @@ class _OrbSpotlightStrip extends Control:
 			slot_sb.border_color = Color("#F0BE52") if is_sel else Color(0.34, 0.30, 0.24, 0.55)
 			slot_sb.set_border_width_all(1)
 			slot_sb.set_corner_radius_all(3)
+			slot_sb.anti_aliasing = false
 			slot_sb.draw(get_canvas_item(), slot_rect)
 
 			# Soft elemental under-glow beneath the canonical Poké Ball (NEVER overlapping text below!)

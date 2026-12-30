@@ -3288,8 +3288,9 @@ func _rebuild_move_buttons() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		var title := mv.display_name if not mv.display_name.is_empty() else mv.move_id.replace("_", " ").capitalize()
-		var type_name := mv.element_type.to_upper()
-		var type_col := _resolve_clean_type_color(mv.element_type)
+		var eff_elem := _get_player_effective_move_type(mv)
+		var type_name := eff_elem.to_upper()
+		var type_col := _resolve_clean_type_color(eff_elem)
 		btn.text = title
 		btn.add_theme_font_size_override("font_size", 6)
 		if f != null:
@@ -3430,7 +3431,7 @@ func _rebuild_move_buttons() -> void:
 
 		var type_icon_r := TextureRect.new()
 		type_icon_r.name = "MoveTypeIcon"
-		type_icon_r.texture = get_element_mini_icon(mv.element_type)
+		type_icon_r.texture = get_element_mini_icon(eff_elem)
 		type_icon_r.custom_minimum_size = Vector2(5.0, 5.0)
 		type_icon_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		type_icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -3551,9 +3552,10 @@ func _rebuild_move_buttons() -> void:
 		)
 		btn.mouse_entered.connect(func() -> void:
 			var live_t := _resolve_live_effectiveness_target()
+			var cap_elem := _get_player_effective_move_type(captured_mv)
 			var plain_line := _build_move_inspect_line(captured_mv, captured_slot_idx + 1, live_t)
 			var bb_line := _build_move_inspect_bbcode(captured_mv, captured_slot_idx + 1, live_t)
-			show_dock_inspect(plain_line, type_col, get_element_mini_icon(captured_mv.element_type), bb_line)
+			show_dock_inspect(plain_line, _resolve_clean_type_color(cap_elem), get_element_mini_icon(cap_elem), bb_line)
 		)
 		btn.mouse_exited.connect(clear_dock_inspect)
 
@@ -3746,7 +3748,7 @@ func _rebuild_move_buttons() -> void:
 		_bottom_center.queue_sort()
 
 
-static func evaluate_move_effectiveness_badge(mv: MoveVFXData, target: ArenaBattler) -> Dictionary:
+static func evaluate_move_effectiveness_badge(mv: MoveVFXData, target: ArenaBattler, attacker: ArenaBattler = null) -> Dictionary:
 	if mv == null:
 		return { "visible": false, "tag": "", "bg": Color.BLACK, "border": Color.WHITE, "fg": Color.WHITE }
 
@@ -3770,7 +3772,11 @@ static func evaluate_move_effectiveness_badge(mv: MoveVFXData, target: ArenaBatt
 
 	var eff: float = 1.0
 	if is_instance_valid(target):
-		eff = target.get_type_effectiveness(mv.element_type, target.types)
+		if is_instance_valid(attacker):
+			var eff_t := attacker.get_effective_move_type(mv)
+			eff = attacker.get_type_effectiveness(eff_t, target, mv.move_id)
+		else:
+			eff = target.get_type_effectiveness(mv.element_type, target, mv.move_id)
 
 	if eff <= 0.0:
 		return {
@@ -3811,6 +3817,23 @@ static func evaluate_move_effectiveness_badge(mv: MoveVFXData, target: ArenaBatt
 	return { "visible": false, "tag": "", "mult": 1.0, "bg": Color.BLACK, "border": Color.WHITE, "fg": Color.WHITE }
 
 
+func _get_player_effective_move_type(mv: MoveVFXData) -> String:
+	if mv == null:
+		return "Normal"
+	if is_instance_valid(player_battler):
+		return player_battler.get_effective_move_type(mv)
+	return mv.element_type
+
+
+func _evaluate_move_effectiveness_mult(mv: MoveVFXData, target: ArenaBattler) -> float:
+	if mv == null or not is_instance_valid(target):
+		return 1.0
+	var eff_type := _get_player_effective_move_type(mv)
+	if is_instance_valid(player_battler):
+		return player_battler.get_type_effectiveness(eff_type, target, mv.move_id)
+	return target.get_type_effectiveness(eff_type, target, mv.move_id)
+
+
 func _resolve_live_effectiveness_target() -> ArenaBattler:
 	if _pb_engine != null and is_instance_valid(_pb_engine):
 		var tgt_f := _pb_engine.get_targeted_enemy_fighter()
@@ -3827,7 +3850,7 @@ func refresh_type_effectiveness_badges() -> void:
 		var eff_lbl: Label = entry.get("eff_label") as Label
 		if not is_instance_valid(eff_panel) or not is_instance_valid(eff_lbl):
 			continue
-		var info := evaluate_move_effectiveness_badge(mv, live_target)
+		var info := evaluate_move_effectiveness_badge(mv, live_target, player_battler)
 		var tag_str: String = str(info.get("tag", ""))
 		var eff_mult: float = float(info.get("mult", 1.0))
 		# Crisp effectiveness corner tags: 4x SUPER, 2x SUPER, 0.5x RES, 0.25x RES, 0x IMMUNE (neutral stays clean)
@@ -3870,7 +3893,8 @@ func _build_move_inspect_bbcode(mv: MoveVFXData, slot_num: int, live_target: Are
 	if mv == null:
 		return ""
 	var title := (mv.display_name if not mv.display_name.is_empty() else mv.move_id.replace("_", " ").capitalize()).to_upper()
-	var t_hex := "#" + _resolve_clean_type_color(mv.element_type).lightened(0.28).to_html(false)
+	var eff_elem := _get_player_effective_move_type(mv)
+	var t_hex := "#" + _resolve_clean_type_color(eff_elem).lightened(0.28).to_html(false)
 	var cat_str := "PHYS"
 	if mv.category == MoveVFXData.Category.SPECIAL:
 		cat_str = "SPEC"
@@ -3881,13 +3905,13 @@ func _build_move_inspect_bbcode(mv: MoveVFXData, slot_num: int, live_target: Are
 	var cd_val: float = float(player_battler.get_move_effective_cooldown(mv)) if (is_instance_valid(player_battler) and player_battler.has_method("get_move_effective_cooldown")) else mv.cooldown
 	var parts: PackedStringArray = [
 		"[color=#FFE28A][%d][/color] [color=#FFF8E4]%s[/color]" % [slot_num, title],
-		"[color=%s]%s %s[/color]" % [t_hex, mv.element_type.to_upper(), cat_str],
+		"[color=%s]%s %s[/color]" % [t_hex, eff_elem.to_upper(), cat_str],
 		pwr_str,
 		acc_str,
 		"CD [color=#FFE28A]%.1fs[/color]" % cd_val,
 	]
 	if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(live_target):
-		var eff := live_target.get_type_effectiveness(mv.element_type, live_target.types)
+		var eff := _evaluate_move_effectiveness_mult(mv, live_target)
 		if eff <= 0.0:
 			parts.append("[color=#FF6860]0× IMMUNE[/color]")
 		elif eff >= 4.0:
@@ -3903,6 +3927,7 @@ func _build_move_inspect_line(mv: MoveVFXData, slot_num: int, live_target: Arena
 	if mv == null:
 		return ""
 	var title := (mv.display_name if not mv.display_name.is_empty() else mv.move_id.replace("_", " ").capitalize()).to_upper()
+	var eff_elem := _get_player_effective_move_type(mv)
 	var cat_str := "PHYS"
 	if mv.category == MoveVFXData.Category.SPECIAL:
 		cat_str = "SPEC"
@@ -3913,13 +3938,13 @@ func _build_move_inspect_line(mv: MoveVFXData, slot_num: int, live_target: Arena
 	var cd_val: float = float(player_battler.get_move_effective_cooldown(mv)) if (is_instance_valid(player_battler) and player_battler.has_method("get_move_effective_cooldown")) else mv.cooldown
 	var parts: PackedStringArray = [
 		"[%d] %s" % [slot_num, title],
-		"%s %s" % [mv.element_type.to_upper(), cat_str],
+		"%s %s" % [eff_elem.to_upper(), cat_str],
 		pwr_str,
 		acc_str,
 		"CD %.1fs" % cd_val,
 	]
 	if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(live_target):
-		var eff := live_target.get_type_effectiveness(mv.element_type, live_target.types)
+		var eff := _evaluate_move_effectiveness_mult(mv, live_target)
 		if eff <= 0.0:
 			parts.append("0× IMMUNE")
 		elif eff >= 4.0:
@@ -3935,6 +3960,7 @@ func _build_move_tooltip_text(mv: MoveVFXData, slot_num: int, live_target: Arena
 	if mv == null:
 		return ""
 	var title := mv.display_name if not mv.display_name.is_empty() else mv.move_id.replace("_", " ").capitalize()
+	var eff_elem := _get_player_effective_move_type(mv)
 	var cat_str := "Physical"
 	if mv.category == MoveVFXData.Category.SPECIAL:
 		cat_str = "Special"
@@ -3945,11 +3971,11 @@ func _build_move_tooltip_text(mv: MoveVFXData, slot_num: int, live_target: Arena
 	var reach_str := ArenaBattler.get_move_reach_band(mv)
 	var cd_val: float = float(player_battler.get_move_effective_cooldown(mv)) if (is_instance_valid(player_battler) and player_battler.has_method("get_move_effective_cooldown")) else mv.cooldown
 	var lines: PackedStringArray = [
-		"%s [%d]  •  %s (%s)" % [title, slot_num, mv.element_type.to_upper(), cat_str],
+		"%s [%d]  •  %s (%s)" % [title, slot_num, eff_elem.to_upper(), cat_str],
 		"Power: %s  |  Acc: %s  |  CD: %.1fs  |  Reach: %s" % [pwr_str, acc_str, cd_val, reach_str],
 	]
 	if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(live_target):
-		var eff := live_target.get_type_effectiveness(mv.element_type, live_target.types)
+		var eff := _evaluate_move_effectiveness_mult(mv, live_target)
 		var tgt_nm := live_target.display_name if not live_target.display_name.is_empty() else "Target"
 		if eff <= 0.0:
 			lines.append("Matchup: 0× NO EFFECT vs %s" % tgt_nm)

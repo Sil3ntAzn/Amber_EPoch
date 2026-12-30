@@ -209,8 +209,9 @@ func score_move_tactical_bonus(
 			BattleFighterNode.FighterState.SLEEPING,
 		]
 		if mv.category != MoveVFXData.Category.STATUS:
-			var eff := actor.get_type_effectiveness(mv.element_type, opp.types)
-			var is_stab := actor.types.has(mv.element_type)
+			var eff_type_boss := actor.get_effective_move_type(mv)
+			var eff := actor.get_type_effectiveness(eff_type_boss, opp, mv.move_id)
+			var is_stab := actor.types.has(eff_type_boss)
 			if eff >= 2.0:
 				bonus += 28.0 if opp_vulnerable else 16.0
 			if is_stab and mv.power >= 80 and opp_vulnerable:
@@ -243,7 +244,7 @@ func should_dodge_incoming_attack(atk: Dictionary, actor: ArenaBattler) -> bool:
 	if tier < Tier.SUPERBOSS_APEX and not DifficultyManager.is_hard_mode() and mv != null and actor != null:
 		var src_f: BattleFighterNode = atk.get("attacker") as BattleFighterNode
 		if is_instance_valid(src_f) and is_instance_valid(src_f.battler):
-			var eff := src_f.battler.get_type_effectiveness(src_f.battler.get_effective_move_type(mv), actor)
+			var eff := src_f.battler.get_type_effectiveness(src_f.battler.get_effective_move_type(mv), actor, mv.move_id)
 			if eff >= 2.0:
 				eff_chance *= 0.45
 	return randf() < clampf(eff_chance, 0.0, 0.75)

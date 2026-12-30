@@ -246,8 +246,16 @@ func _on_start_tower() -> void:
 		_set_status("You need at least 1 party creature to enter the Battle Tower!")
 		return
 	var indices: Array[int] = []
-	for i in range(mini(4 if selected_format == "doubles_2v2" else 3, GameState.party.size())):
+	var max_team: int = 4 if selected_format == "doubles_2v2" else 3
+	for i in range(GameState.party.size()):
+		if bool((GameState.party[i] as Dictionary).get("is_egg", false)):
+			continue
 		indices.append(i)
+		if indices.size() >= max_team:
+			break
+	if indices.is_empty():
+		_set_status("You need at least 1 hatched party creature to enter the Battle Tower!")
+		return
 	var start_ok: bool = tower_manager.start_tower_run(indices, false, selected_format)
 	if not start_ok:
 		_set_status("Could not register tower team — ensure at least 1 healthy party member.")

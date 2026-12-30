@@ -1741,7 +1741,7 @@ func _pick_best_ai_move(fighter: BattleFighterNode, target: BattleFighterNode) -
 			var alt_stat: float = float(actor.sp_atk if mv.category == MoveVFXData.Category.PHYSICAL else actor.atk)
 			score *= clampf(off_stat / maxf(1.0, (off_stat + alt_stat) * 0.5), 0.88, 1.14)
 			if is_instance_valid(opp):
-				var eff: float = float(actor.get_type_effectiveness(eff_elem, opp.types))
+				var eff: float = float(actor.get_type_effectiveness(eff_elem, opp, mv.move_id))
 				score = -90.0 if eff <= 0.0 else (score * eff)
 				if is_doubles() and opps_alive >= 2 and ArenaBattler.is_spread_move(mv):
 					score *= 1.35 # Spread AoE shines in 2v2 Doubles!
@@ -2117,7 +2117,7 @@ func _get_enemy_damage_scale(src_f: BattleFighterNode, def_f: BattleFighterNode,
 			var lv_gain: float = float(src_lv - def_lv)
 			p_mult *= clampf(1.0 + lv_gain * (0.025 if is_hard else 0.048), 1.0, 1.48)
 		if (not is_hard) and mv != null and mv.category != MoveVFXData.Category.STATUS and mv.power > 0:
-			var eff: float = src_f.battler.get_type_effectiveness(src_f.battler.get_effective_move_type(mv), def_f.battler)
+			var eff: float = src_f.battler.get_type_effectiveness(src_f.battler.get_effective_move_type(mv), def_f.battler, mv.move_id)
 			if eff >= 2.0:
 				p_mult *= 1.25
 		return p_mult

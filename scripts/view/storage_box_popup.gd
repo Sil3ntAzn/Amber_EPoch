@@ -1497,6 +1497,13 @@ func open_creature_action_menu(zone: String, idx: int) -> void:
 
 
 func open_give_item_modal(zone: String, box_idx: int, slot_or_party: int) -> void:
+	var target_mon: Dictionary = GameState.party[slot_or_party] if (zone == "party" and slot_or_party >= 0 and slot_or_party < GameState.party.size()) else GameState.get_pc_slot_creature(box_idx, slot_or_party)
+	if bool(target_mon.get("is_egg", false)):
+		_close_sub_overlay()
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.02, -4.0)
+		_flash_status("Fossil Eggs cannot hold items!")
+		return
 	var host := _create_sub_backdrop("give_item", 0.55)
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1550,9 +1557,7 @@ func open_give_item_modal(zone: String, box_idx: int, slot_or_party: int) -> voi
 		_style_label(emp, 5, Color("#B8B0A0"))
 		list_vb.add_child(emp)
 	else:
-		var max_items := mini(equippable.size(), 18)
-		for ei in range(max_items):
-			var cap_iid: String = equippable[ei]
+		for cap_iid in equippable:
 			var cnt: int = int(GameState.bag.get(cap_iid, 0))
 			var pretty: String = cap_iid.replace("_", " ").capitalize()
 			_add_sub_row_btn(list_vb, "%s  (x%d)" % [pretty, cnt], func() -> void:
@@ -1562,6 +1567,8 @@ func open_give_item_modal(zone: String, box_idx: int, slot_or_party: int) -> voi
 					if AudioManager != null:
 						AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
 					_flash_status("Gave %s!" % pretty)
+				elif str(res.get("reason", "")) == "is_egg":
+					_flash_status("Fossil Eggs cannot hold items!")
 				_refresh_all()
 			, false, 160.0)
 
@@ -2130,7 +2137,7 @@ func _refresh_party_strip() -> void:
 			_style_tile_label(lv_tag, 4, Color("#FFE69A"))
 			slot_btn.add_child(lv_tag)
 
-			if bool(mon.get("is_shiny", false)):
+			if not bool(mon.get("is_egg", false)) and bool(mon.get("is_shiny", false)):
 				var p_star := TextureRect.new()
 				p_star.name = "PartyShinySparkle"
 				p_star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -2290,7 +2297,7 @@ func _refresh_matrix_grid(wp: Dictionary) -> void:
 				_style_tile_label(ftag, 4, Color("#54C4F0") if is_ref else MesozoicUIStyle.COL_AMBER_GOLD)
 				cell.add_child(ftag)
 
-			if bool(mon.get("is_shiny", false)):
+			if not bool(mon.get("is_egg", false)) and bool(mon.get("is_shiny", false)):
 				var star := TextureRect.new()
 				star.name = "BoxCellShinySparkle"
 				star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

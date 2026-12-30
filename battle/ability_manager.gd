@@ -1162,7 +1162,7 @@ static func roll_post_battle_pickup(party_list: Array, force_drop: bool = false)
 		if not (raw_m is Dictionary):
 			continue
 		var m := raw_m as Dictionary
-		if int(m.get("hp", 0)) <= 0:
+		if bool(m.get("is_egg", false)) or int(m.get("hp", 0)) <= 0:
 			continue
 		var mab := normalize_id(str(m.get("ability", "")))
 		if mab != "pickup":
@@ -1270,6 +1270,33 @@ static func on_before_hit(
 	# 3. Infiltrator: bypasses screens & Substitute
 	if bool(a_def.get("bypasses_sub_and_screens", false)):
 		result["bypass_screens"] = true
+
+	# 3b. Gen 7-9 Prankster vs Dark-type Immunity: opposing moves boosted in priority by Prankster fail against Dark types!
+	if (
+		attacker != null
+		and defender != null
+		and defender != attacker
+		and not bool(hit_ctx.get("is_reflected", false))
+		and move_data.category == MoveVFXData.Category.STATUS
+		and int(a_def.get("status_priority_bonus", 0)) > 0
+		and defender.has_type("dark")
+	):
+		var targets_dark_opp := (
+			move_data.inflicts_status != ArenaBattler.StatusCondition.NONE
+			or not move_data.status_effect.strip_edges().is_empty()
+			or not move_data.target_stat_changes.is_empty()
+			or not move_data.timed_target_debuff.is_empty()
+			or move_data.traps_target
+			or move_data.applies_taunt
+			or move_data.applies_encore_duration > 0.0
+			or move_data.forces_target_switch
+		)
+		if targets_dark_opp:
+			if not preview_only:
+				defender._emit_callout("DARK IMMUNE!", Color("#8C68B8"), Vector2(0, -14))
+			result["cancelled"] = true
+			result["reason"] = "prankster_dark"
+			return result
 
 	# 4. Magic Bounce: reflect enemy hazards, Taunt, Encore, and Status moves back at caster
 	if (

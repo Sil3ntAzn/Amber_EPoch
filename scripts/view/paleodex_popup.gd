@@ -89,6 +89,7 @@ func _init(pixel_font: Font = null) -> void:
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	EpochMedalManager.dismiss_active_toast()
@@ -107,6 +108,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	MesozoicUIStyle.pop_modal_overlay(self)
 	if GameState.paleodex_updated.is_connected(_on_paleodex_updated):
 		GameState.paleodex_updated.disconnect(_on_paleodex_updated)
 	if GameState.fusion_dex_registered.is_connected(_on_fusion_dex_registered):

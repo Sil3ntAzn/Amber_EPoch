@@ -265,8 +265,8 @@ func _make_box_style(bg: Color, border: Color, border_w: int, pad: int) -> Style
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg
 	style.border_color = border
-	style.set_corner_radius_all(4)
-	style.anti_aliasing = true
+	style.set_corner_radius_all(2)
+	style.anti_aliasing = false
 	style.set_border_width_all(border_w)
 	style.set_content_margin_all(pad)
 	return style

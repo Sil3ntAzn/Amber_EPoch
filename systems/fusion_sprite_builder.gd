@@ -2598,6 +2598,99 @@ static func _apply_visual_dict(target_node: CanvasItem, vis: Dictionary, is_shin
 		target_node.modulate = Color.WHITE
 
 
+static var _egg_tex_cache: Dictionary = {}
+
+
+static func get_fossil_egg_texture(accent_hex: String = "ffb020") -> Texture2D:
+	var key := accent_hex.strip_edges().trim_prefix("#").to_lower()
+	if not Color.html_is_valid(key):
+		key = "ffb020"
+	if _egg_tex_cache.has(key):
+		return _egg_tex_cache[key] as Texture2D
+
+	var accent: Color = Color.html(key)
+	var accent_hi: Color = accent.lightened(0.42)
+	var accent_lo: Color = accent.darkened(0.32)
+	var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+
+	# Crisp 24x24 pixel-art Amber Fossil Egg:
+	#   . = transparent, S = ground shadow, O = obsidian outline,
+	#   h = specular highlight, l = warm cream shell, m = mid bone, d = deep shade,
+	#   A = amber crystal spot, H = amber glint, D = dark amber vein
+	var rows: Array[String] = [
+		"........................",
+		"........................",
+		".........OOOOOO.........",
+		"........OllllmmO........",
+		".......OlhhllllmO.......",
+		"......OlhllAAllmO.......",
+		"......OllhAHAllmO.......",
+		".....OllllADAllmmO......",
+		".....OllllllmmmmmdO.....",
+		"....OllAAllllllmmmdO....",
+		"....OlAHAllllAAmmmdO....",
+		"....OllDAlllAHAmmdO.....",
+		"....OlllllllADAmmdO.....",
+		"....OlllmmllllmmmdO.....",
+		"....OllmmAAmmmmmmddO....",
+		".....OmmAHAmmdmmmddO....",
+		".....OmmADAmddmmddO.....",
+		"......OmmmddddmddO......",
+		".......OmmddddddO.......",
+		"........OOddddOO........",
+		".......SSOOOOOOSS.......",
+		"......SSSSSSSSSSSS......",
+		"........................",
+		"........................",
+	]
+	var col_outline := Color("#16131C")
+	var col_hi := Color("#FFF9E8")
+	var col_light := Color("#EDE0C4")
+	var col_mid := Color("#CEB995")
+	var col_dark := Color("#9A815E")
+	var col_shadow := Color(0.05, 0.04, 0.08, 0.50)
+
+	for y in range(mini(24, rows.size())):
+		var row_s: String = rows[y]
+		for x in range(mini(24, row_s.length())):
+			var ch: String = row_s.substr(x, 1)
+			match ch:
+				"O": img.set_pixel(x, y, col_outline)
+				"h": img.set_pixel(x, y, col_hi)
+				"l": img.set_pixel(x, y, col_light)
+				"m": img.set_pixel(x, y, col_mid)
+				"d": img.set_pixel(x, y, col_dark)
+				"A": img.set_pixel(x, y, accent)
+				"H": img.set_pixel(x, y, accent_hi)
+				"D": img.set_pixel(x, y, accent_lo)
+				"S": img.set_pixel(x, y, col_shadow)
+
+	var tex := ImageTexture.create_from_image(img)
+	_egg_tex_cache[key] = tex
+	return tex
+
+
+static func _apply_fossil_egg_visual(target_node: CanvasItem, mon: Dictionary) -> Dictionary:
+	var accent_hex := str(mon.get("egg_accent_hex", "ffb020")).strip_edges()
+	var egg_tex := get_fossil_egg_texture(accent_hex)
+	target_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	target_node.material = null
+	target_node.modulate = Color.WHITE
+	if target_node is TextureRect:
+		(target_node as TextureRect).texture = egg_tex
+	elif target_node is Sprite2D:
+		(target_node as Sprite2D).texture = egg_tex
+	return {
+		"texture": egg_tex,
+		"material": null,
+		"is_custom_sprite": true,
+		"is_icon": true,
+		"is_egg": true,
+		"source_path": "procedural_fossil_egg",
+	}
+
+
 static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dictionary:
 	## Applies a crisp 32x32 TEXTURE_FILTER_NEAREST party/box menu icon via SpriteRegistry
 	## for all ported Infinite Fusion Base, 2-Way Fusion, and Triple Fusion entries (with Shiny
@@ -2606,6 +2699,8 @@ static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dic
 	if target_node == null:
 		return {}
 	target_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if bool(mon.get("is_egg", false)):
+		return _apply_fossil_egg_visual(target_node, mon)
 	var is_single := (not bool(mon.get("is_fused", false))) and (not bool(mon.get("is_triple_fused", false)))
 	var base_sp := str(mon.get("species_id", "")).strip_edges().to_lower()
 	var eff_vis_id := LegendaryFormManager.resolve_effective_visual_species_id(mon) if is_single else base_sp
@@ -2676,6 +2771,8 @@ static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dic
 
 
 static func apply_creature_visual(target_node: CanvasItem, mon: Dictionary) -> Dictionary:
+	if target_node != null and bool(mon.get("is_egg", false)):
+		return _apply_fossil_egg_visual(target_node, mon)
 	var form_id_cur := str(mon.get("current_form_id", "")).strip_edges().to_lower()
 	var is_reg_leg_form := not form_id_cur.is_empty() and LegendaryFormManager.has_form(form_id_cur)
 	var has_leg_form := DeoxysFormDB.is_deoxys_member(mon) or is_reg_leg_form

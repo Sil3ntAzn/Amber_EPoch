@@ -257,13 +257,21 @@ func start_tower_run(selected_indices: Array[int] = [], auto_save: bool = true, 
 	if not selected_indices.is_empty():
 		for idx in selected_indices:
 			if idx >= 0 and idx < GameState.tower_party_backup.size() and not _selected_backup_indices.has(idx):
+				if bool((GameState.tower_party_backup[idx] as Dictionary).get("is_egg", false)):
+					continue
 				_selected_backup_indices.append(idx)
 				if _selected_backup_indices.size() >= team_sz:
 					break
 	if _selected_backup_indices.is_empty():
-		var count: int = mini(team_sz, GameState.tower_party_backup.size())
-		for i in range(count):
+		for i in range(GameState.tower_party_backup.size()):
+			if bool((GameState.tower_party_backup[i] as Dictionary).get("is_egg", false)):
+				continue
 			_selected_backup_indices.append(i)
+			if _selected_backup_indices.size() >= team_sz:
+				break
+	if _selected_backup_indices.is_empty():
+		GameState.restore_tower_party_backup()
+		return false
 
 	_install_normalized_tower_party()
 	active_tower_mode = "standard"
@@ -283,6 +291,8 @@ func _install_normalized_tower_party() -> void:
 	for idx in _selected_backup_indices:
 		if idx < 0 or idx >= GameState.tower_party_backup.size():
 			continue
+		if bool((GameState.tower_party_backup[idx] as Dictionary).get("is_egg", false)):
+			continue
 		var copy: Dictionary = (GameState.tower_party_backup[idx] as Dictionary).duplicate(true)
 		copy["level"] = TOWER_LEVEL
 		copy["status"] = ""
@@ -292,13 +302,16 @@ func _install_normalized_tower_party() -> void:
 		normalized_team.append(copy)
 
 	if normalized_team.is_empty() and not GameState.tower_party_backup.is_empty():
-		var fallback: Dictionary = (GameState.tower_party_backup[0] as Dictionary).duplicate(true)
-		fallback["level"] = TOWER_LEVEL
-		fallback["status"] = ""
-		fallback["move_cooldowns"] = {}
-		GameState._recalculate_member_stats(fallback)
-		fallback["hp"] = int(fallback.get("max_hp", 100))
-		normalized_team.append(fallback)
+		for raw_fb in GameState.tower_party_backup:
+			if raw_fb is Dictionary and not bool((raw_fb as Dictionary).get("is_egg", false)):
+				var fallback: Dictionary = (raw_fb as Dictionary).duplicate(true)
+				fallback["level"] = TOWER_LEVEL
+				fallback["status"] = ""
+				fallback["move_cooldowns"] = {}
+				GameState._recalculate_member_stats(fallback)
+				fallback["hp"] = int(fallback.get("max_hp", 100))
+				normalized_team.append(fallback)
+				break
 
 	GameState.party = normalized_team
 	GameState.party_changed.emit()

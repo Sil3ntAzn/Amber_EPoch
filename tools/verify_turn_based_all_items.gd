@@ -2330,6 +2330,128 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(tri_items_ok), str(tri_unfuse_no_dup), str(evo_egg_blocked), str(modals_map_ok),
 		])
 
+	# I8.30 v1.8.52 Fixes:
+	#  - Gen 7-9 Prankster vs Dark-type immunity (opponent-targeted status blocked; self-buffs & non-Dark work!)
+	#  - Knock Off lock for Genesect Drives & Paradox Booster Energy
+	#  - Dynamic Fire-type Techno Blast (Burn Drive) thaws Frozen targets
+	#  - Real-Time BattleHUD dynamic move type & Scrappy/Thousand Arrows effectiveness parity
+	#  - Spread moves include Glacial Lance, Astral Barrage, Core Enforcer & Thousand Arrows
+	#  - Fossil Egg guards in give_creature_held_item(), BattleTowerManager.start_tower_run(), Pickup & PaleodexPopup modal stack
+	var m_52: Dictionary = GameState.create_creature("genesect", 70)
+	if m_52.is_empty():
+		m_52 = GameState.create_creature("mewtwo", 70)
+	m_52["moves"] = ["techno_blast", "thousand_arrows", "tackle", "will_o_wisp"]
+	m_52["held_item"] = "burn_drive"
+	_reset_party([m_52])
+	var v52_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "umbreon",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p52: ArenaBattler = v52_arena.player_battler
+	var e52: ArenaBattler = v52_arena.enemy_battler
+	var hud52: BattleHUD = v52_arena.battle_hud
+
+	# 1. Prankster vs Dark-type immunity
+	p52.ability = "prankster"
+	e52.types = ["Dark"]
+	e52.ability = "battle_armor"
+	e52.status = ArenaBattler.StatusCondition.NONE
+	var prk_dark_res: Dictionary = p52.use_move(MoveDatabase.get_move("will_o_wisp"), e52)
+	var prk_dark_blocked: bool = bool(prk_dark_res.get("immune", false)) and str(prk_dark_res.get("cancelled_reason", "")) == "prankster_dark" and e52.status == ArenaBattler.StatusCondition.NONE
+	var prk_self_res: Dictionary = p52.use_move(MoveDatabase.get_move("swords_dance"), e52)
+	var prk_self_ok: bool = bool(prk_self_res.get("ok", false)) and not bool(prk_self_res.get("immune", false)) and int(p52.stat_stages.get("atk", 0)) >= 2
+	e52.types = ["Normal"]
+	var prk_norm_res: Dictionary = p52.use_move(MoveDatabase.get_move("taunt"), e52)
+	var prk_norm_ok: bool = not bool(prk_norm_res.get("immune", false)) and e52.is_taunted()
+
+	# 2. Knock Off lock for Genesect Drives & Paradox Booster Energy
+	p52.species_id = "genesect"
+	p52.held_item = "burn_drive"
+	var ko_genesect_drive: bool = p52.is_item_knock_off_locked()
+	p52.species_id = "snorlax"
+	var ko_other_drive_free: bool = not p52.is_item_knock_off_locked()
+	p52.held_item = "booster_energy"
+	p52.ability = "protosynthesis"
+	var ko_paradox_be: bool = p52.is_item_knock_off_locked()
+	p52.ability = "overgrow"
+	var ko_other_be_free: bool = not p52.is_item_knock_off_locked()
+	var ko_52_ok: bool = ko_genesect_drive and ko_other_drive_free and ko_paradox_be and ko_other_be_free
+
+	# 3. Burn-Drive Techno Blast thaws Frozen target
+	p52.species_id = "genesect"
+	p52.held_item = "burn_drive"
+	p52.ability = "no_guard"
+	e52.types = ["Normal"]
+	e52.max_hp = 9999
+	e52.hp = 9999
+	e52.status = ArenaBattler.StatusCondition.FREEZE
+	p52.use_move(MoveDatabase.get_move("techno_blast"), e52)
+	var burn_drive_thaw_ok: bool = e52.status == ArenaBattler.StatusCondition.NONE
+
+	# 4. Real-Time BattleHUD dynamic type & Scrappy/Thousand Arrows effectiveness
+	e52.types = ["Grass"]
+	var hud_tb_info: Dictionary = BattleHUD.evaluate_move_effectiveness_badge(MoveDatabase.get_move("techno_blast"), e52, p52)
+	e52.types = ["Flying"]
+	var hud_ta_info: Dictionary = BattleHUD.evaluate_move_effectiveness_badge(MoveDatabase.get_move("thousand_arrows"), e52, p52)
+	p52.ability = "scrappy"
+	e52.types = ["Ghost"]
+	var hud_scr_info: Dictionary = BattleHUD.evaluate_move_effectiveness_badge(MoveDatabase.get_move("tackle"), e52, p52)
+	var hud_eff_ok: bool = str(hud_tb_info.get("tag", "")) == "SUPER" \
+		and is_equal_approx(float(hud_ta_info.get("mult", 0.0)), 1.0) \
+		and is_equal_approx(float(hud_scr_info.get("mult", 0.0)), 1.0)
+
+	# 5. Spread moves registration
+	var spread_52_ok: bool = ArenaBattler.is_spread_move(MoveDatabase.get_move("glacial_lance")) \
+		and ArenaBattler.is_spread_move(MoveDatabase.get_move("astral_barrage")) \
+		and ArenaBattler.is_spread_move(MoveDatabase.get_move("core_enforcer")) \
+		and ArenaBattler.is_spread_move(MoveDatabase.get_move("thousand_arrows"))
+	await _despawn(v52_arena)
+
+	# 6. Fossil Egg guards (give_creature_held_item, BattleTowerManager, Pickup, PaleodexPopup modal stack)
+	var egg52: Dictionary = GameState.create_creature("kindlony", 1)
+	egg52["is_egg"] = true
+	egg52["ability"] = "pickup"
+	var ch52: Dictionary = GameState.create_creature("charizard", 60)
+	_reset_party([egg52, ch52])
+	var pre_lv52: int = int(GameState.bag.get("leftovers", 0))
+	GameState.bag["leftovers"] = pre_lv52 + 1
+	var give_egg_res: Dictionary = GameState.give_creature_held_item("leftovers", "party", 0, -1, false)
+	var give_egg_blocked: bool = (not bool(give_egg_res.get("ok", true))) and str(give_egg_res.get("reason", "")) == "is_egg"
+	if pre_lv52 == 0:
+		GameState.bag.erase("leftovers")
+	else:
+		GameState.bag["leftovers"] = pre_lv52
+	var pickup_egg_empty: bool = AbilityManager.roll_post_battle_pickup([egg52], true).is_empty()
+	var btm52 := BattleTowerManager.new()
+	add_child(btm52)
+	var tower_started: bool = btm52.start_tower_run([0, 1], false, "singles_1v1")
+	var tower_egg_filtered: bool = tower_started and GameState.party.size() == 1 and not bool(GameState.party[0].get("is_egg", false))
+	GameState.restore_tower_party_backup()
+	GameState.is_tower_run_active = false
+	btm52.queue_free()
+	var pre_modals: int = MesozoicUIStyle._active_modals.size()
+	var dex52 := PaleodexPopup.new()
+	add_child(dex52)
+	await _wait_frames(2)
+	var dex_pushed: bool = MesozoicUIStyle._active_modals.has(dex52.get_instance_id())
+	dex52.queue_free()
+	await _wait_frames(2)
+	var dex_popped: bool = MesozoicUIStyle._active_modals.size() == pre_modals
+	var egg_icon_rect := TextureRect.new()
+	var egg_vis: Dictionary = FusionSpriteBuilder.apply_creature_icon(egg_icon_rect, egg52)
+	var egg_icon_ok: bool = bool(egg_vis.get("is_egg", false)) and egg_icon_rect.texture != null
+	egg_icon_rect.free()
+
+	_check(prk_dark_blocked and prk_self_ok and prk_norm_ok and ko_52_ok and burn_drive_thaw_ok and hud_eff_ok and spread_52_ok and give_egg_blocked and pickup_egg_empty and tower_egg_filtered and dex_pushed and dex_popped and egg_icon_ok,
+		"I8.30 v1.8.52 PrankDark=%s/%s/%s, KOLock=%s, BurnThaw=%s, HudEff=%s, Spread=%s, EggGive=%s, EggPick=%s, TowerEgg=%s, DexModal=%s/%s, EggIcon=%s" % [
+			str(prk_dark_blocked), str(prk_self_ok), str(prk_norm_ok), str(ko_52_ok),
+			str(burn_drive_thaw_ok), str(hud_eff_ok), str(spread_52_ok),
+			str(give_egg_blocked), str(pickup_egg_empty), str(tower_egg_filtered),
+			str(dex_pushed), str(dex_popped), str(egg_icon_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

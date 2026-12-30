@@ -193,6 +193,7 @@ const PB_SPREAD_MOVE_IDS: PackedStringArray = [
 	"icy_wind", "snarl", "bulldoze", "sludge_wave", "eruption", "water_spout",
 	"dragon_energy", "bleakwind_storm", "wildbolt_storm", "sandsear_storm", "springtide_storm",
 	"precipice_blades", "origin_pulse", "diamond_storm", "fault_line",
+	"glacial_lance", "astral_barrage", "core_enforcer", "thousand_arrows",
 ]
 const PB_EVASION_DECOY_MOVE_IDS: PackedStringArray = [
 	"double_team", "minimize",
@@ -1572,7 +1573,7 @@ func execute_multi_hit_attack(move_data: MoveVFXData, target: ArenaBattler) -> i
 		return 0
 
 	var eff_move_type: String = get_effective_move_type(move_data)
-	var eff: float = get_type_effectiveness(eff_move_type, target.types)
+	var eff: float = get_type_effectiveness(eff_move_type, target, move_data.move_id)
 	if eff <= 0.0:
 		target._spawn_callout("IMMUNE!", Color(0.72, 0.76, 0.85))
 		return 0
@@ -1707,14 +1708,19 @@ func is_multitype_plate_locked() -> bool:
 
 
 func is_item_knock_off_locked() -> bool:
-	## Authentic Gen 6-9 Knock Off immunity: Arceus Plates, Silvally Memories, Mega Stones,
-	## Primal Orbs, Origin Orbs, Rusted Sword/Shield & Ultranecrozium cannot be Knocked Off!
+	## Authentic Gen 6-9 Knock Off immunity: Arceus Plates, Silvally Memories, Genesect Drives,
+	## Paradox Booster Energy, Mega Stones, Primal Orbs, Origin Orbs, Rusted Sword/Shield & Ultranecrozium cannot be Knocked Off!
 	var iid := get_held_item_id()
 	if iid.is_empty():
 		return false
 	if is_multitype_plate_locked():
 		return true
-	if iid.ends_with("_memory") and (species_id.strip_edges().to_lower() == "silvally" or has_ability("rks_system")):
+	var sp := species_id.strip_edges().to_lower()
+	if iid.ends_with("_memory") and (sp == "silvally" or has_ability("rks_system")):
+		return true
+	if iid in ["burn_drive", "chill_drive", "douse_drive", "shock_drive"] and sp == "genesect":
+		return true
+	if iid == "booster_energy" and (has_ability("protosynthesis") or has_ability("quark_drive")):
 		return true
 	if iid in [
 		"red_orb", "blue_orb", "ultranecrozium_z", "ultranecrozium_relic",
@@ -3671,6 +3677,15 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		if GameState.active_terrain == GameState.Terrain.PSYCHIC and target.is_grounded() and eff_prio > 0:
 			target._emit_callout("PSYCHIC TERRAIN BLOCK!", Color(0.95, 0.45, 0.85), Vector2(0, -10))
 			return { "ok": true, "damage": 0, "blocked": true }
+		if (
+			not is_reflected
+			and move_data.category == MoveVFXData.Category.STATUS
+			and move_data.sets_hazard.is_empty()
+			and int(AbilityManager.get_ability_data(ability).get("status_priority_bonus", 0)) > 0
+			and target.has_type("dark")
+		):
+			target._emit_callout("DARK IMMUNE!", Color("#8C68B8"), Vector2(0, -14))
+			return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "prankster_dark" }
 
 	if not _roll_move_accuracy(move_data, ignore_acc, target):
 		_emit_callout("MISSED!", Color(0.75, 0.78, 0.86), Vector2(0, -14))
@@ -4107,7 +4122,8 @@ func take_damage(
 		# Fire-type hits / Scald / Steam Eruption (or heavy impacts >= 30% in Real-Time only) immediately thaw a frozen battler
 		elif status == StatusCondition.FREEZE:
 			var mv_thaw_id := move_data.move_id.strip_edges().to_lower() if move_data != null else ""
-			var is_fire_hit := move_data != null and (str(move_data.element_type).strip_edges().to_lower() == "fire" or mv_thaw_id in ["scald", "steam_eruption", "scorching_sands"])
+			var thaw_elem := (attacker.get_effective_move_type(move_data) if is_instance_valid(attacker) else move_data.element_type).strip_edges().to_lower() if move_data != null else ""
+			var is_fire_hit := move_data != null and (thaw_elem == "fire" or mv_thaw_id in ["scald", "steam_eruption", "scorching_sands"])
 			if is_fire_hit or (not turn_based_mode and pct_taken >= 0.30):
 				clear_status()
 				_emit_callout("THAWED BY FIRE!" if is_fire_hit else "ICE SHATTERED!", Color(1.0, 0.72, 0.36) if is_fire_hit else Color(0.70, 0.96, 1.0), Vector2(0, -16))
@@ -4452,7 +4468,7 @@ func _score_move(move_data: MoveVFXData, target: ArenaBattler) -> float:
 			return -999.0
 
 	var eff_move_type: String = get_effective_move_type(move_data)
-	var type_eff: float = get_type_effectiveness(eff_move_type, target.types) if target != null else 1.0
+	var type_eff: float = get_type_effectiveness(eff_move_type, target, move_data.move_id) if target != null else 1.0
 	var est_raw_dmg: int = _calculate_move_damage(move_data, target, false, type_eff) if target != null else 0
 	var score: float = float(est_raw_dmg) if move_data.category != MoveVFXData.Category.STATUS else 22.0
 
