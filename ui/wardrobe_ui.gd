@@ -310,10 +310,15 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(sc)
 	vb.add_child(sc)
 
+	var list_pad := MarginContainer.new()
+	list_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_pad.add_theme_constant_override("margin_right", 5)
+	sc.add_child(list_pad)
+
 	_items_box = VBoxContainer.new()
 	_items_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_items_box.add_theme_constant_override("separation", 3)
-	sc.add_child(_items_box)
+	list_pad.add_child(_items_box)
 
 	var foot := HBoxContainer.new()
 	vb.add_child(foot)

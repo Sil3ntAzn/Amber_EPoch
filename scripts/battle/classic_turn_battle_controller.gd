@@ -2311,6 +2311,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		bs["two_turn_move"] = null
 		bs["two_turn_target"] = null
 		attacker._untargetable_timer = 0.0
+		attacker._untargetable_move_id = ""
 		_set_two_turn_sprite_hidden(attacker, false)
 		await _show_turn_message("%s flinched and couldn't move!" % atk_label, 0.75)
 		if attacker.has_ability("steadfast"):
@@ -2329,6 +2330,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_move"] = null
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
+			attacker._untargetable_move_id = ""
 			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is fast asleep." % atk_label, 0.72)
 			return
@@ -2344,6 +2346,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_move"] = null
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
+			attacker._untargetable_move_id = ""
 			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is frozen solid!" % atk_label, 0.72)
 			return
@@ -2353,6 +2356,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			bs["two_turn_move"] = null
 			bs["two_turn_target"] = null
 			attacker._untargetable_timer = 0.0
+			attacker._untargetable_move_id = ""
 			_set_two_turn_sprite_hidden(attacker, false)
 			await _show_turn_message("%s is paralyzed! It can't move!" % atk_label, 0.75)
 			return
@@ -2382,6 +2386,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		bs["two_turn_move"] = mv
 		bs["two_turn_target"] = target
 		attacker._untargetable_timer = 99.0
+		attacker._untargetable_move_id = mv.move_id.strip_edges().to_lower()
 		_set_two_turn_sprite_hidden(attacker, true)
 		var v_txt := "%s vanished!" % atk_label
 		match mv.move_id:
@@ -2396,17 +2401,20 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		bs["two_turn_move"] = null
 		bs["two_turn_target"] = null
 		attacker._untargetable_timer = 0.0
+		attacker._untargetable_move_id = ""
 		_set_two_turn_sprite_hidden(attacker, false)
 
 	# 4. Consume PP & Announce Move!
 	_consume_pp(attacker, is_p, slot_i, mv, target)
 	var pre_target_hp := target.hp
 	var pre_target_status := target.status
+	var pre_target_was_fly := target.is_untargetable() and target._untargetable_move_id == "fly"
 	var pre_target_species := target.species_id
 	var pre_target_item := target.get_held_item_id()
 	var pre_target_monarch_used := target._monarch_endure_used
 	var pre_target_dbond := bool(_get_bstate(target).get("destiny_bond", false)) or target.is_destiny_bond_active()
 	var pre_attacker_hp := attacker.hp
+	var pre_attacker_status := attacker.status
 	var pre_attacker_item := attacker.get_held_item_id()
 	var pre_attacker_disabled := attacker._cursed_body_disabled_turns
 	var pre_weather := GameState.active_weather
@@ -2780,6 +2788,12 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				else:
 					lines.append("But it failed!")
 
+		if pre_target_was_fly and is_instance_valid(target) and not target.is_untargetable():
+			var tbs_fly := _get_bstate(target)
+			tbs_fly["two_turn_move"] = null
+			tbs_fly["two_turn_target"] = null
+			_set_two_turn_sprite_hidden(target, false)
+			lines.append("%s fell straight down!" % tgt_label)
 		if is_instance_valid(target) and target.hp > 0 and pre_target_status == ArenaBattler.StatusCondition.FREEZE and target.status == ArenaBattler.StatusCondition.NONE:
 			lines.append("%s thawed out!" % tgt_label)
 		if is_instance_valid(target) and target.hp > 0 and target.status != pre_target_status and target.status != ArenaBattler.StatusCondition.NONE:
@@ -2795,6 +2809,12 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				lines.append("%s was frozen solid!" % tgt_label)
 			else:
 				lines.append("%s was afflicted with %s!" % [tgt_label, st_nm.to_upper()])
+		if is_instance_valid(attacker) and attacker.hp > 0 and attacker.status != pre_attacker_status and attacker.status != ArenaBattler.StatusCondition.NONE:
+			var atk_st_nm := ArenaBattler.status_to_string(attacker.status).to_upper()
+			if is_instance_valid(target) and target.has_ability("synchronize") and attacker.status == target.status:
+				lines.append("%s's Synchronize mirrored %s onto %s!" % [tgt_label, atk_st_nm, atk_label])
+			else:
+				lines.append("%s was afflicted with %s!" % [atk_label, atk_st_nm])
 
 		# Held Item Proc Narration (Focus Sash, Monarch's Band, Weakness Policy, Pinch/Status Berries, Life Orb, Rocky Helmet!)
 		if is_instance_valid(target) and target.hp > 0:
@@ -3066,6 +3086,8 @@ func _resolve_end_of_turn() -> void:
 		if pc > 0:
 			pc -= 1
 			bs["perish_count"] = pc
+			b._perish_count = pc
+			b.perish_count_changed.emit(pc)
 			if pc <= 0:
 				if await _apply_eot_damage_with_faint(b, b.hp, "%s's perish count fell to 0!" % lbl, 0.65):
 					return

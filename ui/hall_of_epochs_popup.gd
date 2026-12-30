@@ -282,7 +282,8 @@ class _HoloSquadCard extends PanelContainer:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _ready() -> void:
-		var is_shiny := bool(_mon.get("is_shiny", false))
+		var is_egg := bool(_mon.get("is_egg", false))
+		var is_shiny := (not is_egg) and bool(_mon.get("is_shiny", false))
 		var border_col := Color("#FFD268") if is_shiny else Color("#8C6239")
 		add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 3, border_col))
 
@@ -303,24 +304,24 @@ class _HoloSquadCard extends PanelContainer:
 		hbox.add_child(info)
 
 		var name_lbl := Label.new()
-		var disp := str(_mon.get("display_name", str(_mon.get("species_id", "???")).capitalize())).to_upper()
+		var disp := "FOSSIL EGG" if is_egg else str(_mon.get("display_name", str(_mon.get("species_id", "???")).capitalize())).to_upper()
 		name_lbl.text = ("%s★" if is_shiny else "%s") % disp
 		name_lbl.clip_text = true
 		if _font != null:
 			name_lbl.add_theme_font_override("font", _font)
 		name_lbl.add_theme_font_size_override("font_size", 7)
-		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.44) if is_shiny else Color(0.96, 0.98, 1.0))
+		name_lbl.add_theme_color_override("font_color", Color("#E8C478") if is_egg else (Color(1.0, 0.92, 0.44) if is_shiny else Color(0.96, 0.98, 1.0)))
 		info.add_child(name_lbl)
 
 		var lv_lbl := Label.new()
-		var relic := str(_mon.get("held_item", "")).strip_edges().to_lower()
+		var relic := "" if is_egg else str(_mon.get("held_item", "")).strip_edges().to_lower()
 		var relic_txt := (" | %s" % relic.replace("_", " ").to_upper()) if not relic.is_empty() else ""
-		lv_lbl.text = "LV.%d%s" % [int(_mon.get("level", 1)), relic_txt]
+		lv_lbl.text = "INCUBATING..." if is_egg else ("LV.%d%s" % [int(_mon.get("level", 1)), relic_txt])
 		lv_lbl.clip_text = true
 		if _font != null:
 			lv_lbl.add_theme_font_override("font", _font)
 		lv_lbl.add_theme_font_size_override("font_size", 6)
-		lv_lbl.add_theme_color_override("font_color", Color("#E8D6B4"))
+		lv_lbl.add_theme_color_override("font_color", Color("#B8A882") if is_egg else Color("#E8D6B4"))
 		info.add_child(lv_lbl)
 
 

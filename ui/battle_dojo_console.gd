@@ -226,10 +226,15 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(_list_scroll)
 	tray.add_child(_list_scroll)
 
+	var list_pad := MarginContainer.new()
+	list_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_pad.add_theme_constant_override("margin_right", 5)
+	_list_scroll.add_child(list_pad)
+
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 2)
-	_list_scroll.add_child(_list_box)
+	list_pad.add_child(_list_box)
 
 	_status_lbl = Label.new()
 	_status_lbl.text = "[W/S] Select  •  [A/D] Tabs  •  [TAB] 1v1/2v2  •  [E/Enter] Launch  •  Non-Lethal Simulated Bouts"

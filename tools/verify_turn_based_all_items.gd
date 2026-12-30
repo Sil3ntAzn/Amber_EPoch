@@ -2452,6 +2452,132 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 			str(dex_pushed), str(dex_popped), str(egg_icon_ok),
 		])
 
+	# I8.31 v1.8.53 Fixes:
+	#  - Canon Two-Turn Semi-Invulnerable (Dig / Dive / Fly) counterplay + 2x damage (Earthquake vs Dig, Surf vs Dive, Thunder/Thousand Arrows vs Fly!)
+	#  - Classic Perish Song EoT syncs ArenaBattler._perish_count (3 -> 2) & Synchronize mirrors + narrates status!
+	#  - LegendaryFormManager.fuse_legendary_pair() rejects Fossil Eggs and safely returns Donor's held item to Bag with zero duplication!
+	#  - HallOfEpochsPopup._HoloSquadCard renders Fossil Eggs as FOSSIL EGG / INCUBATING... with zero shiny spoiler!
+	var m_53: Dictionary = GameState.create_creature("mewtwo", 70)
+	if m_53.is_empty():
+		m_53 = GameState.create_creature("alakazam", 70)
+	m_53["moves"] = ["earthquake", "surf", "thousand_arrows", "tackle"]
+	_reset_party([m_53])
+	var v53_arena := await _spawn_arena({
+		"mode": "wild",
+		"species_id": "snorlax",
+		"level": 60,
+		"is_simulated": true,
+	})
+	var p53: ArenaBattler = v53_arena.player_battler
+	var e53: ArenaBattler = v53_arena.enemy_battler
+	var ctrl53: ClassicTurnBattleController = v53_arena.classic_turn_controller
+	ctrl53.instant_turn_pacing = true
+	p53.ability = "overgrow"
+	p53.held_item = ""
+	e53.types = ["Normal"]
+	e53.ability = "battle_armor"
+	e53.held_item = ""
+	e53.max_hp = 9999
+	e53.hp = 9999
+
+	# 1. Dig vs Earthquake (2x) & Tackle (evaded)
+	e53._untargetable_timer = 0.0
+	e53._untargetable_move_id = ""
+	var eq_normal_dmg: int = p53._calculate_move_damage(MoveDatabase.get_move("earthquake"), e53, false, 1.0, {})
+	e53._untargetable_timer = 99.0
+	e53._untargetable_move_id = "dig"
+	var eq_dig_res: Dictionary = p53.use_move(MoveDatabase.get_move("earthquake"), e53)
+	var tkl_dig_res: Dictionary = p53.use_move(MoveDatabase.get_move("tackle"), e53)
+	var dig_counter_ok: bool = int(eq_dig_res.get("damage", 0)) >= int(round(float(eq_normal_dmg) * 1.85)) \
+		and bool(tkl_dig_res.get("evaded_untargetable", false))
+
+	# 2. Dive vs Surf (2x) & Phantom Force evades Earthquake
+	e53._untargetable_timer = 0.0
+	e53._untargetable_move_id = ""
+	var surf_normal_dmg: int = p53._calculate_move_damage(MoveDatabase.get_move("surf"), e53, false, 1.0, {})
+	e53._untargetable_timer = 99.0
+	e53._untargetable_move_id = "dive"
+	var surf_dive_res: Dictionary = p53.use_move(MoveDatabase.get_move("surf"), e53)
+	e53._untargetable_move_id = "phantom_force"
+	var eq_pf_res: Dictionary = p53.use_move(MoveDatabase.get_move("earthquake"), e53)
+	var dive_pf_ok: bool = int(surf_dive_res.get("damage", 0)) >= int(round(float(surf_normal_dmg) * 1.85)) \
+		and bool(eq_pf_res.get("evaded_untargetable", false))
+
+	# 3. Fly vs Thousand Arrows (hits & immediately grounds + cancels Fly untargetable!)
+	e53.types = ["Flying"]
+	e53._grounded_by_move = false
+	e53._untargetable_timer = 99.0
+	e53._untargetable_move_id = "fly"
+	var ta_fly_res: Dictionary = p53.use_move(MoveDatabase.get_move("thousand_arrows"), e53)
+	var fly_ground_ok: bool = int(ta_fly_res.get("damage", 0)) > 0 and (not e53.is_untargetable()) and e53._grounded_by_move
+
+	# 4. Classic Synchronize narration + Perish Song EoT ArenaBattler sync
+	e53.types = ["Psychic"]
+	e53.ability = "synchronize"
+	e53.status = ArenaBattler.StatusCondition.NONE
+	p53.ability = "no_guard"
+	p53.types = ["Normal"]
+	p53.status = ArenaBattler.StatusCondition.NONE
+	await ctrl53._resolve_move_action({
+		"kind": "move", "is_player": true, "slot": 0, "battler": p53,
+		"move": MoveDatabase.get_move("will_o_wisp"), "target_slot": 0,
+	}, [], 0)
+	var sync_msg: String = ctrl53._exec_label.text.to_lower() if is_instance_valid(ctrl53._exec_label) else ""
+	var sync_ok: bool = p53.status == ArenaBattler.StatusCondition.BURN and sync_msg.contains("synchronize")
+	p53.clear_status()
+	e53.clear_status()
+	e53.ability = "battle_armor"
+	e53._perish_count = 3
+	ctrl53._get_bstate(e53)["perish_count"] = 3
+	await ctrl53._resolve_end_of_turn()
+	var perish_sync_ok: bool = e53.get_perish_count() == 2
+	await _despawn(v53_arena)
+
+	# 5. LegendaryFormManager Egg guard + Donor held-item return & zero duplication!
+	var kyu53: Dictionary = GameState.create_creature("kyurem", 70)
+	var resh53: Dictionary = GameState.create_creature("reshiram", 70)
+	resh53["held_item"] = "life_orb"
+	var resh_egg53: Dictionary = GameState.create_creature("reshiram", 1)
+	resh_egg53["is_egg"] = true
+	var pre_lo53: int = int(GameState.bag.get("life_orb", 0))
+	_reset_party([kyu53, resh_egg53])
+	var leg_egg_res: Dictionary = LegendaryFormManager.fuse_legendary_pair(0, 1, "dna_splicers", false, GameState)
+	var leg_egg_blocked: bool = (not bool(leg_egg_res.get("ok", true))) and str(leg_egg_res.get("reason", "")) == "is_egg"
+	_reset_party([kyu53, resh53])
+	var leg_fuse_res: Dictionary = LegendaryFormManager.fuse_legendary_pair(0, 1, "dna_splicers", false, GameState)
+	var bag_lo_after_fuse: int = int(GameState.bag.get("life_orb", 0))
+	var leg_sep_res: Dictionary = LegendaryFormManager.separate_legendary_fusion(0, false, GameState)
+	var leg_donor_item_after: String = str(GameState.party[1].get("held_item", "")) if GameState.party.size() >= 2 else "ERR"
+	var leg_item_safe_ok: bool = bool(leg_fuse_res.get("ok", false)) \
+		and bag_lo_after_fuse == pre_lo53 + 1 \
+		and bool(leg_sep_res.get("ok", false)) \
+		and leg_donor_item_after.is_empty()
+	if pre_lo53 == 0:
+		GameState.bag.erase("life_orb")
+	else:
+		GameState.bag["life_orb"] = pre_lo53
+
+	# 6. HallOfEpochsPopup Fossil Egg clean card display (no species or shiny spoiler!)
+	var hof_egg: Dictionary = GameState.create_creature("kindlony", 1)
+	hof_egg["is_egg"] = true
+	hof_egg["is_shiny"] = true
+	var hof_card := HallOfEpochsPopup._HoloSquadCard.new()
+	hof_card.setup(hof_egg, MesozoicUIStyle.get_pixel_font())
+	add_child(hof_card)
+	await _wait_frames(2)
+	var hof_texts: Array[String] = []
+	for lbl_n in hof_card.find_children("*", "Label", true, false):
+		hof_texts.append((lbl_n as Label).text)
+	var hof_egg_ok: bool = hof_texts.has("FOSSIL EGG") and hof_texts.has("INCUBATING...") and (not hof_texts.has("KINDLONY★"))
+	hof_card.queue_free()
+	await _wait_frames(2)
+
+	_check(dig_counter_ok and dive_pf_ok and fly_ground_ok and sync_ok and perish_sync_ok and leg_egg_blocked and leg_item_safe_ok and hof_egg_ok,
+		"I8.31 v1.8.53 Dig2x=%s, DivePF=%s, FlyGround=%s, Sync=%s, PerishSync=%s, LegEgg=%s, LegItemSafe=%s, HofEgg=%s" % [
+			str(dig_counter_ok), str(dive_pf_ok), str(fly_ground_ok), str(sync_ok),
+			str(perish_sync_ok), str(leg_egg_blocked), str(leg_item_safe_ok), str(hof_egg_ok),
+		])
+
 	GameState.clear_weather()
 	GameState.clear_terrain()
 	GameState.reset_battle_field_effects()

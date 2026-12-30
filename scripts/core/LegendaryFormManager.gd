@@ -735,6 +735,8 @@ static func fuse_legendary_pair(
 
 	var host_mon: Dictionary = party_arr[host_party_index] as Dictionary
 	var donor_mon: Dictionary = party_arr[donor_party_index] as Dictionary
+	if bool(host_mon.get("is_egg", false)) or bool(donor_mon.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var host_sp := str(host_mon.get("species_id", "")).strip_edges().to_lower()
 	var donor_sp := str(donor_mon.get("species_id", "")).strip_edges().to_lower()
 	if host_sp != str(recipe.get("host_species_id", "")):
@@ -748,6 +750,12 @@ static func fuse_legendary_pair(
 	var result_form_id := str(donors_map[donor_sp])
 	var serialized_host: Dictionary = gs.call("_serialize_creature_dict", host_mon) if gs.has_method("_serialize_creature_dict") else host_mon.duplicate(true)
 	var serialized_donor: Dictionary = gs.call("_serialize_creature_dict", donor_mon) if gs.has_method("_serialize_creature_dict") else donor_mon.duplicate(true)
+	var donor_held := str(donor_mon.get("held_item", "")).strip_edges().to_lower()
+	if not donor_held.is_empty():
+		var bag_ref: Variant = gs.get("bag")
+		if bag_ref is Dictionary:
+			(bag_ref as Dictionary)[donor_held] = int((bag_ref as Dictionary).get(donor_held, 0)) + 1
+		serialized_donor["held_item"] = ""
 
 	# Swap signature moves (recording exact swap pairs for lossless revert on separation!)
 	var fd := get_form_data(result_form_id)
@@ -1060,6 +1068,13 @@ static func fuse_legendary_trio(
 	var ser_host: Dictionary = gs.call("_serialize_creature_dict", host_mon) if gs.has_method("_serialize_creature_dict") else host_mon.duplicate(true)
 	var ser_d1: Dictionary = gs.call("_serialize_creature_dict", donor1_mon) if gs.has_method("_serialize_creature_dict") else donor1_mon.duplicate(true)
 	var ser_d2: Dictionary = gs.call("_serialize_creature_dict", donor2_mon) if gs.has_method("_serialize_creature_dict") else donor2_mon.duplicate(true)
+	for pair_d in [[donor1_mon, ser_d1], [donor2_mon, ser_d2]]:
+		var d_held := str((pair_d[0] as Dictionary).get("held_item", "")).strip_edges().to_lower()
+		if not d_held.is_empty():
+			var bag_t: Variant = gs.get("bag")
+			if bag_t is Dictionary:
+				(bag_t as Dictionary)[d_held] = int((bag_t as Dictionary).get(d_held, 0)) + 1
+			(pair_d[1] as Dictionary)["held_item"] = ""
 
 	var result_fid := str(recipe.get("triple_result_form_id", recipe.get("result_form_id", "fossil_tricore_sovereign"))).strip_edges().to_lower()
 	var trio_id := str(recipe.get("trio_id", "legendary_fossils")).strip_edges().to_lower()
@@ -1154,6 +1169,8 @@ static func upgrade_pair_fusion_to_trio(
 
 	var host_mon: Dictionary = (party_arr[pair_fused_host_index] as Dictionary).duplicate(true)
 	var third_mon: Dictionary = (party_arr[third_donor_party_index] as Dictionary).duplicate(true)
+	if bool(host_mon.get("is_egg", false)) or bool(third_mon.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var req_host := str(recipe.get("host_species_id", "kyurem")).strip_edges().to_lower()
 	var req_donors_raw: Variant = recipe.get("required_donors", ["reshiram", "zekrom"])
 	var req_donors: Array[String] = []
@@ -1184,6 +1201,12 @@ static func upgrade_pair_fusion_to_trio(
 		}
 
 	var ser_third: Dictionary = gs.call("_serialize_creature_dict", third_mon) if gs.has_method("_serialize_creature_dict") else third_mon.duplicate(true)
+	var third_held := str(third_mon.get("held_item", "")).strip_edges().to_lower()
+	if not third_held.is_empty():
+		var bag_u: Variant = gs.get("bag")
+		if bag_u is Dictionary:
+			(bag_u as Dictionary)[third_held] = int((bag_u as Dictionary).get(third_held, 0)) + 1
+		ser_third["held_item"] = ""
 	# Keep canonical donor order [reshiram, zekrom] inside fused_partners_data!
 	var ordered_donors: Array[Dictionary] = []
 	if stored_sp == req_donors[0]:

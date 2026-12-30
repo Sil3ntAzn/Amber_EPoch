@@ -280,6 +280,7 @@ var _freeze_timer: float = 0.0
 var _status_dot_timer: float = 0.0
 var _toxic_counter: int = 1
 var _untargetable_timer: float = 0.0
+var _untargetable_move_id: String = ""
 var _pending_erupt_move: MoveVFXData = null
 var _pending_erupt_target: ArenaBattler = null
 var _last_used_move_id: String = ""
@@ -598,6 +599,7 @@ func reset_move_cooldowns() -> void:
 	_sticky_web_debuffed = false
 	_grounded_by_move = false
 	_untargetable_timer = 0.0
+	_untargetable_move_id = ""
 	_pending_erupt_move = null
 	_pending_erupt_target = null
 	_last_used_move_id = ""
@@ -2368,6 +2370,37 @@ func is_untargetable() -> bool:
 	return _untargetable_timer > 0.0 and state != State.FAINT and hp > 0
 
 
+static func can_hit_untargetable_target(move_data: MoveVFXData, target: ArenaBattler) -> bool:
+	if move_data == null or not is_instance_valid(target) or not target.is_untargetable():
+		return true
+	var mid := move_data.move_id.strip_edges().to_lower()
+	match target._untargetable_move_id.strip_edges().to_lower():
+		"dig":
+			return mid in ["earthquake", "bulldoze", "magnitude", "fissure"]
+		"dive":
+			return mid in ["surf", "whirlpool"]
+		"fly":
+			return mid in ["thunder", "hurricane", "gust", "twister", "sky_uppercut", "smack_down", "thousand_arrows"]
+	return false
+
+
+static func get_untargetable_damage_mult(move_data: MoveVFXData, target: ArenaBattler) -> float:
+	if move_data == null or not is_instance_valid(target) or not target.is_untargetable():
+		return 1.0
+	var mid := move_data.move_id.strip_edges().to_lower()
+	match target._untargetable_move_id.strip_edges().to_lower():
+		"dig":
+			if mid == "earthquake" or mid == "magnitude":
+				return 2.0
+		"dive":
+			if mid == "surf" or mid == "whirlpool":
+				return 2.0
+		"fly":
+			if mid == "gust" or mid == "twister":
+				return 2.0
+	return 1.0
+
+
 func is_encored() -> bool:
 	return _encore_timer > 0.0 and not _encore_move_id.is_empty() and state != State.FAINT and hp > 0
 
@@ -3090,6 +3123,7 @@ func on_switch_out() -> void:
 	_is_winding_up_attack = false
 	_windup_timer = 0.0
 	_untargetable_timer = 0.0
+	_untargetable_move_id = ""
 	_pending_erupt_move = null
 	_pending_erupt_target = null
 	modulate = Color.WHITE
@@ -3109,6 +3143,7 @@ func on_switch_in(baton_payload: Dictionary = {}) -> void:
 	_sticky_web_debuffed = false
 	_grounded_by_move = false
 	_untargetable_timer = 0.0
+	_untargetable_move_id = ""
 	_pending_erupt_move = null
 	_pending_erupt_target = null
 	_last_used_move_id = ""
@@ -3498,6 +3533,7 @@ func erupt_pending_move() -> Dictionary:
 	_pending_erupt_move = null
 	_pending_erupt_target = null
 	_untargetable_timer = 0.0
+	_untargetable_move_id = ""
 	modulate.a = 1.0
 	if mv == null or hp <= 0 or state == State.FAINT:
 		return { "ok": false, "damage": 0 }
@@ -3611,6 +3647,7 @@ func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool =
 		if is_instance_valid(_flash_tween) and _flash_tween.is_running():
 			_flash_tween.kill()
 		_untargetable_timer = move_data.untargetable_duration
+		_untargetable_move_id = move_data.move_id.strip_edges().to_lower()
 		_pending_erupt_move = move_data
 		_pending_erupt_target = target
 		modulate.a = 0.28
@@ -3668,7 +3705,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		if target.is_immune_to_move(move_data):
 			target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 			return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "soundproof" }
-		if target.is_untargetable() and not ignore_acc:
+		if target.is_untargetable() and not ignore_acc and not can_hit_untargetable_target(move_data, target):
 			target._emit_callout("EVADED!", Color(0.76, 0.62, 1.0), Vector2(0, -14))
 			return { "ok": true, "damage": 0, "evaded_untargetable": true }
 		if target.try_block_with_protect(move_data, self):
@@ -3907,11 +3944,19 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				if not tgt_held.is_empty() and GameState.is_berry_item(tgt_held):
 					target.consume_held_item()
 					target._emit_callout("BERRY INCINERATED!", Color(1.0, 0.44, 0.18), Vector2(0, -16))
-			# Thousand Arrows: grounds airborne / Flying / Levitate targets until they switch out!
-			if move_data.move_id == "thousand_arrows" and is_instance_valid(target) and target.hp > 0 and not target.is_grounded():
-				target._grounded_by_move = true
-				target._magnet_rise_timer = 0.0
-				target._emit_callout("GROUNDED!", Color(0.84, 0.68, 0.36), Vector2(0, -16))
+			# Thousand Arrows: grounds airborne / Flying / Levitate targets until they switch out (and slams down Fly!)
+			if move_data.move_id == "thousand_arrows" and is_instance_valid(target) and target.hp > 0:
+				var was_fly := target.is_untargetable() and target._untargetable_move_id == "fly"
+				if was_fly:
+					target._untargetable_timer = 0.0
+					target._untargetable_move_id = ""
+					target._pending_erupt_move = null
+					target._pending_erupt_target = null
+					target.modulate.a = 1.0
+				if was_fly or not target.is_grounded():
+					target._grounded_by_move = true
+					target._magnet_rise_timer = 0.0
+					target._emit_callout("GROUNDED!", Color(0.84, 0.68, 0.36), Vector2(0, -16))
 		elif not strip_secondaries and not is_beam_followup:
 			_apply_move_stat_changes(move_data, null)
 
@@ -4253,6 +4298,9 @@ func _calculate_move_damage(
 		move_power *= 1.5
 	elif move_data.move_id == "psyblade" and GameState.active_terrain == GameState.Terrain.ELECTRIC:
 		move_power *= 1.5
+	var untarget_mult: float = get_untargetable_damage_mult(move_data, target)
+	if untarget_mult > 1.0:
+		move_power *= untarget_mult
 
 	var base_dmg: float = (((2.0 * float(maxi(1, level)) / 5.0 + 2.0) * move_power * (effective_atk / effective_def)) / 50.0) + 2.0
 
