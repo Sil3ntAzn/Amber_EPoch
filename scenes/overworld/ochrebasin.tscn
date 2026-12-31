@@ -160,7 +160,7 @@ npc_name = "OCHRE TOWN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["OCHRE TOWN — First Quarry Hub north of Route 1! Visit the Excavation Guildhouse & Fossil Appraiser, rest at the Med-Bay, forge Apricorn Pokeballs, and face Warden Monty! West leads to Galvona City; North climbs Amber Spine Pass to Fernhollow."] }
+dialogue_by_act = { 1: ["OCHRE TOWN — First Quarry Hub north of Route 1! Visit the Excavation Guildhouse & Fossil Appraiser, rest at the Med-Bay, forge Apricorn Poké Balls, and face Warden Monty! Go west for Galvona City or north through Amber Spine Pass to Fernhollow."] }
 
 [node name="OchrebasinQuarryGuide" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(400, 284)

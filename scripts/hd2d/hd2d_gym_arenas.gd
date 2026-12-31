@@ -30,7 +30,7 @@ const TRIAL_PROFILES: Dictionary = {
 	},
 	"trial_02_mirei": {
 		"trial_id": "trial_02_mirei",
-		"title": "GALVONA VOLT CIRCUIT GYM",
+		"title": "FERNHOLLOW VOLT GYM",
 		"subtitle": "WARDEN WINNIE · ELECTRIC / STEEL",
 		"element": "electric",
 		"warden_role": "marla",
@@ -405,7 +405,7 @@ static func _build_interactive_puzzle_props(stage: Node3D, anims: Array[Dictiona
 
 
 # ==============================================================================
-# GYM #2: GALVONA VOLT CIRCUIT GYM (15m x 17m — Mauville/Sunyshore Laser Labyrinth!)
+# GYM #2: FERNHOLLOW VOLT GYM (15m x 17m — Mauville/Sunyshore Laser Labyrinth!)
 # ==============================================================================
 static func _build_gym_02_volt_circuit(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var deck_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3E4C68"), Vector3.ONE * 0.84, 0.54, true)

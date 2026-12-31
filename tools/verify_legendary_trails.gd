@@ -1,0 +1,109 @@
+extends Node
+
+const Trail = preload("res://scripts/world/legendary_trail.gd")
+const Kit = preload("res://ui/field_kit.gd")
+var failures := 0
+var checks := 0
+
+
+func check(ok: bool, description: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		print("[FAIL] ", description)
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	call_deferred("_run")
+
+
+# Simulate the end of each step, including automatic movement over thin ice.
+func reachable(path: Control) -> Dictionary:
+	var seen := {path.start:true}
+	var queue := [path.start]
+	while not queue.is_empty():
+		var pos: Vector2i = queue.pop_front()
+		for dir in [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]:
+			var end: Vector2i = pos + dir
+			if not path.cells.has(end): continue
+			var side := Vector2i(dir.y,dir.x)
+			while path.kind == "ice" and path.cells.has(end+dir) and not path.cells.has(end+side) and not path.cells.has(end-side):
+				end += dir
+			if not seen.has(end):
+				seen[end] = true
+				queue.append(end)
+	return seen
+
+
+func _run() -> void:
+	GameState.reset_for_new_game(false)
+	GameState.party = [GameState.create_creature("kindlony", 10)]
+	var records: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/legendary_canon_domains.json"))
+	var rooms := 0
+	for file in DirAccess.get_files_at("res://overworld/sanctuaries/"):
+		if not file.ends_with(".tscn"): continue
+		var scene := "res://overworld/sanctuaries/" + file
+		var chamber: Node = load(scene).instantiate()
+		var id := Trail.species_at(scene)
+		check(id == chamber.legendary_species_id and not Trail.blueprint(id).is_empty(), file)
+		rooms += 1
+		chamber.free()
+	records.merge(Trail.EXTRA)
+	var path := Trail.new()
+	for id in records:
+		var data: Dictionary = records[id]
+		check(Trail.PATHS.has(data.trail) and (Trail.EXTRA.has(id) or Kit.STOPS.has(data.departure)),id)
+		path.configure(id)
+		var seen := reachable(path)
+		check(seen.has(path.goal) and path.marks.size() == 2 and path.marks[0] != path.marks[1], id + " destination")
+		check(not path.survey(), id + " start")
+		for point in path.marks:
+			path.tile = point
+			check(seen.has(point) and path.survey() and path.trail_lights.has(point), id + " clue")
+	path.free()
+	var kit := Kit.new()
+	kit.origin = "sparkcrag"
+	kit.show_page("habitats")
+	check(kit.rows.size()==Kit.STOPS.size() and kit.rows[kit.index][0]=="sparkcrag", "local routes")
+	var total := 0
+	for town in kit.departures:
+		for row in kit.departures[town]:
+			total += 1
+			kit.trailhead = town
+			check(not kit._departure_rule(row).is_empty(), row[0]+" locked")
+			check(row[4].departure == town, row[0]+" departure")
+	kit.trailhead = "sparkcrag"
+	kit.show_page("sightings")
+	GameState.set_flag("champion_defeated", true, false)
+	for row in kit.rows:
+		if row[0] == "zapdos":
+			check(kit._departure_rule(row) == "", "power plant open")
+			kit.origin = "bogstilt"
+			check(not kit._departure_rule(row).is_empty(), "wrong town")
+			kit.origin = "sparkcrag"
+			GameState.chrono_rift_caught["zapdos"] = true
+			check(not kit._departure_rule(row).is_empty(), "duplicate denied")
+	kit.free()
+	for id in ["articuno","zapdos","rayquaza","mew","groudon","giratina","glaciopleur","kyogre","tyranitar","ochregeist"]:
+		var hike := Trail.new()
+		call_deferred("_walk",hike)
+		var arrived := await hike.explore(self,id)
+		check(not arrived and not get_tree().paused, id+" cancel")
+	print("HABITATS SUMMARY ", records.size()," routes, ",rooms," entrances, ",total," departures, ",checks," checks, ",failures," failures")
+	get_tree().quit(1 if failures else 0)
+
+
+func _walk(hike: Control) -> void:
+	await get_tree().process_frame
+	var key := InputEventKey.new()
+	key.keycode = KEY_W
+	key.pressed = true
+	hike._input(key)
+	for i in 10: await get_tree().process_frame
+	check(hike.tile == hike.start + Vector2i.UP, hike.species+" walk")
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("res://.godot/atlas_"+hike.species+".png")
+	key.keycode = KEY_ESCAPE
+	hike._input(key)

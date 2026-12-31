@@ -5172,7 +5172,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 			and str(d_nurse.get("during_heal", "")).contains("just a moment")
 			and str(d_nurse.get("after_heal", "")).contains("fighting fit")
 			and not (d_mart.get("lines", PackedStringArray()) as PackedStringArray).is_empty()
-			and str((d_mart["lines"] as PackedStringArray)[0]).contains("Capture Orbs")
+			and str((d_mart["lines"] as PackedStringArray)[0]).contains("Poké Balls")
 			and not (d_pc.get("lines", PackedStringArray()) as PackedStringArray).is_empty()
 			and str((d_pc["lines"] as PackedStringArray)[0]).contains("AmberBox Storage System")
 			and not (d_wait.get("lines", PackedStringArray()) as PackedStringArray).is_empty()
@@ -5183,7 +5183,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 
 	_check(
 		med_tray_ok_423 and med_orbs_colored_423 and med_anim_ok_423 and med_interactions_ok_423 and med_dialogue_ok_423,
-		"Med-Bay 1F Cozy Pokémon Center Overhaul (Two-Tone Crimson/Obsidian/Ivory Capture Orbs in HealingTray, 3-Orb Heal Pulse, Curved Counter, Left Tech-Mart, Right PC/Waiting Nook, 2F Lift & Warm Dialogue) verified",
+		"Med-Bay 1F Cozy Pokémon Center Overhaul (Two-Tone Crimson/Obsidian/Ivory Poké Balls in HealingTray, 3-Orb Heal Pulse, Curved Counter, Left Tech-Mart, Right PC/Waiting Nook, 2F Lift & Warm Dialogue) verified",
 		"tray=%s colored=%s anim=%s interact=%s dlg=%s" % [
 			str(med_tray_ok_423), str(med_orbs_colored_423), str(med_anim_ok_423), str(med_interactions_ok_423), str(med_dialogue_ok_423)
 		]

@@ -35,6 +35,17 @@ func _run() -> void:
 	await get_tree().physics_frame
 	var kit := Kit.new()
 	kit.open(z)
+	kit.show_page("habitats")
+	check(kit.rows[kit.index][0] == "tideglass_cove", "Habitat guide highlights the departure town")
+	check(kit.departures.has("nearby"), "Local sea cave entrances remain discoverable on foot")
+	if kit.departures.has("nearby"):
+		kit.index = 0
+		await kit.choose()
+		check(kit.trailhead == "nearby" and kit.rows.any(func(row): return row[0] == "kyogre"), "Kyogre route still uses its local relic")
+		for i in kit.rows.size():
+			kit.index = i
+			check(not kit.details().is_empty(), "Walking directions for " + str(kit.rows[i][0]))
+		kit._back()
 	kit.show_page("journal")
 	check(kit.rows.is_empty(), "Journal keeps unaccepted quests hidden")
 	kit.show_page("home")

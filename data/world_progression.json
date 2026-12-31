@@ -822,7 +822,7 @@
       "location_id": "sparkcrag",
       "required_key_items": ["KEY_AMBER_CUTTER"],
       "required_flags": ["apex_trial_3_cleared"],
-      "description": "Central Kindle Isles multi-department market selling TMs, specialty Capture Orbs, berries, and battle items."
+      "description": "Central Kindle Isles multi-department market selling TMs, specialty Poké Balls, berries, and battle items."
     },
     {
       "id": "hidden_talon_base",

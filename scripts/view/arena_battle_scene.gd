@@ -3999,7 +3999,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		"header_title": v_header,
 		"is_trainer": is_trainer_mode,
 		"trainer_name": opp_trainer_name,
-		"trainer_quote": trainer_quote,
+		"trainer_quote": _plain_battle_quote(trainer_quote),
 		"defeated_species_name": defeated_sp_name,
 		"prize_total": prize_total,
 		"prize_doubled": bool(prize_res.get("doubled", false)),
@@ -6730,7 +6730,7 @@ func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
 		if bool(ctx.get("show_pre_battle_dialogue_box", false)):
 			_present_battle_dialogue_box(spk, last_battle_dialogue_lines)
 		else:
-			enqueue_battle_toast("%s: \"%s\"" % [spk, str(pre_arr[0])], Color("#1A1B20"), Color("#C8944A"), Color("#FFF2CE"), 3.4)
+			enqueue_battle_toast("%s: \"%s\"" % [spk, _plain_battle_quote(str(pre_arr[0]))], Color("#1A1B20"), Color("#C8944A"), Color("#FFF2CE"), 3.4)
 
 
 func trigger_battle_dialogue_mid(event_key: String) -> String:
@@ -6752,9 +6752,14 @@ func trigger_battle_dialogue_mid(event_key: String) -> String:
 	_battle_dialogue_fired[clean_key] = true
 	_last_mid_dialogue_time = _battle_elapsed_sec
 	var spk := str(_battle_dialogue_entry.get("speaker", "Trainer"))
-	var banner := "%s: \"%s\"" % [spk, line]
+	var banner := "%s: \"%s\"" % [spk, _plain_battle_quote(line)]
 	enqueue_battle_toast(banner, Color("#1A1B20"), Color("#F4A236"), Color("#FFF4D4"), 3.4)
 	return line
+
+
+func _plain_battle_quote(line: String) -> String:
+	# Only dialogue boxes consume portrait animation cues.
+	return GameState.format_story_text(str(CharacterArchetypeRegistry.parse_mood_tags(line).get("clean_text", line)))
 
 
 func _trigger_post_battle_dialogue(did_win: bool) -> void:
@@ -6776,7 +6781,7 @@ func _trigger_post_battle_dialogue(did_win: bool) -> void:
 	if last_battle_dialogue_lines.is_empty():
 		return
 	var toast_line := defeat_quote if (did_win and not defeat_quote.is_empty()) else str(last_battle_dialogue_lines[0])
-	enqueue_battle_toast("%s: \"%s\"" % [spk, toast_line], Color("#1A1B20"), Color("#C8944A"), Color("#FFF2CE"), 4.2)
+	enqueue_battle_toast("%s: \"%s\"" % [spk, _plain_battle_quote(toast_line)], Color("#1A1B20"), Color("#C8944A"), Color("#FFF2CE"), 4.2)
 	if DisplayServer.get_name() != "headless" and bool(_battle_context.get("show_post_battle_dialogue_box", false)):
 		_present_battle_dialogue_box(spk, last_battle_dialogue_lines)
 

@@ -1040,7 +1040,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "METROPOLIS TRAINER ALMANAC",
 		"bookshelf_lines": [
-			"League Trivia: 'Galvona's Arena hosts Triassic Circuit challenges, while Warden Winnie's full Hydro-Volt Trial crackles south in Fernhollow!'",
+			"League Trivia: 'Galvona's Arena hosts Triassic Circuit challenges, while Warden Winnie's full Hydro-Volt Trial sits on the north bank in Fernhollow!'",
 		],
 		"hearth_title": "LOUNGE ESPRESSO BAR",
 		"hearth_lines": [
@@ -3067,7 +3067,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	shopper2.name = "MartSecondShopperNPC"
 	shopper2.pixel_font = pixel_font
 	shopper2.speaker_name_override = "Rookie Shopper Pip" if second_role == "youngster" else "Field Scout Talia"
-	shopper2.custom_line_override = "If you buy 10 Capture Orbs at once or check the Field Gear shelves, you'll never get caught short when a Shiny pops up!"
+	shopper2.custom_line_override = "If you buy 10 Poké Balls at once or check the Field Gear shelves, you'll never get caught short when a Shiny pops up!"
 	shopper2.position = Vector2(-34.0, 36.0)
 	shopper2.enable_stroll = true
 	shopper2.stroll_axis = Vector2.RIGHT
@@ -3084,7 +3084,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	mart_pet.sprite_height_m = 0.72
 	mart_pet.position = Vector2(92.0, 50.0)
 	mart_pet.flavor_lines = PackedStringArray([
-		"The shopkeeper's cheerful Trilobug wiggles its antennae near the freshly polished Capture Orb display!",
+		"The shopkeeper's cheerful Trilobug wiggles its antennae near the freshly polished Poké Ball display!",
 	])
 	parent.add_child(mart_pet)
 	_preset_ambient_creatures.append(mart_pet)
@@ -3691,8 +3691,8 @@ class _TechMartClerk extends StaticBody2D:
 			AudioManager.play_ui_sfx("dialogue")
 		_greeting_opened_msec = Time.get_ticks_msec()
 		var dlg := DialogueDatabase.get_dialogue("medbay_mart_clerk")
-		var lines: PackedStringArray = dlg.get("lines", PackedStringArray(["Welcome! Stocking up on Capture Orbs or Medicine before heading out to Route 1?"])) as PackedStringArray
-		var msg := str(lines[0]) if not lines.is_empty() else "Welcome! Stocking up on Capture Orbs or Medicine before heading out to Route 1?"
+		var lines: PackedStringArray = dlg.get("lines", PackedStringArray(["Welcome! Stocking up on Poké Balls or Medicine before heading out to Route 1?"])) as PackedStringArray
+		var msg := str(lines[0]) if not lines.is_empty() else "Welcome! Stocking up on Poké Balls or Medicine before heading out to Route 1?"
 		_greeting_layer = CanvasLayer.new()
 		_greeting_layer.name = "TechMartGreetingLayer"
 		_greeting_layer.layer = 66

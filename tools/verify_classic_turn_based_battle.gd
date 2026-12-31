@@ -217,6 +217,7 @@ func _test_wild_boot_and_idle_no_dot() -> void:
 func _test_classic_protect_and_realtime_state() -> void:
 	_make_test_party()
 	var arena := await _spawn_arena({"mode": "wild", "species_id": "pyrodon", "level": 24, "is_simulated": true}, true)
+	_check(arena._plain_battle_quote("[mood=surprised]Ack!") == "Ack!", "Results strip portrait cues from trainer quotes")
 	var attacker := arena.player_battler
 	var defender := arena.enemy_battler
 	var move := MoveDatabase.get_move("water_gun")

@@ -14314,7 +14314,7 @@ func revoke_bicycle() -> void:
 	set_riding_bicycle(false)
 
 
-func grant_bicycle(save_now: bool = false) -> bool:
+func grant_bicycle(save_now: bool = false, show_banner: bool = true) -> bool:
 	var already := has_bicycle()
 	bag.erase("amber_drive_sprocket")
 	bag.erase("recovered_paleo_bike")
@@ -14328,7 +14328,7 @@ func grant_bicycle(save_now: bool = false) -> bool:
 		registered_key_item = "bicycle"
 	if not already:
 		bicycle_obtained.emit()
-		if _should_show_item_obtained_banner():
+		if show_banner and _should_show_item_obtained_banner():
 			HUDToastManager.show_item_obtained("bicycle", 1, "received", true, "Paleo-Bike")
 	if save_now:
 		save_game()
@@ -17442,7 +17442,7 @@ func can_use_catch_orb_in_battle(battle_context: Dictionary) -> Dictionary:
 		return {
 			"allowed": false,
 			"reason": "ultra_necrozma_boss",
-			"notice": "ULTRA NECROZMA'S BLINDING AURA DEFLECTS ALL CAPTURE ORBS! DEFEAT IT FIRST!",
+			"notice": "ULTRA NECROZMA'S BLINDING AURA DEFLECTS ALL POKÉ BALLS! DEFEAT IT FIRST!",
 		}
 	if bool(battle_context.get("uncatchable", false)) or (battle_context.has("allow_catch") and not bool(battle_context.get("allow_catch", true))):
 		return { "allowed": false, "reason": "uncatchable_boss", "notice": "A dark distortion repels your Catch Orb!" }

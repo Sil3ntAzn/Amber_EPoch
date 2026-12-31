@@ -749,7 +749,7 @@ static func _populate_ochrebasin_live(zone: OverworldZone2D) -> int:
 				"Rest up at the Med-Bay, grab berries by the oasis, and step inside Basalt Stadium whenever you're ready to test your mettle against Triassic Rock & Fire!",
 			],
 			2: [
-				"Good fire in your eyes! With the Basalt Emblem on your rig, head south to Fernhollow for Warden Winnie's Hydro-Volt Trial—or west into Galvona City!",
+				"Take the north gate to Fernhollow. Cross the river by either bridge. See the lights flicker? That's Winnie testing the gym circuit.",
 			],
 			3: [
 				"All the Basin Wardens felt that tremor from Caldera. March north to Camp Cretacea once you hold all eight emblems—we'll be there to see you off!",

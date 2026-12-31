@@ -441,7 +441,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 				"triggers_battle": false,
 				"battle_id": "",
 				"lines": PackedStringArray([
-					"Welcome! Stocking up on Capture Orbs or Medicine before heading out to Route 1?",
+					"Welcome! Stocking up on Poké Balls or Medicine before heading out to Route 1?",
 				]),
 			}
 

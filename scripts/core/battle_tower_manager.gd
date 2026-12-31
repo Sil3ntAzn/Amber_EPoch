@@ -704,7 +704,7 @@ func end_factory_run(reason: String = "completed", auto_save: bool = false) -> D
 
 const WARDEN_TOURNAMENT_ROSTER: Array[Dictionary] = [
 	{ "id": "warden_taro", "name": "Warden Monty", "title": "Ochre Town Basalt Warden", "ace": "tricerock", "team": ["sapshell", "trilobug", "tricerock"], "postgame": false },
-	{ "id": "warden_mirei", "name": "Warden Winnie", "title": "Galvona Volt Warden", "ace": "fulgurops", "team": ["pteravolt", "ankylith", "fulgurops"], "postgame": false },
+	{ "id": "warden_mirei", "name": "Warden Winnie", "title": "Fernhollow Volt Warden", "ace": "fulgurops", "team": ["pteravolt", "ankylith", "fulgurops"], "postgame": false },
 	{ "id": "warden_garrick", "name": "Warden Hector", "title": "Kilnwick Caldera Warden", "ace": "ashenmaw", "team": ["velorix", "tricerock", "ashenmaw"], "postgame": false },
 	{ "id": "warden_soren", "name": "Warden Agatha", "title": "Bogstilt Mire Warden", "ace": "resinmaw", "team": ["sapshell", "tentacruel", "resinmaw"], "postgame": false },
 	{ "id": "warden_yara", "name": "Warden Marina", "title": "Nautilus Reef Warden", "ace": "monsoodon", "team": ["lutrickle", "nautilore", "monsoodon"], "postgame": false },

@@ -8,6 +8,7 @@ extends StaticBody2D
 
 # These four relics were catalogued but had no source. A Champion can
 # extract each one at its own monument, including on pre-update saves.
+const Habitat := preload("res://scripts/world/legendary_trail.gd")
 const RELIC_SCANS := {
 	"cryo_shard": "A tooth of blue ice slides free of a fossil jaw.",
 	"storm_glass_prism": "Lightning in a fossil wing splits into seven colors.",
@@ -57,6 +58,8 @@ func _process(delta: float) -> void:
 func get_interact_prompt() -> String:
 	if _can_scan_relic():
 		return "SCAN FOSSIL"
+	var id := Habitat.species_at(chamber_scene_path)
+	if not id.is_empty(): return "EXPLORE " + str(Habitat.blueprint(id).domain_name).to_upper()
 	return "ENTER %s" % shrine_title.to_upper()
 
 
@@ -98,13 +101,21 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.02, -2.0)
 		if HUDToastManager != null and HUDToastManager.has_method("show_banner"):
-			HUDToastManager.show_banner("SANCTUARY LOCKED", str(check["reason"]), accent_color, 2.8)
+			HUDToastManager.show_banner("PATH CLOSED", str(check["reason"]), accent_color, 2.8)
 		shrine_blocked.emit(str(check["reason"]))
 		return check
 
 	_is_entering = true
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
+
+	var id := Habitat.species_at(chamber_scene_path)
+	if perform_scene_change and is_instance_valid(player) and not id.is_empty():
+		var trail := Habitat.new()
+		if not await trail.explore(self, id):
+			if is_instance_valid(player): player.set_movement_locked(false)
+			_is_entering = false
+			return { "ok": false, "reason": "left_trail" }
 
 	var current_scene_path := ""
 	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:

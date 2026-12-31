@@ -68,7 +68,7 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 		"id": "warden_volt",
 		"name": "Warden Winnie",
 		"role": "warden_volt",
-		"title": "Galvona Volt Warden",
+		"title": "Fernhollow Volt Warden",
 		"course_name": "Course II · Charged Sap Fritters",
 		"ace": "fulgurops",
 		"team": ["pteravolt", "ankylith", "fulgurops"],

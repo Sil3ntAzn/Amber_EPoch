@@ -1,6 +1,9 @@
 extends Control
 
 # Field Kit is a world modal. It never replaces the active map during a dive.
+const Habitat := preload("res://scripts/world/legendary_trail.gd")
+var departures := {}
+var trailhead := ""
 const STOPS := ["basalt_haven", "ochrebasin", "fernhollow", "sparkcrag", "ashcradle", "bogstilt", "tideglass_cove", "frosthearth", "cycad_spire", "drakeperch", "rimwatch_camp"]
 const Trails := preload("res://scripts/quests/guardian_trails.gd")
 var trail := ""
@@ -235,7 +238,44 @@ func show_page(next: String, message := "") -> void:
 	rows = []
 	match page:
 		"home":
-			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"]]
+			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"], ["habitats", "Legendary habitats"]]
+		"habitats":
+			departures.clear()
+			# Existing world encounters keep their own quest/relic gates. Give
+			# walking directions to the live object, including on side islands.
+			if is_instance_valid(zone) and is_instance_valid(zone.player):
+				var nearby := []
+				for gate in get_tree().get_nodes_in_group("legendary_sanctuary_shrines"):
+					if not zone.is_ancestor_of(gate): continue
+					var local_id := Habitat.species_at(gate.chamber_scene_path)
+					if local_id.is_empty(): continue
+					var name_text := str(GameState.get_species_data(local_id).get("display_name",local_id.capitalize()))
+					var distance: Vector2 = gate.global_position - zone.player.global_position
+					var n := roundi(absf(distance.y)/16.0)
+					var e := roundi(absf(distance.x)/16.0)
+					var directions := ""
+					if n: directions += "%d %s  " % [n, "north" if distance.y < 0 else "south"]
+					if e: directions += "%d %s" % [e, "west" if distance.x < 0 else "east"]
+					var status := str(gate.can_enter().reason)
+					if GameState.is_species_caught(local_id): status = "Already recorded."
+					nearby.append([local_id, name_text, "%s\n%s\n%s" % [Habitat.blueprint(local_id).domain_name, directions if directions else "Right here.", status if status else "Explore the marked entrance."]])
+				if not nearby.is_empty():
+					rows.append(["nearby", "On foot nearby"])
+					departures.nearby = nearby
+			for town in STOPS:
+				departures[town] = []
+			for tier in ChronoRiftManager.get_rift_tiers():
+				var tid := str(tier.tier_id)
+				for entry in ChronoRiftManager.get_available_rift_species(tid, false):
+					var bp := Habitat.blueprint(entry.species_id)
+					if not bp.has("departure"): continue
+					departures[bp.departure].append([entry.species_id, ("+ " if entry.is_caught else "") + str(entry.display_name), tid, entry, bp])
+			for town in STOPS:
+				if departures[town].is_empty(): continue
+				rows.append([town, ("> " if origin == town else "") + Trails.town(town)])
+				if town == origin: index = rows.size()-1
+		"sightings":
+			rows = departures[trailhead]
 		"trails":
 			rows = [["training", "Tri-Core training"]]
 			var done := 0
@@ -326,6 +366,15 @@ func show_page(next: String, message := "") -> void:
 func details() -> String:
 	if not note.is_empty():
 		return note
+	if page == "habitats" and not rows.is_empty():
+		var town: String = rows[index][0]
+		if town == "nearby": return "Local tracks and directions in tiles from where you stand. Walk to the sign and press E."
+		return "%d sightings. %s\n+ marks a catch." % [departures[town].size(), "Choose a local trail." if town == origin else "Check the list here. Start the hike from %s." % Trails.town(town)]
+	if page == "sightings":
+		if trailhead == "nearby": return rows[index][2]
+		var row: Array = rows[index]
+		var req := _departure_rule(row)
+		return "%s   Lv.%d\n%s" % [row[4].domain_name, int(row[3].get("level",75)), req if req != "" else str(Habitat.PATHS[row[4].trail][4]) + " to find the trail."]
 	if page == "trails":
 		var id := str(rows[index][0])
 		if id == "training":
@@ -353,7 +402,7 @@ func details() -> String:
 			"Cycadia • Fruit ripens a day before it flowers. Basil makes jam on Tuesday and picks the berries on Wednesday.",
 		][index]
 	if page == "home":
-		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Follow ten witnesses to their shrines. Train your trios here.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen.", "Old stories, odd sightings, and a job for a swimmer."][index]
+		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Follow ten witnesses to their shrines. Train your trios here.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen.", "Old stories, odd sightings, and a job for a swimmer.", "Find a legendary by town. Follow its tracks to a distant habitat. The > marks your current stop."][index]
 	return "No reachable destination right now."
 
 
@@ -364,11 +413,54 @@ func _teach(slot: int) -> void:
 	show_page("home", "%s learned %s!" % [GameState.party[pupil].display_name, technique.capitalize()] if ok else "Could not teach that move.")
 
 
+func _departure_rule(row: Array) -> String:
+	if origin != trailhead: return "Depart from " + Trails.town(trailhead) + "."
+	if not SideStoryManager.is_rift_tier_unlocked(row[2]):
+		return "Complete the League or advance Echoes of the Accord." if row[2] == "canon_domains_rift" else "Advance Echoes of the Accord to unlock this trail."
+	if not ChronoRiftManager.is_rift_entry_unlocked(row[3]): return "Finish the Accord and collect the remaining seals."
+	if GameState.get_first_battle_ready_party_index() < 0: return "Rest your party first."
+	if ChronoRiftManager.is_rift_legendary_caught(row[0]): return "Already recorded. Rematches are available at the rift."
+	return ""
+
+
+func _hike(row: Array) -> void:
+	if not _departure_rule(row).is_empty():
+		AudioManager.play_sfx("ui_cancel")
+		return
+	busy = true
+	var path := Habitat.new()
+	var arrived := await path.explore(zone, row[0])
+	busy = false
+	if not arrived or not _departure_rule(row).is_empty(): return
+	var ctx := ChronoRiftManager.build_rift_battle_context(row[0], row[2])
+	if ctx.is_empty(): return
+	var scene := zone.scene_file_path
+	var pos := zone.player.global_position
+	var facing := zone.player.facing_dir
+	close()
+	GameState.pending_battle_context = ctx
+	if ctx.enter_canon_domain:
+		GameState.pending_legendary_level = ctx.enemy_level
+		GameState.enter_canon_legendary_domain(row[0], scene, pos, facing)
+	else:
+		# Corrupted opponents retain their special battle and shadow rules.
+		GameState.snapshot_overworld_return_state(scene, pos, facing)
+		GameState.transition_to_scene("res://scenes/arena_battle.tscn", "")
+
+
 func choose() -> void:
 	if busy or rows.is_empty():
 		return
 	var key: Variant = rows[index][0]
 	match page:
+		"habitats":
+			trailhead = key
+			show_page("sightings")
+		"sightings":
+			if trailhead == "nearby":
+				close()
+			else:
+				await _hike(rows[index])
 		"home":
 			if key == "bike":
 				var p := zone.player
@@ -594,7 +686,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _back() -> void:
-	if page == "survey":
+	if page == "sightings":
+		show_page("habitats")
+		for i in rows.size():
+			if rows[i][0] == trailhead: index = i
+	elif page == "survey":
 		show_page("witness")
 	elif page in ["signature", "trait"]:
 		show_page("training")
@@ -646,7 +742,7 @@ func _draw() -> void:
 	draw_rect(Rect2(189, 54, 1, 142), Color("#375260"))
 	_text(Vector2(201, 66), ("NEXT STOP" if page == "home" else page.to_upper()) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>VISIBLE_ROWS else ""), MINT, 155)
 	draw_multiline_string(font, Vector2(201, 86), details(), HORIZONTAL_ALIGNMENT_LEFT, 154, 10, 8, PALE)
-	var action := "Confirm"
+	var action := "Walk" if page == "sightings" and trailhead == "nearby" else "Confirm"
 	if page == "journal" and not rows.is_empty():
 		action = "Unpin" if rows[index][0] == GameState.get_flag(GameState.TRACKED_QUEST, "") else "Pin quest"
 	_text(Vector2(22, 219), "↑ ↓  Select     E  %s     Esc  Back" % action, GOLD, 338)

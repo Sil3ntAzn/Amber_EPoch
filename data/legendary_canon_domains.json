@@ -20,7 +20,9 @@
       "domain_bgm": "kanto_birds_domain",
       "battle_bgm": "kanto_birds_battle",
       "encounter_sfx": "vfx_glacier_shatter"
-    }
+    },
+    "trail": "ice",
+    "departure": "frosthearth"
   },
   "zapdos": {
     "domain_name": "Kanto Power Plant",
@@ -43,7 +45,9 @@
       "domain_bgm": "kanto_birds_domain",
       "battle_bgm": "kanto_birds_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "turbine",
+    "departure": "sparkcrag"
   },
   "moltres": {
     "domain_name": "Mt. Ember Summit",
@@ -66,7 +70,9 @@
       "domain_bgm": "kanto_birds_domain",
       "battle_bgm": "kanto_birds_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "crater",
+    "departure": "ashcradle"
   },
   "mewtwo": {
     "domain_name": "Cerulean Cave",
@@ -89,7 +95,9 @@
       "domain_bgm": "mewtwo_domain",
       "battle_bgm": "mewtwo_battle",
       "encounter_sfx": "vfx_psychic_levitate"
-    }
+    },
+    "trail": "cave",
+    "departure": "ochrebasin"
   },
   "mew": {
     "domain_name": "Faraway Island — Deep Jungle Clearing",
@@ -112,10 +120,12 @@
       "domain_bgm": "mew_domain",
       "battle_bgm": "mew_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "articuno_galar": {
-    "domain_name": "Dyna Tree Hill — Psychic Canopy",
+    "domain_name": "Crown Tundra — Dyna Tree Flight",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
       "crystal_tree",
@@ -128,17 +138,19 @@
       "accent_glow": "#E068FF"
     },
     "entrance_vfx": "psychic_levitate",
-    "cry_text": "SHRR-EEEYK!! Violet psychic feathers drift beneath the giant crimson Dyna Tree!",
+    "cry_text": "A second shadow crosses the snow. Which bird is real?",
     "battle_habitat": "worldhearth_observatory",
     "audio": {
       "cry_file": "",
       "domain_bgm": "crown_tundra_domain",
       "battle_bgm": "crown_tundra_battle",
       "encounter_sfx": "vfx_psychic_levitate"
-    }
+    },
+    "trail": "ice",
+    "departure": "frosthearth"
   },
   "zapdos_galar": {
-    "domain_name": "Dyna Tree Hill — Gale Slope",
+    "domain_name": "Wild Area — Dyna Tree Run",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
       "crystal_tree",
@@ -151,17 +163,19 @@
       "accent_glow": "#FF9438"
     },
     "entrance_vfx": "thunder_strike",
-    "cry_text": "KRR-AAWK!! Blazing orange lightning-kicks shatter the rocky meadow beneath the Dyna Tree!",
+    "cry_text": "Stones fly as orange talons skid to a halt!",
     "battle_habitat": "obsidian_badlands",
     "audio": {
       "cry_file": "",
       "domain_bgm": "crown_tundra_domain",
       "battle_bgm": "crown_tundra_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "moltres_galar": {
-    "domain_name": "Dyna Tree Hill — Umbral Boughs",
+    "domain_name": "Isle of Armor — Dyna Tree Crossing",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
       "crystal_tree",
@@ -174,14 +188,16 @@
       "accent_glow": "#FF366C"
     },
     "entrance_vfx": "void_swoop",
-    "cry_text": "GYAA-OOOH!! Sinister crimson-black flames billow around the Dyna Tree's towering roots!",
+    "cry_text": "Dark fire traces the shoreline in a single sweep.",
     "battle_habitat": "obsidian_badlands",
     "audio": {
       "cry_file": "",
       "domain_bgm": "crown_tundra_domain",
       "battle_bgm": "crown_tundra_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "raikou": {
     "domain_name": "Burned Tower — Thunder Sanctum",
@@ -204,7 +220,9 @@
       "domain_bgm": "johto_beasts_domain",
       "battle_bgm": "johto_beasts_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "ruins",
+    "departure": "basalt_haven"
   },
   "entei": {
     "domain_name": "Burned Tower — Ember Sanctum",
@@ -227,7 +245,9 @@
       "domain_bgm": "johto_beasts_domain",
       "battle_bgm": "johto_beasts_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "ruins",
+    "departure": "basalt_haven"
   },
   "suicune": {
     "domain_name": "Burned Tower — Basement",
@@ -250,7 +270,9 @@
       "domain_bgm": "johto_beasts_domain",
       "battle_bgm": "johto_beasts_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "ruins",
+    "departure": "basalt_haven"
   },
   "lugia": {
     "domain_name": "Whirl Islands — Deepest Chamber",
@@ -273,7 +295,9 @@
       "domain_bgm": "lugia_domain",
       "battle_bgm": "lugia_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "ho_oh": {
     "domain_name": "Bell Tower — Sunset Rooftop",
@@ -296,7 +320,9 @@
       "domain_bgm": "ho_oh_domain",
       "battle_bgm": "ho_oh_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "celebi": {
     "domain_name": "Ilex Forest Shrine",
@@ -319,7 +345,9 @@
       "domain_bgm": "celebi_domain",
       "battle_bgm": "celebi_battle",
       "encounter_sfx": "vfx_time_freeze"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "regirock": {
     "domain_name": "Desert Ruins",
@@ -342,7 +370,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regice": {
     "domain_name": "Island Cave",
@@ -365,7 +395,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_glacier_shatter"
-    }
+    },
+    "trail": "vault",
+    "departure": "frosthearth"
   },
   "registeel": {
     "domain_name": "Ancient Tomb",
@@ -388,7 +420,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "latias": {
     "domain_name": "Southern Island — Crimson Grove",
@@ -411,7 +445,9 @@
       "domain_bgm": "eon_duo_domain",
       "battle_bgm": "eon_duo_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "latios": {
     "domain_name": "Southern Island — Azure Grove",
@@ -434,10 +470,12 @@
       "domain_bgm": "eon_duo_domain",
       "battle_bgm": "eon_duo_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "kyogre": {
-    "domain_name": "Cave of Origin — Marine Cave",
+    "domain_name": "Cave of Origin — Flooded Depths",
     "floor_layout": "cavern_pier",
     "prop_kit": [
       "submerged_pillars",
@@ -457,7 +495,9 @@
       "domain_bgm": "weather_trio_domain",
       "battle_bgm": "weather_trio_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "groudon": {
     "domain_name": "Cave of Origin — Magma Core",
@@ -480,7 +520,9 @@
       "domain_bgm": "weather_trio_domain",
       "battle_bgm": "weather_trio_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "crater",
+    "departure": "ashcradle"
   },
   "rayquaza": {
     "domain_name": "Sky Pillar Summit",
@@ -503,7 +545,9 @@
       "domain_bgm": "rayquaza_domain",
       "battle_bgm": "rayquaza_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "jirachi": {
     "domain_name": "Starlit Wishmaker Hill",
@@ -526,7 +570,9 @@
       "domain_bgm": "jirachi_domain",
       "battle_bgm": "jirachi_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "ruins",
+    "departure": "basalt_haven"
   },
   "deoxys": {
     "domain_name": "Birth Island",
@@ -549,7 +595,9 @@
       "domain_bgm": "deoxys_domain",
       "battle_bgm": "deoxys_battle",
       "encounter_sfx": "vfx_space_tear"
-    }
+    },
+    "trail": "rift",
+    "departure": "tideglass_cove"
   },
   "uxie": {
     "domain_name": "Lake Acuity — Acuity Cavern",
@@ -572,7 +620,9 @@
       "domain_bgm": "lake_trio_domain",
       "battle_bgm": "lake_trio_battle",
       "encounter_sfx": "vfx_psychic_levitate"
-    }
+    },
+    "trail": "ice",
+    "departure": "frosthearth"
   },
   "mesprit": {
     "domain_name": "Lake Verity — Verity Cavern",
@@ -595,7 +645,9 @@
       "domain_bgm": "lake_trio_domain",
       "battle_bgm": "lake_trio_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "bogstilt"
   },
   "azelf": {
     "domain_name": "Lake Valor — Valor Cavern",
@@ -618,7 +670,9 @@
       "domain_bgm": "lake_trio_domain",
       "battle_bgm": "lake_trio_battle",
       "encounter_sfx": "vfx_psychic_levitate"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "bogstilt"
   },
   "dialga": {
     "domain_name": "Spear Pillar — Temporal Rift",
@@ -641,7 +695,9 @@
       "domain_bgm": "dialga_palkia_domain",
       "battle_bgm": "dialga_palkia_battle",
       "encounter_sfx": "vfx_time_freeze"
-    }
+    },
+    "trail": "rift",
+    "departure": "rimwatch_camp"
   },
   "palkia": {
     "domain_name": "Spear Pillar — Spatial Rift",
@@ -664,7 +720,9 @@
       "domain_bgm": "dialga_palkia_domain",
       "battle_bgm": "dialga_palkia_battle",
       "encounter_sfx": "vfx_space_tear"
-    }
+    },
+    "trail": "rift",
+    "departure": "rimwatch_camp"
   },
   "giratina": {
     "domain_name": "Distortion World",
@@ -687,7 +745,9 @@
       "domain_bgm": "giratina_domain",
       "battle_bgm": "giratina_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "rift",
+    "departure": "rimwatch_camp"
   },
   "heatran": {
     "domain_name": "Stark Mountain — Inner Cavern",
@@ -710,7 +770,9 @@
       "domain_bgm": "sinnoh_legendary_domain",
       "battle_bgm": "sinnoh_legendary_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "crater",
+    "departure": "ashcradle"
   },
   "regigigas": {
     "domain_name": "Snowpoint Temple",
@@ -733,7 +795,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "vault",
+    "departure": "frosthearth"
   },
   "cresselia": {
     "domain_name": "Fullmoon Island",
@@ -756,7 +820,9 @@
       "domain_bgm": "lunar_duo_domain",
       "battle_bgm": "lunar_duo_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "rift",
+    "departure": "tideglass_cove"
   },
   "manaphy": {
     "domain_name": "Seaside Hollow — Hisui",
@@ -779,7 +845,9 @@
       "domain_bgm": "sinnoh_legendary_domain",
       "battle_bgm": "sinnoh_legendary_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "phione": {
     "domain_name": "Seaside Hollow — Tide Pool",
@@ -802,7 +870,9 @@
       "domain_bgm": "sinnoh_legendary_domain",
       "battle_bgm": "sinnoh_legendary_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "darkrai": {
     "domain_name": "Newmoon Island",
@@ -825,7 +895,9 @@
       "domain_bgm": "lunar_duo_domain",
       "battle_bgm": "lunar_duo_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "rift",
+    "departure": "tideglass_cove"
   },
   "shaymin": {
     "domain_name": "Flower Paradise",
@@ -848,7 +920,9 @@
       "domain_bgm": "shaymin_domain",
       "battle_bgm": "shaymin_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "arceus": {
     "domain_name": "Hall of Origin",
@@ -871,7 +945,9 @@
       "domain_bgm": "arceus_domain",
       "battle_bgm": "arceus_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "rift",
+    "departure": "rimwatch_camp"
   },
   "rotom": {
     "domain_name": "Old Chateau — 2F TV Room",
@@ -894,7 +970,9 @@
       "domain_bgm": "rotom_domain",
       "battle_bgm": "rotom_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "ruins",
+    "departure": "basalt_haven"
   },
   "victini": {
     "domain_name": "Liberty Garden — Lighthouse Basement",
@@ -917,7 +995,9 @@
       "domain_bgm": "victini_domain",
       "battle_bgm": "victini_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "ruins",
+    "departure": "basalt_haven"
   },
   "volcarona": {
     "domain_name": "Relic Castle — Inner Chamber",
@@ -940,7 +1020,9 @@
       "domain_bgm": "volcarona_domain",
       "battle_bgm": "volcarona_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "cobalion": {
     "domain_name": "Mistralton Cave — Guidance Chamber",
@@ -963,7 +1045,9 @@
       "domain_bgm": "swords_of_justice_domain",
       "battle_bgm": "swords_of_justice_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "terrakion": {
     "domain_name": "Victory Road — Trial Chamber",
@@ -986,7 +1070,9 @@
       "domain_bgm": "swords_of_justice_domain",
       "battle_bgm": "swords_of_justice_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "virizion": {
     "domain_name": "Pinwheel Forest — Rumination Field",
@@ -1009,10 +1095,12 @@
       "domain_bgm": "swords_of_justice_domain",
       "battle_bgm": "swords_of_justice_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "tornadus": {
-    "domain_name": "Abundant Shrine — Cyclone Peak",
+    "domain_name": "Unova — Roaming Squall",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
       "wooden_shrine",
@@ -1025,17 +1113,19 @@
       "accent_glow": "#72FFAA"
     },
     "entrance_vfx": "emerald_dive",
-    "cry_text": "TOOOR-NAAH!! Howling emerald-white gales spiral around the mountain shrine!",
+    "cry_text": "The stalks flatten in a perfect spiral!",
     "battle_habitat": "drakeperch_spire",
     "audio": {
       "cry_file": "",
       "domain_bgm": "forces_of_nature_domain",
       "battle_bgm": "forces_of_nature_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "thundurus": {
-    "domain_name": "Abundant Shrine — Thunder Peak",
+    "domain_name": "Unova — Thunderhead",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
       "wooden_shrine",
@@ -1048,14 +1138,16 @@
       "accent_glow": "#63E2FF"
     },
     "entrance_vfx": "thunder_strike",
-    "cry_text": "THUUN-DOOOR!! Forked azure lightning splits the storm clouds above the shrine!",
+    "cry_text": "Lightning leaps from cloud to cloud. Something is racing it!",
     "battle_habitat": "storm_glass_caverns",
     "audio": {
       "cry_file": "",
       "domain_bgm": "forces_of_nature_domain",
       "battle_bgm": "forces_of_nature_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "landorus": {
     "domain_name": "Abundant Shrine",
@@ -1078,10 +1170,12 @@
       "domain_bgm": "forces_of_nature_domain",
       "battle_bgm": "forces_of_nature_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "keldeo": {
-    "domain_name": "Ballimere Lake — Moor of Icirrus",
+    "domain_name": "Ballimere Lake — Lakeside Camp",
     "floor_layout": "cavern_pier",
     "prop_kit": [
       "aurora_rings",
@@ -1094,14 +1188,16 @@
       "accent_glow": "#72E8FF"
     },
     "entrance_vfx": "tidal_breach",
-    "cry_text": "KEEL-DEOO!! Silver mist parts across Ballimere Lake as Keldeo strides onto the stone islet!",
+    "cry_text": "The campfire goes quiet. Hooves skim the lake.",
     "battle_habitat": "coastal_lagoon",
     "audio": {
       "cry_file": "",
       "domain_bgm": "swords_of_justice_domain",
       "battle_bgm": "swords_of_justice_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "bogstilt"
   },
   "meloetta": {
     "domain_name": "Castelia Musical Stage",
@@ -1124,7 +1220,9 @@
       "domain_bgm": "meloetta_domain",
       "battle_bgm": "meloetta_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "ruins",
+    "departure": "basalt_haven"
   },
   "genesect": {
     "domain_name": "P2 Laboratory — Unova",
@@ -1147,7 +1245,9 @@
       "domain_bgm": "genesect_domain",
       "battle_bgm": "genesect_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "reshiram": {
     "domain_name": "Dragonspiral Tower — Blazing Summit",
@@ -1170,7 +1270,9 @@
       "domain_bgm": "tao_trio_domain",
       "battle_bgm": "tao_trio_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "zekrom": {
     "domain_name": "Dragonspiral Tower — Thunder Summit",
@@ -1193,7 +1295,9 @@
       "domain_bgm": "tao_trio_domain",
       "battle_bgm": "tao_trio_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "kyurem": {
     "domain_name": "Giant Chasm",
@@ -1216,7 +1320,9 @@
       "domain_bgm": "kyurem_domain",
       "battle_bgm": "kyurem_battle",
       "encounter_sfx": "vfx_glacier_shatter"
-    }
+    },
+    "trail": "ice",
+    "departure": "frosthearth"
   },
   "xerneas": {
     "domain_name": "Team Flare Secret HQ — Life Vault",
@@ -1239,7 +1345,9 @@
       "domain_bgm": "aura_trio_domain",
       "battle_bgm": "aura_trio_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "yveltal": {
     "domain_name": "Team Flare Secret HQ — Destruction Vault",
@@ -1262,7 +1370,9 @@
       "domain_bgm": "aura_trio_domain",
       "battle_bgm": "aura_trio_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "zygarde": {
     "domain_name": "Terminus Cave — Deepest Chamber",
@@ -1285,7 +1395,9 @@
       "domain_bgm": "aura_trio_domain",
       "battle_bgm": "aura_trio_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "cave",
+    "departure": "ochrebasin"
   },
   "diancie": {
     "domain_name": "Reflection Cave — Crystal Sanctum",
@@ -1308,7 +1420,9 @@
       "domain_bgm": "aura_trio_domain",
       "battle_bgm": "aura_trio_battle",
       "encounter_sfx": "vfx_prism_drain"
-    }
+    },
+    "trail": "cave",
+    "departure": "ochrebasin"
   },
   "hoopa": {
     "domain_name": "Desert Ring Ruins",
@@ -1331,7 +1445,9 @@
       "domain_bgm": "hoopa_domain",
       "battle_bgm": "hoopa_battle",
       "encounter_sfx": "vfx_space_tear"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "volcanion": {
     "domain_name": "Steaming Geyser Caldera",
@@ -1354,7 +1470,9 @@
       "domain_bgm": "volcanion_domain",
       "battle_bgm": "volcanion_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "crater",
+    "departure": "ashcradle"
   },
   "tapu_koko": {
     "domain_name": "Ruins of Conflict — Melemele",
@@ -1377,7 +1495,9 @@
       "domain_bgm": "tapu_guardians_domain",
       "battle_bgm": "tapu_guardians_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "tapu_lele": {
     "domain_name": "Ruins of Life — Akala",
@@ -1400,7 +1520,9 @@
       "domain_bgm": "tapu_guardians_domain",
       "battle_bgm": "tapu_guardians_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "tapu_bulu": {
     "domain_name": "Ruins of Abundance — Ula'ula",
@@ -1423,7 +1545,9 @@
       "domain_bgm": "tapu_guardians_domain",
       "battle_bgm": "tapu_guardians_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "tapu_fini": {
     "domain_name": "Ruins of Hope — Poni",
@@ -1446,7 +1570,9 @@
       "domain_bgm": "tapu_guardians_domain",
       "battle_bgm": "tapu_guardians_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "solgaleo": {
     "domain_name": "Altar of the Sunne — Poni Island",
@@ -1469,7 +1595,9 @@
       "domain_bgm": "solgaleo_lunala_domain",
       "battle_bgm": "solgaleo_lunala_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "lunala": {
     "domain_name": "Altar of the Moone — Poni Island",
@@ -1492,7 +1620,9 @@
       "domain_bgm": "solgaleo_lunala_domain",
       "battle_bgm": "solgaleo_lunala_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "necrozma": {
     "domain_name": "Megalo Tower Summit — Ultra Megalopolis",
@@ -1515,7 +1645,9 @@
       "domain_bgm": "necrozma_domain",
       "battle_bgm": "necrozma_battle",
       "encounter_sfx": "vfx_prism_drain"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "type_null": {
     "domain_name": "Aether Paradise — Conservation Lab",
@@ -1538,7 +1670,9 @@
       "domain_bgm": "aether_lab_domain",
       "battle_bgm": "aether_lab_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "silvally": {
     "domain_name": "Aether Paradise — RKS Observation Bay",
@@ -1561,7 +1695,9 @@
       "domain_bgm": "aether_lab_domain",
       "battle_bgm": "aether_lab_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "cosmog": {
     "domain_name": "Lake of the Sunne — Starlight Pool",
@@ -1584,7 +1720,9 @@
       "domain_bgm": "solgaleo_lunala_domain",
       "battle_bgm": "solgaleo_lunala_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "bogstilt"
   },
   "cosmoem": {
     "domain_name": "Lake of the Moone — Crescent Altar",
@@ -1607,7 +1745,9 @@
       "domain_bgm": "solgaleo_lunala_domain",
       "battle_bgm": "solgaleo_lunala_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "bogstilt"
   },
   "magearna": {
     "domain_name": "Clockwork Antique Workshop",
@@ -1630,7 +1770,9 @@
       "domain_bgm": "magearna_domain",
       "battle_bgm": "magearna_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "foundry",
+    "departure": "ashcradle"
   },
   "meltan": {
     "domain_name": "Ancient Foundry — Mystery Box Sanctum",
@@ -1653,7 +1795,9 @@
       "domain_bgm": "ancient_foundry_domain",
       "battle_bgm": "ancient_foundry_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "foundry",
+    "departure": "ashcradle"
   },
   "melmetal": {
     "domain_name": "Ancient Foundry — Molten Crucible Hall",
@@ -1676,7 +1820,9 @@
       "domain_bgm": "ancient_foundry_domain",
       "battle_bgm": "ancient_foundry_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "foundry",
+    "departure": "ashcradle"
   },
   "marshadow": {
     "domain_name": "Shadowed Alolan Dojo Courtyard",
@@ -1699,7 +1845,9 @@
       "domain_bgm": "marshadow_domain",
       "battle_bgm": "marshadow_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "zeraora": {
     "domain_name": "Lightning-Scarred Canyon Peak",
@@ -1722,7 +1870,9 @@
       "domain_bgm": "zeraora_domain",
       "battle_bgm": "zeraora_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "turbine",
+    "departure": "sparkcrag"
   },
   "nihilego": {
     "domain_name": "Ultra Deep Sea — Crystal Reef",
@@ -1745,7 +1895,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_ultra_wormhole"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "buzzwole": {
     "domain_name": "Ultra Jungle — Primeval Canopy",
@@ -1768,7 +1920,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_ultra_wormhole"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "pheromosa": {
     "domain_name": "Ultra Desert — Quartz Spires",
@@ -1791,7 +1945,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_ultra_wormhole"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "xurkitree": {
     "domain_name": "Ultra Plant — Voltage Forest",
@@ -1814,7 +1970,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "turbine",
+    "departure": "sparkcrag"
   },
   "celesteela": {
     "domain_name": "Ultra Crater — Basalt Launch Basin",
@@ -1837,7 +1995,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "crater",
+    "departure": "ashcradle"
   },
   "kartana": {
     "domain_name": "Ultra Forest — Origami Zen Grove",
@@ -1860,7 +2020,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "guzzlord": {
     "domain_name": "Ultra Ruin — Shattered Metropolis",
@@ -1883,7 +2045,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "stakataka": {
     "domain_name": "Poni Grove — Volcanic Clearing",
@@ -1906,7 +2070,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "blacephalon": {
     "domain_name": "Poni Grove — Starburst Clearing",
@@ -1929,7 +2095,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "poipole": {
     "domain_name": "Ultra Megalopolis Spire — Neon Terrace",
@@ -1952,7 +2120,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_ultra_wormhole"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "naganadel": {
     "domain_name": "Ultra Megalopolis Spire — Apex Nexus",
@@ -1975,7 +2145,9 @@
       "domain_bgm": "ultra_beast_domain",
       "battle_bgm": "ultra_beast_battle",
       "encounter_sfx": "vfx_ultra_wormhole"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "zacian": {
     "domain_name": "Slumbering Weald Shrine — Sword",
@@ -1998,7 +2170,9 @@
       "domain_bgm": "hero_duo_domain",
       "battle_bgm": "hero_duo_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "zamazenta": {
     "domain_name": "Slumbering Weald Shrine — Shield",
@@ -2021,7 +2195,9 @@
       "domain_bgm": "hero_duo_domain",
       "battle_bgm": "hero_duo_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "eternatus": {
     "domain_name": "Hammerlocke Energy Plant — Tower Summit",
@@ -2044,7 +2220,9 @@
       "domain_bgm": "eternatus_domain",
       "battle_bgm": "eternatus_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "turbine",
+    "departure": "sparkcrag"
   },
   "kubfu": {
     "domain_name": "Tower of Waters — Isle of Armor",
@@ -2067,7 +2245,9 @@
       "domain_bgm": "isle_of_armor_domain",
       "battle_bgm": "isle_of_armor_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "tower",
+    "departure": "cycad_spire"
   },
   "urshifu": {
     "domain_name": "Tower of Darkness — Isle of Armor",
@@ -2090,7 +2270,9 @@
       "domain_bgm": "isle_of_armor_domain",
       "battle_bgm": "isle_of_armor_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "tower",
+    "departure": "cycad_spire"
   },
   "zarude": {
     "domain_name": "Forest of Focus — Isle of Armor",
@@ -2113,7 +2295,9 @@
       "domain_bgm": "isle_of_armor_domain",
       "battle_bgm": "isle_of_armor_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "regieleki": {
     "domain_name": "Split-Decision Ruins — Volt Chamber",
@@ -2136,7 +2320,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "turbine",
+    "departure": "sparkcrag"
   },
   "regidrago": {
     "domain_name": "Split-Decision Ruins — Draco Chamber",
@@ -2159,7 +2345,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "glastrier": {
     "domain_name": "Crown Shrine — Glacial Summit",
@@ -2182,7 +2370,9 @@
       "domain_bgm": "crown_tundra_domain",
       "battle_bgm": "crown_tundra_battle",
       "encounter_sfx": "vfx_glacier_shatter"
-    }
+    },
+    "trail": "ice",
+    "departure": "frosthearth"
   },
   "spectrier": {
     "domain_name": "Crown Shrine — Spectral Summit",
@@ -2205,7 +2395,9 @@
       "domain_bgm": "crown_tundra_domain",
       "battle_bgm": "crown_tundra_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "vault",
+    "departure": "frosthearth"
   },
   "calyrex": {
     "domain_name": "Crown Shrine — Royal Summit",
@@ -2228,7 +2420,9 @@
       "domain_bgm": "crown_tundra_domain",
       "battle_bgm": "crown_tundra_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "ice",
+    "departure": "frosthearth"
   },
   "enamorus": {
     "domain_name": "Scarlet Bog — Crimson Mirelands",
@@ -2251,7 +2445,9 @@
       "domain_bgm": "forces_of_nature_domain",
       "battle_bgm": "forces_of_nature_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "mire",
+    "departure": "bogstilt"
   },
   "wo_chien": {
     "domain_name": "Grasswither Shrine — Paldea",
@@ -2274,7 +2470,9 @@
       "domain_bgm": "ruinous_quartet_domain",
       "battle_bgm": "ruinous_quartet_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "grove",
+    "departure": "fernhollow"
   },
   "chien_pao": {
     "domain_name": "Icerend Shrine — Paldea",
@@ -2297,7 +2495,9 @@
       "domain_bgm": "ruinous_quartet_domain",
       "battle_bgm": "ruinous_quartet_battle",
       "encounter_sfx": "vfx_glacier_shatter"
-    }
+    },
+    "trail": "ice",
+    "departure": "frosthearth"
   },
   "ting_lu": {
     "domain_name": "Groundblight Shrine — Paldea",
@@ -2320,7 +2520,9 @@
       "domain_bgm": "ruinous_quartet_domain",
       "battle_bgm": "ruinous_quartet_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "chi_yu": {
     "domain_name": "Firescourge Shrine — Paldea",
@@ -2343,7 +2545,9 @@
       "domain_bgm": "ruinous_quartet_domain",
       "battle_bgm": "ruinous_quartet_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "crater",
+    "departure": "ashcradle"
   },
   "koraidon": {
     "domain_name": "Area Zero Lab — Primal Cavern",
@@ -2366,7 +2570,9 @@
       "domain_bgm": "koraidon_miraidon_domain",
       "battle_bgm": "koraidon_miraidon_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "miraidon": {
     "domain_name": "Area Zero Lab — Future Cavern",
@@ -2389,7 +2595,9 @@
       "domain_bgm": "koraidon_miraidon_domain",
       "battle_bgm": "koraidon_miraidon_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "ogerpon": {
     "domain_name": "Dreaded Den — Oni Mountain",
@@ -2412,7 +2620,9 @@
       "domain_bgm": "ogerpon_domain",
       "battle_bgm": "ogerpon_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "okidogi": {
     "domain_name": "Loyalty Plaza — Oni Shrine Courtyard",
@@ -2435,7 +2645,9 @@
       "domain_bgm": "loyal_three_domain",
       "battle_bgm": "loyal_three_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "munkidori": {
     "domain_name": "Loyalty Plaza — Wisteria Torii Terrace",
@@ -2458,7 +2670,9 @@
       "domain_bgm": "loyal_three_domain",
       "battle_bgm": "loyal_three_battle",
       "encounter_sfx": "vfx_psychic_levitate"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "fezandipiti": {
     "domain_name": "Loyalty Plaza — Crimson Maple Overlook",
@@ -2481,7 +2695,9 @@
       "domain_bgm": "loyal_three_domain",
       "battle_bgm": "loyal_three_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "pecharunt": {
     "domain_name": "Oni Mountain — Mochi Sanctum",
@@ -2504,7 +2720,9 @@
       "domain_bgm": "loyal_three_domain",
       "battle_bgm": "loyal_three_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "walking_wake": {
     "domain_name": "Area Zero Crater — Primeval Basin",
@@ -2527,7 +2745,9 @@
       "domain_bgm": "koraidon_miraidon_domain",
       "battle_bgm": "koraidon_miraidon_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "iron_leaves": {
     "domain_name": "Area Zero Crater — Cybernetic Glade",
@@ -2550,7 +2770,9 @@
       "domain_bgm": "koraidon_miraidon_domain",
       "battle_bgm": "koraidon_miraidon_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "gouging_fire": {
     "domain_name": "Area Zero Crater — Sunlit Caldera Floor",
@@ -2573,7 +2795,9 @@
       "domain_bgm": "koraidon_miraidon_domain",
       "battle_bgm": "koraidon_miraidon_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "raging_bolt": {
     "domain_name": "Area Zero Crater — Thunder Rim",
@@ -2596,7 +2820,9 @@
       "domain_bgm": "koraidon_miraidon_domain",
       "battle_bgm": "koraidon_miraidon_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "iron_boulder": {
     "domain_name": "Area Zero Crater — Tachyon Ridge",
@@ -2619,7 +2845,9 @@
       "domain_bgm": "koraidon_miraidon_domain",
       "battle_bgm": "koraidon_miraidon_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "iron_crown": {
     "domain_name": "Area Zero Crater — Prism Overlook",
@@ -2642,7 +2870,9 @@
       "domain_bgm": "koraidon_miraidon_domain",
       "battle_bgm": "koraidon_miraidon_battle",
       "encounter_sfx": "vfx_prism_drain"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "terapagos": {
     "domain_name": "Area Zero Underdepths — Crystal Abyss",
@@ -2665,7 +2895,9 @@
       "domain_bgm": "terapagos_domain",
       "battle_bgm": "terapagos_battle",
       "encounter_sfx": "vfx_prism_drain"
-    }
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "fulguiraptor": {
     "domain_name": "Galvona Storm-Glass Spire",
@@ -2688,7 +2920,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "turbine",
+    "departure": "sparkcrag"
   },
   "pyrotitan": {
     "domain_name": "Caldera Mantle Crucible",
@@ -2711,7 +2945,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "crater",
+    "departure": "ashcradle"
   },
   "zephyrodon": {
     "domain_name": "Geyserwind Sky-Spine Perch",
@@ -2734,10 +2970,12 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "kretaclaw": {
-    "domain_name": "Ochre Town Tectonic Fault",
+    "domain_name": "Kilnwick — Tectonic Fault",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
       "basalt_pillars",
@@ -2757,7 +2995,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "foundry",
+    "departure": "ashcradle"
   },
   "glaciopleur": {
     "domain_name": "Whitecap Village Permafrost Trench",
@@ -2780,7 +3020,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_glacier_shatter"
-    }
+    },
+    "trail": "ice",
+    "departure": "frosthearth"
   },
   "mireloth": {
     "domain_name": "Bogstilt Tar-Amber Hollow",
@@ -2803,7 +3045,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "mire",
+    "departure": "bogstilt"
   },
   "sylvasaur": {
     "domain_name": "Fernhollow Elder Canopy Heart",
@@ -2826,10 +3070,12 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "bronzolith": {
-    "domain_name": "Kilnwick First-Accord Foundry",
+    "domain_name": "Basalt Haven — First Foundry",
     "floor_layout": "throne_hall",
     "prop_kit": [
       "iron_pillars",
@@ -2849,7 +3095,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_stone_awakening"
-    }
+    },
+    "trail": "foundry",
+    "departure": "ashcradle"
   },
   "aetherwing": {
     "domain_name": "Pteros Peak Stratosphere Altar",
@@ -2872,7 +3120,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "ochregeist": {
     "domain_name": "Bone Cathedral Spirit Gallery",
@@ -2895,10 +3145,12 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "ambrix": {
-    "domain_name": "Primeval Resin Prism Vault",
+    "domain_name": "Nautilus — Resin Grotto",
     "floor_layout": "glass_staircase",
     "prop_kit": [
       "prism_obelisks",
@@ -2918,7 +3170,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_prism_drain"
-    }
+    },
+    "trail": "cave",
+    "departure": "ochrebasin"
   },
   "chicxulux": {
     "domain_name": "K-Pg Astral Crater Rim",
@@ -2941,7 +3195,9 @@
       "domain_bgm": "amber_epoch_apex_domain",
       "battle_bgm": "amber_epoch_apex_battle",
       "encounter_sfx": "vfx_space_tear"
-    }
+    },
+    "trail": "rift",
+    "departure": "rimwatch_camp"
   },
   "accordia": {
     "domain_name": "Grand Accord Axis Sanctum",
@@ -2964,7 +3220,9 @@
       "domain_bgm": "accordia_domain",
       "battle_bgm": "accordia_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "rift",
+    "departure": "rimwatch_camp"
   },
   "ignition_fossil": {
     "domain_name": "Triassic Caldera Ignition Vein",
@@ -2987,7 +3245,9 @@
       "domain_bgm": "fossil_trio_domain",
       "battle_bgm": "fossil_trio_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "crater",
+    "departure": "ashcradle"
   },
   "conduit_fossil": {
     "domain_name": "Jurassic Storm-Glass Conduit Spire",
@@ -3010,7 +3270,9 @@
       "domain_bgm": "fossil_trio_domain",
       "battle_bgm": "fossil_trio_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "turbine",
+    "departure": "sparkcrag"
   },
   "extinction_fossil": {
     "domain_name": "Cretaceous K-Pg Impact Caldera",
@@ -3033,7 +3295,9 @@
       "domain_bgm": "fossil_trio_domain",
       "battle_bgm": "fossil_trio_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "cave",
+    "departure": "rimwatch_camp"
   },
   "shadow_lugia": {
     "domain_name": "Citadark Abyss",
@@ -3056,7 +3320,9 @@
       "domain_bgm": "shadow_anomaly_domain",
       "battle_bgm": "shadow_anomaly_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "shadow_ho_oh": {
     "domain_name": "Eclipse Bell Tower",
@@ -3079,7 +3345,9 @@
       "domain_bgm": "shadow_anomaly_domain",
       "battle_bgm": "shadow_anomaly_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "primal_dialga": {
     "domain_name": "Temporal Tower Pinnacle",
@@ -3102,7 +3370,9 @@
       "domain_bgm": "primal_dialga_domain",
       "battle_bgm": "primal_dialga_battle",
       "encounter_sfx": "vfx_time_freeze"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
   "armored_mewtwo": {
     "domain_name": "New Island Suppressor Chamber",
@@ -3125,7 +3395,9 @@
       "domain_bgm": "mewtwo_domain",
       "battle_bgm": "mewtwo_battle",
       "encounter_sfx": "vfx_psychic_levitate"
-    }
+    },
+    "trail": "lab",
+    "departure": "sparkcrag"
   },
   "crystal_onix": {
     "domain_name": "Sunburst Island Glass Cavern",
@@ -3148,398 +3420,434 @@
       "domain_bgm": "crystal_anomaly_domain",
       "battle_bgm": "crystal_anomaly_battle",
       "encounter_sfx": "vfx_glacier_shatter"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "enamorus_incarnate": {
-    "domain_name": "Starlit Glade Sanctum",
-    "floor_layout": "floating_islands",
+    "domain_name": "Scarlet Bog — Reed Beds",
+    "floor_layout": "cavern_pier",
     "prop_kit": [
-      "crystal_tree",
-      "glowing_moss"
+      "dead_twisted_trees",
+      "cherry_petals"
     ],
     "palette": {
-      "sky_top": "#140B29",
-      "sky_bottom": "#3B1E54",
-      "floor_tint": "#344E41",
-      "accent_glow": "#FF8FA3"
+      "sky_top": "#2A0E18",
+      "sky_bottom": "#7A2E44",
+      "floor_tint": "#5C363C",
+      "accent_glow": "#FF9AD2"
     },
     "entrance_vfx": "starfall_phase",
-    "cry_text": "ENAMORUS INCARNATE!! The pocket domain trembles as Enamorus Incarnate unveils its power!",
+    "cry_text": "ENAA-MOOOR!! Swirling spring-pink wind petals dance over the scarlet mireland pools!",
     "battle_habitat": "amber_canopy",
     "audio": {
       "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
+      "domain_bgm": "forces_of_nature_domain",
+      "battle_bgm": "forces_of_nature_battle",
       "encounter_sfx": "vfx_starfall_phase"
-    }
+    },
+    "trail": "mire",
+    "departure": "bogstilt"
   },
   "keldeo_ordinary": {
-    "domain_name": "Abyssal Tide Sanctum",
+    "domain_name": "Ballimere Lake — Island Shore",
     "floor_layout": "cavern_pier",
     "prop_kit": [
-      "waterfall_pillars",
-      "whirlpool_rings"
+      "aurora_rings",
+      "glowing_moss"
     ],
     "palette": {
-      "sky_top": "#020A1C",
-      "sky_bottom": "#0D2B52",
-      "floor_tint": "#1B3B5A",
-      "accent_glow": "#48CAE4"
+      "sky_top": "#0D243C",
+      "sky_bottom": "#2E6A94",
+      "floor_tint": "#4A6678",
+      "accent_glow": "#72E8FF"
     },
     "entrance_vfx": "tidal_breach",
-    "cry_text": "KELDEO ORDINARY!! The pocket domain trembles as Keldeo Ordinary unveils its power!",
+    "cry_text": "The campfire goes quiet. Hooves skim the lake.",
     "battle_habitat": "coastal_lagoon",
     "audio": {
       "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
+      "domain_bgm": "swords_of_justice_domain",
+      "battle_bgm": "swords_of_justice_battle",
       "encounter_sfx": "vfx_tidal_breach"
-    }
+    },
+    "trail": "lagoon",
+    "departure": "bogstilt"
   },
   "landorus_incarnate": {
-    "domain_name": "Primordial Amber Hall",
-    "floor_layout": "glass_staircase",
-    "prop_kit": [
-      "orbiting_plates",
-      "golden_light_pillars"
-    ],
-    "palette": {
-      "sky_top": "#1F170A",
-      "sky_bottom": "#5C4018",
-      "floor_tint": "#4A3B2C",
-      "accent_glow": "#FFD166"
-    },
-    "entrance_vfx": "plate_pillar",
-    "cry_text": "LANDORUS INCARNATE!! The pocket domain trembles as Landorus Incarnate unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_plate_pillar"
-    }
-  },
-  "shaymin_land": {
-    "domain_name": "Primordial Amber Hall — Shaymin Land",
-    "floor_layout": "glass_staircase",
-    "prop_kit": [
-      "orbiting_plates",
-      "golden_light_pillars"
-    ],
-    "palette": {
-      "sky_top": "#1F170A",
-      "sky_bottom": "#5C4018",
-      "floor_tint": "#4A3B2C",
-      "accent_glow": "#FFD166"
-    },
-    "entrance_vfx": "plate_pillar",
-    "cry_text": "SHAYMIN LAND!! The pocket domain trembles as Shaymin Land unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_plate_pillar"
-    }
-  },
-  "thundurus_incarnate": {
-    "domain_name": "Storm-Glass Chasm",
-    "floor_layout": "narrow_bridge",
-    "prop_kit": [
-      "storm_glass_shards",
-      "tesla_coils"
-    ],
-    "palette": {
-      "sky_top": "#121420",
-      "sky_bottom": "#2A2D43",
-      "floor_tint": "#4A4E69",
-      "accent_glow": "#FFD166"
-    },
-    "entrance_vfx": "thunder_strike",
-    "cry_text": "THUNDURUS INCARNATE!! The pocket domain trembles as Thundurus Incarnate unveils its power!",
-    "battle_habitat": "storm_glass_caverns",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_thunder_strike"
-    }
-  },
-  "tornadus_incarnate": {
-    "domain_name": "Stratosphere Bridge",
+    "domain_name": "Abundant Shrine — Harvest Walk",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
-      "draconid_columns",
-      "storm_clouds"
+      "wooden_shrine",
+      "golden_lanterns"
     ],
     "palette": {
-      "sky_top": "#0B2545",
-      "sky_bottom": "#134074",
-      "floor_tint": "#4A5759",
-      "accent_glow": "#90E0EF"
-    },
-    "entrance_vfx": "emerald_dive",
-    "cry_text": "TORNADUS INCARNATE!! The pocket domain trembles as Tornadus Incarnate unveils its power!",
-    "battle_habitat": "drakeperch_spire",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_emerald_dive"
-    }
-  },
-  "urshifu_single_strike": {
-    "domain_name": "Primordial Amber Hall — Urshifu Single Strike",
-    "floor_layout": "glass_staircase",
-    "prop_kit": [
-      "orbiting_plates",
-      "golden_light_pillars"
-    ],
-    "palette": {
-      "sky_top": "#1F170A",
-      "sky_bottom": "#5C4018",
-      "floor_tint": "#4A3B2C",
+      "sky_top": "#1C2816",
+      "sky_bottom": "#627A3E",
+      "floor_tint": "#526842",
       "accent_glow": "#FFD166"
     },
     "entrance_vfx": "plate_pillar",
-    "cry_text": "URSHIFU SINGLE STRIKE!! The pocket domain trembles as Urshifu Single Strike unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_plate_pillar"
-    }
-  },
-  "zygarde_50": {
-    "domain_name": "Sky Altar Pinnacle",
-    "floor_layout": "ruined_pillars",
-    "prop_kit": [
-      "draconid_columns",
-      "storm_clouds"
-    ],
-    "palette": {
-      "sky_top": "#041F1E",
-      "sky_bottom": "#125E57",
-      "floor_tint": "#2F4858",
-      "accent_glow": "#72EFDD"
-    },
-    "entrance_vfx": "emerald_dive",
-    "cry_text": "ZYGARDE 50!! The pocket domain trembles as Zygarde 50 unveils its power!",
-    "battle_habitat": "drakeperch_spire",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_emerald_dive"
-    }
-  },
-  "great_tusk": {
-    "domain_name": "Primordial Amber Hall — Great Tusk",
-    "floor_layout": "glass_staircase",
-    "prop_kit": [
-      "orbiting_plates",
-      "golden_light_pillars"
-    ],
-    "palette": {
-      "sky_top": "#1F170A",
-      "sky_bottom": "#5C4018",
-      "floor_tint": "#4A3B2C",
-      "accent_glow": "#FFD166"
-    },
-    "entrance_vfx": "plate_pillar",
-    "cry_text": "GREAT TUSK!! The pocket domain trembles as Great Tusk unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_plate_pillar"
-    }
-  },
-  "scream_tail": {
-    "domain_name": "Starlit Glade Sanctum — Scream Tail",
-    "floor_layout": "floating_islands",
-    "prop_kit": [
-      "crystal_tree",
-      "glowing_moss"
-    ],
-    "palette": {
-      "sky_top": "#140B29",
-      "sky_bottom": "#3B1E54",
-      "floor_tint": "#344E41",
-      "accent_glow": "#FF8FA3"
-    },
-    "entrance_vfx": "starfall_phase",
-    "cry_text": "SCREAM TAIL!! The pocket domain trembles as Scream Tail unveils its power!",
+    "cry_text": "LAAAN-DOOOR!! Golden harvest winds whirl around the moss-draped stone shrine!",
     "battle_habitat": "amber_canopy",
     "audio": {
       "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_starfall_phase"
-    }
-  },
-  "brute_bonnet": {
-    "domain_name": "Primordial Amber Hall — Brute Bonnet",
-    "floor_layout": "glass_staircase",
-    "prop_kit": [
-      "orbiting_plates",
-      "golden_light_pillars"
-    ],
-    "palette": {
-      "sky_top": "#1F170A",
-      "sky_bottom": "#5C4018",
-      "floor_tint": "#4A3B2C",
-      "accent_glow": "#FFD166"
-    },
-    "entrance_vfx": "plate_pillar",
-    "cry_text": "BRUTE BONNET!! The pocket domain trembles as Brute Bonnet unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
+      "domain_bgm": "forces_of_nature_domain",
+      "battle_bgm": "forces_of_nature_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
-  "flutter_mane": {
-    "domain_name": "Distorted Void Rift",
+  "shaymin_land": {
+    "domain_name": "Flower Paradise — Gracidea Meadow",
     "floor_layout": "floating_islands",
     "prop_kit": [
-      "void_monoliths",
-      "shadow_mist"
+      "gracidea_blossoms",
+      "ancient_ferns"
     ],
     "palette": {
-      "sky_top": "#05081F",
-      "sky_bottom": "#1B1040",
-      "floor_tint": "#24162B",
-      "accent_glow": "#E040FB"
+      "sky_top": "#3C88C8",
+      "sky_bottom": "#98DCFF",
+      "floor_tint": "#4C8C48",
+      "accent_glow": "#FF8CC6"
     },
-    "entrance_vfx": "void_swoop",
-    "cry_text": "FLUTTER MANE!! The pocket domain trembles as Flutter Mane unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "Shay-miiin! Gracidea petals dance across the coastal meadow!",
+    "battle_habitat": "amber_canopy",
     "audio": {
       "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_void_swoop"
-    }
-  },
-  "slither_wing": {
-    "domain_name": "Primordial Amber Hall — Slither Wing",
-    "floor_layout": "glass_staircase",
-    "prop_kit": [
-      "orbiting_plates",
-      "golden_light_pillars"
-    ],
-    "palette": {
-      "sky_top": "#1F170A",
-      "sky_bottom": "#5C4018",
-      "floor_tint": "#4A3B2C",
-      "accent_glow": "#FFD166"
+      "domain_bgm": "shaymin_domain",
+      "battle_bgm": "shaymin_battle",
+      "encounter_sfx": "vfx_starfall_phase"
     },
-    "entrance_vfx": "plate_pillar",
-    "cry_text": "SLITHER WING!! The pocket domain trembles as Slither Wing unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
-    "audio": {
-      "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_plate_pillar"
-    }
+    "trail": "grove",
+    "departure": "fernhollow"
   },
-  "sandy_shocks": {
-    "domain_name": "Storm-Glass Chasm — Sandy Shocks",
-    "floor_layout": "narrow_bridge",
+  "thundurus_incarnate": {
+    "domain_name": "Unova — Thunderhead Ridge",
+    "floor_layout": "ruined_pillars",
     "prop_kit": [
-      "storm_glass_shards",
-      "tesla_coils"
+      "wooden_shrine",
+      "lightning_rods"
     ],
     "palette": {
-      "sky_top": "#121420",
-      "sky_bottom": "#2A2D43",
-      "floor_tint": "#4A4E69",
-      "accent_glow": "#FFD166"
+      "sky_top": "#0A142C",
+      "sky_bottom": "#1E3A74",
+      "floor_tint": "#384664",
+      "accent_glow": "#63E2FF"
     },
     "entrance_vfx": "thunder_strike",
-    "cry_text": "SANDY SHOCKS!! The pocket domain trembles as Sandy Shocks unveils its power!",
+    "cry_text": "Lightning leaps from cloud to cloud. Something is racing it!",
     "battle_habitat": "storm_glass_caverns",
     "audio": {
       "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
+      "domain_bgm": "forces_of_nature_domain",
+      "battle_bgm": "forces_of_nature_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
   },
-  "roaring_moon": {
-    "domain_name": "Sky Altar Pinnacle — Roaring Moon",
+  "tornadus_incarnate": {
+    "domain_name": "Unova — Eye of the Squall",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
-      "draconid_columns",
+      "wooden_shrine",
       "storm_clouds"
     ],
     "palette": {
-      "sky_top": "#041F1E",
-      "sky_bottom": "#125E57",
-      "floor_tint": "#2F4858",
-      "accent_glow": "#72EFDD"
+      "sky_top": "#0A221C",
+      "sky_bottom": "#246652",
+      "floor_tint": "#425C52",
+      "accent_glow": "#72FFAA"
     },
     "entrance_vfx": "emerald_dive",
-    "cry_text": "ROARING MOON!! The pocket domain trembles as Roaring Moon unveils its power!",
+    "cry_text": "The stalks flatten in a perfect spiral!",
     "battle_habitat": "drakeperch_spire",
     "audio": {
       "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
+      "domain_bgm": "forces_of_nature_domain",
+      "battle_bgm": "forces_of_nature_battle",
       "encounter_sfx": "vfx_emerald_dive"
-    }
+    },
+    "trail": "tower",
+    "departure": "drakeperch"
+  },
+  "urshifu_single_strike": {
+    "domain_name": "Tower of Darkness — Upper Dojo",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "pagoda_eaves",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#16081C",
+      "sky_bottom": "#48183A",
+      "floor_tint": "#4A3A48",
+      "accent_glow": "#FF4E82"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "UURR-SHIIF!! The Scroll of Darkness unfurls in twilight wind as Urshifu assumes its fighting stance!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "isle_of_armor_domain",
+      "battle_bgm": "isle_of_armor_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    },
+    "trail": "tower",
+    "departure": "cycad_spire"
+  },
+  "zygarde_50": {
+    "domain_name": "Terminus Cave — Lower Gallery",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "hex_crystals",
+      "obsidian_spires"
+    ],
+    "palette": {
+      "sky_top": "#081C15",
+      "sky_bottom": "#1B4332",
+      "floor_tint": "#2D3A3A",
+      "accent_glow": "#70E000"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "Glowing emerald hexagonal veins pulse as Zygarde assembles in Terminus Cave!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "aura_trio_domain",
+      "battle_bgm": "aura_trio_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    },
+    "trail": "cave",
+    "departure": "ochrebasin"
+  },
+  "great_tusk": {
+    "domain_name": "Area Zero — Scree Fan",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "tera_crystals",
+      "ancient_ferns"
+    ],
+    "palette": {
+      "sky_top": "#1C1427",
+      "sky_bottom": "#483C54",
+      "floor_tint": "#645658",
+      "accent_glow": "#FF5E36"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "A boulder rolls uphill. Behind it, a pair of tusks.",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "koraidon_miraidon_domain",
+      "battle_bgm": "koraidon_miraidon_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
+  },
+  "scream_tail": {
+    "domain_name": "Area Zero — Echo Pools",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "tera_crystals",
+      "ancient_ferns"
+    ],
+    "palette": {
+      "sky_top": "#1C1427",
+      "sky_bottom": "#483C54",
+      "floor_tint": "#645658",
+      "accent_glow": "#FF5E36"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "A high note sets the shallow pools ringing!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "koraidon_miraidon_domain",
+      "battle_bgm": "koraidon_miraidon_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
+  },
+  "brute_bonnet": {
+    "domain_name": "Area Zero — Spore Beds",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "tera_crystals",
+      "ancient_ferns"
+    ],
+    "palette": {
+      "sky_top": "#1C1427",
+      "sky_bottom": "#483C54",
+      "floor_tint": "#645658",
+      "accent_glow": "#FF5E36"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "Every cap in the colony tilts your way. One stands up.",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "koraidon_miraidon_domain",
+      "battle_bgm": "koraidon_miraidon_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
+  },
+  "flutter_mane": {
+    "domain_name": "Area Zero — Crystal Hollows",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "tera_crystals",
+      "prism_obelisks"
+    ],
+    "palette": {
+      "sky_top": "#06182C",
+      "sky_bottom": "#165486",
+      "floor_tint": "#427092",
+      "accent_glow": "#72F4FF"
+    },
+    "entrance_vfx": "prism_drain",
+    "cry_text": "Every shadow on the wall grows a pair of eyes.",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "terapagos_domain",
+      "battle_bgm": "terapagos_battle",
+      "encounter_sfx": "vfx_prism_drain"
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
+  },
+  "slither_wing": {
+    "domain_name": "Area Zero — Sun Shelf",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "tera_crystals",
+      "ancient_ferns"
+    ],
+    "palette": {
+      "sky_top": "#1C1427",
+      "sky_bottom": "#483C54",
+      "floor_tint": "#645658",
+      "accent_glow": "#FF5E36"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "What looked like a patch of sunlit moss spreads six wings!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "koraidon_miraidon_domain",
+      "battle_bgm": "koraidon_miraidon_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
+  },
+  "sandy_shocks": {
+    "domain_name": "Area Zero — Magnetic Scree",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "tera_crystals",
+      "lightning_rods"
+    ],
+    "palette": {
+      "sky_top": "#1C180E",
+      "sky_bottom": "#66521E",
+      "floor_tint": "#665E4A",
+      "accent_glow": "#FFE452"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "Your compass spins. Iron filings rise from the sand.",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "koraidon_miraidon_domain",
+      "battle_bgm": "koraidon_miraidon_battle",
+      "encounter_sfx": "vfx_thunder_strike"
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
+  },
+  "roaring_moon": {
+    "domain_name": "Area Zero — Hidden Falls",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "tera_crystals",
+      "ancient_ferns"
+    ],
+    "palette": {
+      "sky_top": "#1C1427",
+      "sky_bottom": "#483C54",
+      "floor_tint": "#645658",
+      "accent_glow": "#FF5E36"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "A crescent shadow sweeps across the cave mouth!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "koraidon_miraidon_domain",
+      "battle_bgm": "koraidon_miraidon_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    },
+    "trail": "caldera",
+    "departure": "rimwatch_camp"
   },
   "dragonite": {
-    "domain_name": "Primordial Amber Hall — Dragonite",
-    "floor_layout": "glass_staircase",
+    "domain_name": "Helix Atoll — Dragon’s Den",
+    "floor_layout": "cavern_pier",
     "prop_kit": [
-      "orbiting_plates",
-      "golden_light_pillars"
+      "waterfall_pillars",
+      "silver_foam"
     ],
     "palette": {
-      "sky_top": "#1F170A",
-      "sky_bottom": "#5C4018",
-      "floor_tint": "#4A3B2C",
-      "accent_glow": "#FFD166"
+      "sky_top": "#030B1A",
+      "sky_bottom": "#0D2B52",
+      "floor_tint": "#1B3B5A",
+      "accent_glow": "#90E0EF"
     },
-    "entrance_vfx": "plate_pillar",
-    "cry_text": "DRAGONITE!! The pocket domain trembles as Dragonite unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
+    "entrance_vfx": "tidal_breach",
+    "cry_text": "Two soaked mailbags lie on the bank. A pair of orange wings breaks the spray.",
+    "battle_habitat": "coastal_lagoon",
     "audio": {
       "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_plate_pillar"
-    }
+      "domain_bgm": "lugia_domain",
+      "battle_bgm": "lugia_battle",
+      "encounter_sfx": "vfx_tidal_breach"
+    },
+    "trail": "lagoon",
+    "departure": "tideglass_cove"
   },
   "tyranitar": {
-    "domain_name": "Primordial Amber Hall — Tyranitar",
-    "floor_layout": "glass_staircase",
+    "domain_name": "Mt. Silver — Scree Tunnel",
+    "floor_layout": "ruined_pillars",
     "prop_kit": [
-      "orbiting_plates",
-      "golden_light_pillars"
+      "braille_monoliths",
+      "basalt_pillars"
     ],
     "palette": {
-      "sky_top": "#1F170A",
-      "sky_bottom": "#5C4018",
-      "floor_tint": "#4A3B2C",
-      "accent_glow": "#FFD166"
+      "sky_top": "#2B1D0E",
+      "sky_bottom": "#6C4A26",
+      "floor_tint": "#7F5539",
+      "accent_glow": "#C88A1E"
     },
-    "entrance_vfx": "plate_pillar",
-    "cry_text": "TYRANITAR!! The pocket domain trembles as Tyranitar unveils its power!",
-    "battle_habitat": "worldhearth_observatory",
+    "entrance_vfx": "magma_breach",
+    "cry_text": "That was no rockfall. Tyranitar is digging its way out of the mountain!",
+    "battle_habitat": "obsidian_badlands",
     "audio": {
       "cry_file": "",
-      "domain_bgm": "legendary_domain_default",
-      "battle_bgm": "legendary_battle_default",
-      "encounter_sfx": "vfx_plate_pillar"
-    }
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    },
+    "trail": "cave",
+    "departure": "ochrebasin"
   },
   "regipyre": {
     "domain_name": "Cinder Vault — Magma Chamber",
@@ -3562,7 +3870,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regitide": {
     "domain_name": "Sunken Sanctum — Abyssal Chamber",
@@ -3585,7 +3895,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_hydro_steam"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regiflora": {
     "domain_name": "Overgrown Crypt — Primeval Chamber",
@@ -3608,7 +3920,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "regibrawl": {
     "domain_name": "Colosseum Crypt — Iron-Fist Chamber",
@@ -3631,7 +3945,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regivenom": {
     "domain_name": "Venom Catacomb — Alchemy Chamber",
@@ -3654,7 +3970,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regiterra": {
     "domain_name": "Sandstone Vault — Tectonic Chamber",
@@ -3677,7 +3995,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_magma_breach"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regigale": {
     "domain_name": "Skyward Cairn — Tempest Chamber",
@@ -3700,7 +4020,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_thunder_strike"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regipsyche": {
     "domain_name": "Astrolabe Tomb — Astral Chamber",
@@ -3723,7 +4045,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regichitin": {
     "domain_name": "Hive Amber Tomb — Carapace Chamber",
@@ -3746,7 +4070,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   },
   "regiwraith": {
     "domain_name": "Hallowed Sepulcher — Spectral Chamber",
@@ -3769,7 +4095,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regiumbra": {
     "domain_name": "Umbral Vault — Eclipse Chamber",
@@ -3792,7 +4120,9 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_void_swoop"
-    }
+    },
+    "trail": "vault",
+    "departure": "ochrebasin"
   },
   "regifae": {
     "domain_name": "Starlight Reliquary — Prism Chamber",
@@ -3815,6 +4145,8 @@
       "domain_bgm": "regi_trio_domain",
       "battle_bgm": "regi_trio_battle",
       "encounter_sfx": "vfx_plate_pillar"
-    }
+    },
+    "trail": "grove",
+    "departure": "cycad_spire"
   }
 }

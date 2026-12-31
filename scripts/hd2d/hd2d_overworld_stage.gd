@@ -8359,6 +8359,45 @@ func _sync_follower_antic_bubble_3d(active: bool, emote_kind: String, anim_t: fl
 # EXTENDED HD-2D OVERWORLD PROP BUILDERS & BIOME SETPIECES (ALL 28 ZONES)
 # ==============================================================================
 
+func _build_habitat_entrance(root: Node3D, kind: String, accent: Color) -> void:
+	var left := Vector3(-1.08,0.0,-0.25)
+	var right := Vector3(1.05,0.0,-0.12)
+	match kind:
+		"lagoon","mire":
+			root.add_child(HD2DEnvironment.build_3d_wooden_pier(Vector3(0,0,0.65), 2.15, 1.68))
+			root.add_child(HD2DEnvironment.build_3d_fern_or_tree(left,false,0.72))
+		"tower","vault","ruins":
+			root.add_child(HD2DEnvironment.build_3d_stone_steps(Vector3.ZERO, 1.85, 4))
+			root.add_child(HD2DEnvironment.build_ruined_column(left,2.55,true))
+			root.add_child(HD2DEnvironment.build_ruined_column(right,1.34,true))
+		"grove":
+			root.add_child(HD2DEnvironment.build_3d_fern_or_tree(left,true,0.82))
+			root.add_child(HD2DEnvironment.build_3d_fern_or_tree(right,false,0.93))
+		"foundry","turbine","lab":
+			root.add_child(HD2DEnvironment.build_3d_supply_crates(left))
+			root.add_child(HD2DEnvironment.build_3d_streetlamp(right))
+			root.add_child(HD2DEnvironment.build_3d_stone_steps(Vector3.ZERO,1.65,3))
+		"ice":
+			var ice := load("res://assets/tiles/legendary_shrines/ice_monolith_faceted.png") as Texture2D
+			root.add_child(HD2DEnvironment.make_cutout_sprite(ice, 2.64, left))
+			root.add_child(HD2DEnvironment.make_cutout_sprite(ice, 1.58, right, true))
+		_:
+			root.add_child(HD2DEnvironment.build_mossy_basalt_boulder(left, 0.77))
+			root.add_child(HD2DEnvironment.build_mossy_basalt_boulder(right, 0.56, 1))
+			var arch := load("res://assets/props/fossil_arch.png") as Texture2D
+			root.add_child(HD2DEnvironment.make_cutout_sprite(arch, 2.3, Vector3(0,0,-0.65)))
+			if kind == "crater":
+				root.add_child(HD2DEnvironment.build_chimney_smoke_gpu(left + Vector3.UP,0.52))
+	root.add_child(HD2DEnvironment.build_3d_signpost(Vector3(0.85,0,0.54)))
+	var lamp := OmniLight3D.new()
+	lamp.light_color = accent
+	lamp.light_energy = 1.4
+	lamp.omni_range = 3.6
+	lamp.position = Vector3(0.0,1.1,0.3)
+	root.add_child(lamp)
+	_living_glow_lights.append({"light":lamp,"base_e":1.4,"phase":root.position.x})
+
+
 func _build_3d_legendary_sanctuary_shrine(shrine: LegendarySanctuaryShrine) -> Node3D:
 	var root := Node3D.new()
 	root.name = "HD2DLegendaryShrine_" + shrine.name
@@ -8369,6 +8408,11 @@ func _build_3d_legendary_sanctuary_shrine(shrine: LegendarySanctuaryShrine) -> N
 	var captured := GameState != null and GameState.is_legendary_captured(shrine.sanctuary_id)
 	var accent: Color = shrine.accent_color.darkened(0.45) if captured else shrine.accent_color
 	var sec: Color = shrine.secondary_color
+
+	var id := shrine.Habitat.species_at(shrine.chamber_scene_path)
+	if not id.is_empty():
+		_build_habitat_entrance(root, shrine.Habitat.blueprint(id).trail, accent)
+		return root
 
 	var basalt_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.30, 0.28, 0.36), Vector3(1.8, 1.8, 1.0), 0.86, true)
 	var bronze_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#B68542"), Vector3(1.0, 1.0, 1.0), 0.48, false)

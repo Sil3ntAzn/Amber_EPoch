@@ -324,7 +324,7 @@ func _display_current_line() -> void:
 		return
 	var entry: Dictionary = SHOWDOWN_LINES[_line_idx]
 	if is_instance_valid(_speaker_lbl):
-		_speaker_lbl.text = "%s  •  PRESERVATION SOCIETY" % str(entry.get("speaker", "Society Grunt")).to_upper()
+		_speaker_lbl.text = str(entry.get("speaker", "Society Grunt")).to_upper()
 		_speaker_lbl.add_theme_color_override("font_color", entry.get("accent", Color("#FF8E3C")) as Color)
 	var txt := str(entry.get("text", ""))
 	_body_lbl.text = txt

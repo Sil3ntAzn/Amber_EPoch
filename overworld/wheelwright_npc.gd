@@ -177,7 +177,7 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 		"turn_in_bike":
 			_lines = [
 				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "My flagship PALEO-BIKE—not a single scratch on the amber-alloy frame! You really sent those Preservation Society grunts packing!"),
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Forget the million gold—anyone who can out-battle the Preservation Society deserves to ride this!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Forget the million—anyone who can out-battle the Preservation Society deserves to ride this!"),
 			]
 		_:
 			_lines = [
@@ -264,6 +264,8 @@ func choose_gag_option(choice_id: String) -> Dictionary:
 	if AudioManager != null:
 		AudioManager.play_ui_sfx("confirm" if _last_choice_id == "too_rich" else "cancel")
 
+	if is_instance_valid(_wallet_pill):
+		_wallet_pill.hide()
 	gag_choice_selected.emit(_last_choice_id, _last_afforded)
 	_activate_bike_heist_quest()
 
@@ -307,7 +309,7 @@ func _activate_bike_heist_quest() -> void:
 func _complete_bike_reward(show_modal: bool = true) -> void:
 	if GameState != null:
 		GameState.consume_amber_drive_sprocket(false)
-		GameState.grant_bicycle(false)
+		GameState.grant_bicycle(false, not show_modal)
 		GameState.set_flag(GameState.StoryFlags.BIKE_HEIST_ACTIVE, false, false)
 		GameState.set_flag(GameState.StoryFlags.BIKE_HEIST_CLEARED, true, false)
 		GameState.save_game()
