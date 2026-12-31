@@ -58,7 +58,7 @@ const MISSION_CATALOG: Dictionary = {
 		"id": "golden_bark_hunter",
 		"title": "Golden Bark Hunter",
 		"category": "RARE SIGHTING",
-		"description": "Catch or show the Clerk any Honey-Tree exclusive (Amberglow, Nectaraptor, Resinmaw, Cycadwing, or Gildodon).",
+		"description": "Catch or show the Clerk any Honey-Tree exclusive (Amberglow, Nectaraptor, Resinmaw, Frondart, or Gildodon).",
 		"hint": "HINT: Slather Sweet Amber-Honey onto a golden Honey Tree (Route 1, Caldera Flats, or Bogstilt) and interact when it rustles.",
 		"progress_label": "Honey-Tree Species",
 		"target": 1,

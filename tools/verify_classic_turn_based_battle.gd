@@ -87,10 +87,11 @@ func _despawn_arena(arena: ArenaBattleScene) -> void:
 
 
 func _wait_turn_done(ctrl: ClassicTurnBattleController, max_frames: int = 240) -> void:
-	var f := 0
-	while is_instance_valid(ctrl) and ctrl.is_executing_turn and f < max_frames:
+	var deadline := Time.get_ticks_msec() + maxi(6000, max_frames * 17)
+	while is_instance_valid(ctrl) and Time.get_ticks_msec() < deadline:
+		if not ctrl.is_executing_turn and not ctrl.arena_scene._faint_transition_in_progress:
+			break
 		await get_tree().process_frame
-		f += 1
 	await _wait_frames(2)
 
 
@@ -372,11 +373,13 @@ func _test_voluntary_switch_and_forced_faint_switch() -> void:
 	arena.player_battler.state = ArenaBattler.State.FAINT
 	arena.player_battler._sync_hp_to_party()
 	arena.player_battler.fainted.emit(arena.player_battler)
-	await _wait_frames(4)
+	var deadline := Time.get_ticks_msec() + 3500
+	while not ctrl.is_forced_faint_switch() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 	_check(ctrl.menu_state == ClassicTurnBattleController.MenuState.PARTY and ctrl._forced_faint_switch and not ctrl._party_cancel_btn.visible, "T5.5 Player faint opens mandatory Forced Faint Switch menu (no cancel)")
 	ctrl._on_party_slot_chosen(2) # Send out Verdalo
 	await _wait_turn_done(ctrl)
-	_check(arena.player_battler.species_id == "verdalo" and ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T5.6 Selecting replacement sends out Verdalo & resumes MAIN menu cleanly")
+	_check(arena.player_battler.species_id == "verdalo" and ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T5.6 Selecting replacement sends out Frillfern & resumes MAIN menu cleanly")
 	await _despawn_arena(arena)
 
 

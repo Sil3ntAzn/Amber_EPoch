@@ -17,7 +17,7 @@ const MOUNT_PLESIO: String = "plesio_skimmer"
 
 const MOUNT_CATALOG: Dictionary = {
 	MOUNT_TRICEROCK: {
-		"display_name": "Tricerock Ram",
+		"display_name": "Basaltrike Ram",
 		"species_id": "tricerock",
 		"unlock_trial_count": 1,
 		"speed_mult": 1.45,

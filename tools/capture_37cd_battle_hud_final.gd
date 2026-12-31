@@ -102,7 +102,7 @@ func _run_captures() -> void:
 
 	# =========================================================================
 	# 2. 2v2 Battle Capture: 37d_battle_2v2_final.png
-	#    Showcases "Scout Twins challenged you to a 2v2! (Trilobug & Tricerock)",
+	#    Showcases "Scout Twins challenged you to a 2v2! (Trilobug & Basaltrike)",
 	#    "Flame Charge", "Quick Attack", and recharging Slot #4 "Flamethrower" (3.9s)!
 	# =========================================================================
 	var p2v2_0 := GameState.create_creature("kindlony", 16, "adamant")
@@ -138,7 +138,7 @@ func _run_captures() -> void:
 		arena_2v2.player_battler.start_move_cooldown(ft_mv)
 	arena_2v2.set("_toast_queue", [])
 	arena_2v2.set("_toast_timer", 0.0)
-	arena_2v2.enqueue_battle_toast("Scout Twins challenged you to a 2v2! (Trilobug & Tricerock)", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 8.0)
+	arena_2v2.enqueue_battle_toast("Scout Twins challenged you to a 2v2! (Trilobug & Basaltrike)", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 8.0)
 	arena_2v2.battle_hud.refresh_move_buttons()
 	await _wait_frames(6)
 	await RenderingServer.frame_post_draw

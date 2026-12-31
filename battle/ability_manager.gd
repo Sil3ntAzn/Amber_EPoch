@@ -62,6 +62,26 @@ const PULSE_AURA_MOVES: PackedStringArray = [
 ]
 
 const ABILITIES: Dictionary = {
+	# Tri-Core family traits
+	"bone_memory": {"name":"Bone Memory","category":"offense","callout":"BONE MEMORY!","wounded_force":1.25},
+	"nestmates": {"name":"Nestmates","category":"offense","callout":"NESTMATES!","kin_types":["fire","water","grass"]},
+	"crosswind": {"name":"Crosswind","category":"offense","callout":"CROSSWIND!","extra_stab_types":["flying"],"kin_types":["electric"]},
+	"fire_brigade": {"name":"Fire Brigade","category":"defense","callout":"FIRE BRIGADE!","resists_types":["fire","water"],"resist_mult":0.7},
+	"keystone": {"name":"Keystone","category":"defense","callout":"KEYSTONE!","full_hp_dmg_mult":0.65,"blocks_stat_drops":true},
+	"second_spring": {"name":"Second Spring","category":"offense","callout":"SECOND SPRING!","spring_drain":0.08},
+	"test_flight": {"name":"Test Flight","category":"offense","callout":"TEST FLIGHT!","first_signal":1.25},
+	"breakwater": {"name":"Breakwater","category":"defense","callout":"BREAKWATER!","super_effective_dmg_mult":0.75},
+	"lost_minute": {"name":"Lost Minute","category":"offense","callout":"LOST MINUTE!","lag_force":1.2},
+	"banked_heat": {"name":"Banked Heat","category":"offense","callout":"BANKED HEAT!","ember_reserve":1.25},
+	"seed_coat": {"name":"Seed Coat","category":"defense","callout":"SEED COAT!","resists_types":["electric","grass"],"resist_mult":0.75},
+	"warm_burrow": {"name":"Warm Burrow","category":"defense","callout":"WARM BURROW!","resists_types":["ice","ground"],"resist_mult":0.75},
+	"mud_flats": {"name":"Mud Flats","category":"offense","callout":"MUD FLATS!","extra_stab_types":["ground"]},
+	"iron_bark": {"name":"Iron Bark","category":"defense","callout":"IRON BARK!","full_hp_dmg_mult":0.7},
+	"stage_fright": {"name":"Stage Fright","category":"offense","callout":"STAGE FRIGHT!","low_bp_threshold":60,"low_bp_mult":1.35},
+	"static_coat": {"name":"Static Coat","category":"offense","callout":"STATIC COAT!","kin_types":["electric","water"]},
+	"shell_bed": {"name":"Shell Bed","category":"defense","callout":"SHELL BED!","shell_contact":0.7},
+	"heavy_steps": {"name":"Heavy Steps","category":"offense","callout":"HEAVY STEPS!","contact_mult":1.15},
+	"bell_choir": {"name":"Bell Choir","category":"offense","callout":"BELL CHOIR!","se_dmg_mult":1.15},
 	# --- 1. Weather & Terrain Setters ---
 	"drought": {
 		"name": "Drought", "category": "weather_setter",
@@ -1474,6 +1494,23 @@ static func on_before_hit(
 		if move_data.category == MoveVFXData.Category.PHYSICAL and float(a_def.get("phys_atk_mult", 1.0)) > 1.0:
 			result["atk_mult"] = float(result["atk_mult"]) * float(a_def["phys_atk_mult"])
 
+		var bonus := 1.0
+		if elem_lower in a_def.get("kin_types", []):
+			bonus = 1.15
+		if attacker.hp * 2 <= attacker.max_hp and move_data.category == MoveVFXData.Category.PHYSICAL:
+			bonus *= float(a_def.get("wounded_force", 1.0))
+		if attacker.hp * 2 < attacker.max_hp and elem_lower in ["ice", "fire"]:
+			bonus *= float(a_def.get("ember_reserve", 1.0))
+		if defender != null:
+			if defender.hp == defender.max_hp and move_data.category == MoveVFXData.Category.SPECIAL:
+				bonus *= float(a_def.get("first_signal", 1.0))
+			if int(defender.stat_stages.get("spd", 0)) < 0:
+				bonus *= float(a_def.get("lag_force", 1.0))
+		if bonus > 1.0:
+			result["damage_mult"] = float(result["damage_mult"]) * bonus
+			if not preview_only:
+				emit_ability_proc(attacker, attacker.ability, str(a_def.callout))
+
 		# Swarm Schooling (Ripper Swarm): +35% damage while cohesive above 25% HP
 		var sch_thr: float = float(a_def.get("schooling_hp_threshold", 0.0))
 		if sch_thr > 0.0 and attacker.max_hp > 0 and (float(attacker.hp) / float(attacker.max_hp)) > sch_thr:
@@ -1622,13 +1659,20 @@ static func on_before_hit(
 		if bool(d_def.get("ignores_enemy_stages", false)):
 			result["ignore_attacker_stages"] = true
 
+		if move_data.is_contact and d_def.has("shell_contact"):
+			result["damage_mult"] = float(result["damage_mult"]) * float(d_def.shell_contact)
+		if elem_lower in d_def.get("resists_types", []) and not defender.has_ability("thick_fat"):
+			result["damage_mult"] = float(result["damage_mult"]) * float(d_def.resist_mult)
+			if not preview_only:
+				emit_ability_proc(defender, defender.ability, str(d_def.callout))
+
 		# Multiscale / Amber Aegis: -50% damage at full HP
 		var full_mult: float = float(d_def.get("full_hp_dmg_mult", 1.0))
 		if full_mult < 1.0 and defender.hp >= defender.max_hp:
 			result["damage_mult"] = float(result["damage_mult"]) * full_mult
 			if bool(hit_ctx.get("apply_visuals", false)):
 				defender._emit_callout(str(d_def.get("callout", "MULTISCALE!")), d_def.get("color", Color(0.54, 0.88, 1.0)) as Color, Vector2(0, -14))
-				emit_ability_proc(defender, defender.ability, "-50% DMG")
+				emit_ability_proc(defender, defender.ability, "-%d%% DMG" % roundi(100 * (1.0 - full_mult)))
 
 		# Paleo-Tech Signature: Amber Carapace (-35% first incoming hit after switch-in)
 		if defender._amber_carapace_ready and defender.has_ability("amber_carapace"):

@@ -701,6 +701,10 @@ func _format_battler_label(b: ArenaBattler, is_player_side: bool) -> String:
 
 
 func _default_prompt_text() -> String:
+	if turn_number % 4 == 0 and is_instance_valid(arena_scene) and is_instance_valid(arena_scene.triple_boss_controller):
+		var guardian: TripleFusionBossController = arena_scene.triple_boss_controller
+		if guardian.is_active():
+			return "Incoming! %s" % MoveDatabase.get_move(guardian.tri_convergence_move).display_name
 	var pb := _current_selecting_battler()
 	var nm := _clean_mon_name(pb) if is_instance_valid(pb) else "PARTNER"
 	var p_list := _get_active_player_battlers()
@@ -2278,7 +2282,20 @@ func _build_enemy_actions() -> Array[Dictionary]:
 func _choose_enemy_classic_move(eb: ArenaBattler, target: ArenaBattler, slot_idx: int) -> MoveVFXData:
 	var bs := _get_bstate(eb)
 	var candidates: Array[MoveVFXData] = []
-	for mv in eb.moves:
+	var available := eb.moves.duplicate()
+	if is_instance_valid(arena_scene) and eb == arena_scene.enemy_battler and is_instance_valid(arena_scene.triple_boss_controller):
+		var guardian: TripleFusionBossController = arena_scene.triple_boss_controller
+		if guardian.is_active():
+			# Exactly one action per turn. Broken heads lose their moves immediately.
+			if turn_number % 4 == 0:
+				var convergence := MoveDatabase.get_move(guardian.tri_convergence_move)
+				if not _is_move_locked_in_classic(eb, false, slot_idx, convergence):
+					return convergence
+			available.clear()
+			for head in guardian.get_living_head_indices():
+				for id in guardian.heads[head].moveset:
+					available.append(MoveDatabase.get_move(id))
+	for mv in available:
 		if mv == null:
 			continue
 		if _is_move_locked_in_classic(eb, false, slot_idx, mv):

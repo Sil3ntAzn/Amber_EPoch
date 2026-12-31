@@ -124,7 +124,7 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 				AudioManager.play_jingle("item_get")
 			lines = PackedStringArray([
 				"Two Apex Emblems already?! Your Old Paleo-Rod deserves an upgrade!",
-				"Received the GOOD PALEO-ROD! Now you can reel in deep-water Tidalyx, Relicanth, and rare held relics!",
+				"Received the GOOD PALEO-ROD! Now you can reel in deep-water Mosurge, Relicanth, and rare held relics!",
 			])
 		else:
 			lines = PackedStringArray([

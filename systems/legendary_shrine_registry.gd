@@ -197,7 +197,7 @@ const ORIGINAL_LEGENDARIES: Array[Dictionary] = [
 	},
 	{
 		"id": "zephyrodon", "sanctuary_id": "shrine_orig_zephyrodon", "species_id": "zephyrodon",
-		"display_name": "Zephyrodon", "classification": "original", "tier": "era_sovereign",
+		"display_name": "Jetalon", "classification": "original", "tier": "era_sovereign",
 		"landmark": "Geyserwind Sky-Spine", "scene_path": "res://overworld/sanctuaries/shrine_orig_zephyrodon.tscn",
 		"biome_layout": "sky_pillar_summit", "cry_path": "res://assets/audio/cries/zephyrodon.wav",
 		"battle_bgm": "bgm_battle_legendary_sky", "trophy_plaque_id": "plaque_orig_zephyrodon",
@@ -211,7 +211,7 @@ const ORIGINAL_LEGENDARIES: Array[Dictionary] = [
 	},
 	{
 		"id": "glaciopleur", "sanctuary_id": "shrine_orig_glaciopleur", "species_id": "glaciopleur",
-		"display_name": "Glaciopleur", "classification": "original", "tier": "biome_guardian",
+		"display_name": "Plesice", "classification": "original", "tier": "biome_guardian",
 		"landmark": "Whitecap Village Sea-Vault", "scene_path": "res://overworld/sanctuaries/shrine_orig_glaciopleur.tscn",
 		"biome_layout": "permafrost_chasm", "cry_path": "res://assets/audio/cries/glaciopleur.wav",
 		"battle_bgm": "bgm_battle_legendary_ice", "trophy_plaque_id": "plaque_orig_glaciopleur",
@@ -246,7 +246,7 @@ const ORIGINAL_LEGENDARIES: Array[Dictionary] = [
 	},
 	{
 		"id": "aetherwing", "sanctuary_id": "shrine_orig_aetherwing", "species_id": "aetherwing",
-		"display_name": "Aetherwing", "classification": "original", "tier": "accord_construct",
+		"display_name": "Orreryx", "classification": "original", "tier": "accord_construct",
 		"landmark": "Pteros Peak Astrolabe Spire", "scene_path": "res://overworld/sanctuaries/shrine_orig_aetherwing.tscn",
 		"biome_layout": "sky_pillar_summit", "cry_path": "res://assets/audio/cries/aetherwing.wav",
 		"battle_bgm": "bgm_battle_legendary_psychic", "trophy_plaque_id": "plaque_orig_aetherwing",

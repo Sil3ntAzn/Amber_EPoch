@@ -6,10 +6,10 @@
 [resource]
 script = ExtResource("1_led")
 species_id = "glaciopleur"
-display_name = "Glaciopleur"
+display_name = "Plesice"
 level = 70
 title_tag = "BIOME GUARDIAN · PERMAFROST TIDE"
-roar_dialogue_line = "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Glaciopleur rises from the basin!"
+roar_dialogue_line = "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Plesice rises from the basin!"
 cry_sfx = "glaciopleur"
 encounter_bgm = "bgm_battle_legendary_ice"
 arena_environment_id = "coastal"
@@ -23,7 +23,7 @@ starts_sealed = false
 required_key_item = ""
 encounter_flag = "shrine_orig_glaciopleur"
 sealed_inscription_title = "WHITECAP VILLAGE SEA-VAULT"
-sealed_inscription_text = "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Glaciopleur rises from the basin!"
+sealed_inscription_text = "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Plesice rises from the basin!"
 shiny_odds_denominator = 256
 shiny_palette_shader = ExtResource("2_shsh")
 debug_force_shiny = false

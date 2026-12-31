@@ -85,7 +85,7 @@
         ],
         "non_fused": [
           "[mood=happy]Hey, nice {name}! My older sister says if you fuse two dinos at the Crucible, you get a brand-new double-cool monster!",
-          "[mood=happy]If I ever fuse a Tricerock with a Pteravolt, I'm naming it 'Lightning Bonk'!"
+          "[mood=happy]If I ever fuse a Basaltrike with a Pteravolt, I'm naming it 'Lightning Bonk'!"
         ]
       },
       "skeptical_elder": {
@@ -136,7 +136,7 @@
       "zone_id": "ochrebasin",
       "title": "Mineral Scratch-Test Volunteer",
       "client": "Fossil Appraiser Norm",
-      "blurb": "My Mohs hardness chart is missing its top tier! Bring any Rock or Steel partner (Tricerock, Ankylith, Trilobug, or a fusion) so I can tap its carapace once. Gently!",
+      "blurb": "My Mohs hardness chart is missing its top tier! Bring any Rock or Steel partner (Basaltrike, Ankylith, Trilobug, or a fusion) so I can tap its carapace once. Gently!",
       "req_type": "party_any_type",
       "req_types": ["rock", "steel"],
       "req_summary": "Have a Rock or Steel partner in your active party",

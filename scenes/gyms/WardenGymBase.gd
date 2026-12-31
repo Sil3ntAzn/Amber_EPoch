@@ -150,7 +150,7 @@ func _refresh_gym_progress_pill(total_switches: int = -1) -> void:
 	var target_n: int = total_switches if total_switches > 0 else maxi(1, puzzle_total_switches)
 	var solved := puzzle_switches_solved.size()
 	if solved >= target_n:
-		_gym_progress_lbl.text = "★ %s (%d/%d)" % [puzzle_cleared_verb, mini(solved, target_n), target_n]
+		_gym_progress_lbl.text = "★ WARDEN ACCESS" if chamber_complete() else "↑ INNER CHAMBER"
 		_gym_progress_lbl.add_theme_color_override("font_color", Color("#76F0A4"))
 	else:
 		_gym_progress_lbl.text = "%s: %d / %d" % [puzzle_progress_verb, solved, target_n]
@@ -460,8 +460,44 @@ func _close_gym_dialogue() -> void:
 		player.set_movement_locked(false)
 
 
+const InnerChamber := preload("res://scenes/gyms/chamber_view.gd")
+var chamber: Control
+
+
+func chamber_complete() -> bool:
+	return GameState.is_trial_cleared(trial_id) or bool(GameState.get_flag("inner_room_" + trial_id, false))
+
+
+func enter_chamber() -> void:
+	if chamber_complete() or is_instance_valid(chamber) or not get("is_puzzle_solved"):
+		return
+	var number := int(trial_id.get_slice("_", 1))
+	if number < 1 or number > 8: return
+	var view := InnerChamber.new()
+	chamber = view
+	view.departed.connect(_return_from_chamber, CONNECT_ONE_SHOT)
+	view.open(self, number)
+
+
+func _return_from_chamber(solved: bool) -> void:
+	var first := trial_id == "trial_01_taro"
+	if is_instance_valid(player):
+		player.position = Vector2(0, (-126 if first else -162) if solved else (-60 if first else -96))
+		player.set_facing(Vector2.UP if solved else Vector2.DOWN)
+		if is_instance_valid(follower):
+			follower.position = player.position + Vector2(0, 14)
+	if solved:
+		GameState.set_flag("inner_room_" + trial_id, true, true)
+	_refresh_gym_progress_pill(puzzle_total_switches)
+
+
 func _process(delta: float) -> void:
 	super._process(delta)
+	if (is_instance_valid(player) and not player.movement_locked and not get_tree().paused
+			and not is_instance_valid(_gym_dlg_layer) and not is_instance_valid(chamber)
+			and player.position.y < (-83 if trial_id == "trial_01_taro" else -119)
+			and get("is_puzzle_solved") and not chamber_complete()):
+		enter_chamber()
 	if _shake_timer > 0.0:
 		_shake_timer = maxf(0.0, _shake_timer - delta)
 		if is_instance_valid(_trial_hd2d_stage) and is_instance_valid(_trial_hd2d_stage.camera):

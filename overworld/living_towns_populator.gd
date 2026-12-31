@@ -176,9 +176,9 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 
 static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 	# Classic Starter Village life: napping village Tricerock, friendly neighbors & kids strolling cozy house lanes!
-	_add_dino(zone, "BasaltVillageTricerock", "tricerock", "Village Tricerock", Vector2(258.0, 366.0), "nap",
+	_add_dino(zone, "BasaltVillageTricerock", "tricerock", "Village Basaltrike", Vector2(258.0, 366.0), "nap",
 		PackedVector2Array([Vector2(258.0, 366.0)]), 14.0, false,
-		PackedStringArray(["A sleepy Tricerock sunbathes on the cozy village green beside Baker Bramble's House!", "Its warm basalt frill hums peacefully in the Basalt Haven morning breeze."]))
+		PackedStringArray(["A sleepy Basaltrike sunbathes on the cozy village green beside Baker Bramble's House!", "Its warm basalt frill hums peacefully in the Basalt Haven morning breeze."]))
 	_add_walker(zone, "BasaltNeighborNora", "Neighbor Nora", "villager_elder_f", Vector2(246.0, 424.0),
 		PackedVector2Array([Vector2(228.0, 424.0), Vector2(272.0, 424.0)]), "follower", "Basalt Haven",
 		"[mood=happy]Morning! If your partner ever gets tired on Route 1, Mom always cooks up a meal and heals your whole team for free at home!", 20.0)
@@ -241,9 +241,9 @@ static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
 	_add_dino(zone, "OchreQuarryAnkylith", "ankylith", "Quarry Ankylith", Vector2(318.0, 308.0), "sniff",
 		PackedVector2Array([Vector2(296.0, 308.0), Vector2(364.0, 308.0)]), 16.0, false,
 		PackedStringArray(["A tough Ankylith thumps its armored tail on the warm sandstone plaza above the oasis!", "Guild crews rely on Ankylith to test rock-wall stability."]))
-	_add_dino(zone, "OchreQuarryTricerock", "tricerock", "Quarry Tricerock", Vector2(384.0, 184.0), "sniff",
+	_add_dino(zone, "OchreQuarryTricerock", "tricerock", "Quarry Basaltrike", Vector2(384.0, 184.0), "sniff",
 		PackedVector2Array([Vector2(376.0, 184.0), Vector2(424.0, 184.0)]), 15.0, false,
-		PackedStringArray(["A sturdy Tricerock patrols the warm sandstone mesa between Basalt Stadium and Tech-Mart!"]))
+		PackedStringArray(["A sturdy Basaltrike patrols the warm sandstone mesa between Basalt Stadium and Tech-Mart!"]))
 
 	_add_prop(zone, "OchreSmithyBarrels", "apricorn_ore_barrels", Vector2(656.0, 238.0))
 	_add_prop(zone, "OchreSmithySmoke", "chimney_smoke", Vector2(628.0, 168.0))
@@ -476,9 +476,9 @@ static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
 	_add_dino(zone, "TideglassStrollFinnyx", "finnyx", "Plaza Finnyx", Vector2(358.0, 344.0), "sniff",
 		PackedVector2Array([Vector2(342.0, 344.0), Vector2(396.0, 344.0)]), 22.0, false,
 		PackedStringArray(["A cheerful Finnyx splashes playfully near Port Nautilus's Sea-Glass Fountain!", "It lets out a melodic chirp whenever the harbor ferry bell rings."]))
-	_add_dino(zone, "TideglassStrollTidalyx", "tidalyx", "Harbor Tidalyx", Vector2(246.0, 286.0), "sniff",
+	_add_dino(zone, "TideglassStrollTidalyx", "tidalyx", "Harbor Mosurge", Vector2(246.0, 286.0), "sniff",
 		PackedVector2Array([Vector2(220.0, 286.0), Vector2(288.0, 286.0)]), 19.0, false,
-		PackedStringArray(["A sleek Tidalyx patrols the seaside crescent terrace below the Battle Dojo!"]))
+		PackedStringArray(["A sleek Mosurge patrols the seaside crescent terrace below the Battle Dojo!"]))
 
 	# Animated shoreline foam, bobbing harbor buoys & 3 moored wooden sailboats + harbor market crates
 	_add_prop(zone, "TideglassFoamA", "shore_foam", Vector2(710.0, 128.0))
@@ -545,7 +545,7 @@ static func _populate_frosthearth(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalKyurem", "shrine_frosthearth_kyurem", "WHITECAP VILLAGE PERMAFROST CHASM",
 		"res://overworld/sanctuaries/shrine_frosthearth_kyurem.tscn", Vector2(292.0, 214.0), "cryo_shard", Color("#5CE6FF"), Color("#C8F8FF"))
-	_add_legendary_shrine_portal(zone, "ShrineOrigGlaciopleur", "shrine_orig_glaciopleur", "WHITECAP VILLAGE SEA-VAULT (GLACIOPLEUR)",
+	_add_legendary_shrine_portal(zone, "ShrineOrigGlaciopleur", "shrine_orig_glaciopleur", "WHITECAP VILLAGE SEA-VAULT (PLESICE)",
 		"res://overworld/sanctuaries/shrine_orig_glaciopleur.tscn", Vector2(544.0, 376.0), "", Color("#5CE4FF"), Color("#D2F8FF"))
 
 
@@ -633,7 +633,7 @@ static func _populate_drakeperch(zone: OverworldZone2D) -> void:
 		"res://scenes/landmarks/DrakeperchSpire.tscn", Vector2(576.0, 232.0), "", Color("#9E78FF"), Color("#63E2FF"))
 	_add_legendary_shrine_portal(zone, "PortalProvingPitRental", "proving_pit_rental", "PROVING PIT RENTAL ARENA",
 		"res://scenes/pois/ProvingPitRental.tscn", Vector2(588.0, 412.0), "", Color("#E67A40"), Color("#FFE084"))
-	_add_legendary_shrine_portal(zone, "ShrineOrigAetherwing", "shrine_orig_aetherwing", "PTEROS PEAK ASTROLABE SPIRE (AETHERWING)",
+	_add_legendary_shrine_portal(zone, "ShrineOrigAetherwing", "shrine_orig_aetherwing", "PTEROS PEAK ASTROLABE SPIRE (ORRERYX)",
 		"res://overworld/sanctuaries/shrine_orig_aetherwing.tscn", Vector2(316.0, 356.0), "", Color("#7CE0FF"), Color("#F4A236"))
 	_add_superboss_npc(zone, "SuperbossBlueNPC", "blue", Vector2(506.0, 226.0))
 	_add_regi_braille_vault(zone, "RegiVaultRegiumbra", "regiumbra", Vector2(488.0, 56.0))
@@ -715,7 +715,7 @@ static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
 		"res://scenes/landmarks/WorldhearthDescent.tscn", Vector2(484.0, 436.0), "", Color("#FF5828"), Color("#FFD254"))
 	_add_legendary_shrine_portal(zone, "PortalWorldhearthObservatory", "worldhearth_observatory", "CALDERA OBSERVATORY",
 		"res://scenes/pois/WorldhearthObservatory.tscn", Vector2(560.0, 368.0), "", Color("#B868FF"), Color("#63E2FF"))
-	_add_legendary_shrine_portal(zone, "ShrineOrigZephyrodon", "shrine_orig_zephyrodon", "GEYSERWIND SKY-SPINE (ZEPHYRODON)",
+	_add_legendary_shrine_portal(zone, "ShrineOrigZephyrodon", "shrine_orig_zephyrodon", "GEYSERWIND SKY-SPINE (JETALON)",
 		"res://overworld/sanctuaries/shrine_orig_zephyrodon.tscn", Vector2(284.0, 436.0), "", Color("#38E698"), Color("#FFE064"))
 	_add_superboss_npc(zone, "SuperbossRedNPC", "red", Vector2(384.0, 260.0))
 	if SecretSuperbossManager.is_summit_unlocked():

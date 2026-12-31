@@ -221,7 +221,7 @@ func _run() -> void:
 		if sp == "gible" and lv == 5:
 			found_lv5_gible = true
 	_check(found_shiny_kindlony, "Pyrodon Lv.82 ★ devolved cleanly -> Kindlony Lv.5 ★ in AmberBox")
-	_check(found_shiny_fused_base, "Fused Tidalyx+Verdalo Lv.78 ★ devolved cleanly -> Fused Finnyx+Cycylo Lv.5 ★ in AmberBox")
+	_check(found_shiny_fused_base, "Fused Mosurge+Frillfern Lv.78 ★ devolved cleanly -> Fused Finnyx+Cycylo Lv.5 ★ in AmberBox")
 	_check(found_lv5_giratina, "Legendary Giratina Lv.75 carried over at Lv.5 in AmberBox")
 	_check(found_lv5_gible, "Pseudo-Legendary Garchomp Lv.80 devolved cleanly -> Gible Lv.5 in AmberBox")
 

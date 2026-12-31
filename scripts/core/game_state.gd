@@ -1,5 +1,7 @@
 extends Node
 
+const TrioSkills := preload("res://systems/trio_skills.gd")
+
 ## Global GameState Autoload singleton for party management, healing, white-out respawn,
 ## economy, Amulet Coin, Lucky Egg, EXP/level-up stat growth, learnsets, evolution/Everstone,
 ## Storage Box (PC), 25 Natures + Nature Mints, Shop purchases, and battle-wide Weather state.
@@ -258,6 +260,19 @@ const SPECIES_HIDDEN_ABILITIES: Dictionary = {
 	"voltraptor":        "speed_boost",
 }
 
+# Legacy display names are migrated only when the user never chose a nickname.
+const OLD_JURASSIC_NAMES := {
+	"tidalyx": "Tidalyx",
+	"verdalo": "Verdalo",
+	"tricerock": "Tricerock",
+	"archaoplume": "Archaoplume",
+	"cycadwing": "Cycadwing",
+	"gondwaroot": "Gondwaroot",
+	"zephyrodon": "Zephyrodon",
+	"glaciopleur": "Glaciopleur",
+	"aetherwing": "Aetherwing",
+}
+
 const SPECIES_ERA_MAP: Dictionary = {
 	"kindlony":          "Triassic",
 	"pyrodon":           "Triassic",
@@ -308,6 +323,25 @@ const SPECIES_ERA_MAP: Dictionary = {
 }
 
 const ABILITY_DESCRIPTIONS: Dictionary = {
+	"bone_memory": "At half HP or less, physical moves deal 25% more damage.",
+	"nestmates": "Grass, Water and Fire moves deal 15% more damage.",
+	"crosswind": "Flying attacks gain a same-type bonus. Electric attacks deal 15% more damage.",
+	"fire_brigade": "Take 30% less damage from Fire and Water.",
+	"keystone": "Take 35% less damage at full HP. Stat drops are blocked.",
+	"second_spring": "Recover 8% of damage dealt by draining attacks as extra HP.",
+	"test_flight": "Special attacks against a full-health foe deal 25% more damage.",
+	"breakwater": "Take 25% less damage from super-effective attacks.",
+	"lost_minute": "Deals 20% more damage to opponents with lowered Speed.",
+	"banked_heat": "Ice and Fire attacks deal 25% more damage below half HP.",
+	"seed_coat": "Take 25% less damage from Electric and Grass attacks.",
+	"warm_burrow": "Resist Ice and Ground damage by 25%.",
+	"mud_flats": "Ground moves get a same-type bonus.",
+	"iron_bark": "Take 30% less damage at full HP.",
+	"stage_fright": "Moves up to 60 power gain 35%.",
+	"static_coat": "Electric and Water attacks deal 15% more damage.",
+	"shell_bed": "Take 30% less damage from contact moves.",
+	"heavy_steps": "Contact moves are 15% stronger.",
+	"bell_choir": "Super-effective attacks deal 15% more damage.",
 	"blaze":          "Powers up Fire-type attacks in a pinch when HP drops below 33%.",
 	"torrent":        "Powers up Water-type attacks in a pinch when HP drops below 33%.",
 	"overgrow":       "Powers up Grass-type attacks in a pinch when HP drops below 33%.",
@@ -730,10 +764,10 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 	{
 		"id": "tidalyx",
 		"dex_no": 4,
-		"name": "Tidalyx",
+		"name": "Mosurge",
 		"types": ["Water"],
 		"base_stats": { "hp": 82, "atk": 72, "def": 80, "sp_atk": 86, "sp_def": 82, "spd": 66 },
-		"blurb": "Commands coastal currents with sweeping tail strokes that topple boulders.",
+		"blurb": "It carves a wake in the shape of a crescent. Divers follow the quiet water inside the curve to get home.",
 	},
 	{
 		"id": "cycylo",
@@ -746,10 +780,10 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 	{
 		"id": "verdalo",
 		"dex_no": 6,
-		"name": "Verdalo",
+		"name": "Frillfern",
 		"types": ["Grass"],
 		"base_stats": { "hp": 85, "atk": 82, "def": 84, "sp_atk": 74, "sp_def": 78, "spd": 65 },
-		"blurb": "Its dense frond crest absorbs heavy impacts while scattering razor leaves.",
+		"blurb": "It folds its frill over sleeping hatchlings when it rains. Each new leaf records a wet season.",
 	},
 	{
 		"id": "velorix",
@@ -773,15 +807,15 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"name": "Pteravolt",
 		"types": ["Electric", "Flying"],
 		"base_stats": { "hp": 72, "atk": 76, "def": 64, "sp_atk": 98, "sp_def": 74, "spd": 112 },
-		"blurb": "Rides Jurassic storm-front updrafts, discharging synchronized lightning arcs from its wingtips.",
+		"blurb": "Before a storm it folds one wing to earth the charge. Pilots copied the black tips for their lightning rods.",
 	},
 	{
 		"id": "tricerock",
 		"dex_no": 10,
-		"name": "Tricerock",
+		"name": "Basaltrike",
 		"types": ["Rock", "Steel"],
 		"base_stats": { "hp": 92, "atk": 102, "def": 112, "sp_atk": 52, "sp_def": 78, "spd": 54 },
-		"blurb": "Its titanium-mineralized frill deflects magma surges and anchors front-line formations.",
+		"blurb": "When it lowers its crown, its plates fit together like the basalt columns of Ochre Town. Masons study the seams.",
 	},
 	{
 		"id": "spinosurge",
@@ -842,10 +876,10 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 	{
 		"id": "archaoplume",
 		"dex_no": 18,
-		"name": "Archaoplume",
+		"name": "Quillark",
 		"types": ["Flying", "Grass"],
 		"base_stats": { "hp": 74, "atk": 96, "def": 66, "sp_atk": 78, "sp_def": 68, "spd": 108 },
-		"blurb": "Vibrant Jurassic canopy hunter whose emerald plumage blends seamlessly with fern fronds.",
+		"blurb": "It can whistle every note a kettle makes. An entire watch station once stopped for tea six times in a morning.",
 	},
 	{
 		"id": "sapshell",
@@ -853,7 +887,7 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"name": "Sapshell",
 		"types": ["Bug", "Poison"],
 		"base_stats": { "hp": 84, "atk": 72, "def": 98, "sp_atk": 78, "sp_def": 92, "spd": 54 },
-		"blurb": "Sticky-sap shield bug that coats its domed carapace in toxic prehistoric resin.",
+		"blurb": "A drop of sap hardens around its back each winter. The bright spiral warns hungry birds of the poison underneath.",
 	},
 	{
 		"id": "amberglow",
@@ -877,15 +911,15 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"name": "Resinmaw",
 		"types": ["Rock", "Bug"],
 		"base_stats": { "hp": 85, "atk": 118, "def": 115, "sp_atk": 45, "sp_def": 72, "spd": 70 },
-		"blurb": "Crystal-jawed sap predator whose amber mandibles can crush volcanic basalt with ease.",
+		"blurb": "It tests a piece of amber by tapping it twice. It will split a boulder for a meal and spare a fossil with an egg inside.",
 	},
 	{
 		"id": "cycadwing",
 		"dex_no": 23,
-		"name": "Cycadwing",
+		"name": "Frondart",
 		"types": ["Bug", "Flying"],
 		"base_stats": { "hp": 70, "atk": 78, "def": 68, "sp_atk": 102, "sp_def": 65, "spd": 112 },
-		"blurb": "Giant prehistoric dragonfly drawn to sweet honeyed conifers. Its wingbeats shatter calm air.",
+		"blurb": "Its wings look like four leaves caught in a breeze. The giveaway is that it can dart straight into the wind.",
 	},
 	{
 		"id": "gildodon",
@@ -909,7 +943,7 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"name": "Monsoodon",
 		"types": ["Water", "Dragon"],
 		"base_stats": { "hp": 98, "atk": 112, "def": 88, "sp_atk": 92, "sp_def": 80, "spd": 65 },
-		"blurb": "Amphibious spinosaurid drake whose translucent sail drinks downpours. Appears only during Tropical Rain across the Kindle Isles.",
+		"blurb": "Rainwater fills the chambers of its sail. When a storm breaks, the whole marsh hums in tune.",
 	},
 	{
 		"id": "fulgurops",
@@ -946,7 +980,7 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"base_stats": { "hp": 56, "atk": 50, "def": 54, "sp_atk": 60, "sp_def": 56, "spd": 48 },
 	},
 	"tidalyx": {
-		"display_name": "Tidalyx",
+		"display_name": "Mosurge",
 		"types": ["Water"],
 		"base_stats": { "hp": 82, "atk": 72, "def": 80, "sp_atk": 86, "sp_def": 82, "spd": 66 },
 	},
@@ -956,7 +990,7 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"base_stats": { "hp": 58, "atk": 56, "def": 58, "sp_atk": 52, "sp_def": 54, "spd": 46 },
 	},
 	"verdalo": {
-		"display_name": "Verdalo",
+		"display_name": "Frillfern",
 		"types": ["Grass"],
 		"base_stats": { "hp": 85, "atk": 82, "def": 84, "sp_atk": 74, "sp_def": 78, "spd": 65 },
 	},
@@ -976,7 +1010,7 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"base_stats": { "hp": 72, "atk": 76, "def": 64, "sp_atk": 98, "sp_def": 74, "spd": 112 },
 	},
 	"tricerock": {
-		"display_name": "Tricerock",
+		"display_name": "Basaltrike",
 		"types": ["Rock", "Steel"],
 		"base_stats": { "hp": 92, "atk": 102, "def": 112, "sp_atk": 52, "sp_def": 78, "spd": 54 },
 	},
@@ -1016,7 +1050,7 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"base_stats": { "hp": 68, "atk": 76, "def": 104, "sp_atk": 44, "sp_def": 66, "spd": 48 },
 	},
 	"archaoplume": {
-		"display_name": "Archaoplume",
+		"display_name": "Quillark",
 		"types": ["Flying", "Grass"],
 		"base_stats": { "hp": 74, "atk": 96, "def": 66, "sp_atk": 78, "sp_def": 68, "spd": 108 },
 	},
@@ -1041,7 +1075,7 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"base_stats": { "hp": 85, "atk": 118, "def": 115, "sp_atk": 45, "sp_def": 72, "spd": 70 },
 	},
 	"cycadwing": {
-		"display_name": "Cycadwing",
+		"display_name": "Frondart",
 		"types": ["Bug", "Flying"],
 		"base_stats": { "hp": 70, "atk": 78, "def": 68, "sp_atk": 102, "sp_def": 65, "spd": 112 },
 	},
@@ -1113,7 +1147,7 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"blurb": "The alien meteoric core buried beneath the Seventh Stratum; its crystalline fragments distort gravity.",
 	},
 	"gondwaroot": {
-		"display_name": "Gondwaroot",
+		"display_name": "Boughneck",
 		"types": ["Grass", "Ground"],
 		"base_stats": { "hp": 138, "atk": 122, "def": 130, "sp_atk": 105, "sp_def": 115, "spd": 60 },
 		"is_legendary": true,
@@ -1736,13 +1770,13 @@ const SPECIES_EVOLUTIONS: Dictionary = {
 	"finnyx": {
 		"level": 16,
 		"into": "tidalyx",
-		"display_name": "Tidalyx",
+		"display_name": "Mosurge",
 		"base_stats": { "hp": 82, "atk": 72, "def": 80, "sp_atk": 86, "sp_def": 82, "spd": 66 },
 	},
 	"cycylo": {
 		"level": 16,
 		"into": "verdalo",
-		"display_name": "Verdalo",
+		"display_name": "Frillfern",
 		"base_stats": { "hp": 85, "atk": 82, "def": 84, "sp_atk": 74, "sp_def": 78, "spd": 65 },
 	},
 }
@@ -2144,7 +2178,7 @@ const BOTANY_ITEMS: Dictionary = {
 		"price": 900,
 		"sell_price": 450,
 		"accent": Color(1.0, 0.48, 0.16),
-		"desc": "Blended berry-spiced honey. Slathering a Honey Tree doubles Rare & Ultra-Rare encounter weights (Resinmaw, Cycadwing & Gildodon!).",
+		"desc": "Blended berry-spiced honey. Slathering a Honey Tree doubles Rare & Ultra-Rare encounter weights (Resinmaw, Frondart & Gildodon!).",
 	},
 	"rich_volcanic_mulch": {
 		"display_name": "Rich Volcanic Mulch",
@@ -2276,8 +2310,8 @@ const BERRIES: Dictionary = {
 
 const EVOLUTION_RELICS: Dictionary = {
 	"ember_relic":    { "display_name": "Ember Relic",    "species_id": "kindlony", "into": "pyrodon", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Kindlony into Pyrodon (or Ambree into Pyrobreon)." },
-	"tidal_relic":    { "display_name": "Tidal Relic",    "species_id": "finnyx",   "into": "tidalyx", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Finnyx into Tidalyx (or Ambree into Maribreon)." },
-	"canopy_relic":   { "display_name": "Canopy Relic",   "species_id": "cycylo",   "into": "verdalo", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Cycylo into Verdalo (or Ambree into Florabreon)." },
+	"tidal_relic":    { "display_name": "Tidal Relic",    "species_id": "finnyx",   "into": "tidalyx", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Finnyx into Mosurge (or Ambree into Maribreon)." },
+	"canopy_relic":   { "display_name": "Canopy Relic",   "species_id": "cycylo",   "into": "verdalo", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Cycylo into Frillfern (or Ambree into Florabreon)." },
 	"amber_catalyst": { "display_name": "Amber Catalyst", "species_id": "*",        "into": "",        "price": 4000, "bp_cost": 24, "desc": "Universal Evolution Relic. Evolves any eligible creature immediately." },
 	# --- Ambree (#494) Elemental Stones, Fossils & Cores ---
 	"fire_stone":      { "display_name": "Fire Stone",      "species_id": "ambree", "into": "pyrobreon",  "price": 2100, "bp_cost": 12, "desc": "Radiant magma stone. Evolves Ambree into Pyrobreon and Termite into Pyrovore." },
@@ -6844,6 +6878,9 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 	else:
 		mon.erase("nickname")
 		mon["is_nicknamed"] = bool(mon.get("is_nicknamed", false))
+	if (not mon.get("is_nicknamed", false) and not mon.get("is_fused", false)
+			and OLD_JURASSIC_NAMES.has(sp_id) and mon.get("display_name") == OLD_JURASSIC_NAMES[sp_id]):
+		mon["display_name"] = str(sp.get("display_name", sp_id.capitalize()))
 	if str(mon.get("display_name", "")).is_empty():
 		mon["display_name"] = str(sp.get("display_name", sp_id.capitalize()))
 	mon["level"] = clampi(int(mon.get("level", 1)), 1, MAX_LEVEL)
@@ -7601,6 +7638,11 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true, ig
 			total_stat_gains[sg_k] = int(total_stat_gains[sg_k]) + int(stat_gains.get(sg_k, 0))
 		party_leveled_up.emit(party_index, cur_level, stat_gains)
 
+		var signature := TrioSkills.for_member(member)
+		if not signature.is_empty() and cur_level == signature.level:
+			var notice := _apply_level_up_move_unlock(party_index, signature.move, false, false)
+			if notice.get("ok", false):
+				learned_notices.append(notice)
 		var move_sources := _move_source_species(member)
 		var will_evolve_now: bool = can_member_evolve_at_level(member, cur_level) and not has_everstone(party_index)
 		for src_sp in move_sources:
@@ -7931,6 +7973,9 @@ func get_relearnable_moves(party_index: int) -> Array[String]:
 	var level := int(member.get("level", 1))
 	var known_moves: Array = member.get("moves", [])
 
+	var kit := TrioSkills.for_member(member)
+	if not kit.is_empty() and level >= kit.level and not known_moves.has(kit.move):
+		result.append(kit.move)
 	for sk in _move_source_species(member):
 		var learnset: Array = get_species_learnset(sk)
 		for entry in learnset:
@@ -8025,6 +8070,9 @@ func get_creature_manageable_move_pool(member: Dictionary) -> Array[Dictionary]:
 			"is_active": active_moves.has(mid),
 		})
 
+	var kit := TrioSkills.for_member(member)
+	if not kit.is_empty() and lv >= kit.level:
+		add_entry.call(kit.move, "TRI-CORE")
 	# 1. Level-up learnset(s) up to current level
 	for sp_k in _move_source_species(member):
 		for entry in get_species_learnset(sp_k):
@@ -8733,6 +8781,9 @@ func mark_triple_boss_defeated(
 		if not accord_seal_id.is_empty():
 			flags[accord_seal_id] = true
 
+	var trail_key := "guardian_" + canonical
+	if int(active_quests.get(trail_key, {}).get("stage", 0)) == 2:
+		QuestManager.set_quest_progress(trail_key, 3, 3, false)
 	var rec_res := record_triple_boss_clear(bal_key if not bal_key.is_empty() else canonical, clear_time_sec, party_snapshot, false)
 
 	var shard_amt := maxi(0, int(active_block.get("relic_shards", 0)))
@@ -9659,6 +9710,8 @@ func teach_tm_or_tutor_move(
 	if clean_move_id.is_empty() or not MoveDatabase.has_move(clean_move_id):
 		return false
 
+	if not TrioSkills.can_learn(party[party_index], clean_move_id):
+		return false
 	if int(party[party_index].get("level", 1)) < move_training_level(clean_move_id):
 		return false
 	if resolved_cost.begins_with("tm_"):
@@ -9731,6 +9784,8 @@ func try_learn_move(party_index: int, move_id: String, auto_save: bool = true) -
 	var member: Dictionary = party[party_index]
 	if bool(member.get("is_egg", false)):
 		return "is_egg"
+	if not TrioSkills.can_learn(member, move_id):
+		return "invalid"
 	if not (member.get("moves") is Array):
 		member["moves"] = []
 	var moves_arr: Array = member["moves"]
@@ -11093,6 +11148,8 @@ func compute_triple_fusion_stats(
 		var sp_hab := str(sp_data.get("hidden_ability", get_species_hidden_ability(sp_id))).strip_edges().to_lower()
 		if not sp_hab.is_empty() and not ability_pool.has(sp_hab):
 			ability_pool.append(sp_hab)
+
+	TrioSkills.add_choices(str(trio.trio_id), level, move_pool, ability_pool)
 
 	# Standard 1-Slot Trio Fusion Math (Infinite Fusion 3-Way Weighted Dominance + BST Cap)
 	var fused_base: Dictionary = FusionSystem.compute_trio_base_stats(
@@ -12932,23 +12989,22 @@ func get_species_standard_abilities(species_id: String) -> Array[String]:
 func get_creature_standard_abilities(member: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if bool(member.get("is_fused", false)):
-		var h_id := str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
-		var b_id := str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
-		for sp_id in [h_id, b_id]:
+		for sp_id in _move_source_species(member):
 			for ab in get_species_standard_abilities(sp_id):
 				if not out.has(ab):
 					out.append(ab)
 	else:
 		out = get_species_standard_abilities(str(member.get("species_id", "")))
+	var kit := TrioSkills.for_member(member)
+	if not kit.is_empty() and not out.has(kit.ability):
+		out.push_front(kit.ability)
 	return out
 
 
 func get_creature_hidden_abilities(member: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if bool(member.get("is_fused", false)):
-		var h_id := str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
-		var b_id := str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
-		for sp_id in [h_id, b_id]:
+		for sp_id in _move_source_species(member):
 			if sp_id.is_empty():
 				continue
 			var ha := get_species_hidden_ability(sp_id)
@@ -19389,6 +19445,12 @@ func field_objective(entry: Dictionary) -> Dictionary:
 	var stage := int(entry.get("stage", 0))
 	var zones: Array = QUEST_TO_MAP_ZONES.get(id, MISSION_TO_MAP_ZONES.get(id, []))
 	var detail := str(entry.get("current_objective", entry.get("objective", entry.get("description", ""))))
+	if id.begins_with("guardian_"):
+		var trails := preload("res://scripts/quests/guardian_trails.gd")
+		var guardian_id := id.trim_prefix("guardian_")
+		if trails.TRAILS.has(guardian_id):
+			zones = [trails.location(guardian_id, stage)]
+			detail = format_story_text(detail)
 	match id:
 		"side_mover_cup":
 			var stages: Array = preload("res://scripts/quests/mover_cup.gd").STAGES

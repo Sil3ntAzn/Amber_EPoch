@@ -362,7 +362,7 @@ const BOSS_TEMPLATES: Dictionary = {
 			},
 			{
 				"head_id": "tidalyx",
-				"species_name": "Tidalyx",
+				"species_name": "Mosurge",
 				"element_type": "Water",
 				"hp_weight": 0.34,
 				"moveset": ["hydro_pump", "deluge_fang", "liquidation"],
@@ -371,7 +371,7 @@ const BOSS_TEMPLATES: Dictionary = {
 			},
 			{
 				"head_id": "verdalo",
-				"species_name": "Verdalo",
+				"species_name": "Frillfern",
 				"element_type": "Grass",
 				"hp_weight": 0.33,
 				"moveset": ["cycad_bloom", "leaf_blade", "solar_beam"],

@@ -33,7 +33,7 @@ const STARTER_PROFILES: Array[Dictionary] = [
 		"accent": Color("#38A8F2"),
 		"secondary": Color("#A8F4FF"),
 		"role": "SPECIAL TACTICIAN",
-		"blurb": "Fluid tide-caster with crisp special pressure. Evolves into Tidalyx.",
+		"blurb": "Fluid tide-caster with crisp special pressure. Evolves into Mosurge.",
 	},
 	{
 		"id": "cycylo",
@@ -43,7 +43,7 @@ const STARTER_PROFILES: Array[Dictionary] = [
 		"accent": Color("#48B85C"),
 		"secondary": Color("#F4E46C"),
 		"role": "ARMORED VANGUARD",
-		"blurb": "Resilient canopy bruiser built to tank hits and awaken Verdalo's crest.",
+		"blurb": "Resilient canopy bruiser built to tank hits and awaken Frillfern's crest.",
 	},
 ]
 

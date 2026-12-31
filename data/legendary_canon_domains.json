@@ -2727,7 +2727,7 @@
       "accent_glow": "#38E698"
     },
     "entrance_vfx": "emerald_dive",
-    "cry_text": "ZEPP-ROOOAH!! Thermal jetstreams part as Zephyrodon dives onto the Sky-Spine!",
+    "cry_text": "ZEPP-ROOOAH!! Thermal jetstreams part as Jetalon dives onto the Sky-Spine!",
     "battle_habitat": "drakeperch_spire",
     "audio": {
       "cry_file": "",
@@ -2773,7 +2773,7 @@
       "accent_glow": "#66EAFF"
     },
     "entrance_vfx": "glacier_shatter",
-    "cry_text": "GLAA-CIOOOH!! Ancient sea-ice fractures as Glaciopleur breaches the trench!",
+    "cry_text": "GLAA-CIOOOH!! Ancient sea-ice fractures as Plesice breaches the trench!",
     "battle_habitat": "glacial_ridge",
     "audio": {
       "cry_file": "",

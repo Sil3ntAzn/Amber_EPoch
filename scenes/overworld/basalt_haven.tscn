@@ -317,11 +317,11 @@ flavor_lines = PackedStringArray("A golden-shelled Sapshell dozes happily outsid
 position = Vector2(452, 272)
 script = ExtResource("ambcritter")
 species_id = "cycadwing"
-display_name = "Greenhouse Cycadwing"
+display_name = "Greenhouse Frondart"
 behavior = "sniff"
 elevation_m = 0.0
 sprite_height_m = 0.82
-flavor_lines = PackedStringArray("A bright Cycadwing flutters around the potting bench beside Prof. von Valencius's sunlit conservatory!", "Cycadwing chirps excitedly as warm grow-lamp light gleams off the Lab greenhouse glass.")
+flavor_lines = PackedStringArray("A bright Frondart flutters around the potting bench beside Prof. von Valencius's sunlit conservatory!", "Frondart chirps excitedly as warm grow-lamp light gleams off the Lab greenhouse glass.")
 
 [node name="RivalVexMorningGreeting" type="Area2D" parent="YSortEntities"]
 position = Vector2(184, 424)

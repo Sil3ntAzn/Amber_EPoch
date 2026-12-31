@@ -41,7 +41,7 @@ const FOSSIL_DISPLAY_SPECS: Array[Dictionary] = [
 	{ "id": "exhibit_tyrantrum", "title": "Tyrantrum Apex Skull", "min_excavations": 0, "species": "tyrantrum", "pos": Vector3(-4.7, 0.0, 0.9) },
 	{ "id": "exhibit_ankylith", "title": "Ankylith Armored Carapace", "min_excavations": 1, "species": "ankylith", "pos": Vector3(4.9, 0.0, -2.5) },
 	{ "id": "exhibit_aerodactyl", "title": "Sky-Winged Aerodactyl Mount", "min_excavations": 2, "species": "aerodactyl", "pos": Vector3(4.9, 0.0, 0.5) },
-	{ "id": "exhibit_tricerock", "title": "Tricerock Shield Skeleton", "min_excavations": 3, "species": "tricerock", "pos": Vector3(-4.5, 0.0, 3.1) },
+	{ "id": "exhibit_tricerock", "title": "Basaltrike Shield Skeleton", "min_excavations": 3, "species": "tricerock", "pos": Vector3(-4.5, 0.0, 3.1) },
 	{ "id": "exhibit_nautilore", "title": "Giant Ammonite Spiral Slab", "min_excavations": 4, "species": "nautilore", "pos": Vector3(5.2, 0.0, 2.8) },
 ]
 

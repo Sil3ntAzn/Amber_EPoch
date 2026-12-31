@@ -688,7 +688,7 @@
     },
     "tyranitar_tricerock": {
       "archetype": "mesozoic_flagship_v1820",
-      "title": "Tyranitar-Tricerock Armored Ceratopsian Kaiju",
+      "title": "Tyranitar-Basaltrike Armored Ceratopsian Kaiju",
       "badass_path": "res://assets/sprites/fusions/tyranitar_tricerock_badass.png"
     },
     "gyarados_spinosurge": {
@@ -763,12 +763,12 @@
     },
     "crystal_onix_tricerock": {
       "archetype": "mesozoic_flagship_v1820",
-      "title": "Crystal Onix-Tricerock Diamond Ceratopsian",
+      "title": "Crystal Onix-Basaltrike Diamond Ceratopsian",
       "badass_path": "res://assets/sprites/fusions/crystal_onix_tricerock_badass.png"
     },
     "tricerock_crystal_onix": {
       "archetype": "mesozoic_flagship_v1820",
-      "title": "Tricerock-Crystal Onix Prism Fortress Serpent",
+      "title": "Basaltrike-Crystal Onix Prism Fortress Serpent",
       "badass_path": "res://assets/sprites/fusions/tricerock_crystal_onix_badass.png"
     },
     "armored_mewtwo_calderex": {
@@ -791,22 +791,22 @@
     },
     "tidalyx_blastoise": {
       "archetype": "fan_favorite_v1821",
-      "title": "Tidalyx-Blastoise Hydro-Cannon Mosasaur",
+      "title": "Mosurge-Blastoise Hydro-Cannon Mosasaur",
       "badass_path": "res://assets/sprites/fusions/tidalyx_blastoise_badass.png"
     },
     "blastoise_tidalyx": {
       "archetype": "fan_favorite_v1821",
-      "title": "Blastoise-Tidalyx Torpedo Shell Leviathan",
+      "title": "Blastoise-Mosurge Torpedo Shell Leviathan",
       "badass_path": "res://assets/sprites/fusions/blastoise_tidalyx_badass.png"
     },
     "verdalo_venusaur": {
       "archetype": "fan_favorite_v1821",
-      "title": "Verdalo-Venusaur Primeval World-Bloom",
+      "title": "Frillfern-Venusaur Primeval World-Bloom",
       "badass_path": "res://assets/sprites/fusions/verdalo_venusaur_badass.png"
     },
     "venusaur_verdalo": {
       "archetype": "fan_favorite_v1821",
-      "title": "Venusaur-Verdalo Living Canopy Sauropod",
+      "title": "Venusaur-Frillfern Living Canopy Sauropod",
       "badass_path": "res://assets/sprites/fusions/venusaur_verdalo_badass.png"
     },
     "ambree_eevee": {
@@ -854,12 +854,12 @@
     },
     "tricerock_aggron": {
       "archetype": "fan_favorite_v1821",
-      "title": "Tricerock-Aggron Fortress Horned Juggernaut",
+      "title": "Basaltrike-Aggron Fortress Horned Juggernaut",
       "badass_path": "res://assets/sprites/fusions/tricerock_aggron_badass.png"
     },
     "aggron_tricerock": {
       "archetype": "fan_favorite_v1821",
-      "title": "Aggron-Tricerock Siege-Ram Ceratopsian",
+      "title": "Aggron-Basaltrike Siege-Ram Ceratopsian",
       "badass_path": "res://assets/sprites/fusions/aggron_tricerock_badass.png"
     },
     "swarmlord_mewtwo": {

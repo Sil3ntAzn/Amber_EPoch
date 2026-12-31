@@ -136,7 +136,7 @@
       "epithet": "PARAGON OF THE KINDLE ISLES",
       "trim_palette": ["#FF8C1A", "#2EC4E6", "#7BC950"],
       "head_species": ["pyrodon", "tidalyx", "verdalo"],
-      "head_labels": ["PYRODON", "TIDALYX", "VERDALO"],
+      "head_labels": ["PYRODON", "MOSURGE", "FRILLFERN"],
       "types": ["Fire", "Water", "Grass"],
       "boss_sprite_path": "res://assets/sprites/cutouts/pyrodon.png",
       "bgm_path": "res://assets/audio/bgm/bgm_warden_final.ogg",

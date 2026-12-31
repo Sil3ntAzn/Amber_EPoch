@@ -97,6 +97,9 @@ static func _ensure_initialized() -> void:
 	_register_status_setup_recovery_debuff()
 	_register_field_control_and_switch()
 	_register_anomaly_signature_moves()
+	for kit in preload("res://systems/trio_skills.gd").KITS.values():
+		var category := MoveVFXData.Category.PHYSICAL if kit.physical else MoveVFXData.Category.SPECIAL
+		_reg(kit.move, kit.title, kit.type, category, kit.power, 1.0, 2.6 + kit.power * 0.02, kit.opts)
 
 
 static func _reg(

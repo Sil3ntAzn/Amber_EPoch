@@ -1298,7 +1298,7 @@
     "zephyrodon_primal": {
       "form_id": "zephyrodon_primal",
       "base_species_id": "zephyrodon",
-      "display_name": "Primal Zephyrodon",
+      "display_name": "Primal Jetalon",
       "trigger_type": "prml_transform",
       "required_item_id": "",
       "required_move_id": "",

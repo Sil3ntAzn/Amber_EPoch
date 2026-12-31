@@ -6,10 +6,10 @@
 [resource]
 script = ExtResource("1_led")
 species_id = "aetherwing"
-display_name = "Aetherwing"
+display_name = "Orreryx"
 level = 72
 title_tag = "ACCORD CONSTRUCT · ASTROLABE HERALD"
-roar_dialogue_line = "AEE-THERRR!! Spinning bronze rings chime in unison as Aetherwing descends on luminous psychic pinions!"
+roar_dialogue_line = "AEE-THERRR!! Spinning bronze rings chime in unison as Orreryx descends on luminous psychic pinions!"
 cry_sfx = "aetherwing"
 encounter_bgm = "bgm_battle_legendary_psychic"
 arena_environment_id = "ruins"
@@ -23,7 +23,7 @@ starts_sealed = false
 required_key_item = ""
 encounter_flag = "shrine_orig_aetherwing"
 sealed_inscription_title = "PTEROS PEAK ASTROLABE SPIRE"
-sealed_inscription_text = "AEE-THERRR!! Spinning bronze rings chime in unison as Aetherwing descends on luminous psychic pinions!"
+sealed_inscription_text = "AEE-THERRR!! Spinning bronze rings chime in unison as Orreryx descends on luminous psychic pinions!"
 shiny_odds_denominator = 256
 shiny_palette_shader = ExtResource("2_shsh")
 debug_force_shiny = false

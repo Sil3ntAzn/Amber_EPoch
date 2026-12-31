@@ -47,7 +47,7 @@ func _run_captures() -> void:
 
 	var alpha_enc := GameState.create_creature("tidalyx", 16)
 	alpha_enc["is_alpha"] = true
-	alpha_enc["display_name"] = "Alpha Tidalyx"
+	alpha_enc["display_name"] = "Alpha Mosurge"
 	GameState.current_habitat_id = "route_1"
 	GameState.pending_battle_context = {
 		"mode": "wild",

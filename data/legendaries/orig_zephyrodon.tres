@@ -6,10 +6,10 @@
 [resource]
 script = ExtResource("1_led")
 species_id = "zephyrodon"
-display_name = "Zephyrodon"
+display_name = "Jetalon"
 level = 76
 title_tag = "ERA SOVEREIGN · SKY JETSTREAM"
-roar_dialogue_line = "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Zephyrodon unfurls its emerald-gold wings!"
+roar_dialogue_line = "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Jetalon unfurls its emerald-gold wings!"
 cry_sfx = "zephyrodon"
 encounter_bgm = "bgm_battle_legendary_sky"
 arena_environment_id = "ruins"
@@ -23,7 +23,7 @@ starts_sealed = false
 required_key_item = ""
 encounter_flag = "shrine_orig_zephyrodon"
 sealed_inscription_title = "GEYSERWIND SKY-SPINE PERCH"
-sealed_inscription_text = "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Zephyrodon unfurls its emerald-gold wings!"
+sealed_inscription_text = "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Jetalon unfurls its emerald-gold wings!"
 shiny_odds_denominator = 256
 shiny_palette_shader = ExtResource("2_shsh")
 debug_force_shiny = false

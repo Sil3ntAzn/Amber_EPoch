@@ -126,7 +126,7 @@ func _run_captures() -> void:
 	if is_instance_valid(arena_2v2.pb_engine):
 		arena_2v2.pb_engine.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
 	arena_2v2.enqueue_battle_toast("")
-	arena_2v2.enqueue_battle_toast("Scout Twins challenged you to a 2v2! (Trilobug & Tricerock)", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 8.0)
+	arena_2v2.enqueue_battle_toast("Scout Twins challenged you to a 2v2! (Trilobug & Basaltrike)", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 8.0)
 	if is_instance_valid(arena_2v2.player_battler):
 		arena_2v2.player_battler._move_cooldowns["flamethrower"] = 3.9
 	arena_2v2.battle_hud.refresh_type_effectiveness_badges()

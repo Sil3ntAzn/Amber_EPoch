@@ -159,7 +159,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	arena2.battle_hud.set_field_effect("", false)
 	arena2.enqueue_battle_toast("")
-	arena2.enqueue_battle_toast("Scout Twins challenged you to a 2v2! (Trilobug & Tricerock)", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 4.0)
+	arena2.enqueue_battle_toast("Scout Twins challenged you to a 2v2! (Trilobug & Basaltrike)", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 4.0)
 	if is_instance_valid(arena2.player_battler):
 		arena2.player_battler.primal_charge = 54.0
 		arena2.player_battler._move_cooldowns["flamethrower"] = 3.9

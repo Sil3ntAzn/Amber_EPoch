@@ -323,7 +323,7 @@ func _write_mock_save() -> void:
 		{"species_id": "kindlony", "nickname": "Kindlony", "level": 18, "is_shiny": false},
 		{"species_id": "finnyx", "nickname": "Finnyx", "level": 17, "is_shiny": false},
 		{"species_id": "cycylo", "nickname": "Cycylo", "level": 17, "is_shiny": true},
-		{"species_id": "tricerock", "nickname": "Tricerock", "level": 16, "is_shiny": false},
+		{"species_id": "tricerock", "nickname": "Basaltrike", "level": 16, "is_shiny": false},
 		{"species_id": "velorix", "nickname": "Velorix", "level": 16, "is_shiny": false},
 		{"species_id": "ankylith", "nickname": "Ankylith", "level": 15, "is_shiny": false},
 	]

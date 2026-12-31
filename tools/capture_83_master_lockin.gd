@@ -76,8 +76,8 @@ func _run_captures() -> void:
 	p2["nickname"] = "Spinosurge"
 	p2["display_name"] = "Spinosurge"
 	var p3: Dictionary = GameState.create_creature("tricerock", 45)
-	p3["nickname"] = "Tricerock"
-	p3["display_name"] = "Tricerock"
+	p3["nickname"] = "Basaltrike"
+	p3["display_name"] = "Basaltrike"
 	GameState.party = [p1, p2, p3]
 	GameState.currency = 14800
 	GameState.battle_points = 145
@@ -91,7 +91,7 @@ func _run_captures() -> void:
 	# =========================================================================
 	GameState.is_extinction_mode = false
 	var taro_ace: Dictionary = GameState.create_creature("tricerock", 46)
-	taro_ace["display_name"] = "Tricerock"
+	taro_ace["display_name"] = "Basaltrike"
 	GameState.pending_battle_context = {
 		"battle_type": "trial",
 		"is_trial_boss": true,

@@ -405,6 +405,23 @@ static func splice_trio_monsters(
 			if MoveDatabase.has_move(mv_id) and GameState.move_training_level(mv_id) <= lv and not combined_moves.has(mv_id):
 				combined_moves.append(mv_id)
 
+	var ability_pool: Array[String] = []
+	for m in [mon_a, mon_b, mon_c]:
+		var ab := str(m.get("ability", "")).strip_edges().to_lower()
+		if not ab.is_empty() and not ability_pool.has(ab):
+			ability_pool.append(ab)
+		for raw_a in (m.get("abilities", []) as Array):
+			var aid := str(raw_a).strip_edges().to_lower()
+			if not aid.is_empty() and not ability_pool.has(aid):
+				ability_pool.append(aid)
+	if ability_pool.is_empty():
+		ability_pool.append("pressure")
+
+	var id_a := str(mon_a.get("species_id", mon_a.get("id", "kindlony"))).strip_edges().to_lower()
+	var id_b := str(mon_b.get("species_id", mon_b.get("id", "finnyx"))).strip_edges().to_lower()
+	var id_c := str(mon_c.get("species_id", mon_c.get("id", "cycylo"))).strip_edges().to_lower()
+	var trio := TriCoreRegistry.find_trio([id_a, id_b, id_c])
+	preload("res://systems/trio_skills.gd").add_choices(str(trio.get("trio_id", "")), lv, combined_moves, ability_pool)
 	var active_moves: Array[String] = []
 	for raw_c in chosen_moves:
 		var mv_id := str(raw_c).strip_edges().to_lower()
@@ -420,25 +437,10 @@ static func splice_trio_monsters(
 	if active_moves.is_empty():
 		active_moves.append("tackle")
 
-	var ability_pool: Array[String] = []
-	for m in [mon_a, mon_b, mon_c]:
-		var ab := str(m.get("ability", "")).strip_edges().to_lower()
-		if not ab.is_empty() and not ability_pool.has(ab):
-			ability_pool.append(ab)
-		for raw_a in (m.get("abilities", []) as Array):
-			var aid := str(raw_a).strip_edges().to_lower()
-			if not aid.is_empty() and not ability_pool.has(aid):
-				ability_pool.append(aid)
-	if ability_pool.is_empty():
-		ability_pool.append("pressure")
-
 	var active_ab := chosen_ability.strip_edges().to_lower()
 	if active_ab.is_empty() or not ability_pool.has(active_ab):
 		active_ab = ability_pool[0]
 
-	var id_a := str(mon_a.get("species_id", mon_a.get("id", "kindlony"))).strip_edges().to_lower()
-	var id_b := str(mon_b.get("species_id", mon_b.get("id", "finnyx"))).strip_edges().to_lower()
-	var id_c := str(mon_c.get("species_id", mon_c.get("id", "cycylo"))).strip_edges().to_lower()
 	var name_out := display_name_override if not display_name_override.is_empty() else ("%s%s%s" % [id_a.left(3).capitalize(), id_b.left(3).to_lower(), id_c.right(3).to_lower()])
 	var any_shiny: bool = bool(mon_a.get("is_shiny", mon_a.get("shiny", false))) or bool(mon_b.get("is_shiny", mon_b.get("shiny", false))) or bool(mon_c.get("is_shiny", mon_c.get("shiny", false)))
 	var trio_anom := AnomalyVariantDB.resolve_fusion_variant(mon_a, mon_b)

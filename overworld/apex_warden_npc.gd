@@ -91,6 +91,16 @@ func interact(player: OverworldPlayer = null) -> void:
 		locked_hint_shown.emit(msg)
 		return
 
+	var gym := get_parent()
+	while gym != null and not gym.has_method("enter_chamber"):
+		gym = gym.get_parent()
+	if gym != null and not gym.chamber_complete():
+		if gym.get("is_puzzle_solved"):
+			gym.enter_chamber()
+		else:
+			_show_brief_banner("TRIAL LOCKED", "Open the hall gate, then cross the inner chamber.", Color.GOLD)
+		return
+
 	# 2. If already cleared -> offer scaled REMATCH? YES / NO prompt
 	if GameState.is_trial_cleared(trial_id):
 		if can_rematch:

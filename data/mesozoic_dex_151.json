@@ -4528,9 +4528,9 @@
     {
       "dex": 142,
       "id": "gondwaroot",
-      "name": "Gondwaroot",
-      "prefix": "Gondwa",
-      "suffix": "root",
+      "name": "Boughneck",
+      "prefix": "Bough",
+      "suffix": "neck",
       "types": [
         "Grass",
         "Ground"

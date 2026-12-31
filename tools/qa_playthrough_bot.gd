@@ -1126,7 +1126,7 @@ func _run_phase_2_postgame_fusion_arcade_expeditions() -> void:
 	await _tick(2)
 	# Fuse 1: Orig × Orig (party 0 + 1 -> party 0)
 	var f1: Dictionary = GameState.fuse_party_members(0, 1, FusionSpriteBuilder.VARIANT_BADASS, 0, false)
-	_check(bool(f1.get("ok", false)) and bool(GameState.party[0].get("is_fused", false)), "Fused Original × Original (Pyrodon + Tidalyx)")
+	_check(bool(f1.get("ok", false)) and bool(GameState.party[0].get("is_fused", false)), "Fused Original × Original (Pyrodon + Mosurge)")
 	# Fuse 2: Ported × Ported (now at indices 1 + 2 -> index 1)
 	var f2: Dictionary = GameState.fuse_party_members(1, 2, FusionSpriteBuilder.VARIANT_BADASS, 0, false)
 	_check(bool(f2.get("ok", false)) and bool(GameState.party[1].get("is_fused", false)), "Fused Ported × Ported (Charizard + Blastoise)")
@@ -10060,7 +10060,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	# (c) Unclipped ALPHA opponent header name (ALPHA TIDALYX) + soft outdoor floor + 0 bare flames
 	var alpha_tida := GameState.create_creature("tidalyx", 16)
 	alpha_tida["is_alpha"] = true
-	alpha_tida["display_name"] = "Alpha Tidalyx"
+	alpha_tida["display_name"] = "Alpha Mosurge"
 	GameState.party = [GameState.create_creature("kindlony", 15)]
 	var a63_ctx: Dictionary = {
 		"mode": "wild",
@@ -10076,7 +10076,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	await _tick(4)
 	var alpha_hdr_name := a63.get_drawn_header_name(false)
 	var alpha_hdr_ok: bool = (
-		alpha_hdr_name == "ALPHA TIDALYX"
+		alpha_hdr_name == "ALPHA MOSURGE"
 		and a63.is_header_name_fitting(false)
 		and a63.hd2d_stage.bare_outdoor_flame_count == 0
 		and a63.hd2d_stage.has_center_sand_patch

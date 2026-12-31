@@ -493,6 +493,10 @@ func _exit_tree() -> void:
 
 func _build_catalog() -> void:
 	_quest_catalog.clear()
+	var trails := preload("res://scripts/quests/guardian_trails.gd")
+	for id in trails.TRAILS:
+		var trail := QuestData.from_dict(trails.definition(id))
+		_quest_catalog[trail.quest_id] = trail
 	for raw in QUEST_CATALOG_DEFS:
 		var qd := QuestData.from_dict(raw)
 		if not qd.quest_id.is_empty():

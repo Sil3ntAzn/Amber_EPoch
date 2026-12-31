@@ -45,8 +45,8 @@ const ENEMY_PRESETS: Array[Dictionary] = [
 	{ "species_id": "cycylo", "name": "Wild Cycylo", "types": ["Grass"], "held_item": "focus_sash", "ability": "" },
 	{ "species_id": "kindlony", "name": "Wild Kindlony", "types": ["Fire"], "held_item": "weakness_policy", "ability": "" },
 	{ "species_id": "pyrodon", "name": "Alpha Pyrodon", "types": ["Fire"], "held_item": "assault_vest", "ability": "" },
-	{ "species_id": "tidalyx", "name": "Alpha Tidalyx", "types": ["Water"], "held_item": "heavy_duty_boots", "ability": "" },
-	{ "species_id": "verdalo", "name": "Alpha Verdalo", "types": ["Grass"], "held_item": "sitrus_berry", "ability": "" },
+	{ "species_id": "tidalyx", "name": "Alpha Mosurge", "types": ["Water"], "held_item": "heavy_duty_boots", "ability": "" },
+	{ "species_id": "verdalo", "name": "Alpha Frillfern", "types": ["Grass"], "held_item": "sitrus_berry", "ability": "" },
 ]
 
 var battle_controller: BattleController
@@ -7003,7 +7003,7 @@ func _refresh_extinction_catch_ui() -> void:
 		if bool(_battle_context.get("is_trainer_battle", false)):
 			mode = "trainer"
 		var is_leg := bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false))
-		var is_trio_boss := active_battle_format == BattleConfig.BattleFormat.STORY_TRIO_BOSS_1V3
+		var is_trio_boss := active_battle_format == BattleConfig.BattleFormat.STORY_TRIO_BOSS_1V3 or _battle_context.has("guardian_trail")
 		var show_btn := (mode == "wild" or is_leg) and (not is_trio_boss) and not GameState.is_simulated_battle(_battle_context)
 		_catch_btn.visible = show_btn
 		_catch_btn.disabled = not allowed

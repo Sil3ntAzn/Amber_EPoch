@@ -253,11 +253,11 @@ position = Vector2(496, 362)
 z_index = 0
 script = ExtResource("ambcritter")
 species_id = "tricerock"
-display_name = "Ridge Tricerock"
+display_name = "Ridge Basaltrike"
 behavior = "sniff"
 elevation_m = 0.0
 sprite_height_m = 0.85
-flavor_lines = PackedStringArray("Ridge Tricerock happily greets visitors along the cobblestone square!")
+flavor_lines = PackedStringArray("Ridge Basaltrike happily greets visitors along the cobblestone square!")
 
 [node name="BerryTree_tree_frosthearth_01" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(96, 428)

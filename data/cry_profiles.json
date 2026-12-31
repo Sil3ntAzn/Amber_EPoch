@@ -1307,7 +1307,7 @@
       "seed": 1370293775,
       "seed_offset": 0,
       "is_primal_apex": false,
-      "display_name": "Archaoplume",
+      "display_name": "Quillark",
       "classification": "original",
       "output_path": "res://assets/audio/cries/archaoplume.ogg",
       "bytes": 10042
@@ -1491,7 +1491,7 @@
       "seed": 278552668,
       "seed_offset": 0,
       "is_primal_apex": false,
-      "display_name": "Cycadwing",
+      "display_name": "Frondart",
       "classification": "original",
       "output_path": "res://assets/audio/cries/cycadwing.ogg",
       "bytes": 10377
@@ -1650,7 +1650,7 @@
       "seed": 1204336901,
       "seed_offset": 0,
       "is_primal_apex": false,
-      "display_name": "Gondwaroot",
+      "display_name": "Boughneck",
       "classification": "original",
       "output_path": "res://assets/audio/cries/gondwaroot.ogg",
       "bytes": 11824
@@ -2061,7 +2061,7 @@
       "seed": 4293942481,
       "seed_offset": 0,
       "is_primal_apex": false,
-      "display_name": "Tidalyx",
+      "display_name": "Mosurge",
       "classification": "original",
       "output_path": "res://assets/audio/cries/tidalyx.ogg",
       "bytes": 11467
@@ -2084,7 +2084,7 @@
       "seed": 1474576890,
       "seed_offset": 0,
       "is_primal_apex": false,
-      "display_name": "Tricerock",
+      "display_name": "Basaltrike",
       "classification": "original",
       "output_path": "res://assets/audio/cries/tricerock.ogg",
       "bytes": 12152
@@ -2175,7 +2175,7 @@
       "seed": 2529587795,
       "seed_offset": 0,
       "is_primal_apex": false,
-      "display_name": "Verdalo",
+      "display_name": "Frillfern",
       "classification": "original",
       "output_path": "res://assets/audio/cries/verdalo.ogg",
       "bytes": 12321
@@ -2268,7 +2268,7 @@
       "seed_offset": 0,
       "is_primal_apex": true,
       "base_species_id": "tricerock",
-      "display_name": "Tricerock (Apex)",
+      "display_name": "Basaltrike (Apex)",
       "classification": "primal_apex_variant",
       "output_path": "res://assets/audio/cries/tricerock_apex.ogg",
       "bytes": 14542

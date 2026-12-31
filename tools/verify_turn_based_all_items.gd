@@ -204,7 +204,7 @@ func _test_bag_medicine_berries_revives_elixir_and_guards() -> void:
 	_check(arena.player_battler.status == ArenaBattler.StatusCondition.NONE and int(ctrl._get_bstate(arena.player_battler)["sleep_turns"]) == 0, "I1.5 Lum-Amber Berry cured Sleep and reset classic sleep_turns=0")
 
 	# I1.6 Use Revive on fainted bench Verdalo -> brings Verdalo back at 50% HP!
-	_check(int(GameState.party[2]["hp"]) == 0, "I1.6a Bench Verdalo starts fainted (0 HP)")
+	_check(int(GameState.party[2]["hp"]) == 0, "I1.6a Bench Frillfern starts fainted (0 HP)")
 	bag = arena.open_battle_bag(0)
 	await _wait_frames(2)
 	bag._party_target_mode = "use"
@@ -214,7 +214,7 @@ func _test_bag_medicine_berries_revives_elixir_and_guards() -> void:
 	await _wait_turn_done(ctrl)
 	var rev_hp := int(GameState.party[2]["hp"])
 	var rev_mhp := int(GameState.party[2]["max_hp"])
-	_check(rev_hp == int(round(float(rev_mhp) * 0.5)), "I1.6b Revive revived fainted bench Verdalo to 50%% HP (%d/%d)" % [rev_hp, rev_mhp])
+	_check(rev_hp == int(round(float(rev_mhp) * 0.5)), "I1.6b Revive revived fainted bench Frillfern to 50%% HP (%d/%d)" % [rev_hp, rev_mhp])
 
 	# I1.7 Use Amber Elixir -> heals HP + cures Burn + restores ALL spent Move PP to max!
 	var wg_mv := arena.player_battler.moves[0]

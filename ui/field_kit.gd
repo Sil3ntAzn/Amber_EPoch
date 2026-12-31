@@ -2,6 +2,9 @@ extends Control
 
 # Field Kit is a world modal. It never replaces the active map during a dive.
 const STOPS := ["basalt_haven", "ochrebasin", "fernhollow", "sparkcrag", "ashcradle", "bogstilt", "tideglass_cove", "frosthearth", "cycad_spire", "drakeperch", "rimwatch_camp"]
+const Trails := preload("res://scripts/quests/guardian_trails.gd")
+var trail := ""
+var sequence := ""
 const Cup := preload("res://scripts/quests/mover_cup.gd")
 const BELL := "side_last_ferry"
 const REEF := [
@@ -121,7 +124,108 @@ func _journey() -> String:
 	if OperationSynapseManager.has_hive_mind_master_emblem():
 		var left := OperationSynapseManager.get_mythic_rift_echoes(false).size()
 		return "The Rift is quiet. %d optional echoes remain in Basalt Chasm." % left if left > 0 else "All five echoes are at rest. Ask the people of Basalt Haven what they heard."
-	return "Champion • Visit Valencius in Basalt Haven for the Swarm survey. Look for amber footprints on unread tablets."
+	return "Champion • Visit Professor von Valencius in Basalt Haven for the Swarm survey. Look for amber footprints on unread tablets."
+
+
+func _trail_menu() -> void:
+	var t: Dictionary = Trails.TRAILS[trail]
+	var step := Trails.stage(trail)
+	var target := Trails.location(trail, step)
+	var meta: Dictionary = TriCoreRegistry.TEN_TRIPLE_BOSS_SPECS[trail]
+	var kit: Dictionary = GameState.TrioSkills.KITS[trail]
+	var witness := GameState.format_story_text(t.npc)
+	var boss := str(meta.boss_name)
+	if step < 4 and target != origin:
+		rows = [["pin", "Track trail" if step > 0 else "Back to list"]]
+		note = "%s • %s\nOpen Guardian trails in %s." % [witness, t.title, Trails.town(target)]
+		return
+	match step:
+		0:
+			note = "%s • %s" % [witness, t.ask]
+			rows = [["accept", "I'll help"], ["return", "Maybe later"]]
+		1:
+			note = t.scene
+			rows = [["inspect", "Inspect " + t.landmark], ["pin", "Track trail"]]
+		2:
+			note = t.reveal
+			rows = [["battle", "Battle  /  Lv.%s" % meta.level], ["pin", "Track trail"]]
+			if GameState.get_cleared_trials_count() < 8:
+				rows[0] = ["locked", "Requires 8 emblems"]
+		3:
+			note = "%s • %s" % [witness, t.end]
+			rows = [["finish", "Record discovery"]]
+		4:
+			rows = [["training", "Tri-Core training"], ["memory", "Visit " + witness], ["return", "Back to list"]]
+			note = "%s\n%s • Lv.%s\n%s\n%s" % [boss, kit.title, kit.level, str(kit.ability).capitalize(), GameState.get_ability_description(kit.ability)]
+
+
+func _trail_choice(key: String) -> void:
+	var t: Dictionary = Trails.TRAILS[trail]
+	match key:
+		"accept":
+			if Trails.accept(trail, origin):
+				show_page("trails", "Travel to %s. Open Guardian trails there to explore %s." % [Trails.town(t.site), t.landmark])
+		"pin":
+			if Trails.stage(trail) > 0:
+				GameState.set_flag(GameState.TRACKED_QUEST, "guardian_" + trail, false)
+				show_page("home")
+			else:
+				show_page("trails")
+		"inspect":
+			sequence = ""
+			show_page("survey")
+		"battle":
+			if GameState.get_first_battle_ready_party_index() < 0:
+				show_page("trails", "Heal your team before you challenge the guardian.")
+				return
+			var ctx := Trails.context(trail, origin)
+			if not ctx.is_empty():
+				close()
+				GameState.launch_battle(ctx, zone.player)
+		"finish":
+			if Trails.finish(trail, origin):
+				AudioManager.play_jingle("key_item")
+				show_page("witness")
+				var reward: Dictionary = GameState.TrioSkills.KITS[trail]
+				var progress := "Splicer ready" if GameState.is_tricore_splicer_unlocked() else "%d / 3 shards" % GameState.get_tricore_shard_count()
+				note = "%s\n%s • Lv.%s\n%s\n%s" % [progress, reward.title, reward.level, str(reward.ability).capitalize(), GameState.get_ability_description(reward.ability)]
+		"locked":
+			show_page("trails", "Earn all eight emblems, then return here. Your discovery is safe.")
+		"memory":
+			note = GameState.format_story_text(t.end) if origin == t.home else "Meet %s in %s." % [GameState.format_story_text(t.npc), Trails.town(t.home)]
+			queue_redraw()
+		"training": show_page("training")
+		_: show_page("trails")
+
+
+func _training() -> void:
+	for i in GameState.party.size():
+		var mon: Dictionary = GameState.party[i]
+		var kit := GameState.TrioSkills.for_member(mon)
+		if kit.is_empty():
+			continue
+		rows.append([i, str(kit.ability).capitalize(), kit, "trait"])
+		rows.append([i, "%s • Lv.%s" % [kit.title, kit.level], kit, "skill"])
+	if rows.is_empty():
+		note = "Bring a trio. Guardian families need a finished trail. Three reports supply enough shards for a Tri-Core Splicer."
+
+
+func _train(row: Array) -> void:
+	pupil = row[0]
+	var kit: Dictionary = row[2]
+	var mon: Dictionary = GameState.party[pupil]
+	if row[3] == "trait":
+		if mon.ability == kit.ability:
+			show_page("training", "Already equipped. Switch abilities with an Ability Capsule.")
+			return
+		show_page("trait", "Replace %s with %s on %s?" % [str(mon.ability).capitalize(), str(kit.ability).capitalize(), mon.display_name])
+	elif int(mon.level) < kit.level:
+		show_page("training", "Reach Lv.%s first." % kit.level)
+	elif mon.moves.has(kit.move):
+		show_page("training", "This move is already equipped.")
+	else:
+		technique = kit.move
+		show_page("signature", "Choose a slot for %s. The old move stays in your history." % kit.title)
 
 
 func show_page(next: String, message := "") -> void:
@@ -131,7 +235,33 @@ func show_page(next: String, message := "") -> void:
 	rows = []
 	match page:
 		"home":
-			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["notes", "Field stories"], ["journal", "Quest journal"]]
+			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"]]
+		"trails":
+			rows = [["training", "Tri-Core training"]]
+			var done := 0
+			for id in Trails.TRAILS:
+				var step := Trails.stage(id)
+				var tag := "Done  " if step == 4 else "> " if origin == Trails.location(id, step) else ""
+				rows.append([id, tag + str(Trails.TRAILS[id].title)])
+				if step == 4: done += 1
+			if done == 10:
+				rows.insert(1, ["ending", "One last recording"])
+		"witness":
+			_trail_menu()
+		"survey":
+			var t: Dictionary = Trails.TRAILS[trail]
+			for i in t.pieces.size():
+				if not sequence.contains(str(i)):
+					rows.append([str(i), t.pieces[i]])
+			note = "%s\n%d / %d" % [t.hint, sequence.length(), t.order.length()]
+		"training":
+			_training()
+		"trait":
+			rows = [["yes", "Equip ability"], ["no", "Keep current"]]
+		"signature":
+			var moves: Array = GameState.party[pupil].moves
+			for i in mini(4, moves.size() + 1):
+				rows.append([i, str(moves[i]).capitalize() if i < moves.size() else "Open slot"])
 		"journal":
 			var selected := str(GameState.get_flag(GameState.TRACKED_QUEST, ""))
 			for entry in GameState.field_journal():
@@ -196,6 +326,21 @@ func show_page(next: String, message := "") -> void:
 func details() -> String:
 	if not note.is_empty():
 		return note
+	if page == "trails":
+		var id := str(rows[index][0])
+		if id == "training":
+			return "Equip family abilities and moves. Finish three trails for a splicer. A > marks a local lead."
+		if id == "ending":
+			return "Professor von Valencius left you a cylinder with ten songs on it."
+		var step := Trails.stage(id)
+		var t: Dictionary = Trails.TRAILS[id]
+		return "%s • Lv.%s\n%s\n%s" % [TriCoreRegistry.TEN_TRIPLE_BOSS_SPECS[id].boss_name, TriCoreRegistry.TEN_TRIPLE_BOSS_SPECS[id].level, GameState.format_story_text(t.npc), "Training unlocked" if step == 4 else Trails.town(Trails.location(id, step))]
+	if page == "training":
+		var row: Array = rows[index]
+		var kit: Dictionary = row[2]
+		var mon: Dictionary = GameState.party[row[0]]
+		var description := GameState.get_ability_description(kit.ability) if row[3] == "trait" else "%s  •  %s power\n%s" % [kit.type, kit.power, kit.opts.description]
+		return "%s Lv.%d\n%s" % [mon.display_name, mon.level, description]
 	if page == "journal":
 		var task: Dictionary = rows[index][2]
 		return "%d/%d  •  %s" % [task.progress, task.target, task.detail]
@@ -208,7 +353,7 @@ func details() -> String:
 			"Cycadia • Fruit ripens a day before it flowers. Basil makes jam on Tuesday and picks the berries on Wednesday.",
 		][index]
 	if page == "home":
-		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Old stories, odd sightings, and a job for a swimmer.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen."][index]
+		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Follow ten witnesses to their shrines. Train your trios here.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen.", "Old stories, odd sightings, and a job for a swimmer."][index]
 	return "No reachable destination right now."
 
 
@@ -241,6 +386,44 @@ func choose() -> void:
 					show_page("reef")
 			else:
 				show_page(key)
+		"trails":
+			if key == "training": show_page("training")
+			elif key == "ending": show_page("trails", "Arthur • We played all ten calls. In the silence afterwards the fossil in my desk answered. I've left the window open.")
+			else:
+				trail = str(key)
+				show_page("witness")
+		"witness":
+			_trail_choice(str(key))
+		"survey":
+			var t: Dictionary = Trails.TRAILS[trail]
+			sequence += str(key)
+			var wrong := not str(t.order).begins_with(sequence)
+			if wrong:
+				sequence = ""
+			if Trails.solve(trail, origin, sequence):
+				AudioManager.play_jingle("item_get")
+				if Trails.stage(trail) == 3:
+					show_page("trails", "Your earlier win counts. Report to %s in %s." % [GameState.format_story_text(t.npc), Trails.town(t.home)])
+				else:
+					show_page("witness")
+			else:
+				show_page("survey")
+				if wrong: note = "Try again. " + note
+		"training":
+			_train(rows[index])
+		"trait":
+			if key == "yes":
+				var mon: Dictionary = GameState.party[pupil]
+				var kit := GameState.TrioSkills.for_member(mon)
+				if not kit.is_empty():
+					mon.ability = kit.ability
+					mon.ability_id = kit.ability
+					mon.active_ability = kit.ability
+					GameState.party_changed.emit()
+			show_page("training")
+		"signature":
+			var result := GameState.swap_creature_active_move(pupil, int(key), technique)
+			show_page("training", "Move equipped." if result.ok else "Could not equip that move.")
 		"journal":
 			var pin := "" if key == GameState.get_flag(GameState.TRACKED_QUEST, "") else str(key)
 			GameState.set_flag(GameState.TRACKED_QUEST, pin, false)
@@ -372,7 +555,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not rows.is_empty():
 		get_viewport().set_input_as_handled()
 		index = wrapi(index + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, rows.size())
-		if page == "home": note = ""
+		if page in ["home", "trails", "training"]: note = ""
 		queue_redraw()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -404,14 +587,20 @@ func _input(event: InputEvent) -> void:
 		if step != Vector2i.ZERO: swim(step)
 	elif not rows.is_empty() and step.y != 0:
 		index = wrapi(index + step.y, 0, rows.size())
-		if page == "home": note = ""
+		if page in ["home", "trails", "training"]: note = ""
 		queue_redraw()
 	elif code == KEY_E or event.is_action_pressed("ui_accept"):
 		choose()
 
 
 func _back() -> void:
-	if page == "home":
+	if page == "survey":
+		show_page("witness")
+	elif page in ["signature", "trait"]:
+		show_page("training")
+	elif page in ["witness", "training"]:
+		show_page("trails")
+	elif page == "home":
 		close()
 	else:
 		show_page("home")
