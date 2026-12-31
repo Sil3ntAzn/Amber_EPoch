@@ -74,6 +74,7 @@ var _weather_storm_shards_gpu: GPUParticles3D = null
 var _weather_storm_rain_gpu: GPUParticles3D = null
 var _weather_snow_gpu: GPUParticles3D = null
 var _rain_puddles: Array[MeshInstance3D] = []
+var _foreground_towers: Dictionary = {}
 var _building_shelter_pts_2d: Array[Vector2] = []
 var _road_cells: Dictionary = {}
 var _boardwalk_cells: Dictionary = {}
@@ -1282,6 +1283,7 @@ func _build_buildings_and_world_props() -> void:
 	medbay_exteriors.clear()
 	lab_exteriors.clear()
 	_building_shelter_pts_2d.clear()
+	_foreground_towers.clear()
 	var medbay_ps: PackedScene = ResourceLoader.load("res://scenes/buildings/AmberCoreMedBayExterior.tscn") as PackedScene if ResourceLoader.exists("res://scenes/buildings/AmberCoreMedBayExterior.tscn") else null
 	var lab_ps: PackedScene = ResourceLoader.load("res://scenes/buildings/ValenciusLabExterior.tscn") as PackedScene if ResourceLoader.exists("res://scenes/buildings/ValenciusLabExterior.tscn") else null
 	var ysort := zone_ref.ysort_entities
@@ -1338,7 +1340,10 @@ func _build_buildings_and_world_props() -> void:
 					var bpos_arch := bpos
 					if zone_ref.zone_id == "rimwatch_camp" and b.building_id == "rimwatch_battle_tower":
 						bpos_arch.y = 0.18
-					add_child(ArchBuilder.build_building_3d(b, bpos_arch, _arch_anim_registry))
+					var exterior := ArchBuilder.build_building_3d(b, bpos_arch, _arch_anim_registry)
+					add_child(exterior)
+					if b.prefab_kind.begins_with("skyscraper"):
+						_foreground_towers[exterior] = Rect2(b.position - Vector2(b.footprint_size.x * 0.5, b.footprint_size.y), b.footprint_size)
 				elif zone_ref.zone_id in ["ochrebasin", "sparkcrag_city", "amberlink_hub"] and b.building_preset in ["trial_arena", "tech_mart", "custom"]:
 					add_child(ArchBuilder.build_building_3d(b, bpos, _arch_anim_registry))
 				else:
@@ -5522,6 +5527,14 @@ func _sync_all_actors(delta: float) -> void:
 				focus += Vector3(0.72, 0.0, 0.88)
 			camera.position = camera.position.lerp(focus + offset, clampf(delta * 8.0, 0.0, 1.0)) if delta > 0.0 else (focus + offset)
 			camera.look_at(focus, Vector3.UP)
+			# A high-rise between the camera and the street can fill the
+			# entire view. Cut it away only when looking through its footprint.
+			for tower in _foreground_towers:
+				var footprint: Rect2 = _foreground_towers[tower]
+				var margin: float = 34.0 if tower.visible else 41.0
+				var behind := p.position.y < footprint.position.y + 6.0
+				var aligned := absf(p.position.x - footprint.get_center().x) < footprint.size.x * 0.5 + margin
+				tower.visible = not (behind and aligned)
 
 	if is_instance_valid(zone_ref.follower) and is_instance_valid(follower_billboard):
 		_sync_follower_texture()

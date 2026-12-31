@@ -762,10 +762,6 @@ func _populate_reward_badges(new_moves: Array, final_species: String, learned_ba
 		var move_name := ""
 		if not new_moves.is_empty():
 			move_name = _format_move_name(str(new_moves[0]))
-		else:
-			var sig_id := str(EvolutionManager.EVOLUTION_SIGNATURE_MOVES.get(final_species.to_lower(), ""))
-			if not sig_id.is_empty():
-				move_name = _format_move_name(sig_id)
 		if not move_name.is_empty():
 			var disp := evolved_display_name if not evolved_display_name.is_empty() else final_species.capitalize()
 			banner_msg = "%s learned %s! Swap it in anytime from the Summary screen." % [disp, move_name]

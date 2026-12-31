@@ -86,6 +86,7 @@ var ground_tint: Color = Color.WHITE
 
 # Real-Time Arena Hazard State
 var combat_paused: bool = false
+var turn_based_mode: bool = false
 var active_hazard_preset_id: String = ""
 var alternating_presets: PackedStringArray = PackedStringArray()
 var arena_bounds: Rect2 = Rect2(44.0, 82.0, 296.0, 96.0)
@@ -640,6 +641,18 @@ func get_active_hazard_count() -> int:
 	return _active_hazards.size()
 
 
+# The classic controller resolves field effects by turn. Timed arena attacks
+# require movement and belong exclusively to real-time battles. Keep the
+# preset so switching back can start a fresh, fully telegraphed cycle.
+func set_turn_based_mode(enabled: bool) -> void:
+	turn_based_mode = enabled
+	if enabled:
+		_active_hazards.clear()
+		_hazard_timer = 0.0
+		_weather_hazard_timer = 0.0
+		queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if not has_active_field_visuals() or combat_paused:
 		return
@@ -647,6 +660,10 @@ func _process(delta: float) -> void:
 		return
 
 	_anim_time += delta
+	if turn_based_mode:
+		_tick_clear_rings(delta)
+		queue_redraw()
+		return
 	if not alternating_presets.is_empty():
 		_hazard_timer += delta
 		if _hazard_timer >= hazard_cycle_interval:
@@ -688,6 +705,8 @@ func _tick_clear_rings(delta: float) -> void:
 
 
 func spawn_hazard_event(preset_id: String = "") -> Dictionary:
+	if turn_based_mode:
+		return {}
 	var key := preset_id.strip_edges().to_lower()
 	if key.is_empty():
 		key = active_hazard_preset_id

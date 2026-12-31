@@ -27,9 +27,9 @@ const STONE_EVOLUTIONS: Dictionary = {
 }
 
 const EVOLUTION_SIGNATURE_MOVES: Dictionary = {
-	"pyrodon":   "flamethrower",
+	"pyrodon":   "fire_fang",
 	"tidalyx":   "water_pulse",
-	"verdalo":   "energy_ball",
+	"verdalo":   "razor_leaf",
 	"lucario":   "aura_sphere",
 	"espeon":    "psychic",
 	"umbreon":   "dark_pulse",
@@ -351,6 +351,8 @@ static func commit_evolution(plan: Dictionary, follower_node: Node = null, auto_
 
 static func _grant_evo_move(mon: Dictionary, move_id: String, out_list: Array[String], auto_eq_out: Array[String] = []) -> void:
 	if move_id.is_empty() or not MoveDatabase.has_move(move_id):
+		return
+	if int(mon.get("level", 1)) < GameState.move_training_level(move_id):
 		return
 	var mvs: Array = (mon.get("moves", []) as Array).duplicate()
 	var learned: Array = (mon.get("learned_moves", mvs) as Array).duplicate()

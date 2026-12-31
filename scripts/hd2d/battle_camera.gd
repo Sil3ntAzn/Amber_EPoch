@@ -145,9 +145,9 @@ func update_tracking(
 	var desired_fov := 34.0
 
 	if cam_mode == "classic_turn_based":
-		# Authentic Gen-4/5 Pokémon Diagonal Over-the-Shoulder Battle Framing:
-		# Player's Pokémon stands larger in the lower-left foreground above the Classic Command Dock,
-		# facing diagonally across to the enemy in the upper-right background below the top HP bar!
+		# Level the court's horizon. Depth comes from the two footprints,
+		# so the pads stay horizontal and moves travel across the screen.
+		# Keep the foreground feet above the command dock at y=166.
 		var is_trio_boss := false
 		for ft in fighters:
 			if is_instance_valid(ft) and ft.is_unified_trio_part:
@@ -162,12 +162,12 @@ func update_tracking(
 			desired_look = Vector3(0.95, 1.75, -0.30)
 			desired_fov = clampf(36.8 - _impact_zoom * 1.4, min_fov, max_fov)
 		elif is_doubles:
-			desired_pos = Vector3(-4.25, 6.45, 14.35) - Vector3(0.0, _impact_zoom * 0.45, _impact_zoom * 0.85)
-			desired_look = Vector3(0.30, 0.48, -0.05)
+			desired_pos = Vector3(0.0, 5.85, 14.25) - Vector3(0.0, _impact_zoom * 0.22, _impact_zoom * 0.42)
+			desired_look = Vector3(0.0, 0.22, 0.0)
 			desired_fov = clampf(35.0 - _impact_zoom * 1.4, min_fov, max_fov)
 		else:
-			desired_pos = Vector3(-4.05, 5.55, 12.65) - Vector3(0.0, _impact_zoom * 0.40, _impact_zoom * 0.78)
-			desired_look = Vector3(0.25, 0.42, -0.15)
+			desired_pos = Vector3(0.0, 4.85, 12.55) - Vector3(0.0, _impact_zoom * 0.20, _impact_zoom * 0.40)
+			desired_look = Vector3(0.0, 0.22, 0.0)
 			desired_fov = clampf(33.8 - _impact_zoom * 1.4, min_fov, max_fov)
 	elif cam_mode == "behind" and is_instance_valid(focused_p) and is_instance_valid(targeted_e):
 		var p3 := Vector3(focused_p.arena_pos_xz.x, 0.0, focused_p.arena_pos_xz.y)

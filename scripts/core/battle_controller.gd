@@ -26,6 +26,8 @@ var player_battler: ArenaBattler = null
 var enemy_battler: ArenaBattler = null
 var battle_hud: BattleHUD = null
 var is_simulated_bout: bool = false
+# Drills commit earned rewards together with restored party vitals on exit.
+var defer_reward_save: bool = false
 var route_moves_through_pb_engine: bool = false
 var suppress_auto_faint_end: bool = false
 var defer_player_pivot_to_classic: bool = false
@@ -399,7 +401,7 @@ func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Diction
 			var yield_dict: Dictionary = GameState.SPECIES_EV_YIELDS.get(enemy_battler.species_id.to_lower(), { "atk": 1 })
 			ev_result = GameState.award_party_evs(p_idx, yield_dict, false)
 		var enemy_lv_for_exp: int = enemy_battler.level if enemy_battler != null else -1
-		var dist_res := EncounterQoL.distribute_battle_exp(p_idx, exp_amt, true, enemy_lv_for_exp)
+		var dist_res := EncounterQoL.distribute_battle_exp(p_idx, exp_amt, not defer_reward_save, enemy_lv_for_exp)
 		exp_result = dist_res.get("active_result", {}) as Dictionary
 		shared_exp_results = dist_res.get("shared_results", {}) as Dictionary
 		exp_result["exp_share_enabled"] = bool(dist_res.get("exp_share_enabled", true))
@@ -413,7 +415,7 @@ func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Diction
 
 	var prize_result: Dictionary = { "total": 0, "doubled": false }
 	if is_final_enemy:
-		prize_result = GameState.award_battle_prize(prize_amt, true)
+		prize_result = GameState.award_battle_prize(prize_amt, not defer_reward_save)
 		if player_battler != null and int(prize_result.get("total", 0)) > 0:
 			var prize_txt := "+%dG (AMULET COIN x2!)" % int(prize_result["total"]) if bool(prize_result.get("doubled", false)) else "+%dG" % int(prize_result["total"])
 			player_battler.show_callout(prize_txt, Color(1.0, 0.88, 0.30))

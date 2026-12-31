@@ -126,6 +126,7 @@ func _run_all() -> void:
 		await _test_multi_mon_trainer_and_wild_ko()
 		await _test_doubles_2v2_turn_based()
 		await _test_live_mid_battle_toggle()
+		await _test_dojo_growth()
 
 	# Restore original battle style without overwriting user's saved settings file
 	if TrainerSettings != null:
@@ -185,6 +186,26 @@ func _test_settings_and_options_ui() -> void:
 	await _wait_frames(2)
 
 
+func _check_staging(arena: ArenaBattleScene) -> void:
+	var stage := arena.hd2d_stage
+	var left := 0.0
+	var right := 384.0
+	for team in [arena.pb_engine.player_fighters, arena.pb_engine.enemy_fighters]:
+		var ally: bool = team[0].is_player()
+		var prev := -100.0
+		for rig in team:
+			var foot := stage.project_fighter_screen_pos(rig.arena_pos_xz, 0.0)
+			var head := stage.project_fighter_screen_pos(rig.arena_pos_xz, 2.7)
+			_check(foot.y < 165 and head.y > 34 and foot.x > 26 and foot.x < 358, "Classic battler clears HUD at %s" % foot)
+			_check(foot.x - prev > 54, "Classic teammates have separate silhouettes")
+			prev = foot.x
+			if ally:
+				left = maxf(left, foot.x)
+			else:
+				right = minf(right, foot.x)
+	_check(right - left > 80, "Readable lane between classic teams")
+
+
 func _test_wild_boot_and_idle_no_dot() -> void:
 	print("--- T2: Wild Battle Boot & Zero Real-Time Wall-Clock Drift ---")
 	_make_test_party()
@@ -204,6 +225,18 @@ func _test_wild_boot_and_idle_no_dot() -> void:
 	_check(arena._battle_style_btn != null and arena._battle_style_btn.text == "TB", "T2.7 Top-right toggle pill shows 'TB'")
 	var fighter := arena.pb_engine.get_focused_player_fighter()
 	_check(not fighter.can_activate_guard() and not fighter.can_activate_dodge() and not arena._guard_btn.is_visible_in_tree() and not arena._dodge_btn.is_visible_in_tree(), "T2.9 Classic hides and disables timed defenses")
+
+	_check_staging(arena)
+	# Reproduce the first Volt Gym turn with menu time longer than a weather cycle.
+	var env := arena.arena_environment
+	var pair: Array[ArenaBattler] = [arena.player_battler, arena.enemy_battler]
+	env.trigger_trial_hazard_preset("storm_conduits", pair)
+	env.apply_overworld_weather("amber_storm", pair)
+	var before := [pair[0].hp, pair[1].hp, pair[0].stat_stages.duplicate(), pair[1].stat_stages.duplicate()]
+	for i in 900:
+		env._process(1.0 / 60.0)
+	_check(before == [pair[0].hp, pair[1].hp, pair[0].stat_stages, pair[1].stat_stages], "Classic first turn never loses HP or Speed to arena timers")
+	_check(env.get_active_hazard_count() == 0 and env.spawn_hazard_event("storm_conduits").is_empty(), "No real-time hazard telegraphs in classic menus")
 
 	# Inflict Burn and idle 20 physics frames — real-time DoT MUST NOT tick while player is thinking!
 	arena.player_battler.status = ArenaBattler.StatusCondition.BURN
@@ -492,6 +525,7 @@ func _test_doubles_2v2_turn_based() -> void:
 		"is_simulated": true,
 	}, true)
 	var ctrl := arena.classic_turn_controller
+	_check_staging(arena)
 	_check(arena.pb_engine.is_doubles(), "T8.1 2v2 Doubles format active")
 	_check(ctrl._selecting_player_slot == 0, "T8.2 Starts prompting Slot 1 (index 0)")
 	ctrl._on_main_cmd_pressed(0)
@@ -528,13 +562,41 @@ func _test_live_mid_battle_toggle() -> void:
 	_check(not ctrl.visible and arena._battle_style_btn.text == "RT", "T9.3 Classic dock hidden & top-right pill reads 'RT'")
 	_check(not arena.player_battler.turn_based_mode, "T9.4 Battlers switched back to turn_based_mode=false")
 
+	var env := arena.arena_environment
+	env.trigger_trial_hazard_preset("storm_conduits", [arena.player_battler, arena.enemy_battler])
+	_check(not env.spawn_hazard_event("storm_conduits").is_empty(), "Real-time arena still telegraphs the Volt Gym hazard")
+
 	# Toggle back to Classic Turn-Based!
 	arena.toggle_battle_style_live(false)
 	await _wait_frames(3)
 	_check(arena.is_turn_based_mode() and not arena.pb_engine.battle_active, "T9.5 Toggling RT -> TB pauses real-time & reactivates Classic Turn-Based Mode")
+	_check(env.get_active_hazard_count() == 0 and env.active_hazard_preset_id == "storm_conduits", "Switching cancels pending hits and retains arena preset")
 	_check(ctrl.visible and arena._battle_style_btn.text == "TB", "T9.6 Classic dock restored & pill reads 'TB'")
 	_check(arena.player_battler.hp <= hp_snap and arena.player_battler.hp > 0, "T9.7 Battler state preserved cleanly across live toggle")
 	await _despawn_arena(arena)
+
+
+func _test_dojo_growth() -> void:
+	_make_test_party()
+	var dojo := BattleDojo.new()
+	var ctx := dojo.build_training_bout_context("exp_surge")
+	dojo.free()
+	GameState.party[1].hp -= 7
+	GameState.party[2].hp = 0
+	var arena := await _spawn_arena(ctx)
+	_check(arena.battle_controller.defer_reward_save, "Dojo rewards wait for restored vitals")
+	for mon in GameState.party:
+		mon.max_hp += 4
+		mon.hp = 0
+	arena._restore_simulated_vitals_if_needed()
+	var mons := GameState.party
+	_check(mons[0].hp == mons[0].max_hp and mons[1].hp == mons[1].max_hp - 7 and mons[2].hp == 0, "Training preserves damage, fainted state and earned HP")
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameState.get_active_save_path()))
+	_check(int(saved.party[1].hp) == mons[1].hp, "Continue loads restored HP, not battle damage")
+	await _despawn_arena(arena)
+	for species in ["pyrodon", "verdalo", "tidalyx"]:
+		var move: String = EvolutionManager.EVOLUTION_SIGNATURE_MOVES[species]
+		_check(move in GameState.get_moves_learned_at_level(species, 16), "%s evolution reward matches its level-16 learnset" % species)
 
 
 func _run_gpu_capture_flow() -> void:

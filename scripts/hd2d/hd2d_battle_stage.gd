@@ -23,6 +23,7 @@ var player_fighters: Array[BattleFighterNode] = []
 var enemy_fighters: Array[BattleFighterNode] = []
 var player_trainer_bb: HD2DSpriteBillboard = null
 var enemy_trainer_bb: HD2DSpriteBillboard = null
+var location_set := ""
 var active_arena_theme: String = "meadow_clearing"
 var active_lighting_preset: String = "DAYLIGHT_MORNING"
 var active_time_phase: String = "day"
@@ -38,6 +39,11 @@ var active_enemy_sheet_path: String = ""
 var active_floor_texture_path: String = ""
 var has_center_sand_patch: bool = false
 var bare_outdoor_flame_count: int = 0
+# Logical floor positions shared by the battle rigs, ground planes and move endpoints.
+const NEAR_MARK := Vector2(-3.00, 2.10)
+const FAR_MARK := Vector2(3.50, -2.55)
+const NEAR_PAIR := [Vector2(-4.85, 1.26), Vector2(-2.05, 2.48)]
+const FAR_PAIR := [Vector2(2.00, -2.90), Vector2(5.15, -1.74)]
 var classic_turn_based_staging: bool = false
 var _classic_pads_root: Node3D = null
 var _classic_player_pad: MeshInstance3D = null
@@ -268,6 +274,7 @@ func apply_arena_theme(theme_id: String, lighting_preset_id: String = "") -> voi
 		ch.queue_free()
 
 	_build_themed_arena_diorama(active_arena_theme, p_cfg)
+	preload("res://scripts/hd2d/battle_venue.gd").dress(_arena_root, location_set)
 	_sync_fighter_footstep_themes()
 	_sync_battle_sprite_rim_lighting()
 	if classic_turn_based_staging:
@@ -1202,7 +1209,7 @@ func _sync_classic_trainer_positions() -> void:
 				# Hide sideline trainer during colossal 1v3 Kaiju boss so it never clips into the Chimera torso!
 				enemy_trainer_bb.visible = false
 			elif enemy_trainer_bb.visible:
-				enemy_trainer_bb.position = Vector3(5.65, 0.08, -4.35)
+				enemy_trainer_bb.position = Vector3(7.1 if is_instance_valid(_pb_engine) and _pb_engine.is_doubles() else 6.05, 0.08, -4.65)
 	else:
 		if is_instance_valid(player_trainer_bb):
 			player_trainer_bb.visible = true
@@ -1313,10 +1320,16 @@ func _sync_classic_battle_pads() -> void:
 		var pm := mi.mesh as PlaneMesh
 		if pm != null:
 			if is_dbl:
-				pm.size = Vector2(6.6, 3.2) if idx == 0 else Vector2(6.2, 3.0)
+				pm.size = Vector2(6.95, 3.2) if idx == 0 else Vector2(7.2, 3.0)
 			else:
-				pm.size = Vector2(4.4, 2.3) if idx == 0 else Vector2(4.0, 2.1)
-		mi.position = Vector3(-2.75 if is_dbl else -2.85, 0.025, 1.85 if is_dbl else 1.55) if idx == 0 else Vector3(2.85, 0.025, -2.05 if is_dbl else -2.15)
+				pm.size = Vector2(4.65, 1.94) if idx == 0 else Vector2(4.85, 2.58)
+		var mark := NEAR_MARK if idx == 0 else FAR_MARK
+		if is_dbl:
+			var pair := NEAR_PAIR if idx == 0 else FAR_PAIR
+			mark = (pair[0] + pair[1]) * 0.5
+		elif is_trio:
+			mark = Vector2(-2.85, 1.55)
+		mi.position = Vector3(mark.x, 0.025, mark.y)
 	_classic_pads_root.visible = true
 
 
@@ -1336,7 +1349,7 @@ func sync_all_fighter_visuals(
 			var sp_id: String = p_species_ids[i].to_lower() if i < p_species_ids.size() else (player_fighters[i].battler.species_id.to_lower() if is_instance_valid(player_fighters[i].battler) else "")
 			var is_mega_sp := sp_id.ends_with("_mega") or sp_id.contains("_mega_")
 			var mega_scale := 1.18 if sp_id == "rayquaza_mega" else (1.08 if is_mega_sp else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))
-			var classic_fg_boost := (1.06 if is_dbl else 1.12) if classic_turn_based_staging else 1.0
+			var classic_fg_boost := (1.06 if is_dbl else (1.12 if is_trio else 1.18)) if classic_turn_based_staging else 1.0
 			var h_m: float = base_h_m * mega_scale * classic_fg_boost
 			player_fighters[i].classic_turn_mode = classic_turn_based_staging
 			player_fighters[i].is_using_back_sprite = bool(p_back_flags[i]) if i < p_back_flags.size() else false
@@ -1350,6 +1363,8 @@ func sync_all_fighter_visuals(
 			var is_mega_sp_e := sp_id.ends_with("_mega") or sp_id.contains("_mega_")
 			var mega_scale_e := 1.18 if sp_id == "rayquaza_mega" else (1.08 if is_mega_sp_e else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))
 			var h_m: float = (2.52 if i == 1 else 2.08) if is_trio else (2.92 if (is_triple_boss and i == 0) else (base_h_m * mega_scale_e))
+			if classic_turn_based_staging and not is_trio and not is_triple_boss:
+				h_m *= 1.09 if is_dbl else 1.14
 			enemy_fighters[i].set_sprite_texture(e_textures[i], h_m)
 			enemy_fighters[i].set_arena_footstep_theme(active_arena_theme)
 

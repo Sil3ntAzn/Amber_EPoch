@@ -271,6 +271,7 @@ var _pending_wild_ko_exp_res: Dictionary = {}
 var _pending_wild_ko_msg: String = ""
 var _pending_wild_ko_header: String = "★ VICTORY! ★"
 var _pending_victory_summary: Dictionary = {}
+var _party_growth: Dictionary = {}
 var _wild_ko_post_stun_pending: bool = false
 var last_victory_music_id: String = ""
 var victory_celebration_active: bool = false
@@ -3060,9 +3061,11 @@ func _start_new_encounter() -> void:
 		# Non-destructive HP/status snapshot for Dojo sparring & training drills (EXP/EVs preserved!)
 		for pm in GameState.party:
 			_simulated_vitals_snapshot.append({
+				"max_hp": int(pm.get("max_hp", 20)),
 				"hp": int(pm.get("hp", pm.get("max_hp", 20))),
 				"status": str(pm.get("status", "")),
 			})
+	battle_controller.defer_reward_save = not _simulated_vitals_snapshot.is_empty() and bool(_battle_context.get("is_dojo_training", false))
 	_apply_side_mode_hud_banner()
 	enemy_battler.ai_profile = str(_battle_context.get("ai_profile", "")).strip_edges().to_lower()
 	if bool(_battle_context.get("is_dojo_training", false)):
@@ -3235,6 +3238,11 @@ func _start_new_encounter() -> void:
 		var resolved_light: String = str(_battle_context.get("lighting_preset", "")).strip_edges().to_upper()
 		if resolved_light.is_empty():
 			resolved_light = str(atmo.get("lighting_preset", "DAYLIGHT_MORNING"))
+		var venue: Array = preload("res://scripts/hd2d/battle_venue.gd").choose(_battle_context, ctx_zone)
+		hd2d_stage.location_set = "" if venue.is_empty() else str(venue[0])
+		if not venue.is_empty():
+			resolved_theme = str(venue[1])
+			resolved_light = str(venue[2])
 		hd2d_stage.clear_battle_scars()
 		hd2d_stage.set_arena_presentation(show_stadium_crowd, resolved_arena_mode)
 		hd2d_stage.apply_arena_theme(resolved_theme, resolved_light)
@@ -3382,7 +3390,7 @@ func _show_battle_weather_banner(weather_id: String) -> void:
 	if is_instance_valid(old_marker):
 		remove_child(old_marker)
 		old_marker.queue_free()
-	var msg: String = WeatherManager.get_weather_battle_banner(weather_id) if WeatherManager != null else ""
+	var msg: String = WeatherManager.get_weather_battle_banner(weather_id, TrainerSettings != null and TrainerSettings.is_turn_based_battle()) if WeatherManager != null else ""
 	if msg.is_empty():
 		if is_instance_valid(battle_hud):
 			battle_hud.clear_weather_banner()
@@ -3756,7 +3764,34 @@ func _run_enemy_ai_turn() -> void:
 		_set_log("%s used %s!" % [enemy_battler.display_name, chosen.display_name])
 
 
+# A trainer can send out multiple opponents, and the player can change leads.
+# Retain each original bar position and merge rewards across the entire fight.
+func _record_growth(slot: int, award: Dictionary) -> void:
+	if slot < 0 or slot >= GameState.party.size() or award.is_empty():
+		return
+	var previous: Dictionary = _party_growth.get(slot, {})
+	var entry := award.duplicate(true)
+	entry.erase("shared_results")
+	if not previous.is_empty():
+		for key in ["old_level", "old_exp", "old_threshold"]:
+			if previous.has(key):
+				entry[key] = previous[key]
+		for key in ["total", "levels_gained"]:
+			entry[key] = int(previous.get(key, 0)) + int(award.get(key, 0))
+		var gains: Dictionary = previous.get("stat_gains", {}).duplicate()
+		for stat in award.get("stat_gains", {}):
+			gains[stat] = int(gains.get(stat, 0)) + int(award.stat_gains[stat])
+		entry["stat_gains"] = gains
+		entry["learned_moves"] = previous.get("learned_moves", []) + award.get("learned_moves", [])
+	_party_growth[slot] = entry
+
+
 func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
+	var recipient := int(exp_res.get("party_index", _active_party_idx))
+	_record_growth(recipient, exp_res)
+	var shared: Dictionary = exp_res.get("shared_results", {})
+	for slot in shared:
+		_record_growth(int(slot), shared[slot])
 	# Award Dojo training bonus EVs on each knocked-out sparring partner
 	if bool(_battle_context.get("is_dojo_training", false)):
 		var bonus_evs: Variant = _battle_context.get("bonus_ev_yield", {})
@@ -3951,6 +3986,11 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 	elif is_instance_valid(enemy_animator):
 		enemy_animator.play_faint()
 
+	if _party_growth.has(_active_party_idx):
+		exp_res = _party_growth[_active_party_idx].duplicate(true)
+		var others := _party_growth.duplicate()
+		others.erase(_active_party_idx)
+		exp_res["shared_results"] = others
 	var exp_total: int = int(exp_res.get("total", 0))
 	var prize_total: int = int(prize_res.get("total", 0))
 	var is_trainer_mode := str(_battle_context.get("mode", "wild")).strip_edges().to_lower() == "trainer"
@@ -4126,7 +4166,7 @@ func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_
 		_victory_rewards_label.text = "  •  ".join(chips)
 	if is_instance_valid(_victory_telemetry_bar) and is_instance_valid(_victory_telemetry_label):
 		var show_t := int(telem_sum.get("total_damage", 0)) > 0 or int(telem_sum.get("parries_landed", 0)) > 0 or int(telem_sum.get("tag_ins", 0)) > 0
-		_victory_telemetry_bar.visible = show_t
+		_victory_telemetry_bar.visible = show_t and not is_turn_based_mode()
 		if show_t:
 			_victory_telemetry_label.text = "DMG %d  ·  PARRIES %d  ·  DODGES %d  ·  TAG-INS %d" % [
 				int(telem_sum.get("total_damage", 0)),
@@ -11990,9 +12030,15 @@ func _restore_simulated_vitals_if_needed() -> void:
 	for i in range(n):
 		var snap: Dictionary = _simulated_vitals_snapshot[i]
 		var max_hp := maxi(1, int(GameState.party[i].get("max_hp", 20)))
-		GameState.party[i]["hp"] = clampi(int(snap.get("hp", max_hp)), 0, max_hp)
+		# Level-ups and earned HP EVs persist. Keep the same amount of
+		# pre-drill damage without reviving a fainted party member.
+		var before := int(snap.get("hp", max_hp))
+		var growth := max_hp - int(snap.get("max_hp", max_hp))
+		GameState.party[i]["hp"] = clampi(before + growth, 1, max_hp) if before > 0 else 0
 		GameState.party[i]["status"] = str(snap.get("status", ""))
 	GameState.party_changed.emit()
+	if is_instance_valid(battle_controller) and battle_controller.defer_reward_save:
+		GameState.save_game()
 
 
 func _apply_side_mode_hud_banner() -> void:
@@ -13188,6 +13234,8 @@ func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "")
 		return
 	if preserve_capture_mode != null and use_turn_based:
 		return
+	if is_instance_valid(arena_environment):
+		arena_environment.set_turn_based_mode(use_turn_based)
 	# Apply turn-based flags to every active battler (1v1, 2v2, 1v3)
 	var all_b: Array[ArenaBattler] = []
 	if is_instance_valid(player_battler):
@@ -13288,11 +13336,12 @@ func _build_classic_opening_message() -> String:
 func _snap_fighters_to_classic_stance() -> void:
 	if not is_instance_valid(pb_engine):
 		return
-	var diag_p_to_e := (Vector2(2.85, -2.15) - Vector2(-2.85, 1.55)).normalized()
+	var near_mark := Vector2(-2.85, 1.55) if pb_engine.is_story_trio_boss() else HD2DBattleStage.NEAR_MARK
+	var diag_p_to_e := (HD2DBattleStage.FAR_MARK - near_mark).normalized()
 	if pb_engine.is_doubles():
 		# Authentic Gen-5 BW2 diagonal staggered 2v2 Doubles platforms!
-		var p_spots: Array[Vector2] = [Vector2(-3.80, 1.35), Vector2(-1.60, 2.25)]
-		var e_spots: Array[Vector2] = [Vector2(1.75, -2.55), Vector2(3.95, -1.55)]
+		var p_spots := HD2DBattleStage.NEAR_PAIR
+		var e_spots := HD2DBattleStage.FAR_PAIR
 		for i in range(mini(p_spots.size(), pb_engine.player_fighters.size())):
 			var pf := pb_engine.player_fighters[i]
 			if is_instance_valid(pf):
@@ -13307,10 +13356,10 @@ func _snap_fighters_to_classic_stance() -> void:
 		# Classic Pokémon Diagonal Over-the-Shoulder 1v1 Stance:
 		# Player in bottom-left foreground (feet & full pad cleanly above Classic Command Dock!), Enemy in top-right background!
 		if not pb_engine.player_fighters.is_empty() and is_instance_valid(pb_engine.player_fighters[0]):
-			pb_engine.player_fighters[0].sync_pos_from_xz(Vector2(-2.85, 1.55))
+			pb_engine.player_fighters[0].sync_pos_from_xz(near_mark)
 			pb_engine.player_fighters[0].facing_xz = diag_p_to_e
 		if not pb_engine.is_story_trio_boss() and not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
-			pb_engine.enemy_fighters[0].sync_pos_from_xz(Vector2(2.85, -2.15))
+			pb_engine.enemy_fighters[0].sync_pos_from_xz(HD2DBattleStage.FAR_MARK)
 			pb_engine.enemy_fighters[0].facing_xz = -diag_p_to_e
 
 

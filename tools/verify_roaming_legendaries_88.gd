@@ -191,7 +191,7 @@ func _run_all() -> void:
 		else:
 			checks += 1
 
-		arena.call("_on_pb_perfect_guard", true)
+		arena.call("_on_pb_perfect_guard", arena.pb_engine.enemy_fighters[0], arena.pb_engine.player_fighters[0])
 		await get_tree().process_frame
 		if bool(arena.get("roamer_escape_telegraph_active")) or absf(float(arena.get("roamer_escape_cooldown")) - 18.0) > 0.05:
 			errors.append("Perfect Parry (GRD) failed to cancel escape or reset cooldown to 18.0s")

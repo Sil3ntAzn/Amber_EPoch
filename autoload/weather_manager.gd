@@ -455,7 +455,13 @@ static func get_weather_display_name(preset: String) -> String:
 			return "CLEAR"
 
 
-static func get_weather_battle_banner(preset: String) -> String:
+static func get_weather_battle_banner(preset: String, classic: bool = false) -> String:
+	if classic:
+		match normalize_weather_id(preset):
+			"volcanic_ashfall": return "ASHFALL   Fire & Rock +15%"
+			"tropical_rain": return "RAIN   Water +20%   Fire -15%"
+			"amber_storm": return "AMBER STORM   Electric, Bug & Dragon +15%"
+		return ""
 	match normalize_weather_id(preset):
 		"volcanic_ashfall":
 			return "VOLCANIC ASHFALL: Fire & Rock +15% • Cinders drop every 8s"

@@ -115,6 +115,27 @@ var is_mirror_match_enemy: bool = false
 var is_using_back_sprite: bool = false
 var is_dedicated_shiny_back: bool = false
 var classic_turn_mode: bool = false
+var _classic_front_left := false
+
+# Original cutouts were drawn from both sides. Back artwork already looks
+# up the field. Only mirror a front fallback if the supplied art needs it.
+const LEFT_FRONT_ART := [
+	"pyrodon", "tidalyx", "verdalo", "velorix", "ankylith", "pteravolt",
+	"tricerock", "spinosurge", "cryodon", "microrapt", "trilobug",
+	"archaoplume", "sapshell", "resinmaw", "cycadwing", "ashenmaw",
+	"monsoodon", "fulgurops", "nautilore", "thalassor", "quetzalquaza",
+	"calderex", "chicxulith", "gondwaroot", "voltaeryx", "aetheronyx",
+	"chronofossil", "ambershell", "ankylosteel", "rexolith", "triceroot",
+	"voltraptor", "ottebble", "torkoal", "trapinch"
+]
+
+
+func _face_left(want_left: bool) -> bool:
+	if is_using_back_sprite:
+		return false
+	if classic_turn_mode:
+		return _classic_front_left != (not is_player())
+	return want_left
 var absorbed_into_ball: bool = false
 var vfx_vanished: bool = false
 var windup_light: OmniLight3D = null
@@ -798,7 +819,7 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 		billboard.visible = not is_unified_trio_part
 		if is_unified_trio_part and is_instance_valid(billboard.shadow_decal):
 			billboard.shadow_decal.visible = false
-		var should_flip := false if is_using_back_sprite else (look_target_xz.x < arena_pos_xz.x)
+		var should_flip := _face_left(look_target_xz.x < arena_pos_xz.x)
 		billboard.sprite.flip_h = should_flip
 		if is_unified_trio_part:
 			# Modular 3-headed Kaiju rig in HD2DBattleStage renders torso + articulated heads;
@@ -1047,7 +1068,8 @@ func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 	_sprite_height_m = maxf(1.2, eff_h)
 	_compute_visual_bounds_from_texture(tex, _sprite_height_m)
 	if is_instance_valid(billboard) and tex != null:
-		var init_flip := false if is_using_back_sprite else (not is_player())
+		_classic_front_left = sp_hint in LEFT_FRONT_ART
+		var init_flip := _face_left(not is_player())
 		billboard.set_creature_texture(tex, eff_h, init_flip, true, sp_hint)
 		if billboard.sprite != null:
 			var arceus_plate_mat: ShaderMaterial = null

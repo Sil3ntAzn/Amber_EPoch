@@ -181,7 +181,7 @@ func _build_ui() -> void:
 	var dim := ColorRect.new()
 	dim.name = "BackdropScrim"
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.035, 0.05, 0.56)
+	dim.color = Color(0.016, 0.055, 0.09, 0.78)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
 
@@ -222,7 +222,8 @@ func _build_ui() -> void:
 	if hdr_txt.is_empty():
 		var lead_n := str(_member.get("display_name", str(_member.get("species_id", "COMPANION")).capitalize())).to_upper()
 		hdr_txt = "★ %s · EXP & GROWTH ★" % lead_n
-	_header_title_lbl.text = hdr_txt
+	var opponent := str(_battle_summary.get("trainer_name", "")) if _battle_summary.get("is_trainer", false) else str(_battle_summary.get("defeated_species_name", ""))
+	_header_title_lbl.text = ("VICTORY   /   " + opponent.to_upper()) if not opponent.is_empty() else hdr_txt
 	_style_lbl(_header_title_lbl, 7, Color("#FFE47A"), true)
 	hdr_hb.add_child(_header_title_lbl)
 
@@ -247,7 +248,7 @@ func _build_ui() -> void:
 	party_frame.name = "PartyExpFrame"
 	party_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	party_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	party_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
+	party_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_flat_style(Color("#0C1C29"), Color("#46616B"), 1, 4, 6, 5))
 	party_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid_hb.add_child(party_frame)
 
@@ -260,7 +261,7 @@ func _build_ui() -> void:
 	party_vb.add_child(party_sub_hb)
 
 	var party_cap_lbl := Label.new()
-	party_cap_lbl.text = "PARTY EXP" if _entries.size() > 1 else "EXPERIENCE GAINED"
+	party_cap_lbl.text = "FIELD TEAM" if _entries.size() > 1 else "EXPERIENCE GAINED"
 	party_cap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_lbl(party_cap_lbl, 6, Color("#F4A236"), true)
 	party_sub_hb.add_child(party_cap_lbl)
@@ -365,7 +366,7 @@ func _build_ui() -> void:
 	_dialog_panel = PanelContainer.new()
 	_dialog_panel.name = "PokemonPostBattleDialogBox"
 	_dialog_panel.custom_minimum_size = Vector2(0.0, 48.0)
-	_dialog_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(9, 6, true))
+	_dialog_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_flat_style(Color("#102332"), Color("#B88F53"), 1, 4, 8, 5))
 	main_vb.add_child(_dialog_panel)
 
 	var dlg_vb := VBoxContainer.new()
@@ -434,7 +435,7 @@ func _build_party_exp_slot(ent: Dictionary, compact: bool) -> Dictionary:
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_SHRINK_CENTER
 	if not compact:
 		card.custom_minimum_size = Vector2(0.0, 48.0)
-	card.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4 if compact else 5, 3 if compact else 4, Color("#8C6239")))
+	card.add_theme_stylebox_override("panel", _growth_style(false))
 
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 3 if compact else 7)
@@ -444,7 +445,7 @@ func _build_party_exp_slot(ent: Dictionary, compact: bool) -> Dictionary:
 	var icon_box := PanelContainer.new()
 	icon_box.custom_minimum_size = Vector2(spr_sz, spr_sz)
 	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon_box.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(1 if compact else 2, 1 if compact else 2, Color("#6D4E2E")))
+	icon_box.add_theme_stylebox_override("panel", MesozoicUIStyle.make_flat_style(Color("#14232E"), Color("#365366"), 0, 4, 1, 1))
 	hb.add_child(icon_box)
 
 	var tex_rect := TextureRect.new()
@@ -481,12 +482,12 @@ func _build_party_exp_slot(ent: Dictionary, compact: bool) -> Dictionary:
 	if disp_name.is_empty():
 		disp_name = sp_id.capitalize()
 	name_lbl.text = ("%s%s" % ["✦" if is_shiny else "", disp_name]).to_upper()
-	_style_lbl(name_lbl, 5 if compact else 7, Color("#FAF4E6"), true)
+	_style_lbl(name_lbl, 6 if compact else 7, Color("#FAF4E6"), true)
 	r1.add_child(name_lbl)
 
 	var lv_lbl := Label.new()
 	lv_lbl.text = "LV.%d" % old_lv
-	_style_lbl(lv_lbl, 5 if compact else 7, Color("#F4A236"), true)
+	_style_lbl(lv_lbl, 6 if compact else 7, Color("#F4A236"), true)
 	r1.add_child(lv_lbl)
 
 	# Row 2: Mini HP bar + +EXP readout & boost/cap tags
@@ -528,7 +529,7 @@ func _build_party_exp_slot(ent: Dictionary, compact: bool) -> Dictionary:
 			var suf := (" [%s]" % "/".join(tag_parts)) if not tag_parts.is_empty() else ""
 			exp_lbl.text = "+%d EXP%s" % [exp_gain, suf]
 	else:
-		exp_lbl.text = "KO" if (compact and cur_hp <= 0) else ("FAINTED" if cur_hp <= 0 else "MAX")
+		exp_lbl.text = "FAINTED" if cur_hp <= 0 else ("CAP" if is_capped else "—")
 	_style_lbl(exp_lbl, 5 if compact else 6, Color("#FFE082") if exp_gain > 0 else Color("#8E929E"), false)
 	r2.add_child(exp_lbl)
 
@@ -577,9 +578,11 @@ func _build_header_reward_summary() -> String:
 		if bool(_battle_summary.get("prize_doubled", false)):
 			p_txt += " (×2)"
 		chips.append(p_txt)
-	var exp_tot := int(_exp_res.get("total", 0))
+	var exp_tot := 0
+	for entry in _entries:
+		exp_tot += int(entry.exp_res.get("total", 0))
 	if exp_tot > 0:
-		chips.append("+%d EXP" % exp_tot)
+		chips.append("+%d PARTY EXP" % exp_tot)
 	var loots: Array = _battle_summary.get("loot_lines", []) as Array
 	if not loots.is_empty():
 		chips.append("+LOOT")
@@ -688,10 +691,18 @@ func _populate_stat_gain_card(mon: Dictionary, eres: Dictionary) -> void:
 			_stat_moves_lbl.visible = false
 
 
+func _growth_style(gained: bool) -> StyleBoxFlat:
+	var frame := MesozoicUIStyle.make_flat_style(
+		Color("#382D21") if gained else Color("#1A3040"),
+		Color("#FFC663") if gained else Color("#3A5868"), 1, 3, 4, 3)
+	frame.border_width_left = 3 if gained else 1
+	return frame
+
+
 func _highlight_party_slot(ent: Dictionary, active_gold: bool) -> void:
 	var card := ent.get("card") as PanelContainer
 	if is_instance_valid(card):
-		var sb := MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if active_gold else "plaque_slate_row", 4.0, 3.0, 4.0, 3.0)
+		var sb := _growth_style(active_gold)
 		card.add_theme_stylebox_override("panel", sb)
 	var lv_lbl := ent.get("lv_lbl") as Label
 	if is_instance_valid(lv_lbl):
@@ -709,27 +720,15 @@ func _run_pokemon_post_battle_sequence() -> void:
 	var is_trainer := bool(_battle_summary.get("is_trainer", false))
 	var trainer_name := str(_battle_summary.get("trainer_name", "")).strip_edges()
 	var trainer_quote := str(_battle_summary.get("trainer_quote", "")).strip_edges()
-	var defeated_sp := str(_battle_summary.get("defeated_species_name", "")).strip_edges()
 	var prize_total := int(_battle_summary.get("prize_total", 0))
-	var prize_doubled := bool(_battle_summary.get("prize_doubled", false))
 	var loot_lines: Array = _battle_summary.get("loot_lines", []) as Array
 
-	if is_trainer and not trainer_name.is_empty():
-		await _show_narration_step("VICTORY", "You defeated %s!" % trainer_name, true, 0.45)
+	# The top ribbon already shows who lost and the total winnings.
+	if is_trainer and not trainer_quote.is_empty():
+		await _show_narration_step(trainer_name.to_upper(), "“%s”" % trainer_quote, true, 0.32)
 		if not _sequence_alive: return
-		if not trainer_quote.is_empty():
-			await _show_narration_step(trainer_name.to_upper(), "\"%s\"" % trainer_quote, true, 0.36)
-			if not _sequence_alive: return
-	elif not defeated_sp.is_empty():
-		await _show_narration_step("VICTORY", "The wild %s fainted!" % defeated_sp.to_upper(), false, 0.78)
-		if not _sequence_alive: return
-
 	if is_trainer and prize_total > 0:
-		var money_str := GameState.format_pokedollars(prize_total) if GameState != null else ("₽%d" % prize_total)
-		var coin_sfx := " (Amulet Coin ×2!)" if prize_doubled else ""
 		_play_audio_cue("pkmn_item_level")
-		await _show_narration_step("PRIZE MONEY", "You got %s for winning!%s" % [money_str, coin_sfx], true, 0.42)
-		if not _sequence_alive: return
 
 	for raw_loot in loot_lines:
 		var l_txt := str(raw_loot).strip_edges()
@@ -753,7 +752,13 @@ func _run_pokemon_post_battle_sequence() -> void:
 
 	if any_exp_gained:
 		var lead_name := str(_member.get("nickname", _member.get("display_name", "Your lead"))).strip_edges().to_upper()
-		var exp_line := "Your party gained EXP. Points!" if _entries.size() > 1 else ("%s gained %d EXP. Points!" % [lead_name, int(_exp_res.get("total", 0))])
+		var exp_line := "%s gained %d EXP!" % [lead_name, int(_exp_res.get("total", 0))]
+		if _entries.size() > 1:
+			var leveled: Array[String] = []
+			for row in _entries:
+				if _did_entry_level_up(row.exp_res):
+					leveled.append(str(row.member.get("display_name", "Partner")))
+			exp_line = "Level up!  " + ", ".join(leveled) if not leveled.is_empty() else "Your team gained experience."
 		await _show_narration_step("EXPERIENCE", exp_line, false, 0.28)
 		if not _sequence_alive: return
 
