@@ -18,6 +18,8 @@ signal head_card_clicked(head_index: int)
 
 const HUD_WIDTH_PX: float = 296.0
 const HUD_TOP_Y: float = 3.0
+const CLASSIC_TOP := -14.0
+var _classic_layout := false
 
 const TYPE_SHORT: Dictionary = {
 	"Normal": "NRM",
@@ -377,6 +379,7 @@ func set_boss_screen_anchor(screen_pos: Vector2, show_reticle: bool = true) -> v
 
 func play_drop_in_animation(duration_sec: float = 0.28) -> void:
 	## Smoothly drops BossHeadHUD in from the top edge right as TripleBossIntroCutIn exits.
+	var target_top := CLASSIC_TOP if _classic_layout else HUD_TOP_Y
 	visible = true
 	if not is_instance_valid(_top_center):
 		return
@@ -390,13 +393,13 @@ func play_drop_in_animation(duration_sec: float = 0.28) -> void:
 		_drop_in_tween = create_tween()
 		_drop_in_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		_drop_in_tween.set_parallel(true)
-		_drop_in_tween.tween_property(_top_center, "offset_top", HUD_TOP_Y, duration_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_drop_in_tween.tween_property(_top_center, "offset_bottom", HUD_TOP_Y + 78.0, duration_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_drop_in_tween.tween_property(_top_center, "offset_top", target_top, duration_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_drop_in_tween.tween_property(_top_center, "offset_bottom", target_top + 78.0, duration_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if is_instance_valid(_outer_panel):
 			_drop_in_tween.tween_property(_outer_panel, "modulate:a", 1.0, minf(0.16, duration_sec))
 	else:
-		_top_center.offset_top = HUD_TOP_Y
-		_top_center.offset_bottom = HUD_TOP_Y + 78.0
+		_top_center.offset_top = target_top
+		_top_center.offset_bottom = target_top + 78.0
 		if is_instance_valid(_outer_panel):
 			_outer_panel.modulate.a = 1.0
 
@@ -413,6 +416,16 @@ func _on_controller_state_changed_4(_a: Variant = null, _b: Variant = null, _c: 
 	_refresh_dynamic_state()
 
 
+func set_classic_layout(enabled: bool) -> void:
+	_classic_layout = enabled
+	_outer_panel.custom_minimum_size.y = 40 if enabled else 54
+	for w in _head_widgets:
+		w.button.custom_minimum_size.y = 25 if enabled else 36
+		w.pip_bar.visible = not enabled
+	_top_center.position.y = CLASSIC_TOP if enabled else HUD_TOP_Y
+	_refresh_dynamic_state()
+
+
 func _refresh_dynamic_state() -> void:
 	if not is_instance_valid(_controller):
 		return
@@ -420,7 +433,15 @@ func _refresh_dynamic_state() -> void:
 	var target_idx := _controller.active_target_index
 
 	# Update top status badge + Tri-Convergence / Stagger bar
-	if _controller.is_tri_broken:
+	if _classic_layout:
+		var turn := 1
+		var scene := get_parent()
+		if is_instance_valid(scene) and scene.get("classic_turn_controller") != null:
+			turn = maxi(1, int(scene.classic_turn_controller.turn_number))
+		_status_lbl.text = "TURN %d   [TAB] TARGET" % turn
+		_status_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
+		_tri_bar_wrap.visible = false
+	elif _controller.is_tri_broken:
 		_status_lbl.text = "TRI-BREAK 1.5× · %.1fs" % _controller.tri_break_timer
 		_status_lbl.add_theme_color_override("font_color", Color("#7BFFB0"))
 		_tri_bar_wrap.visible = true
@@ -519,7 +540,7 @@ func _refresh_dynamic_state() -> void:
 func _update_reticle_overlay() -> void:
 	if not is_instance_valid(_reticle_overlay):
 		return
-	if not is_instance_valid(_controller) or not _controller.is_active() or not _show_sprite_reticle:
+	if _classic_layout or not is_instance_valid(_controller) or not _controller.is_active() or not _show_sprite_reticle:
 		_reticle_overlay.visible = false
 		return
 	var head := _controller.get_active_head()

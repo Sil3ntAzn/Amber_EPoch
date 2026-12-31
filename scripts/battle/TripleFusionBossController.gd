@@ -562,6 +562,7 @@ func configure_boss(raw_fusion_id: String, level: int = 0, total_hp_override: in
 			"head_id": str(h.get("head_id", "head_%d" % i)),
 			"species_name": str(h.get("species_name", "Head %d" % (i + 1))),
 			"element_type": str(h.get("element_type", "Dragon")),
+			"realtime_max_hp": h_max_hp,
 			"max_hp": h_max_hp,
 			"current_hp": h_max_hp,
 			"moveset": clean_moves,
@@ -615,6 +616,26 @@ func get_living_head_indices() -> Array[int]:
 
 func get_living_head_count() -> int:
 	return get_living_head_indices().size()
+
+
+# Real-time heads absorb continuous attacks. In classic play each member
+# can act only once per round. Keep the relative toughness of the three heads.
+func set_turn_health(turn_based: bool, difficulty: String) -> void:
+	var fraction := 0.22
+	if difficulty == DifficultyManager.DIFFICULTY_STORY:
+		fraction = 0.16
+	elif difficulty == DifficultyManager.DIFFICULTY_HARD:
+		fraction = 0.28
+	for head in heads:
+		var full := int(head.realtime_max_hp)
+		var goal := maxi(120, roundi(full * fraction)) if turn_based else full
+		var old := int(head.max_hp)
+		if old == goal:
+			continue
+		# A live switch must never revive a broken head or restore damage.
+		var hp := int(head.current_hp)
+		head.current_hp = maxi(1, roundi(float(hp) * goal / old)) if hp > 0 else 0
+		head.max_hp = goal
 
 
 func get_total_hp() -> int:

@@ -1344,6 +1344,8 @@ func sync_all_fighter_visuals(
 	var is_dbl: bool = (_pb_engine != null and _pb_engine.is_doubles())
 	var is_trio: bool = (_pb_engine != null and _pb_engine.is_story_trio_boss())
 	var base_h_m: float = 2.02 if is_dbl else 2.24
+	# Leave space for three target cards plus the player's HP plate.
+	var classic_guardian := classic_turn_based_staging and is_instance_valid(_pb_engine) and is_instance_valid(_pb_engine.triple_boss_controller) and _pb_engine.triple_boss_controller.is_active()
 	for i in range(mini(player_fighters.size(), p_textures.size())):
 		if is_instance_valid(player_fighters[i]) and p_textures[i] != null:
 			var sp_id: String = p_species_ids[i].to_lower() if i < p_species_ids.size() else (player_fighters[i].battler.species_id.to_lower() if is_instance_valid(player_fighters[i].battler) else "")
@@ -1351,6 +1353,8 @@ func sync_all_fighter_visuals(
 			var mega_scale := 1.18 if sp_id == "rayquaza_mega" else (1.08 if is_mega_sp else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))
 			var classic_fg_boost := (1.06 if is_dbl else (1.12 if is_trio else 1.18)) if classic_turn_based_staging else 1.0
 			var h_m: float = base_h_m * mega_scale * classic_fg_boost
+			if classic_guardian:
+				h_m = minf(h_m, 2.32)
 			player_fighters[i].classic_turn_mode = classic_turn_based_staging
 			player_fighters[i].is_using_back_sprite = bool(p_back_flags[i]) if i < p_back_flags.size() else false
 			player_fighters[i].is_dedicated_shiny_back = bool(p_shiny_back_flags[i]) if i < p_shiny_back_flags.size() else false
@@ -1363,6 +1367,8 @@ func sync_all_fighter_visuals(
 			var is_mega_sp_e := sp_id.ends_with("_mega") or sp_id.contains("_mega_")
 			var mega_scale_e := 1.18 if sp_id == "rayquaza_mega" else (1.08 if is_mega_sp_e else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))
 			var h_m: float = (2.52 if i == 1 else 2.08) if is_trio else (2.92 if (is_triple_boss and i == 0) else (base_h_m * mega_scale_e))
+			if classic_guardian:
+				h_m = minf(h_m, 2.40)
 			if classic_turn_based_staging and not is_trio and not is_triple_boss:
 				h_m *= 1.09 if is_dbl else 1.14
 			enemy_fighters[i].set_sprite_texture(e_textures[i], h_m)

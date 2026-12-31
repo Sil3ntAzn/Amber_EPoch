@@ -2803,6 +2803,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var pre_target_hp := target.hp
 	var pre_target_status := target.status
 	var pre_target_was_fly := target.is_untargetable() and target._untargetable_move_id == "fly"
+	# A voluntary switch earlier in the round is not a KO caused by this hit.
+	var already_switched := _was_replaced_this_turn(target)
 	var pre_target_species := target.species_id
 	var pre_target_item := target.get_held_item_id()
 	var pre_target_monarch_used := target._monarch_endure_used
@@ -3309,9 +3311,8 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	# 7. Check for Faint / Destiny Bond! (Phazed targets dragged out via Roar/Dragon Tail are ALIVE — never narrate "fainted!" or trigger Destiny Bond!)
 	var was_phazed_target := mv.forces_target_switch and _last_forced_switch_result == "switched"
 	var target_replaced_sync := (not was_phazed_target) and (
-		(not is_p and bool(_player_replaced_this_turn.get(opp_list.find(target), false)))
-		or (is_p and bool(_enemy_replaced_this_turn.get(opp_list.find(target), false)))
-		or (is_instance_valid(target) and target.species_id != pre_target_species)
+		is_instance_valid(target) and (target.species_id != pre_target_species
+			or (not already_switched and _was_replaced_this_turn(target)))
 	)
 	if is_instance_valid(target) and pre_target_hp > 0 and (not was_phazed_target) and (target.hp <= 0 or target_replaced_sync):
 		await _show_turn_message("%s fainted!" % tgt_label, 0.78)

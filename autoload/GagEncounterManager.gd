@@ -1124,9 +1124,9 @@ func spawn_zone_gags(zone: OverworldZone2D) -> void:
 
 	match zid:
 		"basalt_haven":
-			# tech_is_incredible: Researcher Kip outside Prof. Buckland's Lab
+			# tech_is_incredible: Leave the front steps of Professor von Valencius's lab open.
 			_spawn_gag_npc(zone.ysort_entities, "GagNPC_TechIsIncredible", "tech_is_incredible",
-				"RESEARCHER KIP", "paleo_tech_guy", Vector2(382.0, 224.0))
+				"RESEARCHER KIP", "paleo_tech_guy", Vector2(438.0, 254.0))
 		"route_1":
 			# comfy_sandals_rookie: Rookie Toby on Route 1
 			_spawn_gag_npc(zone.ysort_entities, "GagNPC_ComfySandalsRookie", "comfy_sandals_rookie",

@@ -21,6 +21,18 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 		return ["league_" + key, seat.theme, seat.light]
 	if zone == "basalt_chasm_chrono_rift" or str(ctx.get("return_scene_path", "")).ends_with("/BasaltChasmChronoRift.tscn"):
 		return ["rift_heart", "kpg_crater", "NIGHT_ECLIPSE"]
+	# Trail fights inherit a museum practice context. Use the actual landmark.
+	match str(ctx.get("guardian_trail", "")):
+		"mewlebichi": return GYMS[7]
+		"tri_epoch_sovereign": return ["grove", "jurassic_canopy", "AFTERNOON_GOLDEN"]
+		"fossil_tricore_sovereign": return GYMS[1]
+		"regiregi": return ["quarry", "triassic_stadium", "NIGHT_CITADEL"]
+		"enraicune": return GYMS[3]
+		"zapmolcuno": return GYMS[2]
+		"kyodonquaza": return ["caldera", "volcanic_cavern", "EVENING_STORM"]
+		"mewdeosect": return ["skyrail", "epoch_observatory", "NIGHT_CITADEL"]
+		"paldiatina": return ["summit", "epoch_observatory", "NIGHT_ECLIPSE"]
+		"zekyushiram": return GYMS[6]
 	if ctx.get("legendary_species_id") == "quetzalquaza":
 		return GYMS[8]
 	var id := str(ctx.get("trainer_id", ""))

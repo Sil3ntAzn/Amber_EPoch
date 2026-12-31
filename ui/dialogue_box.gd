@@ -487,6 +487,8 @@ func _resolve_speaker_role_meta(speaker_raw: String, explicit_id: String) -> Dic
 		if not rlow.is_empty() and (probe.contains(rlow) or probe.contains("vex")):
 			if probe.contains("champion"):
 				return { "role": "CHAMPION · RIVAL", "col": Color("#FFE668"), "pitch": 1.04 }
+			if GameState.is_prime_sovereign:
+				return { "role": "FORMER CHAMPION", "col": Color("#FFE668"), "pitch": 1.05 }
 			return SPEAKER_ROLE_MAP["vex"]
 	for kw in SPEAKER_ROLE_MAP.keys():
 		if probe.contains(str(kw)):

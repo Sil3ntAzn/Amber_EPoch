@@ -14763,6 +14763,8 @@ func get_species_era(species_id: String) -> String:
 	var key := species_id.strip_edges().to_lower()
 	if SPECIES_ERA_MAP.has(key):
 		return str(SPECIES_ERA_MAP[key])
+	if TyranidSpeciesDB.is_tyranid(key):
+		return "Swarm"
 	if ported_species_db.has(key):
 		return str((ported_species_db[key] as Dictionary).get("era_tag", "Post-Game"))
 	return "Triassic"

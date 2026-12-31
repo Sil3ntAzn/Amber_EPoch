@@ -166,7 +166,7 @@ prop_style = "holo_kiosk"
 dialogue_by_act = { 1: ["CENTRAL STATION — Trial 3 (Warden Hector unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to Canopy Basin — scouts intercepted a chilling Preservation Society Tri-Core dossier nearby!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port and meet Prof. von Valencius!"] }
 
 [node name="SyndicateTriCoreLogTerminal" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(488, 224)
+position = Vector2(427, 208)
 script = ExtResource("lore")
 npc_name = "INTERCEPTED SOCIETY LOG // K-PG"
 prop_style = "holo_kiosk"

@@ -66,6 +66,13 @@ func _run() -> void:
 	# 2. Instantiate WorldMapUI and test hovering/selecting Routes 1-11, Worldhearth Observatory, & Major POIs
 	GameState.reset_for_new_game(false)
 	GameState.paleodex.clear()
+	_assert_ok(not OverworldManager.is_node_discovered("route_9_glacial_ridge"), "A new player has not yet discovered Route 9")
+	# Test a surveyed map. Unvisited locations are intentionally absent on a fresh save.
+	for zone in check_keys:
+		GameState.mark_zone_visited(zone, false, false)
+	GameState.main_story_act = 3
+	GameState.mark_species_seen("pyrotitan", false, false)
+	RoamingLegendaryManager.unlock_roamer("moltres", false, "", false)
 	var map_ps := load("res://ui/WorldMapUI.tscn") as PackedScene
 	var map_ui := map_ps.instantiate() as WorldMapUI
 	map_ui.perform_scene_change = false
@@ -325,7 +332,7 @@ func _run() -> void:
 		"pikachu": "Route 7 (Storm-Glass Caverns)",
 		"arceus": "Chrono-Rift Portals (World Map)",
 		"ambree": "Route 1 (Triassic Basin)",
-		"chonk_2_0": "Basalt Haven",
+		"chonk_2_0": "Cycad Trail (Amber Flute Bridge)",
 	}
 	var all_loc_ok := true
 	for sp_id in loc_checks.keys():
@@ -346,7 +353,7 @@ func _run() -> void:
 	dex_ui._select_species("ambree", false)
 	var ambree_lbl := dex_ui._detail_location_lbl.text if is_instance_valid(dex_ui._detail_location_lbl) else ""
 	_assert_ok(
-		chonk_lbl.begins_with("Where to Catch:") and chonk_lbl.contains("Basalt Haven")
+		chonk_lbl.begins_with("Where to Catch:") and chonk_lbl.contains("Cycad Trail (Amber Flute Bridge)")
 		and ambree_lbl.begins_with("Where to Catch:") and ambree_lbl.contains("Route 1"),
 		"PaleodexPopup renders 'Where to Catch: <Location>' live on species detail card",
 		"chonk='%s' | ambree='%s'" % [chonk_lbl, ambree_lbl]

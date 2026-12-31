@@ -1130,6 +1130,8 @@ func _process(delta: float) -> void:
 		_refresh_pb_control_buttons()
 
 	if is_instance_valid(boss_head_hud) and is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+		if is_turn_based_mode() and _boss_fight_timer_running and not _battle_over:
+			boss_fight_elapsed_sec += delta
 		var ef_tb := pb_engine.get_targeted_enemy_fighter() if is_instance_valid(pb_engine) else null
 		if is_instance_valid(ef_tb) and is_instance_valid(hd2d_stage):
 			var boss_scr := hd2d_stage.project_fighter_screen_pos(ef_tb.arena_pos_xz, 1.40)
@@ -1138,12 +1140,13 @@ func _process(delta: float) -> void:
 				var pulse_ov := 0.5 + 0.5 * sin(_anim_time * 9.0)
 				ef_tb.billboard.sprite.modulate = Color(1.0, 0.72 + 0.18 * pulse_ov, 0.55 + 0.15 * pulse_ov, 1.0)
 		if is_instance_valid(_top_right_util_bar):
-			var want_tb_top := 74 if is_turn_based_mode() else 148
+			var selecting_party := is_turn_based_mode() and classic_turn_controller.menu_state == ClassicTurnBattleControllerScript.MenuState.PARTY
+			var want_tb_top := 49 if selecting_party else (146 if is_turn_based_mode() else 148)
 			if int(_top_right_util_bar.offset_top) != want_tb_top:
 				_top_right_util_bar.offset_top = want_tb_top
 				_top_right_util_bar.offset_bottom = want_tb_top + 14
 				if is_instance_valid(_settings_dropdown):
-					var dd_top := want_tb_top + 16 if is_turn_based_mode() else maxi(4, want_tb_top - 106)
+					var dd_top := maxi(4, want_tb_top - 106)
 					_settings_dropdown.offset_top = dd_top
 					_settings_dropdown.offset_bottom = dd_top + 104
 
@@ -9223,11 +9226,11 @@ func _draw_hd2d_hud_overlay() -> void:
 	# HP %, Type Pills, Pokéball Party Icons, PB Ranked Stat-Change Chips, Angled Move Banners,
 	# Sideline Trainer Callouts, and Bold Outlined Floating Combat Text!
 	if is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
-		# 3-Head Triple Fusion Boss layout: BossHeadHUD occupies top-center cleanly;
-		# Player HP plate docks cleanly bottom-left above the 31.5px command bar (zero overlap!).
+		# The classic command window covers the bottom third of the screen.
 		if player_battler != null:
-			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 174.0)
-			_draw_pbranked_stat_strip_on(c, hd_font, player_battler, 16.0, 172.6, 140.0, false, false, true, "player")
+			var classic := is_turn_based_mode()
+			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 47.0 if classic else 174.0)
+			_draw_pbranked_stat_strip_on(c, hd_font, player_battler, 16.0, 70.5 if classic else 172.6, 140.0, false, false, not classic, "player")
 	elif is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
 		if player_battler != null:
 			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 2.5)
@@ -12187,7 +12190,7 @@ func _setup_triple_fusion_boss_if_applicable(enemy_lv: int) -> void:
 			battle_hud.set_triple_boss_hud_mode(true)
 		battle_hud.refresh_type_effectiveness_badges()
 	if is_instance_valid(_top_right_util_bar):
-		var tb_top := 44 if is_turn_based_mode() else 192
+		var tb_top := 146 if is_turn_based_mode() else 192
 		_top_right_util_bar.offset_top = tb_top
 		_top_right_util_bar.offset_bottom = tb_top + 12
 	# Immediately refresh fighter sprites so the Triple Fusion Boss displays its bespoke sprite at 2.92m boss scale!
@@ -13243,6 +13246,15 @@ func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "")
 		return
 	if is_instance_valid(arena_environment):
 		arena_environment.set_turn_based_mode(use_turn_based)
+	if is_instance_valid(triple_boss_controller) and is_instance_valid(enemy_battler):
+		if int(_battle_context.get("triple_boss_total_hp", 0)) <= 0:
+			triple_boss_controller.set_turn_health(use_turn_based, DifficultyManager.get_difficulty_mode())
+			enemy_battler.max_hp = triple_boss_controller.get_total_max_hp()
+			enemy_battler.hp = triple_boss_controller.get_total_hp()
+			enemy_battler.hp_changed.emit(enemy_battler.hp, enemy_battler.max_hp)
+			_enemy_hp_trail = float(enemy_battler.hp)
+		if is_instance_valid(boss_head_hud):
+			boss_head_hud.set_classic_layout(use_turn_based)
 	# Apply turn-based flags to every active battler (1v1, 2v2, 1v3)
 	var all_b: Array[ArenaBattler] = []
 	if is_instance_valid(player_battler):

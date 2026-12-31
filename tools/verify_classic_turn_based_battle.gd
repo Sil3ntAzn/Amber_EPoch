@@ -127,6 +127,7 @@ func _run_all() -> void:
 		await _test_doubles_2v2_turn_based()
 		await _test_live_mid_battle_toggle()
 		await _test_dojo_growth()
+		await _test_guardian_health()
 
 	# Restore original battle style without overwriting user's saved settings file
 	if TrainerSettings != null:
@@ -680,3 +681,40 @@ func _run_gpu_capture_flow() -> void:
 	await _save_shot("06_options_battle_style.png")
 	opt.queue_free()
 	await _wait_frames(2)
+
+
+func _test_guardian_health() -> void:
+	for id in TriCoreRegistry.get_all_ten_triple_boss_ids():
+		var boss := TripleFusionBossController.new()
+		boss.configure_boss(id)
+		var realtime := boss.get_total_hp()
+		boss.set_turn_health(true, DifficultyManager.DIFFICULTY_STORY)
+		var story := boss.get_total_hp()
+		boss.set_turn_health(true, DifficultyManager.DIFFICULTY_STANDARD)
+		var standard := boss.get_total_hp()
+		boss.set_turn_health(true, DifficultyManager.DIFFICULTY_HARD)
+		var hard := boss.get_total_hp()
+		_check(story >= 500 and story < standard and standard < hard and hard < realtime, "Three level-appropriate classic head pools • " + str(id))
+		boss.heads[0].current_hp = 0
+		boss.heads[0].is_broken = true
+		boss.heads[1].current_hp = roundi(boss.heads[1].max_hp * 0.5)
+		boss.set_turn_health(false, DifficultyManager.DIFFICULTY_STANDARD)
+		_check(boss.get_total_max_hp() == realtime and boss.heads[0].current_hp == 0 and absf(float(boss.heads[1].current_hp) / boss.heads[1].max_hp - 0.5) < 0.01, "Live toggle keeps head damage and restores real-time scale • " + str(id))
+		boss.free()
+
+	_make_test_party()
+	GameState.party[0] = GameState.create_creature("tidalyx", 82)
+	var ctx := TrophyPlaqueModal.build_museum_rematch_context("mewlebichi")
+	ctx["guardian_trail"] = "mewlebichi"
+	ctx["no_intro"] = true
+	var arena := await _spawn_arena(ctx)
+	await _wait_frames(35)
+	var hud := arena.boss_head_hud
+	_check(arena.hd2d_stage.location_set == "grove" and hud._status_lbl.text.contains("TURN 1"), "Sky Orchard battle uses its own habitat and a turn counter")
+	_check(arena.enemy_battler.max_hp == arena.triple_boss_controller.get_total_max_hp() and arena.enemy_battler.max_hp < 2000, "Guardian and heads share a classic HP pool")
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("user://guardian_turn.png")
+	arena.apply_battle_style_mode(false)
+	_check(arena.enemy_battler.max_hp == 5160 and not hud._classic_layout, "Real-time battle restores its own health scale and timer")
+	await _despawn_arena(arena)

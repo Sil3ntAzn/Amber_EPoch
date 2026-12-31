@@ -347,6 +347,7 @@ func _build_ui() -> void:
 	var meta_lbl := Label.new()
 	meta_lbl.name = "EraHabitatLabel"
 	meta_lbl.text = "ERA: %s  •  HABITAT: %s" % [str(sp_meta["era"]).to_upper(), str(sp_meta["habitat"]).to_upper()]
+	meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_lbl(meta_lbl, 5, Color("#D8B878"))
 	log_col.add_child(meta_lbl)
 
@@ -676,6 +677,16 @@ static func _resolve_species_dex_meta(sp_id: String, caught_mon: Dictionary) -> 
 			else:
 				lore = "Adapted to the volcanic amber ecology of the Kindle Isles. Its fossil lineage resonates strongly with %s energy." % (str(types[0]) if not types.is_empty() else "Mesozoic")
 			var raw_hab := str(caught_mon.get("origin_zone", sp_row.get("habitat", GameState.current_habitat_id)))
+			var domain := ChronoRiftManager.get_canon_domain_blueprint(key)
+			if not str(domain.get("domain_name", "")).is_empty():
+				raw_hab = str(domain.domain_name).get_slice(" — ", 0)
+				if key == "eternatus":
+					category = "Gigantic Pokémon"
+					lore = "Before the storm, every meter in the plant turned backward. Basil found the same pulse carved into the walls of the Bone Cathedral."
+			elif key == "swarmlord":
+				raw_hab = "rift_heart"
+			elif era == "Swarm" and raw_hab == "basalt_haven":
+				raw_hab = "basalt_chasm"
 			habitat = _format_habitat_name(raw_hab, era)
 		else:
 			habitat = _format_habitat_name(str(caught_mon.get("origin_zone", GameState.current_habitat_id)), era)
