@@ -18,6 +18,8 @@ uniform float rage_pulse_speed = 6.0;
 
 // AAA HD-2D Arena Ambient Grounding & 1px Directional Rim-Lighting (sunlight, lava, crystals, moonlight)
 uniform vec3 env_ambient_tint : source_color = vec3(1.0, 0.98, 0.94);
+// Preserve sprite midtones under saturated HD-2D directional lights.
+uniform float palette_fill : hint_range(0.0, 1.0) = 0.0;
 uniform float env_ambient_mix : hint_range(0.0, 0.55) = 0.12;
 uniform float ground_ao_strength : hint_range(0.0, 0.30) = 0.12;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.92, 0.72);
@@ -124,8 +126,8 @@ void fragment() {
 	body_rgb = mix(body_rgb, flash_color.rgb, flash_amount);
 
 	vec3 final_rgb = mix(body_rgb, active_outline.rgb, is_outline);
-	ALBEDO = final_rgb;
-	EMISSION = rage_color.rgb * (rage_intensity * (0.28 + 0.35 * pulse) * max(is_outline, 0.25))
+	ALBEDO = final_rgb * (1.0 - palette_fill);
+	EMISSION = final_rgb * palette_fill + rage_color.rgb * (rage_intensity * (0.28 + 0.35 * pulse) * max(is_outline, 0.25))
 		+ flash_color.rgb * (flash_amount * 0.85)
 		+ rim_glow * 0.16;
 	ALPHA = out_alpha * tint_color.a;

@@ -2973,6 +2973,10 @@ func _start_new_encounter() -> void:
 		var trainer_xp_kind := "superboss" if is_superboss_ctx else ("warden" if is_warden_ctx else "trainer")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, trainer_xp_kind)
 		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", _battle_context.get("prize_currency", enemy_battler.level * 60))))
+		# A chained challenger is one match. Only its last phase pays out.
+		if _battle_context.get("chained_encounter") is Dictionary and not _battle_context.chained_encounter.is_empty():
+			_battle_context["_final_phase_prize"] = battle_controller.base_prize_money
+			battle_controller.base_prize_money = 0
 	elif mode == "wild" and (_battle_context.get("encounter") is Dictionary) and not (_battle_context["encounter"] as Dictionary).is_empty():
 		var enc_dict: Dictionary = (_battle_context["encounter"] as Dictionary).duplicate(true)
 		enc_dict["is_shiny"] = _resolve_encounter_shininess(enc_dict, _battle_context)
@@ -3787,6 +3791,8 @@ func _record_growth(slot: int, award: Dictionary) -> void:
 
 
 func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
+	if int(prize_res.get("total", 0)) > 0:
+		_battle_context["_prize_paid"] = true
 	var recipient := int(exp_res.get("party_index", _active_party_idx))
 	_record_growth(recipient, exp_res)
 	var shared: Dictionary = exp_res.get("shared_results", {})
@@ -3833,6 +3839,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		var ch_cfg: Dictionary = (chained_raw as Dictionary).duplicate(true)
 		_battle_context["_chained_encounter_triggered"] = true
 		_battle_context.erase("chained_encounter")
+		battle_controller.base_prize_money = int(_battle_context.get("_final_phase_prize",battle_controller.base_prize_money))
 		_trainer_roster.clear()
 		_trainer_roster_idx = 0
 		battle_controller.enemy_roster_remaining = 0

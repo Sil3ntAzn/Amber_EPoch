@@ -71,6 +71,7 @@ position = Vector2(368, 160)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "epoch_citadel_grand_hub"
+footprint_size = Vector2(232, 88)
 building_title = "EPOCH CITADEL HALL"
 interior_scene_path = "res://overworld/epoch_citadel_hub.tscn"
 hologram_icon = "arena"

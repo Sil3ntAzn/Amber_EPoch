@@ -292,6 +292,9 @@ static func dispatch_battle(owner: Node, payload: Dictionary, perform_scene_chan
 		return ctx
 	var tree := owner.get_tree()
 	var scene := tree.current_scene if tree != null else null
+	if scene is OverworldZone2D and is_instance_valid(scene.player):
+		GameState.launch_battle(ctx, scene.player)
+		return ctx
 	if scene != null and scene.has_method("start_battle"):
 		scene.call("start_battle", ctx)
 		return ctx

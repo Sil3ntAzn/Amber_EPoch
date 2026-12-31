@@ -197,15 +197,19 @@ func _test_volo_and_phase2() -> bool:
 	mini_volo["party_roster"] = [roster[5]] # Single Garchomp so 1 victory triggers Phase 2 immediately
 	arena.start_battle(mini_volo)
 	await get_tree().process_frame
+	ok = ok and _check(arena.battle_controller.base_prize_money == 0, "No prize before the chained fight")
 	arena._on_battle_victory({ "total": 0 }, { "total": 0 })
 	ok = ok and _check(str(arena.enemy_battler.species_id) == "giratina" and int(arena.enemy_battler.level) == 85, "Live BattleArena must chain into Lv.85 Giratina!")
+	ok = ok and _check(arena.battle_controller.base_prize_money == 60000, "Final phase carries the original prize")
 	var catch_chk := GameState.can_use_catch_orb_in_battle(arena._battle_context)
 	ok = ok and _check(not bool(catch_chk.get("allowed", true)), "Phase 2 Giratina must be strictly uncatchable!")
 	arena.queue_free()
 
-	# First clear awards 20 Relic Shards + 60,000 Credits
+	# Simulate the controller paying the first-clear prize before the exit hook.
 	var shards_before := GameState.relic_shards
 	var wallet_before := GameState.wallet
+	GameState.award_battle_prize(60000, false)
+	payload["_prize_paid"] = true
 	GameState.resolve_battle_exit("victory", payload, false)
 	ok = ok and _check(GameState.volo_sanctum_defeated, "Volo first clear sets volo_sanctum_defeated")
 	ok = ok and _check(GameState.relic_shards == shards_before + 20, "Volo first clear awards 20 Relic Shards")

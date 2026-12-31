@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Pick the physical venue before falling back to the route's biome.
+const League := preload("res://scripts/hd2d/league_stages.gd")
 const GYMS := [
 	[],
 	["quarry", "triassic_stadium", "AFTERNOON_GOLDEN"],
@@ -14,6 +15,10 @@ const GYMS := [
 ]
 
 static func choose(ctx: Dictionary, zone: String) -> Array:
+	var key := str(ctx.get("league_seat", ""))
+	if League.SEATS.has(key):
+		var seat: Dictionary = League.SEATS[key]
+		return ["league_" + key, seat.theme, seat.light]
 	var id := str(ctx.get("trainer_id", ""))
 	if ctx.get("is_dojo_training", false) or ctx.get("is_dojo_rematch", false):
 		return ["dojo", "triassic_stadium", "AFTERNOON_GOLDEN"]
@@ -24,7 +29,7 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 	if gym > 0 and gym < GYMS.size():
 		return GYMS[gym]
 	# A legendary lair or special event can provide its own environment.
-	if ctx.has("arena_environment_id") or ctx.has("arena_theme") or ctx.get("is_legendary", false):
+	if ctx.has("arena_environment_id") or (ctx.has("arena_theme") and not ctx.get("_inherited_arena_theme",false)) or ctx.get("is_legendary", false):
 		return []
 	var phase := str(ctx.get("time_phase", TimeOfDayManager.current_phase))
 	var light := "NIGHT_CITADEL" if phase == "night" else ("AFTERNOON_GOLDEN" if phase in ["dusk", "evening"] else "DAYLIGHT_MORNING")
@@ -34,7 +39,7 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 		"tideglass_cove", "tideglass_seaboard", "coral_atoll": return ["reef", "waterfront_shoreline", light]
 		"caldera_flats", "ashcradle": return ["caldera", "volcanic_cavern", "CAVERN_VOLCANIC"]
 		"frosthearth", "glacial_ridge": return ["glacier", "storm_glass_deck", light]
-		"drakeperch_summit", "drakeperch": return ["summit", "epoch_observatory", light]
+		"kpg_central_spire", "drakeperch_summit", "drakeperch": return ["summit", "epoch_observatory", light]
 		"bogstilt", "siltwater_marshway": return ["bog", "jurassic_canopy", light]
 		"basalt_haven", "ochrebasin", "basalt_valley": return ["quarry", "triassic_stadium", light]
 	return []
@@ -43,6 +48,10 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 static func dress(root: Node3D, venue: String) -> void:
 	if venue.is_empty():
 		return
+	if venue.begins_with("league_"):
+		var key := venue.trim_prefix("league_")
+		preload("res://scripts/hd2d/citadel_art.gd").arena(root, key)
+		venue = League.SEATS[key].venue
 	var bronze := HD2DEnvironment.make_pixel_mat("res://assets/battle/arena_stadium_brick_soft.png", Color("#AD805B"))
 	var black := HD2DEnvironment.make_pixel_mat("res://assets/battle/arena_outdoor_cobble_soft.png", Color("#43435C"))
 	var gold := HD2DEnvironment.make_emissive_mat(Color("#FFC176"), 1.15)

@@ -328,6 +328,7 @@ func start_twist_cutscene() -> Dictionary:
 		"habitat_id": "obsidian_peak",
 		"prize_money": 12000,
 	}
+	preload("res://scripts/hd2d/league_stages.gd").set_stage(ctx, "champion")
 	champion_battle_launched.emit(ctx)
 
 	if auto_launch_battle and not battle_scene_path.is_empty():
@@ -389,7 +390,7 @@ func build_champion_vex_roster() -> Array[Dictionary]:
 		{ "species": "cryodon",     "level": 76, "item": "assault_vest" },
 		{ "species": "fulgurops",   "level": 77, "item": "scope_lens" },
 		{ "species": "tyranitar",   "level": 77, "item": "leftovers" },
-		{ "species": "spinosurge",  "level": 78, "item": "primal_fang" }, # High-level revived Apex Dinosaur
+		{ "species": "fusion",      "level": 78, "item": "primal_fang" },
 		{ "species": ace_species,   "level": 80, "item": "amber_heart" }, # Evolved Rival Counter-Starter w/ Primal Awakening catalyst
 	]
 
@@ -399,9 +400,8 @@ func build_champion_vex_roster() -> Array[Dictionary]:
 		var s: Dictionary = specs[idx]
 		var sp_id: String = str(s["species"])
 		var lv: int = clampi(int(s["level"]) + diff_offset, 1, GameState.MAX_LEVEL)
-		var mon: Dictionary = GameState.create_creature(sp_id, lv)
-		mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
-		mon["held_item"] = str(s["item"])
+		var role := "ace" if idx == specs.size()-1 else ("fusion" if idx == specs.size()-2 else "support")
+		var mon := preload("res://scripts/hd2d/league_stages.gd").opponent("champion", sp_id, lv, str(s["item"]), role)
 		if DifficultyManager.is_hard_mode():
 			DifficultyManager.apply_hard_mode_ev_spread(mon, "physical" if idx == specs.size() - 1 else "balanced")
 		roster.append(mon)

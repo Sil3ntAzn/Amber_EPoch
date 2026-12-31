@@ -10589,6 +10589,28 @@ func fuse_party_members(
 	head_mon["held_item"] = ""
 	body_mon["held_item"] = ""
 
+	var fused := assemble_fusion(head_mon, body_mon, fused_held, variant, variant_index)
+	var h_key := str(fused.head_species_id)
+	var b_key := str(fused.body_species_id)
+	var is_shiny := bool(fused.is_shiny)
+	var hi_idx := maxi(head_party_index, body_party_index)
+	var lo_idx := mini(head_party_index, body_party_index)
+	party.remove_at(hi_idx)
+	party[lo_idx] = fused
+
+	mark_fusion_registered(h_key, b_key, is_shiny, false)
+	story_flags["total_fusions_created"] = int(story_flags.get("total_fusions_created", 0)) + 1
+	EpochMedalManager.notify_event("first_splice", { "is_shiny": is_shiny })
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "party_index": lo_idx, "creature": fused }
+
+
+# Both the League and the lab build full battle-ready partners. Only the lab
+# consumes party slots, transfers held items and registers the result in the Dex.
+func assemble_fusion(head_mon: Dictionary, body_mon: Dictionary, fused_held: String = "",
+		variant: String = FusionSpriteBuilder.VARIANT_BADASS, variant_index: int = 0) -> Dictionary:
 	var combined_hist: Array[String] = []
 	for p_src in [head_mon, body_mon]:
 		for hk in ["moves", "learned_move_history", "learned_moves"]:
@@ -10708,19 +10730,7 @@ func fuse_party_members(
 			fused["ability"] = ab_ov
 	_recalculate_member_stats(fused)
 	fused["hp"] = int(fused.get("max_hp", 20))
-
-	var hi_idx := maxi(head_party_index, body_party_index)
-	var lo_idx := mini(head_party_index, body_party_index)
-	party.remove_at(hi_idx)
-	party[lo_idx] = fused
-
-	mark_fusion_registered(h_key, b_key, is_shiny, false)
-	story_flags["total_fusions_created"] = int(story_flags.get("total_fusions_created", 0)) + 1
-	EpochMedalManager.notify_event("first_splice", { "is_shiny": is_shiny })
-	party_changed.emit()
-	if auto_save:
-		save_game()
-	return { "ok": true, "party_index": lo_idx, "creature": fused }
+	return fused
 
 
 func set_party_fusion_variant(
@@ -15784,8 +15794,9 @@ func resolve_homage_event_outcome(event_id: String, outcome: String, extra: Dict
 				if not alder_cottage_defeated:
 					alder_cottage_defeated = true
 					set_flag("alder_cottage_defeated", true, false)
-					wallet += 50000
-					wallet_changed.emit(wallet)
+					if not extra.get("_prize_paid", false):
+						wallet += 50000
+						wallet_changed.emit(wallet)
 					add_item("sun_forged_relic", 1, false)
 					summary["rewards"].append("50000_credits")
 					summary["rewards"].append("sun_forged_relic")
@@ -15799,8 +15810,9 @@ func resolve_homage_event_outcome(event_id: String, outcome: String, extra: Dict
 					volo_sanctum_defeated = true
 					set_flag("volo_sanctum_defeated", true, false)
 					add_relic_shards(20, false)
-					wallet += 60000
-					wallet_changed.emit(wallet)
+					if not extra.get("_prize_paid", false):
+						wallet += 60000
+						wallet_changed.emit(wallet)
 					summary["rewards"].append("20_relic_shards")
 					summary["rewards"].append("60000_credits")
 					summary["first_clear"] = true
@@ -16427,6 +16439,7 @@ func launch_battle(battle_context: Dictionary, player_node: Node = null, battle_
 		pending_battle_context["lighting_preset"] = current_lighting_preset
 	if not pending_battle_context.has("arena_theme") and not current_arena_theme.is_empty():
 		pending_battle_context["arena_theme"] = current_arena_theme
+		pending_battle_context["_inherited_arena_theme"] = true
 	if not pending_battle_context.has("weather"):
 		pending_battle_context["weather"] = current_overworld_weather
 
@@ -17702,6 +17715,8 @@ func complete_champion_run(auto_save: bool = true) -> Dictionary:
 		"party_snapshot": snapshot,
 	}
 	hall_of_epochs_records.append(record)
+	# Preserve the actual finishing team in the record. Send everyone home healthy.
+	heal_full_party(false)
 
 	var respawned := respawn_defeated_legendaries(false)
 

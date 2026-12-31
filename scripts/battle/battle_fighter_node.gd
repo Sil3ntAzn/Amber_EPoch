@@ -1164,12 +1164,15 @@ func _apply_shiny_contrast_lift() -> void:
 	var lift_active: bool = is_sh and _is_warm_or_dark_arena
 	if billboard.sprite.material_override is ShaderMaterial:
 		var sm := billboard.sprite.material_override as ShaderMaterial
-		if sm.shader != null and sm.shader.resource_path.ends_with("ShinyPaletteSwap.gdshader"):
-			sm.set_shader_parameter("unshaded_ambient_bypass", 1.0 if lift_active else 0.0)
+		var fill := 0.72 if _is_warm_or_dark_arena else 0.56
+		if sm.shader != null and sm.shader.resource_path.ends_with("combat_juice_3d.gdshader"):
+			sm.set_shader_parameter("palette_fill", fill)
+		elif sm.shader != null and sm.shader.resource_path.ends_with("ShinyPaletteSwap.gdshader"):
+			sm.set_shader_parameter("unshaded_ambient_bypass", 1.0 if lift_active else fill)
 			sm.set_shader_parameter("brightness_lift", 1.08 if lift_active else 1.0)
 			sm.set_shader_parameter("modulate_color", Color.WHITE)
 	else:
-		billboard.sprite.shaded = not lift_active
+		billboard.sprite.shaded = not (lift_active or _is_warm_or_dark_arena)
 	if fighter_state in [FighterState.IDLE_MOVE, FighterState.ACTIVE_ATTACK, FighterState.RECOVERY]:
 		if is_mirror_match_enemy and not is_player():
 			billboard.base_modulate = Color(1.06, 0.90, 0.88, 1.0)

@@ -1294,7 +1294,11 @@ func _build_buildings_and_world_props() -> void:
 				_building_shelter_pts_2d.append(b.position + Vector2(0.0, 14.0))
 				# 1:1 Alignment: 3D building base centered directly on OverworldBuilding's solid 2D FootprintCollision!
 				var bpos := _map_2d(b.position + Vector2(0.0, -b.footprint_size.y * 0.5))
-				if b.building_preset == "med_bay" and medbay_ps != null:
+				if b.building_id == "epoch_citadel_grand_hub":
+					var hall := preload("res://scripts/hd2d/citadel_art.gd").exterior(bpos)
+					add_child(hall)
+					_foreground_towers[hall] = Rect2(b.position - Vector2(b.footprint_size.x * 0.5, b.footprint_size.y), b.footprint_size)
+				elif b.building_preset == "med_bay" and medbay_ps != null:
 					var med_ext := medbay_ps.instantiate() as AmberCoreMedBayExterior
 					med_ext.name = "HD2DAmberCoreMedBay_" + b.name
 					med_ext.position = bpos
@@ -1342,7 +1346,7 @@ func _build_buildings_and_world_props() -> void:
 						bpos_arch.y = 0.18
 					var exterior := ArchBuilder.build_building_3d(b, bpos_arch, _arch_anim_registry)
 					add_child(exterior)
-					if b.prefab_kind.begins_with("skyscraper"):
+					if b.prefab_kind.begins_with("skyscraper") or b.building_id == "tideglass_battle_dojo":
 						_foreground_towers[exterior] = Rect2(b.position - Vector2(b.footprint_size.x * 0.5, b.footprint_size.y), b.footprint_size)
 				elif zone_ref.zone_id in ["ochrebasin", "sparkcrag_city", "amberlink_hub"] and b.building_preset in ["trial_arena", "tech_mart", "custom"]:
 					add_child(ArchBuilder.build_building_3d(b, bpos, _arch_anim_registry))

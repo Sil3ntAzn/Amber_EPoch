@@ -16,6 +16,7 @@ signal councilor_defeated(councilor_id: String)
 signal return_pad_unlocked(councilor_id: String)
 signal exit_blocked_locked(message: String)
 
+const League := preload("res://scripts/hd2d/league_stages.gd")
 const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 	"kaelen": {
 		"name": "Councilor Magnus Booker",
@@ -24,10 +25,9 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"ai_profile": "kaelen_rush_multihit",
 		"accent": Color(1.0, 0.44, 0.16),
 		"coat": Color(0.76, 0.24, 0.14),
-		"intro_line": "My Triassic vanguard strikes before your sensors can blink—prepare for blazing multi-hit combos!",
-		"victory_line": "Scorching resolve... The return conduit is open. Advance to the remaining Councilors.",
-		"species": ["ashenmaw", "velorix", "volcarona", "pyrobreon"],
-		"items": ["scope_lens", "primal_fang", "focus_sash", "heat_rock"],
+		"victory_line": "I heard him purr. You can go.",
+		"species": ["pyrobreon", "volcarona", "fusion", "ashenmaw"],
+		"items": ["heat_rock", "focus_sash", "scope_lens", "primal_fang"],
 	},
 	"lyra": {
 		"name": "Councilor Pearl Okafor",
@@ -36,9 +36,8 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"ai_profile": "lyra_decoy_perish",
 		"accent": Color(0.26, 0.92, 0.48),
 		"coat": Color(0.18, 0.56, 0.34),
-		"intro_line": "Decoys, spores, and the Perish Song chorus—can you outlast the Jurassic Canopy?",
-		"victory_line": "You pierced every illusion. The seal is lifted—press onward while your team holds.",
-		"species": ["amberglow", "cradily", "cycadwing", "florabreon"],
+		"victory_line": "Take a seed. Bring it back when it blooms.",
+		"species": ["cradily", "archaoplume", "fusion", "amberglow"],
 		"items": ["leftovers", "sitrus_berry", "lum_amber_berry", "resonance_amp"],
 	},
 	"vance": {
@@ -48,10 +47,9 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"ai_profile": "vance_pivot_sound",
 		"accent": Color(0.18, 0.90, 1.0),
 		"coat": Color(0.14, 0.38, 0.62),
-		"intro_line": "Sonic resonance bypasses every decoy, and my pivots control the tempo of the storm!",
-		"victory_line": "Clean tactical rhythm! Your return pad is active—claim the summit!",
-		"species": ["pteravolt", "nautilore", "fulgurops", "monsoodon"],
-		"items": ["chrono_capacitor", "resonance_amp", "heavy_duty_boots", "damp_rock"],
+		"victory_line": "Quiet again. I can hear the sea.",
+		"species": ["jolteon", "fulgurops", "fusion", "monsoodon"],
+		"items": ["chrono_capacitor", "heavy_duty_boots", "resonance_amp", "damp_rock"],
 	},
 	"petra": {
 		"name": "Councilor Dolores",
@@ -60,10 +58,9 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"ai_profile": "petra_haze_baton",
 		"accent": Color(0.96, 0.72, 0.24),
 		"coat": Color(0.56, 0.42, 0.20),
-		"intro_line": "You faced the Society's Excavation Admin who shares my name—let me show you true Epoch Council bedrock! Haze strips arrogance; Baton Pass builds an unbreakable wall!",
-		"victory_line": "Bedrock shattered! Step onto the unlocked conduit pad to return to the Citadel plaza.",
-		"species": ["tricerock", "ankylith", "tyranitar", "spinosurge"],
-		"items": ["clear_amulet", "weakness_policy", "assault_vest", "leftovers"],
+		"victory_line": "Rock gives way. Good foundations hold.",
+		"species": ["tyranitar", "aggron", "fusion", "ankylith"],
+		"items": ["assault_vest", "clear_amulet", "leftovers", "weakness_policy"],
 	},
 }
 
@@ -111,15 +108,16 @@ func _ready() -> void:
 	call_deferred("check_pending_chamber_victory")
 
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	if is_instance_valid(_notice_label) and is_instance_valid(player):
+		_notice_label.get_parent().visible = player.position.y < 62.0 and not _is_busy
+
+
 func _get_extra_diorama_refs() -> Dictionary:
 	var npcs: Array[Node] = []
 	if is_instance_valid(councilor_npc):
-		var role_map := {
-			"kaelen": "flint",
-			"lyra": "lys",
-			"vance": "rowan",
-			"petra": "odessa",
-		}
+		var role_map := League.ROLES
 		councilor_npc.set_meta("character_role", str(role_map.get(councilor_id.to_lower(), "ace_trainer")))
 		councilor_npc.set_meta("base_facing", Vector2.DOWN)
 		councilor_npc.set_meta("hd2d_y_offset", 0.34)
@@ -182,7 +180,7 @@ func _build_chamber_hud() -> void:
 	var top := MarginContainer.new()
 	top.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	top.offset_left = -224.0
+	top.offset_left = -210.0
 	top.offset_right = -8.0
 	top.offset_top = 8.0
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -210,12 +208,24 @@ func _build_chamber_hud() -> void:
 
 	_notice_label = Label.new()
 	_notice_label.visible = false
+	_notice_label.custom_minimum_size.x = 305.0
+	_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if pixel_font != null:
 		_notice_label.add_theme_font_override("font", pixel_font)
 	_notice_label.add_theme_font_size_override("font_size", 7)
 	_notice_label.add_theme_color_override("font_color", Color(1.0, 0.46, 0.36))
-	vbox.add_child(_notice_label)
+	var caption := PanelContainer.new()
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9, 5, 9, 5))
+	_chamber_hud.add_child(caption)
+	caption.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	caption.offset_left = -164
+	caption.offset_right = 164
+	caption.offset_top = -54
+	caption.offset_bottom = -22
+	caption.add_child(_notice_label)
 
 
 func _sync_door_lock_state() -> void:
@@ -224,7 +234,9 @@ func _sync_door_lock_state() -> void:
 		_lock_seal_visual.set_locked(_door_locked, accent_color)
 	if is_instance_valid(_header_label):
 		if _door_locked:
-			_header_label.text = "SEALED · CHALLENGE COUNCILOR"
+			var seat: Dictionary = League.SEATS.get(councilor_id, League.SEATS.kaelen)
+			_header_label.text = str(seat.hall).to_upper() + "   /   COUNCIL"
+			_show_notice(str(seat.line), Color("#FFF2CE"))
 			_header_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 		else:
 			_header_label.text = "CLEARED · RETURN CONDUIT OPEN"
@@ -264,9 +276,9 @@ func build_councilor_roster() -> Array[Dictionary]:
 		var sp_id: String = str(species_arr[i])
 		var slot_bonus: int = 2 if i == species_arr.size() - 1 else (1 if i == species_arr.size() - 2 else 0)
 		var lv: int = clampi(base_lv + slot_bonus, 1, GameState.MAX_LEVEL)
-		var mon: Dictionary = GameState.create_creature(sp_id, lv)
-		mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
-		mon["held_item"] = str(items_arr[i % items_arr.size()])
+		var role := "ace" if i == species_arr.size()-1 else ("fusion" if sp_id == "fusion" else "support")
+		var seat := councilor_id.to_lower() if DEFAULT_COUNCIL_CONFIGS.has(councilor_id.to_lower()) else "kaelen"
+		var mon := League.opponent(seat, sp_id, lv, str(items_arr[i % items_arr.size()]), role)
 		if DifficultyManager.is_hard_mode():
 			DifficultyManager.apply_hard_mode_ev_spread(mon, "physical" if i == species_arr.size() - 1 else "balanced")
 		out.append(mon)
@@ -294,11 +306,12 @@ func challenge_councilor(interacting_player: OverworldPlayer = null) -> Dictiona
 	# Gen 5 Diagonal VS Banner
 	BattleSFX.play_cue("parry", self)
 	vs_banner_shown.emit(key, councilor_name)
-	await _play_diagonal_vs_banner(councilor_name, era_title, accent_color)
+	await _play_diagonal_vs_banner(councilor_name, era_title + "   /   " + str(League.SEATS[key].hall), accent_color)
 
 	var ctx: Dictionary = {
 		"mode": "trainer",
 		"is_epoch_council": true,
+		"is_epoch_councilor": true,
 		"councilor_id": key,
 		"trainer_id": "council_" + key,
 		"trainer_name": councilor_name,
@@ -308,6 +321,7 @@ func challenge_councilor(interacting_player: OverworldPlayer = null) -> Dictiona
 		"habitat_id": "obsidian_peak",
 		"prize_money": 6400,
 	}
+	League.set_stage(ctx, key)
 	councilor_battle_started.emit(key, ctx)
 
 	if auto_launch_battle and not battle_scene_path.is_empty():
@@ -326,7 +340,7 @@ func on_councilor_defeated() -> void:
 	GameState.mark_councilor_cleared(key)
 	_sync_door_lock_state()
 	BattleSFX.play_cue("level_up", self)
-	_show_notice("VICTORY! RETURN CONDUIT TO EPOCH CITADEL UNLOCKED! (HEAL VIA BAG)", Color(0.45, 0.98, 0.86))
+	_show_notice(str(DEFAULT_COUNCIL_CONFIGS[key].victory_line) + "   •   Heal via Bag.", Color(0.45, 0.98, 0.86))
 	councilor_defeated.emit(key)
 	return_pad_unlocked.emit(key)
 	if is_instance_valid(player):

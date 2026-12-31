@@ -87,10 +87,13 @@ static func build_room(stage: Node3D, kind: String, extra_refs: Dictionary) -> A
 			_build_amber_preserve_dome(stage, anims, extra_refs)
 		"epoch_citadel_hub":
 			_build_epoch_citadel_hub(stage, anims, extra_refs)
+			preload("res://scripts/hd2d/citadel_art.gd").hall(stage, "lobby")
 		"epoch_council_chamber":
 			_build_epoch_council_chamber(stage, anims, extra_refs)
+			preload("res://scripts/hd2d/citadel_art.gd").hall(stage, str(extra_refs.get("councilor_id", "kaelen")))
 		"apex_observatory":
 			_build_apex_observatory(stage, anims, extra_refs)
+			preload("res://scripts/hd2d/citadel_art.gd").hall(stage, "champion")
 		"hidden_grotto":
 			_build_hidden_grotto(stage, anims, extra_refs)
 		"obsidian_syndicate_hq":
