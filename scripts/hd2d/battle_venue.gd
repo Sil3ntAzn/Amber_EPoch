@@ -65,7 +65,7 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 	var id := str(ctx.get("trainer_id", ""))
 	if ctx.get("is_dojo_training", false) or ctx.get("is_dojo_rematch", false):
 		return ["dojo", "triassic_stadium", "AFTERNOON_GOLDEN"]
-	var trial := str(ctx.get("trial_id", ""))
+	var trial := str(ctx.get("gym_trial_id", ctx.get("trial_id", "")))
 	var gym := int(trial.get_slice("_", 1)) if trial.begins_with("trial_") else 0
 	if id.begins_with("gym"):
 		gym = int(id.substr(3, 1))

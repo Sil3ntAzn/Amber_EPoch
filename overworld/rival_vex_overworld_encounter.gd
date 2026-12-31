@@ -635,7 +635,7 @@ func build_battle_context() -> Dictionary:
 		}
 
 	# Default: Starting-Town 1v1 Departure Rival Battle (Basalt Haven)!
-	var ace := GameState.create_starter_instance(vex_sp, 5)
+	var ace := GameState.get_rival_vex_roster(1)[0]
 	ace["nature"] = "jolly"
 	return {
 		"mode": "trainer",

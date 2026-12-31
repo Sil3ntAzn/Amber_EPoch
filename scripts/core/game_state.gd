@@ -4770,6 +4770,7 @@ func to_save_dict() -> Dictionary:
 		"extinction_memorial": clean_memorial,
 		"extinction_zone_catches": clean_ext_zones,
 		"is_prime_sovereign": is_prime_sovereign,
+		"citadel_cleared_councilors": citadel_cleared_councilors.duplicate() if citadel_run_active else [],
 		"hall_of_epochs_records": clean_hall_records,
 
 		# Hidden Grottos ("Amber Hollows")
@@ -5663,9 +5664,24 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	elif not last_saved_scene_path.is_empty() and not ResourceLoader.exists(last_saved_scene_path):
 		last_saved_scene_path = "res://scenes/overworld/basalt_haven.tscn"
 
-	# Citadel gauntlet, Amber Preserve & Blackout overlay state are strictly transient across saves/loads
+	# A pause in the middle of a League run is not a withdrawal. Never
+	# infer wins from permanent trainer flags, which survive a blackout.
 	citadel_run_active = false
 	citadel_cleared_councilors.clear()
+	pending_completed_trial_id = ""
+	# Older versions wrote recovery data between recording the team and
+	# awarding the title. Resume that ceremony without adding a second team.
+	if (data.get("autosave_reason", "") == "party_healed"
+			and last_saved_scene_path == "res://overworld/apex_observatory.tscn"
+			and not is_prime_sovereign and not hall_of_epochs_records.is_empty()
+			and bool(get_flag(StoryFlags.CHAMPION_VEX_DEFEATED, false))):
+		pending_completed_trial_id = "resume_champion_ceremony"
+	var saved_wins: Variant = data.get("citadel_cleared_councilors", [])
+	if saved_wins is Array and (last_saved_scene_path in ["res://overworld/epoch_citadel_hub.tscn", "res://overworld/apex_observatory.tscn"] or last_saved_scene_path.begins_with("res://overworld/chambers/council_")):
+		for cid in CITADEL_COUNCILOR_IDS:
+			if cid in saved_wins:
+				citadel_cleared_councilors.append(cid)
+		citadel_run_active = not citadel_cleared_councilors.is_empty()
 	_reset_preserve_session_fields()
 	_extinction_pending_fallen.clear()
 	_blackout_in_progress = false
@@ -5849,6 +5865,7 @@ func save_autosave(reason: String = "auto") -> bool:
 	sync_live_overworld_shiny_positions()
 	var payload: Dictionary = to_save_dict()
 	payload["is_autosave"] = true
+	payload["autosave_source_slot"] = active_save_slot
 	payload["autosave_reason"] = reason
 	var json_str: String = JSON.stringify(payload, "\t")
 	if not _atomic_write_text(AUTOSAVE_PATH, json_str):
@@ -5858,7 +5875,7 @@ func save_autosave(reason: String = "auto") -> bool:
 
 
 func load_autosave() -> bool:
-	## Loads the dedicated crash-recovery Auto-Save WITHOUT altering which manual slot is active.
+	## Resume in the originating slot. Legacy checkpoints retain the active slot.
 	return load_game(AUTOSAVE_PATH)
 
 
@@ -5916,7 +5933,9 @@ func load_game(path: String = "") -> bool:
 
 	clear_battle_knocked_off_items()
 	var matched_slot := _slot_index_from_path(target_path)
-	if matched_slot >= 0:
+	if target_path == AUTOSAVE_PATH:
+		matched_slot = int(loaded_dict.get("autosave_source_slot", -1))
+	if matched_slot >= 0 and matched_slot < SAVE_SLOT_COUNT:
 		set_active_save_slot(matched_slot, true)
 
 	from_save_dict(loaded_dict)
@@ -6214,6 +6233,20 @@ func devolve_creature_for_ng_plus(mon: Dictionary, target_level: int = 5) -> Dic
 	return out_mon
 
 
+func _has_champion_clear(data: Dictionary) -> bool:
+	var flags: Variant = data.get("story_flags", data.get("flags", {}))
+	if bool(data.get("is_prime_sovereign", false)):
+		return true
+	if flags is Dictionary:
+		for key in ["champion_defeated", "champion_cleared", StoryFlags.CHAMPION_VEX_DEFEATED, "apex_league_cleared"]:
+			if bool(flags.get(key, false)):
+				return true
+	# Early saves sometimes only recorded the Hall. A later cycle can
+	# inherit that history before it wins its own League.
+	var history: Variant = data.get("hall_of_epochs_records", [])
+	return int(data.get("ng_plus_cycle", 0)) == 0 and history is Array and not history.is_empty()
+
+
 func start_new_game_plus(
 	source_slot: int,
 	target_slot: int,
@@ -6222,8 +6255,10 @@ func start_new_game_plus(
 ) -> Dictionary:
 	## Launches a Pokémon Infinite Fusion-style New Game+ cycle from a Champion-cleared save slot
 	## into target_slot (can overwrite the same slot OR branch into a separate slot!).
-	var src_i := clampi(source_slot, 0, SAVE_SLOT_COUNT - 1)
-	var dst_i := clampi(target_slot, 0, SAVE_SLOT_COUNT - 1)
+	if source_slot < 0 or source_slot >= SAVE_SLOT_COUNT or target_slot < 0 or target_slot >= SAVE_SLOT_COUNT:
+		return { "ok": false, "reason": "invalid_slot" }
+	var src_i := source_slot
+	var dst_i := target_slot
 	var src_path := get_save_slot_path(src_i)
 	var raw_src := _try_read_valid_save_dict(src_path)
 	if raw_src.is_empty():
@@ -6234,6 +6269,8 @@ func start_new_game_plus(
 		return { "ok": false, "reason": "source_save_missing" }
 
 	var src_data := _migrate_save_dict(raw_src)
+	if not _has_champion_clear(src_data):
+		return { "ok": false, "reason": "champion_required" }
 	var carry_pokemon: bool = bool(options.get("carry_pokemon", true))
 	var carry_dex: bool = bool(options.get("carry_dex", true))
 	var carry_unlocks: bool = bool(options.get("carry_unlocks", true))
@@ -6279,7 +6316,7 @@ func start_new_game_plus(
 
 	# Fresh story reset (clears badges/story/trainers/legendaries & rolls a NEW guaranteed random Shiny Legendary!)
 	var dst_path := get_save_slot_path(dst_i)
-	set_active_save_slot(dst_i, true)
+	var previous_slot := active_save_slot
 	reset_for_new_game(false, dst_path)
 	if not mode_cfg.is_empty():
 		set_game_mode_config(mode_cfg, false)
@@ -6340,7 +6377,10 @@ func start_new_game_plus(
 				hall_of_epochs_records.append(raw_hof as Dictionary)
 
 	# Persist NG+ slot immediately so it shows right away on all Save Slot menus
-	save_game(dst_path)
+	if not save_game(dst_path):
+		set_active_save_slot(previous_slot, true)
+		from_save_dict(src_data)
+		return { "ok": false, "reason": "save_failed" }
 	return {
 		"ok": true,
 		"source_slot": src_i,
@@ -6442,11 +6482,8 @@ func get_save_preview(path: String = "") -> Dictionary:
 	var raw_flags: Variant = data.get("story_flags", data.get("flags", {}))
 	var flags_d: Dictionary = raw_flags as Dictionary if raw_flags is Dictionary else {}
 	var fusion_unlocked := bool(data.get("fusion_region_unlocked", false)) or bool(flags_d.get("fusion_region_unlocked", false)) or is_sovereign
-	var champ_flag: bool = bool(flags_d.get("champion_defeated", false))
-	var hof_list: Variant = data.get("hall_of_epochs_records", [])
-	var has_hof: bool = (hof_list is Array and not (hof_list as Array).is_empty())
 	var ng_cycle: int = maxi(0, int(data.get("ng_plus_cycle", 0)))
-	var ng_eligible: bool = is_sovereign or champ_flag or has_hof or trials_arr.size() >= 8 or ng_cycle > 0
+	var ng_eligible: bool = _has_champion_clear(data)
 	var box_arr: Variant = data.get("amber_box", [])
 	var box_cnt: int = (box_arr as Array).size() if box_arr is Array else 0
 	var resolved_zone_id := str(data.get("current_zone_id", "")).strip_edges().to_lower()
@@ -7061,7 +7098,7 @@ func apply_post_battle_natural_cure() -> int:
 	return cured
 
 
-func heal_full_party(auto_save: bool = true) -> void:
+func heal_full_party(auto_save: bool = true, recovery_save: bool = true) -> void:
 	for member in party:
 		if not (member is Dictionary):
 			continue
@@ -7089,7 +7126,8 @@ func heal_full_party(auto_save: bool = true) -> void:
 	party_healed.emit()
 	if auto_save:
 		save_game()
-	save_autosave("party_healed")
+	if recovery_save:
+		save_autosave("party_healed")
 
 
 # ==============================================================================
@@ -17738,7 +17776,16 @@ func reset_citadel_run() -> void:
 		citadel_run_changed.emit(false, citadel_cleared_councilors.duplicate())
 
 
-func complete_champion_run(auto_save: bool = true) -> Dictionary:
+func return_champion_home(scene_path: String, spawn: String, persist: bool) -> void:
+	# The popup is freed on transition. Bookmark the destination from the
+	# persistent game state after the player has actually arrived.
+	await transition_to_scene(scene_path, spawn, 0.26)
+	if persist and get_tree().current_scene != null and get_tree().current_scene.scene_file_path == scene_path:
+		save_game()
+		save_autosave("champion_home")
+
+
+func complete_champion_run(auto_save: bool = true, resume_record: bool = false) -> Dictionary:
 	var snapshot: Array[Dictionary] = _serialize_creature_array(party)
 	var record: Dictionary = {
 		"recorded_at_unix": int(Time.get_unix_time_from_system()),
@@ -17746,9 +17793,12 @@ func complete_champion_run(auto_save: bool = true) -> Dictionary:
 		"is_extinction_mode": is_extinction_mode,
 		"party_snapshot": snapshot,
 	}
-	hall_of_epochs_records.append(record)
-	# Preserve the actual finishing team in the record. Send everyone home healthy.
-	heal_full_party(false)
+	if resume_record and not hall_of_epochs_records.is_empty():
+		record = hall_of_epochs_records.back()
+	else:
+		hall_of_epochs_records.append(record)
+	# Save only after all rewards, the title and the run reset agree.
+	heal_full_party(false, false)
 
 	var respawned := respawn_defeated_legendaries(false)
 
@@ -17779,6 +17829,7 @@ func complete_champion_run(auto_save: bool = true) -> Dictionary:
 	})
 	if auto_save:
 		save_game()
+		save_autosave("champion_cleared")
 
 	champion_run_completed.emit(record.duplicate(true))
 	return {
@@ -18484,7 +18535,15 @@ func handle_party_blackout(
 		AudioManager.fade_out_bgm(0.6)
 
 	# 2. Compute & deduct credit recovery fee: min(currency, highest_party_level * 25)
-	var fee: int = calculate_blackout_fee()
+	# The first spar is a lesson. A loss completes it without awarding a win
+	# or triggering the fallback duel on the road out of Basalt Haven.
+	var practice := not is_extinction_mode and str(battle_context.get("trainer_id", "")) in [
+		"rival_vex_lab_first", "rival_vex_basalt_departure"
+	]
+	if practice:
+		set_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, true, false)
+		set_flag(StoryFlags.ACT1_LAB_POST_RESCUE_DONE, true, false)
+	var fee: int = 0 if practice else calculate_blackout_fee()
 	if fee > 0:
 		wallet = maxi(0, wallet - fee)
 		wallet_changed.emit(wallet)
@@ -19716,6 +19775,22 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 	return out
 
 
+func _project_kpg_route_marker() -> Dictionary:
+	var next_zone := "sparkcrag"
+	var directions := "Travel to Galvona. Take the east road into Caldera Flats."
+	match current_zone_id:
+		"sparkcrag", "sparkcrag_city", "caldera_flats":
+			next_zone = "amberlink_hub"
+			directions = "Go north from Caldera Flats to Central Station. Take the north exit to Canopy Basin."
+		"amberlink_hub", "fernwood_canopy":
+			next_zone = "fernwood_canopy"
+			directions = "Take the west exit of Canopy Basin into Stormcrest Highlands."
+		"storm_glass_lattice":
+			next_zone = "storm_glass_lattice"
+			directions = "Head south from the blue mosaic, past %s. Stop Dr. March and Specimen Zero." % get_rival_name()
+	return {"zone_id": next_zone, "title": "STOP PROJECT K-PG", "detail": directions}
+
+
 func get_active_story_marker() -> Dictionary:
 	## Strictly returns a story marker ONLY AFTER the player has talked to the quest-giver
 	## NPC or triggered the story event that assigns that objective. Returns {} otherwise.
@@ -19757,6 +19832,13 @@ func get_active_story_marker() -> Dictionary:
 			}
 		return {}
 
+	# March's reveal opens the final route even if an optional relay was missed.
+	if get_cleared_trials_count() >= 8:
+		if bool(get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)):
+			return {"zone_id": "geyserwind_hall", "title": "EPOCH LEAGUE", "detail": "Return to the Steamworks. Enter the Citadel and challenge the four Council members in any order."}
+		if bool(get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false)) or bool(get_flag(StoryFlags.ACT3_SPIRE_BREACHED, false)):
+			return _project_kpg_route_marker()
+
 	# 3. Any explicitly triggered QuestManager main-story quest takes priority
 	if QuestManager != null and QuestManager.has_method("get_active_quests"):
 		for q_raw in QuestManager.get_active_quests():
@@ -19781,36 +19863,36 @@ func get_active_story_marker() -> Dictionary:
 	if not bool(get_flag(StoryFlags.ACT1_KORR_RELAY_CLEARED, false)):
 		if syndicate_story_step >= 1:
 			return {
-				"zone_id": "ashcradle",
+				"zone_id": "sparkcrag",
 				"title": "FOREMAN ANGUS'S RELAY RAID",
-				"detail": "Stop the Society from tapping geothermal conduits at Kilnwick.",
+				"detail": "East of Galvona, look for Angus at the northeast relay in Caldera Flats.",
 			}
 		return {}
 
 	if not bool(get_flag(StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false)):
 		if bool(get_flag(StoryFlags.ACT1_KORR_RELAY_CLEARED, false)):
 			return {
-				"zone_id": "ashcradle",
+				"zone_id": "sparkcrag",
 				"title": "IGNITION FOSSIL SURGE",
-				"detail": "Calm or capture the awakened Ignition Fossil at Kilnwick's volcanic dig site.",
+				"detail": "Follow the relay line northeast of Angus in Caldera Flats. Calm or capture the Ignition Fossil.",
 			}
 		return {}
 
 	if not bool(get_flag(StoryFlags.ACT2_HUB_LOCKDOWN_CLEARED, false)):
 		if syndicate_story_step >= 2 or bool(get_flag(StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false)):
 			return {
-				"zone_id": "bogstilt",
-				"title": "MARSH HUB LOCKDOWN",
-				"detail": "Break Dr. Webb & Angus's lockdown across Bogstilt and Port Nautilus.",
+				"zone_id": "amberlink_hub",
+				"title": "CANOPY LOCKDOWN",
+				"detail": "Head north from Central Station. Confront Dr. Webb in Canopy Basin.",
 			}
 		return {}
 
 	if not bool(get_flag(StoryFlags.ACT2_CONDUIT_FOSSIL_FREED, false)):
 		if bool(get_flag(StoryFlags.ACT2_HUB_LOCKDOWN_CLEARED, false)):
 			return {
-				"zone_id": "cycad_spire",
+				"zone_id": "amberlink_hub",
 				"title": "FREE THE CONDUIT FOSSIL",
-				"detail": "Rescue the cyber-restrained Conduit Fossil at Cycadia's Fuse Crucible.",
+				"detail": "Enter Canopy Basin north of Central Station. Head east past Dr. Webb to free the Conduit Fossil.",
 			}
 		return {}
 
@@ -19825,11 +19907,7 @@ func get_active_story_marker() -> Dictionary:
 
 	if not bool(get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)):
 		if bool(get_flag(StoryFlags.ACT3_SPIRE_BREACHED, false)):
-			return {
-				"zone_id": "geyserwind_hall",
-				"title": "STOP PROJECT K-PG",
-				"detail": "Defeat Foreman Angus, Dr. Webb, and Dr. March at The Caldera!",
-			}
+			return _project_kpg_route_marker()
 		if bool(get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false)) and get_cleared_trials_count() < 8:
 			return {
 				"zone_id": "drakeperch",
@@ -20105,8 +20183,13 @@ func get_rival_vex_roster(encounter_stage: int = 1) -> Array[Dictionary]:
 	var diff_offset: int = DifficultyManager.get_warden_level_offset()
 	match clampi(encounter_stage, 1, 3):
 		1:
-			# Lv. 5 counter-starter with exact 2-move starter parity for a balanced first Rival battle!
+			# The player cannot catch a partner yet. Save the elemental
+			# counter for Route 1, where switching is a real option.
 			var m1 := create_starter_instance(ace_species, 5)
+			match ace_species:
+				"kindlony": m1["moves"] = ["scratch", "growl"]
+				"finnyx": m1["moves"] = ["tackle", "tail_whip"]
+				"cycylo": m1["moves"] = ["pound", "leer"]
 			roster.append(m1)
 		2:
 			var support_sp := "cycylo" if rival_base != "cycylo" else "kindlony"

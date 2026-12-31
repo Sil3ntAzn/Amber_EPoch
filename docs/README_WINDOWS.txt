@@ -19,7 +19,13 @@
 
   Save Files (Always Preserved Across Updates & Uninstall):
     %APPDATA%\Godot\app_userdata\Amber Epoch\
-    (Tip: Click the SAVES button in the Launcher to open this folder!)
+    Use SAVES in the Launcher to open this folder.
+
+  You have four manual slots and a separate recovery autosave.
+  After beating the Champion, select New Game+ on the title screen.
+  Pick an empty destination to keep the original clear. You can bring
+  your collection into storage at Level 5, keep your Dex and unlocks,
+  or enable higher enemy levels. Each option can be set separately.
 
 2. AUTOMATIC UPDATES (GITHUB, SHARED FOLDERS, OR DIRECT URL)
 ----------------------------------------------------------------------

@@ -122,6 +122,9 @@ func _run_all() -> void:
 		await _test_classic_protect_and_realtime_state()
 		await _test_bag_potion_and_ball_capture()
 		await _test_voluntary_switch_and_forced_faint_switch()
+		await _test_double_knockout_replacements()
+		await _test_realtime_results_freeze()
+		await _test_trainer_withdrawal()
 		await _test_run_wild_and_trainer_refusal()
 		await _test_multi_mon_trainer_and_wild_ko()
 		await _test_doubles_2v2_turn_based()
@@ -446,6 +449,83 @@ func _test_voluntary_switch_and_forced_faint_switch() -> void:
 	await _wait_turn_done(ctrl)
 	_check(arena.player_battler.species_id == "verdalo" and ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN, "T5.6 Selecting replacement sends out Frillfern & resumes MAIN menu cleanly")
 	await _despawn_arena(arena)
+
+
+func _test_trainer_withdrawal() -> void:
+	_make_test_party()
+	var first := GameState.create_creature("tidalyx", 32)
+	first["held_item"] = "focus_sash"
+	var arena := await _spawn_arena({
+		"mode": "trainer", "trainer_id": "test_swap", "trainer_name": "Rory",
+		"party_roster": [first, GameState.create_creature("kindlony", 32)], "is_simulated": true,
+	}, false)
+	arena.enemy_battler.hp = 16
+	arena.enemy_battler.status = ArenaBattler.StatusCondition.BURN
+	arena.enemy_battler.held_item = ""
+	arena._on_pb_ai_tactical_swap_requested(1, "counter")
+	_check(arena.enemy_battler.species_id == "kindlony" and arena.enemy_battler.hp == arena.enemy_battler.max_hp,
+		"Fresh opponents enter with their own HP")
+	arena._on_pb_ai_tactical_swap_requested(0, "return")
+	_check(arena.enemy_battler.species_id == "tidalyx" and arena.enemy_battler.hp == 16 and arena.enemy_battler.status == ArenaBattler.StatusCondition.BURN,
+		"Tactical swaps retain prior damage and burn")
+	_check(arena.enemy_battler.held_item.is_empty(), "Consumed held item stays gone after a switch")
+	_check(arena.get_toast_queue_size() == 0, "No obsolete send-out queued")
+	await _despawn_arena(arena)
+
+
+func _test_realtime_results_freeze() -> void:
+	_make_test_party()
+	var arena := await _spawn_arena({
+		"mode": "trainer", "trainer_id": "test_rt_victory", "trainer_name": "Magnus",
+		"party_roster": [GameState.create_creature("kindlony", 18)], "is_simulated": true,
+	}, false)
+	arena.player_battler.status = ArenaBattler.StatusCondition.BURN
+	arena.enemy_battler.hp = 0
+	arena.enemy_battler.state = ArenaBattler.State.FAINT
+	arena.enemy_battler.fainted.emit(arena.enemy_battler)
+	await _wait_frames(8)
+	_check(arena._battle_over and arena.player_battler.combat_paused and not arena.pb_engine.battle_active,
+		"Real-time victory stops the combat clock")
+	var after_win := arena.player_battler.hp
+	await _wait_frames(240)
+	_check(after_win == arena.player_battler.hp and after_win > 0, "Burn cannot drain HP on the results screen")
+	await _despawn_arena(arena)
+
+
+func _test_double_knockout_replacements() -> void:
+	# Reproduce a contact KO with two live benches. Both signals arrive
+	# before the first recall animation completes on a graphical build.
+	for player_first in [true, false]:
+		_make_test_party()
+		var arena := await _spawn_arena({
+			"mode": "trainer", "trainer_id": "test_double_ko",
+			"trainer_name": "Cedar", "is_simulated": true,
+			"party_roster": [
+				GameState.create_creature("torterra", 59),
+				GameState.create_creature("cycadwing", 60),
+			],
+		}, true)
+		var ctrl := arena.classic_turn_controller
+		var order := [arena.player_battler, arena.enemy_battler]
+		if not player_first:
+			order.reverse()
+		for battler in order:
+			battler.hp = 0
+			battler.state = ArenaBattler.State.FAINT
+			if battler == arena.player_battler:
+				battler._sync_hp_to_party()
+			battler.fainted.emit(battler)
+		for frame in 420:
+			if ctrl.is_forced_faint_switch() and not arena._faint_transition_in_progress:
+				break
+			await get_tree().process_frame
+		var label := "Double KO, player first=%s " % player_first
+		_check(ctrl.is_forced_faint_switch(), label + "offers a replacement")
+		_check(arena._trainer_roster_idx == 1 and arena.enemy_battler.species_id == "cycadwing" and arena.enemy_battler.hp > 0, label + "advances the trainer's roster")
+		ctrl._on_party_slot_chosen(2)
+		await _wait_turn_done(ctrl)
+		_check(arena.player_battler.hp > 0 and ctrl.menu_state == ClassicTurnBattleController.MenuState.MAIN and not arena.battle_controller._battle_ended, label + "resumes with two live opponents")
+		await _despawn_arena(arena)
 
 
 func _test_run_wild_and_trainer_refusal() -> void:

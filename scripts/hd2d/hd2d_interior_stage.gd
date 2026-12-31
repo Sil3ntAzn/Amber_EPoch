@@ -2593,6 +2593,12 @@ func _sync_actors(delta: float) -> void:
 				var target_cam := Vector3(clampf(p3.x * 0.48, -3.4, 3.4), 6.25 + p3.y * 0.44 + bz * 0.35, clampf(p3.z * 0.44 + 10.85, 7.6, 13.6) + bz)
 				camera.position = camera.position.lerp(target_cam, clampf(delta * 5.0, 0.0, 1.0)) if delta > 0.0 else target_cam
 				camera.look_at(Vector3(clampf(p3.x * 0.44, -3.1, 3.1), 1.38 + p3.y * 0.38, clampf(p3.z * 0.38 - 1.15, -3.9, 2.2)), Vector3.UP)
+			elif room_kind == "epoch_citadel_hub":
+				# Track both axes together so the camera never pans ahead of a gate.
+				var pivot := Vector3(clampf(p3.x * 0.66, -4.6, 4.6), 0.0, clampf(p3.z * 0.68, -3.7, 4.2))
+				var offset := Vector3(0, 8.2 + bz * 0.35, 11.1 + bz)
+				camera.position = camera.position.lerp(pivot + offset, clampf(delta * 6.5, 0.0, 1.0)) if delta > 0.0 else pivot + offset
+				camera.look_at(camera.position - offset + Vector3(0, 0.78, -0.64), Vector3.UP)
 			elif room_kind == "trial_arena":
 				var x_lim := 3.10 if _is_elemental_gym else 1.65
 				var z_min := -0.45 if _is_elemental_gym else 0.35

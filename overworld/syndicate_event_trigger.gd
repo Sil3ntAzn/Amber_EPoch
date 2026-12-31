@@ -367,6 +367,8 @@ func build_boss_battle_context() -> Dictionary:
 		"trainer_id": boss_id if not boss_id.is_empty() else ("syndicate_" + event_flag_to_set),
 		"trainer_name": str(meta["display_name"]),
 		"boss_id": boss_id,
+		"opening_line": {"admin_korr": "Hear that hum? The relay is already drawing power.", "admin_sera": "Three more readings. That's all I need."}.get(boss_id, ""),
+		"in_battle_defeat_line": {"admin_korr": "Cut the red wire. Quickly. That fossil's got a pulse.", "admin_sera": "It's been calling for help. I thought it was interference."}.get(boss_id, ""),
 		"ai_archetype": str(meta["ai_archetype"]),
 		"party_roster": build_boss_roster(),
 		"prize_money": int(meta["prize_money"]),

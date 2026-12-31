@@ -61,6 +61,8 @@ func _backup_user_saves() -> void:
 		paths.append(sp)
 		paths.append(GameState.get_backup_save_path(sp))
 		paths.append(sp + ".bak")
+	paths.append(GameState.AUTOSAVE_PATH)
+	paths.append(GameState.get_backup_save_path(GameState.AUTOSAVE_PATH))
 	for p in paths:
 		if FileAccess.file_exists(p):
 			_backup_files[p] = FileAccess.get_file_as_string(p)
@@ -68,6 +70,7 @@ func _backup_user_saves() -> void:
 
 
 func _restore_user_saves() -> void:
+	GameState.delete_autosave()
 	for i in range(GameState.SAVE_SLOT_COUNT):
 		GameState.delete_save_slot(i)
 	if FileAccess.file_exists(GameState.ACTIVE_SAVE_SLOT_PATH):
@@ -302,6 +305,7 @@ func _run() -> void:
 
 	zone.queue_free()
 	await _wait_frames(3)
+	_check_slot_isolation()
 	_restore_user_saves()
 
 	print("===================================================================")
@@ -361,3 +365,37 @@ func _seed_slot_2_midgame_save() -> void:
 	for sp in ["kindlony", "cycylo", "finnyx", "trilobug"]:
 		GameState.mark_species_caught(sp, false)
 	GameState.save_game(GameState.get_save_slot_path(1))
+
+
+func _check_slot_isolation() -> void:
+	var original := FileAccess.get_sha256(GameState.get_save_slot_path(0))
+	var second := GameState.get_save_slot_path(1)
+	var third := GameState.get_save_slot_path(2)
+	var fourth := GameState.get_save_slot_path(3)
+	_check(GameState.load_game(third) and GameState.ng_plus_cycle == 1 and GameState.storage_box.size() == 5,
+		"Reload keeps the inherited party and original box in NG+ storage")
+	_check(not GameState.is_save_slot_ng_plus_eligible(2), "A new cycle requires its own clear")
+	GameState.cleared_apex_trials.assign(["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8"])
+	GameState.ng_plus_cycle = 0
+	GameState.last_saved_scene_path = "res://overworld/epoch_citadel_hub.tscn"
+	GameState.hall_of_epochs_records.clear()
+	for cid in GameState.CITADEL_COUNCILOR_IDS:
+		GameState.mark_councilor_cleared(cid)
+	_check(GameState.save_game(fourth) and not GameState.is_save_slot_ng_plus_eligible(3), "Four Council wins do not beat the Champion")
+	var other := FileAccess.get_sha256(second)
+	_check(not GameState.start_new_game_plus(3, 1).ok and not GameState.start_new_game_plus(0, -1).ok and FileAccess.get_sha256(second) == other,
+		"Reject locked sources and invalid save slots without overwriting")
+	GameState.reset_citadel_run()
+	_check(GameState.load_game(fourth) and GameState.all_councilors_cleared(), "Resuming inside the Citadel restores progress")
+	GameState.reset_citadel_run()
+	GameState.save_game(fourth)
+	_check(GameState.load_game(fourth) and not GameState.citadel_run_active, "Withdrawal remains final on reload")
+	GameState.save_game(GameState.AUTOSAVE_PATH)
+	var auto := GameState.to_save_dict()
+	auto["autosave_source_slot"] = 3
+	GameState._atomic_write_text(GameState.AUTOSAVE_PATH, JSON.stringify(auto))
+	GameState.load_game(second)
+	_check(GameState.load_autosave() and GameState.active_save_slot == 3, "Recover to the correct manual slot")
+	var skip := GameState.start_new_game_plus(0, 3, {"carry_dex": false, "carry_unlocks": false, "carry_pokemon": false})
+	_check(skip.ok and GameState.storage_box.is_empty() and GameState.wallet != 48500 and not GameState.has_shiny_charm() and GameState.get_ng_plus_scaled_level(10) == 10, "Disabled transfers and optional normal difficulty")
+	_check(FileAccess.get_sha256(GameState.get_save_slot_path(0)) == original, "The original Champion slot is unchanged")

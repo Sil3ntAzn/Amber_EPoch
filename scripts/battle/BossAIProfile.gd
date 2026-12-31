@@ -109,6 +109,14 @@ static func create_for_tier(p_tier: int, p_id: String = "") -> BossAIProfile:
 static func _apply_difficulty_scaling(prof: BossAIProfile, battle_context: Dictionary) -> BossAIProfile:
 	if prof == null:
 		return null
+	# Give the Champion access to swaps and ace timing while leaving more
+	# reaction time than a postgame Tower opponent on the first challenge.
+	if battle_context.get("league_seat", "") == "champion" and not DifficultyManager.is_hard_mode():
+		prof.think_min_sec = 0.54
+		prof.think_max_sec = 0.88
+		prof.dodge_heavy_chance = 0.32
+		prof.reactive_parry_chance = 0.16
+		prof.auto_guard_chance = 0.24
 	var d_prof := DifficultyManager.get_ai_tactical_profile(battle_context)
 	var ddg_m := float(d_prof.get("dodge_reaction_mult", 1.0))
 	var grd_m := float(d_prof.get("guard_reaction_mult", 1.0))

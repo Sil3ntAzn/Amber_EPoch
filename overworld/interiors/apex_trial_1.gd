@@ -249,6 +249,7 @@ func _populate_preset_contents() -> void:
 		tr.facing_dir = ts["facing"] as Vector2
 		tr.sight_range_px = float(ts["sight"])
 		tr.prize_money = int(ts["prize"])
+		tr.gym_trial_id = trial_id
 		tr.set_gym_role(str(ts["role"]))
 		tr.set_meta("base_facing", ts["facing"] as Vector2)
 		var r_arr: Array[Dictionary] = []

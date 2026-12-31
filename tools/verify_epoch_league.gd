@@ -44,6 +44,15 @@ func _room(path: String, label: String) -> void:
 	await _wait(64)
 	verify(room.find_child("AmmoniteClock",true,false) != null, "clock " + label)
 	await _shot(label)
+	if room is EpochCitadelHub:
+		verify(room.room_size.x >= 560 and room.room_size.y >= 400, "Citadel floor space")
+		verify(room.central_elevator.position.y < -120, "Lift is beyond the shell")
+		for portal in room.chamber_portals.values():
+			verify(absf(portal.position.x) > 150 and absf(portal.position.y) >= 60, "Clear central aisle")
+		for view in [Vector2.ZERO, Vector2(-172, -70), Vector2(114, 168), Vector2(0, -110)]:
+			room.player.global_position = view
+			await _wait(55)
+			await _shot("hall_%d_%d" % [view.x, view.y])
 	room.queue_free()
 	await _wait(5)
 
@@ -98,6 +107,10 @@ func _run() -> void:
 		var ctx := {"mode":"trainer", "trainer_name":nameplate, "trainer_id":"champion_vex" if champion else "council_"+key,
 			"is_champion_battle":champion,"is_epoch_council":not champion,"party_roster":[fusion,ace],"habitat_id":"obsidian_peak"}
 		League.set_stage(ctx,key)
+		var ai := BossAIProfile.resolve_for_context(ctx)
+		verify(ai.tier == (BossAIProfile.Tier.SUPERBOSS_APEX if champion else BossAIProfile.Tier.WARDEN_TACTICAL), key+" real-time strategy")
+		if champion:
+			verify(ai.saves_primal_for_ace and ai.allows_tactical_swap, "Champion strategy")
 		verify(not fields.has(ctx.field_effect_id),key+" distinct field")
 		fields.append(ctx.field_effect_id)
 		GameState.pending_battle_context = ctx.duplicate(true)
@@ -116,5 +129,15 @@ func _run() -> void:
 	GameState.party[0].hp = 1
 	var result := GameState.complete_champion_run(false)
 	verify(result.record.party_snapshot[0].hp == 1 and GameState.party[0].hp == GameState.party[0].max_hp,"Hall records final HP before healing")
+	var interrupted := GameState.to_save_dict()
+	interrupted["last_saved_scene_path"] = "res://overworld/apex_observatory.tscn"
+	interrupted["autosave_reason"] = "party_healed"
+	interrupted["is_prime_sovereign"] = false
+	interrupted["story_flags"][GameState.StoryFlags.CHAMPION_VEX_DEFEATED] = true
+	var records := GameState.hall_of_epochs_records.size()
+	GameState.from_save_dict(interrupted)
+	verify(GameState.pending_completed_trial_id == "resume_champion_ceremony", "Recover interrupted ceremony")
+	var finish := GameState.complete_champion_run(false, true)
+	verify(GameState.is_prime_sovereign and GameState.hall_of_epochs_records.size() == records and finish.record.party_snapshot[0].hp == 1, "Recovery keeps one original Hall record")
 	print("LEAGUE SUMMARY ", checks, " checks, ", errors, " errors")
 	get_tree().quit(1 if errors else 0)

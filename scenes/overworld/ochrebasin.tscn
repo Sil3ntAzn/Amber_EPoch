@@ -192,7 +192,7 @@ prop_style = "npc"
 enable_ambient_bark = true
 ambient_bark_text = "Warden Monty's Rock-types hate Water and Grass moves!"
 dialogue_by_act = {
-	1: ["Warden Monty's Basalt Stadium (Rock/Fire) sits up on the NW canyon mesa. Step on the three amber conduit plates inside to lower the gate!"],
+	1: ["Monty's quarry is up on the northwest mesa. Push the boulders onto the three brass plates. Save a Water move for his Basaltrike. That steel frill can shrug off a vine."],
 	2: ["Heard you beat Warden Monty! Head north through Amber Spine Pass to Fernhollow's Wheelworks, or west into Galvona City's skyscraper district!"],
 	3: ["From Ochre Town's quarry all the way to the Apex Cup—keep pushing!"],
 }

@@ -211,8 +211,27 @@ static func resolve_field_for_habitat(habitat_id: String, zone_id: String = "", 
 	return FIELD_GRASSY
 
 
+# Each indoor arena uses the same field regardless of the entrance used.
+# The Volt Gym's circuit puzzle supplies the challenge without a random
+# steam hazard or an extra elemental multiplier on its opening trainers.
+static func configure_gym(context: Dictionary, trial: String) -> void:
+	var fields := {
+		"trial_01_taro": FIELD_BASALT_STADIUM, "trial_02_mirei": FIELD_NONE,
+		"trial_03_garrick": FIELD_VOLCANIC, "trial_04_soren": FIELD_GRASSY,
+		"trial_05_yara": FIELD_WATER_SURFACE, "trial_06_cael": FIELD_GLACIAL,
+		"trial_07_orin": FIELD_GRASSY, "trial_08_draka": FIELD_AMBER_CAVERN,
+	}
+	if fields.has(trial):
+		context["gym_trial_id"] = trial
+		context["weather"] = GameState.Weather.NONE
+		context["overworld_weather"] = "clear"
+		context["field_effect_id"] = fields[trial]
+
+
 static func begin_battle_field(battle_context: Dictionary) -> String:
 	var explicit := str(battle_context.get("field_effect_id", "")).strip_edges().to_lower()
+	if explicit.is_empty() and battle_context.has("gym_trial_id"):
+		return set_active_field(FIELD_NONE)
 	if not explicit.is_empty() and FIELD_CATALOG.has(explicit):
 		return set_active_field(explicit)
 	var hab := str(battle_context.get("habitat_id", battle_context.get("habitat", "")))

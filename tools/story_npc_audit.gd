@@ -102,14 +102,16 @@ func _init() -> void:
 
 
 func _compile_regexes() -> void:
+	# A literal flag is a complete argument. A concatenated prefix is
+	# neither a read nor a write of a flag with that name.
 	_re_flag_set = RegEx.new()
-	_re_flag_set.compile("(?:set_flag|unlock_flag|complete_flag|set_story_flag)\\s*\\(\\s*[\"']([a-zA-Z0-9_\\-]+)[\"']")
+	_re_flag_set.compile("(?:set_flag|unlock_flag|complete_flag|set_story_flag)\\s*\\(\\s*[\"']([a-zA-Z0-9_\\-]+)[\"'](?=\\s*[,\\)])")
 
 	_re_flag_set_const = RegEx.new()
 	_re_flag_set_const.compile("(?:set_flag|unlock_flag|complete_flag|set_story_flag)\\s*\\(\\s*(?:GameState\\.)?StoryFlags\\.([A-Z0-9_]+)")
 
 	_re_flag_check = RegEx.new()
-	_re_flag_check.compile("(?:has_flag|get_flag|check_flag|is_flag_set)\\s*\\(\\s*[\"']([a-zA-Z0-9_\\-]+)[\"']")
+	_re_flag_check.compile("(?:has_flag|get_flag|check_flag|is_flag_set)\\s*\\(\\s*[\"']([a-zA-Z0-9_\\-]+)[\"'](?=\\s*[,\\)])")
 
 	_re_flag_check_const = RegEx.new()
 	_re_flag_check_const.compile("(?:has_flag|get_flag|check_flag|is_flag_set)\\s*\\(\\s*(?:GameState\\.)?StoryFlags\\.([A-Z0-9_]+)")
@@ -227,6 +229,10 @@ func _audit_text_file(path: String, is_scene: bool) -> void:
 
 	for m in _re_scene_ref.search_all(text):
 		var ref_path := m.get_string(1)
+		# A template filled by the GDScript format operator is not a literal
+		# resource. Concrete scene paths are still checked below.
+		if not is_scene and "%s" in ref_path and text.substr(m.get_end(), 64).strip_edges().begins_with("%"):
+			continue
 		if not FileAccess.file_exists(ref_path):
 			_errors.append("[BROKEN TRANSITION] %s references missing scene %s" % [path, ref_path])
 

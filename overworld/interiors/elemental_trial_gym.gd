@@ -44,6 +44,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym2_volt_tech_dax", "name": "Circuit Tech Dax", "role": "paleo_tech_guy",
 				"pos": Vector2(-170.0, 134.0), "facing": Vector2.RIGHT, "sight": 60.0, "prize": 680,
+				"reaction": "That click? The breaker tripped. You got me.",
 				"roster": [{ "species_id": "magnemite", "level": 14 }, { "species_id": "pteravolt", "level": 15 }],
 				"intro": ["Welcome to the Volt Circuit Maze! Let's test your squad's surge resistance!"],
 				"defeat": ["Short-circuited! Flip the West Breaker right behind me to drop the crimson laser gate!"],
@@ -51,6 +52,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym2_volt_ace_kira", "name": "Coil Ace Kira", "role": "scout_female",
 				"pos": Vector2(170.0, 134.0), "facing": Vector2.LEFT, "sight": 60.0, "prize": 720,
+				"reaction": "I had one turn left on the coil. You knew, didn't you?",
 				"roster": [{ "species_id": "luxio", "level": 15 }, { "species_id": "voltorb", "level": 16 }],
 				"intro": ["Warden Winnie wired this East Capacitor Wing herself — ready for high voltage?"],
 				"defeat": ["Clean ground-out! Hit the East Breaker to drop the blue laser door to the center!"],
@@ -58,6 +60,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym2_volt_eng_jolt", "name": "Dynamo Tech Jolt", "role": "scientist",
 				"pos": Vector2(-156.0, -40.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 740,
+				"reaction": "Hey, Kira! Tell the night shift I owe them a fuse.",
 				"roster": [{ "species_id": "pikachu", "level": 17 }, { "species_id": "magnemite", "level": 17 }],
 				"intro": ["You slipped past the West laser gate! Let's see how you handle alternating current!"],
 				"defeat": ["My coils are fried! Cut inward to the Central Dynamo Fuse right ahead."],
@@ -65,6 +68,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym2_volt_spark_lex", "name": "Surge Ace Lex", "role": "ace_trainer",
 				"pos": Vector2(156.0, -40.0), "facing": Vector2.LEFT, "sight": 58.0, "prize": 780,
+				"reaction": "Go on up. I'll get the lights back on.",
 				"roster": [{ "species_id": "pteravolt", "level": 18 }, { "species_id": "electabuzz", "level": 19 }],
 				"intro": ["Only trainers who master the whole circuit stand before Warden Winnie!"],
 				"defeat": ["Electrifying battle! Throw the Central Dynamo Fuse to open Winnie's dais!"],
@@ -104,6 +108,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym3_forge_smith_tor", "name": "Forge Smith Tor", "role": "ruin_maniac",
 				"pos": Vector2(-176.0, 120.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 980,
+				"reaction": "First time I've dropped my hammer in ten years.",
 				"roster": [{ "species_id": "torkoal", "level": 25 }, { "species_id": "velorix", "level": 26 }],
 				"intro": ["Feel the magma rise! Only trainers tempered in volcanic heat reach Warden Hector!"],
 				"defeat": ["You cooled my forge! Crank the West Anvil Valve ahead to lower the iron drawbridge!"],
@@ -111,6 +116,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym3_forge_pyro_nia", "name": "Cinder Scout Nia", "role": "campfire_lorekeeper",
 				"pos": Vector2(176.0, 120.0), "facing": Vector2.LEFT, "sight": 58.0, "prize": 1040,
+				"reaction": "Hear that little whistle? The kiln's ready.",
 				"roster": [{ "species_id": "growlithe", "level": 26 }, { "species_id": "camerupt", "level": 27 }],
 				"intro": ["These crucibles run white-hot all day! Can your partners stand the caldera heat?"],
 				"defeat": ["Snuffed out clean! Twist the East Bellows Valve to drop the eastern iron drawbridge."],
@@ -118,6 +124,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym3_forge_kindler_bren", "name": "Kindler Bren", "role": "ranger",
 				"pos": Vector2(-154.0, -64.0), "facing": Vector2.RIGHT, "sight": 56.0, "prize": 1060,
+				"reaction": "There goes the last ember. Good fight.",
 				"roster": [{ "species_id": "magmar", "level": 26 }, { "species_id": "rhyhorn", "level": 27 }],
 				"intro": ["You bridged the molten moat! Let's test your grit on the North Slag Terrace!"],
 				"defeat": ["Red-hot tactics! Cross onto the center smelter island and turn the final valve."],
@@ -125,6 +132,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym3_forge_iron_marv", "name": "Anvil Guard Marv", "role": "dojo_master",
 				"pos": Vector2(154.0, -64.0), "facing": Vector2.LEFT, "sight": 56.0, "prize": 1120,
+				"reaction": "You got past me. Mind the eggs by the door.",
 				"roster": [{ "species_id": "camerupt", "level": 27 }, { "species_id": "torkoal", "level": 28 }],
 				"intro": ["Warden Hector's hammer rings loudest at the summit! Show me your fire!"],
 				"defeat": ["Tempered like folded steel! Warden Hector awaits atop the Caldera Dais."],
@@ -157,27 +165,31 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym4_mire_alch_bren", "name": "Bayou Brewer Bren", "role": "splicer_geek",
 				"pos": Vector2(-92.0, 104.0), "facing": Vector2.DOWN, "sight": 56.0, "prize": 1280,
-				"roster": [{ "species_id": "koffing", "level": 33 }, { "species_id": "tentacruel", "level": 34 }],
+				"reaction": "Pass me the ladle. This batch needs work.",
+				"roster": [{ "species_id": "koffing", "level": 30 }, { "species_id": "tentacruel", "level": 31 }],
 				"intro": ["Watch your footing on the wet cypress planks — one whiff of my toxic brew ends most runs!"],
 				"defeat": ["You neutralized my toxins! Stir the SW Amethyst Vat (#1) first, then wind up the East pier!"],
 			},
 			{
 				"id": "gym4_mire_herb_lyssa", "name": "Marsh Mystic Lyssa", "role": "villager_botanist",
 				"pos": Vector2(142.0, 56.0), "facing": Vector2.LEFT, "sight": 56.0, "prize": 1340,
-				"roster": [{ "species_id": "muk", "level": 34 }, { "species_id": "crobat", "level": 35 }],
+				"reaction": "My crystal ball said I'd win. Kept the receipt, too.",
+				"roster": [{ "species_id": "muk", "level": 31 }, { "species_id": "crobat", "level": 32 }],
 				"intro": ["The bayou spores sing along this eastern pier! Can your squad see through the haze?"],
 				"defeat": ["Sharp instincts! The NE Emerald Vat (#2) is bubbling right up ahead."],
 			},
 			{
 				"id": "gym4_mire_venom_kade", "name": "Mire Stalker Kade", "role": "ranger",
 				"pos": Vector2(40.0, -40.0), "facing": Vector2.RIGHT, "sight": 54.0, "prize": 1380,
-				"roster": [{ "species_id": "weezing", "level": 35 }, { "species_id": "qwilfish", "level": 35 }],
+				"reaction": "I can track a footprint in mud. You, I couldn't read.",
+				"roster": [{ "species_id": "weezing", "level": 33 }, { "species_id": "qwilfish", "level": 34 }],
 				"intro": ["Crossing the north catwalk already? Let's test your antidote supply!"],
 				"defeat": ["Clean sweep! Keep heading west to stir the final NW Amber Neutralizer (#3)."],
 			},
 			{
 				"id": "gym4_mire_apoth_vera", "name": "Apothecary Vera", "role": "ace_trainer",
 				"pos": Vector2(-78.0, -40.0), "facing": Vector2.RIGHT, "sight": 54.0, "prize": 1440,
+				"reaction": "Here, wash that sting off. Both of us earned a rest.",
 				"roster": [{ "species_id": "crobat", "level": 35 }, { "species_id": "tentacruel", "level": 36 }],
 				"intro": ["Warden Agatha brews remedies for the entire basin — let's measure your resilience!"],
 				"defeat": ["Balanced and bold! Once the 3rd vat glows, Agatha awaits across the north bridge."],
@@ -216,27 +228,31 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym5_reef_diver_kai", "name": "Reef Diver Kai", "role": "scout_male",
 				"pos": Vector2(-92.0, 96.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 1620,
-				"roster": [{ "species_id": "lanturn", "level": 41 }, { "species_id": "nautilore", "level": 42 }],
+				"reaction": "That was worth coming up for air.",
+				"roster": [{ "species_id": "lanturn", "level": 38 }, { "species_id": "nautilore", "level": 39 }],
 				"intro": ["Dive right in! Nautilus Lagoon's currents sweep away unprepared challengers!"],
 				"defeat": ["You rode that wave cleanly! Turn the SW Sluice to raise the western coral bridge."],
 			},
 			{
 				"id": "gym5_reef_swimmer_marina", "name": "Lagoon Ace Della", "role": "ace_trainer",
 				"pos": Vector2(92.0, 96.0), "facing": Vector2.LEFT, "sight": 58.0, "prize": 1680,
-				"roster": [{ "species_id": "starmie", "level": 42 }, { "species_id": "vaporeon", "level": 43 }],
+				"reaction": "I thought I had you when the tide turned.",
+				"roster": [{ "species_id": "starmie", "level": 39 }, { "species_id": "vaporeon", "level": 40 }],
 				"intro": ["Warden Marina trained us beneath these marble arches — let's test your surf form!"],
 				"defeat": ["Splendid splash! Crank the SE Coral Sluice to raise the eastern bridge too."],
 			},
 			{
 				"id": "gym5_reef_surfer_trio", "name": "Tide Rider Corin", "role": "reef_diver",
 				"pos": Vector2(-118.0, -56.0), "facing": Vector2.DOWN, "sight": 56.0, "prize": 1720,
-				"roster": [{ "species_id": "kingdra", "level": 42 }, { "species_id": "gyarados", "level": 43 }],
+				"reaction": "My board's halfway to the next island by now.",
+				"roster": [{ "species_id": "kingdra", "level": 41 }, { "species_id": "gyarados", "level": 42 }],
 				"intro": ["You raised the sunken coral bridges! Ready for deep-water pressure?"],
 				"defeat": ["Smooth sailing! Lock the NW & NE Tide Locks to calm Marina's waterfall gate."],
 			},
 			{
 				"id": "gym5_reef_pearl_aria", "name": "Pearl Diver Aria", "role": "villager_lass",
 				"pos": Vector2(118.0, -56.0), "facing": Vector2.DOWN, "sight": 56.0, "prize": 1760,
+				"reaction": "Lost a pearl down there. Found a rival.",
 				"roster": [{ "species_id": "lapras", "level": 43 }, { "species_id": "milotic", "level": 44 }],
 				"intro": ["Every droplet in Nautilus Lagoon mirrors a trainer's spirit!"],
 				"defeat": ["Crystal clear! Warden Marina is waiting atop her Pearl Dais."],
@@ -277,27 +293,31 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym6_ice_skater_freya", "name": "Glacier Skater Freya", "role": "scout_female",
 				"pos": Vector2(-168.0, 62.0), "facing": Vector2.DOWN, "sight": 56.0, "prize": 1940,
-				"roster": [{ "species_id": "glalie", "level": 49 }, { "species_id": "cryodon", "level": 50 }],
+				"reaction": "I missed the landing. You stuck yours.",
+				"roster": [{ "species_id": "glalie", "level": 46 }, { "species_id": "cryodon", "level": 47 }],
 				"intro": ["Careful on the mirror ice! One slip and our frost squad freezes you solid!"],
 				"defeat": ["Graceful glide! Tap the West Aurora Prism (#1) here, then skate to Center (#2)!"],
 			},
 			{
 				"id": "gym6_ice_warden_bjorn", "name": "Frost Ranger Bjorn", "role": "dojo_master",
 				"pos": Vector2(30.0, 6.0), "facing": Vector2.LEFT, "sight": 52.0, "prize": 2020,
-				"roster": [{ "species_id": "walrein", "level": 50 }, { "species_id": "weavile", "level": 51 }],
+				"reaction": "I owe the night patrol a story about this one.",
+				"roster": [{ "species_id": "walrein", "level": 47 }, { "species_id": "weavile", "level": 48 }],
 				"intro": ["Only hearth-fire resolve melts Whitecap Village's chill. Show me yours on Center Island!"],
 				"defeat": ["Warm heart, crisp tactics! Chime the Center Prism (#2), then glide over to East (#3)."],
 			},
 			{
 				"id": "gym6_ice_boarder_sven", "name": "Snowboarder Sven", "role": "scout_male",
 				"pos": Vector2(196.0, -24.0), "facing": Vector2.LEFT, "sight": 54.0, "prize": 2080,
-				"roster": [{ "species_id": "mamoswine", "level": 50 }, { "species_id": "froslass", "level": 51 }],
+				"reaction": "I usually get a softer landing than that.",
+				"roster": [{ "species_id": "mamoswine", "level": 49 }, { "species_id": "froslass", "level": 50 }],
 				"intro": ["Sick carve off the glacier bumper! Let's see if your team handles sub-zero speed!"],
 				"defeat": ["Total wipeout! Strike the East Aurora Prism (#3) right behind me to shatter Ingrid's gate!"],
 			},
 			{
 				"id": "gym6_ice_ace_astrid", "name": "Aurora Ace Astrid", "role": "ace_trainer",
 				"pos": Vector2(-40.0, -104.0), "facing": Vector2.RIGHT, "sight": 56.0, "prize": 2140,
+				"reaction": "Look up. You can see the lights through the ice.",
 				"roster": [{ "species_id": "cryodon", "level": 51 }, { "species_id": "abomasnow", "level": 52 }],
 				"intro": ["One last blizzard test right before Warden Ingrid's frost steps!"],
 				"defeat": ["You melted right through our defense! Warden Ingrid awaits at the summit."],
@@ -330,27 +350,31 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym7_canopy_bot_sylva", "name": "Conservatory Botanist Sylva", "role": "villager_botanist",
 				"pos": Vector2(118.0, 108.0), "facing": Vector2.LEFT, "sight": 58.0, "prize": 2280,
-				"roster": [{ "species_id": "amberglow", "level": 57 }, { "species_id": "exeggutor", "level": 58 }],
+				"reaction": "You shook the pollen right out of my hair.",
+				"roster": [{ "species_id": "amberglow", "level": 54 }, { "species_id": "exeggutor", "level": 55 }],
 				"intro": ["These prehistoric cycad hedges have bloomed for centuries! Can you find your way through?"],
 				"defeat": ["Radiant battle! Don't miss the SE Sun-Mirror tucked right behind me!"],
 			},
 			{
 				"id": "gym7_canopy_keeper_rowen", "name": "Canopy Keeper Rowen", "role": "lab_assistant_m",
 				"pos": Vector2(-118.0, 74.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 2360,
-				"roster": [{ "species_id": "cycadwing", "level": 58 }, { "species_id": "leafeon", "level": 59 }],
+				"reaction": "Even the ferns are leaning in to watch you.",
+				"roster": [{ "species_id": "cycadwing", "level": 55 }, { "species_id": "leafeon", "level": 56 }],
 				"intro": ["Warden Basil listens to every leaf in this glasshouse — let's hear your squad's rhythm!"],
 				"defeat": ["Harmony achieved! Rotate the SW Bloom Mirror, then cut north through the central hedge."],
 			},
 			{
 				"id": "gym7_canopy_ranger_fern", "name": "Verdant Ranger Fern", "role": "ranger",
 				"pos": Vector2(110.0, -48.0), "facing": Vector2.DOWN, "sight": 56.0, "prize": 2420,
-				"roster": [{ "species_id": "venusaur", "level": 58 }, { "species_id": "roserade", "level": 59 }],
+				"reaction": "That rustle? The whole canopy's applauding.",
+				"roster": [{ "species_id": "venusaur", "level": 57 }, { "species_id": "roserade", "level": 58 }],
 				"intro": ["Watch for falling amber pollen! The NE Canopy Alcove is my garden!"],
 				"defeat": ["In full bloom! Align the NE Sun-Mirror to focus the final sunbeam."],
 			},
 			{
 				"id": "gym7_canopy_sage_cedar", "name": "Elder Botanist Cedar", "role": "relic_appraiser",
 				"pos": Vector2(-128.0, -76.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 2480,
+				"reaction": "I planted that first hedge. It was shorter than you.",
 				"roster": [{ "species_id": "torterra", "level": 59 }, { "species_id": "cycadwing", "level": 60 }],
 				"intro": ["One last trial beneath the glass skylight before Warden Basil's terrace!"],
 				"defeat": ["You have the patience of ancient timber. Step up to Warden Basil!"],
@@ -394,27 +418,31 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{
 				"id": "gym8_dragon_ace_valen", "name": "Dragon Knight Valen", "role": "dojo_master",
 				"pos": Vector2(-144.0, 46.0), "facing": Vector2.DOWN, "sight": 54.0, "prize": 2750,
-				"roster": [{ "species_id": "flygon", "level": 65 }, { "species_id": "aggron", "level": 66 }],
+				"reaction": "Lower the banner. Our challenger earned the crossing.",
+				"roster": [{ "species_id": "flygon", "level": 62 }, { "species_id": "aggron", "level": 63 }],
 				"intro": ["Welcome to the Triassic West Wing! Prove your squad fears no ancient drake!"],
 				"defeat": ["Worthy of the Citadel! Light the Triassic Rune (#1), then warp back to Center for Jurassic (#2)."],
 			},
 			{
 				"id": "gym8_dragon_tamer_kora", "name": "Dragon Tamer Kora", "role": "ace_trainer",
 				"pos": Vector2(40.0, 6.0), "facing": Vector2.LEFT, "sight": 52.0, "prize": 2820,
-				"roster": [{ "species_id": "salamence", "level": 66 }, { "species_id": "metagross", "level": 66 }],
+				"reaction": "Easy, partner. We still get to fly home together.",
+				"roster": [{ "species_id": "salamence", "level": 63 }, { "species_id": "metagross", "level": 64 }],
 				"intro": ["The Jurassic Nave belongs to apex steel and scale! Show me your fire!"],
 				"defeat": ["Unstoppable! Once Jurassic (#2) blazes, warp to the East Wing for Cretaceous (#3)."],
 			},
 			{
 				"id": "gym8_dragon_lady_selene", "name": "Apex Duelist Selene", "role": "sparring_attendant",
 				"pos": Vector2(144.0, 46.0), "facing": Vector2.DOWN, "sight": 54.0, "prize": 2880,
-				"roster": [{ "species_id": "haxorus", "level": 66 }, { "species_id": "tyrantrum", "level": 67 }],
+				"reaction": "I thought I had a turn to spare. Just one.",
+				"roster": [{ "species_id": "haxorus", "level": 65 }, { "species_id": "tyrantrum", "level": 66 }],
 				"intro": ["Warden Ramona only grants the Apex Emblem to legends in the making!"],
 				"defeat": ["Breathtaking! Light the Cretaceous Rune (#3), then take the crimson north pad to the Apex Seal!"],
 			},
 			{
 				"id": "gym8_dragon_lord_dante", "name": "Vault Champion Dante", "role": "odessa",
 				"pos": Vector2(-38.0, -96.0), "facing": Vector2.RIGHT, "sight": 54.0, "prize": 2980,
+				"reaction": "Ramona will want to see that for herself.",
 				"roster": [{ "species_id": "garchomp", "level": 67 }, { "species_id": "hydreigon", "level": 68 }],
 				"intro": ["You crossed all three Epochs! Best me before you touch the final Apex Seal!"],
 				"defeat": ["Magnificent! Ignite the 4th Apex Seal and claim your final Emblem from Warden Ramona!"],
@@ -672,6 +700,7 @@ func _populate_preset_contents() -> void:
 		tr.facing_dir = ts["facing"] as Vector2
 		tr.sight_range_px = float(ts.get("sight", 56.0))
 		tr.prize_money = int(ts.get("prize", 900))
+		tr.gym_trial_id = trial_id
 		tr.set_gym_role(str(ts.get("role", "ace_trainer")))
 		tr.set_meta("base_facing", ts["facing"] as Vector2)
 		var r_arr: Array[Dictionary] = []
@@ -682,6 +711,7 @@ func _populate_preset_contents() -> void:
 		for il in (ts.get("intro", []) as Array):
 			i_lines.append(str(il))
 		tr.intro_lines = i_lines
+		tr.in_battle_defeat_line = str(ts.get("reaction", ""))
 		var d_lines: Array[String] = []
 		for dl in (ts.get("defeat", []) as Array):
 			d_lines.append(str(dl))

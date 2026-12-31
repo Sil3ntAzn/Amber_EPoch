@@ -175,6 +175,14 @@ func compute_battle_base_xp(enemy_level: int, battle_kind: String = "wild") -> i
 	var lv: float = float(clampi(enemy_level, 1, 100))
 	var mult: float = get_battle_xp_multiplier(battle_kind)
 	var raw: float = base_xp_scale * pow(lv, xp_level_exponent) * mult
+	# A level costs roughly 3*lv². Keep trainer battles relevant as that
+	# cost outpaces the wild curve. Apply party share and level scaling later.
+	if battle_kind in ["trainer", "rival", "warden"]:
+		var fraction := 0.65 if battle_kind in ["trainer", "rival"] else 0.78
+		# After the first two badges, a full team normally shares the
+		# eight gym opponents. Ramp smoothly into the longer badge gaps.
+		fraction += 0.15 * smoothstep(22.0, 32.0, lv)
+		raw = maxf(raw, 3.0 * lv * lv * fraction)
 	return maxi(24, int(round(raw)))
 
 
@@ -198,7 +206,16 @@ func compute_scaled_recipient_xp(
 	if clean_base <= 0:
 		return 0
 	var share_mult: float = bench_exp_share_ratio if is_bench else 1.0
+	# Partners trailing by several levels can catch up, but never
+	# receive a larger award than the active partner at the same level.
+	if is_bench and enemy_level > recipient_level and share_mult > 0.0:
+		share_mult = minf(1.0, share_mult * (1.0 + 0.5 * smoothstep(1.0, 6.0, float(enemy_level - recipient_level))))
 	var scale_mult: float = compute_level_scaling_multiplier(enemy_level, recipient_level) if enemy_level > 0 else 1.0
+	# Full trainer rewards are sized for a team fighting at the local level.
+	# Repeatedly sweeping weaker parties with one lead should not put that
+	# lead beyond the next Warden. Retain some experience even on old routes.
+	if enemy_level > 0 and recipient_level > enemy_level:
+		scale_mult *= maxf(0.15, pow(0.35, recipient_level - enemy_level))
 	return maxi(1, int(round(float(clean_base) * share_mult * scale_mult)))
 
 

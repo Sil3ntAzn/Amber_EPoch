@@ -3,9 +3,50 @@ extends RefCounted
 # The shell is a clock. Its four enamel quarters follow the same order as
 # the doors in the hall, starting at the upper left and moving clockwise.
 const League := preload("res://scripts/hd2d/league_stages.gd")
+# Shared by the walking map, the seal lights and the 3D architecture.
+const HALL_SIZE := Vector2(608, 448)
+const LIFT := Vector2(0, -144)
+const DOORS := {
+	"kaelen": Vector2(-176, -96), "lyra": Vector2(-176, 64),
+	"vance": Vector2(176, -96), "petra": Vector2(176, 64),
+}
 const SEALS := ["kaelen", "vance", "petra", "lyra"]
 const BRICK := "res://assets/battle/arena_stadium_brick_soft.png"
 const SLATE := "res://assets/battle/arena_outdoor_cobble_soft.png"
+
+
+# White enamel glyphs are also readable without distinguishing gate colors.
+const SIGILS := {
+	"kaelen": ["    #    ", "    ##   ", "   ###   ", " # ####  ", " ####### ", "#########", "###  ####", "##    ## ", " ##  ##  "],
+	"lyra":   ["      ###", "   ######", "  #### ##", " #### ###", " ### ####", " ## #### ", " # ####  ", "  ##     ", "##       "],
+	"vance":  ["    #### ", "   ####  ", "  ####   ", " ####    ", "#########", "   ####  ", "   ###   ", "  ##     ", " ##      "],
+	"petra":  ["    #    ", "   ###   ", "  ## ##  ", " ## # ## ", "## ### ##", " ## # ## ", "  ## ##  ", "   ###   ", "    #    "],
+}
+
+
+static func add_gate_badge(stage: Node3D, key: String, center: Vector3) -> void:
+	var img := Image.create(40, 40, false, Image.FORMAT_RGBA8)
+	var glyph: Array = SIGILS[key]
+	var gem: Color = League.SEATS[key].gem
+	for y in 40:
+		for x in 40:
+			var radius := Vector2(x - 19.5, y - 19.5).length()
+			if radius > 19.5:
+				continue
+			var color := Color("#1C162D")
+			if radius > 16.5:
+				color = Color("#FFE39B") if y < 19 else Color("#BB7031")
+			elif radius > 14.0:
+				color = gem.darkened(0.19)
+			elif x >= 7 and y >= 7 and x < 34 and y < 34 and glyph[floori((y-7)/3.0)][floori((x-7)/3.0)] == "#":
+				color = Color("#FFEDC6").lerp(gem, y / 42.0)
+			img.set_pixel(x, y, color)
+	var face := StandardMaterial3D.new()
+	face.albedo_texture = ImageTexture.create_from_image(img)
+	face.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	face.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	face.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	HD2DEnvironment.add_quad_screen(stage, Vector2(0.96, 0.96), center, face)
 
 
 static func _dial(key: String) -> StandardMaterial3D:
@@ -131,17 +172,14 @@ static func exterior(pos: Vector3) -> Node3D:
 
 static func hall(stage: Node3D,key: String) -> void:
 	if key == "lobby":
-		_clock(stage,key,Vector3(0,0.38,-0.75),1.98,true)
-		for i in SEALS.size():
-			var seal: String = SEALS[i]
-			var x := -3.5 if i in [0,3] else 3.5
-			var z := -1.75 if i < 2 else 1.0
-			var start := Vector3(0,0.29,-0.75)
-			var tint: Color = League.SEATS[seal].gem if GameState.is_councilor_cleared(seal) else Color("#675A52")
-			var lamp := HD2DEnvironment.make_emissive_mat(tint,0.64)
-			for n in 5:
-				var pos := start.lerp(Vector3(x,0.29,z),0.34+0.092*n)
-				HD2DEnvironment.add_box(stage,Vector3(0.15,0.028,0.15),pos,lamp,false,Vector3(0,45,0))
+		_clock(stage, key, Vector3(0, 0.068, 0), 3.24, true)
+		for seal in SEALS:
+			var landing: Vector2 = DOORS[seal] / 32.0
+			var tint: Color = League.SEATS[seal].gem if GameState.is_councilor_cleared(seal) else Color("#706051")
+			var lamp := HD2DEnvironment.make_emissive_mat(tint, 0.58)
+			for n in 6:
+				var point := landing.normalized() * lerpf(2.58, landing.length() - 1.36, n / 5.0)
+				HD2DEnvironment.add_box(stage,Vector3(0.14,0.015,0.14),Vector3(point.x,0.043,point.y),lamp,false,Vector3(0,45,0))
 		return
 	var champion := key == "champion"
 	var light := HD2DEnvironment.make_emissive_mat(League.SEATS[key].gem,0.58)

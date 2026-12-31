@@ -270,7 +270,7 @@ static func _register_elemental_attacks() -> void:
 	# --- ELECTRIC (7) ---
 	_reg("thunder_shock", "Thunder Shock", "Electric", S, 40, 1.0, 1.4, { "range_px": 180.0, "inflicts_status": PAR, "status_chance": 0.10, "vfx_style": "projectile" })
 	_reg("spark_dash", "Spark Dash", "Electric", P, 65, 1.0, 3.0, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 135.0, "inflicts_status": PAR, "status_chance": 0.15, "vfx_style": "slash" })
-	_reg("spark_charge", "Spark Charge", "Electric", P, 70, 1.0, 4.0, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.14, "range_px": 135.0, "self_stat_changes": { "def": 1 }, "stat_change_chance": 0.30, "vfx_style": "slash", "vfx_color": Color(1.0, 0.86, 0.26) })
+	_reg("spark_charge", "Spark Charge", "Electric", P, 60, 1.0, 4.0, { "is_contact": true, "dash_telegraph_sec": 0.32, "range_px": 135.0, "self_stat_changes": { "def": 1 }, "stat_change_chance": 0.30, "vfx_style": "slash", "vfx_color": Color(1.0, 0.86, 0.26) })
 	_reg("voltaic_stampede", "Voltaic Stampede", "Electric", P, 105, 0.95, 10.5, { "is_contact": true, "dash_telegraph_sec": 0.16, "range_px": 160.0, "inflicts_status": PAR, "status_chance": 0.25, "vfx_style": "burst", "vfx_color": Color(1.0, 0.72, 0.18) })
 	_reg("amber_lantern", "Amber Lantern", "Electric", S, 90, 1.0, 9.0, { "range_px": 195.0, "inflicts_status": PAR, "status_chance": 0.20, "vfx_style": "burst", "vfx_color": Color(1.0, 0.84, 0.24) })
 	_reg("thunderbolt", "Thunderbolt", "Electric", S, 90, 1.0, 2.5, { "range_px": 205.0, "inflicts_status": PAR, "status_chance": 0.10, "vfx_style": "beam" })

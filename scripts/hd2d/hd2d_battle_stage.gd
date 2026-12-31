@@ -24,6 +24,7 @@ var enemy_fighters: Array[BattleFighterNode] = []
 var player_trainer_bb: HD2DSpriteBillboard = null
 var enemy_trainer_bb: HD2DSpriteBillboard = null
 var location_set := ""
+var use_outdoor_clock := true
 var active_arena_theme: String = "meadow_clearing"
 var active_lighting_preset: String = "DAYLIGHT_MORNING"
 var active_time_phase: String = "day"
@@ -261,7 +262,7 @@ func apply_arena_theme(theme_id: String, lighting_preset_id: String = "") -> voi
 	# Sync outdoor battle arenas cleanly to the live overworld TimeOfDayManager phase (unless story preset overrides!)
 	var is_outdoor_theme := active_arena_theme in ["meadow_clearing", "waterfront_shoreline", "triassic_stadium", "jurassic_canopy"]
 	var is_story_override := active_lighting_preset in ["CAVERN_VOLCANIC", "EVENING_STORM", "NIGHT_ECLIPSE", "NIGHT_CITADEL"]
-	if is_outdoor_theme and not is_story_override and TimeOfDayManager != null:
+	if use_outdoor_clock and is_outdoor_theme and not is_story_override and TimeOfDayManager != null:
 		sync_outdoor_time_of_day(TimeOfDayManager.current_phase, -1.0, world_env_node)
 
 	if _arena_root == null:

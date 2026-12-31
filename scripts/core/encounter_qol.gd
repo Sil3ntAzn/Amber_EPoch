@@ -46,8 +46,8 @@ static func distribute_battle_exp(
 	## Distributes battle XP cleanly respecting OptionsMenu's Exp. Share (Party-Wide) toggle
 	## and BalanceConfig (res://data/balance_config.tres):
 	##  - Active participant earns 100% XP (with Gen 5 level-difference scaling when enemy_level > 0).
-	##  - When Exp. Share is ON, all other non-fainted, non-egg party members earn bench_exp_share_ratio (50%) XP,
-	##    also level-scaled against enemy_level so early bench members never over-level the party.
+	##  - When Exp. Share is ON, all other non-fainted, non-egg party members earn a base share of 50% XP,
+	##    with catch-up for partners lagging behind their opponents.
 	##  - When Exp. Share is OFF, only the active participant earns XP.
 	var exp_share_on := is_exp_share_enabled()
 	var active_res: Dictionary = {}

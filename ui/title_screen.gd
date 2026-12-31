@@ -1847,7 +1847,22 @@ func _launch_new_game_plus(payload: Dictionary, mode_cfg: Dictionary = {}) -> vo
 	var src_slot := int(payload.get("source_slot", 0))
 	var dst_slot := int(payload.get("target_slot", _selected_slot))
 	var opts: Dictionary = payload.get("options", {}) as Dictionary
-	GameState.start_new_game_plus(src_slot, dst_slot, opts, mode_cfg)
+	var result := GameState.start_new_game_plus(src_slot, dst_slot, opts, mode_cfg)
+	if not result.get("ok", false):
+		_selected_slot = GameState.active_save_slot
+		save_file_path = GameState.get_save_slot_path(_selected_slot)
+		_refresh_continue_card()
+		_on_new_game_mode_cancelled()
+		var notice := AcceptDialog.new()
+		notice.title = "New Game+"
+		notice.dialog_text = "Choose a save that has beaten the Champion."
+		if result.get("reason") == "save_failed":
+			notice.dialog_text = "Could not write slot %d. Check available space and try again." % (dst_slot + 1)
+		add_child(notice)
+		notice.close_requested.connect(notice.queue_free)
+		notice.confirmed.connect(notice.queue_free)
+		notice.popup_centered()
+		return
 	new_game_started.emit(new_game_scene_path)
 	if perform_scene_change and not new_game_scene_path.is_empty():
 		await GameState.transition_to_scene(new_game_scene_path, "", 0.28)

@@ -102,6 +102,8 @@ var _quick_heal_qty_lbl: Label = null
 var _quick_heal_cd_fill: ColorRect = null
 var _selected_quick_heal_id: String = ""
 var _faint_transition_in_progress: bool = false
+var _recalling_player := false
+var _queued_enemy_sendout := -1
 var _last_faint_was_player_ko: bool = false
 const QUICK_HEAL_ORDER: Array[String] = [
 	"potion", "jungle_herb", "fresh_water", "amber_tonic", "soda_pop",
@@ -2388,6 +2390,20 @@ func get_match_telemetry_summary() -> Dictionary:
 	return summary
 
 
+func _withdraw_trainer_member(index: int, battler: ArenaBattler) -> void:
+	# Remember spent items, damage and status after switch-out abilities.
+	var history := battler.get_once_per_battle_abilities()
+	battler.on_switch_out()
+	battler.reset_primal_awakening()
+	if index >= 0 and index < _trainer_roster.size():
+		var member: Dictionary = _trainer_roster[index]
+		member["_withdrawn"] = true
+		member["hp"] = battler.hp
+		member["status"] = ArenaBattler.status_to_string(battler.status)
+		member["held_item"] = battler.held_item
+		_enemy_ability_history[index] = history
+
+
 func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) -> void:
 	if _battle_over or target_roster_idx < 0 or target_roster_idx >= _trainer_roster.size():
 		return
@@ -2396,12 +2412,12 @@ func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) 
 	var next_mon: Dictionary = _trainer_roster[target_roster_idx]
 	if int(next_mon.get("hp", 0)) <= 0:
 		return
-	# Persist current enemy HP back into roster before swapping
-	if _trainer_roster_idx >= 0 and _trainer_roster_idx < _trainer_roster.size() and is_instance_valid(enemy_battler):
-		_trainer_roster[_trainer_roster_idx]["hp"] = enemy_battler.hp
-		_trainer_roster[_trainer_roster_idx]["status"] = ArenaBattler.status_to_string(enemy_battler.status)
+	if _faint_transition_in_progress or not is_instance_valid(enemy_battler) or enemy_battler.hp <= 0:
+		return
+	_withdraw_trainer_member(_trainer_roster_idx, enemy_battler)
 	_trainer_roster_idx = target_roster_idx
 	_load_enemy_from_dict(next_mon, "")
+	enemy_battler.load_once_per_battle_abilities(_enemy_ability_history.get(target_roster_idx, {}))
 	enemy_battler.on_switch_in()
 	if is_instance_valid(pb_engine):
 		pb_engine.active_enemy_roster_index = _trainer_roster_idx
@@ -2415,7 +2431,7 @@ func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) 
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 	_refresh_sprites()
 	var tr_nm := str(_battle_context.get("trainer_name", "Trainer"))
-	_set_log("%s tactically withdrew & sent out %s!" % [tr_nm, enemy_battler.display_name])
+	_announce_switch("%s tactically withdrew & sent out %s!" % [tr_nm, enemy_battler.display_name])
 
 
 func _on_pb_sudden_death_started() -> void:
@@ -2956,7 +2972,8 @@ func _start_new_encounter() -> void:
 
 	var bal_cfg: BalanceConfig = BalanceConfig.get_active()
 	var is_superboss_ctx := bool(_battle_context.get("is_superboss", false)) or str(_battle_context.get("battle_type", "")).to_lower() == "superboss"
-	var is_warden_ctx := bool(_battle_context.get("is_warden", false)) or bool(_battle_context.get("is_trial_boss", false)) or str(_battle_context.get("battle_type", "")).to_lower() == "trial"
+	battle_controller.roster_xp_kind = ""
+	var is_warden_ctx := bool(_battle_context.get("is_apex_trial", false)) or bool(_battle_context.get("is_warden", false)) or bool(_battle_context.get("is_trial_boss", false)) or str(_battle_context.get("battle_type", "")).to_lower() == "trial"
 	var is_legendary_ctx := bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false)) or bool(_battle_context.get("is_anomaly_boss", false))
 	if is_legendary_ctx and (_battle_context.get("enemy_creature") is Dictionary):
 		var leg_dict: Dictionary = (_battle_context["enemy_creature"] as Dictionary).duplicate(true)
@@ -2974,6 +2991,8 @@ func _start_new_encounter() -> void:
 		battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - 1)
 		_load_enemy_from_dict(_trainer_roster[0], "")
 		var trainer_xp_kind := "superboss" if is_superboss_ctx else ("warden" if is_warden_ctx else "trainer")
+		if not GameState.is_simulated_battle(_battle_context) and not is_expedition_battle:
+			battle_controller.roster_xp_kind = trainer_xp_kind
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, trainer_xp_kind)
 		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", _battle_context.get("prize_currency", enemy_battler.level * 60))))
 		# A chained challenger is one match. Only its last phase pays out.
@@ -3247,6 +3266,8 @@ func _start_new_encounter() -> void:
 			resolved_light = str(atmo.get("lighting_preset", "DAYLIGHT_MORNING"))
 		var venue: Array = preload("res://scripts/hd2d/battle_venue.gd").choose(_battle_context, ctx_zone)
 		hd2d_stage.location_set = "" if venue.is_empty() else str(venue[0])
+		# Indoor sets can use outdoor scenery without inheriting dusk or night.
+		hd2d_stage.use_outdoor_clock = not (_battle_context.has("gym_trial_id") or _battle_context.has("league_seat"))
 		if not venue.is_empty():
 			resolved_theme = str(venue[1])
 			resolved_light = str(venue[2])
@@ -3536,7 +3557,8 @@ func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: S
 	target_b.display_name = ("%s %s" % [prefix, base_name]).strip_edges() if not prefix.is_empty() and not base_name.begins_with(prefix) else base_name
 	target_b.level = lv
 	target_b.max_hp = maxi(1, int(hydrated.get("max_hp", 40)))
-	if bool(hydrated.get("is_roamer", false)) and hydrated.has("hp"):
+	var restore_condition := bool(hydrated.get("is_roamer", false)) or bool(hydrated.get("_withdrawn", false))
+	if restore_condition and hydrated.has("hp"):
 		target_b.hp = clampi(int(hydrated.get("hp", target_b.max_hp)), 1, target_b.max_hp)
 	else:
 		target_b.hp = target_b.max_hp
@@ -3563,7 +3585,7 @@ func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: S
 	var anom_ab_e := AnomalyVariantDB.get_ability_override(target_b.anomaly_variant)
 	if not anom_ab_e.is_empty():
 		target_b.ability = anom_ab_e
-	if bool(hydrated.get("is_roamer", false)) and not str(hydrated.get("status", "")).strip_edges().is_empty():
+	if restore_condition and not str(hydrated.get("status", "")).strip_edges().is_empty():
 		target_b.status = ArenaBattler.parse_status_value(hydrated.get("status", ""))
 	else:
 		target_b.status = ArenaBattler.StatusCondition.NONE
@@ -3735,7 +3757,7 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 					trigger_superboss_ace_toast(false, true, send_out_q, false)
 				elif _has_boss_ace_toast_eligible() and not _superboss_ace_toast_fired:
 					trigger_boss_ace_toast(false)
-			_set_log("%s sent out %s!" % [str(_battle_context.get("trainer_name", "Trainer")), fainted_b.display_name])
+			_announce_switch("%s sent out %s!" % [str(_battle_context.get("trainer_name", "Trainer")), fainted_b.display_name])
 			return
 		var alive_enemies := 0
 		for ef in pb_engine.enemy_fighters:
@@ -3824,7 +3846,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 					next_alive_idx = scan_j
 					break
 		if next_alive_idx >= 0:
-			if _faint_transition_in_progress:
+			if _faint_transition_in_progress and not _recalling_player:
 				return
 			_trainer_roster_idx = next_alive_idx
 			var alive_rem := 0
@@ -3833,7 +3855,12 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 					alive_rem += 1
 			battle_controller.enemy_roster_remaining = maxi(0, alive_rem - 1)
 			battle_controller._battle_ended = false
-			_run_enemy_trainer_next_sendout(_trainer_roster_idx)
+			# Recoil, contact damage or Destiny Bond can KO both leads in
+			# the same action. Finish the recall before replacing either one.
+			if _recalling_player:
+				_queued_enemy_sendout = next_alive_idx
+			else:
+				_run_enemy_trainer_next_sendout(_trainer_roster_idx)
 			return
 
 	# Chained Phase 2 Boss Encounter (e.g., Volo -> uncatchable Lv. 85 Giratina!)
@@ -4269,7 +4296,13 @@ func _on_battle_defeat(wiped: bool) -> void:
 	if not alive_bench_indices.is_empty():
 		_battle_over = false
 		battle_controller._battle_ended = false
-		_run_player_faint_recall_and_next(alive_bench_indices)
+		# If the opposing KO arrived first, its sendout owns the stage.
+		if _recalling_player:
+			return
+		while _faint_transition_in_progress and not _battle_over and is_inside_tree():
+			await get_tree().process_frame
+		if not _battle_over:
+			_run_player_faint_recall_and_next(alive_bench_indices)
 		return
 
 	var next_idx := _find_first_alive_party_index()
@@ -4320,10 +4353,12 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 			enemy_animator.play_faint()
 		if AudioManager != null:
 			AudioManager.play_sfx("pkmn_faint", 0.0, -1.5, "SFX_BATTLE")
-		_set_log("%s fainted!" % prev_name)
 		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+			enqueue_battle_toast("")
 			_switch_pause_lbl.text = "%s FAINTED!" % prev_name.to_upper()
 			_switch_pause_banner.visible = true
+		else:
+			_announce_switch("%s fainted!" % prev_name)
 		await get_tree().create_timer(0.38, true, false, true).timeout
 		if not is_inside_tree() or _battle_over:
 			_faint_transition_in_progress = false
@@ -4341,10 +4376,12 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 			return
 
 		# PB Ranked / Mainline Pokémon breathing announcement before the trainer throws the next Poké Ball!
-		_set_log("%s is sending out %s!" % [trainer_name, next_name])
 		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+			enqueue_battle_toast("")
 			_switch_pause_lbl.text = "%s IS SENDING OUT %s!" % [trainer_name.to_upper(), next_name.to_upper()]
 			_switch_pause_banner.visible = true
+		else:
+			_announce_switch("%s is sending out %s!" % [trainer_name, next_name])
 		await get_tree().create_timer(0.50, true, false, true).timeout
 		if not is_inside_tree() or _battle_over:
 			_faint_transition_in_progress = false
@@ -4362,6 +4399,7 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 		_faint_transition_in_progress = false
 
 	_load_enemy_from_dict(next_mon, "")
+	enemy_battler.load_once_per_battle_abilities(_enemy_ability_history.get(next_roster_idx, {}))
 	enemy_battler.turn_based_mode = is_turn_based_mode()
 	enemy_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 	enemy_battler.on_switch_in()
@@ -4388,10 +4426,15 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 		AudioManager.set_battle_intensity("final_creature")
 		var is_apex_ai := is_instance_valid(pb_engine) and pb_engine.enemy_ai_profile != null and pb_engine.enemy_ai_profile.tier == BossAIProfile.Tier.SUPERBOSS_APEX
 		if bool(_battle_context.get("is_apex_trial", false)) or is_apex_ai:
-			call_deferred("trigger_enemy_boss_primal_awakening")
+			var charge := float(_battle_context.get("ace_entry_charge", 100.0))
+			if charge >= 100.0:
+				call_deferred("trigger_enemy_boss_primal_awakening")
+			elif charge > 0.0:
+				enemy_battler.add_primal_charge(charge)
 	if enemy_battler.is_unstable_chimera:
 		_enter_chimera_phase(1)
-	_set_log("%s sent out %s!" % [trainer_name, enemy_battler.display_name])
+	if is_turn_based_mode() or is_headless:
+		_set_log("%s sent out %s!" % [trainer_name, enemy_battler.display_name])
 	if is_turn_based_mode():
 		_clear_switch_pause()
 		_apply_combat_freeze_state(false)
@@ -4416,6 +4459,7 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 		prev_ball = str(GameState.party[_active_party_idx].get("caught_ball_id", "amber_orb"))
 
 	if not is_headless and is_inside_tree():
+		_recalling_player = true
 		_faint_transition_in_progress = true
 		_apply_combat_freeze_state(true)
 		var xz := _get_fighter_arena_xz(true)
@@ -4423,13 +4467,16 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 			player_animator.play_faint()
 		if AudioManager != null:
 			AudioManager.play_sfx("pkmn_faint", 0.0, -1.5, "SFX_BATTLE")
-		_set_log("%s fainted! Come back, %s!" % [prev_name, prev_name])
 		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+			enqueue_battle_toast("")
 			_switch_pause_lbl.text = "%s FAINTED! COME BACK!" % prev_name.to_upper()
 			_switch_pause_banner.visible = true
+		else:
+			_announce_switch("%s fainted! Come back, %s!" % [prev_name, prev_name])
 		await get_tree().create_timer(0.36, true, false, true).timeout
 		if not is_inside_tree() or _battle_over:
 			_faint_transition_in_progress = false
+			_recalling_player = false
 			return
 
 		# Pull fainted player partner cleanly back into its Poké Ball!
@@ -4441,9 +4488,17 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 		await get_tree().create_timer(0.44, true, false, true).timeout
 		if not is_inside_tree() or _battle_over:
 			_faint_transition_in_progress = false
+			_recalling_player = false
 			return
 		_faint_transition_in_progress = false
 
+	_recalling_player = false
+	if _queued_enemy_sendout >= 0:
+		var next_idx := _queued_enemy_sendout
+		_queued_enemy_sendout = -1
+		await _run_enemy_trainer_next_sendout(next_idx)
+		if _battle_over or not is_inside_tree():
+			return
 	_last_faint_was_player_ko = true
 	if is_turn_based_mode() and not alive_bench_indices.is_empty():
 		_awaiting_faint_switch = true
@@ -4454,7 +4509,7 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 		if is_instance_valid(_switch_pause_banner):
 			_switch_pause_banner.visible = false
 		classic_turn_controller.open_forced_faint_switch(0)
-		_set_log("%s fainted! Choose your next Pokémon!" % prev_name)
+		_announce_switch("%s fainted! Choose your next Pokémon!" % prev_name)
 		return
 	if alive_bench_indices.size() >= 2 and not is_headless and is_instance_valid(tactical_swap_wheel):
 		_awaiting_faint_switch = true
@@ -4464,7 +4519,7 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 			_switch_pause_banner.visible = false
 		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler, true)
-		_set_log("%s fainted! Choose your next partner!" % prev_name)
+		_announce_switch("%s fainted! Choose your next partner!" % prev_name)
 		return
 
 	var next_idx: int = alive_bench_indices[0] if not alive_bench_indices.is_empty() else _find_first_alive_party_index()
@@ -4559,9 +4614,12 @@ func _switch_to_party_member(new_idx: int) -> void:
 		if AudioManager != null:
 			AudioManager.play_cry(player_battler.species_id)
 	if bool(tag_in_momentum_res.get("is_advantage", false)):
-		_set_log("⚡ TAG-IN MOMENTUM! Go, %s! (+%d%% PRML · Guard Strain cooled!)" % [player_battler.display_name, int(round(float(tag_in_momentum_res.get("primal_gain", 18.0))))])
+		_announce_switch("⚡ TAG-IN MOMENTUM! Go, %s! (+%d%% PRML · Guard Strain cooled!)" % [player_battler.display_name, int(round(float(tag_in_momentum_res.get("primal_gain", 18.0))))])
 	else:
-		_set_log("Go! %s!" % player_battler.display_name)
+		if is_turn_based_mode():
+			_set_log("Go! %s!" % player_battler.display_name)
+		else:
+			enqueue_battle_toast("")
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
@@ -4772,13 +4830,8 @@ func _on_enemy_forced_switch_requested(target_b: ArenaBattler, _move_id: String 
 
 	var chosen_ri: int = candidates[randi() % candidates.size()]
 	var cur_ri: int = _trainer_roster_idx if (e_slot == 0) else int(pb_engine.enemy_fighters[e_slot].get_meta("roster_idx", e_slot)) if (is_instance_valid(pb_engine) and e_slot < pb_engine.enemy_fighters.size()) else _trainer_roster_idx
-	if cur_ri >= 0 and cur_ri < _trainer_roster.size():
-		_trainer_roster[cur_ri]["hp"] = target_b.hp
-		_trainer_roster[cur_ri]["status"] = ArenaBattler.status_to_string(target_b.status)
-		_enemy_ability_history[cur_ri] = target_b.get_once_per_battle_abilities()
 
-	target_b.on_switch_out()
-	target_b.reset_primal_awakening()
+	_withdraw_trainer_member(cur_ri, target_b)
 	var incoming_dict: Dictionary = _trainer_roster[chosen_ri]
 	if e_slot == 0:
 		_trainer_roster_idx = chosen_ri
@@ -4851,15 +4904,10 @@ func _on_enemy_pivot_or_baton_requested(outgoing: ArenaBattler, move_id: String 
 
 	var chosen_ri: int = candidates[0]
 	var cur_ri: int = _trainer_roster_idx if (e_slot == 0) else int(pb_engine.enemy_fighters[e_slot].get_meta("roster_idx", e_slot)) if (is_instance_valid(pb_engine) and e_slot < pb_engine.enemy_fighters.size()) else _trainer_roster_idx
-	if cur_ri >= 0 and cur_ri < _trainer_roster.size():
-		_trainer_roster[cur_ri]["hp"] = outgoing.hp
-		_trainer_roster[cur_ri]["status"] = ArenaBattler.status_to_string(outgoing.status)
-		_enemy_ability_history[cur_ri] = outgoing.get_once_per_battle_abilities()
 
 	var out_name := outgoing.display_name
 	var is_baton := (move_id == "baton_pass") or (not baton_payload.is_empty())
-	outgoing.on_switch_out()
-	outgoing.reset_primal_awakening()
+	_withdraw_trainer_member(cur_ri, outgoing)
 	var incoming_dict: Dictionary = _trainer_roster[chosen_ri]
 	if e_slot == 0:
 		_trainer_roster_idx = chosen_ri
@@ -6776,6 +6824,8 @@ func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
 	if _battle_dialogue_entry.is_empty():
 		return
 	var pre_arr: Array = _battle_dialogue_entry.get("pre_battle", []) as Array
+	if not str(ctx.get("opening_line", "")).is_empty():
+		pre_arr = [str(ctx.opening_line)]
 	if not pre_arr.is_empty():
 		for ln in pre_arr:
 			last_battle_dialogue_lines.append(str(ln))
@@ -7964,6 +8014,11 @@ func trigger_superboss_ace_toast(instant_showcase: bool = false, force_retrigger
 
 	var body_lbl := Label.new()
 	body_lbl.name = "AceToastBodyLabel"
+	# Wrap at the final inner width before the first container layout.
+	# A zero-width label can otherwise expand the panel to a line per glyph.
+	body_lbl.size = Vector2(toast_w - 56.0, 23.0)
+	body_lbl.max_lines_visible = 3
+	body_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body_lbl.text = toast_text
 	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -9075,6 +9130,14 @@ func get_toast_queue_size() -> int:
 
 func get_toast_global_rect() -> Rect2:
 	return _toast_panel.get_global_rect() if (is_instance_valid(_toast_panel) and _toast_panel.visible) else Rect2()
+
+
+func _announce_switch(msg: String) -> void:
+	# Stale send-out and forced-choice prompts can otherwise appear several
+	# opponents later during a fast real-time battle.
+	if not is_turn_based_mode():
+		enqueue_battle_toast("")
+	_set_log(msg)
 
 
 func _set_log(msg: String) -> void:
@@ -11718,6 +11781,12 @@ func is_switch_pause_active() -> bool:
 func clear_all_battle_pauses() -> void:
 	_pause_reasons.clear()
 	_clear_switch_pause()
+	# Results and dialogue still need input, but a real-time partner must
+	# not keep taking burn, poison or field damage while the player reads.
+	if _battle_over:
+		if is_instance_valid(pb_engine):
+			pb_engine.battle_active = false
+		_apply_combat_freeze_state(true)
 	if is_instance_valid(_top_paused_badge):
 		_top_paused_badge.visible = false
 	if is_instance_valid(_battle_bag_popup):
@@ -11731,6 +11800,7 @@ func clear_all_battle_pauses() -> void:
 
 
 func _apply_combat_freeze_state(frozen: bool) -> void:
+	frozen = frozen or _battle_over
 	if is_instance_valid(player_battler):
 		player_battler.combat_paused = frozen
 	if is_instance_valid(enemy_battler):

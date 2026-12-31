@@ -612,7 +612,7 @@ func _sync_pedestal_and_rival_states() -> void:
 		valencius_npc.visible = prof_in_lab
 		valencius_npc.collision_layer = 2 if prof_in_lab else 0
 
-	_rival_guarding_exit = chosen and rescue_done and (not trigger_immediate_rival_battle) and (not rival_defeated)
+	_rival_guarding_exit = chosen and rescue_done and (not trigger_immediate_rival_battle) and (not rival_defeated) and not bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false))
 	var rival_still_in_lab := (not rival_defeated) and (
 		not bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false))
 		and not bool(GameState.get_flag(StoryFlags.ACT1_VEX_ROUTE1_EXIT, false))
@@ -1374,7 +1374,7 @@ func build_rival_first_battle_context() -> Dictionary:
 	var rival_sp := GameState.resolve_rival_counter_starter()
 	GameState.rival_starter_id = rival_sp
 	GameState.set_flag("rival_vex_starter", rival_sp, false)
-	var rival_mon := GameState.create_starter_instance(rival_sp, 5)
+	var rival_mon := GameState.get_rival_vex_roster(1)[0]
 	return {
 		"mode": "trainer",
 		"trainer_id": RIVAL_LAB_TRAINER_ID,

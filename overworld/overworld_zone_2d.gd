@@ -3401,7 +3401,8 @@ func _sync_world_state_and_audio() -> void:
 		if GameState.SYNDICATE_ALLOWED_ZONES.has(zone_id):
 			var ready_for_syndicate: bool = (
 				(bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false))
-				and bool(GameState.get_flag(GameState.StoryFlags.DEFEATED_VEX_R1, false)))
+				and (bool(GameState.get_flag(GameState.StoryFlags.DEFEATED_VEX_R1, false))
+				or bool(GameState.get_flag(GameState.StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false))))
 				or bool(GameState.get_flag(GameState.StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false))
 			)
 			if ready_for_syndicate:

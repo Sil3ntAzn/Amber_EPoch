@@ -238,13 +238,13 @@ func confirm_return_to_basalt_haven() -> void:
 
 	GameState.mark_zone_visited("basalt_haven", true, false)
 	GameState.pending_warp_spawn_id = return_spawn_id
-	if auto_save_on_exit:
+	if auto_save_on_exit and (not perform_scene_change or return_scene_path.is_empty()):
 		GameState.save_game()
 
 	ceremony_completed.emit(return_scene_path)
 	if perform_scene_change and not return_scene_path.is_empty():
 		queue_free()
-		await GameState.transition_to_scene(return_scene_path, return_spawn_id, 0.26)
+		GameState.return_champion_home(return_scene_path, return_spawn_id, auto_save_on_exit)
 	else:
 		queue_free()
 

@@ -14,12 +14,13 @@ signal elevator_ascended(target_scene: String)
 signal leave_confirm_opened
 signal citadel_abandoned
 
+const Hall := preload("res://scripts/hd2d/citadel_art.gd")
 const CHAMBER_SPECS: Array[Dictionary] = [
 	{
 		"councilor_id": "kaelen",
 		"label": "MAGNUS",
 		"era": "TRIASSIC",
-		"pos": Vector2(-112.0, -56.0),
+		"pos": Hall.DOORS.kaelen,
 		"color": Color(1.0, 0.44, 0.16),
 		"scene_path": "res://overworld/chambers/council_kaelen.tscn",
 	},
@@ -27,7 +28,7 @@ const CHAMBER_SPECS: Array[Dictionary] = [
 		"councilor_id": "lyra",
 		"label": "PEARL",
 		"era": "JURASSIC",
-		"pos": Vector2(-112.0, 32.0),
+		"pos": Hall.DOORS.lyra,
 		"color": Color(0.26, 0.92, 0.48),
 		"scene_path": "res://overworld/chambers/council_lyra.tscn",
 	},
@@ -35,7 +36,7 @@ const CHAMBER_SPECS: Array[Dictionary] = [
 		"councilor_id": "vance",
 		"label": "HUGO",
 		"era": "CRETACEOUS",
-		"pos": Vector2(112.0, -56.0),
+		"pos": Hall.DOORS.vance,
 		"color": Color(0.18, 0.90, 1.0),
 		"scene_path": "res://overworld/chambers/council_vance.tscn",
 	},
@@ -43,7 +44,7 @@ const CHAMBER_SPECS: Array[Dictionary] = [
 		"councilor_id": "petra",
 		"label": "DOLORES",
 		"era": "TECTONIC",
-		"pos": Vector2(112.0, 32.0),
+		"pos": Hall.DOORS.petra,
 		"color": Color(0.96, 0.72, 0.24),
 		"scene_path": "res://overworld/chambers/council_petra.tscn",
 	},
@@ -77,7 +78,7 @@ func _ready() -> void:
 	interior_preset = "custom"
 	hd2d_room_kind_override = "epoch_citadel_hub"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
-		room_size = Vector2(368.0, 260.0)
+		room_size = Hall.HALL_SIZE
 	if accent_color.a <= 0.01:
 		accent_color = Color(0.20, 0.92, 1.0)
 	if secondary_accent.a <= 0.01:
@@ -122,6 +123,14 @@ func _populate_preset_contents() -> void:
 	plaza.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	entities_layer.add_child(plaza)
 
+	# Keep the central red carpet open, with service counters off both sides.
+	for side in [-1, 1]:
+		for item in [[Vector2(side * 112, 135), Vector2(73, 15)], [Vector2(side * 262, 152), Vector2(22, 22)], [Vector2(side * 254, 0), Vector2(28, 26)]]:
+			var fixture := StaticBody2D.new()
+			fixture.position = item[0]
+			_attach_box_collider(fixture, item[1])
+			add_child(fixture)
+
 	# 1. Four Any-Order Chamber Portals around the central plaza
 	chamber_portals.clear()
 	for spec in CHAMBER_SPECS:
@@ -141,7 +150,7 @@ func _populate_preset_contents() -> void:
 	# 2. Central Storm-Glass Elevator to Apex Observatory
 	central_elevator = _CitadelElevatorNode.new()
 	central_elevator.name = "CentralStormGlassElevator"
-	central_elevator.position = Vector2(0.0, -24.0)
+	central_elevator.position = Hall.LIFT
 	central_elevator.owner_hub = self
 	plaza.add_child(central_elevator)
 
@@ -150,7 +159,7 @@ func _populate_preset_contents() -> void:
 	league_nurse_npc.name = "CitadelLeagueNurse"
 	league_nurse_npc.npc_role = "nurse"
 	league_nurse_npc.owner_hub = self
-	league_nurse_npc.position = Vector2(-76.0, 96.0)
+	league_nurse_npc.position = Vector2(-112, 158)
 	league_nurse_npc.set_meta("character_role", "med_nurse")
 	league_nurse_npc.set_meta("base_facing", Vector2.RIGHT)
 	plaza.add_child(league_nurse_npc)
@@ -159,7 +168,7 @@ func _populate_preset_contents() -> void:
 	league_mart_npc.name = "CitadelLeagueMart"
 	league_mart_npc.npc_role = "mart"
 	league_mart_npc.owner_hub = self
-	league_mart_npc.position = Vector2(76.0, 96.0)
+	league_mart_npc.position = Vector2(112, 158)
 	league_mart_npc.set_meta("character_role", "mart_clerk")
 	league_mart_npc.set_meta("base_facing", Vector2.LEFT)
 	plaza.add_child(league_mart_npc)
@@ -168,7 +177,7 @@ func _populate_preset_contents() -> void:
 	league_guide_npc.name = "CitadelLeagueGuide"
 	league_guide_npc.npc_role = "guide"
 	league_guide_npc.owner_hub = self
-	league_guide_npc.position = Vector2(-128.0, 96.0)
+	league_guide_npc.position = Vector2(-60, 110)
 	league_guide_npc.set_meta("character_role", "trial_guide")
 	league_guide_npc.set_meta("base_facing", Vector2.RIGHT)
 	plaza.add_child(league_guide_npc)
@@ -179,23 +188,23 @@ func _populate_preset_contents() -> void:
 	var foyer_specs: Array[Dictionary] = [
 		{
 			"name": "CitadelHonorGuardWest", "id": "citadel_honor_guard_w", "display": "Accord Guard Rowan",
-			"role": "rowan", "pos": Vector2(-50.0, -94.0), "facing": Vector2.DOWN,
+			"role": "rowan", "pos": Vector2(-72, -158), "facing": Vector2.DOWN,
 			"lines": ["Stand proud, Challenger! Once all four Epoch Councilors yield, the Storm-Glass Lift behind us ascends directly to Apex Observatory Summit!"],
 		},
 		{
 			"name": "CitadelHonorGuardEast", "id": "citadel_honor_guard_e", "display": "Accord Guard Odessa",
-			"role": "odessa", "pos": Vector2(50.0, -94.0), "facing": Vector2.DOWN,
+			"role": "odessa", "pos": Vector2(72, -158), "facing": Vector2.DOWN,
 			"lines": ["Grand Warden Ernest watched your progress all across the Kindle Isles — though rumor says your rival arrived just ahead of you!"],
 		},
 		{
 			"name": "CitadelChallengerBram", "id": "citadel_challenger_bram", "display": "Veteran Bram",
-			"role": "flint", "pos": Vector2(-102.0, 102.0), "facing": Vector2.RIGHT,
-			"lines": ["Phew! Magnus's Volcanic Cathedral scorched half my party, and Dot's Monolith Vault hits like an asteroid! Stock Full Restores at the right kiosk before stepping through!"],
+			"role": "flint", "pos": Vector2(-207, 149), "facing": Vector2.RIGHT,
+			"lines": ["See that scorch mark on my cuff? Magnus. I changed my team three times before I thought to bring a Burn Heal."],
 		},
 		{
 			"name": "CitadelScoutTessa", "id": "citadel_scout_tessa", "display": "Challenger Tessa",
-			"role": "scout_female", "pos": Vector2(128.0, 96.0), "facing": Vector2.LEFT,
-			"lines": ["You can challenge Magnus, Pearl, Hugo, and Dot in any order! Remember the League rule: once you start a run, the Nurse locks healing until you finish or reset!"],
+			"role": "scout_female", "pos": Vector2(207, 149), "facing": Vector2.LEFT,
+			"lines": ["My little brother made me promise I'd start with Dolores. He wants to know if the vault really shakes when Ankylith takes a step."],
 		},
 	]
 	for fspec in foyer_specs:
@@ -222,7 +231,7 @@ func _populate_preset_contents() -> void:
 	cit_pet.behavior = "nap"
 	cit_pet.sprite_height_m = 0.84
 	cit_pet.facing_flip_h = true
-	cit_pet.position = Vector2(106.0, 104.0)
+	cit_pet.position = Vector2(172, 158)
 	cit_pet.flavor_lines = PackedStringArray([
 		"The Epoch Citadel's ceremonial golden Gildodon gleams warmly under the cathedral lights and lets out a dignified hum!",
 	])
@@ -324,7 +333,7 @@ func refresh_hub_state() -> void:
 
 	if is_instance_valid(_status_label):
 		if all_done:
-			_status_label.text = "EPOCH COUNCIL: %d / %d CLEARED — CENTRAL ELEVATOR ACTIVE!" % [cleared_count, total_count]
+			_status_label.text = "COUNCIL %d/%d  •  NORTH LIFT OPEN" % [cleared_count, total_count]
 			_status_label.add_theme_color_override("font_color", Color(0.45, 0.98, 0.88))
 		else:
 			_status_label.text = "EPOCH COUNCIL: %d / %d CLEARED" % [cleared_count, total_count]
@@ -595,12 +604,11 @@ func interact_league_guide() -> void:
 			GameState.set_flag(gift_flag, true, false)
 		if AudioManager != null:
 			AudioManager.play_jingle("key_item")
-		lines.append("Yo, future Epoch Champion! You made it all the way to the Epoch Citadel Plaza!")
-		lines.append("Take this complimentary Full Restore for the gauntlet ahead! (Placed in your Bag.)")
+		lines.append("This Full Restore is yours. My first time here, I needed one more than I packed.")
 	else:
-		lines.append("Stay sharp, future Epoch Champion! Here's your Epoch Council dossier:")
-	lines.append("Challenge all 4 Councilors in ANY order — Magnus (Triassic Fire), Pearl (Jurassic Canopy), Hugo (Cretaceous Storm), and Dot (Tectonic Archon).")
-	lines.append("Heal with the Nurse on the left & stock up with the Quartermaster on the right BEFORE entering your first chamber. Beat all 4 to unlock the Central Storm-Glass Elevator to the Champion!")
+		lines.append("Each win turns a gate gold. See the paths running into the shell? Those are your four keys.")
+	lines.append("On the left you'll find Magnus by the flames and Pearl under the leaves. On the right, Hugo has the lightning and Dolores has the amber.")
+	lines.append("Heal on the left and buy supplies on the right before you start. Win all four in any order, then ride the lift at the far end.")
 	_show_citadel_dialogue("LEAGUE GUIDE CLYDE", lines, "scientist")
 
 

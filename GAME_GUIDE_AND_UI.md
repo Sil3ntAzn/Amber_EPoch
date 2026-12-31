@@ -52,7 +52,8 @@ Welcome to **Pokémon: Amber Epoch**, a **Pokémon Black 2 & White 2–style 2.5
 5. **Gameplay Options (`Options` Menu — `O` key)**:
    - **Perfect 31 IVs (Zero Grinding)**: Forces `31/31/31/31/31/31` IVs on all existing party members and every future catch, starter, fossil revival, and fusion.
    - **Nuzlocke Mode**: Enforces **1 capture per Zone/Route** (with **Shiny Clause** exception!) and sends fainted creatures permanently to the **Fallen Memorial Box** (`☠ FALLEN`).
-   - **New Game+ (`NG+`)**: Restarts the story from Fernhollow Town while carrying over your **Pokédex, Shinies, Hidden Abilities, Field Gear, and Lv. 5 Epoch Hatchling pack** (+5 Prime Splicers & +3 Epoch Orbs), scaling wilds/trainers/bosses up each NG+ cycle!
+   - **Save slots** — Keep up to four journeys. The separate autosave remembers the slot it came from. Saving inside the Citadel preserves earned gates. Leaving the League or losing the challenge resets them.
+   - **New Game+** — Beat the Champion, then select the star on the title screen. Choose an empty destination to keep the original journey. The new story begins in Basalt Haven with no badges. Your party and boxed Pokémon can return to AmberBox at Level 5 in their base forms, keeping Shinies and fusions. You can independently bring your Dex and unlocks, including money and TMs. Harder battles are optional and raise enemy levels by 20% per cycle, up to 60% and the level limit. Beat the Champion in the new journey to unlock the next cycle.
 
 ---
 

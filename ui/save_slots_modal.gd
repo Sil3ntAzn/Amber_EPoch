@@ -92,10 +92,12 @@ func _exit_tree() -> void:
 func _refresh_ng_defaults() -> void:
 	_ng_eligible_slots = GameState.get_ng_plus_eligible_slots() if GameState != null else []
 	if not _ng_eligible_slots.is_empty():
-		if not _ng_eligible_slots.has(_ng_source_slot):
+		if selected_slot in _ng_eligible_slots:
+			_ng_source_slot = selected_slot
+		elif not _ng_eligible_slots.has(_ng_source_slot):
 			_ng_source_slot = _ng_eligible_slots[0]
 		# Prefer currently selected slot if empty, else first empty slot so original post-game save stays intact!
-		if not GameState.has_save_file(GameState.get_save_slot_path(selected_slot)):
+		if selected_slot >= 0 and not GameState.has_save_file(GameState.get_save_slot_path(selected_slot)):
 			_ng_target_slot = selected_slot
 		else:
 			_ng_target_slot = _ng_source_slot
@@ -243,7 +245,7 @@ func _build_ng_wizard_contents() -> void:
 	_ng_view.add_child(intro_box)
 
 	var intro_lbl := Label.new()
-	intro_lbl.text = "INFINITE FUSION NEW GAME+: Carry over your Pokémon to AmberBox (devolved to Lv.5 base stage — preserving Shinies & Fusions!), plus Paleodex, Shiny Charm & Unlocks into a fresh story!"
+	intro_lbl.text = "Start the story again. Choose an empty slot to keep your Champion save."
 	intro_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_lbl(intro_lbl, 5, Color("#BEEFFF"), false)
 	intro_box.add_child(intro_lbl)
@@ -301,10 +303,10 @@ func _build_ng_wizard_contents() -> void:
 
 	# 4 Carry-Over Option Rows
 	var opt_defs := [
-		{ "key": "carry_pokemon",    "label": "Carry Pokémon -> AmberBox (Lv.5 Base Stage, Keep Shinies & Fusions)" },
+		{ "key": "carry_pokemon",    "label": "AmberBox at Lv. 5 (keep Shinies and fusions)" },
 		{ "key": "carry_dex",        "label": "Carry Paleodex, Fusion Dex, Custom Sprites & Shiny Charm" },
 		{ "key": "carry_unlocks",    "label": "Carry Money, BP, Relics, TMs, Wardrobe & DNA Splicers" },
-		{ "key": "scaled_challenge", "label": "NG+ Scaled Challenge (+20% Enemy Levels per Cycle)" },
+		{ "key": "scaled_challenge", "label": "Harder battles (+20% per cycle, up to +60%)" },
 	]
 	_ng_opt_btns.clear()
 	for od in opt_defs:
@@ -751,7 +753,7 @@ func _refresh_ng_wizard_ui() -> void:
 			b.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT if on else Color("#8E887C"))
 	if is_instance_valid(_ng_summary_lbl):
 		var cyc_lbl := "NG+" if next_cycle == 1 else ("NG+%d" % next_cycle)
-		_ng_summary_lbl.text = "CYCLE: %s  •  %d Pokémon -> Lv.5 Base Stage in AmberBox  •  Fresh Random Shiny Legendary!" % [cyc_lbl, total_mon if _ng_carry_pokemon else 0]
+		_ng_summary_lbl.text = "%s  •  %d Pokémon in storage  •  A new Shiny Legendary awaits" % [cyc_lbl, total_mon if _ng_carry_pokemon else 0]
 
 
 func _cycle_ng_source(delta: int) -> void:
@@ -878,7 +880,10 @@ func _on_delete_selected_pressed() -> void:
 
 func _on_ng_launch_pressed() -> void:
 	if GameState.has_save_file(GameState.get_save_slot_path(_ng_target_slot)):
-		_show_confirm("overwrite_ng", _ng_target_slot, "START NEW GAME+ IN SLOT %d?" % (_ng_target_slot + 1), "Slot %d already has a save file. Overwrite it with your New Game+ run?" % (_ng_target_slot + 1))
+		var warning := "Replace the existing save in slot %d with your new run?" % (_ng_target_slot + 1)
+		if _ng_target_slot == _ng_source_slot:
+			warning = "This will replace your Champion save. Choose an empty slot to keep both journeys."
+		_show_confirm("overwrite_ng", _ng_target_slot, "START NEW GAME+ IN SLOT %d?" % (_ng_target_slot + 1), warning)
 		return
 	_emit_ng_confirmed()
 

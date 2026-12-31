@@ -67,7 +67,7 @@ func _ready() -> void:
 	_title_text = "APEX OBSERVATORY SUMMIT"
 	if GameState != null and (
 		GameState.pending_completed_trial_id.strip_edges().to_lower() == "champion_vex"
-		or bool(GameState.get_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, false))
+		or (bool(GameState.get_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, false)) and not GameState.all_councilors_cleared())
 	):
 		_cutscene_triggered = true
 
@@ -210,7 +210,7 @@ func _on_observatory_trigger_entered(body: Node) -> void:
 		return
 	if GameState != null and (
 		GameState.pending_completed_trial_id.strip_edges().to_lower() == "champion_vex"
-		or bool(GameState.get_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, false))
+		or (bool(GameState.get_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, false)) and not GameState.all_councilors_cleared())
 	):
 		_cutscene_triggered = true
 		if is_instance_valid(observatory_trigger):
@@ -253,6 +253,9 @@ func is_cutscene_running() -> bool:
 
 
 func check_pending_champion_victory() -> Dictionary:
+	if GameState.pending_completed_trial_id == "resume_champion_ceremony":
+		GameState.pending_completed_trial_id = ""
+		return on_champion_vex_defeated(true, true)
 	if GameState.pending_completed_trial_id.strip_edges().to_lower() == "champion_vex":
 		GameState.pending_completed_trial_id = ""
 		return on_champion_vex_defeated()
@@ -408,7 +411,7 @@ func build_champion_vex_roster() -> Array[Dictionary]:
 	return roster
 
 
-func on_champion_vex_defeated(open_ceremony: bool = true) -> Dictionary:
+func on_champion_vex_defeated(open_ceremony: bool = true, resume_record: bool = false) -> Dictionary:
 	_cutscene_triggered = true
 	_cutscene_running = false
 	if is_instance_valid(observatory_trigger):
@@ -417,7 +420,7 @@ func on_champion_vex_defeated(open_ceremony: bool = true) -> Dictionary:
 		player.set_movement_locked(true)
 
 	GameState.set_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, true, false)
-	var result: Dictionary = GameState.complete_champion_run(auto_save_on_victory)
+	var result: Dictionary = GameState.complete_champion_run(auto_save_on_victory, resume_record)
 	if open_ceremony:
 		var hall_rec: Dictionary = result.get("record", {}) as Dictionary
 		active_hall_popup = HallOfEpochsPopup.new(hall_rec, pixel_font)

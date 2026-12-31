@@ -22,6 +22,7 @@ signal dialogue_requested(speaker_name: String, lines: Array[String])
 @export var can_rematch: bool = false
 @export var is_apex_trial: bool = false
 @export var apex_trial_id: String = ""
+var gym_trial_id: String = ""
 @export var is_doubles_battle: bool = false
 @export var trainer_archetype: String = ""
 @export var intro_lines: Array[String] = ["Our eyes met! Let's battle!"]
@@ -661,6 +662,8 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 		"habitat_id": GameState.current_habitat_id,
 		"weather": GameState.current_overworld_weather,
 	}
+	if not gym_trial_id.is_empty():
+		FieldEffectManager.configure_gym(context, gym_trial_id)
 	challenge_started.emit(trainer_id, context)
 
 	if auto_launch_battle and not battle_scene_path.is_empty():

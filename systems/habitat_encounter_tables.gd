@@ -554,6 +554,8 @@ static func get_nocturnal_held_item_bonus(hours_override: float = -1.0) -> float
 # Wardens 4–5, 6–7 and 8 respectively. Do not increase early biome levels.
 static func field_pool_id(habitat: String, map_id: String) -> String:
 	match map_id:
+		"caldera_flats":
+			if habitat == "basalt_caldera": return "caldera_flats"
 		"fernwood_canopy":
 			if habitat == "sunlit_canopy": return "canopy_basin"
 		"storm_glass_lattice":
@@ -594,6 +596,10 @@ static func get_zone_level_band_override(zone_id: String) -> Vector2i:
 	var rz := zone_id.strip_edges().to_lower()
 	if rz.is_empty() and GameState != null:
 		rz = str(GameState.current_zone_id).strip_edges().to_lower()
+	# The western approach opens after Monty. Keep it trainable on the
+	# first visit, without downgrading the shared volcanic biome elsewhere.
+	if rz == "caldera_flats" and GameState != null and not GameState.is_trial_cleared("trial_02_mirei"):
+		return Vector2i(14, 18)
 	if LATE_ZONE_LEVEL_BANDS.has(rz):
 		return LATE_ZONE_LEVEL_BANDS[rz] as Vector2i
 	return Vector2i(-1, -1)

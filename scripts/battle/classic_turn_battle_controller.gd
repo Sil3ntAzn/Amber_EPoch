@@ -198,6 +198,7 @@ func _sync_doubles_focus_plate() -> void:
 
 
 func activate(initial_message: String = "") -> void:
+	_escape_attempts = 0
 	if arena_scene == null or not is_instance_valid(arena_scene):
 		return
 	active = true

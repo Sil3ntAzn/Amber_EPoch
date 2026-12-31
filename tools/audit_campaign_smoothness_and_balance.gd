@@ -77,7 +77,12 @@ func _validate_roster(label: String, roster: Array, expected_min_lv: int, expect
 		var lv := int(mon.get("level", 0))
 		min_lv = mini(min_lv, lv)
 		max_lv = maxi(max_lv, lv)
-		if not GameState.has_species(sp):
+		if mon.get("is_fused", false):
+			var head := str(mon.get("head_id", ""))
+			var body := str(mon.get("body_id", ""))
+			if not GameState.has_species(head) or not GameState.has_species(body) or sp != head + "_" + body:
+				bad_species.append(sp)
+		elif not GameState.has_species(sp):
 			bad_species.append(sp)
 		var mvs: Array = mon.get("moves", []) as Array
 		if mvs.size() < 2:
@@ -368,27 +373,30 @@ func _run_audit() -> void:
 			_issue("QuestManager has %d quest texts that still contain 'Rory' after format_story_text()" % q_fmt_bad)
 
 	# ------------------------------------------------------------------
-	# 7. NATURAL XP CURVE CHECK (Simulated Act 1 -> League)
+	# 7. ROUTE 1 AND QUARRY GYM XP CHECK
 	# ------------------------------------------------------------------
 	print("\n--- 7. NATURAL XP & LEVEL-UP PROGRESSION SIMULATION ---")
 	var test_mon := GameState.create_creature("kindlony", 5, "hardy")
 	var start_lv := int(test_mon["level"])
-	# Simulate 8 wilds + 4 Route 1 trainer mons before Gym 1
+	# Route 1 and all four quarry trainers. Include level scaling, one
+	# on-field starter, no rematches, no items and no perfect win at the lab.
 	var bcfg := BalanceConfig.get_active()
 	GameState.party = [test_mon]
 	GameState.cleared_apex_trials.clear()
-	var total_xp_g1 := 0
-	for _w in range(8):
-		var xw := bcfg.compute_battle_base_xp(6, "wild")
-		total_xp_g1 += xw
-		GameState.award_party_exp(0, xw, false)
-	for _t in range(4):
-		var xt := bcfg.compute_battle_base_xp(7, "trainer")
-		total_xp_g1 += xt
-		GameState.award_party_exp(0, xt, false)
+	var fights := {
+		"wild": [3, 4, 4, 5, 5, 5, 6, 6],
+		"trainer": [4, 6, 5, 7, 7],
+		"quarry": [8, 9, 9, 10, 10, 9, 10],
+	}
+	for segment in fights:
+		for level in fights[segment]:
+			var base := bcfg.compute_battle_base_xp(level, "wild" if segment == "wild" else "trainer")
+			var xp := bcfg.compute_scaled_recipient_xp(base, level, GameState.party[0].level)
+			GameState.award_party_exp(0, xp, false)
+		print("  After %s battles, starter Lv.%d" % [segment, GameState.party[0].level])
 	var lv_at_g1 := int(GameState.party[0]["level"])
-	print("  Pre-Gym1 (Lv.%d + 8 wilds + 4 trainer mons = %d base XP) -> Lv.%d (Gym 1 Ace Lv.14)" % [start_lv, total_xp_g1, lv_at_g1])
-	if lv_at_g1 < 10 or lv_at_g1 > 16:
+	print("  Starter Lv.%d -> Lv.%d before Monty's Lv.12 Basaltrike" % [start_lv, lv_at_g1])
+	if lv_at_g1 < 10 or lv_at_g1 > 14:
 		_warn("Pre-Gym1 natural level Lv.%d may be off-pace vs Gym 1" % lv_at_g1)
 	else:
 		_pass("Pre-Gym1 natural level progression lands smoothly at Lv.%d" % lv_at_g1)
@@ -400,4 +408,4 @@ func _run_audit() -> void:
 	for w in _warnings:
 		print("  [WARN] %s" % w)
 	print("========================================================================")
-	get_tree().quit(0)
+	get_tree().quit(int(not _issues.is_empty()))

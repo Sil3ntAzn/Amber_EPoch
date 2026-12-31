@@ -997,60 +997,90 @@ static func _build_amber_preserve_dome(stage: Node3D, anims: Array[Dictionary], 
 # ==============================================================================
 
 static func _build_epoch_citadel_hub(stage: Node3D, anims: Array[Dictionary], extra_refs: Dictionary) -> void:
-	## Inspired by Pokémon BW2 Unova League Courtyard × Indigo Plateau Grand Cathedral:
-	## Dark polished obsidian-marble & carved-bronze monumental hall, glowing Ammonite League Seal,
-	## 4 distinct Elemental Council Portal Shrines, towering Starlit Clerestory Lancets, and a
-	## translucent Storm-Glass Observatory Lift Spire ascending toward the Prime Sovereign Summit!
+	const Hall := preload("res://scripts/hd2d/citadel_art.gd")
 	var pal := _palette()
-	var hub_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#586078"), Vector3(5.6, 4.2, 1.0), 0.52, true)
-	var hub_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#464D64"), Vector3(4.5, 2.4, 1.0), 0.72, true)
-	var hub_dado := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#363B50"), Vector3(4.5, 1.2, 1.0), 0.66, true)
+	var hub_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lab_obsidian_deck.png", Color("#BFCFE4"), Vector3(9.5, 7.0, 1.0), 0.75, false, Color.BLACK, 0.0, true, 0.34)
+	var hub_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#464D64"), Vector3(7.2, 2.6, 1.0), 0.72, true)
+	var hub_dado := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#363B50"), Vector3(7.2, 1.2, 1.0), 0.66, true)
 	var fluted_col := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/pillar_fluted_petroglyph.png", Color("#888BA4"), Vector3(1.8, 2.6, 1.0), 0.62, true)
 	var gold_inlay := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_solar_ziggurat.png", Color("#D2A44C"), Vector3(2.8, 2.8, 1.0), 0.42, true)
 	var brass: Material = pal["brass"] as Material
-	var crimson_rug := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#94202C"), Vector3(2.0, 3.6, 1.0), 0.86, false)
+	var crimson_rug := HD2DEnvironment.make_velvet_mat(false, Vector3(1, 4, 1))
+	crimson_rug.albedo_color = Color("#B17D88")
 
-	_build_monumental_hall_shell(stage, 11.5, 8.125, 4.65, hub_floor, hub_wall, brass, hub_dado, Color("#D8E6FF"), 1.02)
+	_build_monumental_hall_shell(stage, Hall.HALL_SIZE.x * PX_TO_M, Hall.HALL_SIZE.y * PX_TO_M, 5.4, hub_floor, hub_wall, brass, hub_dado, Color("#E1EAFF"), 0.90)
 
-	# Starlit Twilight & Golden-Horizon Gothic Clerestory Lancet Windows along North Cathedral Wall!
-	var lancet_mat := _make_window_mat("res://assets/tiles/legendary_shrines/skybox_polar_aurora_chasm.png", Color("#84D4FF"), 0.66)
-	for wx: float in [-3.10, 0.0, 3.10]:
-		var ww := 2.25 if wx == 0.0 else 1.72
-		var wh := 2.85 if wx == 0.0 else 2.38
-		HD2DEnvironment.add_box(stage, Vector3(ww + 0.26, wh + 0.24, 0.18), Vector3(wx, 2.62, -3.96), hub_dado)
-		HD2DEnvironment.add_box(stage, Vector3(ww + 0.36, 0.14, 0.28), Vector3(wx, 1.22, -3.92), brass)
-		HD2DEnvironment.add_box(stage, Vector3(ww + 0.36, 0.14, 0.28), Vector3(wx, 2.62 + wh * 0.5 + 0.06, -3.92), brass)
-		HD2DEnvironment.add_quad_screen(stage, Vector2(ww, wh), Vector3(wx, 2.62, -3.86), lancet_mat)
-		stage.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.50, -2.65), 1.45, 4.3, Vector3(22.0, -10.0 if wx < 0.0 else (10.0 if wx > 0.0 else 0.0), 10.0), Color("#9CE0FF"), 0.10))
+	# The north gallery frames the lift. Keep bright glass above the trainers.
+	var sky := _make_window_mat("res://assets/tiles/legendary_shrines/skybox_polar_aurora_chasm.png", Color("#6595CF"), 0.35)
+	for wx: float in [-7.3, -3.6, 0.0, 3.6, 7.3]:
+		var width := 2.5 if wx == 0.0 else 2.04
+		var top := 4.78 if wx == 0.0 else 4.35
+		HD2DEnvironment.add_box(stage, Vector3(width + 0.24, top - 1.0, 0.18), Vector3(wx, 0.6 + top * 0.5, -6.84), hub_dado)
+		HD2DEnvironment.add_quad_screen(stage, Vector2(width, top - 1.35), Vector3(wx, 0.675 + top * 0.5, -6.73), sky)
+		for trim_y in [1.32, top]:
+			HD2DEnvironment.add_box(stage, Vector3(width + 0.4, 0.12, 0.27), Vector3(wx, trim_y, -6.72), brass)
+		for bar: float in [-0.33, 0.33]:
+			HD2DEnvironment.add_box(stage, Vector3(0.054, top - 1.35, 0.06), Vector3(wx + bar * width, 0.675 + top * 0.5, -6.66), brass, false)
+		HD2DEnvironment.add_box(stage, Vector3(0.54, 0.54, 0.08), Vector3(wx, top - 0.56, -6.66), gold_inlay, false, Vector3(0, 0, 45))
+		if absf(wx) < 5.0:
+			stage.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.50, -5.46), 1.65, 5.0, Vector3(22, -wx * 3.0, 10), Color("#9CE0FF"), 0.075))
 
-	# Grand Ammonite League Plaza Mosaic, Golden Radiating Tracks & Imperial Entrance Carpet!
-	_add_cyl(stage, 2.75, 2.82, 0.024, 36, Vector3(0.0, 0.012, -0.60), gold_inlay, false)
-	HD2DEnvironment.add_quad_screen(stage, Vector2(5.1, 5.1), Vector3(0.0, 0.028, -0.60), HD2DEnvironment.make_ammonite_plaza_mosaic_mat(), Vector3(-90.0, 0.0, 0.0))
-	HD2DEnvironment.add_box(stage, Vector3(1.88, 0.024, 2.85), Vector3(0.0, 0.012, 2.55), gold_inlay, false)
-	HD2DEnvironment.add_box(stage, Vector3(1.52, 0.030, 2.72), Vector3(0.0, 0.015, 2.55), crimson_rug, false)
+	# Two ranks of pennants between the panes, outside the lift silhouette.
+	for sx: float in [-1.0, 1.0]:
+		for wx: float in [1.93, 5.42]:
+			var pennant := Vector3(sx * wx, 3.35, -5.86)
+			HD2DEnvironment.add_box(stage, Vector3(0.86, 2.58, 0.06), pennant, crimson_rug, false)
+			HD2DEnvironment.add_box(stage, Vector3(1.08, 0.10, 0.10), pennant + Vector3.UP * 1.29, brass, false)
+			for edge in [-1, 1]:
+				HD2DEnvironment.add_box(stage, Vector3(0.05, 2.58, 0.08), pennant + Vector3(0.39 * edge, 0, 0), brass, false)
+			HD2DEnvironment.add_box(stage, Vector3(0.42, 0.42, 0.08), pennant + Vector3(0, -0.3, 0.03), gold_inlay, false, Vector3(0, 0, 45))
+
+	# The eight enamel stones on the carpet represent the Warden emblems.
+	HD2DEnvironment.add_box(stage, Vector3(2.96, 0.012, 11.53), Vector3(0, 0.006, 1.28), gold_inlay, false)
+	HD2DEnvironment.add_box(stage, Vector3(2.78, 0.018, 11.53), Vector3(0, 0.009, 1.28), crimson_rug, false)
+	for side: float in [-1.0, 1.0]:
+		HD2DEnvironment.add_box(stage, Vector3(0.034, 0.023, 11.5), Vector3(side * 1.18, 0.012, 1.28), brass, false)
+	for i in 8:
+		var jewel := HD2DEnvironment.make_emissive_mat(Color(["#FFBD5D","#CA89FF","#64DCFF","#F4E87B","#55D890","#A4BCF6","#FD7549","#D6ABEF"][i]), 0.48)
+		var pt := Vector3(1.28 if i % 2 else -1.28, 0.023, 2.96 + floori(i / 2.0) * 1.04)
+		HD2DEnvironment.add_box(stage, Vector3(0.32, 0.014, 0.32), pt, brass, false, Vector3(0, 45, 0))
+		HD2DEnvironment.add_box(stage, Vector3(0.20, 0.016, 0.20), pt + Vector3.UP * 0.01, jewel, false, Vector3(0, 45, 0))
+	_add_cyl(stage, 2.36, 2.4, 0.036, 48, Vector3(0, 0.018, 0), gold_inlay, false)
+	HD2DEnvironment.add_quad_screen(stage, Vector2(4.48, 4.48), Vector3(0, 0.052, 0), HD2DEnvironment.make_ammonite_plaza_mosaic_mat(), Vector3(-90, 0, 0))
 
 	# Four Distinct Elemental Council Portal Shrines (1:1 with CHAMBER_SPECS!)
 	var portals: Array[Dictionary] = [
-		{ "id": "kaelen", "pos": Vector2(-112, -56), "col": Color("#FF6A24"), "pillar_tex": "res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", "tint": Color("#644440") },
-		{ "id": "lyra",   "pos": Vector2(-112, 32),  "col": Color("#46EC82"), "pillar_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",                  "tint": Color("#486654") },
-		{ "id": "vance",  "pos": Vector2(112, -56),  "col": Color("#34E4FF"), "pillar_tex": "res://assets/tiles/bw2/lab_obsidian_deck.png",                  "tint": Color("#3E5470") },
-		{ "id": "petra",  "pos": Vector2(112, 32),   "col": Color("#FFB838"), "pillar_tex": "res://assets/tiles/legendary_shrines/pillar_fluted_petroglyph.png","tint": Color("#7C6848") },
+		{ "id": "kaelen", "col": Color("#FF6A24"), "pillar_tex": "res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", "tint": Color("#644440") },
+		{ "id": "lyra",   "col": Color("#46EC82"), "pillar_tex": "res://assets/tiles/bw2/mossy_cobble_hd2d.png",                  "tint": Color("#486654") },
+		{ "id": "vance",  "col": Color("#34E4FF"), "pillar_tex": "res://assets/tiles/bw2/lab_obsidian_deck.png",                  "tint": Color("#3E5470") },
+		{ "id": "petra",  "col": Color("#FFB838"), "pillar_tex": "res://assets/tiles/legendary_shrines/pillar_fluted_petroglyph.png","tint": Color("#7C6848") },
 	]
 	for pi in range(portals.size()):
 		var pd := portals[pi]
-		var p3 := _m(pd["pos"] as Vector2)
+		var p3 := _m(Hall.DOORS[pd.id])
 		var cleared := GameState != null and GameState.is_councilor_cleared(str(pd["id"]))
 		var col: Color = Color("#FFE066") if cleared else (pd["col"] as Color)
 		var shrine_stone := HD2DEnvironment.make_pixel_mat(str(pd["pillar_tex"]), pd["tint"] as Color, Vector3(1.8, 2.2, 1.0), 0.70, true)
-		var pmat := HD2DEnvironment.make_emissive_mat(col, 0.96 if cleared else 0.84)
-		# Glowing elemental floor conduit connecting central Ammonite Mosaic directly to each Shrine!
-		var side_sign := -1.0 if p3.x < 0.0 else 1.0
-		HD2DEnvironment.add_box(stage, Vector3(1.85, 0.024, 0.44), Vector3(p3.x - side_sign * 1.48, 0.012, p3.z), hub_dado, false)
-		HD2DEnvironment.add_box(stage, Vector3(1.75, 0.032, 0.14), Vector3(p3.x - side_sign * 1.48, 0.016, p3.z), pmat, false)
+		var pmat := HD2DEnvironment.make_emissive_mat(col.darkened(0.27), 0.45)
+		var pad := pmat.duplicate() as StandardMaterial3D
+		pad.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pad.albedo_color = col.lerp(Color("#FFFBDF"), 0.18)
+		Hall.add_gate_badge(stage, pd.id, p3 + Vector3(0, 2.84, 0.16))
+		# Inlaid channels join each gate to the rotating clock in the nave.
+		var direction := p3.normalized()
+		var length := p3.length() - 2.15
+		var mid := direction * (2.1 + length * 0.5)
+		var turn := Vector3(0, rad_to_deg(atan2(direction.x, direction.z)), 0)
+		HD2DEnvironment.add_box(stage, Vector3(0.72, 0.018, length), mid + Vector3.UP * 0.009, gold_inlay, false, turn)
+		HD2DEnvironment.add_box(stage, Vector3(0.64, 0.024, length), mid + Vector3.UP * 0.012, hub_dado, false, turn)
+		for edge in [-1, 1]:
+			var offset: Vector3 = Vector3(direction.z, 0, -direction.x) * edge * 0.23
+			HD2DEnvironment.add_box(stage, Vector3(0.035, 0.03, length), mid + offset + Vector3.UP * 0.015, pmat, false, turn)
 		# Two-tier octagonal carved shrine plinth + glowing portal sigil pad
 		_add_cyl(stage, 1.02, 1.14, 0.14, 16, p3 + Vector3(0.0, 0.07, 0.0), shrine_stone)
 		_add_cyl(stage, 0.80, 0.86, 0.06, 16, p3 + Vector3(0.0, 0.17, 0.0), brass)
-		_add_cyl(stage, 0.62, 0.62, 0.030, 16, p3 + Vector3(0.0, 0.215, 0.0), pmat, false)
+		_add_cyl(stage, 0.62, 0.62, 0.030, 16, p3 + Vector3(0.0, 0.215, 0.0), pad, false)
+		_add_cyl(stage, 0.46, 0.46, 0.024, 16, p3 + Vector3(0.0, 0.227, 0.0), shrine_stone, false)
 		# Monumental twin carved elemental shrine pillars + gilded pediment arch
 		for sx: float in [-0.78, 0.78]:
 			HD2DEnvironment.add_box(stage, Vector3(0.38, 0.20, 0.38), p3 + Vector3(sx, 0.22, -0.18), brass)
@@ -1070,16 +1100,16 @@ static func _build_epoch_citadel_hub(stage: Node3D, anims: Array[Dictionary], ex
 		_add_cyl(lantern, 0.22, 0.10, 0.24, 6, Vector3(0.0, -0.12, 0.0), pmat, false)
 		_add_cyl(lantern, 0.26, 0.26, 0.05, 8, Vector3(0.0, 0.0, 0.0), brass)
 		_add_cyl(lantern, 0.16, 0.05, 0.12, 8, Vector3(0.0, -0.28, 0.0), brass)
-		HD2DEnvironment.add_omni_glow(stage, p3 + Vector3(0.0, 1.65, 0.28), col, 1.25, 4.8)
+		HD2DEnvironment.add_omni_glow(stage, p3 + Vector3(0.0, 1.65, 0.28), col, 0.76, 3.75)
 		anims.append({ "kind": "bob_node", "node": lantern, "base_y": 1.62, "amp": 0.05, "speed": 2.4, "phase": float(pi) * 1.1 })
 
-	# Central Storm-Glass Observatory Lift Spire (0, -24) with Translucent Energy Column & Concentric Halo Rings!
-	var lift_p := _m(Vector2(0, -24))
+	# Storm-glass crown lift at the head of the ceremonial aisle.
+	var lift_p := _m(Hall.LIFT)
 	var unlocked := GameState != null and GameState.all_councilors_cleared()
 	var lift_col := Color("#FFD048") if unlocked else Color("#3AD8FF")
 	_add_cyl(stage, 1.38, 1.54, 0.22, 24, lift_p + Vector3(0.0, 0.11, 0.0), hub_dado)
 	_add_cyl(stage, 1.12, 1.18, 0.10, 24, lift_p + Vector3(0.0, 0.26, 0.0), brass)
-	var lift_mat := HD2DEnvironment.make_emissive_mat(lift_col, 0.92 if unlocked else 0.72)
+	var lift_mat := HD2DEnvironment.make_emissive_mat(lift_col.darkened(0.42), 0.46)
 	_add_cyl(stage, 0.92, 0.92, 0.04, 24, lift_p + Vector3(0.0, 0.32, 0.0), lift_mat, false)
 	_add_cyl(stage, 0.56, 0.56, 0.048, 24, lift_p + Vector3(0.0, 0.325, 0.0), brass, false)
 	_add_cyl(stage, 0.44, 0.44, 0.054, 24, lift_p + Vector3(0.0, 0.328, 0.0), lift_mat, false)
@@ -1106,32 +1136,37 @@ static func _build_epoch_citadel_hub(stage: Node3D, anims: Array[Dictionary], ex
 		stage.add_child(ring_mi)
 		anims.append({ "kind": "bob_node", "node": ring_mi, "base_y": ring_y, "amp": 0.06, "speed": 2.2, "phase": float(ri) * 1.4 })
 	anims.append({ "kind": "pulse_emissive", "mat": lift_mat, "base": 0.56 if unlocked else 0.44, "amp": 0.16, "speed": 3.2, "phase": 0.0 })
-	HD2DEnvironment.add_omni_glow(stage, lift_p + Vector3(0.0, 1.75, 0.0), lift_col, 1.55, 6.2)
+	HD2DEnvironment.add_omni_glow(stage, lift_p + Vector3(0.0, 1.75, 0.0), lift_col, 0.66, 4.8)
 
-	# Soaring Cathedral Columns, Reception Kiosks (League Nurse & Quartermaster) & Monumental Braziers!
+	# Monumental colonnade and hanging velvet, away from the paths to each gate.
 	for side: float in [-1.0, 1.0]:
-		_add_cyl(stage, 0.30, 0.36, 4.45, 10, Vector3(side * 4.85, 2.225, -3.35), fluted_col)
-		HD2DEnvironment.add_box(stage, Vector3(0.84, 0.18, 0.84), Vector3(side * 4.85, 0.09, -3.35), brass)
-		HD2DEnvironment.add_box(stage, Vector3(0.84, 0.18, 0.84), Vector3(side * 4.85, 4.36, -3.35), brass)
-		stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(side * 4.85, 0.0, 2.95), 1.00, true))
-		stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(side * 1.62, 0.0, -3.28), 0.96, true))
-		_add_framed_art(stage, Vector3(side * 5.56, 2.45, -0.45), Vector2(1.22, 0.86), "res://assets/interiors/dojo_honor_banner.png", pal, 90.0 if side < 0.0 else -90.0)
-	# Compact Carved-Bronze League Reception Counters flanking South Entrance Carpet (Nurse West, Quartermaster East)
-	var nurse_glow := HD2DEnvironment.make_emissive_mat(Color("#44E890"), 0.58)
-	var mart_glow := HD2DEnvironment.make_emissive_mat(Color("#46C8FF"), 0.58)
-	HD2DEnvironment.add_box(stage, Vector3(0.46, 0.64, 1.12), Vector3(-1.78, 0.32, 3.00), hub_dado)
-	HD2DEnvironment.add_box(stage, Vector3(0.54, 0.08, 1.20), Vector3(-1.78, 0.66, 3.00), brass)
-	HD2DEnvironment.add_box(stage, Vector3(0.06, 0.10, 0.88), Vector3(-1.53, 0.50, 3.00), nurse_glow, false)
-	HD2DEnvironment.add_box(stage, Vector3(0.46, 0.64, 1.12), Vector3(1.78, 0.32, 3.00), hub_dado)
-	HD2DEnvironment.add_box(stage, Vector3(0.54, 0.08, 1.20), Vector3(1.78, 0.66, 3.00), brass)
-	HD2DEnvironment.add_box(stage, Vector3(0.06, 0.10, 0.88), Vector3(1.53, 0.50, 3.00), mart_glow, false)
-	# Ceremonial Crimson-Gold North Heraldry Tapestries & Basalt Challenger Benches in SW/SE Foyer
-	for side_b: float in [-1.0, 1.0]:
-		HD2DEnvironment.add_box(stage, Vector3(0.76, 1.56, 0.06), Vector3(side_b * 3.85, 2.55, -3.76), pal["crimson"] as Material, false)
-		HD2DEnvironment.add_box(stage, Vector3(0.84, 0.12, 0.10), Vector3(side_b * 3.85, 3.36, -3.75), brass, false)
-		HD2DEnvironment.add_box(stage, Vector3(0.82, 0.08, 0.10), Vector3(side_b * 3.85, 1.76, -3.75), brass, false)
-		HD2DEnvironment.add_box(stage, Vector3(0.50, 0.36, 1.30), Vector3(side_b * 5.20, 0.18, 1.40), hub_dado)
-		HD2DEnvironment.add_box(stage, Vector3(0.56, 0.08, 1.38), Vector3(side_b * 5.20, 0.40, 1.40), pal["crimson"] as Material)
+		for x_pos in [1.92, 5.42, 8.74]:
+			var base := Vector3(side * x_pos, 0, -6.30)
+			_add_cyl(stage, 0.24, 0.33, 5.12, 12, base + Vector3.UP * 2.56, fluted_col)
+			for height in [0.15, 0.46, 4.76, 5.07]:
+				_add_cyl(stage, 0.40, 0.42, 0.16, 10, base + Vector3.UP * height, brass)
+		for row: float in [-4.65, -1.3, 2.05, 5.4]:
+			var anchor := Vector3(side * 9.18, 3.5, row)
+			HD2DEnvironment.add_box(stage, Vector3(0.10, 2.15, 1.22), anchor, crimson_rug, false)
+			for edge in [-1, 1]:
+				HD2DEnvironment.add_box(stage, Vector3(0.16, 0.10, 1.36), anchor + Vector3.UP * edge * 1.05, brass, false)
+			HD2DEnvironment.add_box(stage, Vector3(0.15, 0.58, 0.58), anchor, gold_inlay, false, Vector3(45, 0, 0))
+		stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(side * 8.2, 0, 4.75), 1.06, true))
+		stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(side * 7.94, 0, 0), 1.0, true))
+		var service := HD2DEnvironment.make_emissive_mat(Color("#5FF9A4") if side < 0 else Color("#61CCFF"), 0.24)
+		service.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var desk := Vector3(side * 3.5, 0, 4.22)
+		HD2DEnvironment.add_box(stage, Vector3(2.28, 0.65, 0.55), desk + Vector3.UP * 0.325, hub_dado)
+		HD2DEnvironment.add_box(stage, Vector3(2.4, 0.09, 0.64), desk + Vector3.UP * 0.69, brass)
+		HD2DEnvironment.add_box(stage, Vector3(2.10, 0.07, 0.06), desk + Vector3(0, 0.48, 0.28), service, false)
+		for stud in [-1, 1]:
+			HD2DEnvironment.add_box(stage, Vector3(0.1, 0.58, 0.09), desk + Vector3(stud * 1.04, 0.34, 0.27), brass, false)
+		HD2DEnvironment.add_box(stage, Vector3(1.54, 0.04, 0.52), desk + Vector3(-side * 0.33, 0.75, 0), hub_wall, false)
+		# Reception terminals and backlit cross / supply case symbols.
+		var terminal := desk + Vector3(side * 0.68, 1.03, 0)
+		HD2DEnvironment.add_box(stage, Vector3(0.59, 0.60, 0.22), terminal, hub_dado)
+		HD2DEnvironment.add_box(stage, Vector3(0.37, 0.12 if side < 0 else 0.26, 0.03), terminal + Vector3(0, 0, 0.116), service, false)
+		HD2DEnvironment.add_box(stage, Vector3(0.12, 0.37, 0.03), terminal + Vector3(0, 0.0 if side < 0 else 0.045, 0.124), service, false)
 	var _u := extra_refs
 
 

@@ -31,7 +31,7 @@ const SHOP_CATALOG: Dictionary = {
 			"name": "Hyper Potion",
 			"price": 1200,
 			"min_trials": 2,
-			"desc": "Restores 120 HP to a party member.",
+			"desc": "Restores 150 HP to a conscious party member.",
 		},
 		{
 			"id": "full_heal",

@@ -63,6 +63,23 @@ static func opponent(key: String, sid: String, level: int, item: String, role: S
 static func set_stage(ctx: Dictionary, key: String) -> void:
 	var seat: Dictionary = SEATS[key]
 	ctx.league_seat = key
+	# The chamber's ai_profile governs flavor. The real-time engine uses
+	# ai_tier for its decisions, and otherwise falls back to a wild opponent.
+	ctx.ai_tier = "superboss_apex" if key == "champion" else "warden_tactical"
+	ctx.opening_line = {
+		"kaelen": "Feel the heat through your soles? Good. So can they.",
+		"lyra": "Watch the grass. It always gives my first move away.",
+		"vance": "Start counting when you see the flash.",
+		"petra": "Go on. Find a crack in that armor.",
+		"champion": "You know my starter. Let's see how well.",
+	}[key]
+	ctx.in_battle_defeat_line = {
+		"kaelen": "Hear that rumble? Ashenmaw only purrs after a good fight.",
+		"lyra": "I was watching the leaves. You saw what was moving under them.",
+		"vance": "Two beats of silence. Even the storm stopped to listen.",
+		"petra": "You spotted the fault before Ankylith did. I could use you on a survey.",
+		"champion": "I had a speech ready. For the other outcome. You earned this.",
+	}[key]
 	ctx.field_effect_id = seat.field
 	ctx.arena_environment_id = seat.theme
 	ctx.lighting_preset = seat.light

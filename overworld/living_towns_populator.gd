@@ -250,7 +250,7 @@ static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
 
 	_add_notice_board(zone, Vector2(388.0, 256.0), "Ochre Town", "Canyon Oasis Crossroads • Trial I",
 		"First Hub Tip: Rest at the West Med-Bay, grab your Amber-Gourd Pail by the Oasis Berry Stall, and forge Apricorn Pokeballs at the NE Smithy!",
-		"Warden Monty's Basalt Stadium crowns the NW canyon mesa—Water and Grass partners counter his Rock/Fire squad.",
+		"See the dents in my pick? I tried to chip a scale off Monty's Basaltrike. Take a Water partner to the quarry instead.",
 		"Bulletin: Challenger conquered Warden Monty's Basalt Stadium and earned Apex Crest I!",
 		"apex_trial_1_cleared",
 		PackedStringArray(["NW Basalt Stadium", "West Quarry Bazaar", "Oasis Berry Stall", "Apricorn Smithy", "Med-Bay & Mart"]))

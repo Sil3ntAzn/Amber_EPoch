@@ -271,6 +271,16 @@ const CANONICAL_WARDEN_ROSTERS: Dictionary = {
 }
 
 
+# First clears introduce awakening gradually. Returning champions and Hard
+# challengers always face the full opening burst.
+static func ace_entry_charge(trial: String, rematch: bool, hard: bool) -> float:
+	if not rematch and not hard:
+		match trial:
+			"trial_01_taro", "trial_02_mirei": return 0.0
+			"trial_03_garrick", "trial_04_soren": return 50.0
+	return 100.0
+
+
 func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 	var meta := GameState.get_trial_data(trial_id)
 	var canon_id := GameState._resolve_canonical_trial_id(trial_id)
@@ -315,6 +325,7 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 		"trainer_name": _get_warden_name(),
 		"trainer_role": str(preload("res://scripts/hd2d/hd2d_gym_arenas.gd").get_trial_profile(canon_id).warden_role),
 		"is_apex_trial": true,
+		"ace_entry_charge": ace_entry_charge(canon_id, is_rematch, DifficultyManager.is_hard_mode()),
 		"trial_id": canon_id,
 		"is_rematch": is_rematch,
 		"party_roster": roster,
@@ -325,6 +336,7 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 		"show_spectators": true,
 		"arena_mode": "stadium",
 	}
+	FieldEffectManager.configure_gym(ctx, canon_id)
 	if is_taro_trial:
 		ctx["arena_theme"] = "triassic_stadium"
 		ctx["field_effect_id"] = FieldEffectManager.FIELD_BASALT_STADIUM

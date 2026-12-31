@@ -16,6 +16,7 @@ signal player_pivot_choice_requested(outgoing: ArenaBattler, move_id: String, ba
 
 @export var fallback_scene_path: String = "res://scenes/overworld.tscn"
 @export var base_exp_reward: int = 120
+var roster_xp_kind: String = ""
 @export var base_prize_money: int = 0
 @export var player_battler_path: NodePath
 @export var enemy_battler_path: NodePath
@@ -378,6 +379,16 @@ func restore_simulated_held_items() -> bool:
 	return restored_any
 
 
+# A trainer can change the active opponent between KOs. Evaluate the
+# defeated opponent here, including after switches and chained phases.
+func victory_exp(override_amount: int = -1) -> int:
+	if override_amount >= 0:
+		return override_amount
+	if not roster_xp_kind.is_empty() and enemy_battler != null and not is_simulated_bout:
+		return BalanceConfig.get_active().compute_battle_base_xp(enemy_battler.level, roster_xp_kind)
+	return base_exp_reward
+
+
 func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Dictionary:
 	if _battle_ended:
 		return {}
@@ -389,7 +400,7 @@ func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Diction
 			GameState.call("apply_post_battle_natural_cure")
 		restore_simulated_held_items()
 
-	var exp_amt: int = exp_override if exp_override >= 0 else base_exp_reward
+	var exp_amt := victory_exp(exp_override)
 	var prize_amt: int = prize_override if prize_override >= 0 else base_prize_money
 	var p_idx: int = player_battler.party_index if (player_battler != null and player_battler.party_index >= 0) else 0
 
