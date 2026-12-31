@@ -1014,6 +1014,58 @@ static func get_spark_particle_texture(col: Color, element_type: String = "") ->
 	return tex
 
 
+static func get_telegraph_disc_texture(is_rim: bool) -> ImageTexture:
+	var key := "telegraph_disc_rim" if is_rim else "telegraph_disc_fill"
+	if _tex_cache.has(key):
+		return _tex_cache[key] as ImageTexture
+	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	for y in range(64):
+		for x in range(64):
+			var dist := Vector2(x - 31.5, y - 31.5).length()
+			if dist >= 31.0 or (is_rim and dist < 27.0):
+				continue
+			var alpha := 1.0 if is_rim else (0.75 if (x + y) % 8 < 3 else 0.44)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func get_recall_beam_texture(is_recall: bool) -> ImageTexture:
+	var key := "pixel_recall" if is_recall else "pixel_sendout"
+	if _tex_cache.has(key):
+		return _tex_cache[key] as ImageTexture
+	var img := Image.create_empty(32, 64, false, Image.FORMAT_RGBA8)
+	for y in range(64):
+		var progress := float(y) / 63.0
+		var half_width := roundi(lerpf(3.0, 15.0, progress if is_recall else 1.0 - progress))
+		for x in range(16 - half_width, 16 + half_width):
+			var core := 1.0 - absf(float(x) - 15.5) / float(half_width)
+			var luminance := 1.0 if core > 0.72 else (0.8 if (x + y) % 7 < 3 else 0.6)
+			var alpha := 1.0 if core > 0.3 else 0.58
+			img.set_pixel(x, y, Color(luminance, luminance, luminance, alpha))
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func get_ability_proc_style(ability_id: String) -> String:
+	var ability := AbilityManager.get_ability_data(ability_id)
+	match str(ability.get("category", "")):
+		"weather_setter", "terrain_setter":
+			return "field"
+		"absorb", "immunity":
+			return "absorb"
+		"switch_debuff", "trap":
+			return "debuff"
+		"defense", "guard_reflect":
+			return "brace"
+		_:
+			if ability_id in ["impact_horizon", "pressure", "unnerve"]:
+				return "debuff"
+			return "boost"
+
+
 static func get_status_particle_texture(kind: String, col: Color) -> ImageTexture:
 	## Crisp 12x12 pixel-art icons for Buffs (▲), Debuffs (▼), Heals (+), Hazards & Sonic Waves!
 	var key := _cache_key("statpx_" + kind, col)

@@ -13,6 +13,8 @@ render_mode cull_disabled, depth_prepass_alpha, diffuse_lambert, specular_schlic
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_disable;
 uniform int variant_mode = 1;
 uniform float flip_x = 0.0;
+uniform bool use_sprite_uv = false;
+#include "res://shaders/hd2d_palette_feedback.gdshaderinc"
 uniform float is_shiny_boost = 0.0;
 uniform vec4 modulate_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 
@@ -43,7 +45,7 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = UV;
-	if (flip_x > 0.5) {
+	if (flip_x > 0.5 && !use_sprite_uv) {
 		uv.x = 1.0 - uv.x;
 	}
 	vec4 tex = texture(albedo_tex, uv);
@@ -152,8 +154,9 @@ void fragment() {
 		}
 	}
 
-	ALBEDO = clamp(out_rgb * modulate_color.rgb, vec3(0.0), vec3(1.0));
-	EMISSION = out_emit;
+	vec3 rim = palette_rim(uv);
+	ALBEDO = mix(clamp(out_rgb * modulate_color.rgb, vec3(0.0), vec3(1.0)), flash_color.rgb, flash_amount);
+	EMISSION = out_emit + rim + flash_color.rgb * flash_amount * 0.35;
 	ROUGHNESS = out_rough;
 	SPECULAR = out_spec;
 	ALPHA = tex.a * modulate_color.a;

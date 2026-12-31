@@ -186,6 +186,13 @@ func _ready() -> void:
 		sh_rel_name != null and sh_rel_name.text == "NONE — [F] EQUIP" and sh_rel_foot == null,
 		"Held Relic box deduplicates copy when unequipped (keeps 'NONE — [F] EQUIP', omits redundant footer)"
 	)
+	if DisplayServer.get_name() == "headless":
+		sh_sum.close_popup()
+		await get_tree().process_frame
+		print("[SKIP] Viewport captures and pixel comparison require a rendering backend.")
+		print("=== SUMMARY: PASSED=%d FAILED=%d ===" % [_passed, _failed])
+		get_tree().quit(0 if _failed == 0 else 1)
+		return
 	await RenderingServer.frame_post_draw
 	var sh_sum_img := get_viewport().get_texture().get_image()
 	if sh_sum_img != null:

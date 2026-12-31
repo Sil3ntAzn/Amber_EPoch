@@ -17,6 +17,12 @@ var base_modulate: Color = Color.WHITE
 var shadow_scale_mult: Vector2 = Vector2.ONE
 var shadow_alpha_mult: float = 0.94
 var hover_lift_m: float = 0.0
+var pose_scale: Vector3 = Vector3.ONE
+var _motion_lift_m: float = 0.0
+var _cue_rim_color: Color = Color.WHITE
+var _cue_rim_strength: float = 0.0
+var _cue_rim_dir: Vector2 = Vector2.UP
+var _flash_duration: float = 0.14
 
 var _walk_timer: float = 0.0
 var _walk_frame_idx: int = 0
@@ -131,12 +137,55 @@ func _sync_rim_ground_shader_params() -> void:
 	_rim_mat.set_shader_parameter("sun_rim_color", _sun_rim_color)
 	_rim_mat.set_shader_parameter("sun_rim_strength", _sun_rim_strength)
 	_rim_mat.set_shader_parameter("sun_rim_dir", _sun_rim_dir)
-	_rim_mat.set_shader_parameter("local_rim_color", _local_rim_color)
-	_rim_mat.set_shader_parameter("local_rim_strength", _local_rim_strength)
-	_rim_mat.set_shader_parameter("local_rim_dir", _local_rim_dir)
-	var fl_amt := clampf(_flash_t / 0.14, 0.0, 1.0)
-	_rim_mat.set_shader_parameter("flash_color", _flash_col)
-	_rim_mat.set_shader_parameter("flash_amount", fl_amt)
+	_sync_feedback_uniforms(_rim_mat)
+
+
+func _sync_feedback_uniforms(mat: ShaderMaterial) -> void:
+	var use_cue := _cue_rim_strength > 0.0
+	mat.set_shader_parameter("local_rim_color", _cue_rim_color if use_cue else _local_rim_color)
+	mat.set_shader_parameter("local_rim_strength", _cue_rim_strength if use_cue else _local_rim_strength)
+	mat.set_shader_parameter("local_rim_dir", _cue_rim_dir if use_cue else _local_rim_dir)
+	mat.set_shader_parameter("flash_color", _flash_col)
+	mat.set_shader_parameter("flash_amount", clampf(_flash_t / _flash_duration, 0.0, 1.0))
+
+
+func _sync_external_shader() -> void:
+	var mat := sprite.material_override as ShaderMaterial
+	if mat == null or mat == _rim_mat or mat.shader == null:
+		return
+	match mat.shader.resource_path:
+		"res://shaders/combat_juice_3d.gdshader":
+			mat.set_shader_parameter("tint_color", base_modulate)
+			mat.set_shader_parameter("env_ambient_tint", _env_ambient_tint)
+			mat.set_shader_parameter("env_ambient_mix", _env_ambient_mix)
+			mat.set_shader_parameter("rim_color", _sun_rim_color)
+			mat.set_shader_parameter("rim_strength", _sun_rim_strength)
+			mat.set_shader_parameter("rim_dir", _sun_rim_dir)
+		"res://shaders/ShinyPaletteSwap.gdshader", "res://shaders/AnomalyVariant3D.gdshader":
+			mat.set_shader_parameter("modulate_color", base_modulate)
+			mat.set_shader_parameter("sun_rim_color", _sun_rim_color)
+			mat.set_shader_parameter("sun_rim_strength", _sun_rim_strength)
+			mat.set_shader_parameter("sun_rim_dir", _sun_rim_dir)
+		_:
+			return
+	mat.set_shader_parameter("use_sprite_uv", true)
+	mat.set_shader_parameter("flip_x", 1.0 if sprite.flip_h else 0.0)
+	_sync_feedback_uniforms(mat)
+
+
+func set_cue_rim(color: Color, strength: float, direction: Vector2) -> void:
+	_cue_rim_color = color
+	_cue_rim_strength = strength
+	_cue_rim_dir = direction
+	if sprite != null:
+		_sync_rim_ground_shader_params()
+		_sync_external_shader()
+
+
+func clear_combat_feedback() -> void:
+	_flash_t = 0.0
+	set_cue_rim(Color.WHITE, 0.0, Vector2.UP)
+
 
 
 func apply_environment_lighting(
@@ -162,19 +211,9 @@ func apply_environment_lighting(
 	_local_rim_dir = local_rim_dir
 	_shadow_tint = shadow_tint
 	_apply_shadow_transform()
-	if sprite != null and sprite.material_override is ShaderMaterial:
-		var sm := sprite.material_override as ShaderMaterial
-		if sm == _rim_mat:
-			_sync_rim_ground_shader_params()
-		elif sm.shader != null and sm.shader.resource_path == "res://shaders/combat_juice_3d.gdshader":
-			sm.set_shader_parameter("env_ambient_tint", _env_ambient_tint)
-			sm.set_shader_parameter("env_ambient_mix", _env_ambient_mix)
-			sm.set_shader_parameter("rim_color", _sun_rim_color)
-			sm.set_shader_parameter("rim_strength", _sun_rim_strength)
-			sm.set_shader_parameter("rim_dir", _sun_rim_dir)
-			sm.set_shader_parameter("local_rim_color", _local_rim_color)
-			sm.set_shader_parameter("local_rim_strength", _local_rim_strength)
-			sm.set_shader_parameter("local_rim_dir", _local_rim_dir)
+	if sprite != null:
+		_sync_rim_ground_shader_params()
+		_sync_external_shader()
 
 
 static func _ensure_crisp_outline(tex: Texture2D, hframes_cnt: int = 1, vframes_cnt: int = 1) -> Texture2D:
@@ -432,7 +471,7 @@ func set_vertical_hop(hop_m: float) -> void:
 func _apply_shadow_transform() -> void:
 	if not is_instance_valid(shadow_decal):
 		return
-	var total_lift := maxf(0.0, hover_lift_m + _hop_y)
+	var total_lift := maxf(0.0, hover_lift_m + _hop_y + _motion_lift_m)
 	# Softly shrink and soften contact shadow with altitude so hovering/hopping sprites read with real depth!
 	var lift_shrink := clampf(1.0 - total_lift * 0.55, 0.62, 1.0)
 	var sx := _shadow_base_scale.x * shadow_scale_mult.x * lift_shrink
@@ -490,7 +529,8 @@ func update_walk(dir_2d: Vector2, is_moving: bool, is_running: bool, delta: floa
 
 func trigger_flash(col: Color = Color(1.8, 1.8, 1.8, 1.0), dur: float = 0.14) -> void:
 	_flash_col = col
-	_flash_t = dur
+	_flash_duration = maxf(0.001, dur)
+	_flash_t = _flash_duration
 
 
 func _apply_sheet_frame() -> void:
@@ -510,13 +550,15 @@ func _process(delta: float) -> void:
 	if not is_sheet_mode and is_instance_valid(pmd_controller):
 		pmd_controller.enabled = _breathing_enabled
 		pmd_controller.step(delta)
-		sprite.scale = pmd_controller.current_scale
-		# Keep sprite.position.y = 0.0 and drive vertical bob/hop via offset.y so floor shadow stays planted!
-		sprite.position = Vector3(pmd_controller.current_offset_3d.x, 0.0, pmd_controller.current_offset_3d.z)
-		sprite.offset.y = _base_offset_y + (hover_lift_m + _hop_y + pmd_controller.current_offset_3d.y) / maxf(0.001, sprite.pixel_size)
+		sprite.scale = pmd_controller.current_scale * pose_scale
+		_motion_lift_m = pmd_controller.current_offset_3d.y
+		var pixel := maxf(0.001, sprite.pixel_size)
+		sprite.position = pmd_controller.current_offset_3d.snapped(Vector3.ONE * pixel)
+		sprite.position.y = snappedf(hover_lift_m + _hop_y + _motion_lift_m, pixel)
+		sprite.offset.y = _base_offset_y
 		pmd_flash_w = pmd_controller.current_flash_weight
 		if is_instance_valid(shadow_decal):
-			shadow_decal.position = Vector3(pmd_controller.current_offset_3d.x, 0.022, pmd_controller.current_offset_3d.z + 0.10)
+			shadow_decal.position = Vector3(sprite.position.x, 0.022, sprite.position.z + 0.10)
 			_apply_shadow_transform()
 	elif sprite != null and is_sheet_mode:
 		sprite.position.y = 0.0
@@ -531,3 +573,4 @@ func _process(delta: float) -> void:
 	else:
 		sprite.modulate = base_modulate
 	_sync_rim_ground_shader_params()
+	_sync_external_shader()

@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_prepass_alpha, diffuse_lambert, specular_disabl
 
 uniform sampler2D sprite_tex : source_color, filter_nearest, repeat_disable;
 uniform float flip_x = 0.0;
+uniform bool use_sprite_uv = false;
 uniform vec4 tint_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 
 uniform vec4 outline_color : source_color = vec4(0.10, 0.10, 0.14, 1.0);
@@ -49,7 +50,7 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = UV;
-	if (flip_x > 0.5) {
+	if (flip_x > 0.5 && !use_sprite_uv) {
 		uv.x = 1.0 - uv.x;
 	}
 	vec2 tex_sz = vec2(textureSize(sprite_tex, 0));
@@ -114,7 +115,7 @@ void fragment() {
 		vec2 ldir = normalize(local_rim_dir + vec2(0.0001, 0.0));
 		float a_loc = texture(sprite_tex, clamp(sample_uv + vec2(ldir.x * fsign, ldir.y) * px * 1.4, vec2(0.0), vec2(1.0))).a;
 		float loc_edge = (1.0 - smoothstep(0.20, 0.60, a_loc)) * step(0.40, tex.a);
-		float wrap_w = clamp(dot(normalize(uv - vec2(0.5) + vec2(0.0001, 0.0)), ldir) * 0.5 + 0.5, 0.0, 1.0);
+		float wrap_w = clamp(dot(normalize((uv - vec2(0.5)) * vec2(fsign, 1.0) + vec2(0.0001, 0.0)), ldir) * 0.5 + 0.5, 0.0, 1.0);
 		rim_glow += local_rim_color * ((loc_edge * 0.68 + wrap_w * wrap_w * 0.09) * local_rim_strength * 0.46);
 	}
 

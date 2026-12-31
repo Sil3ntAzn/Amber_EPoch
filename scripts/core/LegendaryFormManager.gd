@@ -1591,7 +1591,7 @@ static func snapshot_pre_prml_state(battler: ArenaBattler) -> void:
 		"sp_atk": battler.sp_atk,
 		"sp_def": battler.sp_def,
 		"spd": battler.spd,
-		"types": battler.types.duplicate(),
+		"types": battler.get_form_types(),
 		"ability": battler.ability,
 		"move_ids": move_ids_snap,
 	}
@@ -1722,9 +1722,11 @@ static func revert_prml_state(battler: ArenaBattler, _gs_override: Node = null) 
 		battler.types.clear()
 		for t in (rest_types as Array):
 			battler.types.append(str(t))
+	var previous_ability := battler.ability
 	var rest_ab := str(snap.get("ability", ""))
 	if not rest_ab.is_empty():
 		battler.ability = rest_ab
+	battler.refresh_ability_after_form_change(previous_ability)
 	var rest_move_ids: Variant = snap.get("move_ids", [])
 	if rest_move_ids is Array and not (rest_move_ids as Array).is_empty():
 		var restored_moves: Array[MoveVFXData] = []
@@ -1800,9 +1802,11 @@ static func apply_live_battle_form_transform(battler: ArenaBattler, form_data: D
 		battler.types.clear()
 		for t in (f_types as Array):
 			battler.types.append(str(t))
+	var previous_ability := battler.ability
 	var f_ab := str(form_data.get("ability_id", "")).strip_edges().to_lower()
 	if not f_ab.is_empty():
 		battler.ability = f_ab
+	battler.refresh_ability_after_form_change(previous_ability)
 	var swap_rules: Variant = form_data.get("signature_move_swap", {})
 	if swap_rules is Dictionary and not (swap_rules as Dictionary).is_empty() and not battler.moves.is_empty():
 		var swapped_any := false

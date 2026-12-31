@@ -17,6 +17,8 @@ uniform float val_mult : hint_range(0.4, 1.6) = 1.04;
 uniform vec3 accent_tint : source_color = vec3(1.0, 0.84, 0.34);
 uniform float accent_mix : hint_range(0.0, 0.85) = 0.24;
 uniform float flip_x = 0.0;
+uniform bool use_sprite_uv = false;
+#include "res://shaders/hd2d_palette_feedback.gdshaderinc"
 uniform float shimmer_strength : hint_range(0.0, 0.5) = 0.14;
 uniform float sheen_progress : hint_range(-0.5, 1.5) = -0.5;
 uniform vec4 modulate_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
@@ -68,7 +70,7 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = UV;
-	if (flip_x > 0.5) {
+	if (flip_x > 0.5 && !use_sprite_uv) {
 		uv.x = 1.0 - uv.x;
 	}
 	vec2 sample_uv = uv;
@@ -148,8 +150,9 @@ void fragment() {
 	float sheen = smoothstep(0.88, 0.96, diag) * smoothstep(1.0, 0.96, diag) * shimmer_strength;
 	vec3 lit_rgb = clamp(out_rgb * modulate_color.rgb * brightness_lift, vec3(0.0), vec3(1.12));
 	vec3 base_albedo = mix(lit_rgb, vec3(1.0), hit_flash);
+	base_albedo = mix(base_albedo, flash_color.rgb, flash_amount);
 	ALBEDO = mix(base_albedo, vec3(0.0), unshaded_ambient_bypass);
-	EMISSION = base_albedo * unshaded_ambient_bypass + accent_tint * sheen * step(0.20, luma) + vec3(1.0, 0.94, 0.65) * (sheen_band * 0.35) + vec3(1.0, 0.965, 0.769) * (shiny_flash * 0.55) + vec3(hit_flash * 0.85);
+	EMISSION = base_albedo * unshaded_ambient_bypass + accent_tint * sheen * step(0.20, luma) + vec3(1.0, 0.94, 0.65) * (sheen_band * 0.35) + vec3(1.0, 0.965, 0.769) * (shiny_flash * 0.55) + vec3(hit_flash * 0.85) + palette_rim(sample_uv) + flash_color.rgb * flash_amount * 0.35;
 	ROUGHNESS = 0.86;
 	SPECULAR = 0.14;
 	ALPHA = tex.a * modulate_color.a;

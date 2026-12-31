@@ -353,11 +353,11 @@ func _sync_battle_sprite_rim_lighting() -> void:
 			pf.billboard.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, sun_dir, loc_col, loc_str, loc_dir, sh_tint)
 	for ef in enemy_fighters:
 		if is_instance_valid(ef) and is_instance_valid(ef.billboard):
-			ef.billboard.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, Vector2(-sun_dir.x, sun_dir.y), loc_col, loc_str, loc_dir, sh_tint)
+			ef.billboard.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, sun_dir, loc_col, loc_str, loc_dir, sh_tint)
 	if is_instance_valid(player_trainer_bb):
 		player_trainer_bb.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, sun_dir, loc_col, loc_str * 0.72, loc_dir, sh_tint)
 	if is_instance_valid(enemy_trainer_bb):
-		enemy_trainer_bb.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, Vector2(-sun_dir.x, sun_dir.y), loc_col, loc_str * 0.72, loc_dir, sh_tint)
+		enemy_trainer_bb.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, sun_dir, loc_col, loc_str * 0.72, loc_dir, sh_tint)
 
 
 func _sync_fighter_footstep_themes() -> void:
@@ -697,8 +697,51 @@ func stamp_battle_scar(xz: Vector2, radius: float = 1.05, accent_col: Color = Co
 	})
 
 
+func play_ability_proc(fighter: BattleFighterNode, ability_id: String, accent: Color, opponent_xz: Vector2) -> void:
+	if not is_instance_valid(_vfx_root) or not is_instance_valid(fighter) or not fighter.play_ability_proc(accent):
+		return
+	var origin := fighter.arena_pos_xz
+	match PixelBattleVFX.get_ability_proc_style(ability_id):
+		"field":
+			var style := "terrain_pulse" if str(AbilityManager.get_ability_data(ability_id).get("category", "")) == "terrain_setter" else "weather_call"
+			spawn_status_choreography(style, origin, origin, accent)
+		"absorb":
+			spawn_status_choreography("barrier_hex", origin, origin, accent)
+			_spawn_ability_siphon(fighter, accent)
+		"debuff":
+			spawn_status_choreography("terrain_pulse", origin, origin, accent)
+			spawn_status_choreography("aura_down", origin, opponent_xz, accent)
+		"brace":
+			spawn_status_choreography("barrier_hex", origin, origin, accent)
+		_:
+			spawn_status_choreography("aura_up", origin, origin, accent)
+	# A low light keeps the brief spill on the ground beneath the pixel effects.
+	var spill := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(origin.x, 0.38, origin.y), accent, 1.05, 3.15)
+	_burst_nodes.append({ "node": spill, "t": 0.0, "dur": 0.32, "is_light": true, "base_energy": 1.05 })
+
+
+func _spawn_ability_siphon(fighter: BattleFighterNode, accent: Color) -> void:
+	var tex := PixelBattleVFX.get_status_particle_texture("spark", accent)
+	var center := Vector3(fighter.arena_pos_xz.x, fighter.get_vfx_center_y(), fighter.arena_pos_xz.y)
+	for i in range(6):
+		var theta := TAU * float(i) / 6.0
+		var mote := Sprite3D.new()
+		mote.texture = tex
+		mote.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mote.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mote.pixel_size = 0.017
+		mote.position = center + Vector3(cos(theta), sin(theta) * 0.65, sin(theta) * 0.4)
+		_vfx_root.add_child(mote)
+		var tw := mote.create_tween().set_parallel(true)
+		tw.tween_property(mote, "position", center, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(mote, "modulate:a", 0.0, 0.25)
+		tw.chain().tween_callback(mote.queue_free)
+
+
 func spawn_dodge_afterimage(fighter: BattleFighterNode, tint: Color = Color(0.28, 0.92, 1.0), offset_xz: Vector2 = Vector2.ZERO, alpha_scale: float = 0.68, dur: float = 0.36) -> void:
 	if _vfx_root == null or not is_instance_valid(fighter) or not is_instance_valid(fighter.billboard) or fighter.billboard.sprite == null:
+		return
+	if not fighter.is_alive() or not fighter.visible or (TrainerSettings != null and not TrainerSettings.battle_animations_enabled):
 		return
 	var src_sp := fighter.billboard.sprite
 	if src_sp.texture == null:
@@ -713,10 +756,14 @@ func spawn_dodge_afterimage(fighter: BattleFighterNode, tint: Color = Color(0.28
 	ghost.flip_h = src_sp.flip_h
 	ghost.pixel_size = src_sp.pixel_size
 	ghost.offset = src_sp.offset
+	ghost.scale = src_sp.scale
+	ghost.hframes = src_sp.hframes
+	ghost.vframes = src_sp.vframes
+	ghost.frame = src_sp.frame
 	ghost.modulate = Color(tint.r, tint.g, tint.b, alpha_scale)
-	ghost.position = Vector3(fighter.arena_pos_xz.x + offset_xz.x, 0.05, fighter.arena_pos_xz.y + offset_xz.y)
+	ghost.position = _vfx_root.to_local(src_sp.global_position) + Vector3(offset_xz.x, 0.025, offset_xz.y)
 	_vfx_root.add_child(ghost)
-	_afterimage_nodes.append({ "node": ghost, "t": 0.0, "dur": dur, "col": tint })
+	_afterimage_nodes.append({ "node": ghost, "t": 0.0, "dur": dur, "alpha": alpha_scale, "fighter": weakref(fighter), "generation": fighter.visual_generation })
 
 
 func spawn_dodge_afterimage_trail(fighter: BattleFighterNode, dir_xz: Vector2, tint: Color = Color(0.28, 0.92, 1.0), ghost_count: int = 3) -> void:
@@ -724,6 +771,7 @@ func spawn_dodge_afterimage_trail(fighter: BattleFighterNode, dir_xz: Vector2, t
 	if _vfx_root == null or not is_instance_valid(fighter):
 		return
 	var dash_dir := dir_xz.normalized() if dir_xz.length_squared() > 0.001 else Vector2.RIGHT
+	var generation := fighter.visual_generation
 	for gi in range(maxi(1, ghost_count)):
 		var step_frac := float(gi)
 		var pos_off := dash_dir * (step_frac * 0.42)
@@ -736,7 +784,7 @@ func spawn_dodge_afterimage_trail(fighter: BattleFighterNode, dir_xz: Vector2, t
 			var tw := create_tween()
 			tw.tween_interval(delay)
 			tw.tween_callback(func() -> void:
-				if is_instance_valid(self) and is_instance_valid(fighter):
+				if is_instance_valid(fighter) and fighter.visual_generation == generation:
 					spawn_dodge_afterimage(fighter, tint, Vector2.ZERO, alpha, life)
 			)
 
@@ -757,10 +805,13 @@ func _find_nearest_fighter_at(xz: Vector2, max_dist: float = 3.2) -> BattleFight
 
 func spawn_parry_shield_flash(xz: Vector2, color: Color = Color("#FFD84D")) -> void:
 	## Hand-crafted 4-frame HD-2D crystalline hex shield burst + sparks on Perfect Parry (GRD).
-	if _vfx_root == null:
+	if _vfx_root == null or (TrainerSettings != null and not TrainerSettings.battle_animations_enabled):
 		return
 	var shield_tex := PixelBattleVFX.get_hd2d_status_sheet("barrier_hex")
 	var follow_f := _find_nearest_fighter_at(xz)
+	if is_instance_valid(follow_f):
+		follow_f.play_ability_proc(color)
+		follow_f.billboard.trigger_flash(color.lightened(0.4), 0.10)
 	if shield_tex != null and is_inside_tree():
 		var col := Color.WHITE.lerp(color.lightened(0.25), 0.35)
 		col.a = 0.78
@@ -898,39 +949,20 @@ func spawn_ground_telegraph(
 		blast_rad = 3.85 if is_dbl else 3.35
 		root.position = Vector3(origin_xz.x, 0.068, origin_xz.y)
 
-		var outer_disc := MeshInstance3D.new()
-		var cyl_o := CylinderMesh.new()
-		cyl_o.top_radius = blast_rad
-		cyl_o.bottom_radius = blast_rad
-		cyl_o.height = 0.016
-		cyl_o.radial_segments = 24
-		outer_disc.mesh = cyl_o
-		outer_disc.material_override = frame_mat
-		outer_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(outer_disc)
-
+		var disc := PlaneMesh.new()
+		disc.size = Vector2.ONE * blast_rad * 2.0
+		frame_mat.albedo_texture = PixelBattleVFX.get_telegraph_disc_texture(true)
+		frame_mat.albedo_color = Color(base_col.r, base_col.g, base_col.b, 0.92)
 		var rim := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = blast_rad - 0.11
-		torus.outer_radius = blast_rad + 0.05
-		torus.rings = 24
-		torus.ring_segments = 8
-		rim.mesh = torus
-		var rim_mat := fill_mat.duplicate() as StandardMaterial3D
-		rim_mat.albedo_color = Color(base_col.r, base_col.g, base_col.b, 0.95)
-		rim.material_override = rim_mat
-		rim.scale = Vector3(1.0, 0.18, 1.0)
+		rim.mesh = disc
+		rim.material_override = frame_mat
 		rim.position.y = 0.02
 		rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(rim)
 
 		fill_node = MeshInstance3D.new()
-		var cyl_f := CylinderMesh.new()
-		cyl_f.top_radius = blast_rad
-		cyl_f.bottom_radius = blast_rad
-		cyl_f.height = 0.022
-		cyl_f.radial_segments = 24
-		fill_node.mesh = cyl_f
+		fill_node.mesh = disc
+		fill_mat.albedo_texture = PixelBattleVFX.get_telegraph_disc_texture(false)
 		fill_node.material_override = fill_mat
 		fill_node.scale = Vector3(0.12, 1.0, 0.12)
 		fill_node.position.y = 0.008
@@ -1009,7 +1041,7 @@ func _update_ground_telegraphs(delta: float) -> void:
 			not is_instance_valid(root)
 			or not is_instance_valid(att)
 			or not att.is_alive()
-			or att.fighter_state in [BattleFighterNode.FighterState.STAGGERED, BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.FAINTED]
+			or att.fighter_state in [BattleFighterNode.FighterState.STAGGERED, BattleFighterNode.FighterState.DODGING, BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.FAINTED]
 		)
 		if interrupted or t >= dur + 0.08:
 			if is_instance_valid(root):
@@ -1034,7 +1066,8 @@ func _update_ground_telegraphs(delta: float) -> void:
 		var pulse := 0.85 + 0.35 * sin(_anim_t * (38.0 if bool(entry.get("unblockable", false)) else 26.0))
 		var fade := clampf(1.0 - maxf(0.0, t - dur) / 0.08, 0.0, 1.0)
 		if is_instance_valid(frame_mat):
-			frame_mat.uv1_offset.x -= delta * 2.4
+			if kind not in ["spread", "aoe", "ring"]:
+				frame_mat.uv1_offset.x -= delta * 2.4
 			frame_mat.albedo_color.a = 0.90 * fade
 			frame_mat.emission_energy_multiplier = (1.65 if bool(entry.get("unblockable", false)) else 1.25) * pulse
 		if is_instance_valid(fill_mat):
@@ -2753,25 +2786,20 @@ func spawn_recall_beam(xz: Vector2, is_recall: bool = true) -> void:
 	if _vfx_root == null:
 		return
 	var col := Color(1.0, 0.28, 0.24) if is_recall else Color(1.0, 0.84, 0.34)
-	var beam := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.08 if is_recall else 0.44
-	cyl.bottom_radius = 0.54 if is_recall else 0.14
-	cyl.height = 3.2
-	cyl.radial_segments = 12
-	beam.mesh = cyl
-	beam.position = Vector3(xz.x, 1.60, xz.y)
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(col.r, col.g, col.b, 0.72)
-	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bmat.emission_enabled = true
-	bmat.emission = col
-	bmat.emission_energy_multiplier = 1.85
-	beam.material_override = bmat
+	var beam := Sprite3D.new()
+	beam.texture = PixelBattleVFX.get_recall_beam_texture(is_recall)
+	beam.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	beam.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	beam.pixel_size = 0.039
+	beam.position = Vector3(xz.x, 0.02, xz.y)
+	beam.offset.y = 32.0
+	beam.modulate = Color(col.r, col.g, col.b, 0.72)
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vfx_root.add_child(beam)
-	_burst_nodes.append({ "node": beam, "t": 0.0, "dur": 0.36, "is_ring": true })
+	var tw := beam.create_tween().set_parallel(true)
+	tw.tween_property(beam, "scale:x", 0.24 if is_recall else 1.28, 0.33)
+	tw.tween_property(beam, "modulate:a", 0.0, 0.36)
+	tw.chain().tween_callback(beam.queue_free)
 	var rl := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(xz.x, 1.25, xz.y), col, 2.8, 5.2)
 	_burst_nodes.append({ "node": rl, "t": 0.0, "dur": 0.34, "is_light": true, "base_energy": 2.8 })
 
@@ -3948,13 +3976,13 @@ func _process(delta: float) -> void:
 		ae["t"] = float(ae["t"]) + delta
 		var r := float(ae["t"]) / maxf(0.01, float(ae["dur"]))
 		var sp := ae["node"] as Sprite3D
-		if r >= 1.0 or not is_instance_valid(sp):
+		var fighter := (ae["fighter"] as WeakRef).get_ref() as BattleFighterNode
+		if r >= 1.0 or not is_instance_valid(sp) or not is_instance_valid(fighter) or not fighter.is_alive() or fighter.visual_generation != int(ae["generation"]):
 			if is_instance_valid(sp):
 				sp.queue_free()
 			_afterimage_nodes.remove_at(ai)
 		else:
-			var c: Color = ae["col"] as Color
-			sp.modulate = Color(c.r, c.g, c.b, (1.0 - r) * 0.62)
+			sp.modulate.a = (1.0 - r) * float(ae["alpha"])
 
 	# 5b. Fade persistent impact scars smoothly over their 15.0s lifetime (fade final 3.0s -> free!)
 	_tick_battle_scars(delta)

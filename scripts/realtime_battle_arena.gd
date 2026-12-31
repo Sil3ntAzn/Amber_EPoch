@@ -30,8 +30,15 @@ var hitstop_timer: float = 0.0
 var move_cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var active_projectiles: Array[Dictionary] = []
 var active_clash: Dictionary = {}
+var _match_finished: bool = false
 
 func _process(delta: float) -> void:
+	if _match_finished:
+		return
+	if not active_clash.is_empty():
+		active_clash["timer"] = float(active_clash["timer"]) - delta
+		if float(active_clash["timer"]) <= 0.0:
+			active_clash.clear()
 	if hitstop_timer > 0.0:
 		hitstop_timer -= delta
 		return
@@ -62,8 +69,10 @@ func compute_effective_move_cooldown(base_cooldown: float, battler: Dictionary) 
 
 
 func fire_move(owner_id: String, kind: String, power: float, color: Color, slot_idx: int = 0, cooldown: float = 3.0, battler: Dictionary = {}) -> void:
+	if _match_finished or owner_id not in ["player", "enemy"]:
+		return
 	if owner_id == "player":
-		if move_cooldowns[slot_idx] > 0.0:
+		if slot_idx < 0 or slot_idx >= move_cooldowns.size() or move_cooldowns[slot_idx] > 0.0:
 			return
 		move_cooldowns[slot_idx] = compute_effective_move_cooldown(cooldown, battler) if cooldown > 0.0 else 0.0
 	var origin := player_pos if owner_id == "player" else enemy_pos
@@ -125,9 +134,13 @@ func _update_projectiles_and_clashes(delta: float) -> void:
 				player_hp = max(0, player_hp - dmg)
 			else:
 				enemy_hp = max(0, enemy_hp - dmg)
-				hitstop_timer = 0.05
+				if TrainerSettings == null or TrainerSettings.battle_animations_enabled:
+					hitstop_timer = 0.05
 			active_projectiles.remove_at(i)
-			if enemy_hp <= 0:
-				battle_ended.emit(true)
-			elif player_hp <= 0:
-				battle_ended.emit(false)
+			if enemy_hp <= 0 or player_hp <= 0:
+				_match_finished = true
+				hitstop_timer = 0.0
+				active_projectiles.clear()
+				active_clash.clear()
+				battle_ended.emit(enemy_hp <= 0)
+				return

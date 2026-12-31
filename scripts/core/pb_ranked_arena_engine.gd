@@ -998,6 +998,7 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 		fighter.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
 		return
 
+	AbilityManager.try_apply_protean(actor, move_data)
 	var origin := fighter.arena_pos_xz
 	var aim_dir := origin.direction_to(target.arena_pos_xz)
 	if aim_dir.length_squared() < 0.001:

@@ -37,6 +37,12 @@ uniform vec4 rim_color : source_color = vec4(0.0, 0.898, 1.0, 1.0);
 uniform vec4 status_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float status_mix : hint_range(0.0, 1.0) = 0.0;
 uniform float overlay_only : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 rim_dir = vec2(-1.0, -1.0);
+varying vec4 vertex_tint;
+
+void vertex() {
+	vertex_tint = COLOR;
+}
 
 void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
@@ -44,21 +50,18 @@ void fragment() {
 		discard;
 	}
 	vec2 px = TEXTURE_PIXEL_SIZE;
-	float min_neighbor_a = min(
-		min(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
-		min(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a)
-	);
-	float is_edge = 1.0 - step(0.25, min_neighbor_a);
+	float neighbor_a = texture(TEXTURE, UV + rim_dir * px).a;
+	float is_edge = 1.0 - step(0.25, neighbor_a);
 
 	if (overlay_only > 0.5) {
 		float eff_a = clamp(flash_amount * 0.92 + is_edge * rim_strength * 0.95, 0.0, 1.0) * tex.a;
 		vec3 col = mix(rim_color.rgb, flash_color.rgb, clamp(flash_amount, 0.0, 1.0));
-		COLOR = vec4(col, eff_a);
+		COLOR = vec4(col, eff_a * vertex_tint.a);
 	} else {
 		vec3 rgb = mix(tex.rgb, tex.rgb * status_tint.rgb, status_mix);
 		rgb = mix(rgb, rim_color.rgb, is_edge * rim_strength * 0.92);
 		rgb = mix(rgb, flash_color.rgb, flash_amount);
-		COLOR = vec4(clamp(rgb, 0.0, 1.0), tex.a);
+		COLOR = vec4(clamp(rgb, 0.0, 1.0), tex.a) * vertex_tint;
 	}
 }
 """
@@ -98,6 +101,7 @@ var _hover_height: float = 0.0
 var _jump_offset_y: float = 0.0
 var _action_offset: Vector2 = Vector2.ZERO
 var _recoil_offset: Vector2 = Vector2.ZERO
+var _recoil_scale: Vector2 = Vector2.ONE
 var _action_scale: Vector2 = Vector2.ONE
 var _action_skew_rot: float = 0.0
 var _faint_drop_y: float = 0.0
@@ -114,6 +118,10 @@ var _jitter_amp: float = 0.0
 var _action_tween: Tween = null
 var _hit_tween: Tween = null
 var _afterimage_nodes: Array[Sprite2D] = []
+var _ability_fx: Node2D = null
+var _ability_glow: float = 0.0
+var _ability_color: Color = Color.WHITE
+var _ability_tween: Tween = null
 
 
 static func _get_fx_shader() -> Shader:
@@ -336,7 +344,7 @@ func apply_creature_visual(creature_dict: Dictionary) -> Dictionary:
 	var assigned_mat: Material = _static_sprite.material
 	var tex: Texture2D = _static_sprite.texture
 	set_static_texture(tex, assigned_mat, is_shiny)
-	if is_instance_valid(pixel_idle_animator) and (assigned_mat == null or (assigned_mat is ShaderMaterial and (assigned_mat as ShaderMaterial).shader == ShinyVisuals._get_shader_2d())):
+	if is_instance_valid(pixel_idle_animator) and assigned_mat == null:
 		var typed_arr: Array[String] = []
 		for rt in types_arr:
 			typed_arr.append(str(rt))
@@ -377,10 +385,27 @@ func _sync_pivot_offsets() -> void:
 		shiny_sparkle_vfx.position = Vector2(0.0, -tex_h * 0.5)
 
 
-func stop_all_actions() -> void:
+func _cancel_action_pose() -> void:
 	if is_instance_valid(_action_tween):
 		_action_tween.kill()
 		_action_tween = null
+	_action_offset = Vector2.ZERO
+	_action_scale = Vector2.ONE
+	_action_skew_rot = 0.0
+	_jump_offset_y = 0.0
+	_rim_strength = 0.0
+
+
+func stop_all_actions() -> void:
+	_cancel_action_pose()
+	_clear_ability_proc()
+	_clear_afterimages()
+	if is_instance_valid(pixel_idle_animator):
+		pixel_idle_animator.cancel_combat_motion()
+	_recoil_scale = Vector2.ONE
+	_recoil_offset = Vector2.ZERO
+	_jitter_time = 0.0
+	_flash_amount = 0.0
 	if is_instance_valid(_hit_tween):
 		_hit_tween.kill()
 		_hit_tween = null
@@ -416,10 +441,9 @@ func reset_pose(clear_faint: bool = true) -> void:
 
 func play_physical_attack(target_world_pos: Vector2, hit_stop_sec: float = 0.05) -> void:
 	_ensure_visual_nodes()
-	if is_fainted:
+	if is_fainted or not _animations_enabled():
 		return
-	if is_instance_valid(_action_tween):
-		_action_tween.kill()
+	_cancel_action_pose()
 
 	current_action = "physical_attack"
 	animation_started.emit("physical_attack")
@@ -475,10 +499,9 @@ func play_physical_attack(target_world_pos: Vector2, hit_stop_sec: float = 0.05)
 
 func play_special_attack(rim_color: Color = Color("#00E5FF")) -> void:
 	_ensure_visual_nodes()
-	if is_fainted:
+	if is_fainted or not _animations_enabled():
 		return
-	if is_instance_valid(_action_tween):
-		_action_tween.kill()
+	_cancel_action_pose()
 
 	current_action = "special_attack"
 	animation_started.emit("special_attack")
@@ -523,6 +546,11 @@ func play_hit_reaction(is_crit: bool = false, is_super: bool = false) -> void:
 	if is_instance_valid(_hit_tween):
 		_hit_tween.kill()
 
+	if not _animations_enabled():
+		_recoil_scale = Vector2.ONE
+		_recoil_offset = Vector2.ZERO
+		_flash_amount = 0.0
+		return
 	animation_started.emit("hit_reaction")
 	hit_flash_triggered.emit(is_crit, is_super)
 	if is_fainted:
@@ -567,12 +595,12 @@ func play_hit_reaction(is_crit: bool = false, is_super: bool = false) -> void:
 	_hit_tween = create_tween()
 	_hit_tween.set_parallel(true)
 	_hit_tween.tween_property(self, "_recoil_offset", kb_vec, 0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_hit_tween.tween_property(self, "_action_scale", Vector2(1.20 if heavy else 1.13, 0.80 if heavy else 0.87), 0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hit_tween.tween_property(self, "_recoil_scale", Vector2(1.20 if heavy else 1.13, 0.80 if heavy else 0.87), 0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_hit_tween.tween_property(self, "_flash_amount", 0.0, flash_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	_hit_tween.chain().set_parallel(true)
 	_hit_tween.tween_property(self, "_recoil_offset", Vector2.ZERO, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_hit_tween.tween_property(self, "_action_scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hit_tween.tween_property(self, "_recoil_scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	_hit_tween.chain().tween_callback(func() -> void:
 		if sprite_mode == SpriteMode.MULTI_FRAME and not is_fainted:
@@ -587,6 +615,10 @@ func play_faint() -> void:
 	is_fainted = true
 	current_action = "faint"
 	animation_started.emit("faint")
+	if not _animations_enabled():
+		_faint_alpha = 0.0
+		animation_finished.emit("faint")
+		return
 
 	_action_tween = create_tween().set_parallel(true)
 	_action_tween.tween_property(self, "_faint_drop_y", 26.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -600,6 +632,8 @@ func play_faint() -> void:
 func play_switch_in(accent: Color = Color("#00E5FF")) -> void:
 	_ensure_visual_nodes()
 	reset_pose(true)
+	if not _animations_enabled():
+		return
 	current_action = "switch_in"
 	animation_started.emit("switch_in")
 	_flash_amount = 0.85
@@ -610,7 +644,8 @@ func play_switch_in(accent: Color = Color("#00E5FF")) -> void:
 	_action_tween = create_tween().set_parallel(true)
 	_action_tween.tween_property(self, "_action_scale", Vector2(1.10, 0.90), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(self, "_jump_offset_y", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_action_tween.tween_property(self, "_flash_amount", 0.0, 0.20)
+	_hit_tween = create_tween()
+	_hit_tween.tween_property(self, "_flash_amount", 0.0, 0.20)
 	_action_tween.chain().tween_property(self, "_action_scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_SINE)
 	_action_tween.chain().tween_callback(func() -> void:
 		current_action = "idle"
@@ -667,12 +702,10 @@ func _process(delta: float) -> void:
 	# 3. Apply Composite Bottom-Center Transform
 	var total_pos := _action_offset + _recoil_offset + jitter_vec
 	total_pos.y += -_hover_height + _jump_offset_y + _faint_drop_y
-	_rig_root.position = total_pos
-	_rig_root.scale = Vector2(
-		base_scale.x * idle_scale_x * _action_scale.x,
-		base_scale.y * idle_scale_y * _action_scale.y
-	)
-	_rig_root.rotation = idle_rot + _action_skew_rot
+	var animate := _animations_enabled()
+	_rig_root.position = total_pos.round() if animate else Vector2.ZERO
+	_rig_root.scale = base_scale * (Vector2(idle_scale_x, idle_scale_y) * _action_scale * _recoil_scale if animate else Vector2.ONE)
+	_rig_root.rotation = idle_rot + _action_skew_rot if animate else 0.0
 
 	# 4. Modulate & Inline Shader Sync (Primal / Stunned / Faint / Status / Flash / Rim)
 	var mod_col := _base_modulate
@@ -697,11 +730,71 @@ func is_dizzy_orbit_active() -> bool:
 	return is_stunned and _faint_alpha > 0.05
 
 
+func _animations_enabled() -> bool:
+	return TrainerSettings == null or TrainerSettings.battle_animations_enabled
+
+
+func _clear_ability_proc() -> void:
+	if is_instance_valid(_ability_tween):
+		_ability_tween.kill()
+	_ability_glow = 0.0
+	if is_instance_valid(_ability_fx):
+		_ability_fx.hide()
+		_ability_fx.queue_free()
+	_ability_fx = null
+
+
+func play_ability_proc(ability_id: String, accent: Color) -> bool:
+	if not is_inside_tree() or is_fainted or not _animations_enabled():
+		return false
+	_ensure_visual_nodes()
+	_clear_ability_proc()
+	_ability_color = accent
+	_ability_glow = 0.95
+	_ability_fx = Node2D.new()
+	_ability_fx.name = "AbilityProc"
+	_ability_fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_ability_fx)
+	var style := PixelBattleVFX.get_ability_proc_style(ability_id)
+	var tex: Texture2D
+	match style:
+		"field", "debuff":
+			tex = PixelBattleVFX.get_spread_ring_texture(accent)
+		"brace", "absorb":
+			tex = PixelBattleVFX.get_guard_hex_texture(facing_sign > 0.0)
+		_:
+			tex = PixelBattleVFX.get_status_particle_texture("buff_up", accent)
+	var pulse := Sprite2D.new()
+	pulse.texture = tex
+	pulse.position.y = -15.0
+	pulse.scale = Vector2(0.7, 0.46)
+	pulse.modulate = accent.lightened(0.28)
+	_ability_fx.add_child(pulse)
+	_ability_tween = create_tween().set_parallel(true)
+	_ability_tween.tween_property(self, "_ability_glow", 0.0, 0.32)
+	_ability_tween.tween_property(pulse, "scale", Vector2(1.16, 0.88), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_ability_tween.tween_property(_ability_fx, "modulate:a", 0.0, 0.32)
+	var mote_tex := PixelBattleVFX.get_status_particle_texture("buff_up" if style == "boost" else "spark", accent)
+	for i in range(6):
+		var dir := Vector2.from_angle(TAU * float(i) / 6.0)
+		var mote := Sprite2D.new()
+		mote.texture = mote_tex
+		mote.scale = Vector2(0.5, 0.5)
+		var center := Vector2(0, -26)
+		mote.position = (center + dir * (24.0 if style == "absorb" else 8.0)).round()
+		var end := center if style == "absorb" else center + dir * 23.0 + Vector2(0, -8)
+		_ability_fx.add_child(mote)
+		_ability_tween.tween_property(mote, "position", end.round(), 0.28)
+	var effect := _ability_fx
+	_ability_tween.chain().tween_callback(effect.queue_free)
+	return true
+
+
 func get_effective_rim_strength() -> float:
 	if is_primal_awakened and _faint_alpha > 0.05:
 		var pulse_rim: float = 0.58 + 0.28 * sin(_idle_time * 6.5)
-		return maxf(_rim_strength, pulse_rim)
-	return _rim_strength
+		return maxf(maxf(_rim_strength, _ability_glow), pulse_rim)
+	return maxf(_rim_strength, _ability_glow)
 
 
 func _apply_shader_uniforms() -> void:
@@ -725,17 +818,31 @@ func _apply_shader_uniforms() -> void:
 			st_mix = 0.24
 
 	var eff_rim_strength: float = get_effective_rim_strength()
-	var eff_rim_color: Color = _rim_color if _rim_strength > 0.05 else Color("#FFB020")
+	var rim_dir := Vector2(1.0 if flip_horizontal else -1.0, -1.0)
+	var eff_rim_color := _rim_color if _rim_strength > 0.05 else Color("#FFB020")
+	if _ability_glow > _rim_strength:
+		eff_rim_color = _ability_color
+	var idle_mat := _static_sprite.material as ShaderMaterial
+	if _uses_external_shader and idle_mat != null and idle_mat.shader == PixelIdleAnimator.IDLE_SHADER:
+		_fx_overlay_sprite.visible = false
+		idle_mat.set_shader_parameter("combat_flash_amount", _flash_amount)
+		idle_mat.set_shader_parameter("combat_flash_color", _flash_color)
+		idle_mat.set_shader_parameter("rim_strength", eff_rim_strength)
+		idle_mat.set_shader_parameter("rim_color", eff_rim_color)
+		idle_mat.set_shader_parameter("rim_dir", rim_dir)
+		return
 
 	if _uses_external_shader:
 		if is_instance_valid(_fx_overlay_sprite) and _overlay_material != null:
 			var show_fx: bool = (_flash_amount > 0.01 or eff_rim_strength > 0.01) and _faint_alpha > 0.05
 			_fx_overlay_sprite.visible = show_fx
+			_fx_overlay_sprite.modulate.a = _faint_alpha
 			if show_fx:
 				_overlay_material.set_shader_parameter("flash_amount", _flash_amount)
 				_overlay_material.set_shader_parameter("flash_color", _flash_color)
 				_overlay_material.set_shader_parameter("rim_strength", eff_rim_strength)
 				_overlay_material.set_shader_parameter("rim_color", eff_rim_color)
+				_overlay_material.set_shader_parameter("rim_dir", rim_dir)
 	elif _fx_material != null:
 		if is_instance_valid(_fx_overlay_sprite):
 			_fx_overlay_sprite.visible = false
@@ -743,12 +850,13 @@ func _apply_shader_uniforms() -> void:
 		_fx_material.set_shader_parameter("flash_color", _flash_color)
 		_fx_material.set_shader_parameter("rim_strength", eff_rim_strength)
 		_fx_material.set_shader_parameter("rim_color", eff_rim_color)
+		_fx_material.set_shader_parameter("rim_dir", rim_dir)
 		_fx_material.set_shader_parameter("status_tint", st_tint)
 		_fx_material.set_shader_parameter("status_mix", st_mix)
 
 
 func _spawn_afterimage(start_alpha: float = 0.42) -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or not _animations_enabled():
 		return
 	var tex: Texture2D = null
 	var off: Vector2 = Vector2.ZERO

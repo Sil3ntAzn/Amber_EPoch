@@ -2851,7 +2851,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			if sp_dmg > 0 or bool(sp_res.get("blocked_by_protect", false)):
 				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)), attacker, sp_tgt)
 			if sp_dmg > 0 and mv.flinch_duration > 0.0 and is_instance_valid(sp_tgt) and sp_tgt.hp > 0:
-				var sf_strips_s := bool(AbilityManager.get_ability_data(attacker.ability).get("strips_secondaries", false))
+				var sf_strips_s := AbilityManager.strips_move_secondaries(attacker, mv)
 				if not sf_strips_s and not AbilityManager.is_flinch_immune(sp_tgt, attacker, mv):
 					var fl_ch_s := clampf(mv.flinch_chance * AbilityManager.get_secondary_chance_multiplier(attacker), 0.0, 1.0)
 					if randf() <= fl_ch_s:
@@ -2940,7 +2940,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 
 	# Classic Flinch check (only interrupts targets that haven't acted yet this turn!)
 	if dealt > 0 and mv.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
-		var sf_strips := bool(AbilityManager.get_ability_data(attacker.ability).get("strips_secondaries", false))
+		var sf_strips := AbilityManager.strips_move_secondaries(attacker, mv)
 		if not sf_strips and not AbilityManager.is_flinch_immune(target, attacker, mv):
 			var fl_ch := clampf(mv.flinch_chance * AbilityManager.get_secondary_chance_multiplier(attacker), 0.0, 1.0)
 			if randf() <= fl_ch:
@@ -3263,18 +3263,14 @@ func _resolve_end_of_turn() -> void:
 	var eot_entry_sig: Dictionary = {}
 	for b in all_b:
 		if is_instance_valid(b) and b.hp > 0:
-			eot_entry_sig[b.get_instance_id()] = "%s#%d" % [b.species_id, b.party_index]
+			eot_entry_sig[b.get_instance_id()] = b._switch_generation
 			var bs := _get_bstate(b)
 			bs["turns_on_field"] = int(bs.get("turns_on_field", 0)) + 1
 			bs["protect_active"] = false
 			_clear_transient_turn_flags(b)
 			b.add_primal_charge(15.0)
 			# Tick down ability internal cooldowns & re-arm Classic Tectonic Momentum each turn!
-			b._ash_squall_cd_timer = maxf(0.0, b._ash_squall_cd_timer - 3.0)
-			b._abyssal_chill_cd_timer = maxf(0.0, b._abyssal_chill_cd_timer - 3.0)
-			b._ossuary_echo_cd_timer = maxf(0.0, b._ossuary_echo_cd_timer - 3.0)
-			b._geyser_resonance_cd_timer = maxf(0.0, b._geyser_resonance_cd_timer - 3.0)
-			b._magnet_rise_timer = maxf(0.0, b._magnet_rise_timer - 3.0)
+			AbilityManager.tick_internal_cooldowns(b, 3.0)
 			if b.has_ability("tectonic_momentum") and not b._tectonic_empowered:
 				b._tectonic_empowered = true
 
@@ -3284,7 +3280,7 @@ func _resolve_end_of_turn() -> void:
 		var bid := cand.get_instance_id()
 		if not eot_entry_sig.has(bid):
 			return false
-		return str(eot_entry_sig[bid]) == ("%s#%d" % [cand.species_id, cand.party_index])
+		return int(eot_entry_sig[bid]) == cand._switch_generation
 
 	# 1. Weather tick & countdown (Sandstorm chip, Rain Dish & Ice Body healing!)
 	if GameState.active_weather != GameState.Weather.NONE:
@@ -3395,7 +3391,7 @@ func _resolve_end_of_turn() -> void:
 					return
 		if not _is_same_eot_mon.call(b):
 			continue
-		if b.has_ability("speed_boost"):
+		if b.has_ability("speed_boost") and not _was_replaced_this_turn(b):
 			if b.modify_stat_stage("spd", 1, true) > 0:
 				AbilityManager.emit_ability_proc(b, "speed_boost", "SPD +1")
 				await _show_turn_message("%s's Speed Boost raised its Speed!" % lbl, 0.52)
@@ -3520,6 +3516,13 @@ func _resolve_end_of_turn() -> void:
 		if _trick_room_turns_left <= 0:
 			GameState.clear_trick_room()
 			await _show_turn_message("The twisted dimensions returned to normal!", 0.55)
+
+
+func _was_replaced_this_turn(b: ArenaBattler) -> bool:
+	var fighters := _get_active_player_battlers() if b.is_player else _get_active_enemy_battlers()
+	var replacements := _player_replaced_this_turn if b.is_player else _enemy_replaced_this_turn
+	var slot := fighters.find(b)
+	return slot >= 0 and bool(replacements.get(slot, false))
 
 
 func _apply_eot_damage_with_faint(b: ArenaBattler, dmg: int, chip_msg: String, hold_sec: float = 0.58) -> bool:

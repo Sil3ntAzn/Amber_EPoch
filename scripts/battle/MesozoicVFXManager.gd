@@ -1785,6 +1785,39 @@ static func _resolve_caster_visual_node(stage: Node, caster_is_player: bool) -> 
 # ASYNC 3-STAGE LEGENDARY & MYTHICAL CHOREOGRAPHY DISPATCHER
 # ==============================================================================
 
+static func _begin_signature_vanish(visual: Node, source: Node) -> Callable:
+	if not is_instance_valid(visual):
+		return func() -> void: pass
+	var battler := source as ArenaBattler
+	var visual_ref: WeakRef = weakref(visual)
+	var battler_ref: WeakRef = weakref(battler) if is_instance_valid(battler) else null
+	var switch_generation := battler._switch_generation if is_instance_valid(battler) else -1
+	var serial := int(visual.get_meta("signature_vanish_serial", 0)) + 1
+	visual.set_meta("signature_vanish_serial", serial)
+	var fighter := visual as BattleFighterNode
+	var fighter_generation := fighter.visual_generation if fighter != null else -1
+	var was_visible := bool(visual.get_meta("signature_vanish_visibility", visual.get("visible")))
+	visual.set_meta("signature_vanish_visibility", was_visible)
+	if fighter != null:
+		fighter.set_vfx_vanished(true)
+	else:
+		visual.set("visible", false)
+	return func() -> void:
+		var current := visual_ref.get_ref() as Node
+		if current == null or int(current.get_meta("signature_vanish_serial", 0)) != serial:
+			return
+		current.remove_meta("signature_vanish_visibility")
+		var current_battler := battler_ref.get_ref() as ArenaBattler if battler_ref != null else null
+		if battler_ref != null and (current_battler == null or current_battler._switch_generation != switch_generation or current_battler.hp <= 0):
+			return
+		var current_fighter := current as BattleFighterNode
+		if current_fighter != null:
+			if current_fighter.visual_generation == fighter_generation:
+				current_fighter.set_vfx_vanished(false)
+		else:
+			current.set("visible", was_visible)
+
+
 static func play_legendary_signature_vfx(
 	host_arena: Node,
 	stage: Node,
@@ -1811,7 +1844,8 @@ static func play_legendary_signature_vfx(
 	var caster_pos := _project_arena_pos(stage, origin_xz, 1.15)
 	var target_pos := _project_arena_pos(stage, target_xz, 1.15)
 	var target_ground := _project_arena_pos(stage, target_xz, 0.25)
-	var caster_vis := _resolve_caster_visual_node(stage, caster_is_player)
+	var caster_vis := _resolve_visual_battler_node(caster_battler, host_arena) as BattleFighterNode
+	var vanish_visual: Node = caster_vis if is_instance_valid(caster_vis) else _resolve_caster_visual_node(stage, caster_is_player)
 	var s2_pad := maxf(0.0, hold_stage2_sec)
 	var vfx_boost := LegendaryFormManager.get_primal_vfx_boost(caster_battler)
 	var apply_boost := func(n: Node2D) -> void:
@@ -1842,27 +1876,12 @@ static func play_legendary_signature_vfx(
 
 		"dragon_ascent":
 			var pal: Array[Color] = [Color("#FFFCE6"), Color("#34F084"), Color("#148C56")]
-			# Stage 1: 0.35s Vanish / Ascend Beat (caster invisible + invulnerable while rocketing skyward!)
-			if is_instance_valid(caster_battler):
-				if "_untargetable_timer" in caster_battler:
-					caster_battler.set("_untargetable_timer", maxf(float(caster_battler.get("_untargetable_timer")), 0.35))
-				caster_battler.set_meta("vfx_invulnerable", true)
-			if is_instance_valid(caster_vis):
-				if caster_vis.has_method("set_vfx_vanished"):
-					caster_vis.call("set_vfx_vanished", true)
-				else:
-					caster_vis.visible = false
+			var restore_visibility := _begin_signature_vanish(vanish_visual, caster_battler)
 			_spawn_elemental_vortex(layer, caster_pos, pal, true, 0.33)
 			if AudioManager != null:
 				AudioManager.play_sfx("dodge_dash", 0.04, -1.5)
 			await tree.create_timer(0.35).timeout
-			if is_instance_valid(caster_vis):
-				if caster_vis.has_method("set_vfx_vanished"):
-					caster_vis.call("set_vfx_vanished", false)
-				else:
-					caster_vis.visible = true
-			if is_instance_valid(caster_battler):
-				caster_battler.set_meta("vfx_invulnerable", false)
+			restore_visibility.call()
 			if not is_instance_valid(host_arena) or not is_instance_valid(layer):
 				return
 			# Stage 2: Reappear + Meteoric Emerald-Gold Sky Pillar + Twin Delta Slash + 0.08s Hit-Stop!
@@ -2005,27 +2024,12 @@ static func play_legendary_signature_vfx(
 			var void_core := Color("#10061A")
 			var crimson_glow := Color("#F0284C")
 			var violet_glow := Color("#9A38F8")
-			# Stage 1: 0.35s Vanish Beat into Distortion Portal (caster invisible + invulnerable!)
-			if is_instance_valid(caster_battler):
-				if "_untargetable_timer" in caster_battler:
-					caster_battler.set("_untargetable_timer", maxf(float(caster_battler.get("_untargetable_timer")), 0.35))
-				caster_battler.set_meta("vfx_invulnerable", true)
-			if is_instance_valid(caster_vis):
-				if caster_vis.has_method("set_vfx_vanished"):
-					caster_vis.call("set_vfx_vanished", true)
-				else:
-					caster_vis.visible = false
+			var restore_visibility := _begin_signature_vanish(vanish_visual, caster_battler)
 			_spawn_elemental_vortex(layer, caster_pos, [crimson_glow, violet_glow, void_core], false, 0.33)
 			if AudioManager != null:
 				AudioManager.play_sfx("dodge_dash", -0.18, -1.5)
 			await tree.create_timer(0.35).timeout
-			if is_instance_valid(caster_vis):
-				if caster_vis.has_method("set_vfx_vanished"):
-					caster_vis.call("set_vfx_vanished", false)
-				else:
-					caster_vis.visible = true
-			if is_instance_valid(caster_battler):
-				caster_battler.set_meta("vfx_invulnerable", false)
+			restore_visibility.call()
 			if not is_instance_valid(host_arena) or not is_instance_valid(layer):
 				return
 			# Stage 2: Reappear + Distortion Vortex Backdrop + Triple Obsidian-Crimson Rift Tears + 0.08s Hit-Stop!
@@ -9741,17 +9745,32 @@ static func _spawn_pixel_burst(
 static func _shake_camera_pixel(cam: Camera2D, intensity_px: int, duration: float) -> void:
 	if not is_instance_valid(cam) or not cam.is_inside_tree():
 		return
-	var orig_offset: Vector2 = cam.offset
+	if TrainerSettings != null and not TrainerSettings.screen_shake_enabled:
+		return
+	var host := _resolve_active_battle_host()
+	if is_instance_valid(host) and host.get("battle_camera") == cam and host.has_method("add_camera_shake"):
+		host.call("add_camera_shake", float(intensity_px), duration)
+		return
+	var orig_offset: Vector2 = cam.get_meta("pixel_shake_base", cam.offset)
+	var previous := cam.get_meta("pixel_shake_tween", null) as Tween if cam.has_meta("pixel_shake_tween") else null
+	if previous != null:
+		previous.kill()
+	cam.set_meta("pixel_shake_base", orig_offset)
 	var steps: int = maxi(4, int(duration / 0.04))
 	var step_time: float = maxf(0.01, duration / float(steps))
 
 	var tw := cam.create_tween()
+	cam.set_meta("pixel_shake_tween", tw)
 	for i in range(steps):
 		var decay: float = 1.0 - (float(i) / float(steps))
 		var mag: int = maxi(1, int(round(float(intensity_px) * decay)))
 		var jitter := Vector2(randi_range(-mag, mag), randi_range(-mag, mag))
 		tw.tween_property(cam, "offset", orig_offset + jitter, step_time)
 	tw.tween_property(cam, "offset", orig_offset, 0.03)
+	tw.tween_callback(func() -> void:
+		cam.remove_meta("pixel_shake_base")
+		cam.remove_meta("pixel_shake_tween")
+	)
 
 
 # ==============================================================================
@@ -9970,19 +9989,17 @@ static func _create_jagged_sky_tear(sky_pos: Vector2) -> Node2D:
 static func _shake_camera_pixels(camera: Node, px_amp: int, duration: float) -> void:
 	if not is_instance_valid(camera) or not camera.is_inside_tree():
 		return
+	if TrainerSettings != null and not TrainerSettings.screen_shake_enabled:
+		return
+	if camera is Camera2D:
+		_shake_camera_pixel(camera as Camera2D, px_amp, duration)
+		return
+	if camera is BattleCamera:
+		(camera as BattleCamera).trigger_micro_shake(float(px_amp) * 0.038, duration)
+		return
 	var steps := maxi(4, int(roundf(duration / 0.04)))
 	var step_dt := duration / float(steps)
-	if camera is Camera2D:
-		var cam2 := camera as Camera2D
-		var orig_off := cam2.offset
-		var tw := cam2.create_tween()
-		for si in range(steps):
-			var decay := 1.0 - (float(si) / float(steps))
-			var dy := float(randi_range(-px_amp, px_amp)) * decay
-			var dx := float(randi_range(-maxi(1, px_amp / 2), maxi(1, px_amp / 2))) * decay
-			tw.tween_property(cam2, "offset", orig_off + Vector2(roundf(dx), roundf(dy)), step_dt)
-		tw.tween_property(cam2, "offset", orig_off, 0.03)
-	elif camera is Camera3D:
+	if camera is Camera3D:
 		var cam3 := camera as Camera3D
 		var orig_h := cam3.h_offset
 		var orig_v := cam3.v_offset

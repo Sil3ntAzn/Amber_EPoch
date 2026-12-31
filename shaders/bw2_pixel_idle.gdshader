@@ -7,6 +7,16 @@ uniform float fps_step : hint_range(4.0, 16.0) = 8.0;
 uniform float strength_px : hint_range(0.0, 3.0) = 1.0;
 uniform float phase_offset = 0.0;
 uniform float hit_flash : hint_range(0.0, 1.0) = 0.0;
+uniform float combat_flash_amount = 0.0;
+uniform vec4 combat_flash_color : source_color = vec4(1.0);
+uniform float rim_strength = 0.0;
+uniform vec4 rim_color : source_color = vec4(1.0);
+uniform vec2 rim_dir = vec2(-1.0, -1.0);
+varying vec4 vertex_tint;
+
+void vertex() {
+	vertex_tint = COLOR;
+}
 uniform float rgb_slice_px : hint_range(0.0, 4.0) = 0.0; // Pixel-snapped horizontal glitch slice offset
 
 // --- Shiny Palette-Shift & 3-Zone Curated Palette ---
@@ -121,6 +131,9 @@ void fragment() {
 		}
 
 		// 3. Hit Flash
-		COLOR = vec4(mix(col, vec3(1.0), hit_flash), out_alpha);
+		float lit_edge = 1.0 - smoothstep(0.2, 0.65, texture(TEXTURE, sample_uv + rim_dir * px).a);
+		col = mix(col, rim_color.rgb, lit_edge * rim_strength * 0.85);
+		col = mix(col, combat_flash_color.rgb, combat_flash_amount);
+		COLOR = vec4(mix(col, vec3(1.0), hit_flash), out_alpha) * vertex_tint;
 	}
 }

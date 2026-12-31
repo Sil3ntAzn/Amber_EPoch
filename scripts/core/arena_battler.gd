@@ -238,12 +238,17 @@ var _flash_tween: Tween = null
 
 # AbilityManager runtime state
 var _protean_used_this_switch: bool = false
+var _pre_protean_types: Array[String] = []
+var _protean_form_id: String = ""
+var _protean_move_type: String = ""
 var _flash_fire_boosted: bool = false
 var _speed_boost_timer: float = 0.0
 var _tectonic_move_timer: float = 0.0
 var _tectonic_empowered: bool = false
 var _amber_carapace_ready: bool = false
 var _disguise_broken: bool = false
+var party_ability_history: Dictionary = {}
+var _ability_history_party_index: int = -1
 var _unburden_active: bool = false
 var _shed_skin_timer: float = 0.0
 var _cycad_bloom_timer: float = 0.0
@@ -292,7 +297,6 @@ var _last_used_move_id: String = ""
 var _encore_move_id: String = ""
 var _encore_timer: float = 0.0
 var _destiny_bond_timer: float = 0.0
-var _last_attacker: ArenaBattler = null
 var _is_continuously_moving: bool = false
 
 
@@ -474,6 +478,9 @@ func sync_from_party(index: int = -1) -> void:
 	var idx: int = index if index >= 0 else party_index
 	if idx < 0 or idx >= GameState.party.size():
 		return
+	if idx != _ability_history_party_index:
+		load_once_per_battle_abilities(party_ability_history.get(idx, {}))
+		_ability_history_party_index = idx
 	party_index = idx
 	var member: Dictionary = GameState.party[idx]
 	var keep_live_prml_form: bool = (
@@ -639,7 +646,6 @@ func reset_move_cooldowns() -> void:
 	_encore_move_id = ""
 	_encore_timer = 0.0
 	_destiny_bond_timer = 0.0
-	_last_attacker = null
 	_is_continuously_moving = false
 	reset_weakness_policy()
 	reset_stat_stages()
@@ -1895,14 +1901,21 @@ func is_grounded() -> bool:
 
 
 func _handle_faint(killer: ArenaBattler = null) -> void:
+	if state == State.FAINT:
+		return
 	var had_destiny_bond: bool = _destiny_bond_timer > 0.0
-	var actual_killer: ArenaBattler = killer if is_instance_valid(killer) else _last_attacker
+	var actual_killer := killer if is_instance_valid(killer) else null
 	hp = 0
 	state = State.FAINT
+	_remember_party_ability_state()
+	_switch_generation += 1
+	_clear_active_ability_state()
 	_flinch_timer = 0.0
 	_is_winding_up_attack = false
 	_windup_timer = 0.0
 	_untargetable_timer = 0.0
+	_untargetable_move_id = ""
+	_two_turn_vanished = false
 	_pending_erupt_move = null
 	_pending_erupt_target = null
 	_encore_timer = 0.0
@@ -1914,15 +1927,12 @@ func _handle_faint(killer: ArenaBattler = null) -> void:
 	reset_protect_state()
 	clear_substitute(true)
 	clear_taunt(true)
-	MesozoicVFXManager.clear_beast_boost_aura(self)
-	set_protosynthesis_aura_active(false)
 	_swap_invuln_timer = 0.0
 	_sync_hp_to_party()
 	hp_changed.emit(hp, max_hp)
 
 	# AbilityManager on_faint (Moxie, Beast Boost, Apex Predator) BEFORE battle-end signals
-	if is_instance_valid(actual_killer) and actual_killer != self and actual_killer.hp > 0:
-		AbilityManager.on_faint(self, actual_killer)
+	AbilityManager.on_faint(self, actual_killer)
 
 	# Destiny Bond: take the attacker down BEFORE declaring victory on the fainted target
 	if had_destiny_bond and is_instance_valid(actual_killer) and actual_killer != self and actual_killer.hp > 0:
@@ -2071,7 +2081,7 @@ func try_trigger_held_berry() -> bool:
 	var item_id := get_held_item_id()
 	if item_id.is_empty():
 		return false
-	if AbilityManager.has_opponent_ability(self, "unnerve"):
+	if AbilityManager.opposing_ability_blocks_berries(self):
 		return false
 
 	# 1. Oran-Sap Berry / legacy Oran Berry: restores 25 HP at <= 50% HP
@@ -2967,10 +2977,34 @@ func get_primal_charge_multiplier() -> float:
 	return mult
 
 
+func get_once_per_battle_abilities() -> Dictionary:
+	return {
+		"disguise_broken": _disguise_broken,
+		"amber_stasis_used": _amber_stasis_used_this_battle,
+		"pickup_used": _pickup_used_this_battle,
+	}
+
+
+func load_once_per_battle_abilities(saved: Dictionary) -> void:
+	_disguise_broken = bool(saved.get("disguise_broken", false))
+	_amber_stasis_used_this_battle = bool(saved.get("amber_stasis_used", false))
+	_pickup_used_this_battle = bool(saved.get("pickup_used", false))
+
+
+func _remember_party_ability_state() -> void:
+	if _ability_history_party_index >= 0:
+		party_ability_history[_ability_history_party_index] = get_once_per_battle_abilities()
+
+
 func reset_battle_ability_state() -> void:
 	## Resets once-per-battle ability flags and internal cooldowns at the start of a fresh encounter.
-	_disguise_broken = false
-	_amber_stasis_used_this_battle = false
+	load_once_per_battle_abilities({})
+	party_ability_history.erase(_ability_history_party_index)
+	_last_consumed_item_id = ""
+	_reset_ability_cooldowns()
+
+
+func _reset_ability_cooldowns() -> void:
 	_ash_squall_cd_timer = 0.0
 	_ash_squall_empowered = false
 	_thermal_updraft_timer = 0.0
@@ -3204,27 +3238,20 @@ func _tick_grassy_terrain_regen(delta: float) -> void:
 
 
 func on_switch_out() -> void:
+	_remember_party_ability_state()
 	_switch_generation += 1
 	clear_move_trap(true)
 	for opp in get_opposing_battlers():
 		if is_instance_valid(opp) and opp._trapped_by_move_source == self:
 			opp.clear_move_trap(true)
 	AbilityManager.on_switch_out(self)
+	_clear_active_ability_state()
 	if is_instance_valid(_flash_tween) and _flash_tween.is_running():
 		_flash_tween.kill()
 	_choice_locked_move_id = ""
 	_sticky_web_debuffed = false
 	_grounded_by_move = false
-	_unburden_active = false
-	_flash_fire_boosted = false
 	_magnet_rise_timer = 0.0
-	_cursed_body_disabled_move = ""
-	_cursed_body_disabled_turns = 0
-	beast_boost_stat = ""
-	beast_boost_bonus = 0.0
-	protosynthesis_active = false
-	protosynthesis_stat = ""
-	protosynthesis_source = ""
 	_encore_timer = 0.0
 	_encore_move_id = ""
 	_destiny_bond_timer = 0.0
@@ -3233,9 +3260,57 @@ func on_switch_out() -> void:
 	_windup_timer = 0.0
 	_untargetable_timer = 0.0
 	_untargetable_move_id = ""
+	_two_turn_vanished = false
 	_pending_erupt_move = null
 	_pending_erupt_target = null
 	modulate = Color.WHITE
+
+
+func get_form_types() -> Array[String]:
+	if not _pre_protean_types.is_empty() and current_form_id == _protean_form_id and types.size() == 1 and has_type(_protean_move_type):
+		return _pre_protean_types.duplicate()
+	return types.duplicate()
+
+
+func refresh_ability_after_form_change(previous_ability: String) -> void:
+	_pre_protean_types.clear()
+	_protean_form_id = ""
+	_protean_move_type = ""
+	if AbilityManager.normalize_id(ability) == AbilityManager.normalize_id(previous_ability):
+		return
+	_traced_original_ability = ""
+	_clear_active_ability_state()
+	if has_ability("protosynthesis"):
+		AbilityManager.evaluate_protosynthesis(self)
+	elif has_ability("quark_drive"):
+		AbilityManager.evaluate_quark_drive(self)
+
+
+func _clear_active_ability_state() -> void:
+	if not _pre_protean_types.is_empty():
+		types = get_form_types()
+	_pre_protean_types.clear()
+	_protean_form_id = ""
+	_protean_move_type = ""
+	_protean_used_this_switch = false
+	if not _traced_original_ability.is_empty():
+		ability = _traced_original_ability
+		_traced_original_ability = ""
+	_unburden_active = false
+	_flash_fire_boosted = false
+	_speed_boost_timer = 0.0
+	_last_consumed_item_id = ""
+	_cursed_body_disabled_move = ""
+	_cursed_body_disabled_turns = 0
+	beast_boost_stat = ""
+	beast_boost_bonus = 0.0
+	protosynthesis_active = false
+	protosynthesis_stat = ""
+	protosynthesis_source = ""
+	set_protosynthesis_aura_active(false)
+	MesozoicVFXManager.clear_beast_boost_aura(self)
+	_reset_ability_cooldowns()
+
 
 
 func on_switch_in(baton_payload: Dictionary = {}) -> void:
@@ -3263,7 +3338,6 @@ func on_switch_in(baton_payload: Dictionary = {}) -> void:
 	_encore_move_id = ""
 	_encore_timer = 0.0
 	_destiny_bond_timer = 0.0
-	_last_attacker = null
 	pb_stat_boost_uses_this_switch = 0
 	pb_protect_escalation_uses = 0
 	pb_guard_active = false
@@ -3718,6 +3792,7 @@ func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool =
 		return { "ok": false, "damage": 0 }
 
 	if not is_reflected:
+		AbilityManager.try_apply_protean(self, move_data)
 		if not turn_based_mode and pb_ranked_rules_enabled and is_stat_boost_move(move_data):
 			if pb_stat_boost_uses_this_switch >= PB_MAX_STAT_BOOST_USES_PER_SWITCH:
 				_emit_callout("BOOST CAP (2/2)!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
@@ -3811,8 +3886,10 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 
 	# 1. Pre-hit checks: No Guard & Protean -> Soundproof / Untargetable / Protect / Psychic Terrain / Accuracy
 	var target_valid := is_instance_valid(target) and target != self
-	var ignore_acc: bool = AbilityManager.should_ignore_accuracy(self, target if target_valid else null)
-	AbilityManager.try_apply_protean(self, move_data)
+	var accuracy_defender := target if target_valid and not AbilityManager.move_ignores_defender_ability(self, move_data, target) else null
+	var ignore_acc := AbilityManager.should_ignore_accuracy(self, accuracy_defender)
+	if not is_reflected:
+		AbilityManager.try_apply_protean(self, move_data)
 
 	if target_valid and _move_targets_opponent(move_data):
 		# Entry hazards (Stealth Rock, Spikes, Toxic Spikes, Sticky Web) target the opposing side
@@ -3823,6 +3900,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				return { "ok": true, "damage": 0, "perfect_parry": true }
 			if target.is_immune_to_move(move_data, self):
 				target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+				AbilityManager.emit_ability_proc(target, "soundproof", "SOUND BLOCKED")
 				return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "soundproof" }
 			if target.is_untargetable() and not ignore_acc and not can_hit_untargetable_target(move_data, target):
 				target._emit_callout("EVADED!", Color(0.76, 0.62, 1.0), Vector2(0, -14))
@@ -3842,7 +3920,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				target._emit_callout("DARK IMMUNE!", Color("#8C68B8"), Vector2(0, -14))
 				return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "prankster_dark" }
 
-	if not _roll_move_accuracy(move_data, ignore_acc, target):
+	if not is_reflected and not _roll_move_accuracy(move_data, ignore_acc, target):
 		_emit_callout("MISSED!", Color(0.75, 0.78, 0.86), Vector2(0, -14))
 		return { "ok": true, "damage": 0, "missed": true }
 
@@ -3860,13 +3938,15 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	if bool(ab_before.get("reflected", false)) and is_instance_valid(target):
 		target.use_move(move_data, self, true)
 		return { "ok": true, "damage": 0, "reflected_by_magic_bounce": true }
+	var followup_mult := float(AbilityManager.get_ability_data(ability).get("followup_damage_mult", 0.0))
+	var parental_followup := followup_mult > 0.0 and not _suppress_secondary_tick_procs and get_move_attack_kind(move_data) != "spread" and move_data.move_id != "struggle"
 	var disguise_absorbed_hit1 := false
 	var pre_rolled_hits: int = -1
 	if bool(ab_before.get("cancelled", false)):
 		var cancel_rsn := str(ab_before.get("reason", ""))
 		if cancel_rsn == "disguise" and move_data.category != MoveVFXData.Category.STATUS:
 			pre_rolled_hits = _roll_multi_hit_count(move_data)
-			if pre_rolled_hits > 1:
+			if pre_rolled_hits > 1 or parental_followup:
 				disguise_absorbed_hit1 = true
 			else:
 				return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": "disguise" }
@@ -3977,6 +4057,9 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 
 	# 2. Damage & Hit Resolution (supports 2-5 multi-hit + SubstituteDecoy absorption & bleed-through)
 	var hits: int = pre_rolled_hits if pre_rolled_hits > 0 else _roll_multi_hit_count(move_data)
+	parental_followup = parental_followup and hits == 1
+	if parental_followup:
+		hits += 1
 	var total_dealt: int = 0
 	var total_sub_dealt: int = 0
 	var hits_landed: int = 0
@@ -3991,6 +4074,9 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		var hit_ab_ctx: Dictionary = ab_before if hit_idx == 0 else AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true, "effectiveness": eff })
 		var is_crit := roll_critical_hit(move_data, target)
 		var raw: int = _calculate_move_damage(move_data, target, is_crit, eff, hit_ab_ctx)
+		if parental_followup and hit_idx == 1 and raw > 0:
+			raw = maxi(1, int(round(float(raw) * followup_mult)))
+			AbilityManager.emit_ability_proc(self, "parental_bond", "FOLLOW-UP STRIKE")
 		var combat_target := get_effective_attack_target(target, move_data)
 		if combat_target is SubstituteDecoy:
 			var sub_decoy := combat_target as SubstituteDecoy
@@ -4003,12 +4089,13 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			total_dealt += dealt
 			if dealt > 0:
 				# Consume Amber Carapace & Apex Carapace immediately after Hit #1 connects so hits #2-#5 deal full damage!
-				if target._amber_carapace_ready:
-					target._amber_carapace_ready = false
-				if target._apex_carapace_ready and target.has_ability("apex_carapace"):
-					target._apex_carapace_ready = false
-					target.modify_stat_stage("atk", 1, true)
-					AbilityManager.emit_ability_proc(target, "apex_carapace", "ATK +1")
+				if target.hp > 0 and not AbilityManager.move_ignores_defender_ability(self, move_data, target):
+					if target._amber_carapace_ready and target.has_ability("amber_carapace"):
+						target._amber_carapace_ready = false
+					if target._apex_carapace_ready and target.has_ability("apex_carapace"):
+						target._apex_carapace_ready = false
+						target.modify_stat_stage("atk", 1, true)
+						AbilityManager.emit_ability_proc(target, "apex_carapace", "ATK +1")
 				hits_landed += 1
 				if is_crit and is_instance_valid(target):
 					any_crit = true
@@ -4063,8 +4150,10 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				battle_vfx_cue.emit("heal_rise", Color(0.45, 0.96, 0.58), "grass")
 
 		if move_data.recoil_percent > 0.0 and state != State.FAINT and hp > 0:
-			if not has_ability("rock_head") and not has_ability("magic_guard"):
-				recoil_taken = maxi(1, int(round(float(total_hit_dmg) * move_data.recoil_percent)))
+			var is_struggle := move_data.move_id == "struggle"
+			if not suppress_once_per_cast and (is_struggle or (not has_ability("rock_head") and not has_ability("magic_guard"))):
+				var recoil_base := max_hp if is_struggle else total_hit_dmg
+				recoil_taken = maxi(1, int(round(float(recoil_base) * move_data.recoil_percent)))
 				hp = maxi(0, hp - recoil_taken)
 				_sync_hp_to_party()
 				hp_changed.emit(hp, max_hp)
@@ -4107,6 +4196,13 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 					target._emit_callout("GROUNDED!", Color(0.84, 0.68, 0.36), Vector2(0, -16))
 		elif not strip_secondaries and not is_beam_followup:
 			_apply_move_stat_changes(move_data, null)
+
+		# Recoil-class self drops remain mandatory on Sheer Force moves.
+		if strip_secondaries and not suppress_once_per_cast and hp > 0:
+			for stat in move_data.self_stat_changes:
+				var change := int(move_data.self_stat_changes[stat])
+				if change < 0:
+					modify_stat_stage(str(stat), change, true)
 
 		if not is_beam_followup:
 			var is_own_spin_clear := move_data.clears_own_hazards or (move_data.clears_hazards and move_data.category != MoveVFXData.Category.STATUS)
@@ -4272,6 +4368,7 @@ func take_damage(
 		if beam_uid_now >= 0:
 			_beam_endured_uid = beam_uid_now
 		_spawn_callout("STURDY!", Color(0.84, 0.88, 0.96))
+		AbilityManager.emit_ability_proc(self, "sturdy", "ENDURED")
 
 	# Amber Stasis (1x per battle): Ambrix freezes lethal or sub-20% heavy impact in golden resin!
 	if not ignore_ability and has_ability("amber_stasis"):
@@ -4310,8 +4407,6 @@ func take_damage(
 	hp_changed.emit(hp, max_hp)
 	if hp > 0 and shield_break_bars > 0:
 		break_boss_shield_bars(shield_break_bars)
-	if is_instance_valid(attacker) and attacker != self:
-		_last_attacker = attacker
 	if hp > 0 and damage > 0:
 		var pct_taken: float = float(damage) / float(maxi(1, max_hp))
 		var def_charge: float = 10.0 + clampf(pct_taken * 24.0, 0.0, 18.0)

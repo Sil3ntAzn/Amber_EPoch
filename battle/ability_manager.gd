@@ -40,19 +40,19 @@ const LEGACY_ABILITY_ALIASES: Dictionary = {
 
 const SLICING_MOVES: PackedStringArray = [
 	"x_scissor", "sap_scythe", "leaf_blade", "air_slash", "slash",
-	"psycho_cut", "shadow_claw", "dragon_claw", "aerial_ace", "stone_edge", "brick_break",
+	"psycho_cut", "shadow_claw", "dragon_claw", "aerial_ace", "stone_edge",
 	"razor_leaf", "behemoth_blade", "sacred_sword", "secret_sword", "night_slash",
 	"psyblade", "mighty_cleave", "tachyon_cutter", "bone_sabre_cleave", "amber_swarm",
 ]
 const BITING_MOVES: PackedStringArray = [
-	"bite", "crunch", "bug_bite", "fossil_clamp", "deluge_fang",
+	"bite", "crunch", "fossil_clamp", "deluge_fang",
 	"fire_fang", "ice_fang", "thunder_fang", "poison_fang", "psychic_fangs", "extinction_fang",
 ]
 const PUNCHING_MOVES: PackedStringArray = [
-	"mach_punch", "drain_punch", "bullet_punch", "ice_punch", "fire_punch",
+	"mach_punch", "drain_punch", "bullet_punch", "sucker_punch", "ice_punch", "fire_punch",
 	"thunder_punch", "shadow_punch", "meteor_mash", "dynamic_punch", "focus_punch",
 	"power_up_punch", "sky_uppercut", "hammer_arm", "double_iron_bash",
-	"plasma_fists", "wicked_blow", "surging_strikes", "close_combat", "rage_fist",
+	"plasma_fists", "wicked_blow", "surging_strikes", "rage_fist",
 ]
 const POWDER_MOVES: PackedStringArray = [
 	"spore", "sleep_powder", "stun_spore", "poison_powder", "rage_powder", "cotton_spore",
@@ -339,11 +339,11 @@ const ABILITIES: Dictionary = {
 	},
 	"as_one_ice": {
 		"name": "As One (Chilling Neigh)", "category": "on_ko",
-		"ko_stat": "atk", "ko_delta": 1, "callout": "AS ONE: CHILLING NEIGH!", "color": Color(0.48, 0.90, 1.0),
+		"ko_stat": "atk", "ko_delta": 1, "blocks_opposing_berries": true, "callout": "AS ONE: CHILLING NEIGH!", "color": Color(0.48, 0.90, 1.0),
 	},
 	"as_one_shadow": {
 		"name": "As One (Grim Neigh)", "category": "on_ko",
-		"ko_stat": "sp_atk", "ko_delta": 1, "callout": "AS ONE: GRIM NEIGH!", "color": Color(0.72, 0.38, 1.0),
+		"ko_stat": "sp_atk", "ko_delta": 1, "blocks_opposing_berries": true, "callout": "AS ONE: GRIM NEIGH!", "color": Color(0.72, 0.38, 1.0),
 	},
 	"serene_grace": {
 		"name": "Serene Grace", "category": "offense",
@@ -578,7 +578,7 @@ const ABILITIES: Dictionary = {
 	},
 	"soul_heart": {
 		"name": "Soul-Heart", "category": "on_ko",
-		"ko_stat": "sp_atk", "ko_delta": 1,
+		"any_faint_stat": "sp_atk",
 		"callout": "SOUL-HEART SPA +1!", "color": Color("#FFA8D0"),
 	},
 	"chilling_neigh": {
@@ -708,7 +708,7 @@ const ABILITIES: Dictionary = {
 	},
 	"parental_bond": {
 		"name": "Parental Bond", "category": "offense",
-		"dmg_mult": 1.25, "parental_bond": true,
+		"followup_damage_mult": 0.25,
 		"callout": "PARENTAL BOND (2x HIT)!", "color": Color("#F4C878"),
 	},
 	"refrigerate": {
@@ -807,7 +807,9 @@ static func emit_ability_proc(battler: ArenaBattler, ability_id: String = "", de
 	var disp_name := str(ab.get("name", key.replace("_", " ").capitalize()))
 	if disp_name.is_empty():
 		return
-	var col: Color = ab.get("color", Color("#F4A236")) as Color
+	var element := str(ab.get("immune_type", ab.get("pinch_type", ""))).capitalize()
+	var fallback: Color = MoveDatabase.TYPE_COLORS.get(element, Color("#F4A236"))
+	var col: Color = ab.get("color", fallback)
 	battler.ability_proc_triggered.emit(disp_name, col, detail_text)
 
 
@@ -845,6 +847,10 @@ const UNSUPPRESSIBLE_DEFENDER_ABILITIES: Array[String] = [
 	"shadow_shield",
 	"prism_armor",
 	"full_metal_body",
+	"multitype",
+	"rks_system",
+	"stance_change",
+	"power_construct",
 ]
 
 static func move_ignores_defender_ability(attacker: ArenaBattler, move_data: MoveVFXData, defender: ArenaBattler = null) -> bool:
@@ -855,15 +861,6 @@ static func move_ignores_defender_ability(attacker: ArenaBattler, move_data: Mov
 	if move_data != null and ABILITY_IGNORING_MOVES.has(move_data.move_id.strip_edges().to_lower()):
 		return true
 	return false
-
-
-static func _is_ability_suppressed(attacker: ArenaBattler, defender: ArenaBattler) -> bool:
-	if attacker == null:
-		return false
-	if defender != null and UNSUPPRESSIBLE_DEFENDER_ABILITIES.has(normalize_id(defender.ability)):
-		return false
-	var a_def := get_ability_data(attacker.ability)
-	return bool(a_def.get("ignores_defender_ability", false))
 
 
 static func is_magic_bounce_reflectable(move_data: MoveVFXData) -> bool:
@@ -881,16 +878,20 @@ static func is_magic_bounce_reflectable(move_data: MoveVFXData) -> bool:
 	return false
 
 
+static func strips_move_secondaries(attacker: ArenaBattler, move_data: MoveVFXData) -> bool:
+	return is_instance_valid(attacker) and bool(get_ability_data(attacker.ability).get("strips_secondaries", false)) and move_has_secondary_effect(move_data)
+
+
 static func move_has_secondary_effect(move_data: MoveVFXData) -> bool:
 	if move_data == null or move_data.category == MoveVFXData.Category.STATUS:
 		return false
-	if move_data.inflicts_status != 0 or not move_data.status_effect.is_empty():
+	if move_data.status_chance > 0.0 and (move_data.inflicts_status != 0 or not move_data.status_effect.is_empty()):
 		return true
-	if not move_data.target_stat_changes.is_empty():
+	if move_data.stat_change_chance > 0.0 and (not move_data.target_stat_changes.is_empty() or not move_data.timed_target_debuff.is_empty()):
 		return true
-	if move_data.flinch_duration > 0.0:
+	if move_data.flinch_duration > 0.0 and move_data.flinch_chance > 0.0:
 		return true
-	if not move_data.self_stat_changes.is_empty():
+	if move_data.stat_change_chance > 0.0 and not move_data.self_stat_changes.is_empty():
 		for delta in move_data.self_stat_changes.values():
 			if int(delta) > 0:
 				return true
@@ -1051,12 +1052,6 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 static func on_switch_out(battler: ArenaBattler) -> void:
 	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
 		return
-	if battler.protosynthesis_active:
-		battler.protosynthesis_active = false
-		battler.protosynthesis_stat = ""
-		battler.protosynthesis_source = ""
-		battler.set_protosynthesis_aura_active(false)
-	MesozoicVFXManager.clear_beast_boost_aura(battler)
 	var ab := get_ability_data(battler.ability)
 	if ab.is_empty():
 		return
@@ -1155,6 +1150,24 @@ static func has_opponent_ability(battler: ArenaBattler, ability_id: String) -> b
 	return false
 
 
+static func opposing_ability_blocks_berries(battler: ArenaBattler) -> bool:
+	for opponent in battler.get_opposing_battlers():
+		if opponent.has_ability("unnerve") or bool(get_ability_data(opponent.ability).get("blocks_opposing_berries", false)):
+			return true
+	return false
+
+
+static func _get_active_allies(battler: ArenaBattler) -> Array[ArenaBattler]:
+	var allies: Array[ArenaBattler] = []
+	if not battler.is_inside_tree():
+		return allies
+	var group := "player_battlers" if battler.is_in_group("player_battlers") else "enemy_battlers"
+	for node in battler.get_tree().get_nodes_in_group(group):
+		if node is ArenaBattler and node != battler and node.hp > 0 and node.state != ArenaBattler.State.FAINT:
+			allies.append(node)
+	return allies
+
+
 static func is_extreme_weather_active(battler: ArenaBattler, extreme_id: String) -> bool:
 	if battler == null or extreme_id.is_empty():
 		return false
@@ -1165,6 +1178,9 @@ static func is_extreme_weather_active(battler: ArenaBattler, extreme_id: String)
 		if opp != null and opp.hp > 0 and opp.state != ArenaBattler.State.FAINT:
 			if str(get_ability_data(opp.ability).get("extreme_weather", "")) == extreme_id:
 				return true
+	for ally in _get_active_allies(battler):
+		if str(get_ability_data(ally.ability).get("extreme_weather", "")) == extreme_id:
+			return true
 	return false
 
 
@@ -1226,7 +1242,7 @@ static func is_confusion_immune(battler: ArenaBattler, attacker: ArenaBattler = 
 static func should_ignore_accuracy(attacker: ArenaBattler, defender: ArenaBattler) -> bool:
 	var a_def := get_ability_data(attacker.ability) if attacker != null else {}
 	var d_def := get_ability_data(defender.ability) if defender != null else {}
-	var suppressed := _is_ability_suppressed(attacker, defender)
+	var suppressed := move_ignores_defender_ability(attacker, null, defender)
 	return bool(a_def.get("always_hit", false)) or (not suppressed and bool(d_def.get("always_hit", false)))
 
 
@@ -1240,8 +1256,14 @@ static func try_apply_protean(attacker: ArenaBattler, move_data: MoveVFXData) ->
 	if move_type.is_empty():
 		return false
 	attacker._protean_used_this_switch = true
+	if attacker.types.size() == 1 and attacker.has_type(move_type):
+		return false
+	attacker._pre_protean_types.assign(attacker.types)
+	attacker._protean_form_id = attacker.current_form_id
+	attacker._protean_move_type = move_type
 	attacker.types = [move_type]
 	attacker._emit_callout("%s (%s)" % [str(a_def.get("callout", "TYPE SHIFT!")), move_type.to_upper()], Color(0.52, 0.94, 1.0), Vector2(0, -16))
+	emit_ability_proc(attacker, attacker.ability, move_type.to_upper())
 	return true
 
 
@@ -1271,19 +1293,13 @@ static func on_before_hit(
 
 	var a_def := get_ability_data(attacker.ability) if attacker != null else {}
 	var d_def := get_ability_data(defender.ability) if defender != null else {}
-	var suppressed := _is_ability_suppressed(attacker, defender) or move_ignores_defender_ability(attacker, move_data, defender)
+	var suppressed := move_ignores_defender_ability(attacker, move_data, defender)
 	var preview_only := bool(hit_ctx.get("preview_only", false))
 	var eff_move_type := (attacker.get_effective_move_type(move_data) if attacker != null else move_data.element_type).strip_edges()
 	var elem_lower := eff_move_type.to_lower()
 
-	# 1. Protean / Libero: shift caster type to match move once per switch-in
-	if not preview_only and attacker != null and bool(a_def.get("shift_on_cast", false)) and not attacker._protean_used_this_switch:
-		var move_type := eff_move_type
-		if not move_type.is_empty():
-			attacker._protean_used_this_switch = true
-			attacker.types = [move_type]
-			attacker._emit_callout("%s (%s)" % [str(a_def.get("callout", "TYPE SHIFT!")), move_type.to_upper()], Color(0.52, 0.94, 1.0), Vector2(0, -16))
-			emit_ability_proc(attacker, attacker.ability, move_type.to_upper())
+	if not preview_only and not bool(hit_ctx.get("is_reflected", false)):
+		try_apply_protean(attacker, move_data)
 
 	# 2. No Guard (either side): telegraphs auto-track & bypass accuracy checks
 	if bool(a_def.get("always_hit", false)) or (not suppressed and bool(d_def.get("always_hit", false))):
@@ -1428,7 +1444,7 @@ static func on_before_hit(
 			return result
 
 		# Disguise: blocks first damaging hit per battle (never broken by 0x type-immune attacks or hits behind a Substitute!)
-		if not preview_only and bool(d_def.get("blocks_first_hit", false)) and not defender._disguise_broken and not defender.has_substitute() and float(hit_ctx.get("effectiveness", 1.0)) > 0.0:
+		if not preview_only and bool(d_def.get("blocks_first_hit", false)) and not defender._disguise_broken and (not defender.has_substitute() or defender.does_move_bypass_substitute(move_data, attacker)) and float(hit_ctx.get("effectiveness", 1.0)) > 0.0:
 			defender._disguise_broken = true
 			defender._emit_callout("DISGUISE BUSTED!", Color(0.84, 0.64, 1.0), Vector2(0, -16))
 			emit_ability_proc(defender, defender.ability, "GUARDED")
@@ -1485,7 +1501,7 @@ static func on_before_hit(
 			if not preview_only:
 				emit_ability_proc(attacker, attacker.ability, "+15% TAO POWER")
 
-		if bool(a_def.get("strips_secondaries", false)) and move_has_secondary_effect(move_data):
+		if strips_move_secondaries(attacker, move_data):
 			result["power_mult"] = float(result["power_mult"]) * float(a_def.get("secondary_power_mult", 1.3))
 			result["strip_secondaries"] = true
 
@@ -1561,8 +1577,6 @@ static func on_before_hit(
 		var flat_mult: float = float(a_def.get("dmg_mult", 1.0))
 		if flat_mult > 1.0:
 			result["damage_mult"] = float(result["damage_mult"]) * flat_mult
-			if not preview_only and bool(a_def.get("parental_bond", false)):
-				emit_ability_proc(attacker, "parental_bond", "2x HIT +25%")
 
 		# Thermal Updraft: +20% Flying/Dragon strike damage while riding a dodge updraft!
 		if attacker.has_ability("thermal_updraft") and attacker._thermal_updraft_timer > 0.0 and (elem_lower == "flying" or elem_lower == "dragon"):
@@ -1664,12 +1678,6 @@ static func on_before_hit(
 				if bool(hit_ctx.get("apply_visuals", false)):
 					emit_ability_proc(defender, "fluffy", "2x FIRE")
 
-		# Friend Guard: softens incoming damage by 25% with protective aura
-		if defender.has_ability("friend_guard"):
-			result["damage_mult"] = float(result["damage_mult"]) * float(d_def.get("incoming_dmg_mult", 0.75))
-			if bool(hit_ctx.get("apply_visuals", false)):
-				defender._emit_callout("FRIEND GUARD!", Color("#FFE58F"), Vector2(0, -14))
-				emit_ability_proc(defender, "friend_guard", "-25% DMG")
 
 		# Swarm Schooling (Ripper Swarm): -20% incoming damage while cohesive above 25% HP
 		var d_sch_thr: float = float(d_def.get("schooling_hp_threshold", 0.0))
@@ -1684,6 +1692,13 @@ static func on_before_hit(
 			if bool(hit_ctx.get("apply_visuals", false)):
 				defender._emit_callout("AURA BREAK!", Color("#48E488"), Vector2(0, -14))
 				emit_ability_proc(defender, "aura_break", "-25% AURA")
+
+	if defender != null and move_data.category != MoveVFXData.Category.STATUS:
+		for ally in _get_active_allies(defender):
+			if ally != attacker and ally.has_ability("friend_guard") and not move_ignores_defender_ability(attacker, move_data, ally):
+				result["damage_mult"] = float(result["damage_mult"]) * float(get_ability_data(ally.ability).get("incoming_dmg_mult", 0.75))
+				if bool(hit_ctx.get("apply_visuals", false)):
+					emit_ability_proc(ally, "friend_guard", "-25% ALLY DMG")
 
 	return result
 
@@ -1711,18 +1726,10 @@ static func on_after_hit(
 		attacker._emit_callout("TECTONIC MOMENTUM!", Color(0.95, 0.64, 0.28), Vector2(0, -16))
 		emit_ability_proc(attacker, "tectonic_momentum", "+25% MELEE")
 
-	# Consume Amber Carapace & Apex Carapace first-hit shields
-	if not skip_defender_procs and defender != null and defender._amber_carapace_ready:
-		defender._amber_carapace_ready = false
-	if not skip_defender_procs and defender != null and defender._apex_carapace_ready and defender.has_ability("apex_carapace"):
-		defender._apex_carapace_ready = false
-		defender.modify_stat_stage("atk", 1, true)
-		emit_ability_proc(defender, "apex_carapace", "ATK +1")
-
 	# Attacker Real-Time Original Legendary Procs (Ash Squall Hunter 8.0s ICD, Abyssal Chill, Geyser Resonance)
 	if not skip_attacker_procs and attacker != null and defender != null and attacker != defender:
 		var a_def := get_ability_data(attacker.ability)
-		var elem_low := move_data.element_type.strip_edges().to_lower()
+		var elem_low := attacker.get_effective_move_type(move_data).strip_edges().to_lower()
 		# Ash Squall Hunter (Fulguiraptor): 8.0s internal cooldown ambush proc!
 		if attacker.has_ability("ash_squall_hunter"):
 			if attacker._ash_squall_empowered:
@@ -1750,9 +1757,12 @@ static func on_after_hit(
 		# Geyser Resonance (Aetherwing): Special hits shave 15% off active move cooldowns (4.0s ICD)
 		if attacker.has_ability("geyser_resonance") and attacker._geyser_resonance_cd_timer <= 0.0 and move_data.category == MoveVFXData.Category.SPECIAL:
 			attacker._geyser_resonance_cd_timer = float(a_def.get("resonance_cooldown", GEYSER_RESONANCE_COOLDOWN))
-			attacker.reduce_active_move_cooldowns(float(a_def.get("special_cd_shave_ratio", 0.15)), true)
-			attacker._emit_callout("GEYSER RESONANCE -15% CD!", Color("#7CE0FF"), Vector2(0, -16))
-			emit_ability_proc(attacker, "geyser_resonance", "-15% MOVE CD")
+			if attacker.turn_based_mode:
+				emit_ability_proc(attacker, "geyser_resonance", "SURE HIT / CRIT +1")
+			else:
+				attacker.reduce_active_move_cooldowns(float(a_def.get("special_cd_shave_ratio", 0.15)), true)
+				attacker._emit_callout("GEYSER RESONANCE -15% CD!", Color("#7CE0FF"), Vector2(0, -16))
+				emit_ability_proc(attacker, "geyser_resonance", "-15% MOVE CD")
 
 		# Toxic Chain (Loyal Three): 30% chance on any damaging hit to Badly Poison target
 		var tc_ch: float = float(a_def.get("toxic_chain_chance", 0.0))
@@ -1922,21 +1932,19 @@ static func on_after_hit(
 # Hook 5: on_cooldown_tick (Speed Boost every 6.0s & Tectonic Momentum 2.0s run)
 # ==============================================================================
 
+static func tick_internal_cooldowns(battler: ArenaBattler, delta: float) -> void:
+	battler._magnet_rise_timer = maxf(0.0, battler._magnet_rise_timer - delta)
+	battler._ash_squall_cd_timer = maxf(0.0, battler._ash_squall_cd_timer - delta)
+	battler._abyssal_chill_cd_timer = maxf(0.0, battler._abyssal_chill_cd_timer - delta)
+	battler._geyser_resonance_cd_timer = maxf(0.0, battler._geyser_resonance_cd_timer - delta)
+	battler._ossuary_echo_cd_timer = maxf(0.0, battler._ossuary_echo_cd_timer - delta)
+
+
 static func on_cooldown_tick(battler: ArenaBattler, delta: float, is_moving: bool = false) -> void:
 	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT or delta <= 0.0:
 		return
-	if battler._magnet_rise_timer > 0.0:
-		battler._magnet_rise_timer = maxf(0.0, battler._magnet_rise_timer - delta)
-	if battler._thermal_updraft_timer > 0.0:
-		battler._thermal_updraft_timer = maxf(0.0, battler._thermal_updraft_timer - delta)
-	if battler._ash_squall_cd_timer > 0.0:
-		battler._ash_squall_cd_timer = maxf(0.0, battler._ash_squall_cd_timer - delta)
-	if battler._abyssal_chill_cd_timer > 0.0:
-		battler._abyssal_chill_cd_timer = maxf(0.0, battler._abyssal_chill_cd_timer - delta)
-	if battler._geyser_resonance_cd_timer > 0.0:
-		battler._geyser_resonance_cd_timer = maxf(0.0, battler._geyser_resonance_cd_timer - delta)
-	if battler._ossuary_echo_cd_timer > 0.0:
-		battler._ossuary_echo_cd_timer = maxf(0.0, battler._ossuary_echo_cd_timer - delta)
+	tick_internal_cooldowns(battler, delta)
+	battler._thermal_updraft_timer = maxf(0.0, battler._thermal_updraft_timer - delta)
 	var ab := get_ability_data(battler.ability)
 	if ab.is_empty():
 		return
@@ -2031,7 +2039,12 @@ static func on_cooldown_tick(battler: ArenaBattler, delta: float, is_moving: boo
 # ==============================================================================
 
 static func on_faint(fainted_battler: ArenaBattler, killer: ArenaBattler) -> void:
-	if killer == null or killer == fainted_battler or killer.hp <= 0 or killer.state == ArenaBattler.State.FAINT:
+	if is_instance_valid(fainted_battler):
+		for observer in fainted_battler.get_opposing_battlers() + _get_active_allies(fainted_battler):
+			var stat := str(get_ability_data(observer.ability).get("any_faint_stat", ""))
+			if not stat.is_empty() and observer.modify_stat_stage(stat, 1, true) > 0:
+				emit_ability_proc(observer, observer.ability, "SPA +1")
+	if not is_instance_valid(killer) or killer == fainted_battler or killer.hp <= 0 or killer.state == ArenaBattler.State.FAINT:
 		return
 	var ab := get_ability_data(killer.ability)
 	if ab.is_empty():

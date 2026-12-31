@@ -20,6 +20,9 @@ const TRAUMA_EPIC: float = 0.66
 @export var battle_camera_3d: BattleCamera
 @export var max_shake_offset := Vector2(10.0, 8.0)
 @export var shake_decay := 3.4
+var camera_feedback: BattleCameraJuice = null
+var _base_camera_offset: Vector2 = Vector2.ZERO
+var _owns_camera_offset: bool = false
 
 var _trauma: float = 0.0
 var _impulse_dir: Vector2 = Vector2.ZERO
@@ -38,8 +41,21 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	clear_feedback()
+
+
+func clear_feedback() -> void:
 	_hitstop_active = false
 	_hitstop_remaining = 0.0
+	_trauma = 0.0
+	_impulse_dir = Vector2.ZERO
+	_restore_camera_offset()
+
+
+func _restore_camera_offset() -> void:
+	if _owns_camera_offset and is_instance_valid(battle_camera):
+		battle_camera.offset = _base_camera_offset
+	_owns_camera_offset = false
 
 
 func _process(delta: float) -> void:
@@ -49,10 +65,14 @@ func _process(delta: float) -> void:
 			_hitstop_active = false
 	if _trauma <= 0.0:
 		return
+	if TrainerSettings != null and (not TrainerSettings.screen_shake_enabled or TrainerSettings.calm_camera):
+		_trauma = 0.0
+		_restore_camera_offset()
+		return
 	var unscaled_dt := delta / maxf(0.05, Engine.time_scale)
 	_trauma = maxf(_trauma - shake_decay * unscaled_dt, 0.0)
 	_impulse_phase += unscaled_dt * 42.0
-	if is_instance_valid(battle_camera):
+	if _owns_camera_offset and is_instance_valid(battle_camera):
 		var shake := _trauma * _trauma
 		if _impulse_dir.length_squared() > 0.01:
 			var kick := sin(_impulse_phase) * shake
@@ -64,15 +84,15 @@ func _process(delta: float) -> void:
 				_rng.randf_range(-0.45, 0.45) * max_shake_offset.x * shake,
 				_rng.randf_range(-0.45, 0.45) * max_shake_offset.y * shake
 			)
-			battle_camera.offset = directional + jitter
+			battle_camera.offset = _base_camera_offset + (directional + jitter).round()
 		else:
-			battle_camera.offset = Vector2(
+			battle_camera.offset = _base_camera_offset + Vector2(
 				_rng.randf_range(-1.0, 1.0) * max_shake_offset.x * shake,
 				_rng.randf_range(-1.0, 1.0) * max_shake_offset.y * shake
-			)
-		if _trauma == 0.0:
-			battle_camera.offset = Vector2.ZERO
-			_impulse_dir = Vector2.ZERO
+			).round()
+	if _trauma == 0.0:
+		_restore_camera_offset()
+		_impulse_dir = Vector2.ZERO
 
 
 func get_trauma() -> float:
@@ -92,6 +112,11 @@ func impact(sprite: Object = null, hitstop_sec: float = 0.045, trauma_add: float
 	var shake_allowed := (TrainerSettings == null or TrainerSettings.screen_shake_enabled) and (not calm)
 	if shake_allowed:
 		_trauma = minf(_trauma + maxf(0.0, trauma_add), 1.0)
+		if is_instance_valid(camera_feedback):
+			camera_feedback.add_shake(max_shake_offset.x * _trauma * _trauma, 0.12 + 0.14 * _trauma)
+		elif is_instance_valid(battle_camera) and not _owns_camera_offset and _trauma > 0.0:
+			_base_camera_offset = battle_camera.offset
+			_owns_camera_offset = true
 		if impulse_dir.length_squared() > 0.0001:
 			_impulse_dir = impulse_dir.normalized()
 			_impulse_phase = 0.0
@@ -136,13 +161,8 @@ func _flash_sprite(target: Object, duration: float) -> void:
 	elif target is BattleFighterNode:
 		var fn := target as BattleFighterNode
 		if is_instance_valid(fn.billboard) and is_instance_valid(fn.billboard.sprite):
-			if fn.billboard.sprite.material_override is ShaderMaterial:
-				var sm := fn.billboard.sprite.material_override as ShaderMaterial
-				if sm.shader != null and sm.shader.resource_path == SHADER_3D_PATH:
-					mat = sm
-			if mat == null:
-				fn.billboard.trigger_flash(Color(2.2, 2.15, 2.0), duration)
-				return
+			fn.billboard.trigger_flash(Color(1.0, 0.98, 0.92), duration)
+		return
 
 	if mat == null:
 		return
@@ -154,6 +174,8 @@ func _flash_sprite(target: Object, duration: float) -> void:
 
 
 func _trigger_hitstop(duration: float) -> void:
+	if TrainerSettings != null and not TrainerSettings.battle_animations_enabled:
+		return
 	## Localized combat hit-stop: pauses ONLY combat simulation/tweens in ArenaBattleScene
 	## without altering Engine.time_scale so HUD inputs, buttons, and menus stay 100% responsive.
 	_hitstop_active = true

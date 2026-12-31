@@ -118,6 +118,13 @@ var classic_turn_mode: bool = false
 var absorbed_into_ball: bool = false
 var vfx_vanished: bool = false
 var windup_light: OmniLight3D = null
+var visual_generation: int = 0
+var _ability_rim_time: float = 0.0
+var _ability_rim_color: Color = Color.WHITE
+var _faint_visual_time: float = 0.0
+var _windup_visual_duration: float = 0.25
+const ABILITY_RIM_SEC: float = 0.34
+const FAINT_VISUAL_SEC: float = 0.24
 var _alpha_gpu: GPUParticles3D = null
 var _alpha_eyes_3d: Sprite3D = null
 var _alpha_light: OmniLight3D = null
@@ -326,6 +333,7 @@ func set_arena_footstep_theme(theme_id: String) -> void:
 
 
 func bind_battler(b: ArenaBattler, p_party_idx: int = -1, p_roster_idx: int = 0) -> void:
+	_reset_visual_pose()
 	battler = b
 	party_index = p_party_idx
 	roster_index = p_roster_idx
@@ -365,9 +373,10 @@ func bind_battler(b: ArenaBattler, p_party_idx: int = -1, p_roster_idx: int = 0)
 
 
 func reset_for_match(start_xz: Vector2) -> void:
+	_reset_visual_pose()
 	arena_pos_xz = start_xz
 	arena_vel_xz = Vector2.ZERO
-	vfx_vanished = false
+	absorbed_into_ball = false
 	facing_xz = Vector2.RIGHT if side == 0 else Vector2.LEFT
 	position = Vector3(start_xz.x, 0.0, start_xz.y)
 	velocity = Vector3.ZERO
@@ -418,12 +427,27 @@ func reset_for_match(start_xz: Vector2) -> void:
 
 func set_fighter_state(new_state: int, duration: float = 0.0) -> void:
 	var old_state := fighter_state
+	var was_visible := visible
 	fighter_state = new_state
 	state_timer = maxf(0.0, duration)
+	if new_state == FighterState.WINDUP:
+		_windup_visual_duration = maxf(0.01, duration)
 	if old_state != new_state:
-		if new_state == FighterState.WINDUP and is_instance_valid(billboard):
-			billboard.trigger_attack_lunge(facing_xz)
-		elif new_state == FighterState.FAINTED:
+		if old_state == FighterState.WINDUP and is_instance_valid(battler) and not battler.turn_based_mode:
+			battler._is_winding_up_attack = false
+			battler._windup_timer = 0.0
+			if battler._two_turn_vanished:
+				battler._two_turn_vanished = false
+				battler._untargetable_timer = 0.0
+				battler._untargetable_move_id = ""
+		if new_state in [FighterState.STAGGERED, FighterState.DODGING, FighterState.SLEEPING, FighterState.FAINTED]:
+			set_vfx_vanished(false)
+			_lunge_offset_xz = Vector2.ZERO
+			_clear_windup_light()
+		if new_state == FighterState.FAINTED:
+			if was_visible and not absorbed_into_ball and _animations_enabled():
+				_faint_visual_time = FAINT_VISUAL_SEC
+				visible = true
 			MesozoicVFXManager.stop_shiny_ambient_glint(self)
 		state_changed.emit(self, old_state, new_state)
 
@@ -645,9 +669,48 @@ func consume_just_shattered() -> bool:
 	return false
 
 
+func _animations_enabled() -> bool:
+	return TrainerSettings == null or TrainerSettings.battle_animations_enabled
+
+
+func play_ability_proc(accent: Color) -> bool:
+	if not is_alive() or not visible or not _animations_enabled():
+		return false
+	_ability_rim_color = accent
+	_ability_rim_time = ABILITY_RIM_SEC
+	billboard.set_cue_rim(accent, 1.5, Vector2(-0.55 * facing_xz.x, -0.7))
+	return true
+
+
+func _clear_windup_light() -> void:
+	if is_instance_valid(windup_light):
+		windup_light.light_energy = 0.0
+
+
+func _reset_visual_pose() -> void:
+	visual_generation += 1
+	vfx_vanished = false
+	_ability_rim_time = 0.0
+	_faint_visual_time = 0.0
+	_knockback_offset_xz = Vector2.ZERO
+	_lunge_offset_xz = Vector2.ZERO
+	if is_instance_valid(_juice_scale_tween):
+		_juice_scale_tween.kill()
+	_juice_scale_mult = Vector2.ONE
+	_clear_windup_light()
+	if is_instance_valid(billboard):
+		billboard.position = Vector3.ZERO
+		billboard.scale = Vector3.ONE
+		billboard.pose_scale = Vector3.ONE
+		billboard.base_modulate = Color.WHITE
+		billboard.set_vertical_hop(0.0)
+		billboard.clear_combat_feedback()
+
+
 func set_absorbed_into_ball(absorbed: bool) -> void:
 	absorbed_into_ball = absorbed
 	if absorbed:
+		_reset_visual_pose()
 		visible = false
 		if is_instance_valid(_step_dust):
 			_step_dust.emitting = false
@@ -668,16 +731,20 @@ func set_vfx_vanished(vanished: bool) -> void:
 func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: bool, look_target_xz: Vector2) -> void:
 	if absorbed_into_ball or vfx_vanished:
 		visible = false
+		_clear_windup_light()
 		if is_instance_valid(_step_dust):
 			_step_dust.emitting = false
 		return
 	var alive_now := is_alive()
+	var animate := _animations_enabled()
+	_faint_visual_time = maxf(0.0, _faint_visual_time - delta) if animate and not alive_now else 0.0
+	var faint_alpha := _faint_visual_time / FAINT_VISUAL_SEC
 	if is_unified_trio_part:
 		# Unified 1v3 Trio Boss parts NEVER disappear on KO — shattered heads remain visibly cracked & dimmed on the fused body!
 		visible = true
 		trio_part_shattered = not alive_now
 	else:
-		visible = alive_now
+		visible = alive_now or _faint_visual_time > 0.0
 		trio_part_shattered = false
 	if not visible:
 		if is_instance_valid(_step_dust):
@@ -690,11 +757,12 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 
 	var target_lunge := Vector2.ZERO
 	var cast_hop_y := 0.0
+	var is_casting := animate and alive_now and not trio_part_shattered
 	if windup_move != null:
 		set_last_cast_from_move(windup_move)
 	var cast_cat := last_cast_category
 	var cast_col := last_cast_color
-	if not trio_part_shattered:
+	if is_casting:
 		if fighter_state == FighterState.WINDUP:
 			if cast_cat == MoveVFXData.Category.SPECIAL:
 				# Focused elemental energy gather with subtle micro-tremble & hover lift
@@ -732,8 +800,6 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 			billboard.shadow_decal.visible = false
 		var should_flip := false if is_using_back_sprite else (look_target_xz.x < arena_pos_xz.x)
 		billboard.sprite.flip_h = should_flip
-		if billboard.sprite.material_override is ShaderMaterial:
-			(billboard.sprite.material_override as ShaderMaterial).set_shader_parameter("flip_x", 1.0 if should_flip else 0.0)
 		if is_unified_trio_part:
 			# Modular 3-headed Kaiju rig in HD2DBattleStage renders torso + articulated heads;
 			# keep per-part fracture cracks anchored directly onto the exact shattered Kaiju head!
@@ -750,13 +816,19 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 		else:
 			# Crisp BW2/PMD rhythmic idle breathing + hop-step + fluid category-aware squash/stretch anchored to feet
 			var phase_off := float(side) * 1.9 + float(slot_index) * 1.2
-			var breath := sin(anim_t * 4.0 + phase_off)
-			var hop_y := (absf(sin(anim_t * 11.2 + phase_off)) * 0.10 if is_moving else maxf(0.0, breath) * 0.032) + cast_hop_y
-			var total_off := _knockback_offset_xz + _lunge_offset_xz
-			billboard.position = Vector3(total_off.x, hop_y, total_off.y)
+			var sprite_time := floorf(anim_t * 16.0) / 16.0
+			var breath := sin(sprite_time * 4.0 + phase_off) if animate else 0.0
+			var hop_y := (absf(sin(sprite_time * 11.2 + phase_off)) * 0.10 if animate and is_moving else maxf(0.0, breath) * 0.032) + cast_hop_y
+			var pixel := maxf(0.001, billboard.sprite.pixel_size)
+			var total_off := (_knockback_offset_xz + _lunge_offset_xz).snapped(Vector2.ONE * pixel) if animate else Vector2.ZERO
+			billboard.position = Vector3(total_off.x, 0.0, total_off.y)
+			billboard.set_vertical_hop(hop_y)
+			if is_instance_valid(battler):
+				var hover := 0.12 if animate and not battler.is_grounded() and alive_now else 0.0
+				billboard.hover_lift_m = hover
 			var sy := 1.0 + breath * 0.036
 			var sx := 1.0 - breath * 0.020
-			if fighter_state == FighterState.WINDUP:
+			if animate and fighter_state == FighterState.WINDUP:
 				if cast_cat == MoveVFXData.Category.SPECIAL:
 					sx = 0.94 + sin(anim_t * 42.0) * 0.03
 					sy = 1.06 - sin(anim_t * 42.0) * 0.03
@@ -766,7 +838,7 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 				else:
 					sx = 1.14
 					sy = 0.85
-			elif fighter_state == FighterState.ACTIVE_ATTACK:
+			elif animate and fighter_state == FighterState.ACTIVE_ATTACK:
 				if cast_cat == MoveVFXData.Category.SPECIAL:
 					sx = 1.11
 					sy = 0.90
@@ -776,7 +848,11 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 				else:
 					sx = 0.88
 					sy = 1.12
-			billboard.scale = billboard.scale.lerp(Vector3(sx * _juice_scale_mult.x, sy * _juice_scale_mult.y, 1.0), clampf(delta * 24.0, 0.0, 1.0))
+			if not alive_now:
+				sx = lerpf(1.16, 1.0, faint_alpha)
+				sy = lerpf(0.58, 1.0, faint_alpha)
+			var juice_scale := _juice_scale_mult if animate else Vector2.ONE
+			billboard.pose_scale = Vector3(sx * juice_scale.x, sy * juice_scale.y, 1.0)
 			match fighter_state:
 				FighterState.DODGING:
 					billboard.base_modulate = Color(0.55, 0.96, 1.0, 0.72) if is_player() else Color(1.0, 0.82, 0.55, 0.72)
@@ -801,6 +877,8 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 					billboard.base_modulate = Color(1.06, 0.90, 0.88, 1.0) if (is_mirror_match_enemy and not is_player()) else idle_mod
 			if is_instance_valid(battler) and (battler._two_turn_vanished or battler._untargetable_timer > 0.0):
 				billboard.base_modulate.a = 0.22
+			if not alive_now:
+				billboard.base_modulate.a = faint_alpha
 			if is_instance_valid(trio_crack_overlay):
 				trio_crack_overlay.visible = false
 
@@ -809,8 +887,8 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 		mirror_rim_sprite.visible = show_rim
 		if show_rim and is_instance_valid(billboard) and billboard.sprite != null:
 			mirror_rim_sprite.flip_h = billboard.sprite.flip_h
-			mirror_rim_sprite.position = billboard.position + Vector3(0.0, 0.0, -0.025)
-			mirror_rim_sprite.scale = billboard.scale * Vector3(1.02, 1.02, 1.0)
+			mirror_rim_sprite.position = billboard.position + billboard.sprite.position + Vector3(0.0, 0.0, -0.025)
+			mirror_rim_sprite.scale = billboard.sprite.scale * Vector3(1.02, 1.02, 1.0)
 			var rim_pulse := 0.86 + 0.14 * sin(anim_t * 6.0)
 			mirror_rim_sprite.modulate = Color(1.0, 0.96, 0.96, rim_pulse)
 
@@ -820,15 +898,19 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 			var t_pulse := 1.0 + sin(anim_t * 3.8 + float(side) * 1.5) * 0.025
 			team_ring.scale = Vector3(t_pulse, 0.14, t_pulse)
 
+	_ability_rim_time = maxf(0.0, _ability_rim_time - delta) if animate and alive_now else 0.0
+	var windup := is_casting and fighter_state == FighterState.WINDUP
+	var charge := 0.0
+	if windup:
+		charge = 0.35 + 0.65 * (1.0 - clampf(state_timer / _windup_visual_duration, 0.0, 1.0))
 	if is_instance_valid(windup_light):
-		if fighter_state == FighterState.WINDUP:
-			var wcol := Color(1.0, 0.82, 0.34)
-			if windup_move != null:
-				wcol = MoveDatabase.TYPE_COLORS.get(windup_move.element_type, wcol) as Color
-			windup_light.light_color = wcol
-			windup_light.light_energy = 1.85 + 0.45 * sin(anim_t * 28.0)
-		else:
-			windup_light.light_energy = 0.0
+		windup_light.light_color = cast_col
+		windup_light.light_energy = 1.55 * charge
+	if is_instance_valid(billboard):
+		var proc_weight := _ability_rim_time / ABILITY_RIM_SEC
+		var rim_dir := Vector2(signf(fwd_2d.x), -0.65)
+		var rim_col := _ability_rim_color if proc_weight > 0.0 else cast_col
+		billboard.set_cue_rim(rim_col, maxf(1.5 * proc_weight, 0.9 * charge), rim_dir)
 
 	if is_instance_valid(protect_barrier):
 		protect_barrier.visible = guard_timer > 0.0 or (is_instance_valid(battler) and battler.is_protected())

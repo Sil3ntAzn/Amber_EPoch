@@ -78,8 +78,6 @@ var perform_exit_scene_change: bool = true
 @export var stun_to_catch_duration: float = 4.0
 var is_enemy_stunned_for_catch: bool = false
 var stun_to_catch_timer: float = 0.0
-var _hit_stop_timer: float = 0.0
-var _hit_stop_active: bool = false
 var _battle_context: Dictionary = {}
 var _active_enemy_dict: Dictionary = {}
 var _trainer_roster: Array[Dictionary] = []
@@ -129,6 +127,8 @@ var _simulated_vitals_restored: bool = false
 var _pre_battle_weather_state: int = 0
 var _pre_battle_terrain_state: int = 0
 
+var _player_ability_history: Dictionary = {}
+var _enemy_ability_history: Dictionary = {}
 var player_animator: BattleSpriteAnimator = null
 var enemy_animator: BattleSpriteAnimator = null
 var player_battlers: Array[ArenaBattler] = []
@@ -361,6 +361,7 @@ func _ready() -> void:
 	add_child(_battlers_2d_holder)
 
 	player_battler = ArenaBattler.new()
+	player_battler.party_ability_history = _player_ability_history
 	player_battler.name = "PlayerBattler"
 	player_battler.is_player = true
 	player_battler.party_index = _active_party_idx
@@ -391,6 +392,7 @@ func _ready() -> void:
 
 	# Pre-create slot 1 ArenaBattlers for 2v2 Doubles (kept dormant in 1v1 Singles)
 	var p_slot1 := ArenaBattler.new()
+	p_slot1.party_ability_history = _player_ability_history
 	p_slot1.name = "PlayerBattlerSlot1"
 	p_slot1.is_player = true
 	p_slot1.party_index = -1
@@ -488,6 +490,7 @@ func _ready() -> void:
 	combat_juice = CombatJuice.new()
 	combat_juice.name = "CombatJuice"
 	combat_juice.battle_camera = battle_camera
+	combat_juice.camera_feedback = camera_juice
 	add_child(combat_juice)
 	if is_instance_valid(_player_sprite):
 		CombatJuice.apply_2d_combat_shader(_player_sprite, 0.0, true)
@@ -623,9 +626,6 @@ func _exit_tree() -> void:
 			GameState.active_weather = _pre_battle_weather_state
 			GameState.active_terrain = _pre_battle_terrain_state
 	_clear_hit_stop()
-	if is_instance_valid(camera_juice):
-		camera_juice.clear_shake()
-		camera_juice.clear_hit_stop()
 	if is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
 		tactical_swap_wheel.close_wheel(true)
 	var base_scale: float = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
@@ -656,25 +656,16 @@ func add_camera_shake(intensity: float = 4.5, duration: float = 0.22) -> bool:
 
 
 func trigger_hit_stop(duration: float = 0.055) -> void:
-	if duration <= 0.0:
-		return
-	if is_instance_valid(camera_juice):
+	if not _battle_over and is_instance_valid(camera_juice):
 		camera_juice.trigger_hit_stop(duration)
-	_hit_stop_timer = maxf(_hit_stop_timer, duration)
-	if not _hit_stop_active:
-		_hit_stop_active = true
-		if not (is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open):
-			Engine.time_scale = BattleCameraJuice.HIT_STOP_TIME_SCALE
 
 
 func _clear_hit_stop() -> void:
-	_hit_stop_timer = 0.0
-	if is_instance_valid(camera_juice) and camera_juice.is_hit_stop_active():
+	if is_instance_valid(camera_juice):
 		camera_juice.clear_hit_stop()
-	if _hit_stop_active:
-		_hit_stop_active = false
-		if not (is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open):
-			Engine.time_scale = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
+		camera_juice.clear_shake()
+	if is_instance_valid(combat_juice):
+		combat_juice.clear_feedback()
 
 
 func _setup_terrain_overlay() -> void:
@@ -709,10 +700,8 @@ func _setup_terrain_overlay() -> void:
 func _on_terrain_changed(new_terrain: int, _duration: float) -> void:
 	_tween_terrain_glow(_get_terrain_glow_color(new_terrain))
 	_replace_terrain_particles(new_terrain)
-	if is_instance_valid(player_battler):
-		AbilityManager.evaluate_quark_drive(player_battler)
-	if is_instance_valid(enemy_battler):
-		AbilityManager.evaluate_quark_drive(enemy_battler)
+	for battler in _get_field_battlers():
+		AbilityManager.evaluate_quark_drive(battler)
 
 
 func _get_terrain_glow_color(terrain: int) -> Color:
@@ -871,10 +860,20 @@ func _setup_weather_overlay() -> void:
 func _on_weather_changed(new_weather: int, _duration: float) -> void:
 	_tween_weather_tint(_get_weather_tint_color(new_weather))
 	_replace_weather_particles(new_weather)
-	if is_instance_valid(player_battler):
-		AbilityManager.evaluate_protosynthesis(player_battler)
-	if is_instance_valid(enemy_battler):
-		AbilityManager.evaluate_protosynthesis(enemy_battler)
+	for battler in _get_field_battlers():
+		AbilityManager.evaluate_protosynthesis(battler)
+
+
+func _get_field_battlers() -> Array[ArenaBattler]:
+	var battlers: Array[ArenaBattler] = []
+	if is_instance_valid(pb_engine):
+		for fighter in pb_engine.player_fighters + pb_engine.enemy_fighters:
+			if is_instance_valid(fighter) and is_instance_valid(fighter.battler):
+				battlers.append(fighter.battler)
+	for battler in [player_battler, enemy_battler]:
+		if is_instance_valid(battler) and not battlers.has(battler):
+			battlers.append(battler)
+	return battlers
 
 
 func _get_weather_tint_color(weather: int) -> Color:
@@ -997,13 +996,9 @@ func _process(delta: float) -> void:
 	if not _pause_reasons.is_empty() or (is_inside_tree() and get_tree() != null and get_tree().paused):
 		return
 	var unscaled_dt: float = delta / maxf(0.05, Engine.time_scale)
-	if _hit_stop_active:
-		_hit_stop_timer = maxf(0.0, _hit_stop_timer - unscaled_dt)
-		if _hit_stop_timer <= 0.0:
-			_clear_hit_stop()
-		else:
-			queue_redraw()
-			return
+	if is_instance_valid(camera_juice) and camera_juice.is_hit_stop_active():
+		queue_redraw()
+		return
 
 	if _battle_bag_med_cd > 0.0:
 		_battle_bag_med_cd = maxf(0.0, _battle_bag_med_cd - unscaled_dt)
@@ -2874,6 +2869,11 @@ func _start_new_encounter() -> void:
 	if _active_party_idx < 0:
 		_active_party_idx = 0
 
+	_player_ability_history.clear()
+	_enemy_ability_history.clear()
+	for battler in player_battlers:
+		battler.reset_battle_ability_state()
+
 	# Reset active slot pointers back to slot 0 for encounter init
 	player_battler = player_battlers[0]
 	enemy_battler = enemy_battlers[0]
@@ -2881,7 +2881,6 @@ func _start_new_encounter() -> void:
 	player_battler.sync_from_party(_active_party_idx)
 	player_battler.reset_move_cooldowns()
 	player_battler.reset_primal_awakening()
-	player_battler.reset_battle_ability_state()
 	enemy_battler.reset_primal_awakening()
 	enemy_battler.reset_battle_ability_state()
 	enemy_battler.reset_boss_shield()
@@ -4695,6 +4694,7 @@ func _on_enemy_forced_switch_requested(target_b: ArenaBattler, _move_id: String 
 	if cur_ri >= 0 and cur_ri < _trainer_roster.size():
 		_trainer_roster[cur_ri]["hp"] = target_b.hp
 		_trainer_roster[cur_ri]["status"] = ArenaBattler.status_to_string(target_b.status)
+		_enemy_ability_history[cur_ri] = target_b.get_once_per_battle_abilities()
 
 	target_b.on_switch_out()
 	target_b.reset_primal_awakening()
@@ -4708,6 +4708,7 @@ func _on_enemy_forced_switch_requested(target_b: ArenaBattler, _move_id: String 
 		var hyd := _load_enemy_into_battler(target_b, incoming_dict, "")
 		if e_slot < _enemy_slot_dicts.size():
 			_enemy_slot_dicts[e_slot] = hyd
+	target_b.load_once_per_battle_abilities(_enemy_ability_history.get(chosen_ri, {}))
 	target_b.turn_based_mode = is_turn_based_mode()
 	target_b.pb_ranked_rules_enabled = not is_turn_based_mode()
 	target_b.on_switch_in()
@@ -4772,6 +4773,7 @@ func _on_enemy_pivot_or_baton_requested(outgoing: ArenaBattler, move_id: String 
 	if cur_ri >= 0 and cur_ri < _trainer_roster.size():
 		_trainer_roster[cur_ri]["hp"] = outgoing.hp
 		_trainer_roster[cur_ri]["status"] = ArenaBattler.status_to_string(outgoing.status)
+		_enemy_ability_history[cur_ri] = outgoing.get_once_per_battle_abilities()
 
 	var out_name := outgoing.display_name
 	var is_baton := (move_id == "baton_pass") or (not baton_payload.is_empty())
@@ -4787,6 +4789,7 @@ func _on_enemy_pivot_or_baton_requested(outgoing: ArenaBattler, move_id: String 
 		var hyd := _load_enemy_into_battler(outgoing, incoming_dict, "")
 		if e_slot < _enemy_slot_dicts.size():
 			_enemy_slot_dicts[e_slot] = hyd
+	outgoing.load_once_per_battle_abilities(_enemy_ability_history.get(chosen_ri, {}))
 	outgoing.turn_based_mode = is_turn_based_mode()
 	outgoing.pb_ranked_rules_enabled = not is_turn_based_mode()
 	outgoing.on_switch_in(baton_payload if is_baton else {})
@@ -8020,26 +8023,27 @@ func _on_battler_ability_proc(ability_name: String, accent_color: Color, detail_
 	## Displays carved-bronze [ABILITY NAME] HUD toast + accurate category-matched 3D HD-2D animation on proc!
 	if is_instance_valid(battle_hud):
 		battle_hud.show_ability_proc_toast(is_player_side, ability_name, accent_color, detail_text)
-	if is_instance_valid(hd2d_stage):
-		var origin_xz := _get_slot_fighter_xz(is_player_side, slot_idx)
-		var opp_xz := _get_slot_fighter_xz(not is_player_side, 0)
-		var ab_key := AbilityManager.normalize_id(ability_name.replace(" ", "_").replace("-", "_"))
-		var ab_def := AbilityManager.get_ability_data(ab_key)
-		var cat := str(ab_def.get("category", ""))
-		if cat == "weather_setter":
-			hd2d_stage.spawn_status_choreography("weather_call", origin_xz, origin_xz, accent_color, "")
-		elif cat == "terrain_setter":
-			hd2d_stage.spawn_status_choreography("terrain_pulse", origin_xz, origin_xz, accent_color, "")
-		elif cat == "switch_debuff" or ab_key in ["impact_horizon", "unnerve", "pressure", "shadow_tag", "arena_trap", "magnet_pull"]:
-			hd2d_stage.spawn_status_choreography("aura_down", origin_xz, opp_xz, accent_color, "")
-		elif cat in ["weather_heal", "ow_weather_heal", "switch_out"] or ab_key in ["water_absorb", "volt_absorb", "earth_eater", "shed_skin", "hydration"]:
-			hd2d_stage.spawn_status_choreography("heal_rise", origin_xz, origin_xz, accent_color, "")
-		elif cat in ["on_ko", "paradox_weather", "paradox_terrain", "type_shift", "pinch", "reactive"] or ab_key in ["flash_fire", "lightning_rod", "storm_drain", "sap_sipper", "speed_boost", "guard_dog", "tectonic_momentum", "thermal_updraft", "ash_squall_hunter"]:
-			hd2d_stage.spawn_status_choreography("aura_up", origin_xz, origin_xz, accent_color, "")
-		elif cat == "defense" or ab_key in ["disguise", "amber_carapace", "apex_carapace", "amber_stasis", "carved_bastion", "magic_bounce", "overcoat", "soundproof", "levitate"]:
-			hd2d_stage.spawn_status_choreography("barrier_hex", origin_xz, origin_xz, accent_color, "")
-		else:
-			hd2d_stage.spawn_impact_burst(origin_xz, accent_color.lightened(0.20), 0.56, "", Vector2.UP, false)
+	if _battle_over:
+		return
+	var battlers := player_battlers if is_player_side else enemy_battlers
+	if slot_idx >= 0 and slot_idx < battlers.size() and is_instance_valid(battlers[slot_idx]):
+		var source := battlers[slot_idx]
+		_play_battler_ability_visual.call_deferred(source, source._switch_generation, ability_name, accent_color, is_player_side, slot_idx)
+
+
+func _play_battler_ability_visual(source: ArenaBattler, generation: int, ability_name: String, accent_color: Color, is_player_side: bool, slot_idx: int) -> void:
+	# Switch-in abilities emit before the reused fighter rig is rebound.
+	if _battle_over or not is_instance_valid(source) or source._switch_generation != generation:
+		return
+	var ab_key := AbilityManager.normalize_id(ability_name.replace(" ", "_").replace("-", "_"))
+	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+		var fighters := pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
+		if slot_idx < fighters.size() and is_instance_valid(fighters[slot_idx]) and fighters[slot_idx].battler == source:
+			hd2d_stage.play_ability_proc(fighters[slot_idx], ab_key, accent_color, _get_slot_fighter_xz(not is_player_side))
+			return
+	var animator := player_animator if is_player_side else enemy_animator
+	if slot_idx == 0 and is_instance_valid(animator):
+		animator.play_ability_proc(ab_key, accent_color)
 
 
 func get_last_ability_toast_text(is_player_side: bool) -> String:

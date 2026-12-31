@@ -23,6 +23,7 @@ var _is_shaking: bool = false
 
 var _hit_stop_active: bool = false
 var _hit_stop_timer: float = 0.0
+var _owns_hit_stop_scale: bool = false
 var _suppress_time_restore_cb: Callable = Callable()
 
 
@@ -47,6 +48,7 @@ func bind_camera(cam: Camera2D) -> void:
 		_base_offset = target_camera.offset
 	_is_shaking = false
 	_shake_timer = 0.0
+	_shake_duration = 0.0
 	_shake_intensity = 0.0
 
 
@@ -94,13 +96,13 @@ func clear_shake() -> void:
 
 
 func trigger_hit_stop(duration: float = 0.055) -> void:
-	if duration <= 0.0:
+	if duration <= 0.0 or _is_time_restore_suppressed() or (TrainerSettings != null and not TrainerSettings.battle_animations_enabled):
 		return
 	_hit_stop_timer = maxf(_hit_stop_timer, duration)
 	if not _hit_stop_active:
 		_hit_stop_active = true
-		if not _is_time_restore_suppressed():
-			Engine.time_scale = HIT_STOP_TIME_SCALE
+		_owns_hit_stop_scale = true
+		Engine.time_scale = HIT_STOP_TIME_SCALE
 		hit_stop_started.emit(duration)
 
 
@@ -108,8 +110,9 @@ func clear_hit_stop() -> void:
 	_hit_stop_timer = 0.0
 	if _hit_stop_active:
 		_hit_stop_active = false
-		if not _is_time_restore_suppressed():
+		if _owns_hit_stop_scale and is_equal_approx(Engine.time_scale, HIT_STOP_TIME_SCALE):
 			Engine.time_scale = _get_base_time_scale()
+		_owns_hit_stop_scale = false
 		hit_stop_ended.emit()
 
 
@@ -137,7 +140,7 @@ func _process(delta: float) -> void:
 		else:
 			var ratio: float = clampf(_shake_timer / maxf(0.01, _shake_duration), 0.0, 1.0)
 			var mag: float = _shake_intensity * ratio
-			cam.offset = _base_offset + Vector2(randf_range(-mag, mag), randf_range(-mag, mag))
+			cam.offset = _base_offset + Vector2(randf_range(-mag, mag), randf_range(-mag, mag)).round()
 
 
 func _resolve_camera() -> Camera2D:

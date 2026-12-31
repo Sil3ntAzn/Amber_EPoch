@@ -27,6 +27,9 @@ func setup_for_creature(
 	if not is_instance_valid(sprite):
 		return
 
+	cancel_combat_motion()
+	if is_instance_valid(_sheen_tween):
+		_sheen_tween.kill()
 	_is_boss = is_boss
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_base_pos = sprite.position
@@ -179,32 +182,51 @@ func set_overdrive_intensity(active: bool) -> void:
 	_mat.set_shader_parameter("fps_step", 12.0 if active else 8.0)
 
 
+func cancel_combat_motion() -> void:
+	if is_instance_valid(_combat_tween):
+		_combat_tween.kill()
+		if is_instance_valid(sprite):
+			sprite.position = _base_pos
+	_combat_tween = null
+	if is_instance_valid(_mat):
+		_mat.set_shader_parameter("hit_flash", 0.0)
+
+
+func _set_combat_offset(offset: Vector2) -> void:
+	if is_instance_valid(sprite):
+		sprite.position = _base_pos + offset.round()
+
+
 # Snappy pixel-snapped attack lunge
 func play_attack_lunge(direction: Vector2) -> void:
 	if not is_instance_valid(sprite):
 		return
-	if _combat_tween:
-		_combat_tween.kill()
+	cancel_combat_motion()
+	if TrainerSettings != null and not TrainerSettings.battle_animations_enabled:
+		return
 	var dir_n := direction.normalized() if direction.length_squared() > 0.0001 else Vector2.RIGHT
 	var lunge_offset := (dir_n * 10.0).round()
 	_combat_tween = create_tween()
-	_combat_tween.tween_property(sprite, "position", _base_pos + lunge_offset, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_combat_tween.tween_property(sprite, "position", _base_pos, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_combat_tween.tween_method(_set_combat_offset, Vector2.ZERO, -lunge_offset * 0.28, 0.045)
+	_combat_tween.tween_method(_set_combat_offset, -lunge_offset * 0.28, lunge_offset, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_combat_tween.tween_method(_set_combat_offset, lunge_offset, Vector2.ZERO, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 # Crisp 2-frame white hit-flash + horizontal pixel shake
 func play_hit_recoil(knockback_dir: float = 1.0) -> void:
 	if not is_instance_valid(sprite):
 		return
-	if _combat_tween:
-		_combat_tween.kill()
+	cancel_combat_motion()
+	if TrainerSettings != null and not TrainerSettings.battle_animations_enabled:
+		return
 	if is_instance_valid(_mat):
 		_mat.set_shader_parameter("hit_flash", 1.0)
 	_combat_tween = create_tween()
-	_combat_tween.tween_property(sprite, "position", _base_pos + Vector2(round(4.0 * knockback_dir), 0), 0.04)
-	_combat_tween.tween_property(sprite, "position", _base_pos + Vector2(round(-2.0 * knockback_dir), 0), 0.04)
+	var shove := Vector2(4.0 * knockback_dir, 0.0)
+	_combat_tween.tween_method(_set_combat_offset, Vector2.ZERO, shove, 0.04)
+	_combat_tween.tween_method(_set_combat_offset, shove, -shove * 0.5, 0.04)
 	_combat_tween.tween_callback(func() -> void:
 		if is_instance_valid(_mat):
 			_mat.set_shader_parameter("hit_flash", 0.0)
 	)
-	_combat_tween.tween_property(sprite, "position", _base_pos, 0.06)
+	_combat_tween.tween_method(_set_combat_offset, -shove * 0.5, Vector2.ZERO, 0.06)
