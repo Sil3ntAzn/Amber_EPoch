@@ -65,6 +65,14 @@ func _get_active_act() -> int:
 
 func _resolve_executive_spec() -> Dictionary:
 	var step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
+	if GameState != null and (GameState.is_prime_sovereign or GameState.get_flag("act3_caldera_cleared", false)):
+		return {
+			"role": "director_kael",
+			"name": "CHIEF ENGINEER BRIGGS",
+			"trainer_id": "director_kael_caldera",
+			"intro": "I signed the order to keep the pumps running. You know what stopped me? A footprint on the monitor. A hatchling, walking back for its brother. I want to see what made you turn back.",
+			"post": "I sent the pump logs to the families in Kilnwick. All of them. Tomorrow I have to walk into that room and tell them what my signature meant.",
+		}
 	if step >= 4:
 		return {
 			"role": "director_kael",
@@ -130,7 +138,7 @@ func _on_interact_receptionist(_actor: OverworldPlayer = null) -> void:
 func _on_interact_holo_map(_actor: OverworldPlayer = null) -> void:
 	var step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
 	var status_line := "ACTIVE DIRECTIVE: Siphon Triassic Resonance beneath Galvona Sanctum and route conduits to Kilnwick Foundry."
-	if step >= 5:
+	if step >= 5 or GameState.is_prime_sovereign or GameState.get_flag("act3_caldera_cleared", false):
 		status_line = "ARCHIVE ALERT: Caldera Grand Synchronizer shattered! Residual sky-breach anomalies detected across Kindle Isles."
 	elif step >= 2:
 		status_line = "ACTIVE DIRECTIVE: Synchronize Kilnwick Geothermal Tap & Geyserwind Turbines to power Project K-Pg at Great Caldera."
@@ -199,6 +207,10 @@ func _on_interact_vault_chest(_actor: OverworldPlayer = null) -> void:
 func _launch_hq_battle(bctx: Dictionary, do_scene_change: bool = true) -> Dictionary:
 	if bctx.is_empty():
 		return { "ok": false, "reason": "empty_battle_context" }
+	# This sealed executive floor sits above the outdoor storm grid.
+	bctx.weather = GameState.Weather.NONE
+	bctx.overworld_weather = "clear"
+	bctx.field_effect_id = FieldEffectManager.FIELD_GLITCH_LAB
 	var tid := str(bctx.get("trainer_id", "syndicate_hq_trainer"))
 	hq_battle_started.emit(tid, bctx.duplicate(true))
 	if GameState != null:

@@ -393,7 +393,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"scene_path": "res://scenes/pois/ObsidianOssuary.tscn",
 		"summary": "At Megalo Tower the light has a heartbeat. Win the first encounter, then return for the creature behind it.",
 		"objectives": [
-			"Enter Megalo Tower Summit through Bone Cathedral and defeat Ultra Necrozma (Lv. 85).",
+			"Follow Legendary habitats in Galvona to Megalo Tower Summit. Defeat Ultra Necrozma (Lv. 85).",
 			"Return to Megalo Tower Summit and catch Necrozma in its base form.",
 		],
 		"target_count": 2,

@@ -300,7 +300,7 @@ func _append_story_and_homage_chronicle_cards() -> void:
 		])
 		story_lines.append("• Megalo Spire Anomaly: %s" % (
 			"CALMED ✓ (Radiant prism relics secured)" if ultra_ok
-			else "A blinding prism rift shimmers beyond Bone Cathedral — investigate the spire's summit to uncover what waits there."
+			else "In Galvona, open Legendary habitats in the Field Kit. Follow Necrozma's trail to Megalo Tower Summit."
 		))
 		if OperationSynapseManager.is_unlocked():
 			var op_act := OperationSynapseManager.get_current_act()

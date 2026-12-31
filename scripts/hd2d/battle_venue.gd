@@ -14,11 +14,38 @@ const GYMS := [
 	["summit", "epoch_observatory", "AFTERNOON_GOLDEN"],
 ]
 
+const Trail := preload("res://scripts/world/legendary_trail.gd")
+
+
+static func domain_field(trail: String) -> String:
+	match trail:
+		"ice": return FieldEffectManager.FIELD_GLACIAL
+		"foundry", "crater": return FieldEffectManager.FIELD_VOLCANIC
+		"lagoon", "mire": return FieldEffectManager.FIELD_WATER_SURFACE
+		"grove": return FieldEffectManager.FIELD_GRASSY
+		"turbine", "lab", "rift": return FieldEffectManager.FIELD_GLITCH_LAB
+		"ruins", "tower": return FieldEffectManager.FIELD_BASALT_STADIUM
+	return FieldEffectManager.FIELD_AMBER_CAVERN
+
+
 static func choose(ctx: Dictionary, zone: String) -> Array:
 	var key := str(ctx.get("league_seat", ""))
 	if League.SEATS.has(key):
 		var seat: Dictionary = League.SEATS[key]
 		return ["league_" + key, seat.theme, seat.light]
+	if zone == "obsidian_syndicate_hq" or str(ctx.get("return_scene_path", "")).ends_with("/ObsidianSyndicateHQ.tscn"):
+		return ["society_hq", "storm_glass_deck", "NIGHT_CITADEL"]
+	var trail := str(ctx.get("domain_trail", ""))
+	if Trail.PATHS.has(trail):
+		var site := "domain_" + str(ctx.get("canon_domain_species", ""))
+		if ctx.get("is_ultra_necrozma_boss", false):
+			return ["ultra_megalo", "epoch_observatory", "NIGHT_ECLIPSE"]
+		match trail:
+			"ice", "turbine", "lab": return [site, "storm_glass_deck", "NIGHT_CITADEL"]
+			"foundry", "crater": return [site, "volcanic_cavern", "CAVERN_VOLCANIC"]
+			"lagoon": return [site, "waterfront_shoreline", "DAYLIGHT_MORNING"]
+			"grove", "mire": return [site, "jurassic_canopy", "CANOPY_DAPPLED"]
+			_: return [site, "epoch_observatory", "NIGHT_ECLIPSE"]
 	if zone == "basalt_chasm_chrono_rift" or str(ctx.get("return_scene_path", "")).ends_with("/BasaltChasmChronoRift.tscn"):
 		return ["rift_heart", "kpg_crater", "NIGHT_ECLIPSE"]
 	# Trail fights inherit a museum practice context. Use the actual landmark.
@@ -63,6 +90,9 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 
 static func dress(root: Node3D, venue: String) -> void:
 	if venue.is_empty():
+		return
+	if has_own_floor(venue):
+		_dress_domain(root, venue)
 		return
 	if venue == "rift_heart":
 		_dress_rift(root)
@@ -157,3 +187,68 @@ static func _dress_rift(root: Node3D) -> void:
 			var ratio := spire.albedo_texture.get_size().aspect()
 			HD2DEnvironment.add_quad_screen(root, Vector2(height * ratio, height), p, spire)
 		HD2DEnvironment.add_omni_glow(root, Vector3(side * 4.8, 2.1, -5.8), Color("#B065FF"), 1.4, 5.6)
+
+
+static func has_own_floor(venue: String) -> bool:
+	return venue in ["society_hq", "ultra_megalo"] or venue.begins_with("domain_")
+
+
+static func _dress_domain(root: Node3D, venue: String) -> void:
+	var hq := venue == "society_hq"
+	var ultra := venue == "ultra_megalo"
+	var species := "necrozma" if ultra else venue.trim_prefix("domain_")
+	var kind := "lab" if hq else str(Trail.blueprint(species).get("trail", "vault"))
+	var colors: Array = Trail.PATHS[kind]
+	var props: Array = Trail.SCENERY[kind]
+	var image := preload("res://scripts/world/legendary_backdrops.gd").for_species(species, ultra)
+	var accent := Color("#FFB346") if hq or ultra else Color.from_string(colors[3], Color.WHITE)
+	var source := str(image.get("file", "bg_" + str(props[0]) + ".png"))
+	var tint: Color = Color("#AE6455") if hq else Color(image.get("tint",Color.WHITE)) * Color("#B2BACB")
+	var sky := _rift_material(Trail.ART + source, tint)
+	HD2DEnvironment.add_quad_screen(root, Vector2(32,11.5), Vector3(0, 2.55, -11.0), sky)
+	var tile := "res://assets/tiles/bw2/" + str(colors[0]) + ".png"
+	var ground := _rift_material(tile, Color.from_string(colors[2], Color.WHITE).lerp(Color("#7085A6"),0.52))
+	ground.albedo_color = ground.albedo_color.darkened(0.26)
+	ground.uv1_triplanar = true
+	ground.uv1_scale = Vector3(0.30,0.30,0.30)
+	HD2DEnvironment.add_box(root,Vector3(84,0.32,72),Vector3(0,-0.16,25.5),ground,false)
+	var fallback := {
+		"ice":"glacial_grotto", "turbine":"power_plant", "lab":"p2_lab", "foundry":"ancient_foundry",
+		"grove":"ilex_forest", "mire":"scarlet_bog", "tower":"sky_pillar", "cave":"reflection_cave",
+		"vault":"regi_steel", "caldera":"area_zero", "ruins":"burned_tower", "lagoon":"whirl_islands",
+		"crater":"terra_cave", "rift":"distortion_world",
+	}
+	var disc := "altar_" + str(fallback[kind]) + ".png"
+	if not hq:
+		disc = preload("res://scripts/world/legendary_backdrops.gd").FLOOR_ART.get(species,disc)
+	var seal := _rift_material(Trail.ART + disc, Color("#777D95") if ultra else Color("#9194AB"))
+	HD2DEnvironment.add_quad_screen(root, Vector2(17,17),Vector3(0,0.022,0),seal,Vector3(-90,0,0))
+	var rim := _rift_material("res://assets/tiles/bw2/stone_ruin_bw2.png",accent)
+	var stone := _rift_material("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#685D77"))
+	var built := kind in ["lab","turbine","foundry","tower","vault"]
+	if built:
+		for n in 3:
+			HD2DEnvironment.add_box(root, Vector3(38,0.19,0.5), Vector3(0,0.09+n*0.18,-8-n*0.45), stone)
+		HD2DEnvironment.add_box(root,Vector3(38,0.036,0.05),Vector3(0,0.41,-8.18),rim,false)
+	for side: float in [-1.0,1.0]:
+		for i in 3:
+			var art := str(props[1+i%2])
+			if species == "necrozma":
+				art = "marble_pillar" if i != 1 else "prism_shard_beam"
+			elif kind == "lagoon":
+				art = "glacial_iceberg" if i != 1 else "psychic_rock_shard"
+			elif kind == "tower":
+				art = "sky_pillar_col" if i != 1 else "sky_dragon_balustrade"
+			var prop := _rift_material(Trail.ART + "prop_" + art + ".png", Color("#D1D2E0"))
+			var height := (3.2 if built else 2.3) * (0.58 if i == 1 else 1.0)
+			var pos := Vector3(side * (4.1+2.45*i), 0.0, -7.5+0.4*i)
+			if built:
+				HD2DEnvironment.add_box(root, Vector3(1.48,0.36,1.5),pos+Vector3.UP*0.18,stone)
+				HD2DEnvironment.add_box(root, Vector3(1.51,0.048,1.53),pos+Vector3.UP*0.23,rim,false)
+				pos.y = 0.36
+			var width := height * prop.albedo_texture.get_size().aspect()
+			HD2DEnvironment.add_quad_screen(root,Vector2(width,height),pos+Vector3.UP*height*0.5,prop)
+		if built:
+			for i in 9:
+				var line := Vector3(side*6.8,0.012,-5.6+i*1.42)
+				HD2DEnvironment.add_box(root,Vector3(0.068,0.01,1.02),line,rim,false)

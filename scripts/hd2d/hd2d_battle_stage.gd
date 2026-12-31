@@ -273,8 +273,10 @@ func apply_arena_theme(theme_id: String, lighting_preset_id: String = "") -> voi
 		_arena_root.remove_child(ch)
 		ch.queue_free()
 
-	_build_themed_arena_diorama(active_arena_theme, p_cfg)
-	preload("res://scripts/hd2d/battle_venue.gd").dress(_arena_root, location_set)
+	var venue := preload("res://scripts/hd2d/battle_venue.gd")
+	if not venue.has_own_floor(location_set):
+		_build_themed_arena_diorama(active_arena_theme, p_cfg)
+	venue.dress(_arena_root, location_set)
 	_sync_fighter_footstep_themes()
 	_sync_battle_sprite_rim_lighting()
 	if classic_turn_based_staging:

@@ -1,6 +1,7 @@
 extends Node
 
 const Trail = preload("res://scripts/world/legendary_trail.gd")
+const Venue := preload("res://scripts/hd2d/battle_venue.gd")
 const Kit = preload("res://ui/field_kit.gd")
 var failures := 0
 var checks := 0
@@ -55,6 +56,9 @@ func _run() -> void:
 		var data: Dictionary = records[id]
 		check(Trail.PATHS.has(data.trail) and (Trail.EXTRA.has(id) or Kit.STOPS.has(data.departure)),id)
 		path.configure(id)
+		var stage := Venue.choose({"domain_trail": data.trail, "canon_domain_species": id}, "obsidian_ossuary")
+		check(stage.size() == 3 and stage[0] == "domain_" + id and Venue.has_own_floor(stage[0]), id + " carries its trail into battle")
+		check(not FieldEffectManager.get_field_meta(Venue.domain_field(data.trail)).is_empty(),id + " playable field")
 		var seen := reachable(path)
 		check(seen.has(path.goal) and path.marks.size() == 2 and path.marks[0] != path.marks[1], id + " destination")
 		check(not path.survey(), id + " start")
@@ -62,6 +66,10 @@ func _run() -> void:
 			path.tile = point
 			check(seen.has(point) and path.survey() and path.trail_lights.has(point), id + " clue")
 	path.free()
+	var ultra := Venue.choose({"domain_trail":"lab", "is_ultra_necrozma_boss":true, "canon_domain_species":"necrozma"}, "obsidian_ossuary")
+	check(ultra[0] == "ultra_megalo" and ultra[2] == "NIGHT_ECLIPSE", "Pre-capture Megalo sky")
+	var tower := Venue.choose({"return_scene_path":"res://scenes/interiors/ObsidianSyndicateHQ.tscn"}, "sparkcrag_city")
+	check(tower[0] == "society_hq", "Indoor executive floor overrides city weather deck")
 	var kit := Kit.new()
 	kit.origin = "sparkcrag"
 	kit.show_page("habitats")
