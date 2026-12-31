@@ -232,8 +232,7 @@ func _run() -> void:
 	await _wait_frames(2)
 	var c_ctx := ca_scene.start_council_bout(0)
 	var ch_ctx := ca_scene.start_champion_climax()
-	ca_scene.complete_champion_climax()
-	_assert_ok(str(c_ctx.get("trainer_id", "")) == "council_petra" and bool(ch_ctx.get("is_champion_battle", false)) and GameState.is_prime_sovereign, "CircuitAmphitheater Council & Champion Climax verified")
+	_assert_ok(str(c_ctx.get("trainer_id", "")) == "council_kaelen" and bool(ch_ctx.get("is_exhibition_final", false)) and not ch_ctx.get("is_champion_battle", false), "Circuit Amphitheater exhibitions verified")
 	ca_scene.queue_free()
 	await _wait_frames(2)
 
@@ -293,10 +292,34 @@ func _run() -> void:
 	add_child(km_scene)
 	await _wait_frames(2)
 	_assert_ok(km_scene.mounted_skeleton_count == 5, "KindleMuseum dynamically mounted excavated fossil skeletons", "mounts=%d" % km_scene.mounted_skeleton_count)
-	var last_c: Dictionary = {}
-	for ci in range(12):
-		last_c = km_scene.find_hidden_critter(ci)
-	_assert_ok(bool(last_c.get("completed", false)) and int(GameState.bag.get("fernspindle_charm", 0)) >= 1, "KindleMuseum 12/12 camouflaged critters quest awarded Fernspindle Charm")
+	# Flood from the door, respecting the same collisions as the player.
+	# Do not grant critters by index. Exercise the actual F prompt.
+	var origin := km_scene.player_sprite.position
+	km_scene._search_exhibits()
+	_assert_ok(km_scene.found_critter_indices.is_empty(), "Searching from the museum door offers a clue")
+	km_scene.close_dialogue()
+	var seen_cells := {}
+	var cells: Array[Vector2i] = [Vector2i.ZERO]
+	var cursor := 0
+	while cursor < cells.size() and km_scene.found_critter_indices.size() < 12:
+		var cell := cells[cursor]
+		cursor += 1
+		if seen_cells.has(cell):
+			continue
+		seen_cells[cell] = true
+		var spot := origin + Vector3(cell.x * 0.15, 0.0, cell.y * 0.15)
+		if km_scene._is_player_pos_blocked(spot):
+			continue
+		for step: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			cells.append(cell + step)
+		var nearest := km_scene.nearest_hidden_critter(spot)
+		if nearest >= 0:
+			var offset := km_scene._critter_nodes[nearest].position - spot
+			if Vector2(offset.x,offset.z).length() <= 1.85:
+				km_scene.player_sprite.position = spot
+				km_scene._search_exhibits()
+				km_scene.close_dialogue()
+	_assert_ok(km_scene.found_critter_indices.size() == 12 and int(GameState.bag.get("fernspindle_charm", 0)) >= 1, "KindleMuseum 12/12 reachable critters awarded Fernspindle Charm")
 	km_scene.queue_free()
 	await _wait_frames(2)
 

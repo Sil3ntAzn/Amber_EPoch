@@ -64,28 +64,28 @@ func _get_active_act() -> int:
 
 
 func _resolve_executive_spec() -> Dictionary:
-	var step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
+	var act := _get_active_act()
 	if GameState != null and (GameState.is_prime_sovereign or GameState.get_flag("act3_caldera_cleared", false)):
 		return {
 			"role": "director_kael",
 			"name": "CHIEF ENGINEER BRIGGS",
-			"trainer_id": "director_kael_caldera",
+			"trainer_id": "director_kael_climax",
 			"intro": "I signed the order to keep the pumps running. You know what stopped me? A footprint on the monitor. A hatchling, walking back for its brother. I want to see what made you turn back.",
 			"post": "I sent the pump logs to the families in Kilnwick. All of them. Tomorrow I have to walk into that room and tell them what my signature meant.",
 		}
-	if step >= 4:
+	if act == 3:
 		return {
 			"role": "director_kael",
 			"name": "CHIEF ENGINEER BRIGGS",
-			"trainer_id": "director_kael_caldera",
+			"trainer_id": "director_kael_climax",
 			"intro": "You walked straight into Preservation Society Headquarters, challenger? Bold—as Regional Director of Galvona Spire under Dr. Florence March, I'll test your bond against my full Executive Command squad!",
 			"post": "The tower still hums with amber resonance... whether through March's Project K-Pg or your path, the Kindle Isles will endure.",
 		}
-	if step >= 2:
+	if act == 2:
 		return {
 			"role": "admin_voss",
 			"name": "ENGINEER WATTS",
-			"trainer_id": "admin_voss_geyserwind",
+			"trainer_id": "admin_voss_act2",
 			"intro": "Hmph. A trainer wandering onto our Executive Command Dais? Let my high-voltage Storm-Grid squad escort you back to the street!",
 			"post": "Tch... don't get cocky. Chief Engineer Briggs's operations across the caldera are already underway.",
 		}
@@ -173,7 +173,7 @@ func _on_interact_med_pod(_actor: OverworldPlayer = null) -> void:
 	if AudioManager != null:
 		AudioManager.play_jingle("heal_party")
 	show_dialogue("SOCIETY RECOVERY MED-POD", PackedStringArray([
-		"Warm emerald-amber energy sweeps across your Poké Balls—your entire party has been fully restored to peak condition!",
+		"Warm emerald-amber energy sweeps across your Pokeballs—your entire party has been fully restored to peak condition!",
 	]))
 
 
@@ -279,6 +279,13 @@ func build_hq_executive_battle_context() -> Dictionary:
 			"battle_bgm": "battle_syndicate",
 			"arena_theme": "storm_glass_deck",
 		}
+	# Share the officer's real team, but this is a separate visit. The story
+	# director keys events and unlocks off the trainer ID of each landmark.
+	bctx["trainer_id"] = "syndicate_hq_executive"
+	bctx["trainer_name"] = spec.name
+	bctx["post_battle_awakening"] = []
+	bctx.erase("syndicate_step_from")
+	bctx.erase("syndicate_step_to")
 	bctx["flag_on_victory"] = "syndicate_hq_exec_cleared"
 	bctx["return_scene_path"] = "res://scenes/interiors/ObsidianSyndicateHQ.tscn"
 	bctx["return_spawn_id"] = "entry_door"
@@ -317,6 +324,18 @@ func _on_interact_executive(_actor: OverworldPlayer = null) -> void:
 	if GameState != null and bool(GameState.get_flag("syndicate_hq_exec_cleared", false)):
 		_sync_hq_quest_progress()
 		show_dialogue(ename, PackedStringArray([str(spec["post"])]))
+		return
+	# The two wings can be cleared in either order. Point out only what is missing.
+	var quest := QuestManager.get_quest_state("msq_syndicate_hq_tower")
+	var lock := ""
+	if not GameState.get_flag("syndicate_hq_grunt_west_defeated", false):
+		lock = "The west guard has the first key. He’s beside the glowing map."
+	elif int(quest.get("progress", 0)) < 1:
+		lock = "Check the holo-map on the west side. The red line on it runs right under your feet."
+	elif not GameState.get_flag("syndicate_hq_grunt_east_defeated", false):
+		lock = "The second key is with the lab guard by the east containment tanks."
+	if not lock.is_empty():
+		show_dialogue("COMMAND DESK", PackedStringArray([lock]))
 		return
 	show_dialogue(ename, PackedStringArray([str(spec["intro"])]), func() -> void:
 		_launch_hq_battle(build_hq_executive_battle_context(), true)

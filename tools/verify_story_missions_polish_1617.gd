@@ -169,10 +169,12 @@ func _run_all() -> void:
 	var champ_ctx := amp.start_champion_climax(false)
 	GameState.is_prime_sovereign = false
 	GameState.set_flag("act3_apex_cup_champion", false, false)
+	_chk("6b. The open-air final cannot award the League title",
+		not c0.is_empty() and str(champ_ctx.get("flag_on_victory", "")) == "rimwatch_exhibition_won" and not champ_ctx.get("is_champion_battle", false))
+	GameState.resolve_battle_exit("victory", champ_ctx, false)
 	var champ_done := amp.complete_champion_climax()
-	_chk("6b. Circuit Amphitheater Councilor + Champion Climax sets both is_prime_sovereign & act3_apex_cup_champion",
-		not c0.is_empty() and str(champ_ctx.get("flag_on_victory", "")) == "act3_apex_cup_champion" and bool(champ_done.get("ok", false)) and GameState.is_prime_sovereign and bool(GameState.get_flag("act3_apex_cup_champion", false))
-	)
+	_chk("6c. Exhibition victory leaves the Citadel challenge open",
+		champ_done.get("ok", false) and not GameState.is_prime_sovereign and not GameState.get_flag("act3_apex_cup_champion", false))
 	amp.queue_free()
 	await get_tree().process_frame
 
@@ -283,6 +285,8 @@ func _run_all() -> void:
 	)
 
 	# 7m. Operation Synapse full arc: Act 1 -> 2 -> 3 -> 4
+	# Exhibitions no longer unlock the postgame. Enter through the Hall of Epochs.
+	GameState.complete_champion_run(false)
 	OperationSynapseManager.check_unlock_and_sync(false)
 	var syn1 := OperationSynapseManager.complete_act1_briefing()
 	var swarm_ids := TyranidSpeciesDB.get_all_species_ids()

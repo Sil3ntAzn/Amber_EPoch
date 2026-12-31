@@ -3,7 +3,7 @@ extends LandmarkStageBase
 
 ## Act 3 — The Circuit Amphitheater (res://scenes/landmarks/CircuitAmphitheater.tscn).
 ## Open-air carved-stone colosseum overlooking the Kindle Isles archipelago for the
-## Circuit Council gauntlet and Epoch Champion Champion Climax!
+## Circuit Council exhibitions and an open-air final with Rory.
 
 signal council_bout_started(councilor_idx: int, battle_context: Dictionary)
 signal champion_climax_started(battle_context: Dictionary)
@@ -26,14 +26,14 @@ func _ready() -> void:
 	super._ready()
 	if QuestManager != null:
 		cleared_councilors = int(QuestManager.get_poi_flag("amphitheater_council_cleared", 0))
-		if GameState != null and bool(GameState.get_flag("act3_apex_cup_champion", false)) and not bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false)):
+		if GameState != null and bool(GameState.get_flag("rimwatch_exhibition_won", false)) and not bool(QuestManager.get_poi_flag("rimwatch_exhibition_recorded", false)):
 			complete_champion_climax()
 	_refresh_amphitheater_hint_bar()
 
 
 func _refresh_amphitheater_hint_bar() -> void:
-	var crowned := QuestManager != null and bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false))
-	var nxt := "[E] CHAMPION PLAQUE" if crowned else ("[E] COUNCILOR %d/4" % (cleared_councilors + 1) if cleared_councilors < COUNCIL_ROSTER.size() else "[E] CHAMPION RORY FINALE")
+	var crowned := QuestManager != null and bool(QuestManager.get_poi_flag("rimwatch_exhibition_recorded", false))
+	var nxt := "[E] EXHIBITION PLAQUE" if crowned else ("[E] COUNCILOR %d/4" % (cleared_councilors + 1) if cleared_councilors < COUNCIL_ROSTER.size() else "[E] EXHIBITION FINAL")
 	add_action_hint_bar("%s  ·  [ESC] EXIT TO RIMWATCH" % nxt)
 
 
@@ -134,7 +134,7 @@ func start_council_bout(councilor_idx: int, do_scene_change: bool = false) -> Di
 		"show_spectators": true,
 		"party_roster": [
 			GameState.create_creature(str(c["ace"]), int(c["lv"])),
-			GameState.create_creature("gildodon", int(c["lv"]) - 1),
+			GameState.create_creature(["houndoom", "cycadwing", "galvantula", "gildodon"][councilor_idx], int(c["lv"]) - 1),
 		],
 		"landmark_id": landmark_id,
 		"poi_flag_max_on_victory": { "amphitheater_council_cleared": councilor_idx + 1 },
@@ -150,16 +150,16 @@ func start_council_bout(councilor_idx: int, do_scene_change: bool = false) -> Di
 
 func start_champion_climax(do_scene_change: bool = false) -> Dictionary:
 	show_bronze_dialogue(
-		"CHAMPION RORY",
+		"RORY",
 		"[CIRCUIT AMPHITHEATER FINALE]",
-		"The entire Kindle Isles archipelago is watching from these cliffs! Show me everything we built from Fernhollow to Caldera!"
+		"They put my name on the loudspeaker and my knees went soft. Tell anyone and I’ll deny it. One match. Let’s give the cheap seats a show."
 	)
 	var bctx := {
 		"mode": "trainer",
 		"is_trainer_battle": true,
-		"is_champion_battle": true,
-		"trainer_id": "champion_vex_amphitheater",
-		"trainer_name": "Epoch Champion Rory",
+		"is_exhibition_final": true,
+		"trainer_id": "rimwatch_exhibition_rory",
+		"trainer_name": "Rory",
 		"arena_theme": "triassic_stadium",
 		"arena_hazard_preset": "tri_era_conduit_shift",
 		"battle_bgm": "bgm_champion_vex",
@@ -172,19 +172,23 @@ func start_champion_climax(do_scene_change: bool = false) -> Dictionary:
 			GameState.create_creature("tyrantrum", 80),
 		],
 		"landmark_id": landmark_id,
-		"flag_on_victory": "act3_apex_cup_champion",
+		"flag_on_victory": "rimwatch_exhibition_won",
 	}
 	champion_climax_started.emit(bctx.duplicate(true))
 	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func complete_champion_climax() -> Dictionary:
-	if GameState != null:
-		GameState.is_prime_sovereign = true
-		GameState.set_flag("act3_apex_cup_champion", true, false)
-	var res := QuestManager.complete_quest("msq_act3_circuit_amphitheater", true) if QuestManager != null else { "ok": true }
-	if QuestManager != null:
-		QuestManager.set_poi_flag("amphitheater_champion_crowned", true)
+	# This is the public exhibition. Only the Observatory awards the title,
+	# opens the postgame and completes the Citadel objective.
+	if GameState == null or not GameState.get_flag("rimwatch_exhibition_won", false):
+		return { "ok": false }
+	if QuestManager != null and not QuestManager.get_poi_flag("rimwatch_exhibition_recorded", false):
+		QuestManager.set_poi_flag("rimwatch_exhibition_recorded", true)
+		GameState.add_item("full_restore", 3)
+		if is_live_standalone_scene():
+			show_bronze_dialogue("RORY", "[THREE FULL RESTORES]", "You heard them chant your name? I did. Save these for the Citadel. It’s north through Geyserwind Hall.")
+	var res := { "ok": true }
 	champion_crowned.emit(res)
 	_refresh_amphitheater_hint_bar()
 	return res
@@ -204,8 +208,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_interact:
 		get_viewport().set_input_as_handled()
 		var live_sc := perform_scene_change or is_live_standalone_scene()
-		if QuestManager != null and bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false)):
-			show_bronze_dialogue("CIRCUIT AMPHITHEATER", "[EPOCH CHAMPION]", "Your name is carved into the golden Circuit Amphitheater honor frieze above the Kindle Isles!")
+		if QuestManager != null and bool(QuestManager.get_poi_flag("rimwatch_exhibition_recorded", false)):
+			show_bronze_dialogue("CIRCUIT AMPHITHEATER", "[EXHIBITION WINNER]", "Your name sits beside the first trainers who climbed the rim. The League challenge awaits in the Citadel, north of Geyserwind Hall.")
 		elif cleared_councilors < COUNCIL_ROSTER.size():
 			start_council_bout(cleared_councilors, live_sc)
 		else:

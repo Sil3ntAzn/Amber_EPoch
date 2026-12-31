@@ -2,6 +2,9 @@ extends Control
 
 # Field Kit is a world modal. It never replaces the active map during a dive.
 const Habitat := preload("res://scripts/world/legendary_trail.gd")
+const Surveys = preload("res://systems/field_surveys.gd")
+var survey_groups := {}
+var survey_group := ""
 var departures := {}
 var trailhead := ""
 const STOPS := ["basalt_haven", "ochrebasin", "fernhollow", "sparkcrag", "ashcradle", "bogstilt", "tideglass_cove", "frosthearth", "cycad_spire", "drakeperch", "rimwatch_camp"]
@@ -238,7 +241,20 @@ func show_page(next: String, message := "") -> void:
 	rows = []
 	match page:
 		"home":
-			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"], ["habitats", "Legendary habitats"]]
+			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"], ["habitats", "Legendary habitats"], ["diary", "Travel diary"], ["expeditions", "Field surveys"]]
+		"expeditions":
+			survey_groups = Surveys.catalog()
+			var names := survey_groups.keys()
+			names.sort()
+			for group in names:
+				var count := 0
+				for record in survey_groups[group]:
+					if GameState.is_species_caught(record[0]): count += 1
+				rows.append([group, "%s   %d/%d" % [group, count, survey_groups[group].size()]])
+		"tracks":
+			rows = survey_groups[survey_group]
+		"diary":
+			rows = preload("res://scripts/quests/field_records.gd").entries()
 		"habitats":
 			departures.clear()
 			# Existing world encounters keep their own quest/relic gates. Give
@@ -366,6 +382,13 @@ func show_page(next: String, message := "") -> void:
 func details() -> String:
 	if not note.is_empty():
 		return note
+	if page == "expeditions":
+		return "Choose a survey list. + marks a catch. Use left or right to page through the tracks. Rift species are under Legendary habitats."
+	if page == "tracks":
+		var info: Dictionary = rows[index][2]
+		var rule := Surveys.restriction(info, origin)
+		return "%s  •  Lv.%s\n%s\n%s\n%s" % [info.types, info.level, info.domain_name, Trails.town(info.departure), rule if rule else "Follow the gold lights, then approach the lookout."]
+	if page == "diary": return rows[index][2]
 	if page == "habitats" and not rows.is_empty():
 		var town: String = rows[index][0]
 		if town == "nearby": return "Local tracks and directions in tiles from where you stand. Walk to the sign and press E."
@@ -402,7 +425,7 @@ func details() -> String:
 			"Cycadia • Fruit ripens a day before it flowers. Basil makes jam on Tuesday and picks the berries on Wednesday.",
 		][index]
 	if page == "home":
-		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Follow ten witnesses to their shrines. Train your trios here.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen.", "Old stories, odd sightings, and a job for a swimmer.", "Find a legendary by town. Follow its tracks to a distant habitat. The > marks your current stop."][index]
+		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Follow ten witnesses to their shrines. Train your trios here.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen.", "Old stories, odd sightings, and a job for a swimmer.", "Find a legendary by town. Follow its tracks to a distant habitat. The > marks your current stop.", "Read your field notes, review gym techniques and check what your equipment does.", "Track a species by habitat after the League. For rift encounters see Legendary habitats."][index]
 	return "No reachable destination right now."
 
 
@@ -434,6 +457,22 @@ func _hike(row: Array) -> void:
 	if not arrived or not _departure_rule(row).is_empty(): return
 	var ctx := ChronoRiftManager.build_rift_battle_context(row[0], row[2])
 	if ctx.is_empty(): return
+	_depart(row[0], ctx)
+
+
+func _track(info: Dictionary) -> void:
+	if not Surveys.restriction(info, origin).is_empty():
+		AudioManager.play_sfx("ui_cancel")
+		return
+	busy = true
+	var path := Habitat.new()
+	var arrived := await path.explore(zone, info.species, info)
+	busy = false
+	if not arrived or not Surveys.restriction(info, origin).is_empty(): return
+	_depart(info.species, Surveys.battle(info))
+
+
+func _depart(id: String, ctx: Dictionary) -> void:
 	var scene := zone.scene_file_path
 	var pos := zone.player.global_position
 	var facing := zone.player.facing_dir
@@ -441,9 +480,9 @@ func _hike(row: Array) -> void:
 	GameState.pending_battle_context = ctx
 	if ctx.enter_canon_domain:
 		GameState.pending_legendary_level = ctx.enemy_level
-		GameState.enter_canon_legendary_domain(row[0], scene, pos, facing)
+		GameState.enter_canon_legendary_domain(id, scene, pos, facing)
 	else:
-		# Corrupted opponents retain their special battle and shadow rules.
+		# A field survey or a corrupted rift battle returns to the departure point.
 		GameState.snapshot_overworld_return_state(scene, pos, facing)
 		GameState.transition_to_scene("res://scenes/arena_battle.tscn", "")
 
@@ -453,6 +492,11 @@ func choose() -> void:
 		return
 	var key: Variant = rows[index][0]
 	match page:
+		"expeditions":
+			survey_group = key
+			show_page("tracks")
+		"tracks":
+			await _track(rows[index][2])
 		"habitats":
 			trailhead = key
 			show_page("sightings")
@@ -677,6 +721,9 @@ func _input(event: InputEvent) -> void:
 	if code == KEY_D or event.is_action_pressed("ui_right", true): step = Vector2i.RIGHT
 	if page == "reef":
 		if step != Vector2i.ZERO: swim(step)
+	elif page in ["tracks", "diary", "sightings"] and step.x != 0 and not rows.is_empty():
+		index = clampi(index + step.x * VISIBLE_ROWS, 0, rows.size() - 1)
+		queue_redraw()
 	elif not rows.is_empty() and step.y != 0:
 		index = wrapi(index + step.y, 0, rows.size())
 		if page in ["home", "trails", "training"]: note = ""
@@ -686,7 +733,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _back() -> void:
-	if page == "sightings":
+	if page == "tracks":
+		show_page("expeditions")
+		for i in rows.size():
+			if rows[i][0] == survey_group: index = i
+	elif page == "sightings":
 		show_page("habitats")
 		for i in rows.size():
 			if rows[i][0] == trailhead: index = i
@@ -756,6 +807,9 @@ func _draw() -> void:
 	_text(Vector2(201, 66), ("NEXT STOP" if page == "home" else page.to_upper()) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>VISIBLE_ROWS else ""), MINT, 155)
 	draw_multiline_string(font, Vector2(201, 86), details(), HORIZONTAL_ALIGNMENT_LEFT, 154, 10, 8, PALE)
 	var action := "Walk" if page == "sightings" and trailhead == "nearby" else "Confirm"
+	if page == "diary":
+		_text(Vector2(22, 219), "↑ ↓  Browse     Esc  Back", GOLD, 338)
+		return
 	if page == "journal" and not rows.is_empty():
 		action = "Unpin" if rows[index][0] == GameState.get_flag(GameState.TRACKED_QUEST, "") else "Pin quest"
 	_text(Vector2(22, 219), "↑ ↓  Select     E  %s     Esc  Back" % action, GOLD, 338)

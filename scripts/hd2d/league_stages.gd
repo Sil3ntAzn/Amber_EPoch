@@ -30,6 +30,7 @@ const SEATS := {
 		"light": "AFTERNOON_GOLDEN", "field": "basalt_stadium", "gem": Color("#FFC75B"),
 		"fusion": ["flygon", "tricerock"], "moves": ["earthquake", "iron_head", "dragon_tail", "rock_slide"],
 		"ace": ["earthquake", "stone_edge", "iron_defense", "body_slam"],
+		"coverage": {"torterra": ["giga_drain", "wood_hammer", "earthquake", "crunch"]},
 		"line": "Ankylith found a fault under the city. See that crooked wall? We built around it.",
 	},
 	"champion": {
@@ -53,6 +54,8 @@ static func opponent(key: String, sid: String, level: int, item: String, role: S
 		mon = GameState.create_creature(sid, level)
 		if role == "ace" and seat.has("ace"):
 			mon.moves = seat.ace.duplicate()
+		elif seat.get("coverage", {}).has(sid):
+			mon.moves = seat.coverage[sid].duplicate()
 		else:
 			mon.moves = GameState.get_default_moves_for_level(sid, level)
 	mon.held_item = item

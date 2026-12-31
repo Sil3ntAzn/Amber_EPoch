@@ -446,7 +446,7 @@ func _refresh_readout() -> void:
 				_bonus_lbl.text = "★ BONUS: +%d FREE PREMIER BALL%s!" % [bonus_p, "S" if bonus_p > 1 else ""]
 				_bonus_lbl.add_theme_color_override("font_color", Color("#FFE26A"))
 			else:
-				_bonus_lbl.text = "Tip: Buy 10+ Poké Balls for a free Premier Ball!"
+				_bonus_lbl.text = "Tip: Buy 10+ Pokeballs for a free Premier Ball!"
 				_bonus_lbl.add_theme_color_override("font_color", Color("#C4AA74"))
 		else:
 			_bonus_lbl.visible = false

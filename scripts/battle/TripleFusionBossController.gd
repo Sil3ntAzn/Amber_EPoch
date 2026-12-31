@@ -620,15 +620,23 @@ func get_living_head_count() -> int:
 
 # Real-time heads absorb continuous attacks. In classic play each member
 # can act only once per round. Keep the relative toughness of the three heads.
-func set_turn_health(turn_based: bool, difficulty: String) -> void:
+func set_turn_health(turn_based: bool, difficulty: String, trail: bool = false) -> void:
 	var fraction := 0.22
 	if difficulty == DifficultyManager.DIFFICULTY_STORY:
 		fraction = 0.16
 	elif difficulty == DifficultyManager.DIFFICULTY_HARD:
 		fraction = 0.28
+	# First trail encounters are endurance fights against three simultaneous
+	# casts. Reserve the full time-trial pools for Hard and museum rematches.
+	if not turn_based:
+		fraction = 1.0
+		if trail and difficulty == DifficultyManager.DIFFICULTY_STANDARD:
+			fraction = 0.60
+		elif trail and difficulty == DifficultyManager.DIFFICULTY_STORY:
+			fraction = 0.42
 	for head in heads:
 		var full := int(head.realtime_max_hp)
-		var goal := maxi(120, roundi(full * fraction)) if turn_based else full
+		var goal := maxi(120, roundi(full * fraction))
 		var old := int(head.max_hp)
 		if old == goal:
 			continue

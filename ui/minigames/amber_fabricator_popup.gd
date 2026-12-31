@@ -351,7 +351,7 @@ func _build_ui() -> void:
 	vbox.add_child(tray)
 
 	_output_lbl = Label.new()
-	_output_lbl.text = "Synthesize Poké Balls, Evolution Relics, Fossils, Nature Mints & Ability Patches!\nFeed 100 Tokens (x1) or 500 Tokens (x5) to begin."
+	_output_lbl.text = "Synthesize Pokeballs, Evolution Relics, Fossils, Nature Mints & Ability Patches!\nFeed 100 Tokens (x1) or 500 Tokens (x5) to begin."
 	_output_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_label(_output_lbl, 7, Color(0.90, 0.94, 0.98))
 	tray.add_child(_output_lbl)

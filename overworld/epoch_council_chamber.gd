@@ -59,8 +59,8 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"accent": Color(0.96, 0.72, 0.24),
 		"coat": Color(0.56, 0.42, 0.20),
 		"victory_line": "Rock gives way. Good foundations hold.",
-		"species": ["tyranitar", "aggron", "fusion", "ankylith"],
-		"items": ["assault_vest", "clear_amulet", "leftovers", "weakness_policy"],
+		"species": ["tyranitar", "torterra", "fusion", "ankylith"],
+		"items": ["focus_sash", "assault_vest", "leftovers", "weakness_policy"],
 	},
 }
 

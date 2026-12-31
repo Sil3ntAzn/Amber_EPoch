@@ -61,8 +61,8 @@ const BIRCH_CALLOUT_SPECS: Dictionary = {
 	"birch_weaken_catch": {
 		"index": 4,
 		"title": "CATCH VELORIX [T]",
-		"body": "Velorix is weak! Press [T] or click the Poké Ball to throw it. [V] changes balls and [B] opens your Bag.",
-		"hint": "[ENTER / T] THROW POKÉ BALL",
+		"body": "Velorix is weak! Press [T] or click the Pokeball to throw it. [V] changes balls and [B] opens your Bag.",
+		"hint": "[ENTER / T] THROW POKEBALL",
 		"highlight_rect": Rect2(328.0, 204.0, 32.0, 34.0),
 		"highlight_button": "catch",
 		"card_pos": Vector2(18.0, 92.0),

@@ -337,7 +337,7 @@ func _begin_rescue_sequence(player_node: OverworldPlayer) -> void:
 			packed_lines = PackedStringArray([
 				"H-HELP!! Over here, %s! Thank goodness you came looking for me!" % p_name,
 				"I came up to Route 1 to check the Amber Grid tremors, and this wild VELORIX bolted out of the cycad grass and cornered me!",
-				"I left my three starter Poké Balls back on the table in my Lab! Hurry south to my Lab in Basalt Haven, pick a Pokémon, and rush right back here to help me!",
+				"I left my three starter Pokeballs back on the table in my Lab! Hurry south to my Lab in Basalt Haven, pick a Pokémon, and rush right back here to help me!",
 			])
 		if GameState != null:
 			GameState.set_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, true, false)

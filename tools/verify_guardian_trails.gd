@@ -112,6 +112,39 @@ func _run() -> void:
 		var t: Dictionary = Trails.TRAILS[id]
 		var ctx := Trails.context(id,t.site)
 		check(ctx.get("triple_boss_fusion_id","")==id and not ctx.has("return_scene") and ctx.get("uncatchable",false), "Battle " + id)
+		check(FieldEffectManager.FIELD_CATALOG.has(ctx.field_effect_id), "Guardian terrain " + id)
+		var boss := TripleFusionBossController.new()
+		boss.configure_boss(id, 80)
+		var full := boss.get_total_hp()
+		boss.set_turn_health(false, DifficultyManager.DIFFICULTY_STORY, true)
+		var story := boss.get_total_hp()
+		boss.set_turn_health(false, DifficultyManager.DIFFICULTY_STANDARD, true)
+		var standard := boss.get_total_hp()
+		boss.set_turn_health(false, DifficultyManager.DIFFICULTY_HARD, true)
+		check(story < standard and standard < full and boss.get_total_hp() == full, "Live trail curve " + id)
+		boss.set_turn_health(false, DifficultyManager.DIFFICULTY_STANDARD)
+		check(boss.get_total_hp() == full, "Museum rematch pool " + id)
+		var fighter := ArenaBattler.new()
+		fighter.is_player = false
+		fighter.status_heads = boss
+		fighter.max_hp = boss.get_total_max_hp()
+		fighter.hp = fighter.max_hp
+		for status in [ArenaBattler.StatusCondition.BURN, ArenaBattler.StatusCondition.POISON, ArenaBattler.StatusCondition.BADLY_POISONED]:
+			var before := fighter.hp
+			fighter.status = status
+			fighter._tick_status_effects(ArenaBattler.STATUS_DOT_INTERVAL)
+			check(fighter.hp < before and fighter.hp == boss.get_total_hp(), "Persistent status damage " + id)
+			boss.apply_damage_to_targeted_head(1)
+			check(boss.get_total_hp() == fighter.hp - 1, "Next move preserves chip " + id)
+			fighter.hp = boss.get_total_hp()
+		for weather in ["sand", "hail"]:
+			var original := fighter.hp
+			var chip := maxi(1, int(fighter.residual_max_hp() / 16))
+			if weather == "sand": fighter._apply_sandstorm_tick()
+			else: fighter._apply_hail_tick()
+			check(fighter.hp == original - chip and boss.get_total_hp() == fighter.hp, weather + " on active head " + id)
+		fighter.free()
+		boss.free()
 		check(not Trails.finish(id,t.home), "No payout before victory " + id)
 		GameState.mark_triple_boss_defeated(id,false,false)
 		check(Trails.stage(id)==3 and Trails.finish(id,t.home), "Report " + id)

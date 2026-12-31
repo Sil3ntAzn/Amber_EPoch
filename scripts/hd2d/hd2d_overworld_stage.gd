@@ -122,7 +122,7 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	var preset_id: String = str(atmo.get("lighting_preset", "DAYLIGHT_MORNING"))
 	if zone.zone_id in ["rimwatch_camp", "caldera_flats", "caldera_arch", "epoch_citadel", "kpg_central_spire"]:
 		preset_id = "AFTERNOON_GOLDEN"
-	elif zone.zone_id == "ochrebasin":
+	elif zone.zone_id in ["ochrebasin", "drakeperch"]:
 		preset_id = "AFTERNOON_GOLDEN"
 	elif zone.zone_id in ["fernwood_canopy", "route_rest_canopy", "helix_atoll", "route_rest_mirewatch"]:
 		preset_id = "CANOPY_DAPPLED"
@@ -250,6 +250,8 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
 
 	_build_terrain_and_roads()
+	if zone_ref.zone_id == "whaleback_viaduct":
+		preload("res://scripts/hd2d/whaleback.gd").build(self)
 	_build_perimeter_cliffs_and_forest()
 	_build_buildings_and_world_props()
 	_build_berry_trees()
@@ -289,7 +291,7 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 		# Warm rising campfire embers across Camp Cretacea caldera rim
 		mote_col = Color(1.0, 0.64, 0.24, 0.86)
 		mote_cnt = 64
-	elif zone.zone_id in ["frosthearth", "glacier_vault"]:
+	elif zone.zone_id == "frosthearth":
 		# Crisp drifting alpine snow motes across Whitecap Village & Glacier Vault
 		mote_col = Color(0.88, 0.96, 1.0, 0.88)
 		mote_cnt = 72
@@ -428,7 +430,12 @@ func _build_terrain_and_roads() -> void:
 			base_g_tint = Color(0.62, 0.66, 0.74)
 			sunlit_g_tint = Color(0.80, 0.82, 0.88)
 			moss_g_tint = Color(0.46, 0.50, 0.60)
-		"tideglass_cove", "prism_shoreline", "splice_port":
+		"prism_shoreline":
+			ground_tex_path = "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
+			base_g_tint = Color("#c8ae81")
+			sunlit_g_tint = Color("#ebd29f")
+			moss_g_tint = Color("#8ab29f")
+		"tideglass_cove", "splice_port":
 			base_g_tint = Color(0.64, 0.72, 0.52)
 			sunlit_g_tint = Color(0.88, 0.86, 0.60)
 			moss_g_tint = Color(0.46, 0.60, 0.46)
@@ -441,12 +448,18 @@ func _build_terrain_and_roads() -> void:
 			base_g_tint = Color(0.32, 0.31, 0.36)
 			sunlit_g_tint = Color(0.50, 0.44, 0.39)
 			moss_g_tint = Color(0.23, 0.23, 0.28)
-		"frosthearth", "glacier_vault":
+		"glacier_vault":
+			# The Trench is a drowned volcanic shelf, with glacial meltwater.
+			ground_tex_path = "res://assets/tiles/legendary_shrines/floor_abyssal_cave.png"
+			base_g_tint = Color("#476880")
+			sunlit_g_tint = Color("#72b8bd")
+			moss_g_tint = Color("#326974")
+		"frosthearth":
 			# Crisp alpine snowpack with soft cool-slate shadows (zero flat 2D!)
 			ground_tex_path = ""
-			base_g_tint = Color(0.86, 0.92, 0.98)
-			sunlit_g_tint = Color(0.98, 0.99, 1.00)
-			moss_g_tint = Color(0.68, 0.80, 0.92)
+			base_g_tint = Color(0.70, 0.79, 0.88)
+			sunlit_g_tint = Color(0.79, 0.85, 0.91)
+			moss_g_tint = Color(0.57, 0.69, 0.82)
 		"bogstilt", "route_rest_mirewatch":
 			# Dedicated mossy marshland peat + dark glistening bayou pools
 			ground_tex_path = ""
@@ -616,6 +629,8 @@ func _build_terrain_and_roads() -> void:
 		var smat := ShaderMaterial.new()
 		smat.shader = meadow_sh
 		smat.set_shader_parameter("albedo_tex", grass_tex)
+		if zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "drakeperch", "kpg_central_spire", "prism_shoreline"]:
+			smat.set_shader_parameter("mineral_floor", 0.38 if zone_ref.zone_id == "prism_shoreline" else 0.70)
 		smat.set_shader_parameter("base_tint", base_g_tint)
 		smat.set_shader_parameter("sunlit_tint", sunlit_g_tint)
 		smat.set_shader_parameter("moss_tint", moss_g_tint)
@@ -738,7 +753,7 @@ func _build_terrain_and_roads() -> void:
 		var bw_cells: Dictionary = _boardwalk_cells
 		for cell in detail.get_used_cells():
 			var ac := detail.get_cell_atlas_coords(cell)
-			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "bogstilt", "fernhollow", "amberlink_hub", "splice_port", "prism_shoreline", "helix_atoll", "fernwood_canopy", "route_rest_mirewatch"]:
+			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "bogstilt", "fernhollow", "amberlink_hub", "splice_port", "prism_shoreline", "helix_atoll", "fernwood_canopy", "route_rest_mirewatch", "whaleback_viaduct", "glacier_vault"]:
 				bw_cells[cell] = true
 			elif ac == OverworldZone2D.ATLAS_TILE_ROAD or ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE or ac == OverworldZone2D.ATLAS_TILE_CONDUIT:
 				# Keep wooden pier cells over Basalt Haven's NE cove free of cobblestone boxes,
@@ -870,6 +885,11 @@ func _build_tilemap_water_surfaces() -> void:
 			sm.set_shader_parameter("shallow_color", Color(0.32, 0.14, 0.58))
 			sm.set_shader_parameter("sky_reflect_color", Color(0.76, 0.52, 1.00))
 			sm.set_shader_parameter("sparkle_strength", 0.78)
+		elif zone_ref.zone_id == "glacier_vault":
+			sm.set_shader_parameter("deep_color", Color("#0d2044"))
+			sm.set_shader_parameter("shallow_color", Color("#197086"))
+			sm.set_shader_parameter("sky_reflect_color", Color("#68d6ee"))
+			sm.set_shader_parameter("sparkle_strength", 0.38)
 		elif is_ice:
 			sm.set_shader_parameter("deep_color", Color(0.16, 0.44, 0.68))
 			sm.set_shader_parameter("shallow_color", Color(0.46, 0.80, 0.96))
@@ -1421,8 +1441,9 @@ func _build_buildings_and_world_props() -> void:
 				var wpos := _map_2d((ch as Node2D).position)
 				add_child(HD2DEnvironment.build_hex_basalt_cluster(wpos, 1.0, false))
 			elif ch is HiddenGrottoEntrance:
-				var gpos := _map_2d((ch as Node2D).position)
-				add_child(HD2DEnvironment.build_amber_crystal_cluster(gpos, 1.15, true))
+				var opening := preload("res://scripts/hd2d/hollow_landscape.gd").mouth(ch.grotto_id)
+				opening.position = _map_2d(ch.position) - Vector3(0, 0, 0.38)
+				add_child(opening)
 			elif ch is TownNoticeBoard:
 				add_child(_build_3d_town_notice_board(ch as TownNoticeBoard))
 			elif ch is ResearchBoardKiosk:
@@ -3879,12 +3900,12 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 			cot_sp.name = "AlderCottageHD2DFacade"
 			cot_sp.texture = OverworldHomageEvent2D._make_alder_cottage_pixel_tex()
 			cot_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			cot_sp.pixel_size = 0.068
+			cot_sp.pixel_size = 0.076
 			cot_sp.centered = true
 			cot_sp.offset = Vector2(0.0, 21.0)
 			cot_sp.shaded = false
 			cot_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-			cot_sp.position = Vector3(0.0, 0.02, -0.45)
+			cot_sp.position = Vector3(0.0, 0.02, -0.76)
 			root.add_child(cot_sp)
 
 			var cot_shadow := MeshInstance3D.new()
@@ -3914,7 +3935,7 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 			alder_bb.name = "AlderCottageSprite3D"
 			if not alder_bb.set_character_role("alder", 1.40):
 				alder_bb.set_character_role("warden_taro", 1.38)
-			alder_bb.position = Vector3(0.0, 0.04, 0.88)
+			alder_bb.position = Vector3(-0.97, 0.04, 0.07)
 			alder_bb.set_facing_dir(Vector2.DOWN)
 			root.add_child(alder_bb)
 
@@ -8376,6 +8397,26 @@ func _sync_follower_antic_bubble_3d(active: bool, emote_kind: String, anim_t: fl
 # EXTENDED HD-2D OVERWORLD PROP BUILDERS & BIOME SETPIECES (ALL 28 ZONES)
 # ==============================================================================
 
+func _build_solar_stair_gate(root: Node3D) -> void:
+	var stone := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_solar_ziggurat.png", Color("#625273"), Vector3(1.4,1.4,1),0.82,true)
+	var gold := HD2DEnvironment.make_interior_wood_mat(Color("#b97722"))
+	var jade := HD2DEnvironment.make_emissive_mat(Color("#37d9a3"), 0.6)
+	root.add_child(HD2DEnvironment.build_3d_stone_steps(Vector3.ZERO, 2.12, 4))
+	for side in [-1.0, 1.0]:
+		var x := float(side) * 1.16
+		HD2DEnvironment.add_box(root, Vector3(0.47, 2.66, 0.53), Vector3(x, 1.33, -0.44), stone)
+		HD2DEnvironment.add_box(root, Vector3(0.22, 2.21, 0.05), Vector3(x, 1.36, -0.16), gold)
+		for y: float in [0.25, 1.28, 2.36]:
+			HD2DEnvironment.add_box(root, Vector3(0.6, 0.17, 0.64), Vector3(x, y, -0.44), gold)
+			HD2DEnvironment.add_box(root, Vector3(0.29, 0.22, 0.12), Vector3(x, y, -0.10), jade)
+	for i in range(3):
+		HD2DEnvironment.add_box(root, Vector3(3.42 - 0.52*i, 0.21, 0.75), Vector3(0, 2.58 + 0.21*i, -0.44), stone if i == 1 else gold)
+	var dial := HD2DEnvironment.make_cutout_sprite(preload("res://assets/tiles/legendary_domains/altar_solar_amber_ziggurat.png"), 1.42, Vector3(0,2.21,0.02))
+	root.add_child(dial)
+	root.add_child(HD2DEnvironment.build_3d_signpost(Vector3(1.52,0,0.43), "SUN"))
+	HD2DEnvironment.add_omni_glow(root, Vector3(0,2.22,0.18), Color("#ffb546"),0.68,4.5)
+
+
 func _build_habitat_entrance(root: Node3D, kind: String, accent: Color) -> void:
 	var left := Vector3(-1.08,0.0,-0.25)
 	var right := Vector3(1.05,0.0,-0.12)
@@ -8405,7 +8446,10 @@ func _build_habitat_entrance(root: Node3D, kind: String, accent: Color) -> void:
 			root.add_child(HD2DEnvironment.make_cutout_sprite(arch, 2.3, Vector3(0,0,-0.65)))
 			if kind == "crater":
 				root.add_child(HD2DEnvironment.build_chimney_smoke_gpu(left + Vector3.UP,0.52))
-	root.add_child(HD2DEnvironment.build_3d_signpost(Vector3(0.85,0,0.54)))
+	var signs := {"lagoon":"TIDE", "mire":"MARSH", "tower":"SUMMIT", "vault":"VAULT",
+		"ruins":"RUINS", "grove":"GROVE", "foundry":"FORGE", "turbine":"POWER",
+		"lab":"LAB", "ice":"ICE", "crater":"CRATER"}
+	root.add_child(HD2DEnvironment.build_3d_signpost(Vector3(0.85,0,0.54), str(signs.get(kind, "TRAIL"))))
 	var lamp := OmniLight3D.new()
 	lamp.light_color = accent
 	lamp.light_energy = 1.4
@@ -8427,6 +8471,9 @@ func _build_3d_legendary_sanctuary_shrine(shrine: LegendarySanctuaryShrine) -> N
 	var sec: Color = shrine.secondary_color
 
 	var id := shrine.Habitat.species_at(shrine.chamber_scene_path)
+	if id == "quetzalquaza":
+		_build_solar_stair_gate(root)
+		return root
 	if not id.is_empty():
 		_build_habitat_entrance(root, shrine.Habitat.blueprint(id).trail, accent)
 		return root

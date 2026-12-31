@@ -601,7 +601,7 @@ func play_fractured_sky_climax(
 
 	# --- BEAT 1: POST-BATTLE BREATHER ---
 	var beat1_lines: Array = [
-		{ "speaker": "RIVAL RORY", "text": "Whew... That thing was trying to swallow the whole dome. Nice work—guess those Beast Orbs actually held." },
+		{ "speaker": "RIVAL RORY", "text": "It got as far as the weather vane. You just saved the whole dome. If anyone asks, we both had it under control." },
 		{ "speaker": "PROF. VON VALENCIUS", "text": "Incredible! With the apex signature contained, the rift's pull is finally dropping—but the tear won't close on its own." },
 		{ "speaker": "PROF. VON VALENCIUS", "text": "I've reversed the observatory's amber-dish polarity. Rory, hold the power shunt—and you, step up to the focus plate!" },
 	]

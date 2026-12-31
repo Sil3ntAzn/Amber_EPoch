@@ -28,4 +28,20 @@ static func for_room(theme: String, building_id: String) -> Dictionary:
 			plan.rug = "teal"
 			plan.seat = Vector2(55, 39)
 			plan.desk = Vector2(-53, -22)
+	# Public buildings provide a place for the team to rest between errands.
+	plan.public_room = plan.office or theme in ["maritime_museum_hall", "obsidian_foundry_smithy"] or building_id in [
+		"basalt_cottage_green", "basalt_cottage_east", "ochrebasin_fossil_appraiser",
+		"ashcradle_cottage_east", "ashcradle_cottage_west", "bogstilt_herbalist_hut",
+		"bogstilt_stilt_east", "frosthearth_council_outpost", "frosthearth_alpine_teahouse",
+		"tideglass_ferry_dock", "drakeperch_citadel_c", "worldhearth_accord_sanctum",
+		"splice_ribbon_syndicate", "splice_battle_cafe"
+	]
+	if theme == "maritime_museum_hall" or building_id == "tideglass_ferry_dock":
+		plan.rest = Vector2(-70, 42)
+		plan.seat = Vector2(69, 34)
+		plan.rug = "teal"
+	elif building_id in ["ashcradle_herb_apothecary", "bogstilt_herbalist_hut", "frosthearth_alpine_teahouse"]:
+		plan.rug = "sage"
+	elif building_id in ["sparkcrag_wind_wheel_generator", "ashcradle_cottage_west", "ashcradle_cottage_east"]:
+		plan.rug = "teal"
 	return plan

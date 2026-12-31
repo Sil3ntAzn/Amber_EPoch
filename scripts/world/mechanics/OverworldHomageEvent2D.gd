@@ -219,12 +219,15 @@ func _trigger_alder_cottage(auto_choice: String) -> Dictionary:
 		for mon in GameState.party:
 			if not bool(mon.get("is_egg", false)):
 				player_max_lv = maxi(player_max_lv, int(mon.get("level", 1)))
-	var warn_line := "\n\n[WARNING: Champion Alder's Team is Lv. 74-78 (6 Pokémon) · Your Highest: Lv. %d]" % player_max_lv
-	_emit_toast(dlg)
+	var levels: Array[int] = []
+	for member in ClassicHomagePayloads.ALDER_ROSTER_SPECS:
+		levels.append(member.level)
+	var band := "Lv. %d–%d" % [levels.min(), levels.max()]
+	var warn_line := "\n\n%d Pokémon  •  %s     Your highest  •  Lv. %d" % [levels.size(), band, player_max_lv]
 	_active_choice_modal = ClassicHomagePayloads.show_choice_modal(
 		self,
 		"CHAMPION ALDER",
-		("LV. 74-78 CHAMPION" if not (GameState != null and GameState.alder_cottage_defeated) else "LV. 74-78 REMATCH"),
+		"REMATCH" if GameState != null and GameState.alder_cottage_defeated else "SEASIDE COTTAGE",
 		dlg + warn_line,
 		"ACCEPT BATTLE",
 		"STEP BACK",
@@ -492,6 +495,52 @@ static func _make_alder_cottage_pixel_tex() -> ImageTexture:
 			for x in range(wx, wx + 7):
 				var is_frame: bool = (x == wx or x == wx + 6 or y == 23 or y == 29 or x == wx + 3 or y == 26)
 				img.set_pixel(x, y, Color("#4E321C") if is_frame else Color("#FFE28A"))
+	# Salt-green shutters, scallop tiles and flower boxes over the sea wall.
+	var ink := Color("#342939")
+	var pine := Color("#286568")
+	var brass := Color("#FFCC68")
+	var white := Color("#FFEAA4")
+	var clay := Color("#A24938")
+	for row in range(7, 18, 3):
+		var width := int((row - 4) * 1.65)
+		for x in range(26 - width, 27 + width):
+			var joint := (x + row) % 5
+			img.set_pixel(x, row, Color("#713127") if joint == 0 else Color("#E98045"))
+			img.set_pixel(x, row + 1, Color("#87352E") if joint == 0 else clay)
+	img.fill_rect(Rect2i(34, 2, 8, 2), ink)
+	img.fill_rect(Rect2i(35, 2, 6, 1), Color("#CCA17E"))
+	img.fill_rect(Rect2i(4, 18, 44, 2), ink)
+	img.fill_rect(Rect2i(6, 19, 40, 1), pine)
+	for x in [7,16,34,43]:
+		img.fill_rect(Rect2i(x,22,2,9), pine)
+		for y in [23,25,27,29]:
+			img.set_pixel(x, y, Color("#72B89C"))
+	for x in [8,35]:
+		img.fill_rect(Rect2i(x-1,31,11,4), ink)
+		img.fill_rect(Rect2i(x,32,9,2), clay)
+		img.fill_rect(Rect2i(x,32,9,1), Color("#D68348"))
+		for j in 9:
+			img.set_pixel(x+j, 30, Color("#54834C") if j % 2 == 0 else Color("#295346"))
+			if j % 3 != 1: img.set_pixel(x+j, 29, white if j % 2 else Color("#F67B46"))
+	# A brass ammonite on the gable, portico and striped awning.
+	for y in range(9,19):
+		var w := mini(y-9,7)
+		img.fill_rect(Rect2i(26-w,y,1+w*2,1),ink)
+		if w>1: img.fill_rect(Rect2i(27-w,y,2*w-1,1),pine)
+	for p in [Vector2i(26,12),Vector2i(27,12),Vector2i(25,13),Vector2i(28,13),Vector2i(24,14),Vector2i(26,14),Vector2i(28,14),Vector2i(24,15),Vector2i(27,15),Vector2i(25,16),Vector2i(26,16),Vector2i(27,16)]:
+		img.set_pixelv(p,brass)
+	img.fill_rect(Rect2i(18,22,16,3),ink)
+	for x in range(19,33):
+		img.fill_rect(Rect2i(x,21,1,3), white if x % 4 < 2 else pine)
+	for y in range(38,42):
+		var w := 6 + (y-38)/2
+		img.fill_rect(Rect2i(26-w,y,w*2,1),Color("#C2A582") if y % 2 == 0 else Color("#6C5144"))
+	for x in [19,31]:
+		img.fill_rect(Rect2i(x,25,2,13),ink)
+		img.fill_rect(Rect2i(x,26,1,10),Color("#9C6848"))
+	img.fill_rect(Rect2i(23,26,5,3),pine)
+	img.fill_rect(Rect2i(24,26,1,3),white)
+	img.fill_rect(Rect2i(26,26,1,3),brass)
 	return ImageTexture.create_from_image(img)
 
 

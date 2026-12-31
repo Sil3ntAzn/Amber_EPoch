@@ -92,6 +92,8 @@ func _run() -> void:
 			await _room("res://overworld/chambers/council_%s.tscn" % key,key)
 		verify(roster.size() == (6 if champion else 4),key+" team size")
 		verify(roster.filter(func(m):return bool(m.get("is_fused",false))).size()==1,key+" one fusion")
+		if key == "petra":
+			verify(roster[1].species_id == "torterra" and roster[1].moves.has("giga_drain"), "Fault Vault has an answer to a Water sweep")
 		var ace: Dictionary = roster.back()
 		var fusion: Dictionary = roster[-2]
 		verify(not aces.has(ace.species_id) and ace.league_role == "ace",key+" distinct ace")

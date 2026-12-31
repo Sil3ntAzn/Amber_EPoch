@@ -224,7 +224,9 @@ func update_tracking(
 		desired_look = Vector3(
 			clampf(mid.x * 0.68, -max_pan_x, max_pan_x),
 			0.50,
-			clampf(mid.z * 0.52 - 0.85, -7.2, 5.2)
+			# At the near rail keep the feet above the real-time move dock.
+			# Pan the aim independently of the camera body to stay inside the stands.
+			clampf(mid.z * 0.64 - 0.33 + maxf(0.0, max_z - 3.0) * 0.46, -7.2, 9.0)
 		)
 
 	# Apply subtle, smooth push-in toward the shaking Pokéball during capture suspense

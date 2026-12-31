@@ -3,8 +3,8 @@
   "starting_money": 3500,
   "currency_symbol": "₽",
   "pokemart_catalog": [
-    { "id": "orb",          "name": "Poké Ball",           "price": 200,  "category": "Balls",    "desc": "Standard Mesozoic Pokéball (1.2× catch rate)." },
-    { "id": "greatOrb",     "name": "Amber Ball",          "price": 600,  "category": "Balls",    "desc": "High-resonance Pokéball (1.8× catch rate)." },
+    { "id": "orb",          "name": "Pokeball",           "price": 200,  "category": "Balls",    "desc": "Standard Mesozoic Pokeball (1.0× catch rate)." },
+    { "id": "greatOrb",     "name": "Amber Ball",          "price": 600,  "category": "Balls",    "desc": "High-resonance Pokeball (1.8× catch rate)." },
     { "id": "potion",       "name": "Jungle Herb",         "price": 300,  "category": "Medicine", "desc": "Restores 28 HP to one creature in or out of battle." },
     { "id": "splicer",      "name": "DNA Splicer",         "price": 500,  "category": "Fusion",   "desc": "Infinite Fusion 2 device to splice Head + Body creatures." },
     { "id": "primeSplicer", "name": "Prime Amber Splicer", "price": 1500, "category": "Fusion",   "desc": "Master splicer that preserves Shinies & Hidden Abilities." },

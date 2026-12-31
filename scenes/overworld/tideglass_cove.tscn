@@ -298,7 +298,7 @@ encounter_level = 42
 ha_species_pool = Array[String](["finnyx", "nautilore", "aerodactyl"])
 
 [node name="RedGyaradosLagoon" type="Area2D" parent="YSortEntities"]
-position = Vector2(744, 192)
+position = Vector2(728, 78)
 texture_filter = 1
 script = ExtResource("homage_ev")
 event_kind = 0

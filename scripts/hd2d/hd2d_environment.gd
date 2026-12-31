@@ -421,7 +421,17 @@ static func build_world_env_and_sun(
 			amb_energy = 0.44
 			fog_density = 0.0
 			env.adjustment_saturation = 0.95
-		"hidden_grotto", "amber_preserve_dome":
+		"hidden_grotto":
+			sky_mat.sky_top_color = Color("#132036")
+			sky_mat.sky_horizon_color = Color("#1c273e")
+			sky_mat.ground_bottom_color = Color("#0c1523")
+			sky_mat.ground_horizon_color = Color("#162336")
+			sun_color = Color("#b0d4fa")
+			sun_energy = 0.78
+			amb_color = Color("#809ac7")
+			amb_energy = 0.54
+			fog_density = 0.0
+		"amber_preserve_dome":
 			# Lush Sun-Dappled Prehistoric Sanctuary matching Route 1 Overworld!
 			sky_mat.sky_top_color = Color(0.22, 0.46, 0.70)
 			sky_mat.sky_horizon_color = Color(0.76, 0.82, 0.72)

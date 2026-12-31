@@ -176,6 +176,7 @@ var pb_protect_escalation_uses: int = 0
 var _suppress_secondary_tick_procs: bool = false
 var _suppress_attacker_once_per_cast: bool = false
 var _suppress_faint_for_triple_boss: bool = false
+var status_heads: TripleFusionBossController = null
 var _two_turn_vanished: bool = false
 var _active_beam_uid: int = -1
 var _beam_endured_uid: int = -1
@@ -2040,26 +2041,30 @@ func _tick_status_effects(delta: float) -> void:
 			return
 		_status_dot_timer -= STATUS_DOT_INTERVAL
 
+		# A Tri-Core guardian has one health pool per head. A tick on the
+		# aggregate alone would be undone by the next move.
+		var status_max := residual_max_hp()
 		var chip: int = 1
 		var label: String = ""
 		var col: Color = Color(1.0, 0.50, 0.24)
 		match status:
 			StatusCondition.BURN:
-				chip = maxi(1, int(floor(float(max_hp) / 16.0)))
-				label = "BURN -%d" % chip
+				chip = maxi(1, int(floor(float(status_max) / 16.0)))
+				label = "BURN"
 				col = Color(1.0, 0.44, 0.20)
 			StatusCondition.POISON:
-				chip = maxi(1, int(floor(float(max_hp) / 12.0)))
-				label = "POISON -%d" % chip
+				chip = maxi(1, int(floor(float(status_max) / 12.0)))
+				label = "POISON"
 				col = Color(0.76, 0.36, 0.95)
 			StatusCondition.BADLY_POISONED:
 				var mult_n: int = clampi(_toxic_counter, 1, 6)
-				chip = maxi(1, int(floor(float(max_hp) * float(mult_n) / 16.0)))
+				chip = maxi(1, int(floor(float(status_max) * float(mult_n) / 16.0)))
 				_toxic_counter = mini(6, _toxic_counter + 1)
-				label = "TOXIC -%d" % chip
+				label = "TOXIC"
 				col = Color(0.64, 0.24, 0.88)
 
-		hp = maxi(0, hp - chip)
+		chip = apply_residual_damage(chip)
+		label += " -%d" % chip
 		_sync_hp_to_party()
 		hp_changed.emit(hp, max_hp)
 		_emit_callout(label, col, Vector2(0, -14))
@@ -4742,11 +4747,26 @@ func is_immune_to_sandstorm() -> bool:
 	return immune_to_sand
 
 
+func residual_max_hp() -> int:
+	if is_instance_valid(status_heads) and status_heads.is_active():
+		return int(status_heads.get_active_head().max_hp)
+	return max_hp
+
+
+func apply_residual_damage(amount: int) -> int:
+	if is_instance_valid(status_heads) and status_heads.is_active():
+		var hit := status_heads.apply_damage_to_targeted_head(amount)
+		hp = status_heads.get_total_hp()
+		return int(hit.damage)
+	var damage := clampi(amount, 0, hp)
+	hp -= damage
+	return damage
+
+
 func _apply_sandstorm_tick() -> void:
 	if hp <= 0 or is_immune_to_sandstorm():
 		return
-	var chip: int = maxi(1, int(max_hp / 16))
-	hp = maxi(0, hp - chip)
+	apply_residual_damage(maxi(1, int(residual_max_hp() / 16)))
 	_sync_hp_to_party()
 	hp_changed.emit(hp, max_hp)
 	_spawn_callout("SANDSTORM!", Color(0.88, 0.74, 0.44))
@@ -4767,8 +4787,7 @@ func is_immune_to_hail() -> bool:
 func _apply_hail_tick() -> void:
 	if hp <= 0 or is_immune_to_hail():
 		return
-	var chip: int = maxi(1, int(max_hp / 16))
-	hp = maxi(0, hp - chip)
+	apply_residual_damage(maxi(1, int(residual_max_hp() / 16)))
 	_sync_hp_to_party()
 	hp_changed.emit(hp, max_hp)
 	_spawn_callout("HAIL!", Color(0.66, 0.92, 1.0))

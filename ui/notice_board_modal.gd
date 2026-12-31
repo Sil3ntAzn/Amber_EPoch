@@ -764,7 +764,7 @@ static func compact_facility_pill_meta(raw_entry: String) -> Dictionary:
 	if lo.contains("campfire") or lo.contains("cabin"):
 		return { "label": "CAMP", "accent": Color("#FF9A3C"), "desc": "Kindle Campfire overlook for bonding & stew cooking." }
 	if lo.contains("mart") or lo.contains("trading") or lo.contains("trader") or lo.contains("supply"):
-		return { "label": "MART", "accent": Color("#62D289"), "desc": "Standard Poké Balls, potions & field expedition gear." }
+		return { "label": "MART", "accent": Color("#62D289"), "desc": "Standard Pokeballs, potions & field expedition gear." }
 	if lo.contains("museum") or lo.contains("appraiser"):
 		return { "label": "MUSEUM", "accent": Color("#E8C468"), "desc": "Prehistoric specimen exhibits & rare shard appraisal." }
 	if lo.contains("guildhall"):
@@ -772,7 +772,7 @@ static func compact_facility_pill_meta(raw_entry: String) -> Dictionary:
 	if lo.contains("excavation") or lo.contains("guild"):
 		return { "label": "DIG GUILD", "accent": Color("#D69C54"), "desc": "Paleo-Excavation headquarters & cavern dig supplies." }
 	if lo.contains("apricorn"):
-		return { "label": "APRICORN", "accent": Color("#F49336"), "desc": "Apricorn Island workshop — craft custom specialty Poké Balls." }
+		return { "label": "APRICORN", "accent": Color("#F49336"), "desc": "Apricorn Island workshop — craft custom specialty Pokeballs." }
 	if lo.contains("stadium") or lo.contains("arena") or lo.contains("league"):
 		return { "label": "ARENA", "accent": Color("#FF6B52"), "desc": "Official Warden Trial stadium & Warden challenge floor." }
 	if lo.contains("sanctum") or lo.contains("council") or lo.contains("lodge"):

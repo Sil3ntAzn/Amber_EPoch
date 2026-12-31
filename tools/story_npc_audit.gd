@@ -198,6 +198,9 @@ func _walk_json_node(node: Variant, path: String, key_path: String) -> void:
 			if val is String and not val.strip_edges().is_empty():
 				if key_str in ["set_flag", "sets_flag", "unlock_flag", "grant_flag"]:
 					_record_flag(_flags_set, val, path)
+					# RoamingLegendaryManager also consumes these to restore a roaming group.
+					if key_str == "unlock_flag" and path == "res://data/roaming_legendaries.json":
+						_record_flag(_flags_checked, val, path)
 				elif key_str in ["required_flag", "requires_flag", "check_flag", "respawn_flag", "condition_flag"]:
 					_record_flag(_flags_checked, val, path)
 				elif key_str in ["target_scene", "next_scene", "scene_path"] and val.begins_with("res://"):
@@ -226,6 +229,20 @@ func _audit_text_file(path: String, is_scene: bool) -> void:
 		return
 
 	_scan_npc_keywords(text)
+	if path == "res://scripts/quests/field_records.gd":
+		# Follow the two indirect reads in the diary to the exact catalogs it
+		# iterates. Other tables and unrelated flag setters still need readers.
+		if text.contains("get_flag(earned[i]") and text.contains("StoryFlags.get_trial_flags()"):
+			var source := FileAccess.get_file_as_string("res://scripts/core/story_flags.gd")
+			var trial_flags := source.get_slice("func get_trial_flags()", 1).get_slice("])", 0)
+			for key in _story_flag_consts:
+				if trial_flags.contains(str(key) + ","):
+					_record_flag(_flags_checked, str(_story_flag_consts[key]), path)
+		if text.contains("get_flag(str(item.get(") and text.contains("in GameState.KEY_ITEMS_CATALOG:"):
+			var source := FileAccess.get_file_as_string("res://scripts/core/game_state.gd")
+			var items := source.get_slice("const KEY_ITEMS_CATALOG:", 1).get_slice("\n}", 0)
+			for m in _re_table_flag_writer.search_all(items):
+				_record_flag(_flags_checked, m.get_string(1), path)
 
 	for m in _re_scene_ref.search_all(text):
 		var ref_path := m.get_string(1)
@@ -236,7 +253,8 @@ func _audit_text_file(path: String, is_scene: bool) -> void:
 		if not FileAccess.file_exists(ref_path):
 			_errors.append("[BROKEN TRANSITION] %s references missing scene %s" % [path, ref_path])
 
-	if not is_scene:
+	# Test setup must neither invent production awards nor satisfy runtime gates.
+	if not is_scene and not path.begins_with("res://tests/") and not path.begins_with("res://tools/"):
 		for m in _re_flag_set.search_all(text):
 			_record_flag(_flags_set, m.get_string(1), path)
 		for m in _re_flag_set_const.search_all(text):
@@ -244,6 +262,8 @@ func _audit_text_file(path: String, is_scene: bool) -> void:
 			if _story_flag_consts.has(cname):
 				_record_flag(_flags_set, str(_story_flag_consts[cname]), path)
 		for m in _re_table_flag_writer.search_all(text):
+			if text.substr(m.get_end(), 32).strip_edges().begins_with("+"):
+				continue
 			var wflag := m.get_string(1)
 			if wflag.is_empty():
 				wflag = m.get_string(2)

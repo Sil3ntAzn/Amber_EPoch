@@ -2144,7 +2144,7 @@ func _on_visit_museum_pressed() -> void:
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
 		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
-			HUDToastManager.call("show_toast", "KINDLE MUSEUM LOCKED", "Discover Kindle Museum in Central Station first!", Color("#F4B860"))
+			HUDToastManager.show_toast("Visit Kindle Museum in Central Station first.")
 		return
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_confirm", 0.02, -2.0)

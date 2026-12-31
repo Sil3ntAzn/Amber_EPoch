@@ -215,11 +215,16 @@ func trigger_static_apex_encounter(species_id: String, do_scene_change: bool = f
 
 func challenge_gauntlet_trainer(trainer_idx: int, do_scene_change: bool = false) -> Dictionary:
 	var roster_names := ["Circuit Ace Rafael", "Caldera Veteran Miri", "Apex Challenger Amos"]
-	var tname: String = roster_names[clampi(trainer_idx, 0, roster_names.size() - 1)]
-	cleared_gauntlet_count = maxi(cleared_gauntlet_count, trainer_idx + 1)
-	if QuestManager != null:
-		QuestManager.set_poi_flag("rimwatch_gauntlet_cleared", cleared_gauntlet_count)
-		QuestManager.set_quest_progress("msq_act3_circuit_amphitheater", 1, 1, true)
+	trainer_idx = clampi(trainer_idx, 0, roster_names.size() - 1)
+	var tname: String = roster_names[trainer_idx]
+	# Starting a bout must not unlock the next opponent. GameState commits
+	# the highest completed step when this battle returns with a win.
+	var lineups := [
+		["pyrodon", "fulgurops", "tyrantrum"],
+		["mamoswine", "glaceon", "cryodon"],
+		["cycadwing", "gildodon", "spinosurge"],
+	]
+	var lineup: Array = lineups[trainer_idx]
 	var bctx := {
 		"mode": "trainer",
 		"is_trainer_battle": true,
@@ -228,12 +233,15 @@ func challenge_gauntlet_trainer(trainer_idx: int, do_scene_change: bool = false)
 		"arena_theme": "volcanic_cavern",
 		"battle_bgm": "battle_apex_warden",
 		"party_roster": [
-			GameState.create_creature("pyrodon", 66),
-			GameState.create_creature("fulgurops", 67),
-			GameState.create_creature("tyrantrum", 69),
+			GameState.create_creature(lineup[0], 66 + trainer_idx),
+			GameState.create_creature(lineup[1], 67 + trainer_idx),
+			GameState.create_creature(lineup[2], 69 + trainer_idx),
 		],
 		"landmark_id": landmark_id,
 	}
+	bctx["poi_flag_max_on_victory"] = { "rimwatch_gauntlet_cleared": trainer_idx + 1 }
+	if trainer_idx == lineups.size() - 1:
+		bctx["quest_progress_on_victory"] = { "quest_id": "msq_act3_circuit_amphitheater", "step": 1, "target": 1 }
 	gauntlet_trainer_challenged.emit(trainer_idx, bctx.duplicate(true))
 	_refresh_rimwatch_hint_bar()
 	return launch_landmark_battle(bctx, do_scene_change)

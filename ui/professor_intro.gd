@@ -65,7 +65,7 @@ const QUICK_RIVAL_PRESETS: Array[String] = ["Rory", "Blue", "Silver", "Briggs"]
 # 7 Strong, Concise Pokémon-Style Opening Beats (with Paleodex mission & Rival Naming!)
 const SCRIPT_BEAT_1: String = "Hello there! Welcome to the Kindle Isles. Did you hear those three knocks? I nearly dropped my tea."
 const SCRIPT_BEAT_2: String = "I'm Professor von Valencius. I study fossils. Until last night, I'd never had one ask to come out."
-const SCRIPT_BEAT_3: String = "Meet my partner! A Pokémon can spend ages in amber. This one won't spend five minutes in a Poké Ball."
+const SCRIPT_BEAT_3: String = "Meet my partner! A Pokémon can spend ages in amber. This one won't spend five minutes in a Pokeball."
 const SCRIPT_BEAT_4: String = "Eight Wardens watch over these islands. Take my Paleodex to each one. Let's find out what woke the mountain."
 const SCRIPT_BEAT_5: String = "Before we head out, I'll need your name and a picture for your field pass. Hold still... There!"
 const SCRIPT_BEAT_6_RIVAL: String = "Your friend left a note. ‘First one to the lab gets first pick!’ There's jam on the signature. Who wrote it?"

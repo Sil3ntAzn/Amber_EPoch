@@ -74,6 +74,9 @@ func _can_scan_relic() -> bool:
 
 
 func can_enter() -> Dictionary:
+	if sanctuary_id == "amber_preserve_sanctuary" and not GameState.is_regional_paleodex_complete():
+		return {"ok": false, "reason": "Finish the regional Paleodex to enter the Preserve. %d / %d caught." % [
+			GameState.get_regional_paleodex_caught_count(), GameState.get_regional_paleodex_total_count()]}
 	if not required_flag.strip_edges().is_empty():
 		if not bool(GameState.get_flag(required_flag.strip_edges(), false)):
 			return { "ok": false, "reason": "Requires %s!" % required_flag.replace("_", " ").capitalize() }

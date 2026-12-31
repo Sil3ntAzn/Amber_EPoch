@@ -139,7 +139,7 @@ func _ready() -> void:
 	):
 		show_lab_banner(
 			"RIVAL RORY",
-			"Prof. von Valencius is cornered on Route 1! Step up to the table (or click any Poké Ball) to choose your partner and hurry back to help him!",
+			"Prof. von Valencius is cornered on Route 1! Step up to the table (or click any Pokeball) to choose your partner and hurry back to help him!",
 			Color(1.0, 0.62, 0.28),
 			5.0,
 			"vex"
@@ -949,7 +949,7 @@ func open_starter_popup(species_id: String, interacting_player: OverworldPlayer 
 		BattleSFX.play_cue("cancel", self)
 		show_lab_banner(
 			"STARTER TABLE",
-			"Three starter Poké Balls rest on Prof. von Valencius's table, but he isn't here! Head north onto ROUTE 1 to find the Professor first!",
+			"Three starter Pokeballs rest on Prof. von Valencius's table, but he isn't here! Head north onto ROUTE 1 to find the Professor first!",
 			accent_color,
 			3.8,
 			""
@@ -1129,7 +1129,7 @@ func _run_post_rescue_lab_ceremony() -> void:
 		AudioManager.play_jingle("item_get")
 	await show_lab_dialogue_and_wait(
 		"PROF. VON VALENCIUS",
-		"Here's your Paleodex, five Poké Balls and three Potions. See that first entry? You and Velorix wrote it together." if gave_supplies else "Keep that Paleodex close. Our first clue was a sound the Grid couldn't hear.",
+		"Here's your Paleodex, five Pokeballs and three Potions. See that first entry? You and Velorix wrote it together." if gave_supplies else "Keep that Paleodex close. Our first clue was a sound the Grid couldn't hear.",
 		accent_color,
 		"valencius",
 		false
@@ -1157,7 +1157,7 @@ func _run_post_rescue_lab_ceremony() -> void:
 
 	await show_lab_dialogue_and_wait(
 		"RIVAL RORY",
-		"You picked %s. Knew you would. That's why I saved this Poké Ball for %s." % [p_starter_name, r_starter_name],
+		"You picked %s. Knew you would. That's why I saved this Pokeball for %s." % [p_starter_name, r_starter_name],
 		Color(1.0, 0.52, 0.24),
 		"vex",
 		false
@@ -1682,7 +1682,7 @@ class _LabRivalActor extends StaticBody2D:
 			return
 		if not bool(GameState.get_flag("starter_chosen", false)):
 			if bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false)):
-				owner_lab.show_lab_banner("RIVAL RORY", "The Professor's cornered on Route 1?! Grab a Poké Ball off the table and hurry north to help him—I'll wait right here!", Color(1.0, 0.56, 0.24), 4.2, "vex")
+				owner_lab.show_lab_banner("RIVAL RORY", "The Professor's cornered on Route 1?! Grab a Pokeball off the table and hurry north to help him—I'll wait right here!", Color(1.0, 0.56, 0.24), 4.2, "vex")
 			else:
 				owner_lab.show_lab_banner("RIVAL RORY", "Still no sign of Prof. von Valencius in here! His aides say he bolted north onto ROUTE 1—go track him down already!", Color(1.0, 0.56, 0.24), 4.2, "vex")
 		elif not bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)):

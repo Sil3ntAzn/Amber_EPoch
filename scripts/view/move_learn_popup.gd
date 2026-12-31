@@ -7,6 +7,7 @@ extends CanvasLayer
 
 signal decision_made(replaced_index: int)
 
+var _options: Array[Button] = []
 var _member: Dictionary
 var _new_move_id: String
 var _font: Font
@@ -32,7 +33,21 @@ func _active_font() -> Font:
 	return BattleHUD.get_display_font()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	if is_queued_for_deletion() or _options.is_empty():
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var index := _options.find(get_viewport().gui_get_focus_owner() as Button)
+		match event.keycode:
+			KEY_W, KEY_S:
+				var delta_index := -1 if event.keycode == KEY_W else 1
+				_options[wrapi(index + delta_index, 0, _options.size())].grab_focus()
+				get_viewport().set_input_as_handled()
+			KEY_E:
+				if index >= 0:
+					get_viewport().set_input_as_handled()
+					_options[index].pressed.emit()
+					return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		decision_made.emit(-1)
@@ -148,6 +163,7 @@ func _build_ui() -> void:
 		btn.focus_entered.connect(_show_move_preview.bind(old_id))
 		btn.mouse_entered.connect(_show_move_preview.bind(old_id))
 		right_col.add_child(btn)
+		_options.append(btn)
 		if first_btn == null:
 			first_btn = btn
 
@@ -173,6 +189,7 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_bronze_button(skip_btn, _active_font(), 6, false, true)
 	skip_btn.pressed.connect(func() -> void: decision_made.emit(-1))
 	vbox.add_child(skip_btn)
+	_options.append(skip_btn)
 
 	if first_btn:
 		first_btn.grab_focus()
@@ -215,14 +232,48 @@ func _describe_move(move_id: String) -> String:
 		if move_id == "endure":
 			return "Braces to survive any lethal strike with 1 HP remaining."
 		return "Raises a protective barrier blocking incoming enemy strikes."
+	if m.resets_all_stat_stages:
+		return "Clears stat boosts and drops on both sides of the field."
+	if m.creates_substitute:
+		return "Spend a quarter of your HP to make a decoy that takes hits for you."
+	if m.applies_taunt:
+		return "Keeps the target from using status moves."
+	if m.cures_party_status:
+		return "Cures status conditions across your party."
+	if m.sets_hazard != "":
+		match m.sets_hazard:
+			"stealth_rock": return "Incoming foes take damage based on their weakness to Rock."
+			"spikes": return "Scatters spikes that hurt grounded foes as they switch in."
+			"toxic_spikes": return "Poisons grounded foes as they switch in."
+			"sticky_web": return "Slows grounded foes as they switch in."
+	if not m.description.is_empty():
+		return m.description
 	if m.heal_percent > 0.0:
-		return "Restores HP to sustain pressure in real-time arena combat."
-	if not m.self_stat_changes.is_empty():
-		return "Boosts the user's combat stats for increased pressure."
-	if not m.target_stat_changes.is_empty():
-		return "Weakens the opponent's stats to swing duel exchanges."
+		return "Restores the user's HP."
+	if m.category == MoveVFXData.Category.STATUS:
+		if m.inflicts_status > 0:
+			return "Can inflict %s on the target." % str(ArenaBattler.StatusCondition.keys()[m.inflicts_status]).to_lower().replace("_", " ")
+		if not m.self_stat_changes.is_empty():
+			return _stat_text("User", m.self_stat_changes)
+		if not m.target_stat_changes.is_empty():
+			return _stat_text("Target", m.target_stat_changes)
+		return "A non-damaging %s technique." % m.element_type
 	var reach := ArenaBattler.get_move_reach_band(m)
-	return "%s-range %s strike (%s)." % [reach.capitalize(), m.element_type, "Physical" if m.category == MoveVFXData.Category.PHYSICAL else ("Special" if m.category == MoveVFXData.Category.SPECIAL else "Utility")]
+	var category := "physical" if m.category == MoveVFXData.Category.PHYSICAL else "special"
+	var detail := "%s-range %s attack." % [reach.capitalize(), category]
+	if m.inflicts_status > 0:
+		detail += " %d%% chance of %s." % [roundi(m.status_chance * 100.0), str(ArenaBattler.StatusCondition.keys()[m.inflicts_status]).to_lower().replace("_", " ")]
+	elif m.triggers_pivot_switch:
+		detail += " Switch out after a hit."
+	return detail
+
+
+func _stat_text(subject: String, changes: Dictionary) -> String:
+	var names := {"atk": "Attack", "def": "Defense", "sp_atk": "Sp. Atk", "sp_def": "Sp. Def", "spd": "Speed"}
+	var parts: PackedStringArray = []
+	for stat in changes:
+		parts.append("%s %+d" % [names.get(stat, str(stat).capitalize()), int(changes[stat])])
+	return subject + "  " + ", ".join(parts)
 
 
 func _format_move_summary(move_id: String) -> String:

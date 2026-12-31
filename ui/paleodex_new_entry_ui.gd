@@ -629,13 +629,13 @@ static func _resolve_species_dex_meta(sp_id: String, caught_mon: Dictionary) -> 
 	var d_name := str(caught_mon.get("display_name", key.replace("_", " ").capitalize()))
 	if d_name.to_lower().begins_with("wild "):
 		d_name = d_name.substr(5).strip_edges()
-	var types: Array = caught_mon.get("types", ["Normal"]) as Array
+	var types: Array = caught_mon.get("types", []) as Array
 	var dex_num := 1
 	var era := "Triassic"
 	var habitat := "Cycad Trail"
 	var category := "Mesozoic Species"
-	var height := "0.9 m"
-	var weight := "18.5 kg"
+	var height := "—"
+	var weight := "—"
 	var lore := "A prehistoric creature documented across the Kindle Isles amber strata."
 
 	if GameState != null:
@@ -664,14 +664,11 @@ static func _resolve_species_dex_meta(sp_id: String, caught_mon: Dictionary) -> 
 				category = str(sp_row["species"])
 			else:
 				category = "%s %s Species" % [era, str(types[0]) if not types.is_empty() else "Fossil"]
-			if not str(sp_row.get("height", "")).is_empty():
-				height = str(sp_row["height"])
-			else:
-				height = "%.1f m" % (0.5 + float(abs(key.hash()) % 18) * 0.1)
-			if not str(sp_row.get("weight", "")).is_empty():
-				weight = str(sp_row["weight"])
-			else:
-				weight = "%.1f kg" % (6.0 + float(abs(key.hash()) % 65) * 1.4)
+			var measurements: Dictionary = GameState.ported_species_db.get(key, {})
+			var dm := int(measurements.get("height_dm", 0))
+			var hg := int(measurements.get("weight_hg", 0))
+			height = str(sp_row.get("height", "%.1f m" % (dm * 0.1) if dm > 0 else "—"))
+			weight = str(sp_row.get("weight", "%.1f kg" % (hg * 0.1) if hg > 0 else "—"))
 			if not str(sp_row.get("lore", "")).is_empty():
 				lore = str(sp_row["lore"])
 			elif not str(sp_row.get("description", "")).is_empty():

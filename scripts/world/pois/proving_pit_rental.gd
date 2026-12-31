@@ -167,7 +167,7 @@ func _get_default_env_colors() -> Dictionary:
 		"ambient": Color("#766250"),
 		"ambient_energy": 0.94,
 		"sun_color": Color("#FFE4B2"),
-		"sun_energy": 1.34,
+		"sun_energy": 1.02,
 		"sun_rot": Vector3(-42.0, -28.0, 0.0),
 		"fog_enabled": false,
 		"fog_color": Color("#241E1A"),
@@ -179,8 +179,8 @@ func _get_default_env_colors() -> Dictionary:
 func _build_landmark_geometry() -> void:
 	## Warm Sandstone-and-Oak HD-2D Draft Colosseum Hall matching Professor's Lab & Battle Dojo!
 	var oak_mat := make_px_mat("res://assets/interiors/house_soft_oak_floor.png", Color("#EFE2CC"), Vector3(6.0, 5.0, 1.0), 0.88)
-	var slate_mat := make_px_mat("res://assets/interiors/lab_center_stone_tile.png", Color("#D8D2C6"), Vector3(4.0, 3.5, 1.0), 0.90)
-	var wall_mat := HD2DEnvironment.make_interior_plaster_mat(Color(0.84, 0.78, 0.67))
+	var slate_mat := make_px_mat("res://assets/interiors/lab_center_stone_tile.png", Color("#ABA496"), Vector3(4.0, 3.5, 1.0), 0.90)
+	var wall_mat := HD2DEnvironment.make_interior_plaster_mat(Color(0.74, 0.66, 0.57))
 	var wainscot := make_pixel_preset_mat("wood_plank_grain", Color("#8A5B36"), Vector3(2.2, 1.0, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
 	var walnut := make_pixel_preset_mat("wood_plank_grain", Color("#52341E"), Vector3(1.8, 1.4, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
 	var masonry := make_pixel_preset_mat("hearth_stone_masonry", Color("#8C7E70"), Vector3(1.4, 1.4, 1.0))
@@ -208,7 +208,7 @@ func _build_landmark_geometry() -> void:
 	wmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	wmat.emission_enabled = true
 	wmat.emission = Color("#FFE2A6")
-	wmat.emission_energy_multiplier = 0.58
+	wmat.emission_energy_multiplier = 0.22
 	for wx: float in [-4.8, 4.8]:
 		add_box(stage_root, Vector3(2.2, 1.75, 0.16), Vector3(wx, 3.0, -6.18), walnut)
 		HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.94, 1.52), Vector3(wx, 3.0, -6.08), wmat)
@@ -238,14 +238,16 @@ func _build_landmark_geometry() -> void:
 		add_box(stage_root, Vector3(1.1, 0.48, 5.4), Vector3(sx, 0.24, -0.2), walnut)
 		add_box(stage_root, Vector3(1.18, 0.08, 5.5), Vector3(sx, 0.50, -0.2), wainscot)
 	for bp: Vector3 in [Vector3(-5.2, 0.0, -4.4), Vector3(5.2, 0.0, -4.4), Vector3(-5.2, 0.0, 2.4), Vector3(5.2, 0.0, 2.4)]:
-		add_brazier(stage_root, bp, Color("#F4A236"), 1.48)
+		var brazier := add_brazier(stage_root, bp, Color("#F4A236"), 1.48)
+		for light: OmniLight3D in brazier.find_children("*", "OmniLight3D", true, false):
+			light.light_energy = 0.82
 	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
 	if fern_tex != null:
 		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(-7.4, 0.0, 4.1), 1.45)
 		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(7.4, 0.0, 4.1), 1.45)
 
-	add_omni(stage_root, Vector3(0.0, 3.8, -0.8), Color("#FFE2A8"), 1.65, 13.0)
-	spawn_player_at(Vector3(0.0, 0.0, 3.8), 3)
+	add_omni(stage_root, Vector3(0.0, 3.8, -0.8), Color("#FFE2A8"), 0.84, 13.0)
+	spawn_player_at(Vector3(0.0, 0.0, 2.22), 3)
 	spawn_character_3d("trial_guide", Vector3(0.0, 0.52, -4.85), 0, 1.50)
 
 

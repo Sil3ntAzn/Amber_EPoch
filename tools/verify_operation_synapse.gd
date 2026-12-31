@@ -193,6 +193,9 @@ func _run_all() -> void:
 	var lead := HabitatEncounterTables.roll_synapse_anomaly_encounter("cycad_trail", 4096, false, -1.0, true)
 	_check(not lead.is_empty() and lead.species_id != preview.species_id and OperationSynapseManager.get_registered_swarm_count() == 1, "Visible survey lead offers an unseen local form without crediting it")
 	for s in sample_10:
+		# Keep the first sighting uncaught, even when the roll is a sample species.
+		if s == preview.species_id:
+			continue
 		if OperationSynapseManager.get_registered_swarm_count() >= 10:
 			break
 		GameState.mark_species_caught(s, false, false)
@@ -303,8 +306,8 @@ func _run_all() -> void:
 	var swarm_tab_btn := dex.find_child("DexEraTab_SWARM", true, false) as Button
 	var swarm_cat := dex._get_active_catalog()
 	_check(
-		swarm_tab_btn != null and swarm_tab_btn.text == "SWARM (11/37)" and swarm_cat.size() == 37,
-		"PaleodexPopup SWARM tab displays live counter 'SWARM (11/37)' and all 37 Operation Synapse bio-forms"
+		swarm_tab_btn != null and swarm_tab_btn.text == "SWARM (10/37)" and swarm_cat.size() == 37,
+		"SWARM tab counts nine captures plus the Swarmlord, excluding the sighting, and lists all 37 bio-forms"
 	)
 	await _capture_png("res://_visual_check/synapse_paleodex_swarm.png")
 	dex.queue_free()

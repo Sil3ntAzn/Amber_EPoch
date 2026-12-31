@@ -513,7 +513,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "BASALT HAVEN CHRONICLES",
 		"bookshelf_lines": [
-			"Archive Volume I: 'Before modern Poké Balls, island scouts bonded with dinosaurs through resonant amber chimes.'",
+			"Archive Volume I: 'Before modern Pokeballs, island scouts bonded with dinosaurs through resonant amber chimes.'",
 			"Archive Volume III: 'Unearthed Fossils can be revived at von Valencius's Lab using the Revival Matrix.'",
 		],
 		"hearth_title": "WARM AMBER BRAZIER",
@@ -663,7 +663,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 			],
 			2: [
 				"Rory sent me a shipping label from Galvona. See those numbers? They're on our old partner's collar.",
-				"He said you can have his spare Poké Balls. He also said to tell you I stole them.",
+				"He said you can have his spare Pokeballs. He also said to tell you I stole them.",
 			],
 			3: [
 				"Rory calls every night. He makes me tap the phone three times before he'll hang up. Says it's how he'll know the line works.",
@@ -2734,7 +2734,7 @@ const CONTEXTUAL_POSTERS: Dictionary = {
 	"med_bay": {
 		"path": "res://assets/interiors/posters/poster_medbay_care.png",
 		"title": "AMBER-CORE RECOVERY CHART",
-		"flavor": "A crisp Med-Bay recovery infographic showing elemental affinities and Poké Ball care tips.",
+		"flavor": "A crisp Med-Bay recovery infographic showing elemental affinities and Pokeball care tips.",
 	},
 	"triassic": {
 		"path": "res://assets/interiors/posters/poster_triassic_volcano.png",
@@ -3079,7 +3079,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	shopper2.name = "MartSecondShopperNPC"
 	shopper2.pixel_font = pixel_font
 	shopper2.speaker_name_override = "Rookie Shopper Pip" if second_role == "youngster" else "Field Scout Talia"
-	shopper2.custom_line_override = "If you buy 10 Poké Balls at once or check the Field Gear shelves, you'll never get caught short when a Shiny pops up!"
+	shopper2.custom_line_override = "If you buy 10 Pokeballs at once or check the Field Gear shelves, you'll never get caught short when a Shiny pops up!"
 	shopper2.position = Vector2(-40.0, 48.0)
 	shopper2.enable_stroll = true
 	shopper2.stroll_axis = Vector2.RIGHT
@@ -3096,7 +3096,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	mart_pet.sprite_height_m = 0.72
 	mart_pet.position = Vector2(92.0, 50.0)
 	mart_pet.flavor_lines = PackedStringArray([
-		"The shopkeeper's cheerful Trilobug wiggles its antennae near the freshly polished Poké Ball display!",
+		"The shopkeeper's cheerful Trilobug wiggles its antennae near the freshly polished Pokeball display!",
 	])
 	parent.add_child(mart_pet)
 	_preset_ambient_creatures.append(mart_pet)
@@ -3234,7 +3234,7 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	var rest_bed := BedInteractable.new()
 	rest_bed.name = "ResidenceRestBed"
 	rest_bed.bed_id = "residence_rest_bed_" + str(prof.get("resident_id", "default"))
-	rest_bed.bed_title = "STAFF SOFA" if plan.office else "REST CABIN BED"
+	rest_bed.bed_title = "REST LOUNGE" if plan.public_room else "REST CABIN BED"
 	rest_bed.position = plan.rest
 	rest_bed.bed_size = Vector2(36.0, 24.0)
 	rest_bed.sleep_pos_offset = Vector2(0.0, -2.0)
@@ -3707,8 +3707,8 @@ class _TechMartClerk extends StaticBody2D:
 			AudioManager.play_ui_sfx("dialogue")
 		_greeting_opened_msec = Time.get_ticks_msec()
 		var dlg := DialogueDatabase.get_dialogue("medbay_mart_clerk")
-		var lines: PackedStringArray = dlg.get("lines", PackedStringArray(["Welcome! Stocking up on Poké Balls or Medicine before heading out to Route 1?"])) as PackedStringArray
-		var msg := str(lines[0]) if not lines.is_empty() else "Welcome! Stocking up on Poké Balls or Medicine before heading out to Route 1?"
+		var lines: PackedStringArray = dlg.get("lines", PackedStringArray(["Welcome! Stocking up on Pokeballs or Medicine before heading out to Route 1?"])) as PackedStringArray
+		var msg := str(lines[0]) if not lines.is_empty() else "Welcome! Stocking up on Pokeballs or Medicine before heading out to Route 1?"
 		if not greeting.is_empty():
 			msg = greeting
 		_greeting_layer = CanvasLayer.new()

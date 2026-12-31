@@ -113,4 +113,6 @@ static func location(species_id: String) -> String:
 
 
 static func residents(zone: String) -> Array:
-	return AREAS[zone].species if AREAS.has(zone) else []
+	# The physical route has its own level band but shares the caldera's residents.
+	var area := "basalt_caldera" if zone == "caldera_flats" else zone
+	return AREAS[area].species if AREAS.has(area) else []

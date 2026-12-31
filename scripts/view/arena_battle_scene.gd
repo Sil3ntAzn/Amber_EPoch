@@ -1008,12 +1008,12 @@ func _process(delta: float) -> void:
 	if is_enemy_stunned_for_catch:
 		stun_to_catch_timer = maxf(0.0, stun_to_catch_timer - unscaled_dt)
 		if is_instance_valid(_catch_btn):
-			_catch_btn.tooltip_text = "STUN-CATCH! [T] Throw Pokéball (100%% • %.1fs)" % stun_to_catch_timer
+			_catch_btn.tooltip_text = "STUN-CATCH! [T] Throw Pokeball (100%% • %.1fs)" % stun_to_catch_timer
 			_catch_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#261B12"), Color("#F4A236"), 34, 13))
 		if stun_to_catch_timer <= 0.0:
 			is_enemy_stunned_for_catch = false
 			if is_instance_valid(_catch_btn):
-				_catch_btn.tooltip_text = "[T] Throw Pokéball • [V] Cycle Ball"
+				_catch_btn.tooltip_text = "[T] Throw Pokeball • [V] Cycle Ball"
 				_catch_btn.add_theme_stylebox_override("normal", _make_quick_belt_style(Color("#1A1B20"), Color("#8C6239"), 34, 13))
 				_catch_btn.disabled = true
 			if _wild_ko_post_stun_pending and not _capture_throw_in_progress and _battle_exit_outcome != "catch":
@@ -2681,9 +2681,14 @@ func apply_field_move_interaction(move_id: String, move_type: String) -> Diction
 		if bool(res.get("trigger_falling_shale", false)):
 			for b in [player_battler, enemy_battler]:
 				if is_instance_valid(b) and b.hp > 0:
-					var sh_dmg := FieldEffectManager.compute_falling_shale_damage(b.max_hp, b.types)
+					var sh_dmg := FieldEffectManager.compute_falling_shale_damage(b.residual_max_hp(), b.types)
 					if sh_dmg > 0:
-						b.take_damage(sh_dmg, MoveVFXData.Category.PHYSICAL, 1.0, null, null)
+						if is_instance_valid(b.status_heads) and b.status_heads.is_active():
+							b.apply_residual_damage(sh_dmg)
+							b.hp_changed.emit(b.hp, b.max_hp)
+							if b.hp <= 0: b._handle_faint(null)
+						else:
+							b.take_damage(sh_dmg, MoveVFXData.Category.PHYSICAL, 1.0, null, null)
 	return res
 
 
@@ -2777,11 +2782,10 @@ func trigger_enemy_boss_primal_awakening(target_battler: ArenaBattler = null) ->
 	if AudioManager != null:
 		AudioManager.play_combat_sfx("primal_awaken", 0.5)
 		AudioManager.play_cry(eb.species_id, 0.90)
-	var trainer_lbl := str(_battle_context.get("trainer_name", "WARDEN")).to_upper()
 	if e_did_mega:
-		_set_log("★ %s TRIGGERED MEGA EVOLUTION! %s ascended!" % [trainer_lbl, eb.display_name.to_upper()])
+		_set_log("★ %s MEGA EVOLVED!" % eb.display_name.to_upper())
 	else:
-		_set_log("⚡ %s TRIGGERED PRIMAL AWAKENING! %s surged with Mesozoic energy!" % [trainer_lbl, eb.display_name.to_upper()])
+		_set_log("⚡ %s AWAKENED!" % eb.display_name.to_upper())
 	if _has_boss_ace_toast_eligible() and not _superboss_ace_toast_fired:
 		trigger_boss_ace_toast(false)
 	queue_redraw()
@@ -3124,8 +3128,8 @@ func _start_new_encounter() -> void:
 	var is_story_trio_1v3: bool = (active_battle_format == BattleConfig.BattleFormat.STORY_TRIO_BOSS_1V3)
 
 	if is_instance_valid(tactical_swap_wheel):
-		# In 2v2 Doubles, [Tab] instantly swaps active fighter focus; in 1v1/1v3, [Tab] opens the Tactical Swap Wheel
-		tactical_swap_wheel.disable_tab_hotkey = can_run_doubles
+		# Tab selects a head during Tri-Core fights. Bench portraits still switch partners.
+		tactical_swap_wheel.disable_tab_hotkey = can_run_doubles or is_story_trio_1v3
 
 	battle_controller.suppress_auto_faint_end = (can_run_doubles or is_story_trio_1v3)
 	if is_instance_valid(battle_hud):
@@ -4057,7 +4061,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		loot_lines.append(alpha_line)
 		msg_parts.append(alpha_line)
 	if is_enemy_stunned_for_catch:
-		msg_parts.append("STUNNED — THROW POKÉBALL [T]!")
+		msg_parts.append("STUNNED — THROW POKEBALL [T]!")
 	if GameState != null:
 		var pickup_res := AbilityManager.roll_post_battle_pickup(GameState.party)
 		if bool(pickup_res.get("ok", false)):
@@ -4097,12 +4101,12 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		if is_enemy_stunned_for_catch:
 			# Let the player clearly see the stunned creature & [T] Stun-Catch window before victory summary pops in!
 			_pending_wild_ko_exp_res = exp_res.duplicate(true)
-			_pending_wild_ko_msg = msg.replace("  STUNNED — THROW POKÉBALL [T]!", "")
+			_pending_wild_ko_msg = msg.replace("  STUNNED — THROW POKEBALL [T]!", "")
 			_pending_wild_ko_header = v_header
 			_wild_ko_post_stun_pending = true
 			if _victory_panel != null:
 				_victory_panel.visible = false
-			enqueue_battle_toast("STUNNED! Throw a Poké Ball [T] — or press [ESC] to finish!", Color("#1E1710"), Color("#F4A236"), Color("#FFF4D4"), 3.6)
+			enqueue_battle_toast("STUNNED! Throw a Pokeball [T] — or press [ESC] to finish!", Color("#1E1710"), Color("#F4A236"), Color("#FFF4D4"), 3.6)
 		else:
 			if is_instance_valid(battle_hud):
 				battle_hud.hide_bottom_bar_for_catch_celebration(0.22)
@@ -5063,6 +5067,9 @@ func _can_open_battle_switch() -> bool:
 
 
 func _on_quick_battle_switch_cycle() -> void:
+	if is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+		triple_boss_controller.cycle_target_head(1)
+		return
 	cycle_to_next_healthy_bench_creature()
 
 
@@ -5808,7 +5815,7 @@ func _build_utility_overlay() -> void:
 	_bag_util_btn.name = "BattleBagButton"
 	_bag_util_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_bag_util_btn.custom_minimum_size = Vector2(15.0, 14.0)
-	_bag_util_btn.tooltip_text = "[B] Open Bag & Pokéballs (Pauses Battle)"
+	_bag_util_btn.tooltip_text = "[B] Open Bag & Pokeballs (Pauses Battle)"
 	_bag_util_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
 	_bag_util_btn.add_theme_font_size_override("font_size", 6)
 	_bag_util_btn.add_theme_color_override("font_color", Color("#F4A236"))
@@ -5817,7 +5824,7 @@ func _build_utility_overlay() -> void:
 	_bag_util_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
 	_bag_util_btn.mouse_entered.connect(func() -> void:
 		if is_instance_valid(battle_hud):
-			battle_hud.show_dock_inspect("[B] BATTLE BAG  •  POTIONS, STATUS CURES & POKÉBALLS (PAUSES BATTLE)", Color("#F4A236"))
+			battle_hud.show_dock_inspect("[B] BATTLE BAG  •  POTIONS, STATUS CURES & POKEBALLS (PAUSES BATTLE)", Color("#F4A236"))
 	)
 	_bag_util_btn.mouse_exited.connect(func() -> void:
 		if is_instance_valid(battle_hud):
@@ -6345,7 +6352,7 @@ func _build_utility_overlay() -> void:
 	_catch_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_catch_btn.custom_minimum_size = Vector2(66.0, 16.0)
 	_catch_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_catch_btn.tooltip_text = "[T] Throw Pokéball • [V] / Scroll: Cycle Ball • [O]: All Balls"
+	_catch_btn.tooltip_text = "[T] Throw Pokeball • [V] / Scroll: Cycle Ball • [O]: All Balls"
 	_catch_btn.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
 	_catch_btn.add_theme_font_size_override("font_size", 6)
 	_catch_btn.add_theme_color_override("font_color", Color("#FFE28A"))
@@ -6796,6 +6803,10 @@ func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
 	var encs: Dictionary = db.get("encounters", {}) as Dictionary
 	if not _battle_dialogue_id.is_empty() and encs.has(_battle_dialogue_id):
 		_battle_dialogue_entry = (encs[_battle_dialogue_id] as Dictionary).duplicate(true)
+	elif bool(ctx.get("is_superboss", false)):
+		# Guests have their own introduction, ace call and return conversation.
+		# A generic trainer archetype would talk over those lines.
+		return
 	elif str(ctx.get("mode", "")).strip_edges().to_lower() == "trainer":
 		var tid := str(ctx.get("trainer_id", "")).strip_edges().to_lower()
 		var tname := str(ctx.get("trainer_name", "Trainer")).strip_edges()
@@ -7117,7 +7128,7 @@ func _refresh_extinction_catch_ui() -> void:
 		var show_btn := (mode == "wild" or is_leg) and (not is_trio_boss) and not GameState.is_simulated_battle(_battle_context)
 		_catch_btn.visible = show_btn
 		_catch_btn.disabled = not allowed
-		_catch_btn.tooltip_text = notice if not notice.is_empty() else "[T] Throw Pokéball • [V] Cycle Ball"
+		_catch_btn.tooltip_text = notice if not notice.is_empty() else "[T] Throw Pokeball • [V] Cycle Ball"
 		if is_instance_valid(_catch_divider):
 			_catch_divider.visible = show_btn
 		_refresh_ball_quick_throw_slot()
@@ -7449,36 +7460,10 @@ func _on_catch_orb_pressed() -> void:
 		_set_log(notice)
 		BattleSFX.play_cue("cancel", self)
 		return
-	var used_orb_id := ""
-	var found_orb := false
-	var orb_candidates: Array[String] = []
-	for oid in CaptureSystem.ORB_ORDER:
-		orb_candidates.append(oid)
-	if _catch_orb_throws_used > 0:
-		for qb in ["quick_ball", "quick_orb"]:
-			if orb_candidates.has(qb):
-				orb_candidates.erase(qb)
-				orb_candidates.append(qb)
-	var effective_pref := _preferred_throw_orb_id if not _preferred_throw_orb_id.is_empty() else _selected_ball_id
-	if not effective_pref.is_empty():
-		var pref_c := effective_pref.strip_edges().to_lower()
-		orb_candidates.erase(pref_c)
-		orb_candidates.insert(0, pref_c)
-		# Also support alias fallback if user clicked a combined canonical stack
-		var pref_norm := PokeBallDatabase.normalize_ball_id(pref_c)
-		if pref_norm != pref_c:
-			orb_candidates.erase(pref_norm)
-			orb_candidates.insert(1, pref_norm)
-	for orb_candidate in orb_candidates:
-		if int(GameState.bag.get(orb_candidate, 0)) > 0:
-			used_orb_id = orb_candidate
-			found_orb = true
-			GameState.bag[orb_candidate] = maxi(0, int(GameState.bag[orb_candidate]) - 1)
-			if int(GameState.bag[orb_candidate]) == 0:
-				GameState.bag.erase(orb_candidate)
-			break
-	if not found_orb:
-		_set_log("No Poké Balls left in your Bag!")
+	var choice := _preferred_throw_orb_id if not _preferred_throw_orb_id.is_empty() else get_selected_ball_id()
+	var used_orb_id := CaptureSystem.consume_selected_ball(choice)
+	if used_orb_id.is_empty():
+		_set_log("No Pokeballs left in your Bag!")
 		BattleSFX.play_cue("cancel", self)
 		if is_instance_valid(_catch_btn):
 			_catch_btn.disabled = false
@@ -7486,7 +7471,7 @@ func _on_catch_orb_pressed() -> void:
 	is_enemy_stunned_for_catch = false
 	stun_to_catch_timer = 0.0
 	if is_instance_valid(_catch_btn):
-		_catch_btn.tooltip_text = "[T] Throw Pokéball"
+		_catch_btn.tooltip_text = "[T] Throw Pokeball"
 		_catch_btn.disabled = true
 	var is_first_throw: bool = (_catch_orb_throws_used == 0)
 	_capture_throw_in_progress = true
@@ -9292,8 +9277,8 @@ func _draw_hd2d_hud_overlay() -> void:
 		# The classic command window covers the bottom third of the screen.
 		if player_battler != null:
 			var classic := is_turn_based_mode()
-			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 47.0 if classic else 174.0)
-			_draw_pbranked_stat_strip_on(c, hd_font, player_battler, 16.0, 70.5 if classic else 172.6, 140.0, false, false, not classic, "player")
+			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 47.0 if classic else 153.0)
+			_draw_pbranked_stat_strip_on(c, hd_font, player_battler, 16.0, 70.5 if classic else 151.6, 140.0, false, false, not classic, "player")
 	elif is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
 		if player_battler != null:
 			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 2.5)
@@ -11099,6 +11084,8 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 	## Sleek Angled Move Banners sliding cleanly beneath each side's Top Broadcast Header & Stat Strip ("EMBER!").
 	var is_multi := is_instance_valid(pb_engine) and pb_engine.is_multi_enemy_format()
 	var default_base_y := 56.0 if is_multi else 36.0
+	if is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active() and not is_turn_based_mode():
+		default_base_y = 61.0
 	for side_i in range(2):
 		_move_banner_rects[side_i] = Rect2()
 		var mb: Dictionary = _move_banners[side_i]
@@ -11106,10 +11093,8 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 			continue
 		var side_strip_y := (_player_stat_strip_bottom_y + 2.5) if side_i == 0 else (_enemy_stat_strip_bottom_y + 16.5)
 		var base_y := maxf(default_base_y, side_strip_y)
-		if side_i == 0 and is_instance_valid(player_battler) and player_battler.is_primal_awakened:
-			base_y = maxf(base_y, 55.0)
-		elif side_i == 1 and is_instance_valid(enemy_battler) and enemy_battler.is_primal_awakened:
-			base_y = maxf(base_y, 64.0)
+		if is_instance_valid(battle_hud) and battle_hud.has_active_form_badge(side_i == 0):
+			base_y = maxf(base_y, 56.0 if side_i == 0 else 66.0)
 		# Keep Move Banner cleanly clear beneath any visible carved-bronze Ability Proc Toast on the same side!
 		if is_instance_valid(battle_hud):
 			var toast_rect := battle_hud.get_visible_ability_toast_rect(side_i == 0)
@@ -11269,6 +11254,9 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 		Vector2(-0.9, -0.9), Vector2(0.9, -0.9), Vector2(-0.9, 0.9), Vector2(0.9, 0.9),
 	]
 	var occupied := _move_banner_rects.duplicate()
+	var tri_arena := is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active() and not is_turn_based_mode()
+	if tri_arena:
+		occupied.append(Rect2(0, 0, 384, 58))
 	if is_instance_valid(battle_hud):
 		occupied.append(battle_hud.get_visible_ability_toast_rect(true))
 		occupied.append(battle_hud.get_visible_ability_toast_rect(false))
@@ -11288,8 +11276,8 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 		var rot_rad := deg_to_rad(float(pop.get("angle_deg", 0.0)))
 		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 10.0
 		var th := float(sz) + 3.5
-		if style == "effectiveness":
-			# Reserve the full angled callout while it animates so it cannot run behind battle banners.
+		if style == "effectiveness" or tri_arena:
+			# Include chip damage and weather labels beneath the three-head crown.
 			var w := (tw + 6.0) * 1.36
 			var h := (th + absf(sin(rot_rad)) * tw + 4.0) * 1.36
 			var bounds := Rect2(p.x - w * 0.5, p.y - h * 0.65, w, h)
@@ -11303,7 +11291,7 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 				if is_equal_approx(next_y, bounds.position.y):
 					break
 				bounds.position.y = next_y
-			if bounds.end.y > 185.0:
+			if bounds.end.y > (143.0 if tri_arena else 185.0):
 				continue
 			p.y = bounds.position.y + h * 0.65
 			occupied.append(bounds)
@@ -11567,7 +11555,7 @@ func get_live_catch_chance_pct(ball_id: String = "") -> int:
 func cycle_selected_ball(step: int = 1) -> Dictionary:
 	var owned := CaptureSystem.get_available_orbs()
 	if owned.is_empty():
-		_set_log("No Pokéballs left in your Bag!")
+		_set_log("No Pokeballs left in your Bag!")
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", -0.04, -4.5)
 		return {}
@@ -12213,6 +12201,9 @@ func _setup_triple_fusion_boss_if_applicable(enemy_lv: int) -> void:
 		return
 
 	_triple_boss_fusion_id = fid
+	# Unified guardians can use a single battler, even outside a 1v3 formation.
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.disable_tab_hotkey = true
 	triple_boss_controller = TripleFusionBossController.new()
 	triple_boss_controller.name = "TripleFusionBossController"
 	add_child(triple_boss_controller)
@@ -12220,10 +12211,13 @@ func _setup_triple_fusion_boss_if_applicable(enemy_lv: int) -> void:
 	var explicit_lv := int(_battle_context.get("triple_boss_level_override", 0))
 	var resolved_lv := explicit_lv if explicit_lv > 0 else TripleFusionBossController.get_boss_level(fid, enemy_lv)
 	triple_boss_controller.configure_boss(fid, resolved_lv, hp_override)
+	if hp_override <= 0 and _battle_context.has("guardian_trail"):
+		triple_boss_controller.set_turn_health(is_turn_based_mode(), DifficultyManager.get_difficulty_mode(), true)
 
 	if is_instance_valid(pb_engine):
 		pb_engine.triple_boss_controller = triple_boss_controller
 	if is_instance_valid(enemy_battler):
+		enemy_battler.status_heads = triple_boss_controller
 		enemy_battler.display_name = triple_boss_controller.boss_name
 		enemy_battler.level = triple_boss_controller.boss_level
 		enemy_battler.max_hp = triple_boss_controller.get_total_max_hp()
@@ -13318,7 +13312,7 @@ func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "")
 		arena_environment.set_turn_based_mode(use_turn_based)
 	if is_instance_valid(triple_boss_controller) and is_instance_valid(enemy_battler):
 		if int(_battle_context.get("triple_boss_total_hp", 0)) <= 0:
-			triple_boss_controller.set_turn_health(use_turn_based, DifficultyManager.get_difficulty_mode())
+			triple_boss_controller.set_turn_health(use_turn_based, DifficultyManager.get_difficulty_mode(), _battle_context.has("guardian_trail"))
 			enemy_battler.max_hp = triple_boss_controller.get_total_max_hp()
 			enemy_battler.hp = triple_boss_controller.get_total_hp()
 			enemy_battler.hp_changed.emit(enemy_battler.hp, enemy_battler.max_hp)

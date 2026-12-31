@@ -198,7 +198,7 @@ func _build_ui() -> void:
 	_toast_lbl = Label.new()
 	_toast_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_toast_lbl.clip_text = true
-	_toast_lbl.text = "Accept contracts to earn Splicers, Relics & rare Poké Balls."
+	_toast_lbl.text = "Accept contracts to earn Splicers, Relics & rare Pokeballs."
 	_toast_lbl.add_theme_font_override("font", body_font)
 	_toast_lbl.add_theme_font_size_override("font_size", 6)
 	_toast_lbl.add_theme_color_override("font_color", Color("#F2DEC0"))

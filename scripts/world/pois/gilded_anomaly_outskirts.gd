@@ -29,6 +29,8 @@ func _ready() -> void:
 	landmark_subtitle = "THE GILDED ANOMALY TRAIL"
 	super._ready()
 	_build_gilded_encounter_data()
+	if GameState.get_flag("gilded_trail_caught", false):
+		_gilded_sprite.hide()
 	add_action_hint_bar("[E] GOLDEN TRACKS  ·  [L] LIFT  ·  [ESC] EXIT")
 	if QuestManager != null:
 		footprints_followed = int(QuestManager.get_poi_flag("gilded_footprints_followed", 0))
@@ -188,6 +190,31 @@ func get_exit_destination() -> Dictionary:
 	}
 
 
+func _trail_level() -> int:
+	var level := 6
+	for mon in GameState.party:
+		level = maxi(level, int(mon.get("level", 1)) + 1)
+	return mini(level, 26)
+
+
+func _follow_tracks() -> void:
+	if GameState.get_flag("gilded_trail_caught", false):
+		show_bronze_dialogue("SCOUT", "[GOLDEN TRACKS]", "A print for each foot and a long stripe for its tail. I still remember the day you followed them.")
+		return
+	if footprints_followed >= _footprint_nodes.size():
+		trigger_gilded_shiny_encounter(false, perform_scene_change or is_live_standalone_scene())
+		return
+	var step := footprints_followed
+	inspect_footprint_decal(step)
+	var at := _footprint_nodes[step].position
+	var tw := create_tween()
+	tw.tween_property(player_sprite, "position", Vector3(at.x, player_sprite.position.y, at.z), 0.16)
+	if step == 0:
+		show_bronze_dialogue("SCOUT", "[GOLDEN TRACKS]", "See the flecks in the mud? Gildodon sheds a little gold with every step. Follow the three-toed tracks.")
+	elif footprints_followed == _footprint_nodes.size():
+		show_bronze_dialogue("SCOUT", "[GILDODON   Lv.%d]" % _trail_level(), "There! Its tail stopped swaying. It knows we're here. Press E again to battle or Esc to head back.")
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if handle_lift_key(event, amber_lift):
 		return
@@ -199,9 +226,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				pressed = true
 		if pressed:
 			get_viewport().set_input_as_handled()
-			if footprints_followed < _footprint_nodes.size():
-				inspect_footprint_decal(_footprint_nodes.size() - 1)
-			trigger_gilded_shiny_encounter(false, perform_scene_change or is_live_standalone_scene())
+			_follow_tracks()
 			return
 	super._unhandled_input(event)
 
@@ -210,11 +235,14 @@ func trigger_gilded_shiny_encounter(instant_showcase: bool = false, do_scene_cha
 	## Guaranteed Static Shiny trigger (`debug_force_shiny = true` -> `is_shiny = true`)
 	## with full 4-point & 8-point golden-cyan pixel star burst + metallic Shiny Chime SFX!
 	shiny_triggered = true
+	var level := 26 if instant_showcase or not do_scene_change else _trail_level()
+	gilded_encounter_data.set("level", level)
 	var roll: Dictionary = gilded_encounter_data.call("roll_encounter_shiny", null, true) as Dictionary
 	var is_sh: bool = bool(roll.get("is_shiny", true))
 	spawn_shiny_starburst_at(Vector3(0.0, 1.55, -2.85), 1.18, instant_showcase)
 	var bctx: Dictionary = gilded_encounter_data.call("build_battle_context", roll) as Dictionary
 	bctx["is_shiny"] = true
+	bctx["flag_on_capture"] = "gilded_trail_caught"
 	if bctx.get("enemy_creature") is Dictionary:
 		(bctx["enemy_creature"] as Dictionary)["is_shiny"] = true
 
@@ -222,7 +250,7 @@ func trigger_gilded_shiny_encounter(instant_showcase: bool = false, do_scene_cha
 		director._show_carved_bronze_dialogue(
 			"Gildodon",
 			"gildodon",
-			26,
+			level,
 			"[GILDED ANOMALY]",
 			"SHING-RAAWR!! Following the glowing golden footprints paid off—a dazzling, golden-hued Gildodon gleams before you!",
 			true,

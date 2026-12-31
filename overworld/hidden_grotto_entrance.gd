@@ -239,7 +239,7 @@ func _open_entry_prompt() -> void:
 
 	var yes_btn := Button.new()
 	yes_btn.name = "YesButton"
-	yes_btn.text = "YES [E / A]"
+	yes_btn.text = "YES [E]"
 	yes_btn.custom_minimum_size = Vector2(72.0, 18.0)
 	yes_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	MesozoicUIStyle.style_bronze_button(yes_btn, fnt, 6, true, false)
@@ -248,7 +248,7 @@ func _open_entry_prompt() -> void:
 
 	var no_btn := Button.new()
 	no_btn.name = "NoButton"
-	no_btn.text = "NO [ESC / B]"
+	no_btn.text = "NO [ESC]"
 	no_btn.custom_minimum_size = Vector2(76.0, 18.0)
 	no_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	MesozoicUIStyle.style_bronze_button(no_btn, fnt, 6, false, true)
@@ -258,10 +258,17 @@ func _open_entry_prompt() -> void:
 	yes_btn.grab_focus()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not is_instance_valid(_prompt_layer):
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(_prompt_layer) or _is_entering:
 		return
-	if event.is_action_pressed("ui_cancel"):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		get_viewport().set_input_as_handled()
+		var selected := get_viewport().gui_get_focus_owner()
+		if is_instance_valid(selected) and selected.name == &"NoButton":
+			cancel_prompt()
+		else:
+			confirm_enter_grotto()
+	elif event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		cancel_prompt()
 

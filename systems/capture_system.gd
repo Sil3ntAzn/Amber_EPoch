@@ -49,7 +49,7 @@ const ORB_ORDER: Array[String] = [
 
 
 static func get_available_orbs() -> Array[Dictionary]:
-	## Returns every owned Poké Ball in the bag ordered canonically (combining legacy alias stacks cleanly!).
+	## Returns every owned Pokeball in the bag ordered canonically (combining legacy alias stacks cleanly!).
 	var out: Array[Dictionary] = []
 	if GameState == null:
 		return out
@@ -68,7 +68,7 @@ static func get_available_orbs() -> Array[Dictionary]:
 			out.append({
 				"orb_id": oid,
 				"canonical_id": cid,
-				"name": str(def.get("name", "Poké Ball")),
+				"name": str(def.get("name", "Pokeball")),
 				"short_name": str(def.get("short", "Poké")),
 				"count": cnt,
 				"color": def.get("color", Color("#DC2E2A")) as Color,
@@ -76,16 +76,33 @@ static func get_available_orbs() -> Array[Dictionary]:
 	return out
 
 
+## Spend only the requested kind, even when a stack spans multiple save keys.
+static func consume_selected_ball(choice: String) -> String:
+	if not ORB_ORDER.has(choice):
+		return ""
+	var canonical := PokeBallDatabase.normalize_ball_id(choice)
+	for key in ORB_ORDER:
+		var count := int(GameState.bag.get(key, 0))
+		if count <= 0 or PokeBallDatabase.normalize_ball_id(key) != canonical:
+			continue
+		if count == 1:
+			GameState.bag.erase(key)
+		else:
+			GameState.bag[key] = count - 1
+		return key
+	return ""
+
+
 static func can_throw_orb(battle_context: Dictionary) -> Dictionary:
 	var mode_str := str(battle_context.get("mode", "wild")).strip_edges().to_lower()
 	if bool(battle_context.get("is_battle_tower", false)) or (GameState != null and GameState.is_tower_run_active):
-		return { "allowed": false, "reason": "battle_tower", "notice": "Poké Balls are prohibited inside the Battle Tower!" }
+		return { "allowed": false, "reason": "battle_tower", "notice": "Pokeballs are prohibited inside the Battle Tower!" }
 	if mode_str == "trainer" or bool(battle_context.get("is_warden", false)) or bool(battle_context.get("is_superboss", false)):
 		return { "allowed": false, "reason": "trainer_battle", "notice": "You can't capture another Trainer's creature!" }
 	if bool(battle_context.get("already_caught_rematch", false)):
 		return { "allowed": false, "reason": "already_caught_rematch", "notice": "This Legendary is already registered in your Paleodex — rematch only!" }
 	if bool(battle_context.get("is_story_trio_boss", false)) or bool(battle_context.get("uncatchable", false)):
-		return { "allowed": false, "reason": "uncatchable_boss", "notice": "The target's aura deflects the Poké Ball!" }
+		return { "allowed": false, "reason": "uncatchable_boss", "notice": "The target's aura deflects the Pokeball!" }
 	if GameState != null:
 		var gs_check := GameState.can_use_catch_orb_in_battle(battle_context)
 		if not bool(gs_check.get("allowed", true)):

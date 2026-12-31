@@ -217,7 +217,17 @@ static func context(id: String, origin: String) -> Dictionary:
 	ctx.erase("is_museum_rematch")
 	ctx.zone_id = origin
 	ctx["guardian_trail"] = id
+	# Use the field at the expedition site, even after fast travel.
+	ctx.erase("arena_theme")
+	ctx.erase("lighting_preset")
 	ctx["habitat_id"] = GameState.current_habitat_id
+	ctx.field_effect_id = {
+		"fossil_tricore_sovereign": "basalt_stadium", "tri_epoch_sovereign": "grassy_arena",
+		"zapmolcuno": "glitch_lab", "enraicune": "burning_field",
+		"regiregi": "amber_cavern", "mewlebichi": "grassy_arena",
+		"mewdeosect": "glitch_lab", "kyodonquaza": "volcanic_caldera",
+		"paldiatina": "amber_cavern", "zekyushiram": "glacial_springs",
+	}[id]
 	ctx["uncatchable"] = true
 	ctx["enemy_creature"] = ctx.encounter
 	return ctx

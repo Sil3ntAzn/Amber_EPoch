@@ -835,10 +835,10 @@ func _audit_3_full_natural_story_playthrough() -> void:
 		var ca_ctx: Dictionary = ca.start_champion_climax(false)
 		GameState.resolve_battle_exit("victory", ca_ctx, false)
 		var ca2 := await _swap_scene("res://scenes/landmarks/CircuitAmphitheater.tscn") as CircuitAmphitheater
-		if ca2 == null or not bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false)):
-			_bug("LANDMARK_MSQ", "CircuitAmphitheater did NOT auto-crown Champion on return after victory!")
+		if ca2 == null or not bool(QuestManager.get_poi_flag("rimwatch_exhibition_recorded", false)):
+			_bug("LANDMARK_MSQ", "CircuitAmphitheater did not record the exhibition win")
 		else:
-			_ok("Audit 3B: CircuitAmphitheater preserved return_scene_path & auto-crowned on return")
+			_ok("Audit 3B: CircuitAmphitheater recorded the exhibition result on return")
 
 	# --- LEAGUE FINALE: EPOCH CITADEL (4 COUNCILORS -> ELEVATOR -> APEX OBSERVATORY -> CHAMPION VEX) ---
 	GameState.reset_citadel_run()

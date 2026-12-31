@@ -3969,7 +3969,7 @@ func trigger_canon_grand_entrance(options: Dictionary = {}) -> Dictionary:
 	if active_species_id == "necrozma" and _necrozma_ultra_burst_active:
 		disp_name = "ULTRA NECROZMA"
 		dlg_subtitle = "MEGALO TOWER SUMMIT — ULTRA BURST"
-		dlg_cry_text = "GYYAAOOO!! Blinding light shatters the darkened sky as ULTRA NECROZMA awakens! Its blinding aura rejects every Poké Ball — defeat it!"
+		dlg_cry_text = "GYYAAOOO!! Blinding light shatters the darkened sky as ULTRA NECROZMA awakens! Its blinding aura rejects every Pokeball — defeat it!"
 	elif active_species_id == "necrozma":
 		disp_name = "NECROZMA"
 		dlg_subtitle = "MEGALO TOWER SUMMIT — STABILIZED"

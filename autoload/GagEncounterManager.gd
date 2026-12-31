@@ -664,7 +664,7 @@ func interact_mirror_match_doppelganger(player_node: OverworldPlayer = null, lau
 	var ctx := build_mirror_match_context()
 	var lines := PackedStringArray([
 		"...",
-		"(The silent figure mirrors your exact stance—and reaches for the exact same Poké Balls on its belt!)"
+		"(The silent figure mirrors your exact stance—and reaches for the exact same Pokeballs on its belt!)"
 	])
 	var on_done := func() -> void:
 		mirror_match_requested.emit(ctx)

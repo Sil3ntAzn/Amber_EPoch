@@ -406,7 +406,7 @@ static func _populate_ashcradle(zone: OverworldZone2D) -> void:
 	_add_legendary_shrine_portal(zone, "PortalAshcradleFoundry", "ashcradle_foundry", "KILNWICK FOUNDRY",
 		"res://scenes/landmarks/AshcradleFoundry.tscn", Vector2(672.0, 316.0), "", Color("#FF6A28"), Color("#FFD25A"))
 	_add_legendary_shrine_portal(zone, "ShrineOrigKretaclaw", "shrine_orig_kretaclaw", "KILNWICK FORGE PIT (KRETACLAW)",
-		"res://overworld/sanctuaries/shrine_orig_kretaclaw.tscn", Vector2(336.0, 252.0), "", Color("#D4A04C"), Color("#64D4FF"))
+		"res://overworld/sanctuaries/shrine_orig_kretaclaw.tscn", Vector2(288.0, 448.0), "", Color("#D4A04C"), Color("#64D4FF"))
 	_add_regi_braille_vault(zone, "RegiVaultRegipyre", "regipyre", Vector2(88.0, 456.0))
 
 

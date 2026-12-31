@@ -405,6 +405,8 @@ func trigger_warden_descent_assist(options: Dictionary = {}) -> Dictionary:
 
 
 func enter_worldhearth_caldera(do_scene_change: bool = false) -> String:
+	if QuestManager != null and GameState.get_flag("worldhearth_caldera_lift_unlocked", false):
+		QuestManager.complete_quest("msq_act3_worldhearth_descent", true)
 	var caldera_path := "res://scenes/landmarks/WorldhearthCaldera.tscn"
 	if (do_scene_change or perform_scene_change) and is_inside_tree():
 		get_tree().change_scene_to_file(caldera_path)
@@ -414,7 +416,6 @@ func enter_worldhearth_caldera(do_scene_change: bool = false) -> String:
 func enter_final_legendary_shrine(do_scene_change: bool = false) -> String:
 	if QuestManager != null:
 		QuestManager.set_poi_flag("worldhearth_shrine_threshold_reached", true)
-		QuestManager.complete_quest("msq_act3_worldhearth_descent", true)
 	final_shrine_threshold_reached.emit(FINAL_SHRINE_SCENE)
 	if (do_scene_change or perform_scene_change) and is_inside_tree():
 		get_tree().change_scene_to_file(FINAL_SHRINE_SCENE)

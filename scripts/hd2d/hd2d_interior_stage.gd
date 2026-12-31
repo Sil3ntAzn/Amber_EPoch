@@ -2593,6 +2593,11 @@ func _sync_actors(delta: float) -> void:
 				var target_cam := Vector3(clampf(p3.x * 0.48, -3.4, 3.4), 6.25 + p3.y * 0.44 + bz * 0.35, clampf(p3.z * 0.44 + 10.85, 7.6, 13.6) + bz)
 				camera.position = camera.position.lerp(target_cam, clampf(delta * 5.0, 0.0, 1.0)) if delta > 0.0 else target_cam
 				camera.look_at(Vector3(clampf(p3.x * 0.44, -3.1, 3.1), 1.38 + p3.y * 0.38, clampf(p3.z * 0.38 - 1.15, -3.9, 2.2)), Vector3.UP)
+			elif room_kind == "hidden_grotto":
+				var focus := Vector3(p3.x * 0.49, 0, p3.z * 0.55)
+				var distance := Vector3(0, 7.25, 8.9)
+				camera.position = camera.position.lerp(focus + distance, clampf(delta * 8.0, 0.0, 1.0)) if delta > 0.0 else focus + distance
+				camera.look_at(camera.position - distance + Vector3(0, 0.49, -0.42), Vector3.UP)
 			elif room_kind == "epoch_citadel_hub":
 				# Track both axes together so the camera never pans ahead of a gate.
 				var pivot := Vector3(clampf(p3.x * 0.66, -4.6, 4.6), 0.0, clampf(p3.z * 0.68, -3.7, 4.2))
@@ -2886,6 +2891,23 @@ func _update_medbay_heal_machine(delta: float) -> void:
 			_medbay_heal_light.light_energy = 0.85
 
 
+# Timber, paint and trim follow local building materials even in the service chains.
+func _district_finish(base: Color, wall: bool = false) -> Color:
+	var tint := base
+	match _residence_id.get_slice("_", 0):
+		"frosthearth", "tideglass":
+			tint = Color("#83b2c8") if wall else Color("#b2b4b8")
+		"bogstilt", "cycad", "fernhollow":
+			tint = Color("#80b78c") if wall else Color("#bcab80")
+		"sparkcrag", "amberlink", "fusion", "splice":
+			tint = Color("#7ba1b5") if wall else Color("#a8afbe")
+		"ashcradle", "ochrebasin":
+			tint = Color("#d59165") if wall else Color("#d19b79")
+		"rimwatch", "drakeperch", "citadel", "worldhearth":
+			tint = Color("#a689af") if wall else Color("#b3907b")
+	return base.lerp(tint, 0.70 if wall else 0.55)
+
+
 func _build_med_bay_diorama() -> void:
 	## Cozy Pokémon Center × Paleo-Tech HD-2D Amber-Core Med-Bay 1F:
 	##  - Warm sandstone & cedar floor with circular Amber-Core / Poké-Ball rug leading from entrance to counter
@@ -2896,9 +2918,9 @@ func _build_med_bay_diorama() -> void:
 	##    coffee table, potted ferns & Resting Scout NPC)
 	##  - Back-Left Corner: Warm-lit 2F Lounge Lift with "2F LOUNGE & GUILD" plaque
 	##  - Wainscoted walls, Kindle Isles Map poster, ceiling rafters & 3 warm OmniLight3D ceiling pendants!
-	var floor_tile := HD2DEnvironment.make_pixel_mat("res://assets/interiors/medbay_soft_wood_floor.png", Color(0.92, 0.86, 0.78), Vector3(4.5, 3.2, 1.0), 0.88, true)
+	var floor_tile := HD2DEnvironment.make_pixel_mat("res://assets/interiors/medbay_soft_wood_floor.png", _district_finish(Color(0.92, 0.86, 0.78)), Vector3(4.5, 3.2, 1.0), 0.88, true)
 	var floor_trim := HD2DEnvironment.make_interior_wood_mat(Color(0.54, 0.36, 0.20), Vector3(4.0, 2.0, 1.0))
-	var wall_cream := HD2DEnvironment.make_interior_plaster_mat(Color(0.79, 0.72, 0.60))
+	var wall_cream := HD2DEnvironment.make_interior_plaster_mat(_district_finish(Color(0.79, 0.72, 0.60), true))
 	var wainscot_oak := HD2DEnvironment.make_interior_wood_mat(Color(0.50, 0.33, 0.19), Vector3(4.2, 1.2, 1.0))
 	var cedar_dark := HD2DEnvironment.make_walnut_cabinet_mat(Color(0.76, 0.68, 0.60), Vector3(1.8, 1.4, 1.0))
 	var coral_red := HD2DEnvironment.make_velvet_mat(false, Vector3(2.0, 1.0, 1.0))
@@ -3518,6 +3540,10 @@ func _build_residence_diorama() -> void:
 	var theme_key := _residence_theme if _residence_theme in VALID_THEMES else "trainer_home"
 	var plan := ResidencePlan.for_room(theme_key, _residence_id)
 	var office: bool = plan.office
+	var public_room: bool = plan.public_room
+	var exhibits := theme_key == "maritime_museum_hall" or (public_room and theme_key == "fossil_researcher")
+	var apothecary := _residence_id in ["ashcradle_herb_apothecary", "bogstilt_herbalist_hut"]
+	var station := _residence_id in ["tideglass_ferry_dock", "sparkcrag_wind_wheel_generator"]
 	var floor_tint := Color(0.95, 0.90, 0.84)
 	var wall_tint := Color(0.85, 0.79, 0.68)
 	var rug_col := Color(0.58, 0.22, 0.18)
@@ -3591,9 +3617,12 @@ func _build_residence_diorama() -> void:
 			quilt_col = Color(0.76, 0.52, 0.18)
 			screen_col = Color(1.0, 0.76, 0.30)
 	var floor_oak := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", floor_tint, Vector3(4.0, 3.0, 1.0), 0.88, true)
-	if office:
+	if exhibits or station or theme_key == "obsidian_foundry_smithy" or _residence_id == "ashcradle_cottage_west":
+		var masonry := Color("#727789") if theme_key == "obsidian_foundry_smithy" else _district_finish(Color("#bdc9d1"))
+		floor_oak = HD2DEnvironment.make_pixel_mat("res://assets/interiors/lab_center_stone_tile.png", masonry, Vector3(6, 4, 1), 0.8, true)
+	elif office:
 		floor_oak = HD2DEnvironment.make_pixel_mat("res://assets/interiors/lab_center_stone_tile.png", Color("#a6bdc8"), Vector3(4, 3, 1), 0.72, true)
-	var wall_plaster := HD2DEnvironment.make_interior_plaster_mat(wall_tint.darkened(0.16))
+	var wall_plaster := HD2DEnvironment.make_interior_plaster_mat(_district_finish(wall_tint, true).darkened(0.16))
 	var wainscot := HD2DEnvironment.make_interior_wood_mat(Color(0.48, 0.32, 0.18), Vector3(3.5, 1.2, 1.0))
 	var walnut := HD2DEnvironment.make_interior_wood_mat(Color(0.30, 0.19, 0.11), Vector3(2.0, 2.0, 1.0))
 	var rug_main := HD2DEnvironment.make_velvet_mat(false, Vector3(2.0, 2.0, 1.0))
@@ -3612,7 +3641,9 @@ func _build_residence_diorama() -> void:
 	var res_full_pal := ExtendedRooms._palette()
 	HD2DEnvironment.add_box(self, Vector3(7.6, 0.24, 5.8), Vector3(0.0, -0.12, 0.0), floor_oak)
 	HD2DEnvironment.add_box(self, Vector3(2.2, 0.018, 1.45), Vector3(2.05, 0.009, -1.96), kitchen_tile, false)
-	if plan.rug == "crimson":
+	if exhibits or station:
+		ExtendedRooms._add_woven_rug(self, Vector3(0, 0, 0.24), Vector2(1.26, 3.68), res_full_pal, "teal")
+	elif plan.rug == "crimson":
 		ExtendedRooms._add_woven_rug(self, Vector3(0, 0, 0.35), Vector2(3.15, 2.05), res_full_pal, "crimson", "res://assets/sprites/furniture_hd2d/rug_tapestry_ornate.png")
 	else:
 		ExtendedRooms._add_woven_rug(self, Vector3(0, 0, 0.28), Vector2(1.78, 3.22), res_full_pal, plan.rug)
@@ -3658,20 +3689,37 @@ func _build_residence_diorama() -> void:
 	HD2DEnvironment.add_quad_screen(self, Vector2(0.92, 0.68), Vector3(poster_x, 1.86, -2.53), HD2DEnvironment.make_framed_poster_mat(p_path))
 
 	# 3. Hand-Crafted HD-2D Furnished Props Synced 1:1 with BuildingInterior's Colliders + Simmering Hearth Stove!
-	HD2DFurnitureKit.build_bookshelf_3d(self, Vector3(-2.625, 0.0, -1.50), 1.02, 1.54, 0.50, wainscot, walnut, 2, 0.0)
+	if exhibits:
+		HD2DFurnitureKit.build_fossil_vitrine(self, Vector3(-2.70, 0, -1.58), 1.68, "CollectionCase")
+	elif station or _residence_id == "amberlink_radio_tower":
+		HD2DFurnitureKit.build_lab_server_rack(self, Vector3(-2.70, 0, -1.62), 1.80)
+	elif apothecary:
+		HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_medicine_shelf.png", Vector3(-2.65, 0, -1.55), 1.16, 1.52, -8, false, Vector2(1.02, 0.50), 0.36, "ApothecaryShelf")
+	else:
+		HD2DFurnitureKit.build_bookshelf_3d(self, Vector3(-2.625, 0.0, -1.50), 1.02, 1.54, 0.50, wainscot, walnut, 2, 0.0)
 	if office or theme_key in ["fossil_researcher", "cartographer_studio"]:
 		HD2DFurnitureKit.build_bedroom_pc_desk(self, _map_2d_to_3d(plan.desk), 1.15, 0.62)
 	else:
 		HD2DFurnitureKit.build_study_desk(self, _map_2d_to_3d(plan.desk), 1.12, 0.62, 0.72, wainscot, walnut)
-	if not (theme_key in ["metropolis_office_tower", "obsidian_foundry_smithy", "nordic_longhouse", "hearth_bakery", "maritime_museum_hall"]):
+	if station:
+		HD2DFurnitureKit.build_lab_revival_console(self, Vector3(1.92, 0, -2.15), 1.56)
+	elif exhibits and theme_key != "maritime_museum_hall":
+		HD2DFurnitureKit.build_lab_cryo_cylinder(self, Vector3(1.96, 0, -2.25), false, 1.58)
+	elif not (theme_key in ["metropolis_office_tower", "obsidian_foundry_smithy", "nordic_longhouse", "hearth_bakery", "maritime_museum_hall"]):
 		HD2DFurnitureKit.build_kitchen_hearth_stove(self, Vector3(2.05, 0.0, -2.26), 1.66, true)
 	# Warm Framed Side-Wall Posters & Glowing Brass Wall Sconces!
 	ExtendedRooms._add_framed_art(self, Vector3(-3.62, 1.88, -0.35), Vector2(1.04, 0.76), "res://assets/interiors/house_2f/map_kindle_isles.png", res_full_pal, 90.0)
 	ExtendedRooms._add_framed_art(self, Vector3(3.62, 1.88, 0.35), Vector2(1.04, 0.76), "res://assets/interiors/posters/poster_jurassic_canopy.png", res_full_pal, -90.0)
 	ExtendedRooms._add_wall_sconce(self, Vector3(-3.62, 1.92, 1.25), 90.0, res_full_pal, Color("#FFD074"), true)
 	ExtendedRooms._add_wall_sconce(self, Vector3(3.62, 1.92, 1.55), -90.0, res_full_pal, Color("#FFD074"), true)
-	HD2DFurnitureKit.build_nightstand(self, Vector3(2.125, 0.0, -0.75), 0.58, 0.54, 0.54, wainscot, walnut)
-	if office:
+	if _residence_id in ["basalt_cottage_green", "frosthearth_alpine_teahouse", "splice_battle_cafe"]:
+		HD2DFurnitureKit.build_pedestal_cafe_table(self, Vector3(2.125, 0, -0.75), 0.5, 0.66, wainscot, walnut)
+	else:
+		HD2DFurnitureKit.build_nightstand(self, Vector3(2.125, 0.0, -0.75), 0.58, 0.54, 0.54, wainscot, walnut)
+	if exhibits or apothecary or station:
+		for side in [-1, 1]:
+			HD2DFurnitureKit.build_plush_sofa(self, _map_2d_to_3d(plan.rest) + Vector3(0.42 * side, 0, 0), 0.69, 0.68, 0, walnut, quilt_amber, pillow_cream, 1)
+	elif public_room:
 		HD2DFurnitureKit.build_plush_sofa(self, _map_2d_to_3d(plan.rest), 1.44, 0.72, 0.0, walnut, quilt_amber, pillow_cream)
 	else:
 		HD2DFurnitureKit.build_bed(self, _map_2d_to_3d(plan.rest), 1.38, 0.94, walnut, wainscot, quilt_amber, pillow_cream, -1.0)
@@ -3731,6 +3779,12 @@ func _build_residence_diorama() -> void:
 				HD2DFurnitureKit.build_lab_server_rack(theme_root, Vector3(2.86, 0, -2.26), 1.86)
 		HD2DFurnitureKit.build_floor_lamp(theme_root, Vector3(3.26, 0.0, -1.35), 0.94, true)
 		HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(3.24, 0.0, -0.42), 1, 0.96)
+	elif theme_key == "obsidian_foundry_smithy" and (station or apothecary):
+		if apothecary:
+			HD2DFurnitureKit.make_hd2d_wall_prop(theme_root, "herb_wall_shelf.png", Vector3(2.05, 1.76, -2.54), 1.6, 0.0, "Dispensary")
+			HD2DFurnitureKit.build_potted_plant(theme_root, Vector3(2.75, 0, -1.92), 1, 1.15)
+		else:
+			HD2DFurnitureKit.build_lab_server_rack(theme_root, Vector3(3.08, 0, -1.45), 1.98)
 	elif theme_key == "obsidian_foundry_smithy":
 		# Oreburgh / Lavaridge Volcanic Forge & Apricorn Smithy: Hand-crafted Crackling Stone Hearth, Stone Brazier, Oak Craft Shelves & Relic Vitrine!
 		HD2DFurnitureKit.build_stone_fireplace(theme_root, Vector3(2.05, 0.0, -2.44), 1.98, _extended_anims)
@@ -4212,8 +4266,8 @@ func _build_tech_mart_diorama() -> void:
 	##    1. Capture Orb Display (color-coded orb tiers gleaming behind illuminated glass)
 	##    2. Medicine & Berry Counter (potions, revives & overflowing fresh fruit crates)
 	##    3. Field Gear Corner (expedition backpacks, glowing Amber Lures & Repels)!
-	var floor_wood := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", Color(0.92, 0.86, 0.78), Vector3(4.4, 3.2, 1.0), 0.88, true)
-	var wall_cream := HD2DEnvironment.make_interior_plaster_mat(Color(0.78, 0.71, 0.59))
+	var floor_wood := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", _district_finish(Color(0.92, 0.86, 0.78)), Vector3(4.4, 3.2, 1.0), 0.88, true)
+	var wall_cream := HD2DEnvironment.make_interior_plaster_mat(_district_finish(Color(0.78, 0.71, 0.59), true))
 	var wainscot := HD2DEnvironment.make_interior_wood_mat(Color(0.46, 0.32, 0.18), Vector3(3.6, 1.2, 1.0))
 	var walnut := HD2DEnvironment.make_interior_wood_mat(Color(0.28, 0.18, 0.11), Vector3(2.0, 2.0, 1.0))
 	var brass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.84, 0.66, 0.30), Vector3.ONE, 0.42, true)

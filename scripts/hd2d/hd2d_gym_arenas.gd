@@ -552,8 +552,8 @@ static func _build_gym_04_mire_bayou(stage: Node3D, anims: Array[Dictionary]) ->
 	HD2DEnvironment.add_box(stage, Vector3(12.2, 0.34, 2.50), Vector3(0.60, -0.17, -1.25), boardwalk)  # North Cross-Pier (East & NW Cauldrons)
 	HD2DEnvironment.add_box(stage, Vector3(2.80, 0.34, 3.10), Vector3(0.0, -0.17, -3.20), boardwalk)   # Final Sanctum Bridge
 	# Bioluminescent Spore Lantern Pilings & Marsh Cypress Groves perched in the open swamp lagoons!
-	for p_loc: Vector3 in [Vector3(-2.6, 0.0, 0.95), Vector3(1.4, 0.0, 0.95), Vector3(-5.8, 0.0, -0.20), Vector3(5.9, 0.0, 3.60)]:
-		stage.add_child(HD2DEnvironment.build_hd2d_tree("cycad", p_loc, 1.05, int(absf(p_loc.x * 10.0)) % 5))
+	for p_loc: Vector3 in [Vector3(-2.3, 0.0, 1.22), Vector3(1.72, 0.0, 1.22), Vector3(-7.1, 0.0, -1.80), Vector3(6.74, 0.0, 3.60)]:
+		stage.add_child(HD2DEnvironment.build_hd2d_tree("cycad", p_loc, 0.62, int(absf(p_loc.x * 10.0)) % 5))
 		HD2DEnvironment.add_omni_glow(stage, p_loc + Vector3(0.0, 1.15, 0.0), Color("#B868FF") if p_loc.x < 0.0 else Color("#58F48C"), 0.85, 4.2)
 	# Hand-Crafted HD-2D Cypress Swamp Lantern Posts + Water Lilies & Reeds across the marsh pools!
 	for lp_pt: Vector3 in [Vector3(-4.35, 0.0, 4.15), Vector3(3.0, 0.0, 2.05), Vector3(3.0, 0.0, -0.05), Vector3(-1.5, 0.0, -2.55), Vector3(1.5, 0.0, -2.55)]:
@@ -634,10 +634,10 @@ static func _build_gym_05_tideglass_lagoon(stage: Node3D, anims: Array[Dictionar
 # GYM #6: WHITECAP VILLAGE GLACIER GYM (15m x 17m — Snowpoint TRUE Sliding-Ice Skating Rink!)
 # ==============================================================================
 static func _build_gym_06_frosthearth_glacier(stage: Node3D, anims: Array[Dictionary]) -> void:
-	var ice_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_permafrost_chasm.png", Color("#90DCFA"), Vector3(6.5, 7.5, 1.0), 0.12, true, Color("#36A8E4"), 0.22, false)
-	var snow_ledge := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_sky_pillar.png", Color("#E4F4FC"), Vector3.ONE * 0.84, 0.78, true)
+	var ice_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_permafrost_chasm.png", Color("#6396B2"), Vector3(6.5, 7.5, 1.0), 0.12, true, Color("#36A8E4"), 0.10, false)
+	var snow_ledge := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_sky_pillar.png", Color("#B2CEDC"), Vector3.ONE * 0.84, 0.78, true)
 	var glacier_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#56789A"), Vector3.ONE * 0.84, 0.72, true)
-	var ice_crystal := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/ice_monolith_faceted.png", Color("#9EF0FF"), Vector3(1.6, 2.4, 1.0), 0.12, true, Color("#4CC8F4"), 0.44, false)
+	var ice_crystal := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/ice_monolith_faceted.png", Color("#65A4BE"), Vector3(1.6, 2.4, 1.0), 0.12, true, Color("#4CC8F4"), 0.24, false)
 	var frost_bronze := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/pillar_frosted_bronze.png", Color("#A2C4D4"), Vector3(1.5, 2.0, 1.0), 0.42, true)
 	var aurora_glow := HD2DEnvironment.make_emissive_mat(Color("#42CCF4"), 0.56)
 	var amber_core := HD2DEnvironment.make_emissive_mat(Color("#FFB844"), 0.78)
@@ -690,9 +690,9 @@ static func _build_gym_06_frosthearth_glacier(stage: Node3D, anims: Array[Dictio
 # GYM #7: CYCAD CONSERVATORY GYM (15m x 17m — Celadon/Eterna Living Hedge Labyrinth!)
 # ==============================================================================
 static func _build_gym_07_cycad_conservatory(stage: Node3D, anims: Array[Dictionary]) -> void:
-	var garden_grass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#5C9A4C"), Vector3.ONE * 0.84, 0.90, true)
-	var hedge_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#2D6830"), Vector3.ONE * 0.84, 0.92, true)
-	var mossy_path := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#A49A82"), Vector3.ONE * 0.84, 0.88, true)
+	var garden_grass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#65845c"), Vector3.ONE * 0.48, 0.90, true, Color.BLACK, 0.0, true, 0.26)
+	var hedge_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#386253"), Vector3.ONE * 0.48, 0.92, true, Color.BLACK, 0.0, true, 0.40)
+	var mossy_path := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#938D78"), Vector3.ONE * 0.54, 0.88, true, Color.BLACK, 0.0, true, 0.35)
 	var stone_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#6C7A62"), Vector3.ONE * 0.84, 0.88, true)
 	var timber := HD2DEnvironment.make_interior_wood_mat(Color("#543A22"), Vector3(2.4, 1.8, 1.0))
 	var brass := _make_brass_mat()

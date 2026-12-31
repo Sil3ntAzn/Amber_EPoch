@@ -959,7 +959,7 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"name": "Quetzalquaza",
 		"types": ["Dragon", "Flying"],
 		"base_stats": { "hp": 110, "atk": 145, "def": 95, "sp_atk": 145, "sp_def": 95, "spd": 110 },
-		"blurb": "Feathered emerald Sky-Sovereign of Pangea whose molten-gold plumage parted the Cretaceous ash clouds. Roosts atop the Sky-Spine Caldera Altar at Camp Cretacea.",
+		"blurb": "The wind bells on Cycadia’s Solar Stair go quiet just before it lands. Old ash beds hold the prints of its feathers, each longer than a canoe.",
 	},
 ]
 
@@ -1120,7 +1120,7 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"types": ["Dragon", "Flying"],
 		"base_stats": { "hp": 110, "atk": 145, "def": 95, "sp_atk": 145, "sp_def": 95, "spd": 110 },
 		"is_legendary": true,
-		"habitat": "Camp Cretacea — Sky-Spine Caldera Altar",
+		"habitat": "Cycadia — Solar-Amber Ziggurat",
 	},
 	"calderex": {
 		"display_name": "Calderex",
@@ -2410,7 +2410,7 @@ const FISHING_RODS: Dictionary = {
 
 const CATCH_ORBS_CATALOG: Dictionary = {
 	# Legacy Paleo-Tech Aliases (100% save & QA backward compatible)
-	"amber_orb":    { "display_name": "Poké Ball",    "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball for catching wild creatures (1.0x)." },
+	"amber_orb":    { "display_name": "Pokeball",    "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Pokeball for catching wild creatures (1.0x)." },
 	"great_orb":    { "display_name": "Great Ball",   "price": 600,  "min_trials": 1, "desc": "Blue-and-red high-performance ball with 1.5x catch rate." },
 	"chrono_orb":   { "display_name": "Timer Ball",   "price": 1000, "min_trials": 2, "desc": "Scales from 1x up to 4x as the battle lasts longer." },
 	"ultra_orb":    { "display_name": "Ultra Ball",   "price": 1200, "min_trials": 3, "desc": "Charcoal-and-gold ball with 2.0x catch rate." },
@@ -2422,7 +2422,7 @@ const CATCH_ORBS_CATALOG: Dictionary = {
 	"lure_orb":     { "display_name": "Lure Ball",    "price": 1000, "min_trials": 1, "desc": "4x catch rate on aquatic & fishing encounters." },
 	"nest_orb":     { "display_name": "Nest Ball",    "price": 1000, "min_trials": 0, "desc": "1x to 4x catch rate on lower-level wild creatures." },
 	# Complete Canonical 23-Ball Roster
-	"poke_ball":    { "display_name": "Poké Ball",    "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball for catching wild creatures (1.0x)." },
+	"poke_ball":    { "display_name": "Pokeball",    "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Pokeball for catching wild creatures (1.0x)." },
 	"great_ball":   { "display_name": "Great Ball",   "price": 600,  "min_trials": 1, "desc": "Blue top with two angled red stripes; 1.5x catch rate." },
 	"ultra_ball":   { "display_name": "Ultra Ball",   "price": 1200, "min_trials": 3, "desc": "Charcoal top with yellow U/H band; 2.0x catch rate." },
 	"master_ball":  { "display_name": "Master Ball",  "price": 0,    "min_trials": 99, "desc": "Purple top with pink ovals & white M; 100% guaranteed catch." },
@@ -2688,7 +2688,7 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"bicycle": {
 		"display_name": "Paleo-Bike",
 		"flag": "own_paleo_bike",
-		"desc": "Master Cog's All-Terrain Amber-Drive Paleo-Bike (1.7x speed). Press [B] outdoors to mount/dismount and [Space] to Acro-Hop!",
+		"desc": "Master Cog's All-Terrain Amber-Drive Paleo-Bike (1.7x speed). Press [Y] outdoors to mount/dismount and [Space] to Acro-Hop!",
 	},
 	"amber_drive_sprocket": {
 		"display_name": "Amber-Drive Sprocket",
@@ -5091,7 +5091,7 @@ func from_save_dict(raw_data: Dictionary) -> void:
 
 	var loaded_story_flags: Variant = data.get("story_flags", data.get("flags", {}))
 	story_flags = (loaded_story_flags as Dictionary).duplicate(true) if loaded_story_flags is Dictionary else {}
-	if bool(story_flags.get(StoryFlags.HAS_BICYCLE, false)) and not story_flags.has(StoryFlags.OWN_PALEO_BIKE):
+	if bool(get_flag(StoryFlags.HAS_BICYCLE, false)) and not story_flags.has(StoryFlags.OWN_PALEO_BIKE):
 		story_flags[StoryFlags.OWN_PALEO_BIKE] = true
 	flags = story_flags.duplicate(true)
 	var loaded_gag_flags: Variant = data.get("gag_flags", {})
@@ -13247,7 +13247,7 @@ func buy_item(item_id: String, unit_price: int, quantity: int = 1, auto_save: bo
 		grant_tm(key, "shop", "", false)
 	else:
 		bag[key] = int(bag.get(key, 0)) + quantity
-	# Classic Pokémon Mart Bonus: Buying 10+ Poké Balls awards 1 free Premier Ball per 10 bought!
+	# Classic Pokémon Mart Bonus: Buying 10+ Pokeballs awards 1 free Premier Ball per 10 bought!
 	if PokeBallDatabase.is_ball_item(key) and PokeBallDatabase.normalize_ball_id(key) == "poke_ball" and quantity >= 10:
 		var bonus_premier: int = int(quantity / 10)
 		bag["premier_ball"] = int(bag.get("premier_ball", 0)) + bonus_premier
@@ -14567,7 +14567,7 @@ func get_item_bag_pocket_name(item_id: String) -> String:
 	## Resolves the exact Amber Epoch 7-Pocket Bag category name for Pokémon pickup notices.
 	var key := item_id.strip_edges().to_lower()
 	if PokeBallDatabase.is_ball_item(key):
-		return "POKÉBALLS"
+		return "POKEBALLS"
 	if BOTANY_ITEMS.has(key) and bool((BOTANY_ITEMS[key] as Dictionary).get("is_key_item", false)):
 		return "KEY ITEMS"
 	if KEY_ITEMS_CATALOG.has(key) or key in ["running_shoes", "bicycle", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod", "bone_flute", "cosmic_meteorite", "challenger_beacon", "mount_whistle", "shiny_charm", "oval_charm", "starlight_tablet", "dna_splicer", "amber_splicer", "prime_splicer", "super_splicer", "helix_reverser", "dna_reverser", "amber_reverser", "infinite_resonance_splicers"]:
@@ -17557,10 +17557,10 @@ func can_use_catch_orb_in_battle(battle_context: Dictionary) -> Dictionary:
 		return {
 			"allowed": false,
 			"reason": "ultra_necrozma_boss",
-			"notice": "ULTRA NECROZMA'S BLINDING AURA DEFLECTS ALL POKÉ BALLS! DEFEAT IT FIRST!",
+			"notice": "ULTRA NECROZMA'S BLINDING AURA DEFLECTS ALL POKEBALLS! DEFEAT IT FIRST!",
 		}
 	if bool(battle_context.get("uncatchable", false)) or (battle_context.has("allow_catch") and not bool(battle_context.get("allow_catch", true))):
-		return { "allowed": false, "reason": "uncatchable_boss", "notice": "A distortion deflects your Poké Ball!" }
+		return { "allowed": false, "reason": "uncatchable_boss", "notice": "A distortion deflects your Pokeball!" }
 	var mode := str(battle_context.get("mode", "wild")).strip_edges().to_lower()
 	var is_legendary := bool(battle_context.get("is_legendary", false)) or bool(battle_context.get("is_legendary_encounter", false))
 	if mode != "wild" and not is_legendary:
@@ -19149,9 +19149,28 @@ func get_basin_paleodex_catalog() -> Array[Dictionary]:
 
 func get_national_paleodex_catalog() -> Array[Dictionary]:
 	var combined: Array[Dictionary] = get_basin_paleodex_catalog()
-	for ported in ported_paleodex_catalog:
-		combined.append(ported)
-	return combined
+	var no := combined.size() + 1
+	var seen := {}
+	var result: Array[Dictionary] = []
+	combined.append_array(ported_paleodex_catalog)
+	for spec in combined:
+		if not seen.has(spec.id):
+			result.append(spec)
+			seen[spec.id] = true
+	# Keep existing numbers intact. These registered lines and anomalous
+	# forms have distinct catch records but no row in the regional lists.
+	for id: String in ["audino", "nautilore", "thalassor", "shaymin", "armored_mewtwo", "crystal_onix", "primal_dialga", "shadow_ho_oh", "shadow_lugia"]:
+		if seen.has(id): continue
+		var data := get_species_data(id).duplicate(true)
+		data.id = id
+		data.dex_no = no
+		data.name = data.get("display_name", id.capitalize())
+		data.habitat = get_pokemon_location(id)
+		data.era_tag = "Field records"
+		data.blurb = data.get("blurb", "")
+		result.append(data)
+		no += 1
+	return result
 
 
 func mark_fusion_registered(

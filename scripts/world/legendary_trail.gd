@@ -137,9 +137,9 @@ static func blueprint(id: String) -> Dictionary:
 	return ChronoRiftManager.get_canon_domain_blueprint(id)
 
 
-func configure(id: String) -> void:
+func configure(id: String, itinerary: Dictionary = {}) -> void:
 	species = id
-	var bp := blueprint(id)
+	var bp := itinerary if not itinerary.is_empty() else blueprint(id)
 	kind = bp.trail
 	profile = PATHS[kind]
 	place = bp.domain_name
@@ -199,8 +199,8 @@ func configure(id: String) -> void:
 	foot = Vector2(tile * TILE)
 
 
-func explore(host: Node, id: String) -> bool:
-	configure(id)
+func explore(host: Node, id: String, itinerary: Dictionary = {}) -> bool:
+	configure(id, itinerary)
 	var layer := CanvasLayer.new()
 	layer.layer = 115
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS

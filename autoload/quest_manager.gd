@@ -42,7 +42,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"target_count": 3,
 		"reward_credits": 1800,
 		"reward_items": { "poke_ball": 5, "super_potion": 3 },
-		"reward_label": "₽1,800 + 5 Poké Balls + 3 Super Potions + Crucible Telemetry",
+		"reward_label": "₽1,800 + 5 Pokeballs + 3 Super Potions + Crucible Telemetry",
 		"next_quest_id": "msq_act1_sparkcrag_caverns",
 	},
 	{
@@ -110,8 +110,8 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"summary": "Descend through three prehistoric volcanic strata, endure feral Primal encounters, and unseal the primordial heart of Caldera.",
 		"objectives": [
 			"Descend from the Triassic Canopy Rim into the Jurassic Obsidian Caverns.",
-			"Weather the Primordial Magma Core atmospheric surge and defeat a feral Primal.",
-			"Cross the threshold into Groudon's Caldera Shrine.",
+			"Ride the second platform to the Primordial Magma Core.",
+			"Defeat the vanguard, break the blockade and ride the lift to the caldera.",
 		],
 		"target_count": 3,
 		"reward_credits": 5500,
@@ -126,10 +126,10 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"act_number": 3,
 		"landmark_id": "circuit_amphitheater",
 		"scene_path": "res://scenes/landmarks/CircuitAmphitheater.tscn",
-		"summary": "Conquer the jagged Rimwatch Ascent gauntlet and stand before the Kindle Circuit Council and Champion in the open-air Amphitheater.",
+		"summary": "Climb Rimwatch Ascent. Try the open-air exhibitions or take the northern road to Geyserwind Hall and the Epoch Citadel.",
 		"objectives": [
 			"Survive the Rimwatch Ascent volcanic-rim trainer gauntlet.",
-			"Defeat the Circuit Council and claim the Epoch Champion crown in the Amphitheater.",
+			"Head north through Geyserwind Hall. Defeat the Council and Champion in the Epoch Citadel.",
 		],
 		"target_count": 2,
 		"reward_credits": 10000,
@@ -151,8 +151,8 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"summary": "Use the domed paleo-tech astrolabe to track an incoming meteoroid, collect 3 Meteorite Shards, and awaken the rooftop cosmic anomaly.",
 		"objectives": [
 			"Calibrate the Caldera Observatory Astrolabe to lock onto the meteoroid.",
-			"Recover 3 Meteorite Shards from volcanic impact craters.",
-			"Confront the Cosmic Legendary upon the Observatory Rooftop.",
+			"Use [A] at the astrolabe to collect the three falling shards.",
+			"Press [A] to align the three shards and call Jirachi.",
 		],
 		"target_count": 3,
 		"reward_credits": 4500,
@@ -244,7 +244,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"target_count": 2,
 		"reward_credits": 2500,
 		"reward_items": { "poke_ball": 5 },
-		"reward_label": "Rare Gilded Encounter + ₽2,500 + 5 Poké Balls",
+		"reward_label": "Rare Gilded Encounter + ₽2,500 + 5 Pokeballs",
 		"next_quest_id": "",
 	},
 	{
@@ -493,7 +493,7 @@ func _on_journal_flag(key: String, value: Variant) -> void:
 	match key:
 		"has_amber_flute", "red_gyarados_spotted", "sleeping_snorlax_resolved", "red_gyarados_resolved", "alder_cottage_defeated", "volo_sanctum_defeated":
 			if value:
-				_sync_chronicle(true)
+				_sync_chronicle(key != "red_gyarados_spotted")
 		"ultra_necrozma_defeated":
 			if value:
 				_sync_spire(true)

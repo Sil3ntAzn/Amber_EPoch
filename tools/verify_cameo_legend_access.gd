@@ -76,6 +76,12 @@ func _portal(n: LegendarySanctuaryShrine, z: OverworldZone2D, label: String) -> 
 	_check(ResourceLoader.exists(n.chamber_scene_path), label + " missing destination")
 	var key := n.required_key_item.strip_edges().to_lower()
 	var flag := n.required_flag.strip_edges()
+	if n.sanctuary_id == "amber_preserve_sanctuary":
+		var blocked := await n.interact(z.player)
+		_check(not blocked.ok, label + " missing regional collection gate")
+		for spec in GameState.PALEODEX_CATALOG:
+			GameState.mark_species_caught(spec.id, false, false)
+		_check(n.can_enter().ok, label + " refused completed regional collection")
 	if flag != "":
 		GameState.set_flag(flag, false, false)
 		_check(not n.can_enter().ok, label + " ignored flag " + flag)

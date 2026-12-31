@@ -1099,6 +1099,22 @@ func _paint_tilemap_layers() -> void:
 				var alt := (h % 9 == 0)
 				ground_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_GROUND_ALT if alt else ATLAS_TILE_GROUND)
 
+	if zone_id == "whaleback_viaduct":
+		# The deck overrides the water collision in _build_map_boundaries.
+		for x in range(map_tiles_w):
+			var shore := mini(x, map_tiles_w - 1 - x)
+			for y in range(map_tiles_h):
+				var cell := Vector2i(x, y)
+				if shore >= 11 or (shore >= 8 and absi(14 - y) > 4 + (x + y) % 3):
+					ground_layer.set_cell(cell, 0, ATLAS_TILE_WATER)
+					roof_canopy_layer.erase_cell(cell)
+				var lookout := (x >= 28 and x < 36)
+				var depth := 5 if lookout and x >= 29 and x < 35 else (4 if lookout else 2)
+				if y >= 14 - depth and y < 14 + depth:
+					detail_layer.set_cell(cell, 0, ATLAS_TILE_ROAD if shore < 10 else ATLAS_TILE_SKYBRIDGE)
+					roof_canopy_layer.erase_cell(cell)
+		return
+
 	# 2. Central Paleo-Tech Plaza & main avenues
 	var cx: int = map_tiles_w / 2
 	var cy: int = map_tiles_h / 2
@@ -1131,6 +1147,8 @@ func _paint_tilemap_layers() -> void:
 		_paint_geyserwind_hall_layout()
 	elif zone_id == "splice_port":
 		_paint_splice_port_layout()
+	elif zone_id in FusionIslands.ROUTES:
+		FusionIslands.paint(self)
 	else:
 		for ty in range(cy - 2, cy + 3):
 			for tx in range(cx - 3, cx + 4):
@@ -1175,6 +1193,9 @@ func _paint_tilemap_layers() -> void:
 	_paint_navigation_readability()
 	# 5. Add BW2 scenic lighting, warm PointLight2D streetlamps, 8-habitat focal landmarks, fences, ferns & ponds
 	_decorate_bw2_environment()
+
+
+const FusionIslands = preload("res://overworld/fusion_island_layouts.gd")
 
 
 func _paint_sparkcrag_city_layout(road_tile: Vector2i) -> void:
@@ -1573,6 +1594,7 @@ func _paint_bogstilt_layout() -> void:
 	paint_island.call(32, 25, 42, 32, true)   # Island 6: SE Stilt-House Pier
 
 	# 3. Winding Z-Shaped Elevated Timber Stilt Boardwalks connecting all 6 islands & warps!
+	paint_island.call(12, 14, 14, 21, true)   # West footbridge to the Med-Bay
 	paint_island.call(14, 12, 22, 14, true)   # NW Med-Bay -> Mire Arena boardwalk
 	paint_island.call(22, 11, 25, 16, true)   # Mire Arena -> Central Hub north bridge
 	paint_island.call(27, 9, 36, 11, true)    # Mire Arena -> NE Apricorn Workshop sky-boardwalk
@@ -1636,6 +1658,10 @@ func _paint_tideglass_cove_layout() -> void:
 		for px in range(44, 48):
 			ground_layer.set_cell(Vector2i(px, py), 0, ATLAS_TILE_GROUND)
 			detail_layer.set_cell(Vector2i(px, py), 0, ATLAS_TILE_SKYBRIDGE)
+	# The crimson lagoon has its own lookout, clear of the passenger ferry.
+	for y in range(5, 7):
+		for x in range(42, 46):
+			detail_layer.set_cell(Vector2i(x, y), 0, ATLAS_TILE_SKYBRIDGE)
 	for py2 in range(13, 16):
 		for px2 in range(44, 47):
 			ground_layer.set_cell(Vector2i(px2, py2), 0, ATLAS_TILE_GROUND)

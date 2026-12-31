@@ -92,7 +92,7 @@ const SHOP_CATALOG: Dictionary = {
 		},
 	],
 	"Catch Orbs": [
-		{ "id": "amber_orb",   "name": "Poké Ball",   "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball (1.0x). Buy 10+ for a free Premier Ball!" },
+		{ "id": "amber_orb",   "name": "Pokeball",   "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Pokeball (1.0x). Buy 10+ for a free Premier Ball!" },
 		{ "id": "heal_ball",   "name": "Heal Ball",   "price": 400,  "min_trials": 0, "desc": "Restores full HP & cures status immediately on catch." },
 		{ "id": "nest_ball",   "name": "Nest Ball",   "price": 1000, "min_trials": 0, "desc": "1x to 4x catch rate on lower-level wild creatures." },
 		{ "id": "great_ball",  "name": "Great Ball",  "price": 600,  "min_trials": 1, "desc": "High-performance blue-and-red ball (1.5x catch rate)." },

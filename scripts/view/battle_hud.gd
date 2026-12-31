@@ -967,6 +967,12 @@ func _update_primal_meter(charge: float, is_awakened: bool) -> void:
 		_player_prml_badge.visible = is_awakened
 
 
+func has_active_form_badge(player_side: bool) -> bool:
+	var form := _player_prml_badge if player_side else _enemy_prml_badge
+	var aura := _player_shadow_badge if player_side else _enemy_shadow_badge
+	return (is_instance_valid(form) and form.is_visible_in_tree()) or (is_instance_valid(aura) and aura.is_visible_in_tree())
+
+
 func set_primal_awakened_badge(is_player_side: bool, active: bool) -> void:
 	var badge := _player_prml_badge if is_player_side else _enemy_prml_badge
 	if is_instance_valid(badge):
@@ -1963,6 +1969,11 @@ func set_triple_boss_hud_mode(active: bool) -> void:
 	## Clears the top-center timer medallion and top badge margins when BossHeadHUD
 	## occupies the top-center crown during 3-Head Triple Fusion Boss battles.
 	_triple_boss_hud_active = active
+	# The boss crown replaces the regular HP plates. Primal stays visible on the action gauge.
+	for host_name in ["PrimalBadgeMarginHost", "EnemyPersistentBadgeHost"]:
+		var host := _root.get_node_or_null(host_name) as Control
+		if is_instance_valid(host):
+			host.visible = not active
 	if is_instance_valid(_medallion_center):
 		_medallion_center.visible = not active
 	if is_instance_valid(_badges_margin):
@@ -4581,7 +4592,7 @@ func toggle_orb_wheel(force_state: int = -1) -> bool:
 		var orbs := CaptureSystem.get_available_orbs()
 		if orbs.is_empty():
 			var empty_l := Label.new()
-			empty_l.text = "NO POKÉBALLS IN BAG"
+			empty_l.text = "NO POKEBALLS IN BAG"
 			_style_hud_label(empty_l, 5, Color("#E89A8A"))
 			_orb_wheel_row.add_child(empty_l)
 			if is_instance_valid(_orb_wheel_center):
@@ -4746,7 +4757,7 @@ func show_ability_proc_toast(is_player_side: bool, ability_name: String, accent_
 	# Anchor cleanly below the creature's HP plate (left for player, right below utility buttons for enemy)
 	panel.reset_size()
 	var base_x := 10.0 if is_player_side else (374.0 - maxf(68.0, panel.get_combined_minimum_size().x))
-	var base_y := (158.0 if is_player_side else 74.0) if _triple_boss_hud_active else (_player_toast_min_y if is_player_side else _enemy_toast_min_y)
+	var base_y := (90.0 if turn_based_mode_active else 61.0) if _triple_boss_hud_active else (_player_toast_min_y if is_player_side else _enemy_toast_min_y)
 	base_y = get_center_banner_clearance(Rect2(base_x, base_y, panel.size.x, panel.size.y))
 	var slide_from_x := base_x
 	if TrainerSettings == null or not TrainerSettings.calm_camera:

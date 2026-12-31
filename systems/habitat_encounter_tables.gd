@@ -81,6 +81,10 @@ const ZONE_ID_ALIASES: Dictionary = {
 	"stormcrest_highlands": "obsidian_peak",
 	"drakeperch_summit": "obsidian_peak",
 	"storm_glass_lattice": "storm_caverns",
+	"storm_glass_caverns": "storm_caverns",
+	"fernhollow_canopy": "sunlit_canopy",
+	"tidal_reef": "tidepool_coast",
+	"bogstilt_mire": "amber_marsh",
 	"kpg_central_spire": "drakeperch_spire",
 	"epoch_citadel": "obsidian_peak",
 }

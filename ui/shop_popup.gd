@@ -31,9 +31,9 @@ const BUY_CATALOG: Array[Dictionary] = [
 	{ "id": "full_restore",     "cat": "RECOVERY", "price": 2800, "min_trials": 5, "desc": "Fully restores HP & cures status." },
 	{ "id": "max_revive",       "cat": "RECOVERY", "price": 3200, "min_trials": 6, "desc": "Revives fainted partner to 100% HP." },
 
-	# Standard Mart Poké Balls ONLY (Core + Situational, Trial-gated; Premier Ball bonus on 10+ Poké Balls!
+	# Standard Mart Pokeballs ONLY (Core + Situational, Trial-gated; Premier Ball bonus on 10+ Pokeballs!
 	# Apricorn Balls are exclusive to the Ball-Crafting Workshop; Master/Dream/Beast are special rewards.)
-	{ "id": "poke_ball",        "cat": "ORBS",     "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball (1.0x). Buy 10+ for a free Premier Ball!" },
+	{ "id": "poke_ball",        "cat": "ORBS",     "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Pokeball (1.0x). Buy 10+ for a free Premier Ball!" },
 	{ "id": "heal_ball",        "cat": "ORBS",     "price": 400,  "min_trials": 0, "desc": "Restores full HP & cures status immediately on catch." },
 	{ "id": "nest_ball",        "cat": "ORBS",     "price": 1000, "min_trials": 0, "desc": "1x to 4x catch rate on lower-level wild creatures." },
 	{ "id": "great_ball",       "cat": "ORBS",     "price": 600,  "min_trials": 1, "desc": "Blue-and-red high-performance ball (1.5x catch rate)." },
@@ -249,6 +249,9 @@ func set_mode(idx: int) -> void:
 
 func set_buy_category(idx: int) -> void:
 	_cat_idx = clampi(idx, 0, BUY_CATEGORIES.size() - 1)
+	_selected_row_idx = 0
+	if is_instance_valid(_list_scroll):
+		_list_scroll.scroll_vertical = 0
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
 	_refresh_all()

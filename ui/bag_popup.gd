@@ -41,7 +41,7 @@ const POCKETS: Array[String] = [
 
 const POCKET_META: Array[Dictionary] = [
 	{ "short": "MEDS",    "title": "MEDICINE",      "icon": "medicine",  "accent": Color("#48C87A") },
-	{ "short": "BALLS",   "title": "POKÉBALLS",     "icon": "orbs",      "accent": Color("#E8603C") },
+	{ "short": "BALLS",   "title": "POKEBALLS",     "icon": "orbs",      "accent": Color("#E8603C") },
 	{ "short": "BERRIES", "title": "BERRIES & SAP", "icon": "berries",   "accent": Color("#38C8B8") },
 	{ "short": "RELICS",  "title": "HELD RELICS",   "icon": "relics",    "accent": Color("#F4B83A") },
 	{ "short": "TM/FOS",  "title": "FOSSILS & TMS", "icon": "fossils",   "accent": Color("#54B4E8") },
@@ -1106,13 +1106,12 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"can_use": true, "can_give": false,
 				})
 
-		1: # POKÉBALLS
-			for raw_id in GameState.CATCH_ORBS_CATALOG.keys():
-				var oid := str(raw_id)
-				var qty := int(GameState.bag.get(oid, 0))
-				if qty <= 0:
-					continue
-				var spec: Dictionary = GameState.CATCH_ORBS_CATALOG[oid] as Dictionary
+		1: # POKEBALLS
+			# Show one stack per ball. Keep the actual inventory key for old saves.
+			for stack in CaptureSystem.get_available_orbs():
+				var oid := str(stack["orb_id"])
+				var qty := int(stack["count"])
+				var spec: Dictionary = GameState.CATCH_ORBS_CATALOG.get(stack["canonical_id"], {})
 				var catch_pct: int = -1
 				var catch_info: Dictionary = {}
 				if in_battle_mode and battle_can_catch:
@@ -1123,8 +1122,8 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 						catch_pct = int(battle_catch_chance_provider.call(oid))
 				var rate_tag := _resolve_ball_rate_tag(oid, catch_info)
 				items.append({
-					"id": oid, "name": str(spec.get("display_name", oid.replace("_", " ").capitalize())),
-					"qty": qty, "qty_str": "x%d" % qty, "category": "POKÉBALL", "kind": "orb",
+					"id": oid, "name": str(stack["name"]),
+					"qty": qty, "qty_str": "x%d" % qty, "category": "POKEBALL", "kind": "orb",
 					"price": int(spec.get("price", 200)),
 					"rate_tag": rate_tag,
 					"effect_short": "CATCH %s" % rate_tag,

@@ -329,6 +329,7 @@ func open_daily_mess_hall_menu() -> CanvasLayer:
 	nb_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 2.0, 6.0, 2.0))
 	nb_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
 	nb_btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+	nb_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
 	nb_btn.pressed.connect(inspect_noticeboard)
 	hdr.add_child(nb_btn)
 

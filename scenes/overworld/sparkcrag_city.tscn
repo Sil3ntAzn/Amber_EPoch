@@ -101,8 +101,8 @@ shape = SubResource("Rect_1")
 [node name="WestToOchrebasin" type="Area2D" parent="Warps"]
 position = Vector2(18, 288)
 script = ExtResource("warp")
-target_scene_path = "res://scenes/overworld/ochrebasin.tscn"
-target_spawn_id = "FromSparkcrag"
+target_scene_path = "res://scenes/overworld/whaleback_viaduct.tscn"
+target_spawn_id = "FromGalvona"
 target_habitat_id = "amber_marsh"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToOchrebasin"]

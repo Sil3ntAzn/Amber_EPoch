@@ -32,7 +32,7 @@ const CONTROL_ROWS: Array[Dictionary] = [
 	{ "action": "primal_awaken",      "label": "Primal Awakening" },
 	{ "action": "dodge",              "label": "Battle Dodge Roll" },
 	{ "action": "guard",              "label": "Battle Guard / Parry" },
-	{ "action": "throw_ball",         "label": "Throw Pokéball" },
+	{ "action": "throw_ball",         "label": "Throw Pokeball" },
 	{ "action": "bench_1",            "label": "Quick Switch Bench 1" },
 	{ "action": "bench_2",            "label": "Quick Switch Bench 2" },
 	{ "action": "bench_3",            "label": "Quick Switch Bench 3" },

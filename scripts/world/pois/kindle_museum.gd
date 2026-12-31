@@ -119,6 +119,9 @@ func _ready() -> void:
 	landmark_subtitle = "ACCORD PLAQUE GALLERY & FOSSIL HALL"
 	_load_found_critters()
 	super._ready()
+	if is_live_standalone_scene():
+		GameState.mark_zone_visited("kindle_museum", false)
+		GameState.set_flag("map_discovered_kindle_museum", true)
 	_camera_base_pos = (_get_default_camera_pose()["pos"] as Vector3)
 	if not landmark_dialogue_closed.is_connected(_on_museum_dialogue_closed):
 		landmark_dialogue_closed.connect(_on_museum_dialogue_closed)
@@ -127,7 +130,7 @@ func _ready() -> void:
 	if QuestManager != null and not QuestManager.is_quest_completed("side_kindle_museum_critters"):
 		if not QuestManager.is_quest_active("side_kindle_museum_critters"):
 			QuestManager.start_quest("side_kindle_museum_critters", false)
-	add_action_hint_bar("[WASD] MOVE · [E] INTERACT · [Q/R] PLAQUES · [F] CRITTERS · [V] VOLO · [ESC] EXIT")
+	add_action_hint_bar("[WASD] MOVE · [E] INTERACT · [Q/R] PLAQUES · [F] SEARCH · [V] VOLO · [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -240,8 +243,8 @@ func _build_landmark_geometry() -> void:
 	var critter_spots: Array[Vector3] = [
 		Vector3(-5.7, 0.50, 0.6), Vector3(-4.1, 0.50, 1.4), Vector3(-5.4, 0.50, 2.7), Vector3(-3.8, 0.50, 3.6),
 		Vector3(-6.2, 0.50, -0.8), Vector3(-5.8, 0.50, -2.0),
-		Vector3(4.3, 0.50, -2.9), Vector3(5.6, 0.50, -2.1), Vector3(4.2, 0.50, 0.9), Vector3(5.8, 0.50, 0.2),
-		Vector3(4.6, 0.50, 3.3), Vector3(6.1, 0.50, 2.4),
+		Vector3(4.3, 0.50, -2.9), Vector3(5.6, 0.50, -2.1), Vector3(4.0, 0.50, 1.1), Vector3(4.38, 0.50, 0.12),
+		Vector3(4.6, 0.50, 3.3), Vector3(5.75, 0.50, 3.06),
 	]
 	for ci in range(TOTAL_HIDDEN_CRITTERS):
 		var cpos: Vector3 = critter_spots[ci]
@@ -1093,6 +1096,9 @@ func interact_prof_ginkgo() -> Dictionary:
 	var msg := "Welcome to the Kindle Natural History Hall! We have %d of %d prehistoric fossil mounts unveiled (%d excavations logged), and %d/%d shy museum critters catalogued. Stroll freely around the Trophy Wing, or step onto the south carpet anytime to exit!" % [
 		mounted_skeleton_count, FOSSIL_DISPLAY_SPECS.size(), exc_cnt, crit_cnt, TOTAL_HIDDEN_CRITTERS
 	]
+	if GameState.get_flag("kindle_museum_pending_donation", false):
+		msg = "I’ve copied your excavation notes into our register. You keep the finds. Even a scrap of shell tells me where to look for the next mount."
+		GameState.set_flag("kindle_museum_pending_donation", false, true)
 	var port := BW2CharacterSprite.load_portrait("prof_ginkgo")
 	show_bronze_dialogue("PROF. BUCKLAND", "MUSEUM CURATOR", msg, port, false)
 	if AudioManager != null:
@@ -1141,9 +1147,7 @@ func _interact_with_target(target: Dictionary) -> void:
 		"plaque":
 			inspect_plaque(int(target.get("id", 0)))
 		"critter":
-			var ci := int(target.get("id", 0))
-			find_hidden_critter(ci)
-			show_bronze_dialogue("CAMOUFLAGED CRITTER", "[%d / %d FOUND]" % [found_critter_indices.size(), TOTAL_HIDDEN_CRITTERS], "Spotted a shy prehistoric critter hiding beside the fossil exhibit! (%d/%d found)" % [found_critter_indices.size(), TOTAL_HIDDEN_CRITTERS])
+			_spot_critter(int(target["id"]))
 		"fossil_exhibit":
 			interact_fossil_exhibit(int(target.get("id", 0)))
 
@@ -1410,16 +1414,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		elif kc == KEY_F:
 			get_viewport().set_input_as_handled()
-			var next_idx := -1
-			for ci in range(TOTAL_HIDDEN_CRITTERS):
-				if not found_critter_indices.has(ci):
-					next_idx = ci
-					break
-			if next_idx >= 0:
-				find_hidden_critter(next_idx)
-				show_bronze_dialogue("CAMOUFLAGED CRITTER", "[%d / %d FOUND]" % [found_critter_indices.size(), TOTAL_HIDDEN_CRITTERS], "Spotted a shy prehistoric critter hiding beside the fossil exhibit! (%d/%d found)" % [found_critter_indices.size(), TOTAL_HIDDEN_CRITTERS])
-			else:
-				show_bronze_dialogue("KINDLE MUSEUM EXHIBITS", "[ALL 12 CRITTERS FOUND]", "Every camouflaged prehistoric critter in the museum has been catalogued!")
+			_search_exhibits()
 			return
 		elif kc == KEY_V:
 			if is_instance_valid(volo_sprite) and volo_sprite.visible:
@@ -1542,10 +1537,62 @@ func interact_relic_antiquarian(show_dialogue: bool = true) -> Dictionary:
 	return res
 
 
+const EXHIBIT_NOTES := [
+	"The little footprints inside that jaw are fresh. One toe still has chalk on it.",
+	"That loose tooth has legs. It folds them in whenever the guard turns around.",
+	"Two bright eyes peer through the shield. The rest of the skeleton is still asleep.",
+	"The shell fits the missing scale exactly. No wonder it fooled the restoration crew.",
+	"A feather sticks out beyond the edge of the west case. It sneezes in the dust.",
+	"The wall casts two shadows. The smaller one has just crawled onto your shoe.",
+	"The carapace rattles every time the guide says the word extinct.",
+	"That little bump on the armor is polishing its own shell against the glass.",
+	"The wings went still a million years ago. Something beneath them is still preening.",
+	"Antennae poke out of the wing joint. They turn to follow the squeak of your shoes.",
+	"A tiny nest of ticket stubs sits inside the spiral. One is dated this morning.",
+	"Something has been walking the spiral in reverse. A trail of wet sand gives it away."
+]
+
+
+func nearest_hidden_critter(origin: Vector3) -> int:
+	var nearest := -1
+	var best := INF
+	for ci in range(_critter_nodes.size()):
+		var node := _critter_nodes[ci]
+		if not is_instance_valid(node) or not node.visible or found_critter_indices.has(ci):
+			continue
+		var offset := node.position - origin
+		var distance := Vector2(offset.x, offset.z).length_squared()
+		if distance < best:
+			best = distance
+			nearest = ci
+	return nearest
+
+
+func _search_exhibits() -> void:
+	var ci := nearest_hidden_critter(player_sprite.position)
+	if ci < 0:
+		show_bronze_dialogue("KINDLE MUSEUM", "[12 / 12 FOUND]", "Every critter is accounted for. Buckland has added your name to the field notes.")
+		return
+	var offset := _critter_nodes[ci].position - player_sprite.position
+	if Vector2(offset.x, offset.z).length() <= 1.85:
+		_spot_critter(ci)
+		return
+	var wing := "west" if ci < 6 else "east"
+	var row := "back wall" if ci in [4, 5, 6, 7] else ("front display" if ci in [2, 3, 10, 11] else "middle display")
+	show_bronze_dialogue("RUSTLING IN THE GALLERY", "[%d / 12 FOUND]" % found_critter_indices.size(), "Something moved by the %s in the %s wing. Walk over and press [F] to look closer." % [row, wing])
+
+
+func _spot_critter(ci: int) -> void:
+	var result := find_hidden_critter(ci)
+	if bool(result.get("ok", false)):
+		show_bronze_dialogue("CAMOUFLAGED CRITTER", "[%d / 12 FOUND]" % found_critter_indices.size(), EXHIBIT_NOTES[ci])
+
+
 func find_hidden_critter(critter_idx: int) -> Dictionary:
-	var idx := clampi(critter_idx, 0, TOTAL_HIDDEN_CRITTERS - 1)
-	if not found_critter_indices.has(idx):
-		found_critter_indices.append(idx)
+	var idx := critter_idx
+	if idx < 0 or idx >= TOTAL_HIDDEN_CRITTERS or found_critter_indices.has(idx):
+		return { "ok": false, "found": found_critter_indices.size() }
+	found_critter_indices.append(idx)
 	if idx < _critter_nodes.size() and is_instance_valid(_critter_nodes[idx]):
 		_critter_nodes[idx].visible = false
 	var total := found_critter_indices.size()

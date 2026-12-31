@@ -96,8 +96,8 @@ const TEA_KETTLE_BLURBS: PackedStringArray = [
 ]
 
 const MART_ORBS_BLURBS: PackedStringArray = [
-	"Color-coded Pokéballs gleam behind glass — Classic Poké Balls, high-seal Great Balls, Ultra Balls, and tuned Amber Balls for prehistoric natives!",
-	"Display Card: 'Weaken wild targets or trigger a status condition before throwing a Pokéball for maximum catch chance.'",
+	"Color-coded Pokeballs gleam behind glass — Classic Pokeballs, high-seal Great Balls, Ultra Balls, and tuned Amber Balls for prehistoric natives!",
+	"Display Card: 'Weaken wild targets or trigger a status condition before throwing a Pokeball for maximum catch chance.'",
 ]
 
 const MART_MEDICINE_BLURBS: PackedStringArray = [
@@ -321,7 +321,7 @@ func _resolve_title() -> String:
 		"training_dummy": return "SPARRING DUMMY RACK"
 		"apex_banners": return "APEX HONOR WALL"
 		"tea_kettle": return "BERRY-TEA STATION"
-		"mart_orbs": return "POKÉBALL DISPLAY"
+		"mart_orbs": return "POKEBALL DISPLAY"
 		"mart_medicine": return "MEDICINE & BERRIES"
 		"mart_gear": return "FIELD GEAR CORNER"
 		_: return "INSPECT"

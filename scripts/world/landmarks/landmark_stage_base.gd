@@ -808,7 +808,8 @@ func handle_lift_key(event: InputEvent, lift: DormantAmberLift) -> bool:
 			if info.lift_id == lift.lift_id:
 				launch_landmark_battle({
 					"mode": "wild", "can_catch": true, "nest_lift": lift.lift_id,
-					"enemy_creature": GameState.create_creature(info.nest_species, info.nest_level),
+					"encounter": GameState.prepare_wild_encounter(info.nest_species, info.nest_level),
+					"enemy_species_id": info.nest_species, "enemy_level": info.nest_level,
 				}, perform_scene_change or is_live_standalone_scene())
 				break
 	return true
@@ -846,10 +847,23 @@ func add_action_hint_bar(hint_text: String) -> PanelContainer:
 	return panel
 
 
+# Only honour a bookmark for this exact landmark. Trips by boat and story
+# transitions can have a different destination from the town entrance.
+func _return_through_portal() -> bool:
+	if landmark_id.is_empty() or not GameState.has_last_building_exit():
+		return false
+	if str(GameState.last_building_exit.get("building_id")) != landmark_id:
+		return false
+	GameState.call_deferred("exit_current_building")
+	return true
+
+
 func return_to_overworld_zone(fallback_scene_path: String, spawn_id: String = "") -> void:
 	if not is_inside_tree() or get_tree() == null:
 		return
 	if not perform_scene_change and not is_live_standalone_scene():
+		return
+	if _return_through_portal():
 		return
 	var target := fallback_scene_path
 	if target.is_empty():
@@ -1097,7 +1111,7 @@ func get_exit_destination() -> Dictionary:
 			return {
 				"scene_path": sc,
 				"spawn_id": "",
-				"return_pos": GameState.last_building_exit.get("position", Vector2.ZERO),
+				"return_pos": GameState.last_building_exit.get("exit_pos", Vector2.ZERO),
 				"label": "Overworld",
 			}
 	return {
@@ -1109,6 +1123,8 @@ func get_exit_destination() -> Dictionary:
 
 func exit_landmark_to_overworld() -> void:
 	if not is_inside_tree() or get_tree() == null:
+		return
+	if _return_through_portal():
 		return
 	var dest := get_exit_destination()
 	var sc := str(dest.get("scene_path", "res://scenes/overworld/basalt_haven.tscn"))

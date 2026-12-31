@@ -779,6 +779,10 @@ static func load_species_db(json_path: String = DEFAULT_SPECIES_DB_PATH, merge_i
 					continue
 				var sp_id_imp: String = str(norm_imp["species_id"])
 				if _species_by_id.has(sp_id_imp):
+					# The regional learnset wins. Carry over missing measurements from the import.
+					for metric in ["height_dm", "weight_hg"]:
+						if int(_species_by_id[sp_id_imp].get(metric, 0)) <= 0:
+							_species_by_id[sp_id_imp][metric] = int(norm_imp[metric])
 					continue
 				# Sanitize raw PokeAPI moves & abilities against active MoveDatabase / AbilityManager
 				# so BootValidator stays at 0 errors across all imported official species.
@@ -1131,6 +1135,45 @@ static func _load_texture_from_path(path: String) -> Texture2D:
 	return null
 
 
+# Notes for species imported without a regional journal entry.
+const FIELD_NOTES := {
+	"heatran": "The survey crew at Stark Mountain found a trail of cooling footprints on the ceiling. Heatran had walked right over their heads.",
+	"eternatus": "Before the storm, every meter in the plant turned backward. Basil found the same pulse carved into the walls of the Bone Cathedral.",
+	"accelgor": "Mist keeps its skin from drying out. On foggy mornings the ferry crew can only spot the wake it leaves in the reeds.",
+	"bouffalant": "Its thick coat cushions a charge. Herders hang old bells on the fence so they hear the herd coming over the rise.",
+	"druddigon": "It warms its wings on a sunlit ledge before slipping into the mine. Miners leave the best ledge clear.",
+	"escavalier": "Look for two parallel furrows in the mud. It lowers both lances when it races along the riverbank.",
+	"floatzel": "It inflates the collar around its shoulders to ferry tired swimmers back to shore. Pip keeps a dry towel for it.",
+	"foongus": "Its cap fools even seasoned collectors. A real Pokeball never scoots a few inches away when you reach for it.",
+	"hippopotas": "It buries itself in warm sand, leaving only its eyes above the surface. Surveyors count the blinking pebbles.",
+	"kricketot": "At dusk it taps its antennae together. Children in Fernhollow learn to play the rhythm on two spoons.",
+	"mothim": "It follows the scent of honey for miles. Jam Maker Kit puts a saucer outside before opening the kitchen windows.",
+	"mr_mime": "Rain reveals the edges of its invisible walls. On dry days the bicycle couriers rely on chalk marks.",
+	"nidoran_f": "She clips a neat circle of grass around her nest. The short blades give her a clear view of approaching feet.",
+	"nidoran_m": "One ear follows the rustle of grass while the other tracks its partner. Both snap forward before it charges.",
+	"rotom_fan": "The workshop fan learned to whistle the ferry tune after a Rotom moved in. It still misses the last note.",
+	"rotom_frost": "It took over a lab freezer and sorted every fossil by temperature. The lunch boxes are still frozen shut.",
+	"rotom_heat": "Its oven door rattles when it gets excited. The bakery now asks it to warm the pans before the dough goes in.",
+	"rotom_mow": "The keeper came back to find a perfect spiral cut into the lawn. It matched the ammonite on his cap.",
+	"rotom_wash": "It mimics the churning tide in a washing machine. The spin cycle gets faster when the moon is full.",
+	"vanilluxe": "When both heads agree on a direction, a sudden squall follows. Whitecap skiers watch for the moment they turn together."
+}
+
+
+static func _field_note(id: String, raw: Dictionary) -> String:
+	var existing := str(raw.get("blurb", "")).strip_edges()
+	if not existing.is_empty():
+		return existing
+	if FIELD_NOTES.has(id):
+		return FIELD_NOTES[id]
+	var habitat := CanonDomainAssembler.get_blueprint(id)
+	var note := str(habitat.get("cry_text", "")).strip_edges()
+	var first := note.get_slice(" ", 0)
+	if first.ends_with("!") or first.ends_with("..."):
+		note = note.substr(first.length()).strip_edges()
+	return note.trim_suffix("!") + "." if note.ends_with("!") else note
+
+
 static func _normalize_species_entry(raw: Dictionary) -> Dictionary:
 	var sp_id := str(raw.get("species_id", raw.get("id", ""))).strip_edges().to_lower()
 	if sp_id.is_empty():
@@ -1218,7 +1261,9 @@ static func _normalize_species_entry(raw: Dictionary) -> Dictionary:
 		"era_tag": str(raw.get("era_tag", "Post-Game")),
 		"is_legendary": bool(raw.get("is_legendary", false)),
 		"is_mythical": bool(raw.get("is_mythical", false)),
-		"blurb": str(raw.get("blurb", "An anomaly-era species discovered across the Fusion Archipelago.")),
+		"blurb": _field_note(sp_id, raw),
+		"height_dm": int(raw.get("height_dm", 0)),
+		"weight_hg": int(raw.get("weight_hg", 0)),
 	}
 	if raw.get("evolution") is Dictionary and not (raw["evolution"] as Dictionary).is_empty():
 		var ev: Dictionary = raw["evolution"] as Dictionary

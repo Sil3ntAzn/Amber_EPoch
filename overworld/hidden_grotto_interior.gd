@@ -45,6 +45,8 @@ const ERA_THEMES: Dictionary = {
 	},
 }
 
+const Hollow = preload("res://scripts/hd2d/hollow_landscape.gd")
+
 @export_group("Grotto Configuration")
 @export var fallback_grotto_id: String = "grotto_triassic_ridge"
 @export var center_pedestal_offset: Vector2 = Vector2(0.0, -18.0)
@@ -86,7 +88,8 @@ func _ready() -> void:
 	interior_preset = "custom"
 	hd2d_room_kind_override = "hidden_grotto"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
-		room_size = Vector2(240.0, 176.0)
+		room_size = Hollow.SIZE
+	center_pedestal_offset = Hollow.plan(resolved_grotto_id).nest
 	void_color = _theme["void_color"] as Color
 	accent_color = _theme["accent"] as Color
 	secondary_accent = _theme["secondary"] as Color
@@ -118,6 +121,7 @@ func _ready() -> void:
 
 func _get_extra_diorama_refs() -> Dictionary:
 	return {
+		"grotto_id": resolved_grotto_id,
 		"era": resolved_era,
 		"grotto_state": current_grotto_state,
 		"spawn_node": spawn_node,
@@ -133,6 +137,7 @@ func _populate_preset_contents() -> void:
 	if entities_layer.get_node_or_null("GrottoSanctuaryRoot") != null:
 		return
 
+	Hollow.add_banks(_boundary_walls, resolved_grotto_id)
 	# 1. Atmospheric sanctuary visual layer (basalt cliffs, amber veins, bioluminescent moss, light shaft)
 	_sanctuary_visual = _GrottoSanctuaryVisual.new()
 	_sanctuary_visual.name = "SanctuaryVisual"
@@ -208,7 +213,7 @@ func _build_sanctuary_hud(table: Dictionary) -> void:
 	_hud_layer.add_child(top_bar)
 
 	_header_lbl = Label.new()
-	_header_lbl.text = "✦ %s ERA" % resolved_era.to_upper()
+	_header_lbl.text = "%s   ·   EXIT  ↓" % resolved_era.to_upper()
 	_header_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if pixel_font != null:
 		_header_lbl.add_theme_font_override("font", pixel_font)
@@ -246,13 +251,13 @@ func _refresh_ambient_note() -> void:
 	var st := str(current_grotto_state.get("status", "empty"))
 	match st:
 		"creature":
-			_ambient_note_lbl.text = "A rare Hidden Ability signature resonates from the central pedestal!"
+			_ambient_note_lbl.text = str(Hollow.plan(resolved_grotto_id).clue)
 		"visible_item":
-			_ambient_note_lbl.text = "A glowing Amber-Tech cache rests in the center of the hollow."
+			_ambient_note_lbl.text = "Follow the tracks to the glowing cache."
 		"hidden_item":
-			_ambient_note_lbl.text = "The clearing looks empty... Step near the center to trigger your Paleo-Scanner."
+			_ambient_note_lbl.text = "Follow the tracks until your scanner picks up a signal."
 		_:
-			_ambient_note_lbl.text = "The Amber Hollow is quiet and still... Travel further to let it regenerate."
+			_ambient_note_lbl.text = "The tracks are cold. Walk outside to let the hollow recover."
 
 
 func _process(delta: float) -> void:

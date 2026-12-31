@@ -17,7 +17,7 @@ extends CanvasLayer
 signal head_card_clicked(head_index: int)
 
 const HUD_WIDTH_PX: float = 296.0
-const HUD_TOP_Y: float = 3.0
+const HUD_TOP_Y: float = -9.0
 const CLASSIC_TOP := -14.0
 var _classic_layout := false
 

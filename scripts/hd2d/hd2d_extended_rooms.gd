@@ -43,7 +43,7 @@ static func get_camera_spec(kind: String) -> Dictionary:
 		"bogstilt_apricorn_workshop":
 			return { "base_y": 5.35, "base_z": 7.75, "look_y": 0.62, "clamp_x": 1.35, "fov": 35.0, "focus_d": 9.8 }
 		"hidden_grotto":
-			return { "base_y": 5.20, "base_z": 7.50, "look_y": 0.56, "clamp_x": 1.25, "fov": 35.0, "focus_d": 9.6 }
+			return { "base_y": 7.25, "base_z": 8.9, "look_y": 0.5, "clamp_x": 1.5, "fov": 36.0, "focus_d": 11.8 }
 		"fossil_nursery", "paleo_lab":
 			return { "base_y": 5.65, "base_z": 8.65, "look_y": 0.72, "clamp_x": 1.65, "fov": 36.0, "focus_d": 10.6 }
 		"amber_preserve_lobby", "epoch_council_chamber":
@@ -1482,45 +1482,10 @@ static func _build_apex_observatory(stage: Node3D, anims: Array[Dictionary], ext
 # ==============================================================================
 
 static func _build_hidden_grotto(stage: Node3D, anims: Array[Dictionary], extra_refs: Dictionary) -> void:
-	var pal := _palette()
-	var era := str(extra_refs.get("era", "Triassic"))
-	var floor_tex := "res://assets/tiles/bw2/lush_grass_hd2d.png"
-	var floor_tint := Color("#6E9460")
-	var beam_col := Color("#FFE294")
-	var tree_style := "cycad"
-	if era == "Triassic":
-		floor_tint = Color("#867B52")
-		beam_col = Color("#FFCA74")
-	elif era == "Cretaceous":
-		floor_tint = Color("#5C7E8A")
-		beam_col = Color("#7EE8FF")
-		tree_style = "pine"
-
-	var ground_mat := HD2DEnvironment.make_pixel_mat(floor_tex, floor_tint, Vector3(6.5, 4.8, 1.0), 0.92, true)
-	HD2DEnvironment.add_box(stage, Vector3(9.4, 0.26, 7.2), Vector3(0.0, -0.13, 0.0), ground_mat)
-
-	# Organic Mossy Basalt Cliff Amphitheater Perimeter + Overhanging Cycads & Amber Veins
-	var cliff_pts: Array[Vector3] = [
-		Vector3(-3.8, 0.0, -2.85), Vector3(-2.1, 0.0, -3.05), Vector3(0.0, 0.0, -3.15),
-		Vector3(2.1, 0.0, -3.05),  Vector3(3.8, 0.0, -2.85),
-		Vector3(-4.15, 0.0, -1.1), Vector3(-4.20, 0.0, 0.95), Vector3(-3.85, 0.0, 2.35),
-		Vector3(4.15, 0.0, -1.1),  Vector3(4.20, 0.0, 0.95),  Vector3(3.85, 0.0, 2.35),
-	]
-	for ci in range(cliff_pts.size()):
-		stage.add_child(HD2DEnvironment.build_hex_basalt_cluster(cliff_pts[ci], 1.15 + float(ci % 2) * 0.22, ci % 2 == 0))
-	for tp: Vector3 in [Vector3(-3.4, 0.0, -2.5), Vector3(3.4, 0.0, -2.5), Vector3(-3.6, 0.0, 1.8), Vector3(3.6, 0.0, 1.8)]:
-		stage.add_child(HD2DEnvironment.build_hd2d_tree(tree_style, tp, 0.86, int(absf(tp.x * 3.0))))
-	for ac: Vector3 in [Vector3(-2.55, 0.0, -2.15), Vector3(2.55, 0.0, -2.15), Vector3(-2.95, 0.0, 0.75), Vector3(2.95, 0.0, 0.75)]:
-		stage.add_child(HD2DEnvironment.build_amber_crystal_cluster(ac, 0.62, true))
-	for fp: Vector3 in [Vector3(-2.2, 0.0, -1.2), Vector3(2.2, 0.0, -1.2), Vector3(-2.4, 0.0, 1.5), Vector3(2.4, 0.0, 1.5)]:
-		_add_sprite_prop(stage, "res://assets/props/mesozoic_fern.png", fp, 0.74, true, fp.x > 0.0, 0.42)
-
-	# Central Carved Mossy Stone Shrine Pedestal (0, -18) under Golden Canopy Sunbeam
-	var ped_p := _m(Vector2(0, -18))
-	_add_cyl(stage, 0.92, 1.06, 0.16, 18, ped_p + Vector3(0.0, 0.08, 0.0), pal["masonry"])
-	_add_cyl(stage, 0.72, 0.78, 0.10, 18, ped_p + Vector3(0.0, 0.20, 0.0), pal["brass"])
-	stage.add_child(HD2DEnvironment.build_volumetric_light_shaft(ped_p + Vector3(0.0, 2.05, 0.0), 1.48, 4.1, Vector3(16.0, 0.0, 12.0), beam_col, 0.16))
-	HD2DEnvironment.add_omni_glow(stage, ped_p + Vector3(0.0, 1.35, 0.0), beam_col, 1.35, 5.2)
+	var id := str(extra_refs.get("grotto_id", "grotto_triassic_ridge"))
+	var hollow := preload("res://scripts/hd2d/hollow_landscape.gd")
+	hollow.build(stage, id)
+	var ped_p := _m(hollow.plan(id).nest)
 
 	# Live 3D Creature or Amber-Tech Cache synced directly to GrottoSpawnNode!
 	var gstate: Dictionary = extra_refs.get("grotto_state", {}) as Dictionary
@@ -1547,9 +1512,9 @@ static func _build_hidden_grotto(stage: Node3D, anims: Array[Dictionary], extra_
 			cbb.set_creature_texture(ctex, 1.15, false, true, sp_id)
 			if is_sh and cbb.sprite != null:
 				ShinyVisuals.apply_to_sprite_3d(cbb.sprite, sp_id, true, false)
-			cbb.position = ped_p + Vector3(0.0, 0.26, 0.0)
+			cbb.position = ped_p + Vector3(0.0, 0.06, 0.0)
 			stage.add_child(cbb)
-			anims.append({ "kind": "sync_visible_bob", "node": cbb, "source": spawn_nd, "base_y": 0.26, "amp": 0.06, "speed": 3.0 })
+			anims.append({ "kind": "sync_visible_bob", "node": cbb, "source": spawn_nd, "base_y": 0.06, "amp": 0.06, "speed": 3.0 })
 	elif status == "visible_item":
 		var orb := _add_sprite_prop(stage, "res://assets/tiles/bw2/bw2_itemball.png", ped_p + Vector3(0.0, 0.28, 0.0), 0.48, true, false, 0.0)
 		if orb != null:

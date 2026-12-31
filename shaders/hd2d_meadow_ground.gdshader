@@ -10,6 +10,7 @@ uniform vec4 base_tint : source_color = vec4(0.64, 0.70, 0.52, 1.0);
 uniform vec4 sunlit_tint : source_color = vec4(0.84, 0.88, 0.56, 1.0);
 uniform vec4 moss_tint : source_color = vec4(0.46, 0.56, 0.42, 1.0);
 uniform vec2 uv_tile_scale = vec2(24.0, 18.0);
+uniform float mineral_floor : hint_range(0.0, 1.0) = 0.0;
 uniform float roughness_val : hint_range(0.2, 1.0) = 0.94;
 
 varying vec3 v_world_pos;
@@ -53,7 +54,10 @@ void fragment() {
 	vec3 patch_tint = mix(moss_tint.rgb, base_tint.rgb, smoothstep(0.18, 0.52, b));
 	patch_tint = mix(patch_tint, sunlit_tint.rgb, smoothstep(0.56, 0.86, b));
 
+	// Keep the seams in tinted cobbles legible under the night sky.
+	tex_col = mix(tex_col, vec3(0.31) + tex_col * 0.54, mineral_floor);
 	ALBEDO = tex_col * patch_tint * 1.48;
+	EMISSION = ALBEDO * (0.14 * mineral_floor);
 	ROUGHNESS = roughness_val;
 	METALLIC = 0.0;
 	SPECULAR = 0.08;

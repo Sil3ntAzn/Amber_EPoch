@@ -784,6 +784,8 @@ func _test_guardian_health() -> void:
 
 	_make_test_party()
 	GameState.party[0] = GameState.create_creature("tidalyx", 82)
+	var original_mode := GameState.difficulty_mode
+	GameState.difficulty_mode = DifficultyManager.DIFFICULTY_STANDARD
 	var ctx := TrophyPlaqueModal.build_museum_rematch_context("mewlebichi")
 	ctx["guardian_trail"] = "mewlebichi"
 	ctx["no_intro"] = true
@@ -796,5 +798,6 @@ func _test_guardian_health() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("user://guardian_turn.png")
 	arena.apply_battle_style_mode(false)
-	_check(arena.enemy_battler.max_hp == 5160 and not hud._classic_layout, "Real-time battle restores its own health scale and timer")
+	_check(arena.enemy_battler.max_hp == 3096 and not hud._classic_layout, "Real-time Standard trail restores 60% of the 5160 HP rematch pool and its own timer")
+	GameState.difficulty_mode = original_mode
 	await _despawn_arena(arena)

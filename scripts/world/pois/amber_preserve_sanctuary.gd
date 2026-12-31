@@ -26,7 +26,7 @@ func _ready() -> void:
 		GameState.homage_event_resolved.connect(_on_homage_resolved)
 	refresh_haxorus_state()
 	var resolved_now := GameState != null and GameState.shiny_haxorus_resolved
-	add_action_hint_bar("[E] SPEAK WITH BOATMAN  ·  [ESC] SAIL TO PORT NAUTILUS" if resolved_now else "[E] APPROACH GUARDIAN  ·  [ESC] SAIL TO PORT NAUTILUS")
+	add_action_hint_bar("[E] SPEAK WITH BOATMAN  ·  [ESC] RETURN TO SHORE" if resolved_now else "[E] APPROACH GUARDIAN  ·  [ESC] RETURN TO SHORE")
 
 
 func _exit_tree() -> void:
@@ -39,7 +39,7 @@ func _on_homage_resolved(event_id: String, _outcome: String, _summary: Dictionar
 	if event_id == "shiny_haxorus":
 		refresh_haxorus_state()
 	var resolved_now := GameState != null and GameState.shiny_haxorus_resolved
-	add_action_hint_bar("[E] SPEAK WITH BOATMAN  ·  [ESC] SAIL TO PORT NAUTILUS" if resolved_now else "[E] APPROACH GUARDIAN  ·  [ESC] SAIL TO PORT NAUTILUS")
+	add_action_hint_bar("[E] SPEAK WITH BOATMAN  ·  [ESC] RETURN TO SHORE" if resolved_now else "[E] APPROACH GUARDIAN  ·  [ESC] RETURN TO SHORE")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -176,7 +176,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			pressed = true
 	if pressed:
 		get_viewport().set_input_as_handled()
-		if GameState == null or not GameState.shiny_haxorus_resolved:
+		if not GameState.is_regional_paleodex_complete():
+			show_bronze_dialogue("HARBOR BOATMAN", "[PRESERVE]", "Come back with a complete regional Paleodex. We only let experienced trackers near those tusks.")
+		elif not GameState.shiny_haxorus_resolved:
 			interact_shiny_haxorus(perform_scene_change or DisplayServer.get_name() != "headless")
 		else:
-			show_bronze_dialogue("HARBOR BOATMAN", "[RETURN SKIFF]", "The obsidian Shiny Haxorus is already yours! Press [ESC] anytime to sail back to Port Nautilus.")
+			show_bronze_dialogue("HARBOR BOATMAN", "[RETURN SKIFF]", "The obsidian Shiny Haxorus is already yours! Press [ESC] anytime to return to shore.")

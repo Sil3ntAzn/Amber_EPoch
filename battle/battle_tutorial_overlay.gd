@@ -33,7 +33,7 @@ const STEP_CONFIGS: Dictionary = {
 	},
 	3: {
 		"title": "STEP 3/3 — CATCHING, SWITCHING & HELP",
-		"text": "Press [T] to throw a Poké Ball ([V] swaps Balls, [B] opens Bag), [Z/X/C] to quick-switch partners, or [F1/H] anytime for Controls!",
+		"text": "Press [T] to throw a Pokeball ([V] swaps Balls, [B] opens Bag), [Z/X/C] to quick-switch partners, or [F1/H] anytime for Controls!",
 		"spotlight": Rect2(214.0, 199.0, 152.0, 38.0),
 		"card_pos": Vector2(18.0, 92.0),
 		"button": "START FIGHTING!  ▶",

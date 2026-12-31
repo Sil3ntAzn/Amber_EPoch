@@ -181,7 +181,7 @@ func interact(player: OverworldPlayer = null, instant_showcase: bool = false) ->
 			for pm in GameState.party:
 				if pm is Dictionary and not bool((pm as Dictionary).get("is_egg", false)):
 					max_p_lv = maxi(max_p_lv, int((pm as Dictionary).get("level", 1)))
-			var warn_body := "...\n\n! EXTREME LEVEL WARNING: Lv. 86–90 SECRET CHAMPION (6 Pokémon)\nYour Highest Party Level: Lv. %d%s\nChallenge the First Accord Champion?" % [
+			var warn_body := "...\n\n! EXTREME LEVEL WARNING: Lv. 85–90 SECRET CHAMPION (6 Pokémon)\nYour Highest Party Level: Lv. %d%s\nChallenge the First Accord Champion?" % [
 				max_p_lv,
 				" — FAR STRONGER THAN YOUR PARTY!" if max_p_lv + 5 < 86 else "",
 			]
@@ -192,7 +192,7 @@ func interact(player: OverworldPlayer = null, instant_showcase: bool = false) ->
 			ClassicHomagePayloads.show_choice_modal(
 				self,
 				"FIRST ACCORD CHAMPION ???",
-				"LV. 86–90 SECRET SUPERBOSS · 6 MONS",
+				"LV. 85–90 SECRET SUPERBOSS · 6 MONS",
 				warn_body,
 				"CHALLENGE",
 				"STEP BACK",
@@ -259,6 +259,11 @@ func _on_challenge_accepted(ctx: Dictionary) -> void:
 	_last_battle_context = ctx.duplicate(true)
 	_busy = false
 	if is_instance_valid(_active_player):
+		# The controller changes scenes directly after this signal. Remember
+		# the exact doorway so its victory conversation runs in this town.
+		var source := str(ctx.get("return_scene_path", ""))
+		if perform_scene_change and not source.is_empty() and GameState != null:
+			GameState.snapshot_overworld_return_state(source, _active_player.global_position, _active_player.facing_dir)
 		_active_player.set_movement_locked(false)
 		_active_player = null
 	superboss_battle_started.emit(trainer_key, _last_battle_context.duplicate(true))

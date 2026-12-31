@@ -248,31 +248,34 @@ static func is_any_dialogue_open() -> bool:
 				return true
 		else:
 			return true
-	var ml := Engine.get_main_loop()
-	if ml is SceneTree and (ml as SceneTree).root != null:
-		return _scan_for_unregistered_dialogue((ml as SceneTree).root, 0)
-	return false
-
-
-static func _scan_for_unregistered_dialogue(n: Node, depth: int) -> bool:
-	if n == null or depth > 5:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
 		return false
-	if n is CanvasLayer and (n as CanvasLayer).visible:
-		var nm := n.name
-		if nm.ends_with("DialogueLayer") or nm == "FlavorPropToastLayer":
-			return true
-		if nm == "Route1InterceptUI":
-			var ip := n.find_child("InterceptDialoguePanel", true, false) as Control
-			if is_instance_valid(ip) and ip.visible:
+	# Town walkers, companions and speech bubbles all ask during the same frame.
+	# Index legacy HUD layers on entry, but always read visibility live. A panel
+	# can open or close between two input events on the very same frame.
+	if not tree.node_added.is_connected(_index_dialogue_layer):
+		tree.node_added.connect(_index_dialogue_layer)
+		for layer in tree.root.find_children("*", "CanvasLayer", true, false):
+			_index_dialogue_layer(layer)
+	for node in tree.get_nodes_in_group(&"epoch_legacy_dialogue"):
+		var layer := node as CanvasLayer
+		if layer == null or not layer.visible:
+			continue
+		match layer.name:
+			&"Route1InterceptUI", &"LabHUDLayer":
+				var panel_name := "LabDialogueBanner" if layer.name == &"LabHUDLayer" else "InterceptDialoguePanel"
+				var panel := layer.find_child(panel_name, true, false) as Control
+				if is_instance_valid(panel) and panel.is_visible_in_tree():
+					return true
+			_:
 				return true
-		if nm == "LabHUDLayer":
-			var lp := n.find_child("LabDialogueBanner", true, false) as Control
-			if is_instance_valid(lp) and lp.visible:
-				return true
-	for ch in n.get_children():
-		if _scan_for_unregistered_dialogue(ch, depth + 1):
-			return true
 	return false
+
+
+static func _index_dialogue_layer(node: Node) -> void:
+	if node is CanvasLayer and (node.name.ends_with("DialogueLayer") or node.name in [&"FlavorPropToastLayer", &"Route1InterceptUI", &"LabHUDLayer"]):
+		node.add_to_group(&"epoch_legacy_dialogue")
 
 
 static func make_gold_coin_icon_16() -> ImageTexture:

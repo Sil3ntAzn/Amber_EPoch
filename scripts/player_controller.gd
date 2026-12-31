@@ -19,7 +19,7 @@ var _dir_row: int = 0
 func _ready() -> void:
 	if not is_in_group("player"):
 		add_to_group("player")
-	var saved_pid := str(GameState.flags.get("protagonist_id", ""))
+	var saved_pid := str(GameState.get_flag("protagonist_id", ""))
 	if saved_pid == "player_a" or saved_pid == "player_b":
 		protagonist_id = saved_pid
 	apply_protagonist_sprite(protagonist_id)

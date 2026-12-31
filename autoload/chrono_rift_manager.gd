@@ -426,36 +426,13 @@ func get_all_rift_legendaries() -> Array[Dictionary]:
 	return out
 
 
-const RIFT_FORM_ALIASES: Dictionary = {
-	"zygarde": "zygarde_50",
-	"zygarde_50": "zygarde",
-	"keldeo": "keldeo_ordinary",
-	"keldeo_ordinary": "keldeo",
-	"shaymin": "shaymin_land",
-	"shaymin_land": "shaymin",
-	"tornadus": "tornadus_incarnate",
-	"tornadus_incarnate": "tornadus",
-	"thundurus": "thundurus_incarnate",
-	"thundurus_incarnate": "thundurus",
-	"landorus": "landorus_incarnate",
-	"landorus_incarnate": "landorus",
-	"enamorus": "enamorus_incarnate",
-	"enamorus_incarnate": "enamorus",
-	"urshifu": "urshifu_single_strike",
-	"urshifu_single_strike": "urshifu",
-}
-
-
+# The field guide indexes forms independently. A caught alternate form must
+# never turn a first encounter with the base entry into an uncatchable rematch.
 func is_rift_legendary_caught(species_id: String) -> bool:
 	var sp := species_id.strip_edges().to_lower()
 	if GameState == null or sp.is_empty():
 		return false
-	if GameState.is_species_caught(sp) or bool(GameState.chrono_rift_caught.get(sp, false)):
-		return true
-	if RIFT_FORM_ALIASES.has(sp):
-		var alt := str(RIFT_FORM_ALIASES[sp])
-		return GameState.is_species_caught(alt) or bool(GameState.chrono_rift_caught.get(alt, false))
-	return false
+	return GameState.is_species_caught(sp) or bool(GameState.chrono_rift_caught.get(sp, false))
 
 
 func mark_rift_legendary_caught(species_id: String, auto_save: bool = false) -> void:

@@ -1804,6 +1804,11 @@ func _pick_best_ai_move(fighter: BattleFighterNode, target: BattleFighterNode) -
 			score *= clampf(off_stat / maxf(1.0, (off_stat + alt_stat) * 0.5), 0.88, 1.14)
 			if is_instance_valid(opp):
 				var eff: float = float(actor.get_type_effectiveness(eff_elem, opp, mv.move_id))
+				# A selected head may have changed since the previous hit. Keep manual orders intact.
+				if fighter.is_player() and is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+					eff = actor.get_type_effectiveness(eff_elem, [triple_boss_controller.get_active_head_element_type()], mv.move_id)
+				if fighter.is_player() and eff <= 0.0:
+					continue
 				score = -90.0 if eff <= 0.0 else (score * eff)
 				if is_doubles() and opps_alive >= 2 and ArenaBattler.is_spread_move(mv):
 					score *= 1.35 # Spread AoE shines in 2v2 Doubles!
@@ -2396,8 +2401,7 @@ func _trigger_sudden_death_hazard_pulse() -> void:
 	if living.is_empty():
 		return
 	for f in living:
-		var dmg := maxi(1, int(round(float(f.battler.max_hp) * 0.06)))
-		f.battler.hp = maxi(1, f.battler.hp - dmg) if f.battler.hp > dmg else 0
+		var dmg := f.battler.apply_residual_damage(maxi(1, roundi(f.battler.residual_max_hp() * 0.06)))
 		if f.battler.hp <= 0:
 			f.set_fighter_state(BattleFighterNode.FighterState.FAINTED)
 		f.battler.hp_changed.emit(f.battler.hp, f.battler.max_hp)

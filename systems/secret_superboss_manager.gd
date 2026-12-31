@@ -171,5 +171,5 @@ static func on_superboss_defeated(auto_save: bool = false) -> Dictionary:
 		"unlocked_cloak": "champions_relic_cloak",
 		"unlocked_statue": "apex_legend_statue",
 		"infinite_splicers": true,
-		"message": "The First Accord Champion nods silently and vanishes into the falling ash. Unlocked Champion's Relic Cloak, Apex Legend Statue, and Infinite Resonance Splicers!",
+		"message": "The Champion fastens a gold clasp at your shoulder. A nod toward the ring promises a rematch. You earned the Relic Cloak, Apex Legend Statue and Infinite Resonance Splicers!",
 	}

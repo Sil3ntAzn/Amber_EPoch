@@ -87,7 +87,7 @@ const LEGACY_ALIASES: Dictionary = {
 
 const BALL_DEFS: Dictionary = {
 	"poke_ball": {
-		"name": "Poké Ball", "short": "Poké", "price": 200, "min_trials": 0, "tier": "core",
+		"name": "Pokeball", "short": "Poké", "price": 200, "min_trials": 0, "tier": "core",
 		"desc": "Classic red-and-white ball for catching wild creatures (1.0x).",
 		"color": Color("#DC2E2A"), "trail": Color("#FF5648"), "beam": Color("#FF3B30"),
 		"burst_a": Color("#FFE05C"), "burst_b": Color("#FF6A58"), "fx": "star",
@@ -265,7 +265,7 @@ static func get_ball_def(raw_id: String) -> Dictionary:
 
 
 static func get_display_name(raw_id: String) -> String:
-	return str(get_ball_def(raw_id).get("name", "Poké Ball"))
+	return str(get_ball_def(raw_id).get("name", "Pokeball"))
 
 
 static func get_short_name(raw_id: String) -> String:
