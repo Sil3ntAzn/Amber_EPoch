@@ -2306,12 +2306,21 @@ const CITY_TECHMART_PROFILES: Dictionary = {
 		"shopper_role": "splicer_geek",
 		"shopper_line": "This suspended canopy shop is famous across the Isles—pick up DNA Reversers and battle supplies right beside Mother-Cycad!",
 	},
+	"citadel_approach_tech_mart": {
+		"title": "SKYBRIDGE SUPPLY POST",
+		"subtitle": "COUNCIL PROVISIONS",
+		"shopper_name": "Bridgekeeper Mags",
+		"shopper_role": "ruin_maniac",
+		"shopper_line": "See those little dents in the brass rail? Every challenger taps it twice on the way in. Once for luck, once for the partner who got them here.",
+		"greeting": "Crossing to the Council? Check your Revives. My brother packed six lunches and forgot the medicine.",
+	},
 	"drakeperch_elite_mart": {
 		"title": "PTEROS PEAK ELITE MART",
 		"subtitle": "CHAMPION-GRADE SUPPLIES",
 		"shopper_name": "Veteran Ace Rhea",
 		"shopper_role": "odessa",
-		"shopper_line": "Full Restores, Max Potions, and Ultra Balls—only top-shelf League supplies make it up the cliffs to Pteros Peak!",
+		"shopper_line": "I kept trying to outrun Ramona’s dragons. Then my slow old Aggron took a hit and got in a Bullet Punch. I bought him the whole berry basket.",
+		"greeting": "Training for the vault? The last lift brought Hyper Potions and Revives. We keep them by the till.",
 	},
 	"rimwatch_supply_tent": {
 		"title": "RIMWATCH EXPEDITION SUPPLY",
@@ -2349,6 +2358,8 @@ func _resolve_city_medbay_profile() -> Dictionary:
 
 func _resolve_city_techmart_profile() -> Dictionary:
 	var bid := _resolve_active_building_id()
+	if bid == "drakeperch_tech_mart":
+		bid = "drakeperch_elite_mart"
 	if CITY_TECHMART_PROFILES.has(bid):
 		return (CITY_TECHMART_PROFILES[bid] as Dictionary).duplicate(true)
 	var zid := str(GameState.current_zone_id).strip_edges().to_lower() if GameState != null else ""
@@ -3013,6 +3024,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	clerk.name = "TechMartClerk"
 	clerk.shop_title = str(tprof.get("title", "KINDLE ISLES TRADING POST"))
 	clerk.use_warm_greeting = true
+	clerk.greeting = str(tprof.get("greeting", "Welcome! What do you need for the road?"))
 	clerk.accent = accent_color
 	clerk.secondary = secondary_accent
 	clerk.pixel_font = pixel_font
@@ -3053,10 +3065,10 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	browser.pixel_font = pixel_font
 	browser.speaker_name_override = str(tprof.get("shopper_name", "Traveling Shopper"))
 	browser.custom_line_override = str(tprof.get("shopper_line", ""))
-	browser.position = Vector2(6.0, 14.0)
+	browser.position = Vector2(42.0, 43.0)
 	browser.enable_stroll = true
 	browser.stroll_axis = Vector2.DOWN
-	browser.stroll_dist_px = 14.0
+	browser.stroll_dist_px = 8.0
 	browser.set_meta("character_role", str(tprof.get("shopper_role", "ruin_maniac")))
 	browser.set_meta("base_facing", Vector2.RIGHT)
 	parent.add_child(browser)
@@ -3068,10 +3080,10 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	shopper2.pixel_font = pixel_font
 	shopper2.speaker_name_override = "Rookie Shopper Pip" if second_role == "youngster" else "Field Scout Talia"
 	shopper2.custom_line_override = "If you buy 10 Poké Balls at once or check the Field Gear shelves, you'll never get caught short when a Shiny pops up!"
-	shopper2.position = Vector2(-34.0, 36.0)
+	shopper2.position = Vector2(-40.0, 48.0)
 	shopper2.enable_stroll = true
 	shopper2.stroll_axis = Vector2.RIGHT
-	shopper2.stroll_dist_px = 12.0
+	shopper2.stroll_dist_px = 8.0
 	shopper2.set_meta("character_role", second_role)
 	shopper2.set_meta("base_facing", Vector2.LEFT)
 	parent.add_child(shopper2)
@@ -3638,6 +3650,7 @@ class _TechMartClerk extends StaticBody2D:
 
 	var shop_title: String = "OCHRE TOWN TECH-MART"
 	var use_warm_greeting: bool = false
+	var greeting := ""
 	var accent: Color = Color(0.22, 0.72, 1.0)
 	var secondary: Color = Color(1.0, 0.82, 0.26)
 	var pixel_font: Font = null
@@ -3653,7 +3666,10 @@ class _TechMartClerk extends StaticBody2D:
 			add_to_group("interactables")
 		var col := CollisionShape2D.new()
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(26.0, 52.0) if use_warm_greeting else Vector2(52.0, 20.0)
+		# Match the 2.34 × 0.64 m till in the HD-2D room at 32 px per metre.
+		shape.size = Vector2(74.0, 20.0) if use_warm_greeting else Vector2(52.0, 20.0)
+		if use_warm_greeting:
+			col.position.y = 5.0
 		col.shape = shape
 		add_child(col)
 
@@ -3693,6 +3709,8 @@ class _TechMartClerk extends StaticBody2D:
 		var dlg := DialogueDatabase.get_dialogue("medbay_mart_clerk")
 		var lines: PackedStringArray = dlg.get("lines", PackedStringArray(["Welcome! Stocking up on Poké Balls or Medicine before heading out to Route 1?"])) as PackedStringArray
 		var msg := str(lines[0]) if not lines.is_empty() else "Welcome! Stocking up on Poké Balls or Medicine before heading out to Route 1?"
+		if not greeting.is_empty():
+			msg = greeting
 		_greeting_layer = CanvasLayer.new()
 		_greeting_layer.name = "TechMartGreetingLayer"
 		_greeting_layer.layer = 66

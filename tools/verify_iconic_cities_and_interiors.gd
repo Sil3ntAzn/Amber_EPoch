@@ -216,6 +216,8 @@ func _run_all() -> void:
 	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "cycad_treehouse_west", "TREEHOUSE")
 	await _verify_interior_boot("res://overworld/interiors/med_bay_interior.tscn", "ochrebasin_med_bay", "OCHRE TOWN")
 	await _verify_interior_boot("res://overworld/interiors/tech_mart_interior.tscn", "sparkcrag_commerce_tower_se", "COMMERCE")
+	await _verify_interior_boot("res://overworld/interiors/tech_mart_interior.tscn", "drakeperch_tech_mart", "PTEROS PEAK")
+	await _verify_interior_boot("res://overworld/interiors/tech_mart_interior.tscn", "citadel_approach_tech_mart", "SKYBRIDGE")
 	await _verify_interior_boot("res://scenes/interiors/ObsidianSyndicateHQ.tscn", "obsidian_syndicate_hq", "PRESERVATION SOCIETY")
 
 	print("----------------------------------------------------------------------")
