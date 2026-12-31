@@ -719,7 +719,9 @@ func _draw() -> void:
 	draw_rect(Rect2(10, 10, 364, 220), INK)
 	draw_rect(Rect2(11, 11, 362, 218), GOLD, false, 1)
 	draw_rect(Rect2(15, 15, 354, 28), Color("#203746"))
-	var location_name := str(OverworldManager.get_map_node(origin).get("display_name", origin.capitalize()))
+	var location_name := zone.display_name.strip_edges()
+	if location_name.is_empty():
+		location_name = str(OverworldManager.get_map_node(origin).get("display_name", origin.capitalize()))
 	_text(Vector2(24, 34), "FIELD KIT   /   " + ("NAUTILUS" if page == "reef" else location_name.to_upper()), GOLD, 256, 12)
 	_text(Vector2(275, 33), "%d / 8  EMBLEMS" % GameState.get_cleared_trials_count(), MINT, 92)
 	if not transit.is_empty():

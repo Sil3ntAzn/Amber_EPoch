@@ -789,6 +789,31 @@ func close_dialogue() -> void:
 		landmark_dialogue_closed.emit()
 
 
+func handle_lift_key(event: InputEvent, lift: DormantAmberLift) -> bool:
+	if not is_instance_valid(lift) or input_locked or is_instance_valid(_modal_layer) or is_instance_valid(_dialogue_layer):
+		return false
+	if not (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_L):
+		return false
+	get_viewport().set_input_as_handled()
+	# A remote cliff station in the starter town must not skip the journey to Pteros.
+	if lift.lift_id == "lift_cycad_drakeperch" and not GameState.is_zone_visited("drakeperch"):
+		show_bronze_dialogue("CLIFF LIFT", "LOCKED", "Visit Pteros Peak first. The crew there needs to release the brake.")
+		return true
+	if lift.is_unlocked:
+		lift.ride_lift(perform_scene_change or is_live_standalone_scene())
+	elif lift.try_unlock_lift().get("ok", false):
+		show_bronze_dialogue(lift.display_name, "POWER RESTORED", "Your partner lights the relay. The cable pulls taut. Press L again to ride.")
+	else:
+		for info in QuestManager.AMBER_LIFT_REGISTRY:
+			if info.lift_id == lift.lift_id:
+				launch_landmark_battle({
+					"mode": "wild", "can_catch": true, "nest_lift": lift.lift_id,
+					"enemy_creature": GameState.create_creature(info.nest_species, info.nest_level),
+				}, perform_scene_change or is_live_standalone_scene())
+				break
+	return true
+
+
 func add_action_hint_bar(hint_text: String) -> PanelContainer:
 	if not is_instance_valid(_hud_layer):
 		return null

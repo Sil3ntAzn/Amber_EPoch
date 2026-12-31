@@ -37,15 +37,15 @@ func _ready() -> void:
 func _refresh_foundry_hint_bar() -> void:
 	var open_b := get_disabled_barrier_count()
 	if not get_undefeated_raid_grunt_ids().is_empty():
-		add_action_hint_bar("[E] BATTLE FOUNDRY GRUNTS  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] BATTLE FOUNDRY GRUNTS  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT")
 	elif open_b < laser_barriers.size():
-		add_action_hint_bar("[E] VENT PRESSURE VALVE (%d/2 GRIDS)  ·  [T] LOOT  ·  [ESC] EXIT" % open_b)
+		add_action_hint_bar("[E] VENT PRESSURE VALVE (%d/2 GRIDS)  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT" % open_b)
 	elif SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() < 2:
-		add_action_hint_bar("[E] CONFRONT BRIGGS & EXCAVATOR DOT  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] CONFRONT BRIGGS & EXCAVATOR DOT  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT")
 	elif not apexes_rescued:
-		add_action_hint_bar("[E] RESCUE CAPTURED APEXES  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] RESCUE CAPTURED APEXES  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT")
 	else:
-		add_action_hint_bar("[E] INSPECT CONTAINMENT BAY  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] INSPECT CONTAINMENT BAY  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -240,6 +240,8 @@ func complete_apex_rescue() -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if handle_lift_key(event, amber_lift):
+		return
 	if is_instance_valid(_dialogue_layer):
 		super._unhandled_input(event)
 		return

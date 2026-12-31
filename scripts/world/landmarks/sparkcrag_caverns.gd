@@ -42,13 +42,13 @@ func _ready() -> void:
 func _refresh_caverns_hint_bar() -> void:
 	var bridged := get_bridged_boulder_count()
 	if bridged < magnet_boulders.size():
-		add_action_hint_bar("[E] PUSH MAGNET BOULDER (%d/3)  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT" % bridged)
+		add_action_hint_bar("[E] PUSH MAGNET BOULDER (%d/3)  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT" % bridged)
 	elif not get_undefeated_raid_grunt_ids().is_empty():
-		add_action_hint_bar("[E] BATTLE RIG GUARD  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] BATTLE RIG GUARD  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT")
 	elif GameState != null and bool(GameState.get_flag("sparkcrag_caverns_korr_defeated", false)):
-		add_action_hint_bar("[E] INSPECT RIG  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] INSPECT RIG  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT")
 	else:
-		add_action_hint_bar("[E] CONFRONT FOREMAN ANGUS  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] CONFRONT FOREMAN ANGUS  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT")
 
 
 func _try_auto_roamer_cutscene() -> void:
@@ -308,6 +308,8 @@ func trigger_admin_korr_battle(do_scene_change: bool = false) -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if handle_lift_key(event, amber_lift):
+		return
 	if is_instance_valid(_dialogue_layer):
 		super._unhandled_input(event)
 		return

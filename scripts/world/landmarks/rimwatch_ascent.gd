@@ -39,7 +39,7 @@ func _ready() -> void:
 
 func _refresh_rimwatch_hint_bar() -> void:
 	var nxt := "[E] GAUNTLET %d/3" % (cleared_gauntlet_count + 1) if cleared_gauntlet_count < 3 else "[E] ENTER AMPHITHEATER"
-	add_action_hint_bar("%s  ·  [W] WALKING WAKE  ·  [R] RAGING BOLT  ·  [T] TREASURE  ·  [ESC] EXIT" % nxt)
+	add_action_hint_bar("%s  ·  [W] WALKING WAKE  ·  [R] RAGING BOLT  ·  [T] TREASURE  ·  [L] LIFT  ·  [ESC] EXIT" % nxt)
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -247,6 +247,8 @@ func proceed_to_amphitheater(do_scene_change: bool = false) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if handle_lift_key(event, amber_lift):
+		return
 	if is_instance_valid(_dialogue_layer):
 		super._unhandled_input(event)
 		return

@@ -843,6 +843,31 @@ func complete_quest(quest_id: String, show_toast: bool = true) -> Dictionary:
 # PER-POI PERSISTENT STATE FLAGS & DORMANT AMBER-LIFTS
 # ==============================================================================
 
+# A real victory returns via GameState after the hall scene has been freed.
+# Keep the day and distinct seats together so a retry never pays twice.
+func feast_wins() -> Array:
+	var feast: Dictionary = get_poi_flag("hearthstone_feast", {})
+	if int(feast.get("day", -1)) != get_daily_seed_day():
+		return []
+	return feast.get("seats", []).duplicate()
+
+
+func record_feast_victory(context: Dictionary) -> bool:
+	var seat := int(context.get("feast_seat", -1))
+	var day := get_daily_seed_day()
+	var relic := str(context.get("reward_relic_id", ""))
+	var wins := feast_wins()
+	if seat < 0 or seat >= 3 or seat in wins or relic.is_empty() or int(context.get("feast_day", -1)) != day:
+		return false
+	wins.append(seat)
+	set_poi_flag("hearthstone_feast", {"day": day, "seats": wins})
+	GameState.bag[relic] = int(GameState.bag.get(relic, 0)) + 1
+	if wins.size() == 3:
+		set_poi_flag("hearthstone_last_cleared_day", day)
+		complete_quest("side_hearthstone_mess_hall", false)
+	return true
+
+
 func get_poi_flag(flag_key: String, default_val: Variant = false) -> Variant:
 	if GameState == null:
 		return default_val
@@ -885,7 +910,7 @@ func unlock_amber_lift(lift_id: String, show_toast: bool = true) -> Dictionary:
 	set_poi_flag("lift_unlocked_" + key, true)
 	# Register destination zone as visited & shortcut-accessible in FastTravelManager/GameState!
 	if GameState != null:
-		GameState.mark_zone_visited(str(def["to_zone"]), true, false)
+		GameState.mark_zone_visited(str(def["to_zone"]), false, false)
 	var unlocked_cnt := get_unlocked_amber_lift_count()
 	if not already:
 		if not is_quest_active("side_dormant_amber_lifts") and not is_quest_completed("side_dormant_amber_lifts"):

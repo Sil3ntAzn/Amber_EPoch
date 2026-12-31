@@ -19,6 +19,8 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 	if League.SEATS.has(key):
 		var seat: Dictionary = League.SEATS[key]
 		return ["league_" + key, seat.theme, seat.light]
+	if ctx.get("legendary_species_id") == "quetzalquaza":
+		return GYMS[8]
 	var id := str(ctx.get("trainer_id", ""))
 	if ctx.get("is_dojo_training", false) or ctx.get("is_dojo_rematch", false):
 		return ["dojo", "triassic_stadium", "AFTERNOON_GOLDEN"]

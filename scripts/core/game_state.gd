@@ -3917,6 +3917,8 @@ var fossil_walls_excavated: int = 0
 var best_preserve_catch_run: int = 0
 var tower_total_wins: int = 0
 var factory_best_streak: int = 0
+# Only the immediate battle return can offer a rental exchange.
+var pending_rental_exchange: Dictionary = {}
 var warden_cups_won: int = 0
 var resin_trees_harvested_day: Dictionary = {}
 var safari_preserve_state: Dictionary = {
@@ -5495,6 +5497,7 @@ func from_save_dict(raw_data: Dictionary) -> void:
 
 	# Seven Side Activities (Fossil Dig, Resin Trees, Safari Preserve, Secret Base, Factory, Warden Cup)
 	fossil_walls_excavated = maxi(0, int(data.get("fossil_walls_excavated", 0)))
+	pending_rental_exchange.clear()
 	factory_best_streak = maxi(0, int(data.get("factory_best_streak", 0)))
 	warden_cups_won = maxi(0, int(data.get("warden_cups_won", 0)))
 	resin_trees_harvested_day = (data.get("resin_trees_harvested_day", {}) as Dictionary).duplicate(true) if data.get("resin_trees_harvested_day") is Dictionary else {}
@@ -6728,6 +6731,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 	fossil_walls_excavated = 0
 	best_preserve_catch_run = 0
 	tower_total_wins = 0
+	pending_rental_exchange.clear()
 	factory_best_streak = 0
 	warden_cups_won = 0
 	resin_trees_harvested_day.clear()
@@ -16815,11 +16819,17 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		var sim_bp := int(battle_context.get("bp_reward", 0))
 		if did_win and sim_bp > 0:
 			add_battle_points(sim_bp, false)
-		if bool(battle_context.get("is_battle_factory", false)) and did_win:
-			factory_best_streak = maxi(factory_best_streak, 1)
-			if QuestManager != null:
-				QuestManager.set_poi_flag("proving_pit_rental_streak", maxi(int(QuestManager.get_poi_flag("proving_pit_rental_streak", 0)), 1))
-				QuestManager.complete_quest("side_proving_pit_rental", false)
+		if bool(battle_context.get("is_battle_factory", false)):
+			pending_rental_exchange.clear()
+			if did_win:
+				var streak := int(battle_context.get("rental_streak", 0)) + 1
+				factory_best_streak = maxi(factory_best_streak, streak)
+				if battle_context.has("rental_draft"):
+					pending_rental_exchange = battle_context.rental_draft.duplicate(true)
+					pending_rental_exchange["streak"] = streak
+				if QuestManager != null:
+					QuestManager.set_poi_flag("proving_pit_rental_streak", factory_best_streak)
+					QuestManager.complete_quest("side_proving_pit_rental", false)
 		if is_tower_run_active or not tower_party_backup.is_empty():
 			restore_tower_party_backup()
 			is_tower_run_active = false
@@ -16872,6 +16882,10 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		if not vic_flag.is_empty():
 			set_flag(vic_flag, true, false)
 		if QuestManager != null:
+			if battle_context.has("nest_lift"):
+				QuestManager.unlock_amber_lift(str(battle_context.nest_lift), false)
+			if battle_context.get("landmark_id") == "hearthstone_mess_hall":
+				QuestManager.record_feast_victory(battle_context)
 			var poi_max_v: Variant = battle_context.get("poi_flag_max_on_victory", {})
 			if poi_max_v is Dictionary:
 				for pfk_raw in (poi_max_v as Dictionary).keys():
@@ -19465,12 +19479,12 @@ const QUEST_TO_MAP_ZONES: Dictionary = {
 	"msq_act3_worldhearth_descent": ["geyserwind_hall"],
 	"msq_act3_circuit_amphitheater": ["rimwatch_camp", "epoch_citadel_hub"],
 	"side_worldhearth_observatory": ["worldhearth_observatory", "geyserwind_hall"],
-	"side_hearthstone_mess_hall": ["hearthstone_mess_hall", "rimwatch_camp"],
-	"side_obsidian_ossuary": ["obsidian_ossuary"],
+	"side_hearthstone_mess_hall": ["hearthstone_mess_hall", "ochrebasin"],
+	"side_obsidian_ossuary": ["obsidian_ossuary", "caldera_flats"],
 	"side_kindle_museum_critters": ["kindle_museum", "amberlink_hub"],
 	"side_dormant_amber_lifts": ["sparkcrag"],
 	"side_gilded_anomaly": ["gilded_anomaly_outskirts", "basalt_haven"],
-	"side_proving_pit_rental": ["proving_pit", "fernhollow"],
+	"side_proving_pit_rental": ["proving_pit_rental", "proving_pit", "drakeperch"],
 	"side_basalt_haven_outpost": ["basalt_haven_outpost", "basalt_haven"],
 	"operation_synapse": ["basalt_chasm_chrono_rift", "basalt_haven"],
 }
@@ -19478,7 +19492,7 @@ const QUEST_TO_MAP_ZONES: Dictionary = {
 const MISSION_TO_MAP_ZONES: Dictionary = {
 	"mission_wake_chonk": ["route_1", "route_1_triassic_basin", "basalt_haven"],
 	"mission_paleo_bike": ["fernhollow"],
-	"mission_spiritomb_cairn": ["obsidian_ossuary"],
+	"mission_spiritomb_cairn": ["obsidian_ossuary", "caldera_flats"],
 	"mission_sun_plume_covenant": ["cycad_spire"],
 }
 
@@ -19500,6 +19514,21 @@ func field_objective(entry: Dictionary) -> Dictionary:
 			zones = [trails.location(guardian_id, stage)]
 			detail = format_story_text(detail)
 	match id:
+		"side_dormant_amber_lifts":
+			zones = []
+			var stops: Array[String] = []
+			for stop in [
+				["lift_basalt_sparkcrag", "sparkcrag", "Galvona Caverns"],
+				["lift_ochre_ashcradle", "ashcradle", "Kilnwick Foundry"],
+				["lift_cycad_drakeperch", "basalt_haven", "Gilded Trail"],
+				["lift_frost_rimwatch", "rimwatch_camp", "Rimwatch Ascent"]
+			]:
+				if not QuestManager.is_amber_lift_unlocked(stop[0]):
+					zones.append(stop[1])
+					stops.append(stop[2])
+			detail = "Press L with an Electric partner or clear the nest. Remaining lifts • " + ", ".join(stops)
+		"side_hearthstone_mess_hall":
+			detail = "Ochre Town • Win all three courses at the Mess Hall today (%d/3)." % QuestManager.feast_wins().size()
 		"side_mover_cup":
 			var stages: Array = preload("res://scripts/quests/mover_cup.gd").STAGES
 			if stage >= 0 and stage < stages.size():

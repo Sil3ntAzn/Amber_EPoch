@@ -312,7 +312,8 @@ func open_daily_mess_hall_menu() -> CanvasLayer:
 	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 2.0, 6.0, 2.0))
 	hdr.add_child(pill)
 	var pl := Label.new()
-	pl.text = "3 COURSES · RARE RELIC REWARD"
+	var wins := QuestManager.feast_wins()
+	pl.text = "%d/3 COURSES CLEARED" % wins.size()
 	pl.add_theme_font_override("font", fnt)
 	pl.add_theme_font_size_override("font_size", 5)
 	pl.add_theme_color_override("font_color", Color("#76F4FF"))
@@ -393,7 +394,7 @@ func open_daily_mess_hall_menu() -> CanvasLayer:
 		nvb.add_child(crs)
 
 		var rw := Label.new()
-		rw.text = "REWARD: " + str(g["relic_label"]).to_upper()
+		rw.text = ("EARNED: " if i in wins else "REWARD: ") + str(g["relic_label"]).to_upper()
 		rw.add_theme_font_override("font", fnt)
 		rw.add_theme_font_size_override("font_size", 5)
 		rw.add_theme_color_override("font_color", Color("#74F2A8"))
@@ -409,7 +410,7 @@ func open_daily_mess_hall_menu() -> CanvasLayer:
 		q_lbl.add_theme_color_override("font_color", Color("#D8CEBC"))
 		cvb.add_child(q_lbl)
 
-		var ch_btn := build_bronze_button("CHALLENGE", i == current_course_index, Vector2(68.0, 14.0))
+		var ch_btn := build_bronze_button("REMATCH" if i in wins else "CHALLENGE", i not in wins, Vector2(68.0, 14.0))
 		ch_btn.name = "ChallengeGuestBtn_%d" % i
 		var cap_i := i
 		ch_btn.pressed.connect(func() -> void:
@@ -451,6 +452,8 @@ func challenge_daily_guest(guest_slot: int, do_scene_change: bool = false) -> Di
 		"arena_theme": "triassic_stadium",
 		"battle_bgm": "battle_apex_warden",
 		"party_roster": roster,
+		"feast_day": QuestManager.get_daily_seed_day(),
+		"feast_seat": idx,
 		"reward_relic_id": str(g["relic_reward"]),
 		"landmark_id": landmark_id,
 		"return_scene_path": "res://scenes/pois/HearthstoneMessHall.tscn",
@@ -489,11 +492,8 @@ func claim_daily_gauntlet_relic(guest_slot: int = 0) -> Dictionary:
 	var g: Dictionary = todays_guests[idx]
 	var relic_id := str(g["relic_reward"])
 	var day_num := QuestManager.get_daily_seed_day() if QuestManager != null else 1
-	if GameState != null:
-		GameState.bag[relic_id] = int(GameState.bag.get(relic_id, 0)) + 1
-	if QuestManager != null:
-		QuestManager.set_poi_flag("hearthstone_last_cleared_day", day_num)
-		QuestManager.complete_quest("side_hearthstone_mess_hall", true)
+	if not QuestManager.record_feast_victory({"feast_day": day_num, "feast_seat": idx, "reward_relic_id": relic_id}):
+		return {"ok": false, "reason": "already_claimed"}
 	daily_gauntlet_reward_claimed.emit(day_num, relic_id)
 	return { "ok": true, "day": day_num, "relic_id": relic_id, "guest": str(g["name"]) }
 

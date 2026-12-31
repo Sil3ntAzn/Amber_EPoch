@@ -29,6 +29,7 @@ func _ready() -> void:
 	landmark_subtitle = "THE GILDED ANOMALY TRAIL"
 	super._ready()
 	_build_gilded_encounter_data()
+	add_action_hint_bar("[E] GOLDEN TRACKS  ·  [L] LIFT  ·  [ESC] EXIT")
 	if QuestManager != null:
 		footprints_followed = int(QuestManager.get_poi_flag("gilded_footprints_followed", 0))
 		shiny_triggered = bool(QuestManager.get_poi_flag("gilded_anomaly_triggered", false))
@@ -188,6 +189,8 @@ func get_exit_destination() -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if handle_lift_key(event, amber_lift):
+		return
 	if not is_instance_valid(_dialogue_layer) and not is_instance_valid(_modal_layer) and not input_locked:
 		var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 		if not pressed and event is InputEventKey:

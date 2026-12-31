@@ -147,6 +147,10 @@ func _ready() -> void:
 	add_child(tower_manager)
 	super._ready()
 	roll_draft_pool(0)
+	if is_live_standalone_scene() and not GameState.pending_rental_exchange.is_empty():
+		resume_exchange(GameState.pending_rental_exchange)
+		GameState.pending_rental_exchange = {}
+		open_rental_draft_ui.call_deferred()
 	if QuestManager != null and not QuestManager.is_quest_completed("side_proving_pit_rental"):
 		if not QuestManager.is_quest_active("side_proving_pit_rental"):
 			QuestManager.start_quest("side_proving_pit_rental", false)
@@ -269,7 +273,19 @@ func roll_draft_pool(seed_offset: int = 0) -> Array[Dictionary]:
 	return draft_pool.duplicate(true)
 
 
+func resume_exchange(result: Dictionary) -> void:
+	active_rental_team.assign(result.team.duplicate(true))
+	last_opponent_team.assign(result.rivals.duplicate(true))
+	current_streak = result.streak
+	draft_pool.assign(active_rental_team + last_opponent_team)
+	selected_indices = [0, 1, 2]
+
+
 func toggle_draft_pick(pool_index: int) -> Array[int]:
+	if current_streak > 0 and not selected_indices.has(pool_index):
+		# First row is yours. At most one card from the defeated opponent.
+		if pool_index >= 3 and selected_indices.any(func(i: int) -> bool: return i >= 3):
+			return selected_indices.duplicate()
 	if pool_index < 0 or pool_index >= draft_pool.size():
 		return selected_indices.duplicate()
 	if selected_indices.has(pool_index):
@@ -287,12 +303,17 @@ func confirm_draft_team(do_scene_change: bool = false) -> Dictionary:
 	active_rental_team.clear()
 	for idx in selected_indices:
 		active_rental_team.append((draft_pool[idx] as Dictionary).duplicate(true))
-	# Build first opponent team of 3 distinct Lv.50 creatures eligible for post-win 1-for-1 swap!
-	last_opponent_team = [
-		GameState.create_creature("fulgurops", 50),
-		GameState.create_creature("gildodon", 50),
-		GameState.create_creature("verdalo", 50),
+	var visitors := [
+		["fulgurops", "gildodon", "verdalo"],
+		["flygon", "aggron", "monsoodon"],
+		["gyarados", "tyrantrum", "ashenmaw"],
+		["quillark", "pyrodon", "ankylith"],
 	]
+	last_opponent_team.clear()
+	for species in visitors[current_streak % visitors.size()]:
+		var rival := GameState.create_creature(species, 50)
+		rival["rental_tag"] = "CHALLENGER"
+		last_opponent_team.append(rival)
 	rental_team_locked.emit(active_rental_team.duplicate(true))
 	if do_scene_change and GameState != null:
 		if GameState.tower_party_backup.is_empty():
@@ -306,7 +327,9 @@ func confirm_draft_team(do_scene_change: bool = false) -> Dictionary:
 		"is_battle_tower": true,
 		"is_battle_factory": true,
 		"is_simulated_bout": true,
-		"trainer_id": "proving_pit_rental_r1",
+		"rental_draft": {"team": active_rental_team.duplicate(true), "rivals": last_opponent_team.duplicate(true)},
+		"rental_streak": current_streak,
+		"trainer_id": "proving_pit_rental_r%d" % (current_streak + 1),
 		"trainer_name": "Rental Ace Renn",
 		"arena_theme": "triassic_stadium",
 		"battle_bgm": "battle_trainer",
@@ -319,6 +342,8 @@ func confirm_draft_team(do_scene_change: bool = false) -> Dictionary:
 
 func execute_post_win_opponent_swap(my_slot_idx: int, opp_slot_idx: int) -> Dictionary:
 	## Swaps 1 rental creature for 1 creature from the defeated opponent's team after a win!
+	if current_streak < 1:
+		return {"ok": false, "reason": "win_required"}
 	if my_slot_idx < 0 or my_slot_idx >= active_rental_team.size():
 		return { "ok": false, "reason": "invalid_my_slot" }
 	if opp_slot_idx < 0 or opp_slot_idx >= last_opponent_team.size():
@@ -328,13 +353,8 @@ func execute_post_win_opponent_swap(my_slot_idx: int, opp_slot_idx: int) -> Dict
 	incoming["hp"] = int(incoming.get("max_hp", 145))
 	var in_name := str(incoming.get("display_name", str(incoming.get("species_id", "")).capitalize()))
 	active_rental_team[my_slot_idx] = incoming
-	current_streak += 1
-	if GameState != null:
-		GameState.factory_best_streak = maxi(GameState.factory_best_streak, current_streak)
-		GameState.add_battle_points(12, false)
-	if QuestManager != null:
-		QuestManager.set_poi_flag("proving_pit_rental_streak", current_streak)
-		QuestManager.complete_quest("side_proving_pit_rental", true)
+	selected_indices.assign([0, 1, 2])
+	selected_indices[my_slot_idx] = opp_slot_idx + 3
 	opponent_swap_completed.emit(out_name, in_name, active_rental_team.duplicate(true))
 	return {
 		"ok": true,
@@ -396,7 +416,7 @@ func open_rental_draft_ui() -> CanvasLayer:
 	vb.add_child(hdr)
 
 	var tl := Label.new()
-	tl.text = "RENTAL DRAFT POOL — SELECT 3 PARTNERS (LV.50)"
+	tl.text = "STREAK %d  •  YOUR TEAM ABOVE, RIVALS BELOW" % current_streak if current_streak > 0 else "RENTAL DRAFT POOL — SELECT 3 PARTNERS (LV.50)"
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.clip_text = true
 	tl.add_theme_font_override("font", fnt)
@@ -481,7 +501,7 @@ func open_rental_draft_ui() -> CanvasLayer:
 		chb.add_child(ivb)
 
 		var nm := Label.new()
-		nm.text = ("%s%s" % ["★ " if picked else "", str(mon["display_name"]).to_upper()])
+		nm.text = ("%s%s" % ["★ " if picked else "", str(mon.get("display_name", mon.get("species_id", ""))).to_upper()])
 		nm.clip_text = true
 		nm.add_theme_font_override("font", fnt)
 		nm.add_theme_font_size_override("font_size", 5)
@@ -530,7 +550,7 @@ func open_rental_draft_ui() -> CanvasLayer:
 	vb.add_child(foot)
 
 	var hint := Label.new()
-	hint.text = "SWAP 1 CREATURE FROM OPPONENT AFTER EACH WIN • +12 BP"
+	hint.text = "KEEP ALL OR REPLACE ONE PICK WITH A RIVAL" if current_streak else "ONE SWAP AFTER EACH WIN • +12 BP"
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hint.clip_text = true

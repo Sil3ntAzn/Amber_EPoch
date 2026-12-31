@@ -328,6 +328,9 @@ func _run() -> void:
 	await _capture("80f_proving_pit_rental_draft.png")
 	QuestManager.dismiss_quest_toast()
 	var lock_res := pp_scene.confirm_draft_team()
+	GameState.resolve_battle_exit("win", lock_res.battle_context, false)
+	pp_scene.resume_exchange(GameState.pending_rental_exchange)
+	GameState.pending_rental_exchange = {}
 	var swap_res := pp_scene.execute_post_win_opponent_swap(2, 0)
 	_assert_ok(bool(lock_res.get("ok", false)) and bool(swap_res.get("ok", false)) and int(swap_res.get("streak", 0)) == 1, "ProvingPitRental 3-pick draft & post-win opponent swap verified")
 	pp_scene.queue_free()

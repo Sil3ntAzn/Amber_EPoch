@@ -24,6 +24,10 @@ var _t: float = 0.0
 
 
 func _ready() -> void:
+	# Landmark stations face back down the line. Use this platform's actual terminus.
+	var scene := "res://scenes/overworld/%s.tscn" % destination_zone_id
+	if ResourceLoader.exists(scene):
+		destination_scene_path = scene
 	is_unlocked = QuestManager != null and QuestManager.is_amber_lift_unlocked(lift_id)
 	_build_visuals()
 	_apply_visual_state()

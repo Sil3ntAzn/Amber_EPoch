@@ -74,9 +74,10 @@ func _run_all() -> void:
 	var legacy_hits: Array[String] = []
 	for lp in ["res://data/gyms_elite4_champion.json", "res://data/mesozoic_dex_151.json", "res://data/pangea_region_map.json", "res://overworld/living_towns_populator.gd", "res://data/world_progression.json"]:
 		var txt := FileAccess.get_file_as_string(lp)
-		if txt.contains("Dr. March") or txt.contains("Rival Rowan") or txt.contains("master_amber_orb"):
+		# The director is Dr. March. Vesper survives only as the sprite key.
+		if txt.contains("Dr. Vesper") or txt.contains("Rival Rowan") or txt.contains("master_amber_orb"):
 			legacy_hits.append(lp)
-	_chk("2b. Zero legacy Dr. March / Rival Rowan / master_amber_orb leftovers", legacy_hits.is_empty(), str(legacy_hits))
+	_chk("2b. Zero legacy Dr. Vesper / Rival Rowan / master_amber_orb leftovers", legacy_hits.is_empty(), str(legacy_hits))
 
 	# 3. WorldProgression all 22 town quests (storage_box fusion fix, total_fusions_created, paleo bike, watering pail, master_ball)
 	GameState.reset_for_new_game(false, "")
@@ -186,6 +187,9 @@ func _run_all() -> void:
 	pp.toggle_draft_pick(2)
 	await _snap("v1617_03_proving_pit_rental_draft.png")
 	var lock_res := pp.confirm_draft_team(false)
+	GameState.resolve_battle_exit("win", lock_res.battle_context, false)
+	pp.resume_exchange(GameState.pending_rental_exchange)
+	GameState.pending_rental_exchange = {}
 	var swap_res := pp.execute_post_win_opponent_swap(0, 0)
 	_chk("6c. Proving Pit Rental Draft select 3 -> lock squad -> post-win swap completes side_proving_pit_rental",
 		bool(lock_res.get("ok", false)) and bool(swap_res.get("ok", false)) and QuestManager.is_quest_completed("side_proving_pit_rental")
