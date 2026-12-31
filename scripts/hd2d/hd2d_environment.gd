@@ -561,10 +561,11 @@ static func build_world_env_and_sun(
 
 	# Subtle HD-2D Tilt-Shift Depth-of-Field (far blur dialed back ~30% so upper-row landmarks stay crisp!)
 	var cam_attr := CameraAttributesPractical.new()
-	cam_attr.dof_blur_far_enabled = true
+	var supports_dof := RenderingServer.get_rendering_device() != null
+	cam_attr.dof_blur_far_enabled = supports_dof
 	cam_attr.dof_blur_far_distance = focus_dist + 8.6
 	cam_attr.dof_blur_far_transition = 10.5
-	cam_attr.dof_blur_near_enabled = true
+	cam_attr.dof_blur_near_enabled = supports_dof
 	cam_attr.dof_blur_near_distance = maxf(1.8, focus_dist - 4.8)
 	cam_attr.dof_blur_near_transition = 3.0
 	cam_attr.dof_blur_amount = 0.044

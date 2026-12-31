@@ -118,8 +118,9 @@ facing_dir = Vector2(1, 0)
 sight_range_px = 156.0
 prize_money = 4600
 party_roster = Array[Dictionary]([{ "species_id": "gengar", "level": 78 }, { "species_id": "metagross", "level": 80 }])
-intro_lines = Array[String](["5% Wild-Fusion Distortion waves ripple across this whole island!"])
-defeated_lines = Array[String](["Mewtwo awaits inside Sanctuary Shrine #4 to the northeast."])
+intro_lines = Array[String](["Nova built a meter to count rift echoes. It keeps counting one more person than we brought."])
+in_battle_defeat_line = "It counted the shadow. Of course."
+defeated_lines = Array[String](["The fourth shrine is northeast. If a shadow gets there before you do, let it knock first."])
 
 [node name="SpireAceNova" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(560, 352)
@@ -130,8 +131,9 @@ facing_dir = Vector2(-1, 0)
 sight_range_px = 156.0
 prize_money = 5000
 party_roster = Array[Dictionary]([{ "species_id": "scizor", "level": 80 }, { "species_id": "charizard", "level": 82 }])
-intro_lines = Array[String](["Only elite Splicers reach the top of Conduit Spire!"])
-defeated_lines = Array[String](["Clean execution! Apex Sanctum lies right across the northern skybridge."])
+intro_lines = Array[String](["Corvus says my meter is haunted. It's calibrated to the gram. Whatever's haunting it weighs exactly two grams."])
+in_battle_defeat_line = "Two grams lighter! Where did it go?"
+defeated_lines = Array[String](["Take the northern skybridge to Apex Sanctum. If your bag gets heavier, tell our guest I miss it."])
 
 [node name="ConduitSpirePuzzleAnchor1" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(288, 224)

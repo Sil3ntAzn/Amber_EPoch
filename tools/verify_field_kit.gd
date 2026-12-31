@@ -1,0 +1,157 @@
+extends Node
+const Kit = preload("res://ui/field_kit.gd")
+var errors := 0
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		printerr("[FAIL] " + label)
+		errors += 1
+	else:
+		print("[PASS] ", label)
+
+
+func shot(id: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("res://_visual_check/field_" + id + ".png")
+
+
+func _run() -> void:
+	GameState.reset_for_new_game(false)
+	GameState.select_starter("finnyx", false)
+	ZoneManager.auto_launch_roamer_battles = false
+	for i in 4:
+		GameState.complete_apex_trial(GameState.APEX_TRIALS[i].trial_id, false)
+	GameState.party = [GameState.create_creature("finnyx", 26), GameState.create_creature("pteravolt", 28)]
+	for mon in GameState.party:
+		mon.moves = ["tackle", "growl"]
+	var z := (load("res://scenes/overworld/tideglass_cove.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(z)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var kit := Kit.new()
+	kit.open(z)
+	await shot("home")
+	var stops := Kit.candidates("tideglass_cove", false)
+	check(not stops.is_empty() and Kit.candidates("route_1",false).is_empty(), "Mover requires a town")
+	check(Kit.candidates("tideglass_cove",true).is_empty(), "No flight without partner")
+	for i in 2:
+		kit.show_page("school")
+		kit.index = i
+		await kit.choose()
+		await kit.choose()
+	check(Kit.partner_for("dive") == 0 and Kit.partner_for("fly") == 1,"Teach both field moves")
+	check(not Kit.candidates("tideglass_cove", true).is_empty(),"Fly to visited landings")
+	kit.show_page("coach")
+	await shot("coach")
+	for sky in [false,true]:
+		kit.transit = {"sky": sky, "t": 0.52, "sprite": BW2SpriteAtlas.get_species_texture("pteravolt" if sky else "finnyx"), "title": "Basalt Haven"}
+		kit.queue_redraw()
+		await shot("flight" if sky else "mover")
+	kit.transit = {}
+	for town in Kit.STOPS:
+		OverworldManager.discover_node(town,false)
+		check(OverworldManager.can_fast_travel_to_node(town), "Town landing " + town)
+	check(Kit.candidates("tideglass_cove", false).size() == Kit.STOPS.size()-1, "All other Mover towns")
+	var passenger := GameState.party[0]
+	var ride := OverworldManager.fast_travel_to_node("bogstilt", z, false, true)
+	check(ride.get("ok",false) and GameState.current_zone_id == "bogstilt" and GameState.party.size()==2 and GameState.party[0] == passenger, "Mover keeps party")
+	var flight := OverworldManager.fast_travel_to_node("tideglass_cove", z, false, true)
+	check(flight.get("ok",false) and GameState.current_zone_id=="tideglass_cove", "Return flight")
+	var joss := TownWalkerNPC.new()
+	joss.name = "BogstiltBoardwalkStroller"
+	var first_line := joss._neighbor_story()
+	kit.show_page("home")
+	kit.index = 2
+	await kit.choose()
+	check(kit.page=="reef", "Dive at Tideglass")
+	await shot("reef")
+	var paths := {Kit.START: []}
+	var q := [Kit.START]
+	while not q.is_empty():
+		var pos: Vector2i = q.pop_front()
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var dest: Vector2i = pos + d
+			if not paths.has(dest) and Kit.REEF[dest.y][dest.x] != "#":
+				q.append(dest)
+				paths[dest] = paths[pos]+[d]
+	check(paths.has(Kit.BELL_POS),"Reef path to bell")
+	var route: Array = paths.get(Kit.BELL_POS,[])
+	for d in route: kit.swim(d)
+	route.reverse()
+	for d in route: kit.swim(-d)
+	check(kit.page == "home" and GameState.get_flag("ferry_bell_found",false),"Bell recovered and surfaced")
+	kit.origin = "bogstilt"
+	var before := GameState.wallet
+	kit.show_page("coach")
+	kit.show_page("coach")
+	check(GameState.wallet == before+2400 and QuestManager.is_quest_completed(Kit.BELL),"One reward on return")
+	check(first_line != joss._neighbor_story(), "Ferry changes local dialogue")
+	joss.free()
+	kit.origin = "ochrebasin"
+	kit.show_page("cup")
+	await shot("cup")
+	check(kit.rows.size()==2 and Kit.Cup.context("bogstilt").is_empty(), "Cup invitation only at the next stop")
+	kit.close()
+	await get_tree().process_frame
+	check(not get_tree().paused, "Kit restores input")
+	check(not z.player.toggle_bicycle().ok, "Bike requires Wheelworks reward")
+	GameState.grant_bicycle(false)
+	var bike_kit := Kit.new()
+	bike_kit.open(z)
+	bike_kit.index = bike_kit.rows.find_custom(func(row): return row[0] == "bike")
+	await bike_kit.choose()
+	check(z.player.is_riding_bike, "Field Kit mounts Paleo-Bike")
+	check(z.player.toggle_bicycle().ok and not z.player.is_riding_bike, "Bike dismount")
+	z.queue_free()
+	await get_tree().process_frame
+	for sid in ["kindlony", "finnyx", "cycylo"]:
+		var mon := GameState.create_starter_instance(sid,15)
+		GameState.party = [mon]
+		mon.held_item = "everstone"
+		GameState.award_party_exp(0,GameState.get_exp_for_next_level(15)-1,false)
+		check(mon.level==15,"Experience threshold " + sid)
+		GameState.award_party_exp(0,1,false)
+		mon.held_item = ""
+		check(mon.level==16 and GameState.can_member_evolve_at_level(mon, 16), "Ready at level 16 " + sid)
+		var result := GameState.evolve_party_member(0,false)
+		check(result.get("ok",false) and GameState.party[0].species_id != sid,"Evolution " + sid)
+	var early := GameState.create_creature("kindlony",5)
+	early.moves = ["fire_blast","flamethrower","growl"]
+	GameState.tier_opponent_moves(early)
+	check(not early.moves.has("fire_blast") and early.moves.has("ember"),"Low-level trainer move tier")
+	check(not GameState.can_member_learn_tm(early, "tm_rock_slide"),"Low-level TM lock")
+	for i in Kit.Cup.STAGES.size():
+		var stage: Array = Kit.Cup.STAGES[i]
+		if i > 4:
+			check(Kit.Cup.context(stage[0]).is_empty(), "Cup emblem gate %d" % i)
+			GameState.complete_apex_trial(GameState.APEX_TRIALS[i-1].trial_id, false)
+		var battle := Kit.Cup.context(stage[0])
+		check(not battle.is_empty() and battle.party_roster.size() == stage[3].size(), "Cup team " + str(stage[1]))
+		if battle.is_empty(): break
+		for j in battle.party_roster.size():
+			var member: Dictionary = battle.party_roster[j]
+			check(member.species_id == stage[3][j] and member.level <= stage[2] and not member.moves.is_empty(), "Cup member " + str(member.species_id))
+		before = GameState.wallet
+		GameState.mark_trainer_defeated(battle.trainer_id, false)
+		Kit.Cup.sync_progress()
+		check(Kit.Cup.stage() == i+1, "Cup progress %d" % i)
+	check(QuestManager.is_quest_completed(Kit.Cup.QUEST) and GameState.wallet == before + 9000, "One Cup reward")
+	for trial in GameState.APEX_TRIALS:
+		var tm := str(trial.reward_item_id)
+		check(GameState.has_tm(tm), "Warden gives " + tm)
+		var learned := false
+		for sid in GameState.SPECIES_LEARNSETS:
+			if GameState.can_species_learn_tm(sid,tm):
+				var student := GameState.create_creature(sid,55)
+				student.moves = ["tackle"]
+				GameState.party = [student]
+				learned = await GameState.teach_tm_or_tutor_move(0,tm,null,"",-1)
+				break
+		check(learned and GameState.bag.get(tm,0)==1, "Reusable manual " + tm)
+	print("FIELD KIT SUMMARY: ",errors," failures")
+	get_tree().quit(1 if errors else 0)

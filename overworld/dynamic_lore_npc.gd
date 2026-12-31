@@ -406,7 +406,11 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 	if prop_style == "lore_tablet" and GameState != null:
 		var tid := get_effective_dialogue_id()
 		if not tid.is_empty():
-			GameState.set_flag("lore_tablet_read_" + tid, true, false)
+			var scan := record_tablet_scan(tid)
+			if not scan.is_empty():
+				var pages := (resolved.lines as PackedStringArray).duplicate()
+				pages.append_array(scan)
+				resolved.lines = pages
 	_active_lines = resolved["lines"] as PackedStringArray
 	if _active_lines.is_empty():
 		return resolved
@@ -499,18 +503,46 @@ func _resolve_phase4_badge_and_quest_dialogue(eff_id: String) -> Dictionary:
 	return {}
 
 
-func _count_discovered_lore_tablets() -> int:
-	if GameState == null:
-		return 0
+const TRACK_QUEST := "side_fourth_footprint"
+# Same order as the journal objectives. Reading a later slab first is valid.
+const TABLET_TRACES := {
+	"tablet_01_accord_genesis": "Under the inscription, three deep toe marks. A fourth, no bigger than your thumbnail, sits inside one of them.",
+	"tablet_02_quarry_oath": "A quarry rubbing shows two sets of tracks. Someone traced over the smaller set in red and wrote SENSOR NOISE.",
+	"tablet_03_panthalassa_tide": "Salt crystals mark the old waterline. The small tracks stop at the edge. The big ones turn back.",
+	"tablet_04_worldhearth_forge": "A heat scan finds a second trail under the ash. Whatever laid those huge prints crossed the lava twice.",
+	"tablet_05_stasis_lament": "A frozen imprint of feathers covers the little tracks. One creature spread a wing over the other.",
+	"tablet_06_solar_plume_oath": "On the last strip of amber, the small tracks are out in front. The big ones follow.",
+}
+
+
+static func record_tablet_scan(tid: String) -> PackedStringArray:
+	var pages := PackedStringArray()
+	if not TABLET_TRACES.has(tid) or QuestManager.is_quest_completed(TRACK_QUEST):
+		return pages
+	var flag := "lore_tablet_read_" + tid
+	var fresh := not bool(GameState.get_flag(flag, false))
+	if fresh:
+		GameState.set_flag(flag, true, false)
+		pages.append(TABLET_TRACES[tid])
+	var found := _count_discovered_lore_tablets()
+	if found == TABLET_TRACES.size():
+		pages.append("Your Gear lines up the six rubbings. The Grid counted one animal with a limp. The fossil shows a parent teaching its young to cross.")
+		pages.append("Ginkgo sent a field kit! Two DNA Splicers, a DNA Reverser and ₽3,500. His note reads, ‘Keep both sets of tracks.’")
+		QuestManager.complete_quest(TRACK_QUEST, false)
+		AudioManager.play_jingle("item_get")
+	else:
+		var ids := TABLET_TRACES.keys()
+		for index in ids.size():
+			if not bool(GameState.get_flag("lore_tablet_read_" + ids[index], false)):
+				var state := QuestManager.set_quest_progress(TRACK_QUEST, found, index, false)
+				pages.append("Field notes  •  %d/6   %s" % [found, state.get("objective", "")])
+				break
+	return pages
+
+
+static func _count_discovered_lore_tablets() -> int:
 	var count := 0
-	for tid in [
-		"tablet_01_accord_genesis",
-		"tablet_02_quarry_oath",
-		"tablet_03_panthalassa_tide",
-		"tablet_04_worldhearth_forge",
-		"tablet_05_stasis_lament",
-		"tablet_06_solar_plume_oath",
-	]:
+	for tid in TABLET_TRACES:
 		if bool(GameState.get_flag("lore_tablet_read_" + tid, false)):
 			count += 1
 	return count

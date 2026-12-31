@@ -528,31 +528,31 @@
         }
       ],
       "pre_battle": [
-        { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },
-        { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Supreme Director Vespera built Project K-Pg to freeze the amber—and my Rift-Capacitor feeds the heart of her Spire." },
-        { "speaker": "DIRECTOR KAEL", "text": "Professor Von Valencius wants to catalog the Mesozoic. Vespera and I intend to lock it in eternal resonance—one forced Accord, one true Apex awakening!" },
-        { "speaker": "DIRECTOR KAEL", "text": "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!" }
+        { "speaker": "DIRECTOR KAEL", "text": "The first time this Grid failed, I kept a hatchling warm in my coat all night." },
+        { "speaker": "DIRECTOR KAEL", "text": "By dawn I could barely feel its heart. I promised Vespera we'd never lose another one like that." },
+        { "speaker": "DIRECTOR KAEL", "text": "When you fuse two partners, whose heartbeat do you keep? We chose the one strong enough to last." },
+        { "speaker": "DIRECTOR KAEL", "text": "One pulse for all the Isles. The Rift-Capacitor is ready. If you want me off this console, battle me." }
       ],
       "battle_quips": {
         "ace_send_out": "Witness what sleeps beneath the basalt! Let's see your Trials answer this!",
         "ace_low_hp": "Impossible... You're matching an Apex predator blow for blow?!",
-        "defeat": "No... The capacitor is already at critical resonance. You're too late!"
+        "defeat": "Your partners covered for each other. Mine waited for me to give the order."
       },
       "post_battle_awakening": [
-        { "speaker": "RIVAL VEX", "text": "Made it! Kael—step away from that console, it's going to blow!" },
-        { "speaker": "DIRECTOR KAEL", "text": "Too late! The Rift-Capacitor already pulled the magma vein dry. Listen—the caldera is answering!" },
-        { "speaker": "DIRECTOR KAEL", "text": "It's rejecting the tether! The Accord won't bend to the capacitor!" },
-        { "speaker": "RIVAL VEX", "text": "It's enraged—calm it down before it brings the summit down! I'll keep Kael off the controls!" }
+        { "speaker": "RIVAL VEX", "text": "Kael! Look at the tracks on the monitor. The little one stopped moving!" },
+        { "speaker": "DIRECTOR KAEL", "text": "I gave it the strongest pulse we had. Why is the fossil fighting the tether?" },
+        { "speaker": "DIRECTOR KAEL", "text": "It's slowing down for the other one... All this time I was drowning out the reply." },
+        { "speaker": "RIVAL VEX", "text": "I'll pull the cable. You calm it down! Give it time to find its own beat!" }
       ],
       "quotes": {
         "pre_battle": [
-          "Professor Von Valencius wants to catalog the Mesozoic. Supreme Director Vespera and I intend to lock it in eternal resonance—my Rift-Capacitor fuels Project K-Pg's heart!",
-          "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!"
+          "Watch the gauges. Each beat you hear is a life the Grid could save.",
+          "Let me see how your partners fight when they disagree."
         ],
         "mid_battle_low_hp": "Impossible... You're matching an Apex predator blow for blow?!",
         "defeat": [
           "No... The capacitor is already at critical resonance. You're too late!",
-          "Too late! The Rift-Capacitor already pulled the magma vein dry. Listen—the caldera is answering!"
+          "That sound... Who turned the feed back on?"
         ]
       }
     }
@@ -577,12 +577,12 @@
       "banner_title": "OBSIDIAN SYNDICATE — SPARKCRAG",
       "banner_subtitle": "SPARKCRAG SIPHON THWARTED · BEASTS AWAKENED",
       "intro_dialogue": [
-        { "speaker": "admin_petra", "text": "Keep the basalt borer spinning! Once we tap Sparkcrag's First Accord dais, Regional Director Kael gets the ignition core Supreme Director Vespera ordered for Project K-Pg!" },
-        { "speaker": "vex", "text": "Hold it right there, Obsidian Syndicate! I'll pin these two grunts—you take Admin Petra head-on!" }
+        { "speaker": "admin_petra", "text": "Keep drilling between the prints! Kael needs the ignition core intact. If the tapping stops, pull the bit!" },
+        { "speaker": "vex", "text": "Wait. Those little tracks lead UNDER the drill! I'll hold the grunts. Get Petra off that switch!" }
       ],
       "post_victory_dialogue": [
-        { "speaker": "admin_petra", "text": "Tch! Fall back to Ashcradle! Leave the borer—its thermal core is already overloading!" },
-        { "speaker": "vex", "text": "Look out! The drill just cracked the ancient dais wide open—something inside Sparkcrag Sanctum is waking up!" }
+        { "speaker": "admin_petra", "text": "Kill the motor! ...It's still turning? Fall back to Ashcradle Foundry. I'll tell Kael what we woke." },
+        { "speaker": "vex", "text": "Three knocks, then a fourth. Something under the dais just answered. Get back!" }
       ]
     },
     "act2_ashcradle_hologram": {
@@ -593,12 +593,12 @@
       "banner_title": "OBSIDIAN SYNDICATE — ASHCRADLE",
       "banner_subtitle": "DIRECTOR KAEL'S RIFT-CAPACITOR REVEALED",
       "intro_dialogue": [
-        { "speaker": "director_kael", "text": "Observe this hologram: the Rift-Capacitor. With Ashcradle's magma and Geyserwind's storm currents, I will feed Supreme Director Vespera's Project K-Pg and force a true Accord Awakening." },
-        { "speaker": "director_kael", "text": "The old Wardens let the Mesozoic flame dwindle. Admin Petra—stall our persistent young challenger while I secure Worldhearth." },
-        { "speaker": "admin_petra", "text": "Gladly, Director! Let's see how you handle my revived Fossil squad on molten ground!" }
+        { "speaker": "director_kael", "text": "This fossil records a herd crossing a lava field. One animal set the pace. Even the smallest made it across." },
+        { "speaker": "director_kael", "text": "My Rift-Capacitor can carry that signal to every creature on the Grid. Vespera calls it Project K-Pg." },
+        { "speaker": "admin_petra", "text": "And if the little ones can't keep up? ...Forget I asked. Let's battle. My fossil team's been itching for a rematch!" }
       ],
       "post_victory_dialogue": [
-        { "speaker": "admin_petra", "text": "You're way stronger than at Sparkcrag... but you're still one step behind. Admin Voss already locked down Geyserwind Hall!" }
+        { "speaker": "admin_petra", "text": "Here. Look at the print I covered up. The big one doubled back. Tell Voss at Geyserwind Hall he has the signal wrong." }
       ]
     },
     "act2_geyserwind_tap": {
@@ -610,11 +610,11 @@
       "banner_title": "OBSIDIAN SYNDICATE — GEYSERWIND",
       "banner_subtitle": "GEYSERWIND TURBINES RESTORED · SKY BIRDS FREED",
       "intro_dialogue": [
-        { "speaker": "admin_voss", "text": "Storm-wheel harmonic siphoning at 94%. Every gale across Geyserwind charges Director Kael's Rift-Capacitor for Supreme Director Vespera's Project K-Pg." },
-        { "speaker": "admin_voss", "text": "You disrupted Petra's magma tap—I will not permit the same amateur error in Geyserwind Hall." }
+        { "speaker": "admin_voss", "text": "Petra sent you? She heard a parent turn back for its young. My turbine recorded a change in tempo. Same tracks." },
+        { "speaker": "admin_voss", "text": "We feed the Grid one steady rhythm or the lights go out in every Med-Bay. Show me your better idea." }
       ],
       "post_victory_dialogue": [
-        { "speaker": "admin_voss", "text": "Siphon relays severed... the sky-arches are discharging! Regroup at Worldhearth Descent immediately!" }
+        { "speaker": "admin_voss", "text": "You cut the siphon and the blades still turn... The flock is taking turns leading. Kael needs to see this. Worldhearth Descent, now!" }
       ]
     },
     "act3_descent_push": {
@@ -625,11 +625,11 @@
       "banner_title": "OBSIDIAN SYNDICATE — WORLDHEARTH",
       "banner_subtitle": "CALDERA LIFT SECURED · PATH TO KAEL OPEN",
       "intro_dialogue": [
-        { "speaker": "admin_voss", "text": "Caldera Lift lockdown engaged. Grunts, form perimeter—nobody descends to Worldhearth Caldera before ignition!" },
-        { "speaker": "vex", "text": "I used to think strength meant racing ahead alone... watching you stand up for these islands changed my mind. I've got the grunts—break through Voss!" }
+        { "speaker": "admin_voss", "text": "The lift's locked. Kael cut my access when I sent him the flock data. Beat me and you can take my override." },
+        { "speaker": "vex", "text": "You know how I always make you race? Today I'll go last. You get the lift moving. I'll get everyone on it." }
       ],
       "post_victory_dialogue": [
-        { "speaker": "vex", "text": "Lift controls are green! Go stop Director Kael before that Rift-Capacitor tears Worldhearth apart—I'll guard your back up here!" }
+        { "speaker": "vex", "text": "Green light! Take the lift down to Worldhearth Caldera. I'll catch up once the last grunt's safe." }
       ]
     },
     "act3_caldera_climax": {
@@ -640,20 +640,20 @@
       "banner_title": "RIFT-CAPACITOR SHATTERED",
       "banner_subtitle": "WORLDHEARTH SAVED · SKY BREACH DETECTED",
       "kael_intro_dialogue": [
-        { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },
-        { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Supreme Director Vespera built Project K-Pg to freeze the amber—and my Rift-Capacitor feeds the heart of her Spire." },
-        { "speaker": "DIRECTOR KAEL", "text": "Professor Von Valencius wants to catalog the Mesozoic. Vespera and I intend to lock it in eternal resonance—one forced Accord, one true Apex awakening!" },
-        { "speaker": "DIRECTOR KAEL", "text": "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!" }
+        { "speaker": "DIRECTOR KAEL", "text": "The first time this Grid failed, I kept a hatchling warm in my coat all night." },
+        { "speaker": "DIRECTOR KAEL", "text": "By dawn I could barely feel its heart. I promised Vespera we'd never lose another one like that." },
+        { "speaker": "DIRECTOR KAEL", "text": "When you fuse two partners, whose heartbeat do you keep? We chose the one strong enough to last." },
+        { "speaker": "DIRECTOR KAEL", "text": "One pulse for all the Isles. The Rift-Capacitor is ready. If you want me off this console, battle me." }
       ],
       "phase2_destabilize_dialogue": [
-        { "speaker": "RIVAL VEX", "text": "Made it! Kael—step away from that console, it's going to blow!" },
-        { "speaker": "DIRECTOR KAEL", "text": "Too late! The Rift-Capacitor already pulled the magma vein dry. Listen—the caldera is answering!" },
-        { "speaker": "DIRECTOR KAEL", "text": "It's rejecting the tether! The Accord won't bend to the capacitor!" },
-        { "speaker": "RIVAL VEX", "text": "It's enraged—calm it down before it brings the summit down! I'll keep Kael off the controls!" }
+        { "speaker": "RIVAL VEX", "text": "Kael! Look at the tracks on the monitor. The little one stopped moving!" },
+        { "speaker": "DIRECTOR KAEL", "text": "I gave it the strongest pulse we had. Why is the fossil fighting the tether?" },
+        { "speaker": "DIRECTOR KAEL", "text": "It's slowing down for the other one... All this time I was drowning out the reply." },
+        { "speaker": "RIVAL VEX", "text": "I'll pull the cable. You calm it down! Give it time to find its own beat!" }
       ],
       "phase3_sky_breach_dialogue": [
-        { "speaker": "director_kael", "text": "Wait—no! The excess rift energy isn't dispersing... it's firing straight through the caldera ceiling toward Worldhearth Observatory!" },
-        { "speaker": "vex", "text": "That violet-gold beam punched clean into the upper atmosphere! The Rift-Capacitor just shattered—we did it, Worldhearth is safe!" }
+        { "speaker": "director_kael", "text": "The capacitor shattered. That flash went straight through the roof toward Worldhearth Observatory!" },
+        { "speaker": "vex", "text": "Feel the ground. Three knocks... and there's the fourth. They're walking together again." }
       ]
     },
     "postgame_ginkgo_radio": {
@@ -661,10 +661,10 @@
       "banner_title": "SKY ANOMALY — THE FRACTURED SKY",
       "banner_subtitle": "Meet Prof. Von Valencius at Worldhearth Observatory",
       "dialogue": [
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Kael's Rift-Capacitor and ended Project K-Pg's Caldera threat." },
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when the Rift-Capacitor shattered, it punched a jagged violet-gold tear straight into the sky." },
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Worldhearth Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Vex is already holding the perimeter." },
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." }
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "There you are! Word from Taro. The Med-Bays are running on local power. You bought us time to rebuild the Grid." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "The Rift-Capacitor left a violet tear over Worldhearth. Something on the far side heard our call." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Vex is holding the perimeter at Worldhearth Observatory. We're picking up life signs unlike any in the fossil record." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Meet me at Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting." }
       ]
     }
   }

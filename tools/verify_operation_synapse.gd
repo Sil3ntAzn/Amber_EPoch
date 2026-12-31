@@ -176,7 +176,14 @@ func _run_all() -> void:
 
 	# Act II: Register 10 distinct Swarm bio-forms -> synthesize Synapse Dampener
 	var sample_10 := ["hormite", "termite", "genestealth", "ravenite", "gargoyl", "warriarch", "lictoris", "zoanthrope", "biovore", "carnifex"]
+	var preview := HabitatEncounterTables.roll_synapse_anomaly_encounter("cycad_trail")
+	_check(not preview.is_empty() and OperationSynapseManager.get_registered_swarm_count() == 0, "Offscreen rolls do not fill the survey")
+	var first_contact := {"mode": "wild", "encounter": preview}
+	OperationSynapseManager.register_wild_contact(first_contact)
+	_check(first_contact.get("expansion") == "operation_synapse" and OperationSynapseManager.get_current_act() == 2, "Contact advances the field survey and enables biomass drops")
 	for s in sample_10:
+		if OperationSynapseManager.get_registered_swarm_count() >= 10:
+			break
 		GameState.mark_species_caught(s, false, false)
 	_check(OperationSynapseManager.get_registered_swarm_count() == 10 and OperationSynapseManager.can_synthesize_dampener(), "Registering 10 Swarm bio-forms enables Synapse Dampener synthesis")
 
@@ -195,11 +202,37 @@ func _run_all() -> void:
 
 	# Act III: Enter Chrono-Rift & sever all 3 Synapse Spires -> unlock Rift Heart & #093 Swarmlord (Lv. 85)
 	_check(rift.try_enter_inner_chambers(), "Synapse Dampener grants access to BasaltChasmChronoRift inner chambers")
+	await _capture_png("res://_visual_check/synapse_gauntlet.png")
+	_check(not rift.trigger_swarmlord_boss().ok, "Rift Heart cannot be challenged early")
+	if is_instance_valid(rift.dialogue_box):
+		rift.dialogue_box.close_dialogue(false)
 	for spire_id in ["synapse_spire_alpha", "synapse_spire_beta", "synapse_spire_gamma"]:
-		var sr := rift.interact_spire(spire_id)
-		_check(bool(sr.get("ok", false)), "Severed %s cleanly (%d/3)" % [spire_id, int(sr.get("severed_count", 0))])
-		if is_instance_valid(rift.dialogue_box) and rift.dialogue_box.is_dialogue_open():
-			rift.dialogue_box.close_dialogue(false)
+		for slot in 2:
+			var target := rift.ysort_entities.get_node(spire_id) as Node2D
+			rift.player.position = target.position + Vector2(0, 23)
+			rift.player.set_facing(Vector2.UP)
+			_check(rift.player.get_detected_interactable() == target, "Actual target " + spire_id)
+			var sr := rift.interact_spire(spire_id)
+			var ctx: Dictionary = sr.get("payload", {})
+			var sid := str(ctx.get("species_id", ""))
+			_check(ctx.get("synapse_spire_id") == spire_id and bool(ctx.get("can_catch", false)), "Catchable guardian: " + sid)
+			_check(not OperationSynapseManager.get_severed_spires().has(spire_id), "Approaching a guardian cannot clear a spire")
+			_check(OperationSynapseManager.resolve_guardian(spire_id, sid), "Guardian cleared: " + sid)
+			_check(not OperationSynapseManager.resolve_guardian(spire_id, sid), "Duplicate outcome ignored")
+			if slot == 0:
+				var previous := rift.player.position
+				GameState.snapshot_overworld_return_state(rift.scene_file_path, previous, Vector2.UP)
+				rift.queue_free()
+				await _tick(2)
+				rift = rift_ps.instantiate() as BasaltChasmChronoRift
+				add_child(rift)
+				await _tick(3)
+				_check(rift.player.position.distance_to(previous) < 2.0, "Guardian return position")
+				_check(rift.dialogue_box != null and rift.dialogue_box.is_dialogue_open(), "Field report on return")
+				if is_instance_valid(rift.dialogue_box):
+					rift.dialogue_box.close_dialogue(false)
+				_check(str(OperationSynapseManager.next_guardian(spire_id).species_id) != sid, "Second guardian retained")
+		_check(not rift.interact_spire(spire_id).ok, "Cannot farm a severed spire")
 	var boss_res := rift.trigger_swarmlord_boss()
 	var payload: Dictionary = boss_res.get("payload", {}) as Dictionary
 	_check(
@@ -212,6 +245,8 @@ func _run_all() -> void:
 	# Act IV: Resolve Swarmlord -> complete epilogue -> Hive Mind Master Emblem + 5 Mythic Rift Echoes
 	OperationSynapseManager.resolve_swarmlord_encounter(true)
 	var ep_res := OperationSynapseManager.complete_act4_epilogue()
+	OperationSynapseManager.complete_act4_epilogue()
+	_check(int(GameState.bag.get("hive_mind_master_emblem", 0)) == 1, "Epilogue grants exactly one emblem")
 	_check(
 		bool(ep_res.get("ok", false)) and OperationSynapseManager.has_hive_mind_master_emblem()
 		and OperationSynapseManager.get_current_act() == 4

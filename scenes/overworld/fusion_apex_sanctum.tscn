@@ -141,8 +141,9 @@ facing_dir = Vector2(1, 0)
 sight_range_px = 156.0
 prize_money = 7200
 party_roster = Array[Dictionary]([{ "species_id": "dragonite", "level": 88 }, { "species_id": "tyranitar", "level": 90 }])
-intro_lines = Array[String](["You conquered every island of the Fusion Archipelago. Test your ultimate squad!"])
-defeated_lines = Array[String](["Unstoppable! The Apex Mythical Sanctum and Sovereign Rematch Hub stand before you."])
+intro_lines = Array[String](["I built a machine to pick the perfect pair. It chose two old rivals who won't eat unless they share a bowl."])
+in_battle_defeat_line = "It missed one thing. They trust you."
+defeated_lines = Array[String](["The Sanctum is ahead. I kept the machine. It measures their breakfast now."])
 
 [node name="ApexSanctumRail" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(416, 224)

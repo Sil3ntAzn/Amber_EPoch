@@ -349,6 +349,8 @@ func _ensure_sight_ray() -> void:
 func _effective_sight_range_px() -> float:
 	if sight_range_px <= 0.0:
 		return 0.0
+	if trainer_id.begins_with("trainer_r1_"):
+		return sight_range_px
 	return maxf(sight_range_px, 112.0)
 
 
@@ -678,6 +680,7 @@ func build_battle_roster() -> Array[Dictionary]:
 			mon["ability"] = str(raw_entry["ability"])
 		if raw_entry.has("is_shiny"):
 			mon["is_shiny"] = bool(raw_entry["is_shiny"])
+		GameState.tier_opponent_moves(mon)
 		built.append(mon)
 	return built
 

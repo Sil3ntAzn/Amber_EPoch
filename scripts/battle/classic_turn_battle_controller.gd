@@ -2849,7 +2849,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			attacker.pb_damage_multiplier = prev_spread_mult
 			var sp_dmg := int(sp_res.get("damage", 0))
 			if sp_dmg > 0 or bool(sp_res.get("blocked_by_protect", false)):
-				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)), attacker, sp_tgt)
+				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)), attacker, sp_tgt, orig_xz)
 			if sp_dmg > 0 and mv.flinch_duration > 0.0 and is_instance_valid(sp_tgt) and sp_tgt.hp > 0:
 				var sf_strips_s := AbilityManager.strips_move_secondaries(attacker, mv)
 				if not sf_strips_s and not AbilityManager.is_flinch_immune(sp_tgt, attacker, mv):
@@ -2953,7 +2953,7 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 
 	# Fire HD-2D impact bursts, camera punch, floating damage & audio!
 	if dealt > 0 or bool(res.get("blocked_by_protect", false)):
-		arena_scene._on_pb_attack_landed(is_p, mv, res, dst_xz, bool(res.get("blocked_by_protect", false)), attacker, target)
+		arena_scene._on_pb_attack_landed(is_p, mv, res, dst_xz, bool(res.get("blocked_by_protect", false)), attacker, target, orig_xz)
 
 	# 6. Classic Pokémon Narration Messages!
 	if not bool(res.get("ok", true)):

@@ -36,6 +36,7 @@ signal dodge_triggered(is_player: bool, dir_xz: Vector2)
 signal dodge_triggered_ex(is_player: bool, dir_xz: Vector2, is_fatigued: bool)
 signal guard_state_changed(is_player: bool, is_active: bool)
 signal perfect_guard_triggered(is_player: bool)
+signal fighter_perfect_guard_triggered(attacker: BattleFighterNode, defender: BattleFighterNode)
 signal guard_break_triggered(is_player: bool, pos_xz: Vector2)
 signal whiff_counter_hit_triggered(is_player: bool, pos_xz: Vector2, damage: int)
 signal heavy_telegraph_started(fighter: BattleFighterNode, move_data: MoveVFXData, attack_kind: String, origin_xz: Vector2, aim_dir: Vector2, target_xz: Vector2, windup_sec: float, is_unblockable: bool)
@@ -2324,6 +2325,7 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 			def_f.battler.refund_active_cooldowns_pct(bal.parry_cooldown_refund_pct)
 		res["attacker_staggered"] = attacker_staggered
 		perfect_guard_triggered.emit(def_f.is_player())
+		fighter_perfect_guard_triggered.emit(src_f, def_f)
 		if attacker_staggered:
 			log_event.emit("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% Move CD!")
 		else:

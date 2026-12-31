@@ -1054,15 +1054,19 @@ static func get_ability_proc_style(ability_id: String) -> String:
 	match str(ability.get("category", "")):
 		"weather_setter", "terrain_setter":
 			return "field"
-		"absorb", "immunity":
+		"absorb":
 			return "absorb"
+		"weather_heal", "ow_weather_heal", "switch_out":
+			return "restore"
 		"switch_debuff", "trap":
 			return "debuff"
-		"defense", "guard_reflect":
+		"immunity", "defense", "guard_reflect":
 			return "brace"
 		_:
 			if ability_id in ["impact_horizon", "pressure", "unnerve"]:
 				return "debuff"
+			if ability_id == "shed_skin":
+				return "restore"
 			return "boost"
 
 

@@ -723,9 +723,19 @@ static func roll_synapse_anomaly_encounter(
 	var syn_pool := get_synapse_anomaly_pool_for_zone(zone_id, key)
 	if syn_pool.is_empty():
 		return {}
-	var sp_id: String = syn_pool[randi() % syn_pool.size()]
+	# Prefer gaps in the survey without removing repeat catches. Spawn
+	# previews also roll this table, so record sightings on contact only.
+	var pool := syn_pool
+	if not OperationSynapseManager.has_synapse_dampener() and randf() < 0.65:
+		var unseen: Array[String] = []
+		for candidate in syn_pool:
+			if not GameState.is_species_seen(candidate):
+				unseen.append(candidate)
+		if not unseen.is_empty():
+			pool = unseen
+	var sp_id: String = pool.pick_random()
 	var rolled_lv := randi_range(70, 78)
-	var enc := GameState.prepare_wild_encounter(sp_id, rolled_lv, shiny_odds, force_shiny)
+	var enc := GameState.prepare_wild_encounter(sp_id, rolled_lv, shiny_odds, force_shiny, false, false)
 	enc["habitat_id"] = key
 	enc["battle_habitat"] = key
 	enc["weather"] = GameState.current_overworld_weather if GameState != null else 0

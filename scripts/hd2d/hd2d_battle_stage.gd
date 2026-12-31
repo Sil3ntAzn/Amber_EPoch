@@ -713,6 +713,8 @@ func play_ability_proc(fighter: BattleFighterNode, ability_id: String, accent: C
 			spawn_status_choreography("aura_down", origin, opponent_xz, accent)
 		"brace":
 			spawn_status_choreography("barrier_hex", origin, origin, accent)
+		"restore":
+			spawn_status_choreography("heal_rise", origin, origin, accent)
 		_:
 			spawn_status_choreography("aura_up", origin, origin, accent)
 	# A low light keeps the brief spill on the ground beneath the pixel effects.

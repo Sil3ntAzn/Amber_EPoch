@@ -6,6 +6,15 @@ extends StaticBody2D
 ## (e.g., deep_dive_module, thermal_skimmer), bookmarks exact doorstep return coordinates,
 ## and fades cleanly into its dedicated LegendarySanctuaryChamber .tscn boss chamber.
 
+# These four relics were catalogued but had no source. A Champion can
+# extract each one at its own monument, including on pre-update saves.
+const RELIC_SCANS := {
+	"cryo_shard": "A tooth of blue ice slides free of a fossil jaw.",
+	"storm_glass_prism": "Lightning in a fossil wing splits into seven colors.",
+	"apex_resonance_key": "Two fossil spirals turn together in the lock.",
+	"abyssal_tide_orb": "A pearl rolls out of an ancient shell at low tide.",
+}
+
 signal shrine_entered(sanctuary_id: String, chamber_scene_path: String)
 signal shrine_blocked(reason: String)
 
@@ -46,7 +55,19 @@ func _process(delta: float) -> void:
 
 
 func get_interact_prompt() -> String:
+	if _can_scan_relic():
+		return "SCAN FOSSIL"
 	return "ENTER %s" % shrine_title.to_upper()
+
+
+func _has_relic(key: String) -> bool:
+	return int(GameState.bag.get(key, 0)) > 0 or bool(GameState.get_flag("has_" + key, false)) or bool(GameState.get_flag(key + "_unlocked", false))
+
+
+func _can_scan_relic() -> bool:
+	return (RELIC_SCANS.has(required_key_item) and not _has_relic(required_key_item)
+		and (required_flag.is_empty() or bool(GameState.get_flag(required_flag, false)))
+		and (GameState.is_prime_sovereign or bool(GameState.get_flag("champion_defeated", false))))
 
 
 func can_enter() -> Dictionary:
@@ -55,8 +76,9 @@ func can_enter() -> Dictionary:
 			return { "ok": false, "reason": "Requires %s!" % required_flag.replace("_", " ").capitalize() }
 	if not required_key_item.strip_edges().is_empty():
 		var k := required_key_item.strip_edges().to_lower()
-		var has_key := int(GameState.bag.get(k, 0)) > 0 or bool(GameState.get_flag(k + "_unlocked", false))
-		if not has_key:
+		if not _has_relic(k):
+			if RELIC_SCANS.has(k):
+				return { "ok": false, "reason": "Return as Champion to scan for the %s." % k.capitalize() }
 			return { "ok": false, "reason": "Requires %s!" % k.replace("_", " ").capitalize() }
 	return { "ok": true, "reason": "" }
 
@@ -64,6 +86,13 @@ func can_enter() -> Dictionary:
 func interact(player: OverworldPlayer = null) -> Dictionary:
 	if _is_entering:
 		return { "ok": false, "reason": "entering" }
+	if _can_scan_relic():
+		var key := required_key_item
+		GameState.add_item(key, 1)
+		GameState.set_flag("has_" + key, true, true)
+		AudioManager.play_jingle("item_get")
+		HUDToastManager.show_banner(key.capitalize().to_upper(), str(RELIC_SCANS[key]) + " Interact again to enter.", accent_color, 4.0)
+		return { "ok": true, "relic": key }
 	var check := can_enter()
 	if not bool(check["ok"]):
 		if AudioManager != null:
@@ -80,9 +109,12 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 	var current_scene_path := ""
 	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
 		current_scene_path = get_tree().current_scene.scene_file_path
+	var doorstep := global_position + exit_tile_offset
+	if is_instance_valid(player) and not player._is_dismount_point_clear(doorstep, [player.get_rid()]):
+		doorstep = player.global_position
 	GameState.set_last_building_exit(
 		current_scene_path,
-		global_position + exit_tile_offset,
+		doorstep,
 		Vector2.DOWN,
 		sanctuary_id,
 		false

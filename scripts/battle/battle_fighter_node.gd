@@ -478,7 +478,7 @@ func is_in_defensive_recovery() -> bool:
 
 
 func can_activate_dodge() -> bool:
-	if not is_alive():
+	if classic_turn_mode or not is_alive() or battler.turn_based_mode:
 		return false
 	if dodge_charges <= 0:
 		return false
@@ -491,7 +491,7 @@ func can_activate_dodge() -> bool:
 
 
 func can_activate_guard() -> bool:
-	if not is_alive():
+	if classic_turn_mode or not is_alive() or battler.turn_based_mode:
 		return false
 	# Strict PB Ranked hitstun lockout: CANNOT activate Guard while already in hitstun / being hit!
 	if hit_stun_timer > 0.0:

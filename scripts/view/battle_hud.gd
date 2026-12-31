@@ -4652,16 +4652,35 @@ func set_side_toast_clearance_y(player_y: float, enemy_y: float) -> void:
 	if is_instance_valid(prml_host):
 		var p_toast := _ability_toast_panels.get("player", null) as PanelContainer
 		var p_toast_vis := is_instance_valid(p_toast) and p_toast.visible
-		var target_top := maxf(44.0, _player_toast_min_y + 15.0) if p_toast_vis else maxf(34.0, _player_toast_min_y + 1.0)
+		var target_top := maxf(44.0, p_toast.position.y + p_toast.size.y + 3.0) if p_toast_vis else maxf(34.0, _player_toast_min_y + 1.0)
 		prml_host.offset_top = target_top
 		prml_host.offset_bottom = target_top + 16.0
 	if not _triple_boss_hud_active:
 		var pp: PanelContainer = _ability_toast_panels.get("player", null) as PanelContainer
-		if is_instance_valid(pp):
-			pp.position.y = maxf(pp.position.y, _player_toast_min_y)
+		if is_instance_valid(pp) and pp.visible:
+			pp.position.y = get_center_banner_clearance(Rect2(10.0, _player_toast_min_y, pp.size.x, pp.size.y))
 		var ep: PanelContainer = _ability_toast_panels.get("enemy", null) as PanelContainer
-		if is_instance_valid(ep):
-			ep.position.y = maxf(ep.position.y, _enemy_toast_min_y)
+		if is_instance_valid(ep) and ep.visible:
+			ep.position.y = get_center_banner_clearance(Rect2(374.0 - maxf(68.0, ep.size.x), _enemy_toast_min_y, ep.size.x, ep.size.y))
+
+
+func get_center_banner_clearance(rect: Rect2) -> float:
+	if not is_instance_valid(_top_banner_stack) or not is_instance_valid(_root):
+		return rect.position.y
+	var root_origin := _root.get_global_rect().position
+	for child in _top_banner_stack.get_children():
+		var banner := child as Control
+		if banner == null or not banner.visible or banner.size.x <= 0.0 or banner.size.y <= 0.0:
+			continue
+		if banner == _battle_toast_slot and not banner.get_children().any(func(node: Node) -> bool:
+			return node is Control and (node as Control).visible
+		):
+			continue
+		var bounds := banner.get_global_rect()
+		bounds.position -= root_origin
+		if bounds.grow(2.0).intersects(rect):
+			rect.position.y = bounds.end.y + 2.0
+	return rect.position.y
 
 
 func show_ability_proc_toast(is_player_side: bool, ability_name: String, accent_color: Color = Color("#F4A236"), detail_text: String = "") -> PanelContainer:
@@ -4696,7 +4715,10 @@ func show_ability_proc_toast(is_player_side: bool, ability_name: String, accent_
 		lbl.name = "AbilityNameLabel"
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_hud_label(lbl, 5, Color("#FFE28A"))
+		_style_hud_label(lbl, 6, Color("#FFE28A"))
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.max_lines_visible = 2
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		hb.add_child(lbl)
 
 		var host_parent: Node = _top_banner_stack.get_parent() if is_instance_valid(_top_banner_stack) else self
@@ -4715,13 +4737,18 @@ func show_ability_proc_toast(is_player_side: bool, ability_name: String, accent_
 		elif clean_detail == clean_name or clean_detail == (clean_name + "!"):
 			clean_detail = ""
 		lbl_node.text = "[%s]" % clean_name if clean_detail.is_empty() else "[%s · %s]" % [clean_name, clean_detail]
-		lbl_node.add_theme_color_override("font_color", accent_color.lerp(Color("#FFF6DC"), 0.52))
+		var label_width := lbl_node.get_theme_font("font").get_string_size(lbl_node.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lbl_node.get_theme_font_size("font_size")).x
+		lbl_node.custom_minimum_size.x = minf(148.0, ceilf(label_width) + 1.0)
+		lbl_node.add_theme_color_override("font_color", accent_color.lerp(Color("#FFF6DC"), 0.72))
 
 	# Anchor cleanly below the creature's HP plate (left for player, right below utility buttons for enemy)
 	panel.reset_size()
 	var base_x := 10.0 if is_player_side else (374.0 - maxf(68.0, panel.get_combined_minimum_size().x))
 	var base_y := (158.0 if is_player_side else 74.0) if _triple_boss_hud_active else (_player_toast_min_y if is_player_side else _enemy_toast_min_y)
-	var slide_from_x := (base_x - 16.0) if is_player_side else (base_x + 16.0)
+	base_y = get_center_banner_clearance(Rect2(base_x, base_y, panel.size.x, panel.size.y))
+	var slide_from_x := base_x
+	if TrainerSettings == null or not TrainerSettings.calm_camera:
+		slide_from_x += -10.0 if is_player_side else 10.0
 	panel.position = Vector2(slide_from_x, base_y)
 	panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	panel.visible = true
@@ -4745,6 +4772,14 @@ func show_ability_proc_toast(is_player_side: bool, ability_name: String, accent_
 		panel.position.x = base_x
 		panel.modulate.a = 1.0
 	return panel
+
+
+func get_visible_ability_toast_rect(is_player_side: bool) -> Rect2:
+	var side_key := "player" if is_player_side else "enemy"
+	var panel := _ability_toast_panels.get(side_key) as PanelContainer
+	if is_instance_valid(panel) and panel.visible and panel.modulate.a > 0.05:
+		return panel.get_rect()
+	return Rect2()
 
 
 func is_ability_proc_toast_visible(is_player_side: bool) -> bool:

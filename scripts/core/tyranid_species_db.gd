@@ -137,24 +137,43 @@ static func get_signature_move(species_id: String) -> String:
 	return str(d.get("signature_move", "")).strip_edges().to_lower()
 
 
+# The authored four-move arrays are adult builds, not level-one moves.
+# Hatchlings start with a basic attack, then learn a secondary-type move,
+# coverage and finally their adult techniques.
+const JUVENILE_MOVES := {
+	"Dark": ["scratch", "bite"], "Ground": ["tackle", "mud_shot"],
+	"Poison": ["acid_spray", "venoshock"], "Flying": ["quick_attack", "aerial_ace"],
+	"Fire": ["ember", "flame_charge"], "Ghost": ["shadow_sneak", "shadow_claw"],
+	"Psychic": ["pound", "psybeam"], "Dragon": ["scratch", "dragon_claw"],
+	"Steel": ["bullet_punch", "iron_defense"], "Rock": ["rock_throw", "rock_slide"],
+	"Normal": ["quick_attack", "bite"],
+}
+
+
 static func get_learnset(species_id: String) -> Array:
 	var d := get_raw_entry(species_id)
-	var ls: Array = []
-	var raw_moves: Array = d.get("moves", ["x_scissor", "crunch"]) as Array
-	for i in range(raw_moves.size()):
-		var mv := str(raw_moves[i]).strip_edges().to_lower()
-		if not mv.is_empty():
-			ls.append({ "level": 1 if i < 2 else (18 + i * 10), "move_id": mv })
+	if d.is_empty():
+		return []
+	var types: Array = d.get("type", [])
+	var pair: Array = JUVENILE_MOVES.get(types.back() if types.size() > 1 else "", ["tackle", "bite"])
+	var schedule := {pair[0]: 1, "leer": 1, "bug_bite": 10, pair[1]: 18}
 	var sig := get_signature_move(species_id)
+	var level := 22
+	for move in d.get("moves", []):
+		if schedule.has(move) or move == sig:
+			continue
+		var data := MoveDatabase.get_move(move)
+		if data == null:
+			continue
+		level = maxi(level, 36 if data.power > 95 else (26 if data.power > 80 else 22))
+		schedule[move] = level
+		level += 6
 	if not sig.is_empty():
-		var has_sig := false
-		for row in ls:
-			if str((row as Dictionary).get("move_id", "")) == sig:
-				has_sig = true
-				break
-		if not has_sig:
-			ls.insert(0, { "level": 1, "move_id": sig })
-	return ls
+		schedule[sig] = maxi(56, level)
+	var result: Array = []
+	for move in schedule:
+		result.append({"level": schedule[move], "move_id": move})
+	return result
 
 
 static func get_evolutions(species_id: String) -> Array[Dictionary]:

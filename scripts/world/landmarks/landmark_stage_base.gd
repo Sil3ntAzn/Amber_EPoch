@@ -259,6 +259,18 @@ func _attach_pixel_outline_pass() -> void:
 	## Subtle 1px dark-ink depth/normal silhouette outline pass on 3D props inside the pixel SubViewport.
 	if not is_instance_valid(camera) or not ResourceLoader.exists(PIXEL_3D_OUTLINE_SHADER_PATH):
 		return
+	# Renderer shader defines were added in Godot 4.4. On 4.3 the normal-buffer
+	# pass is safe only with Forward+ and an active rendering device.
+	if int(Engine.get_version_info().get("hex", 0)) < 0x040400:
+		if RenderingServer.get_rendering_device() == null:
+			return
+		var renderer := str(ProjectSettings.get_setting("rendering/renderer/rendering_method", "forward_plus"))
+		var args := OS.get_cmdline_args()
+		var override_index := args.find("--rendering-method")
+		if override_index >= 0 and override_index + 1 < args.size():
+			renderer = args[override_index + 1]
+		if renderer != "forward_plus":
+			return
 	var sh := ResourceLoader.load(PIXEL_3D_OUTLINE_SHADER_PATH) as Shader
 	if sh == null:
 		return

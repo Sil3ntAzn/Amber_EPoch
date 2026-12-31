@@ -307,6 +307,7 @@ const ENEMY_TRAINER_FLAVOR_CALLOUTS: PackedStringArray = [
 	"Now, strike!",
 	"Don't let up!",
 ]
+var _move_banner_rects: Array[Rect2] = [Rect2(), Rect2()]
 var _floating_popups: Array[Dictionary] = []    # Bold pixel-outlined floating damage, heal & angled effectiveness popups
 var _ko_stamps: Array[Dictionary] = []          # PB Ranked dramatic comic "K.O.!" stamps
 var _ball_release_particles: Array[Dictionary] = [] # Ball-matched send-out burst VFX
@@ -536,7 +537,6 @@ func _ready() -> void:
 	pb_engine = PBRankedArenaEngine.new()
 	pb_engine.name = "PBRankedArenaEngine"
 	pb_engine.move_launched.connect(_on_pb_move_launched)
-	pb_engine.attack_landed.connect(_on_pb_attack_landed)
 	pb_engine.fighter_attack_landed.connect(_on_pb_fighter_attack_landed)
 	pb_engine.attack_missed.connect(_on_pb_attack_missed)
 	pb_engine.decoy_intercepted.connect(_on_pb_decoy_intercepted)
@@ -544,7 +544,7 @@ func _ready() -> void:
 	pb_engine.beam_clash_resolved.connect(_on_pb_beam_clash_resolved)
 	pb_engine.lunge_clash_triggered.connect(_on_pb_lunge_clash_triggered)
 	pb_engine.dodge_triggered_ex.connect(_on_pb_dodge_triggered_ex)
-	pb_engine.perfect_guard_triggered.connect(_on_pb_perfect_guard)
+	pb_engine.fighter_perfect_guard_triggered.connect(_on_pb_perfect_guard)
 	pb_engine.guard_break_triggered.connect(_on_pb_guard_break)
 	pb_engine.whiff_counter_hit_triggered.connect(_on_pb_whiff_counter_hit)
 	pb_engine.heavy_telegraph_started.connect(_on_pb_heavy_telegraph_started)
@@ -1728,7 +1728,8 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 		}
 		_trainer_callout_cooldowns[side_i] = TRAINER_FLAVOR_CALLOUT_COOLDOWN_SEC
 	var atk_anim: BattleSpriteAnimator = player_animator if is_player else enemy_animator
-	if is_instance_valid(atk_anim) and not atk_anim.is_fainted:
+	var primary_caster := player_battler if is_player else enemy_battler
+	if launch_caster == primary_caster and is_instance_valid(atk_anim) and not atk_anim.is_fainted:
 		if attack_kind == "lunge":
 			atk_anim.play_physical_attack(atk_anim.global_position + Vector2(atk_anim.facing_sign * 42.0, 0.0))
 		else:
@@ -1870,34 +1871,40 @@ func get_floating_popups_snapshot() -> Array[Dictionary]:
 	return out
 
 
-func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool, attacker_override: ArenaBattler = null, defender_override: ArenaBattler = null) -> void:
+func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool, attacker_override: ArenaBattler = null, defender_override: ArenaBattler = null, origin_xz: Vector2 = Vector2.INF) -> void:
 	var dealt: int = int(result.get("damage", 0))
+	# Perfect parries already have their own shield animation and HUD callout.
+	if bool(result.get("perfect_parry", false)):
+		return
+	if dealt <= 0 and not was_shielded:
+		if bool(result.get("missed", false)):
+			_spawn_floating_popup(impact_xz, "MISS", Color("#D6DEEA"), 8, 2.85)
+		elif bool(result.get("immune", false)):
+			_spawn_floating_popup(impact_xz, "NO EFFECT", Color("#D6DEEA"), 7, 2.85, "effectiveness")
+		return
 	var atk_battler_hit: ArenaBattler = attacker_override if is_instance_valid(attacker_override) else (player_battler if attacker_is_player else enemy_battler)
 	var eff_elem_hit: String = atk_battler_hit.get_effective_move_type(move_data) if (is_instance_valid(atk_battler_hit) and move_data != null) else (move_data.element_type if move_data != null else "Normal")
 	var col: Color = MoveDatabase.TYPE_COLORS.get(eff_elem_hit, Color("#FFB020")) as Color
 	var is_crit := bool(result.get("crit", false))
 	var eff := float(result.get("effectiveness", 1.0))
 	var strike_dir := Vector2(1.0 if attacker_is_player else -1.0, 0.0)
-	if is_instance_valid(pb_engine):
-		var delta_xz := (pb_engine.enemy_pos - pb_engine.player_pos) if attacker_is_player else (pb_engine.player_pos - pb_engine.enemy_pos)
-		if delta_xz.length_squared() > 0.01:
-			strike_dir = delta_xz.normalized()
+	var source_xz := origin_xz if origin_xz.is_finite() else _get_slot_fighter_xz(attacker_is_player)
+	if source_xz.distance_squared_to(impact_xz) > 0.01:
+		strike_dir = source_xz.direction_to(impact_xz)
+	var power := move_data.power if move_data != null else 0
 	if is_instance_valid(hd2d_stage):
 		var elem_id := eff_elem_hit if move_data != null else ""
-		var is_sig_mv: bool = move_data != null and (move_data.power >= 85 or move_data.vfx_style == "beam" or MesozoicVFXManager.is_bespoke_signature_vfx(move_data.vfx_id))
-		hd2d_stage.spawn_impact_burst(
-			impact_xz,
-			Color(0.24, 0.94, 1.0) if was_shielded else col,
-			0.92 if dealt > 0 else 0.50,
-			elem_id,
-			strike_dir,
-			is_crit or eff >= 2.0 or is_sig_mv
-		)
-		if dealt > 0 and move_data != null:
+		var is_sig_mv: bool = move_data != null and (power >= 85 or move_data.vfx_style == "beam" or MesozoicVFXManager.is_bespoke_signature_vfx(move_data.vfx_id))
+		if was_shielded:
+			var guard_color := Color("#67E4FF")
+			hd2d_stage.spawn_status_choreography("barrier_hex", impact_xz, impact_xz, guard_color)
+		else:
+			hd2d_stage.spawn_impact_burst(impact_xz, col, 0.92, elem_id, strike_dir, is_crit or eff >= 2.0 or is_sig_mv)
+		if dealt > 0 and not was_shielded and move_data != null:
 			MesozoicVFXManager.play_move_impact_vfx(hd2d_stage, move_data, impact_xz, strike_dir, is_crit or eff >= 2.0, eff_elem_hit)
 		if attacker_is_player and dealt > 0 and is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
 			hd2d_stage.trigger_trio_boss_hit_flash()
-		if dealt > 0:
+		if dealt > 0 and not was_shielded:
 			# Directional hit-intensity scaled BattleCamera punch (light on Quick, crisp directional kick on Crits/Signatures!)
 			var is_spread_mv: bool = (ArenaBattler.get_move_attack_kind(move_data) == "spread")
 			var shake_int: float = 0.11
@@ -1905,7 +1912,7 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 			if is_crit or eff >= 2.0 or is_sig_mv:
 				shake_int = 0.36 if is_crit else 0.28
 				shake_dur = 0.14
-			elif move_data.power >= 65 or is_spread_mv:
+			elif power >= 65 or is_spread_mv:
 				shake_int = 0.20
 				shake_dur = 0.12
 			hd2d_stage.add_shake(shake_int, shake_dur, strike_dir)
@@ -1923,7 +1930,7 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 				add_camera_shake(8.0, 0.26)
 				hd2d_stage.stamp_battle_scar(impact_xz, 1.48, Color("#E8B84B"), HD2DBattleStage.resolve_scar_kind("Rock"))
 				hd2d_stage.spawn_impact_burst(impact_xz, Color("#FFF5D6"), 1.32, "Rock", strike_dir, true)
-			elif move_data.power >= 60 or is_crit or eff >= 2.0 or is_spread_mv or is_sig_mv:
+			elif power >= 60 or is_crit or eff >= 2.0 or is_spread_mv or is_sig_mv:
 				var scar_kind := HD2DBattleStage.resolve_scar_kind(elem_id)
 				var scar_rad := 1.15 if (is_spread_mv or is_sig_mv) else 0.88
 				hd2d_stage.stamp_battle_scar(impact_xz, scar_rad, col, scar_kind)
@@ -1937,7 +1944,9 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 	var def_battler_hit := defender_override if is_instance_valid(defender_override) else (enemy_battler if attacker_is_player else player_battler)
 	var def_anom_var := AnomalyVariantDB.sanitize_variant(def_battler_hit.anomaly_variant) if is_instance_valid(def_battler_hit) else ""
 	if was_shielded:
-		var guard_lbl := "ARMOR GUARD!" if def_anom_var == AnomalyVariantDB.VARIANT_ARMORED else ("GUARDED!" if dealt > 0 else "SHIELDED!")
+		var guard_lbl := "PROTECTED!" if bool(result.get("blocked_by_protect", false)) else ("GUARDED!" if dealt > 0 else "SHIELDED!")
+		if guard_lbl != "PROTECTED!" and def_anom_var == AnomalyVariantDB.VARIANT_ARMORED:
+			guard_lbl = "ARMOR GUARD!"
 		_spawn_floating_popup(impact_xz, guard_lbl, Color(0.76, 0.88, 1.0) if def_anom_var == AnomalyVariantDB.VARIANT_ARMORED else Color(0.32, 0.96, 1.0), 6, 4.15, "effectiveness")
 		if def_anom_var == AnomalyVariantDB.VARIANT_ARMORED and AnomalyAudioManager != null:
 			AnomalyAudioManager.play_anomaly_sfx("armor_guard", AnomalyVariantDB.VARIANT_ARMORED)
@@ -1997,7 +2006,8 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 		if is_instance_valid(enemy_battler) and (enemy_battler.primal_charge >= 100.0 or enemy_battler.is_primal_awakened):
 			trigger_battle_dialogue_mid("on_enemy_primal_ready")
 		var def_anim: BattleSpriteAnimator = enemy_animator if attacker_is_player else player_animator
-		if is_instance_valid(def_anim):
+		var primary_defender := enemy_battler if attacker_is_player else player_battler
+		if def_battler_hit == primary_defender and is_instance_valid(def_anim):
 			def_anim.play_hit_reaction(is_crit, eff > 1.05)
 		if AudioManager != null and not was_shielded:
 			if is_crit:
@@ -2010,7 +2020,9 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 				AudioManager.play_combat_sfx("hit_normal")
 
 
-func _on_pb_fighter_attack_landed(attacker: BattleFighterNode, defender: BattleFighterNode, move_data: MoveVFXData, result: Dictionary, _impact_xz: Vector2, was_shielded: bool) -> void:
+func _on_pb_fighter_attack_landed(attacker: BattleFighterNode, defender: BattleFighterNode, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool) -> void:
+	if is_instance_valid(attacker) and is_instance_valid(defender):
+		_on_pb_attack_landed(attacker.is_player(), move_data, result, impact_xz, was_shielded, attacker.battler, defender.battler, attacker.arena_pos_xz)
 	var dealt_v := int(result.get("damage", 0))
 	if dealt_v > 0 and is_instance_valid(defender):
 		var is_crit := bool(result.get("crit", false))
@@ -2020,7 +2032,10 @@ func _on_pb_fighter_attack_landed(attacker: BattleFighterNode, defender: BattleF
 			_record_telemetry_damage(attacker.battler, dealt_v, eff >= 2.0, is_crit, defender.battler != null and defender.battler.hp <= 0)
 		var kb_dir := (defender.arena_pos_xz - attacker.arena_pos_xz) if is_instance_valid(attacker) else Vector2(1.0 if not defender.is_player() else -1.0, 0.0)
 		var norm_dir := kb_dir.normalized() if kb_dir.length_squared() > 0.001 else Vector2(1.0 if not defender.is_player() else -1.0, 0.0)
-		if is_instance_valid(combat_juice):
+		if was_shielded:
+			if is_instance_valid(defender.billboard):
+				defender.billboard.trigger_flash(Color("#67E4FF"), 0.10)
+		elif is_instance_valid(combat_juice):
 			var juice_target: Object = defender
 			if is_crit and (eff >= 2.0 or is_sig):
 				combat_juice.impact(juice_target, CombatJuice.HITSTOP_EPIC, CombatJuice.TRAUMA_EPIC, norm_dir)
@@ -2030,9 +2045,11 @@ func _on_pb_fighter_attack_landed(attacker: BattleFighterNode, defender: BattleF
 				combat_juice.impact_signature(juice_target, norm_dir)
 			else:
 				combat_juice.impact_standard(juice_target, norm_dir)
-			combat_juice.impact(_enemy_sprite if not defender.is_player() else _player_sprite, 0.0, 0.0)
+			var primary := player_battler if defender.is_player() else enemy_battler
+			if defender.battler == primary:
+				combat_juice.impact(_player_sprite if defender.is_player() else _enemy_sprite, 0.0, 0.0)
 		elif is_instance_valid(defender.billboard):
-			defender.billboard.trigger_flash(Color(2.2, 2.2, 2.2) if not was_shielded else Color(0.45, 0.94, 1.0), 0.14)
+			defender.billboard.trigger_flash(Color(2.2, 2.2, 2.2), 0.14)
 		var kb_str := 0.20 if was_shielded else (0.52 if is_crit else (0.42 if is_sig else 0.34))
 		defender.trigger_hit_knockback(kb_dir, kb_str)
 		if defender.battler != null and defender.battler.hp <= 0 and is_instance_valid(hd2d_stage):
@@ -2158,13 +2175,17 @@ func _on_pb_dodge_triggered_ex(is_player: bool, dir_xz: Vector2, is_fatigued: bo
 	_refresh_pb_control_buttons()
 
 
-func _on_pb_perfect_guard(is_player: bool) -> void:
+func _on_pb_perfect_guard(attacker: BattleFighterNode, defender: BattleFighterNode) -> void:
+	if not is_instance_valid(defender):
+		return
+	var is_player := defender.is_player()
+	var pos := defender.arena_pos_xz
 	var parry_dir := Vector2(-1.0 if is_player else 1.0, 0.0)
+	if is_instance_valid(attacker) and pos.distance_squared_to(attacker.arena_pos_xz) > 0.01:
+		parry_dir = pos.direction_to(attacker.arena_pos_xz)
 	if is_instance_valid(combat_juice):
-		var g_node: Object = (pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()) if is_instance_valid(pb_engine) else null
-		combat_juice.impact_parry_or_break(g_node, parry_dir)
+		combat_juice.impact_parry_or_break(defender, parry_dir)
 	if is_instance_valid(hd2d_stage):
-		var pos := pb_engine.player_pos if is_player else pb_engine.enemy_pos
 		hd2d_stage.add_shake(0.24, 0.14, parry_dir)
 		hd2d_stage.trigger_camera_zoom_beat(0.68, 0.10)
 		hd2d_stage.spawn_parry_shield_flash(pos, Color("#FFD84D"))
@@ -2175,16 +2196,15 @@ func _on_pb_perfect_guard(is_player: bool) -> void:
 	else:
 		BattleSFX.play_cue("parry", self)
 	if is_player:
-		_record_telemetry_parry(player_battler)
+		_record_telemetry_parry(defender.battler)
 		_set_log("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% active Move CD!")
 		trigger_battle_dialogue_mid("on_player_perfect_guard")
 		if is_instance_valid(battle_tutorial_controller):
 			battle_tutorial_controller.notify_player_guarded()
 		if is_roamer_battle and roamer_escape_telegraph_active:
 			cancel_roamer_escape("PERFECT PARRY")
-	var parry_b := player_battler if is_player else enemy_battler
-	if is_instance_valid(parry_b):
-		AbilityManager.on_perfect_guard(parry_b)
+	if is_instance_valid(defender.battler):
+		AbilityManager.on_perfect_guard(defender.battler)
 	_refresh_pb_control_buttons()
 
 
@@ -2900,6 +2920,7 @@ func _start_new_encounter() -> void:
 
 	# Load pending overworld wild / trainer / legendary battle context if provided, then consume it
 	_battle_context = GameState.pending_battle_context.duplicate(true)
+	OperationSynapseManager.register_wild_contact(_battle_context)
 	GameState.pending_battle_context.clear()
 	is_expedition_battle = bool(_battle_context.get("is_expedition_battle", false))
 	_active_enemy_dict = {}
@@ -2942,7 +2963,10 @@ func _start_new_encounter() -> void:
 	elif mode == "trainer" and (_battle_context.get("party_roster") is Array) and not (_battle_context["party_roster"] as Array).is_empty():
 		for r_mon in (_battle_context["party_roster"] as Array):
 			if r_mon is Dictionary:
-				_trainer_roster.append((r_mon as Dictionary).duplicate(true))
+				var opponent := (r_mon as Dictionary).duplicate(true)
+				if not GameState.is_simulated_battle(_battle_context):
+					GameState.tier_opponent_moves(opponent)
+				_trainer_roster.append(opponent)
 		battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - 1)
 		_load_enemy_from_dict(_trainer_roster[0], "")
 		var trainer_xp_kind := "superboss" if is_superboss_ctx else ("warden" if is_warden_ctx else "trainer")
@@ -3868,7 +3892,9 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		if str(_battle_context.get("expansion", "")) == "operation_synapse":
 			var syn_echo_id := str(_battle_context.get("echo_id", "")).strip_edges().to_lower()
 			var syn_sid := str(_battle_context.get("enemy_species_id", enemy_battler.species_id if is_instance_valid(enemy_battler) else "")).strip_edges().to_lower()
-			if syn_echo_id == "rift_heart_swarmlord" or syn_sid == "swarmlord":
+			if _battle_context.has("synapse_spire_id"):
+				OperationSynapseManager.resolve_guardian(str(_battle_context.synapse_spire_id), syn_sid)
+			elif syn_echo_id == "rift_heart_swarmlord" or syn_sid == "swarmlord":
 				OperationSynapseManager.resolve_swarmlord_encounter(false)
 			elif not syn_echo_id.is_empty():
 				OperationSynapseManager.mark_rift_echo_resolved(syn_echo_id, syn_sid, false)
@@ -7564,7 +7590,9 @@ func _on_catch_orb_pressed() -> void:
 	if str(_battle_context.get("expansion", "")) == "operation_synapse":
 		var syn_echo_id_c := str(_battle_context.get("echo_id", "")).strip_edges().to_lower()
 		var syn_sid_c := str(caught_mon.get("species_id", _battle_context.get("enemy_species_id", ""))).strip_edges().to_lower()
-		if syn_echo_id_c == "rift_heart_swarmlord" or syn_sid_c == "swarmlord":
+		if _battle_context.has("synapse_spire_id"):
+			OperationSynapseManager.resolve_guardian(str(_battle_context.synapse_spire_id), syn_sid_c)
+		elif syn_echo_id_c == "rift_heart_swarmlord" or syn_sid_c == "swarmlord":
 			OperationSynapseManager.resolve_swarmlord_encounter(true)
 		elif not syn_echo_id_c.is_empty():
 			OperationSynapseManager.mark_rift_echo_resolved(syn_echo_id_c, syn_sid_c, true)
@@ -9179,7 +9207,6 @@ func _draw_hd2d_hud_overlay() -> void:
 			_draw_battler_bar_on(c, hd_font, enemy_battler, _enemy_hp_trail, 228.0, 2.5)
 			var e_sh := _draw_pbranked_stat_strip_on(c, hd_font, enemy_battler, 228.0, 25.4, 140.0, true, false, false, "enemy")
 			_enemy_stat_strip_bottom_y = 25.4 + e_sh if e_sh > 0.0 else 24.5
-	_sync_top_right_util_bar_y()
 	# Subtle hammered-bronze yoke rails symmetrically bridging x=156..159 and x=225..228 into Center Medallion (x=159..225)!
 	if not (is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active()):
 		var bridge_y := 11.0
@@ -9193,6 +9220,7 @@ func _draw_hd2d_hud_overlay() -> void:
 	# 1b. PB Ranked Player Defense Tempo Micro-Strip (Dodge Charge Pips + Live Guard Strain Gauge)
 	if not _battle_over and is_instance_valid(pb_engine):
 		_draw_player_defense_tempo_strip_on(c, hd_font)
+	_sync_top_right_util_bar_y()
 
 	# 2. Sleek Angled Move Banners sliding cleanly beneath each side's Top Broadcast Header!
 	_draw_move_banners_on(c, hd_font)
@@ -10945,6 +10973,7 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 	var is_multi := is_instance_valid(pb_engine) and pb_engine.is_multi_enemy_format()
 	var default_base_y := 56.0 if is_multi else 36.0
 	for side_i in range(2):
+		_move_banner_rects[side_i] = Rect2()
 		var mb: Dictionary = _move_banners[side_i]
 		if mb.is_empty():
 			continue
@@ -10956,12 +10985,9 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 			base_y = maxf(base_y, 64.0)
 		# Keep Move Banner cleanly clear beneath any visible carved-bronze Ability Proc Toast on the same side!
 		if is_instance_valid(battle_hud):
-			var toast_map: Variant = battle_hud.get("_ability_toast_panels")
-			var side_k := "player" if side_i == 0 else "enemy"
-			if toast_map is Dictionary and (toast_map as Dictionary).has(side_k):
-				var tp := (toast_map as Dictionary)[side_k] as Control
-				if is_instance_valid(tp) and tp.visible and tp.modulate.a > 0.05:
-					base_y = maxf(base_y, tp.position.y + maxf(13.0, tp.size.y) + 2.0)
+			var toast_rect := battle_hud.get_visible_ability_toast_rect(side_i == 0)
+			if toast_rect.has_area():
+				base_y = maxf(base_y, toast_rect.end.y + 2.0)
 		var life: float = float(mb.get("life", 0.0))
 		var max_life: float = maxf(0.01, float(mb.get("max_life", 1.45)))
 		var elapsed := max_life - life
@@ -10973,16 +10999,27 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 			continue
 
 		var txt: String = str(mb.get("text", "ATTACK!"))
-		var mv_type: String = str(mb.get("type", "NORMAL")).left(7)
+		var mv_type: String = str(mb.get("type", "NORMAL"))
 		var mv_cat: String = str(mb.get("cat", "PHYS")).left(4)
 		var col: Color = mb.get("col", Color(0.96, 0.68, 0.20)) as Color
 		var is_left := (side_i == 0)
-		var pill_w := clampf(font.get_string_size(mv_type, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 8.0, 24.0, 42.0)
-		var name_w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x
-		var bw := clampf(pill_w + name_w + 34.0, 86.0, 154.0)
-		var bh := 14.0
-		var slide_off := (1.0 - ease_in) * 28.0
-		var bx := (16.0 - slide_off) if is_left else (368.0 - bw + slide_off)
+		var pill_w := maxf(24.0, ceilf(font.get_string_size(mv_type, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x) + 6.0)
+		var category_w := maxf(19.0, ceilf(font.get_string_size(mv_cat, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x) + 4.0)
+		var name_size := 7
+		var name_w := ceilf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x)
+		var bw := clampf(pill_w + name_w + category_w + 25.0, 86.0, 172.0)
+		var text_avail := bw - pill_w - category_w - 25.0
+		if name_w > text_avail:
+			name_size = 6
+		var bh := 15.0
+		var slide_off := (1.0 - ease_in) * 20.0
+		if TrainerSettings != null and TrainerSettings.calm_camera:
+			slide_off = 0.0
+		var rest_x := 16.0 if is_left else (368.0 - bw)
+		var bx := rest_x - slide_off if is_left else rest_x + slide_off
+		if is_instance_valid(battle_hud):
+			base_y = battle_hud.get_center_banner_clearance(Rect2(rest_x, base_y, bw, bh))
+		_move_banner_rects[side_i] = Rect2(bx, base_y, bw, bh)
 		var skew := 5.0
 
 		# Angled parallelogram dark-obsidian ribbon + vibrant Type-colored badge & leading slash!
@@ -11021,16 +11058,16 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 		var pill_rect := Rect2(pill_x, base_y + 2.5, pill_w, 9.0)
 		canvas.draw_rect(pill_rect, Color(col.r, col.g, col.b, 0.92 * alpha))
 		canvas.draw_rect(pill_rect, Color(1.0, 0.98, 0.90, 0.55 * alpha), false, 0.8)
-		_draw_text_shadow(canvas, font, Vector2(pill_x, base_y + 9.0), mv_type, HORIZONTAL_ALIGNMENT_CENTER, pill_w, 4, Color(1.0, 0.99, 0.95, alpha))
+		var type_ink := Color("#171923") if col.get_luminance() >= 0.38 else Color("#FFF9EF")
+		type_ink.a = alpha
+		canvas.draw_string(font, Vector2(pill_x, base_y + 9.5).round(), mv_type, HORIZONTAL_ALIGNMENT_CENTER, pill_w, 5, type_ink)
 
 		var cat_col := Color("#FF9458") if mv_cat == "PHYS" else (Color("#68D8FF") if mv_cat == "SPEC" else Color("#C8D4E6"))
-		var tx := (pill_x + pill_w + 4.0) if is_left else (bx + 6.0)
-		var text_avail := maxf(30.0, bw - pill_w - 28.0)
+		var cat_x := (bx + bw - category_w - 8.0) if is_left else (bx + 8.0)
+		var tx := (pill_x + pill_w + 5.0) if is_left else (cat_x + category_w + 5.0)
 		var align := HORIZONTAL_ALIGNMENT_LEFT if is_left else HORIZONTAL_ALIGNMENT_RIGHT
-		_draw_text_shadow(canvas, font, Vector2(tx, base_y + 10.0), txt, align, text_avail, 7, Color(1.0, 0.98, 0.94, alpha))
-		var cat_x := (bx + bw - 22.0) if is_left else (bx + 6.0)
-		if is_left:
-			_draw_text_shadow(canvas, font, Vector2(cat_x, base_y + 9.4), mv_cat, HORIZONTAL_ALIGNMENT_RIGHT, 16.0, 4, Color(cat_col.r, cat_col.g, cat_col.b, 0.92 * alpha))
+		_draw_text_shadow(canvas, font, Vector2(tx, base_y + 11.0), txt, align, text_avail, name_size, Color(1.0, 0.98, 0.94, alpha))
+		_draw_text_shadow(canvas, font, Vector2(cat_x, base_y + 10.0), mv_cat, HORIZONTAL_ALIGNMENT_CENTER, category_w, 5, Color(cat_col.r, cat_col.g, cat_col.b, alpha))
 
 
 func _draw_trainer_callouts_on(canvas: CanvasItem, font: Font) -> void:
@@ -11104,6 +11141,10 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 		Vector2(-1.2, 0.0), Vector2(1.2, 0.0), Vector2(0.0, -1.2), Vector2(0.0, 1.2),
 		Vector2(-0.9, -0.9), Vector2(0.9, -0.9), Vector2(-0.9, 0.9), Vector2(0.9, 0.9),
 	]
+	var occupied := _move_banner_rects.duplicate()
+	if is_instance_valid(battle_hud):
+		occupied.append(battle_hud.get_visible_ability_toast_rect(true))
+		occupied.append(battle_hud.get_visible_ability_toast_rect(false))
 	for pop in _floating_popups:
 		var p: Vector2 = pop["pos"] as Vector2
 		var txt: String = str(pop["text"])
@@ -11118,11 +11159,29 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 		var out_c := Color(0.03, 0.04, 0.08, a)
 
 		var rot_rad := deg_to_rad(float(pop.get("angle_deg", 0.0)))
+		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 10.0
+		var th := float(sz) + 3.5
+		if style == "effectiveness":
+			# Reserve the full angled callout while it animates so it cannot run behind battle banners.
+			var w := (tw + 6.0) * 1.36
+			var h := (th + absf(sin(rot_rad)) * tw + 4.0) * 1.36
+			var bounds := Rect2(p.x - w * 0.5, p.y - h * 0.65, w, h)
+			for _pass in range(occupied.size() + 1):
+				var next_y := bounds.position.y
+				if is_instance_valid(battle_hud):
+					next_y = battle_hud.get_center_banner_clearance(bounds)
+				for taken: Rect2 in occupied:
+					if taken.has_area() and taken.grow(2.0).intersects(bounds):
+						next_y = maxf(next_y, taken.end.y + 2.0)
+				if is_equal_approx(next_y, bounds.position.y):
+					break
+				bounds.position.y = next_y
+			if bounds.end.y > 185.0:
+				continue
+			p.y = bounds.position.y + h * 0.65
+			occupied.append(bounds)
 		canvas.draw_set_transform(p, rot_rad, Vector2(pop_sc, pop_sc))
 		if style == "effectiveness":
-			# Sleek angled obsidian arcade callout backing strip behind SUPER EFFECTIVE! / CRIT! / NOT VERY EFFECTIVE
-			var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 10.0
-			var th := float(sz) + 3.5
 			var pill_pts := PackedVector2Array([
 				Vector2(-tw * 0.5 + 2.5, -th * 0.72),
 				Vector2(tw * 0.5 + 2.5, -th * 0.72),

@@ -58,7 +58,9 @@ static func is_unlocked() -> bool:
 static func get_current_act() -> int:
 	if GameState == null:
 		return 0
-	return clampi(int(GameState.get_flag("quest_synapse_act", 0)), 0, 4)
+	var act := clampi(int(GameState.get_flag("quest_synapse_act", 0)), 0, 4)
+	# Existing saves only recorded the briefing and the synthesis.
+	return 2 if act == 1 and get_registered_swarm_count() > 0 else act
 
 
 static func _bag_qty(item_id: String) -> int:
@@ -117,6 +119,23 @@ static func get_registered_swarm_count() -> int:
 	return TyranidSpeciesDB.get_registered_swarm_count(GameState.paleodex)
 
 
+static func register_wild_contact(context: Dictionary) -> void:
+	# Tall grass nests the expansion tag inside encounter. Visible spawns
+	# may rebuild that dictionary from a lightweight species/level record.
+	if context.get("mode", "") != "wild" or context.has("expansion") or get_current_act() < 1:
+		return
+	if GameState.is_simulated_battle(context) or context.get("no_story_side_effects", false):
+		return
+	var encounter: Dictionary = context.get("encounter", {})
+	var sid := str(encounter.get("species_id", ""))
+	if not TyranidSpeciesDB.is_tyranid(sid):
+		return
+	if not encounter.get("is_synapse_anomaly", false) and not context.get("from_overworld_spawn", false):
+		return
+	context["expansion"] = "operation_synapse"
+	GameState.mark_species_seen(sid, bool(encounter.get("is_shiny", false)), false)
+
+
 static func can_synthesize_dampener() -> bool:
 	return get_current_act() >= 1 and not has_synapse_dampener() and get_registered_swarm_count() >= REQUIRED_SWARM_REGISTRATIONS
 
@@ -145,6 +164,8 @@ static func complete_act1_briefing() -> Dictionary:
 	## Advances Operation Synapse to Act I (activating Synapse Anomaly Zones on WorldMapUI).
 	if not is_unlocked():
 		return { "ok": false, "reason": "champion_not_defeated" }
+	if get_current_act() > 0:
+		return { "ok": true, "act": get_current_act() }
 	if GameState != null:
 		GameState.set_flag("synapse_act1_briefed", true, false)
 		if get_current_act() < 1:
@@ -158,6 +179,8 @@ static func complete_act1_briefing() -> Dictionary:
 
 static func try_synthesize_synapse_dampener() -> Dictionary:
 	## Completes Act II once >= 10 distinct Swarm bio-forms are registered, awarding Synapse Dampener & unlocking Act III.
+	if not is_unlocked() or get_current_act() == 0 or has_synapse_dampener():
+		return { "ok": false, "reason": "synthesis_unavailable" }
 	var reg := get_registered_swarm_count()
 	if reg < REQUIRED_SWARM_REGISTRATIONS:
 		return { "ok": false, "reason": "insufficient_registrations", "registered": reg, "required": REQUIRED_SWARM_REGISTRATIONS }
@@ -172,9 +195,55 @@ static func try_synthesize_synapse_dampener() -> Dictionary:
 	return { "ok": true, "act": get_current_act(), "item": "synapse_dampener" }
 
 
+static func chamber_for(spire_id: String) -> Dictionary:
+	_ensure_loaded()
+	for act in _data.get("acts", []):
+		for chamber in act.get("chambers", []):
+			if chamber.get("spire_id", "") == spire_id:
+				return chamber
+	return {}
+
+
+static func next_guardian(spire_id: String) -> Dictionary:
+	if get_severed_spires().has(spire_id):
+		return {}
+	var pair: Array = chamber_for(spire_id).get("fixed_guardians", [])
+	var cleared: Array = GameState.get_flag("synapse_first_guardians", [])
+	var slot := 1 if cleared.has(spire_id) else 0
+	return pair[slot] if pair.size() > slot else {}
+
+
+# Called only after a wild victory or a successful capture. A stale battle
+# callback cannot advance the second slot, even after saving and reloading.
+static func resolve_guardian(spire_id: String, species_id: String) -> bool:
+	var expected := next_guardian(spire_id)
+	if not can_enter_chrono_rift() or expected.is_empty() or expected.species_id != species_id:
+		return false
+	var cleared: Array = GameState.get_flag("synapse_first_guardians", []).duplicate()
+	var report: String
+	if not cleared.has(spire_id):
+		cleared.append(spire_id)
+		GameState.set_flag("synapse_first_guardians", cleared, false)
+		var next := next_guardian(spire_id)
+		report = "One guardian left at %s. %s, Lv. %d." % [spire_id.get_slice("_", 2).capitalize(), str(next.species_id).capitalize(), int(next.level)]
+	else:
+		var result := sever_synapse_spire(spire_id)
+		if not result.get("ok", false):
+			return false
+		grant_rift_encounter_drops("heavy_crusher")
+		var count := get_severed_spires().size()
+		var reports: Array = _data.get("spire_reports", [])
+		var update := str(reports[count - 1]) if count <= reports.size() else ""
+		report = "%d/3 spires silent. %s" % [count, update]
+		if count == TOTAL_SPIRES:
+			report += " The Rift Heart is open!"
+	GameState.set_flag("synapse_field_report", report, false)
+	return true
+
+
 static func sever_synapse_spire(spire_id: String) -> Dictionary:
 	var clean := spire_id.strip_edges().to_lower()
-	if clean.is_empty() or GameState == null:
+	if not can_enter_chrono_rift() or chamber_for(clean).is_empty() or get_severed_spires().has(clean):
 		return { "ok": false, "reason": "invalid_spire" }
 	var severed := get_severed_spires()
 	if not severed.has(clean):
@@ -192,8 +261,9 @@ static func is_rift_heart_unlocked() -> bool:
 
 static func resolve_swarmlord_encounter(captured: bool = false) -> Dictionary:
 	## Marks #093 Swarmlord resolved, stabilizes the Rift, advances to Act IV & unlocks the 5 Mythic Rift Echoes!
-	if GameState == null:
+	if not is_rift_heart_unlocked() or is_swarmlord_resolved():
 		return { "ok": false }
+	GameState.set_flag("synapse_field_report", "The eggs are safe. Come back to Basalt Haven Lab. There's someone I want you to meet.", false)
 	GameState.set_flag("synapse_swarmlord_resolved", true, false)
 	GameState.set_flag("quest_synapse_act", 4, false)
 	if captured:
@@ -208,12 +278,14 @@ static func complete_act4_epilogue() -> Dictionary:
 	## Wrap-up celebration with Prof. Von Valencius & Rival Vex in Basalt Haven -> awards Hive Mind Master Emblem.
 	if not is_swarmlord_resolved() or GameState == null:
 		return { "ok": false, "reason": "swarmlord_not_resolved" }
-	if not has_hive_mind_master_emblem():
+	# QuestManager pays both the emblem and the credits.
+	if QuestManager != null and not QuestManager.is_quest_completed(QUEST_ID):
+		QuestManager.complete_quest(QUEST_ID, false)
+	if _bag_qty("hive_mind_master_emblem") == 0:
 		GameState.add_item("hive_mind_master_emblem", 1)
 	GameState.set_flag("hive_mind_master_emblem_obtained", true, false)
 	GameState.set_flag("synapse_act4_epilogue_seen", true, false)
-	if QuestManager != null and not QuestManager.is_quest_completed(QUEST_ID):
-		QuestManager.complete_quest(QUEST_ID, false)
+	GameState.set_flag("synapse_field_report", "", false)
 	return { "ok": true, "emblem": "hive_mind_master_emblem" }
 
 

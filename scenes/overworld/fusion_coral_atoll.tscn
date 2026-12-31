@@ -137,8 +137,9 @@ facing_dir = Vector2(0, 1)
 sight_range_px = 152.0
 prize_money = 3400
 party_roster = Array[Dictionary]([{ "species_id": "blastoise", "level": 70 }, { "species_id": "lapras", "level": 72 }])
-intro_lines = Array[String](["Unfused ported species thrive along Coral Atoll's reefs!"])
-defeated_lines = Array[String](["Sanctuary Shrine #1 glows northeast of this shoal."])
+intro_lines = Array[String](["We tried tagging the reef singers. They swapped tags. Now I know each one by the breath it takes before the chorus."])
+in_battle_defeat_line = "Hear that little hiccup? That's my girl."
+defeated_lines = Array[String](["Follow the singing northeast to the first shrine. At low tide, the stone sings the missing part."])
 
 [node name="LegendarySanctuaryShrine1" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(608, 160)

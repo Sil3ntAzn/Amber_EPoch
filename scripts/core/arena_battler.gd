@@ -3896,7 +3896,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		# of the field—never the opposing battler—so Protect, Fly/Dig untargetable, Perfect Parry,
 		# Psychic Terrain, and Prankster-Dark NEVER block them (only Magic Bounce reflects them below).
 		if move_data.sets_hazard.is_empty():
-			if target.pb_perfect_parry_active:
+			if not turn_based_mode and target.pb_perfect_parry_active:
 				return { "ok": true, "damage": 0, "perfect_parry": true }
 			if target.is_immune_to_move(move_data, self):
 				target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
@@ -4707,15 +4707,16 @@ func _calculate_move_damage(
 		var mult := SNIPER_CRIT_MULTIPLIER if has_ability("sniper") else CRIT_MULTIPLIER
 		damage = maxi(1, int(round(float(damage) * mult)))
 
-	# PB Ranked Sudden Death damage ramp and Balanced Timed Guard / Perfect Parry / Whiff Counter-Hit
-	if pb_damage_multiplier > 1.001 or pb_damage_multiplier < 0.999:
-		damage = maxi(1, int(round(float(damage) * pb_damage_multiplier)))
-	if target != null and target.pb_perfect_parry_active:
-		damage = 0
-	elif target != null and target.pb_whiff_counter_active:
-		damage = maxi(1, int(round(float(damage) * BalanceConfig.get_active().parry_whiff_counter_mult)))
-	elif target != null and target.pb_guard_active and not move_data.bypasses_protect and not (move_data.is_contact and has_ability("unseen_fist")):
-		damage = maxi(1, int(round(float(damage) * PB_GUARD_DAMAGE_MULT)))
+	# The arena's damage ramp and timed defenses apply only in Real-Time.
+	if not turn_based_mode:
+		if pb_damage_multiplier > 1.001 or pb_damage_multiplier < 0.999:
+			damage = maxi(1, int(round(float(damage) * pb_damage_multiplier)))
+		if target != null and target.pb_perfect_parry_active:
+			damage = 0
+		elif target != null and target.pb_whiff_counter_active:
+			damage = maxi(1, int(round(float(damage) * BalanceConfig.get_active().parry_whiff_counter_mult)))
+		elif target != null and target.pb_guard_active and not move_data.bypasses_protect and not (move_data.is_contact and has_ability("unseen_fist")):
+			damage = maxi(1, int(round(float(damage) * PB_GUARD_DAMAGE_MULT)))
 
 	return damage
 

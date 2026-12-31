@@ -118,6 +118,7 @@ func _run_all() -> void:
 		await _test_settings_and_options_ui()
 		await _test_wild_boot_and_idle_no_dot()
 		await _test_fight_priority_stats_pp_and_burn()
+		await _test_classic_protect_and_realtime_state()
 		await _test_bag_potion_and_ball_capture()
 		await _test_voluntary_switch_and_forced_faint_switch()
 		await _test_run_wild_and_trainer_refusal()
@@ -200,6 +201,8 @@ func _test_wild_boot_and_idle_no_dot() -> void:
 	_check(arena.player_battler.turn_based_mode and arena.enemy_battler.turn_based_mode, "T2.5 Both battlers flagged turn_based_mode=true")
 	_check(arena.battle_hud.turn_based_mode_active and arena.battle_hud.turn_based_turn_number == 1, "T2.6 BattleHUD shows TURN 1 classic header")
 	_check(arena._battle_style_btn != null and arena._battle_style_btn.text == "TB", "T2.7 Top-right toggle pill shows 'TB'")
+	var fighter := arena.pb_engine.get_focused_player_fighter()
+	_check(not fighter.can_activate_guard() and not fighter.can_activate_dodge() and not arena._guard_btn.is_visible_in_tree() and not arena._dodge_btn.is_visible_in_tree(), "T2.9 Classic hides and disables timed defenses")
 
 	# Inflict Burn and idle 20 physics frames — real-time DoT MUST NOT tick while player is thinking!
 	arena.player_battler.status = ArenaBattler.StatusCondition.BURN
@@ -207,6 +210,25 @@ func _test_wild_boot_and_idle_no_dot() -> void:
 	for _i in range(20):
 		await get_tree().physics_frame
 	_check(arena.player_battler.hp == hp_before, "T2.8 Zero wall-clock Burn DoT while player thinks in Classic Turn-Based Mode")
+	await _despawn_arena(arena)
+
+
+func _test_classic_protect_and_realtime_state() -> void:
+	_make_test_party()
+	var arena := await _spawn_arena({"mode": "wild", "species_id": "pyrodon", "level": 24, "is_simulated": true}, true)
+	var attacker := arena.player_battler
+	var defender := arena.enemy_battler
+	var move := MoveDatabase.get_move("water_gun")
+	var baseline := attacker._calculate_move_damage(move, defender, false, 1.0)
+	attacker.pb_damage_multiplier = 3.0
+	defender.pb_guard_active = true
+	defender.pb_perfect_parry_active = true
+	defender.pb_whiff_counter_active = true
+	var classic_damage := attacker._calculate_move_damage(move, defender, false, 1.0)
+	_check(baseline > 0 and classic_damage == baseline, "Classic damage ignores Real-Time Guard, Parry, whiff and Sudden Death")
+	_check(defender.try_activate_protect(MoveDatabase.get_move("protect")), "Classic can select the Protect move")
+	var result := attacker.use_move(move, defender)
+	_check(bool(result.get("blocked_by_protect", false)) and not bool(result.get("perfect_parry", false)) and int(result.get("damage", -1)) == 0, "Classic Protect blocks the move without resolving a parry")
 	await _despawn_arena(arena)
 
 

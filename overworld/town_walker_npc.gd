@@ -228,6 +228,50 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 	return super.interact(player_node)
 
 
+# A return visit should tell us what changed here. Keep rare fusion reactions
+# and dedicated lore keepers on their own dialogue paths.
+const NEIGHBOR_STORIES := {
+	"BasaltNeighborNora": ["side_fourth_footprint", "I set out two bowls each dawn. One for the alley stray, one for that little print on the old tablet. Follow the amber tracks.", "Six tablets, one family. This morning both bowls were empty."],
+	"BasaltCoveNeighbor": ["side_last_ferry", "A ferry used to call here long after the last boat was sold. Ask Pip aboard the Jurassic Mover in Bogstilt.", "The ferry stopped last night. I waved a white cloth and somebody waved back."],
+	"Route1BenchHiker": ["trainer_r1_kian", "That scout's been introducing himself to a tree for half an hour. Give him a minute.", "Kian came sprinting past. Said he'd finally had a real battle. He was grinning so hard he swallowed a bug."],
+	"OchreGuildDiggerA": ["trainer_r1_rex", "Rex lost another lunch tin. If you see one scuttling along Route 1, don't put your fingers near the latch.", "Trilobug brought back the tins. It kept the spoons. Fair trade."],
+	"OchreMuseumVisitor": ["mover_cup_0", "Bea runs the mill and the first Mover Cup match. Press H here. If you see a cloud of flour, you're in the right place.", "We're dusting the exhibit with Bea's flour. Look where the prints turn back. A big one waited for the little one."],
+	"FernhollowGardener": ["mover_cup_1", "Ivo's birds stole the starter for my sourdough. He says they're nesting on it.", "Six buns hatched this morning. I put a little butter on one and it flew away."],
+	"FernhollowBikeFan": ["bike", "I learned to ride on mud. Nice soft landings. Wheelworks here in Fernhollow could use a hand if you're after a bike.", "There's dried mud on your spokes! Press B outside to ride. Take the ramps straight on."],
+	"SparkcragEngineer": ["side_fourth_footprint", "The new grid clicks three times a night. There's a fourth click in the old stone under my workshop.", "I put a gap in the timer. Now the stone gets the last word. The lights haven't flickered in weeks."],
+	"AshcradleCalderaScout": ["trial_03_garrick", "See that updraft? I threw my hat in there on my first patrol. I retire next week. Still waiting.", "Garrick cleared you for Fly. Teach a flying partner at level 25 with H. If you see my hat, it answers to Gladys."],
+	"AshcradleSmithHelper": ["mover_cup_2", "June wants me to test her new kiln bread. I'm fetching the rock hammer.", "I broke a tooth yesterday. Today she made the softest loaf I've ever had. She finally lets the dough rest."],
+	"BogstiltBoardwalkStroller": ["side_last_ferry", "Pip waits here after the last run, listening for his mother's bell. Open the Jurassic Mover with H. Ask him why.", "Pip went home before dusk. First night in years. I stayed to wave the ferry through."],
+	"BogstiltBayouFisher": ["trial_04_soren", "Soren taught my partner to dive. First thing she hauled up was my wedding ring. Second was somebody else's.", "Soren opened Dive in your Field Kit. Train a Water partner to level 17, then dive at Tideglass Cove."],
+	"TideglassPierSailor": ["side_last_ferry", "Down on the reef, the gold glint is the bell. Come back to the mint buoy. Don't follow any lights that move.", "No more lights beneath the pier. Except on Sundays. She still takes the old crew fishing."],
+	"TideglassMuseumGuest": ["side_fourth_footprint", "I've measured the fossil tracks. Parents walk slower here. I wonder which little one fell behind.", "You found the last slab. See that tiny scuff beside the giant heel? They caught up."],
+	"FrosthearthMountaineerA": ["mover_cup_5", "Lost in a whiteout, I followed a lantern home. All the way down I could hear a child humming.", "Lumi knows the tune. I taught it to her when she was little. She was carrying the lamp for me."],
+	"CycadTreehouseLocal": ["mover_cup_6", "Orin's orchard ripens backwards. Kit's already sold out of tomorrow's jam. Try the Mover Cup for a taste.", "Your jar arrived yesterday. I ate it next week. I owe you an apology sometime last spring."],
+	"DrakeperchDragonTamer": ["mover_cup_7", "I send a postcard from every stop. Sela keeps the ones that come back. I never asked why.", "She stitched them into a map for me. Every last stop, right down to the bench on Route 1."],
+	"RimwatchTournamentFan": ["side_mover_cup", "A scout in worn boots saved nine seats in the front row. I asked who they're for. He said I'd see.", "A miller, a diver, a conductor... all that way to watch two kids who first met on a dirt road."],
+	"SpliceBattleTourist": ["side_mover_cup", "I used to think you could splice two champions and skip all the losing. My first partner knows better.", "I took Velorix back to that tree on Route 1. This time I remembered every word."],
+}
+
+
+func _neighbor_story() -> String:
+	var story: Array = NEIGHBOR_STORIES.get(str(name), [])
+	if story.is_empty():
+		return ""
+	var event := str(story[0])
+	var resolved := false
+	if event.begins_with("side_"):
+		resolved = QuestManager.is_quest_completed(event)
+	elif event.begins_with("trial_"):
+		resolved = GameState.is_trial_cleared(event)
+	elif event == "bike":
+		resolved = GameState.has_bicycle()
+	else:
+		resolved = GameState.is_trainer_defeated(event)
+	if not resolved and event == "side_last_ferry" and GameState.get_flag("ferry_bell_found", false):
+		return "That bell! Hurry to Bogstilt and open the Jurassic Mover with H. Pip will know it by the sound."
+	return str(story[2 if resolved else 1])
+
+
 func resolve_active_dialogue() -> Dictionary:
 	# 1. Reflective Era / Worldhearth / Accord Lore Keepers (Frosthearth, Drakeperch, Rimwatch Camp)
 	if reaction_persona == "lore_keeper" and not lore_myth_id.strip_edges().is_empty():
@@ -272,6 +316,18 @@ func resolve_active_dialogue() -> Dictionary:
 				"triggers_battle": false,
 				"battle_id": "",
 				"lines": fusion_lines,
+				"act": GameState.get_current_story_act(),
+			}
+
+	if GameState != null and NEIGHBOR_STORIES.has(str(name)):
+		var partner := _get_active_follower_info()
+		if not partner.get("is_fused", false) and not partner.get("is_triple_fused", false):
+			return {
+				"source": "reactive:%s:%s" % [reactive_mode, npc_id],
+				"dialogue_id": get_effective_dialogue_id(), "speaker": npc_name,
+				"role_hint": get_resolved_archetype_id(), "stage": "reactive",
+				"triggers_battle": false, "battle_id": "",
+				"lines": PackedStringArray([_neighbor_story()]),
 				"act": GameState.get_current_story_act(),
 			}
 

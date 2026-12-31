@@ -16,30 +16,30 @@
       "id": "act_1_basalt_tremor",
       "title": "Act I — The Basalt Tremor",
       "objective": "Report to Prof. Von Valencius's Lab in Basalt Haven after the amber seismograph alert.",
-      "comms_alert": "INCOMING LAB COMMS — PROF. VON VALENCIUS: 'Champion! Our amber seismographs just spiked off the charts! Return to my lab in Basalt Haven immediately!'",
+      "comms_alert": "Valencius • Three knocks under Basalt Haven. This time the reply came first. Meet Vex and me at the lab.",
       "briefing_dialogue": [
         {
           "speaker": "PROF. VON VALENCIUS",
           "portrait_id": "valencius",
           "lines": [
-            "Thank goodness you made it back from the Hall of Fame, Champion. The Obsidian Syndicate's temporal surge left a deeper fracture than we feared.",
-            "The Basalt Chasm Chrono-Rift has cracked wide open—and my amber seismographs are picking up a synchronized, alien telepathic pulse. I'm calling it 'The Shadow in the Amber.'"
+            "Remember the tracks in the amber? I played that recording to test the Grid. Something in Basalt Chasm answered before I hit play.",
+            "The Syndicate's surge opened a second crack. The Swarm is using our fossil signal to find every nest on the Isles."
           ]
         },
         {
           "speaker": "RIVAL VEX",
           "portrait_id": "vex",
           "lines": [
-            "It's not just readings, Professor! I just scouted Cycad Trail—armored purple-carapace swarms are pouring out and driving wild Mesozoic dinosaurs out of their nests!",
-            "I've flagged every hot zone on your World Map. Let's push them back before they strip the Kindle Isles dry!"
+            "I moved a clutch off Cycad Trail. The scouts turned as soon as I did. They could hear the eggs through my pack.",
+            "I've marked seven sites in violet on your World Map. I'll move the nests. You find out how they're listening."
           ]
         },
         {
           "speaker": "PROF. VON VALENCIUS",
           "portrait_id": "valencius",
           "lines": [
-            "The psychic static at the Rift entrance is too dense to enter safely right now. Investigate the Synapse Anomaly Zones across the Kindle Isles and register at least 10 distinct Swarm bio-forms in your Paleodex.",
-            "Bring me that telemetry—and any Rift Biomass you collect—and I will synthesize a Synapse Dampener to breach the inner Chrono-Rift!"
+            "Log 10 different Swarm forms in the Paleodex. Seeing one counts. You can leave it wild.",
+            "Bring the readings back here. I'll build a Synapse Dampener to hide the nests and get you into the Rift."
           ]
         }
       ],
@@ -60,9 +60,9 @@
           "speaker": "PROF. VON VALENCIUS",
           "portrait_id": "valencius",
           "lines": [
-            "Extraordinary fieldwork! With 10 distinct Swarm bio-forms logged in your Paleodex, my amber harmonic array has isolated their synaptic carrier wave!",
-            "Take the SYNAPSE DAMPENER! It shields your mind and party from the Hive static blocking the inner Basalt Chasm Chrono-Rift.",
-            "Head into the Basalt Chasm Chrono-Rift and sever all 3 Synapse Spires anchoring the invasion—and remember, you can trade Rift Biomass with me anytime for rare evolution stones."
+            "Ten different calls, one reply. I nearly made Kael's mistake. A louder signal would only lead them straight here.",
+            "The SYNAPSE DAMPENER makes a pocket of quiet. Open the World Map and enter Basalt Chasm from its violet marker.",
+            "Clear both guardians at each of the three spires. Catching them works too. I'll trade Rift Biomass for stones here in the lab."
           ]
         }
       ]
@@ -137,6 +137,10 @@
             {
               "species_id": "toxicrene",
               "level": 80
+            },
+            {
+              "species_id": "tervigon",
+              "level": 78
             }
           ],
           "roaming_encounters": [
@@ -160,7 +164,7 @@
       "act": 4,
       "id": "act_4_severing_hive_mind",
       "title": "Act IV — Severing the Hive Mind & Mythic Rift Echoes",
-      "objective": "Confront #093 Swarmlord (Lv. 85) in the Rift Heart, stabilize the Chrono-Rift, and track the 5 optional Mythic Rift Echoes.",
+      "objective": "Catch or defeat the Lv. 85 Swarmlord, then return to Basalt Haven Lab. The five Mythic Rift Echoes are optional.",
       "climax_boss": {
         "species_id": "swarmlord",
         "dex_id": 93,
@@ -175,15 +179,16 @@
           "speaker": "RIVAL VEX",
           "portrait_id": "vex",
           "lines": [
-            "You actually broke the Swarmlord's synaptic link! The purple haze over Cycad Trail vanished the instant the Rift Heart stabilized!"
+            "The first egg hatched in my boots. Three taps on the leather. I tapped back once, and it climbed right in.",
+            "I thought I'd forgotten how it felt to have a partner wake me up."
           ]
         },
         {
           "speaker": "PROF. VON VALENCIUS",
           "portrait_id": "valencius",
           "lines": [
-            "The Kindle Isles owe you an immeasurable debt, Champion. Please accept the HIVE MIND MASTER EMBLEM in honor of Operation Synapse.",
-            "One final warning: stabilizing the Rift left 5 isolated Mythic Rift Echoes pulsing on your World Map—ancient apex bio-titans between Lv. 88 and Lv. 95. Seek them only when your team is ready!"
+            "I left a blank page in the fossil register. Tomorrow, Vex and I are taking the little one's first footprints.",
+            "Take the HIVE MIND MASTER EMBLEM. Five isolated Mythic Rift Echoes remain on your map, levels 88 to 95. Those hunts are up to you."
           ]
         }
       ]
@@ -426,5 +431,10 @@
       "name": "Shadow Mantle",
       "cost": 8
     }
+  ],
+  "spire_reports": [
+    "The scouts have lost the scent. I'm taking the eggs back down the trail.",
+    "I can hear the nestlings again. One's tapping on its shell from the inside!",
+    "The last patrol turned back. I've got the whole clutch under cover."
   ]
 }

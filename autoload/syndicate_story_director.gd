@@ -1085,6 +1085,11 @@ func play_act3_caldera_phase2_fossil(caldera_scene: Node, options: Dictionary = 
 	var post_lines: Array = (kdef.get("post_battle_awakening", []) as Array)
 	if post_lines.is_empty():
 		post_lines = beat.get("phase2_destabilize_dialogue", []) as Array
+	if QuestManager.is_quest_completed("side_fourth_footprint"):
+		post_lines.insert(1, {
+			"speaker": "RIVAL VEX",
+			"text": "Show him your six rubbings! See the print you crossed out, Kael? That's the youngster. Let it set the pace."
+		})
 	await _play_dialogue_lines(post_lines, hold, false, fast)
 	var bctx := build_climax_fossil_battle_context()
 	_set_all_players_locked(caldera_scene, false)

@@ -94,7 +94,7 @@ func has_required_key_item() -> bool:
 		return true
 	if GameState == null:
 		return false
-	return int(GameState.bag.get(req, 0)) > 0
+	return int(GameState.bag.get(req, 0)) > 0 or bool(GameState.get_flag("has_" + req, false)) or bool(GameState.get_flag(req + "_unlocked", false))
 
 
 func refresh_from_save_flag() -> void:

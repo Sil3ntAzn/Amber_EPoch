@@ -160,6 +160,7 @@ const FIELD_GEAR_CATALOG: Dictionary = {
 }
 
 const SPECIES_STANDARD_ABILITIES: Dictionary = {
+	"audino": ["regenerator"],
 	"kindlony":          ["blaze", "flash_fire"],
 	"pyrodon":           ["blaze", "tough_claws"],
 	"finnyx":            ["torrent", "water_absorb"],
@@ -707,7 +708,7 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"dex_no": 1,
 		"name": "Kindlony",
 		"types": ["Fire"],
-		"base_stats": { "hp": 52, "atk": 60, "def": 48, "sp_atk": 64, "sp_def": 48, "spd": 58 },
+		"base_stats": { "hp": 48, "atk": 56, "def": 43, "sp_atk": 69, "sp_def": 45, "spd": 69 },
 		"blurb": "A volcanic hatchling whose tail embers flare brighter before a sprint.",
 	},
 	{
@@ -723,7 +724,7 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"dex_no": 3,
 		"name": "Finnyx",
 		"types": ["Water"],
-		"base_stats": { "hp": 56, "atk": 50, "def": 54, "sp_atk": 60, "sp_def": 56, "spd": 48 },
+		"base_stats": { "hp": 60, "atk": 48, "def": 50, "sp_atk": 61, "sp_def": 65, "spd": 46 },
 		"blurb": "Glides across ancient tidepools using translucent, ribbon-like fins.",
 	},
 	{
@@ -739,7 +740,7 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"dex_no": 5,
 		"name": "Cycylo",
 		"types": ["Grass"],
-		"base_stats": { "hp": 58, "atk": 56, "def": 58, "sp_atk": 52, "sp_def": 54, "spd": 46 },
+		"base_stats": { "hp": 61, "atk": 62, "def": 68, "sp_atk": 45, "sp_def": 52, "spd": 42 },
 		"blurb": "Basks in fern canopies, storing sunlight inside its armored leaf frill.",
 	},
 	{
@@ -1288,7 +1289,8 @@ const SPECIES_LEARNSETS: Dictionary = {
 	"velorix": [
 		{ "level": 1,  "move_id": "tackle" },
 		{ "level": 1,  "move_id": "quick_attack" },
-		{ "level": 6,  "move_id": "bite" },
+		{ "level": 5,  "move_id": "ember" },
+		{ "level": 10, "move_id": "bite" },
 		{ "level": 11, "move_id": "flame_charge" },
 		{ "level": 16, "move_id": "slash" },
 		{ "level": 22, "move_id": "u_turn" },
@@ -1361,7 +1363,7 @@ const SPECIES_LEARNSETS: Dictionary = {
 	"ignition_fossil": [
 		{ "level": 1,  "move_id": "ember" },
 		{ "level": 1,  "move_id": "flame_charge" },
-		{ "level": 15, "move_id": "dragon_claw" },
+		{ "level": 18, "move_id": "dragon_claw" },
 		{ "level": 25, "move_id": "hyper_voice" },
 		{ "level": 32, "move_id": "flamethrower" },
 		{ "level": 38, "move_id": "sunny_day" },
@@ -1372,8 +1374,10 @@ const SPECIES_LEARNSETS: Dictionary = {
 	],
 	"conduit_fossil": [
 		{ "level": 1,  "move_id": "thunder_shock" },
-		{ "level": 1,  "move_id": "volt_switch" },
-		{ "level": 18, "move_id": "flash_cannon" },
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 9,  "move_id": "thunder_wave" },
+		{ "level": 17, "move_id": "volt_switch" },
+		{ "level": 22, "move_id": "flash_cannon" },
 		{ "level": 28, "move_id": "electric_terrain" },
 		{ "level": 35, "move_id": "taunt" },
 		{ "level": 42, "move_id": "thunderbolt" },
@@ -1383,8 +1387,10 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 70, "move_id": "thunder" },
 	],
 	"extinction_fossil": [
-		{ "level": 1,  "move_id": "bite" },
-		{ "level": 1,  "move_id": "dragon_claw" },
+		{ "level": 1,  "move_id": "scratch" },
+		{ "level": 1,  "move_id": "leer" },
+		{ "level": 10, "move_id": "bite" },
+		{ "level": 17, "move_id": "dragon_claw" },
 		{ "level": 20, "move_id": "dark_pulse" },
 		{ "level": 30, "move_id": "haze" },
 		{ "level": 38, "move_id": "rock_slide" },
@@ -1418,7 +1424,8 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 1,  "move_id": "leer" },
 		{ "level": 6,  "move_id": "rock_throw" },
 		{ "level": 9,  "move_id": "iron_defense" },
-		{ "level": 15, "move_id": "x_scissor" },
+		{ "level": 12, "move_id": "bug_bite" },
+		{ "level": 17, "move_id": "x_scissor" },
 		{ "level": 22, "move_id": "rock_slide" },
 		{ "level": 28, "move_id": "leech_life" },
 		{ "level": 36, "move_id": "stone_edge" },
@@ -1437,6 +1444,7 @@ const SPECIES_LEARNSETS: Dictionary = {
 	"sapshell": [
 		{ "level": 1,  "move_id": "tackle" },
 		{ "level": 1,  "move_id": "iron_defense" },
+		{ "level": 6,  "move_id": "acid_spray" },
 		{ "level": 12, "move_id": "venoshock" },
 		{ "level": 18, "move_id": "leech_life" },
 		{ "level": 24, "move_id": "sludge_bomb" },
@@ -6474,6 +6482,9 @@ const NEW_GAME_EXPLICIT_RESET_FLAGS: PackedStringArray = [
 	"hive_mind_master_emblem_obtained",
 	"synapse_act4_epilogue_seen",
 	"synapse_spires_severed",
+	"synapse_first_guardians",
+	"synapse_field_report",
+	"ferry_bell_found",
 	"synapse_rift_echoes_resolved",
 	"valencius_necrozma_kit_claimed",
 	"megalo_tower_necrozma_cleared",
@@ -7696,7 +7707,7 @@ func _pick_fallback_attack_for_species(species_id: String, level: int) -> String
 		"ice": return "ice_shard"
 		"fighting": return "mach_punch"
 		"poison": return "venoshock" if level >= 12 else "tackle"
-		"ground": return "mud_shot"
+		"ground": return "mud_shot" if level >= 10 else "tackle"
 		"flying": return "aerial_ace" if level >= 10 else "quick_attack"
 		"psychic": return "psybeam" if level >= 12 else "tackle"
 		"bug": return "bug_bite" if level >= 10 else "tackle"
@@ -7726,30 +7737,77 @@ func _get_default_move_power_cap_for_level(level: int) -> int:
 		return 80
 	if level <= 33:
 		return 95
+	if level <= 41:
+		return 105
+	if level <= 49:
+		return 120
 	return 999
 
 
-func _is_move_within_level_power_cap(move_id: String, bp_cap: int) -> bool:
-	if bp_cap >= 999:
-		return true
+func move_power_for_progression(move_id: String) -> int:
 	var mv := MoveDatabase.get_move(move_id)
-	if mv == null or mv.category == MoveVFXData.Category.STATUS or mv.power <= 0:
-		return true
-	var eff_bp: int = mv.power
+	if mv == null or mv.category == MoveVFXData.Category.STATUS:
+		return 0
 	if mv.is_multi_hit:
-		eff_bp = int(round(float(mv.power) * 2.5))
-	return eff_bp <= bp_cap
+		var hits := float(mv.hit_count) if mv.hit_count > 1 else 2.5
+		return roundi(float(mv.power) * hits)
+	return mv.power
+
+
+func move_training_level(move_id: String) -> int:
+	var power := move_power_for_progression(move_id)
+	for threshold in [1, 10, 17, 25, 34, 42]:
+		if power <= _get_default_move_power_cap_for_level(threshold):
+			return threshold
+	return 50
+
+
+func _is_move_within_level_power_cap(move_id: String, bp_cap: int) -> bool:
+	return move_power_for_progression(move_id) <= bp_cap
+
+
+# Respect authored coverage and support moves. Substitute age-appropriate
+# attacks only when an opponent's scripted loadout would break the curve.
+func tier_opponent_moves(mon: Dictionary) -> void:
+	if not mon.get("moves") is Array or mon.moves.is_empty():
+		return
+	var lv := int(mon.get("level", 1))
+	var sid := str(mon.get("species_id", ""))
+	if lv >= 50 or sid.is_empty() or not has_species(sid):
+		return
+	var legal: Array[String] = []
+	for raw in mon.moves:
+		if not raw is String:
+			return
+		var mid := str(raw)
+		if MoveDatabase.has_move(mid) and move_training_level(mid) <= lv and not legal.has(mid):
+			legal.append(mid)
+	if legal.size() == mon.moves.size() and legal.any(_is_damaging_move_id):
+		return
+	var options := get_default_moves_for_level(sid, lv)
+	for move in options:
+		if not legal.has(move) and _is_damaging_move_id(move):
+			if legal.size() == 4:
+				legal.pop_front()
+			legal.append(move)
+			if legal.size() >= 4:
+				break
+	for move in options:
+		if legal.size() < 4 and not legal.has(move):
+			legal.append(move)
+	mon["moves"] = legal
 
 
 func get_default_moves_for_level(species_id: String, level: int, max_moves: int = 4) -> Array[String]:
 	var key := species_id.strip_edges().to_lower()
+	max_moves = clampi(max_moves, 1, 4)
 	var bp_cap := _get_default_move_power_cap_for_level(level)
 	var eligible: Array[String] = []
 	var learnset: Array = get_species_learnset(key)
 	for entry in learnset:
 		if int(entry["level"]) <= level:
 			var move_id := str(entry["move_id"])
-			if not eligible.has(move_id) and _is_move_within_level_power_cap(move_id, bp_cap):
+			if MoveDatabase.has_move(move_id) and not eligible.has(move_id) and _is_move_within_level_power_cap(move_id, bp_cap):
 				eligible.append(move_id)
 
 	if eligible.is_empty():
@@ -7792,6 +7850,12 @@ func get_default_moves_for_level(species_id: String, level: int, max_moves: int 
 				if not replaced:
 					break
 
+	# Preserve the latest four when possible. If all STAB attacks fell out
+	# of the set, trade the weakest coverage attack for the strongest legal
+	# same-type attack, keeping support moves and hand-picked teams intact.
+	if cur_attacks > 0 and eligible.size() > selected.size():
+		_retain_type_attack(key, eligible, selected)
+
 	# Final safety net: if learnset up to this level had ZERO damaging moves, add a level/type-matched attack
 	if cur_attacks == 0:
 		var fb := _pick_fallback_attack_for_species(key, level)
@@ -7812,6 +7876,29 @@ func get_default_moves_for_level(species_id: String, level: int, max_moves: int 
 				selected.append(pad_mv)
 
 	return selected
+
+
+func _retain_type_attack(key: String, eligible: Array[String], selected: Array[String]) -> void:
+	var types: Array = get_species_data(key).get("types", [])
+	var replace := -1
+	var weakest := 10000
+	for i in selected.size():
+		var mv := MoveDatabase.get_move(selected[i])
+		if mv.category == MoveVFXData.Category.STATUS or mv.power <= 0:
+			continue
+		if types.has(mv.element_type):
+			return
+		if mv.power < weakest:
+			weakest = mv.power
+			replace = i
+	if replace < 0:
+		return
+	var best := 0
+	for mid in eligible:
+		var mv := MoveDatabase.get_move(mid)
+		if mv.category != MoveVFXData.Category.STATUS and mv.power > 0 and mv.power >= best and types.has(mv.element_type):
+			selected[replace] = mid
+			best = mv.power
 
 
 func get_relearnable_moves(party_index: int) -> Array[String]:
@@ -7856,7 +7943,7 @@ func get_relearnable_moves(party_index: int) -> Array[String]:
 		if hist_var is Array:
 			for hm in (hist_var as Array):
 				var h_mid := str(hm).strip_edges().to_lower()
-				if not h_mid.is_empty() and MoveDatabase.has_move(h_mid) and not known_moves.has(h_mid) and not result.has(h_mid):
+				if not h_mid.is_empty() and MoveDatabase.has_move(h_mid) and move_training_level(h_mid) <= level and not known_moves.has(h_mid) and not result.has(h_mid):
 					result.append(h_mid)
 
 	return result
@@ -7928,6 +8015,8 @@ func get_creature_manageable_move_pool(member: Dictionary) -> Array[Dictionary]:
 		var mid := mid_raw.strip_edges().to_lower()
 		if mid.is_empty() or seen.has(mid) or not MoveDatabase.has_move(mid):
 			return
+		if not active_moves.has(mid) and move_training_level(mid) > lv:
+			return
 		seen[mid] = true
 		pool.append({
 			"move_id": mid,
@@ -7963,7 +8052,7 @@ func get_creature_manageable_move_pool(member: Dictionary) -> Array[Dictionary]:
 
 	# 4. Unlocked TMs owned in Bag
 	for tm_key in TM_CATALOG.keys():
-		if int(bag.get(str(tm_key), 0)) > 0:
+		if int(bag.get(str(tm_key), 0)) > 0 and can_member_learn_tm(member, str(tm_key)):
 			var tm_meta: Dictionary = TM_CATALOG[tm_key] as Dictionary
 			add_entry.call(str(tm_meta.get("move_id", "")), str(tm_meta.get("code", "TM")))
 
@@ -9064,6 +9153,9 @@ func can_species_learn_tm(species_id: String, tm_id: String) -> bool:
 func can_member_learn_tm(member: Dictionary, tm_id: String) -> bool:
 	if member.is_empty() or bool(member.get("is_egg", false)):
 		return false
+	var manual_move := str(TM_CATALOG.get(tm_id, {}).get("move_id", tm_id.trim_prefix("tm_")))
+	if int(member.get("level", 1)) < move_training_level(manual_move):
+		return false
 	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
 	if can_species_learn_tm(sp_id, tm_id):
 		return true
@@ -9575,6 +9667,12 @@ func teach_tm_or_tutor_move(
 	if clean_move_id.is_empty() or not MoveDatabase.has_move(clean_move_id):
 		return false
 
+	if int(party[party_index].get("level", 1)) < move_training_level(clean_move_id):
+		return false
+	if resolved_cost.begins_with("tm_"):
+		var manual: Dictionary = TM_CATALOG.get(resolved_cost, {})
+		if manual.get("move_id", "") != clean_move_id or not can_member_learn_tm(party[party_index], resolved_cost):
+			return false
 	if not resolved_cost.is_empty() and int(bag.get(resolved_cost, 0)) <= 0:
 		return false
 
@@ -12805,6 +12903,11 @@ func get_species_standard_abilities(species_id: String) -> Array[String]:
 		return TyranidSpeciesDB.get_standard_abilities(key)
 	if AmbreeEvolutionDB.is_ambree_line(key):
 		return AmbreeEvolutionDB.get_standard_abilities(key)
+	if ExclusiveAnomaliesDB.is_exclusive_anomaly(key):
+		var ability := str(ExclusiveAnomaliesDB.get_entry(key).get("ability_id", ""))
+		if not ability.is_empty():
+			out.append(ability)
+			return out
 	if OriginalLegendariesDB.is_original_legendary(key):
 		var oab := str(OriginalLegendariesDB.get_entry(key).get("ability_id", "")).strip_edges().to_lower()
 		if not oab.is_empty():
@@ -15693,7 +15796,8 @@ func prepare_wild_encounter(
 	level: int = 5,
 	shiny_odds: int = BASE_SHINY_ODDS,
 	force_shiny: bool = false,
-	is_boosted_source: bool = false
+	is_boosted_source: bool = false,
+	record_sighting: bool = true
 ) -> Dictionary:
 	var key := species_id.strip_edges().to_lower()
 	if key.is_empty() or not has_species(key):
@@ -15711,7 +15815,8 @@ func prepare_wild_encounter(
 	else:
 		is_shiny = roll_is_shiny(shiny_odds, is_boosted_source, true, key)
 	encounter["is_shiny"] = is_shiny
-	mark_species_seen(str(encounter["species_id"]), bool(encounter["is_shiny"]), false)
+	if record_sighting:
+		mark_species_seen(str(encounter["species_id"]), bool(encounter["is_shiny"]), false)
 	return encounter
 
 
@@ -18681,6 +18786,25 @@ func get_species_data(species_id: String) -> Dictionary:
 
 
 func get_species_learnset(species_id: String) -> Array:
+	# Imported level-one reminder moves become real milestones. Never
+	# modify the source data shared by other saves and evolution forms.
+	var authored := _authored_learnset(species_id)
+	var adjusted: Array = []
+	var changed := false
+	for row in authored:
+		var original := int(row.get("level", 1))
+		var unlock := maxi(original, move_training_level(str(row.move_id)))
+		if unlock != original:
+			adjusted.append({"level": unlock, "move_id": row.move_id})
+			changed = true
+		else:
+			adjusted.append(row)
+	if changed:
+		adjusted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.level) < int(b.level))
+	return adjusted
+
+
+func _authored_learnset(species_id: String) -> Array:
 	var key := species_id.strip_edges().to_lower()
 	if TyranidSpeciesDB.is_tyranid(key):
 		return TyranidSpeciesDB.get_learnset(key)

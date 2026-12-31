@@ -762,6 +762,8 @@ func play_ability_proc(ability_id: String, accent: Color) -> bool:
 			tex = PixelBattleVFX.get_spread_ring_texture(accent)
 		"brace", "absorb":
 			tex = PixelBattleVFX.get_guard_hex_texture(facing_sign > 0.0)
+		"restore":
+			tex = PixelBattleVFX.get_status_particle_texture("heal_plus", accent)
 		_:
 			tex = PixelBattleVFX.get_status_particle_texture("buff_up", accent)
 	var pulse := Sprite2D.new()
@@ -774,7 +776,12 @@ func play_ability_proc(ability_id: String, accent: Color) -> bool:
 	_ability_tween.tween_property(self, "_ability_glow", 0.0, 0.32)
 	_ability_tween.tween_property(pulse, "scale", Vector2(1.16, 0.88), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_ability_tween.tween_property(_ability_fx, "modulate:a", 0.0, 0.32)
-	var mote_tex := PixelBattleVFX.get_status_particle_texture("buff_up" if style == "boost" else "spark", accent)
+	var mote_kind := "spark"
+	if style == "boost":
+		mote_kind = "buff_up"
+	elif style == "restore":
+		mote_kind = "heal_plus"
+	var mote_tex := PixelBattleVFX.get_status_particle_texture(mote_kind, accent)
 	for i in range(6):
 		var dir := Vector2.from_angle(TAU * float(i) / 6.0)
 		var mote := Sprite2D.new()

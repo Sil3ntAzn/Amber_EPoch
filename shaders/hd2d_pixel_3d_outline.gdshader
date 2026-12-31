@@ -3,9 +3,22 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 
 // Subtle HD-2D 1-pixel dark-ink silhouette & architectural crease outline post-process
 // designed for low-resolution SubViewport (480x300) 3D diorama rendering in Godot 4 Forward+.
+#if defined(CURRENT_RENDERER)
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+#define AMBER_OUTLINE_NORMALS 1
+#elif CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#define AMBER_OUTLINE_GL_DEPTH 1
+#endif
+#else
+// Godot 4.3 loads this shader only on Forward+.
+#define AMBER_OUTLINE_NORMALS 1
+#endif
+
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+#if defined(AMBER_OUTLINE_NORMALS)
 uniform sampler2D normal_rough_tex : hint_normal_roughness_texture, filter_nearest;
+#endif
 
 uniform vec3 outline_color : source_color = vec3(0.05, 0.04, 0.08);
 uniform float outline_strength : hint_range(0.0, 1.0) = 0.55;
@@ -23,7 +36,11 @@ float linear_depth(vec2 uv, mat4 inv_proj) {
 	if (raw_d <= 0.00001) {
 		return 1000.0;
 	}
+#if defined(AMBER_OUTLINE_GL_DEPTH)
+	vec3 ndc = vec3(uv, raw_d) * 2.0 - 1.0;
+#else
 	vec3 ndc = vec3(uv * 2.0 - 1.0, raw_d);
+#endif
 	vec4 view = inv_proj * vec4(ndc, 1.0);
 	if (abs(view.w) < 0.00001) {
 		return 1000.0;
@@ -31,6 +48,7 @@ float linear_depth(vec2 uv, mat4 inv_proj) {
 	return -view.z / view.w;
 }
 
+#if defined(AMBER_OUTLINE_NORMALS)
 vec3 unpack_normal(vec2 uv) {
 	vec3 enc = texture(normal_rough_tex, uv).rgb * 2.0 - 1.0;
 	float len2 = dot(enc, enc);
@@ -39,6 +57,7 @@ vec3 unpack_normal(vec2 uv) {
 	}
 	return enc * inversesqrt(len2);
 }
+#endif
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
@@ -62,7 +81,9 @@ void fragment() {
 		) * inv_d;
 		float depth_mask = smoothstep(depth_threshold, depth_threshold * 1.75, d_edge);
 
-		// Subtle inner normal crease on crisp 90-degree architectural corners (tables, pillars, masonry)
+		float edge_mask = depth_mask;
+#if defined(AMBER_OUTLINE_NORMALS)
+		// Add interior creases where the renderer provides a normal buffer.
 		vec3 nc = unpack_normal(uv);
 		float nl = 1.0 - max(dot(nc, unpack_normal(uv + vec2(-px.x, 0.0))), 0.0);
 		float nr = 1.0 - max(dot(nc, unpack_normal(uv + vec2( px.x, 0.0))), 0.0);
@@ -70,6 +91,8 @@ void fragment() {
 		float nd = 1.0 - max(dot(nc, unpack_normal(uv + vec2(0.0,  px.y))), 0.0);
 		float n_edge = max(max(nl, nr), max(nu, nd));
 		float normal_mask = smoothstep(normal_threshold, normal_threshold + 0.25, n_edge) * 0.46;
+		edge_mask = max(edge_mask, normal_mask);
+#endif
 
 		// Protect luminous emissive crystal ridges, fire cores & shiny sparkles from blackening
 		float luma = dot(base_col, vec3(0.299, 0.587, 0.114));
@@ -78,7 +101,7 @@ void fragment() {
 		// Distance attenuation so distant cavern walls stay clean
 		float dist_fade = 1.0 - smoothstep(max_outline_dist * 0.60, max_outline_dist, dc);
 
-		float edge = clamp(max(depth_mask, normal_mask), 0.0, 1.0) * outline_strength * bright_guard * dist_fade;
+		float edge = clamp(edge_mask, 0.0, 1.0) * outline_strength * bright_guard * dist_fade;
 		ALBEDO = mix(base_col, outline_color, edge);
 	}
 }

@@ -364,8 +364,8 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			var stopped := GameState != null and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false))
 			var act_g := GameState.get_current_story_act() if GameState != null else 1
 			var g_lines := PackedStringArray([
-				"Back off, kid! Admin Sera flagged these Route 1 amber seams for priority extraction.",
-				"Director Vespera says every crystal we pull saves this basin from another collapse. Move or get cleared!",
+				"Hands off the drill, kid! Admin Sera wants the amber around these tracks left in one piece.",
+				"See the little prints inside the big ones? Two animals, walking in step. We need the whole trail.",
 			])
 			if stopped:
 				g_lines = PackedStringArray([
@@ -390,12 +390,12 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 		"route1_vex_warning":
 			var act_v := GameState.get_current_story_act() if GameState != null else 1
 			var v_lines := PackedStringArray([
-				"Tch... those Syndicate Siphoners are stripping Triassic amber veins like scavengers—totally beneath real trainers.",
-				"I'm already heading north to claim Warden Taro's Trial in Ochrebasin. Don't get buried in the dust before Sparkcrag!",
+				"Three taps. My old partner used to knock like that to get me out of bed. Silly, huh? It's just a drill.",
+				"Last one north to Warden Taro's Trial in Ochrebasin gets to clean both our boots!",
 			])
 			if act_v >= 2:
 				v_lines = PackedStringArray([
-					"Every relay they touch goes sideways. Keep your squad sharp—I refuse to let scavengers steal my spotlight.",
+					"I timed the drill. It always starts a beat AFTER the tapping. Something down there is calling first.",
 				])
 			return {
 				"id": key,

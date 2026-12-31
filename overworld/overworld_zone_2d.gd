@@ -3283,8 +3283,8 @@ func _format_context_control_hint(show_fish: bool) -> String:
 			move_tag = "WASD"
 			act_tag = "J"
 	if show_fish:
-		return "[%s] Move • [Shift] Run • [F] Fish • [%s] Interact • [M] Map • [ESC] Menu" % [move_tag, act_tag]
-	return "[%s] Move • [Shift] Run • [Ctrl] Sneak • [%s] Interact • [M] Map • [ESC] Menu" % [move_tag, act_tag]
+		return "[%s] Move • [Shift] Run • [F] Fish • [%s] Interact • [H] Kit • [M] Map • [ESC] Menu" % [move_tag, act_tag]
+	return "[%s] Move • [Shift] Run • [Ctrl] Sneak • [%s] Interact • [H] Kit • [M] Map • [ESC] Menu" % [move_tag, act_tag]
 
 
 func _on_overworld_controls_changed(_action_name: String = "") -> void:
@@ -3544,6 +3544,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					else:
 						confirm_reuse_repel()
 					return
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H:
+		if is_blocking_pause_menu() or GameState.is_pause_menu_open or MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0:
+			return
+		get_viewport().set_input_as_handled()
+		var kit := preload("res://ui/field_kit.gd").new()
+		kit.open(self)
 		return
 	if event.is_action_pressed("open_map"):
 		if is_instance_valid(_world_map_popup):

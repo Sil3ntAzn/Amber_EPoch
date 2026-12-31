@@ -285,9 +285,9 @@ func _run_all() -> void:
 	for si in range(mini(10, swarm_ids.size())):
 		GameState.mark_species_caught(str(swarm_ids[si]), false, false)
 	var syn2 := OperationSynapseManager.try_synthesize_synapse_dampener()
-	OperationSynapseManager.sever_synapse_spire("spire_caldera")
-	OperationSynapseManager.sever_synapse_spire("spire_sparkcrag")
-	OperationSynapseManager.sever_synapse_spire("spire_canopy")
+	OperationSynapseManager.sever_synapse_spire("synapse_spire_alpha")
+	OperationSynapseManager.sever_synapse_spire("synapse_spire_beta")
+	OperationSynapseManager.sever_synapse_spire("synapse_spire_gamma")
 	var syn4 := OperationSynapseManager.resolve_swarmlord_encounter(false)
 	var syn_ep := OperationSynapseManager.complete_act4_epilogue()
 	_chk("7m. Operation Synapse progresses Act 1 -> 2 -> 3 -> 4 + Epilogue cleanly",

@@ -150,8 +150,9 @@ facing_dir = Vector2(0, -1)
 sight_range_px = 148.0
 prize_money = 1100
 party_roster = Array[Dictionary]([{ "species_id": "ashenmaw", "level": 20 }, { "species_id": "tricerock", "level": 22 }])
-intro_lines = Array[String](["Shatter the volcanic basalt walls with your Sonic Breaker to reach Admin Korr's relay!"])
-defeated_lines = Array[String](["Heat's rising! Be ready for Korr's Tectonic Substitute tactics."])
+intro_lines = Array[String](["Dad worked this seam by ear. Three taps meant solid rock. This morning the wall tapped back."])
+in_battle_defeat_line = "Four. You heard it too?"
+defeated_lines = Array[String](["Korr's relay is behind the basalt. Use the Sonic Breaker on the wall and watch for his Tectonic Substitute."])
 
 [node name="CalderaCrestVein" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(720, 240)

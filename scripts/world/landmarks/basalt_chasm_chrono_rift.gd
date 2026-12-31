@@ -30,41 +30,41 @@ const SPIRE_SPECS: Array[Dictionary] = [
 	{
 		"spire_id": "synapse_spire_alpha",
 		"label": "SYNAPSE SPIRE ALPHA",
-		"pos": Vector2(114, 134),
+		"pos": Vector2(114, 130),
 		"pos_3d": Vector3(-3.05, 0.24, -0.35),
 		"monolith_offset_3d": Vector3(-0.78, 0.0, -0.70),
 		"flip_guardian": true,
 		"accent": Color("#FF9438"),
-		"guardian_species": "exocrine",
-		"guardian_level": 72,
-		"secondary_species": "haruspex",
-		"secondary_level": 74,
+
+
+
+
 	},
 	{
 		"spire_id": "synapse_spire_beta",
 		"label": "SYNAPSE SPIRE BETA",
-		"pos": Vector2(192, 158),
+		"pos": Vector2(192, 160),
 		"pos_3d": Vector3(0.0, 0.24, 1.38),
 		"monolith_offset_3d": Vector3(0.0, 0.0, -0.78),
 		"flip_guardian": false,
 		"accent": Color("#5EE6FF"),
-		"guardian_species": "maleceptor",
-		"guardian_level": 76,
-		"secondary_species": "psychophage",
-		"secondary_level": 77,
+
+
+
+
 	},
 	{
 		"spire_id": "synapse_spire_gamma",
 		"label": "SYNAPSE SPIRE GAMMA",
-		"pos": Vector2(270, 134),
+		"pos": Vector2(270, 130),
 		"pos_3d": Vector3(3.05, 0.24, -0.35),
 		"monolith_offset_3d": Vector3(0.78, 0.0, -0.70),
 		"flip_guardian": false,
 		"accent": Color("#70E858"),
-		"guardian_species": "toxicrene",
-		"guardian_level": 80,
-		"secondary_species": "tervigon",
-		"secondary_level": 78,
+
+
+
+
 	},
 ]
 
@@ -120,6 +120,10 @@ func _ready() -> void:
 		GameState.current_habitat_id = "obsidian_badlands"
 	if AudioManager != null:
 		AudioManager.enter_scenario("CHRONO_RIFT", AudioManager.DEFAULT_BGM_FADE_SEC, true)
+	var report := str(GameState.get_flag("synapse_field_report", ""))
+	if not report.is_empty():
+		GameState.set_flag("synapse_field_report", "", false)
+		_show_rift_dialogue("VEX  /  FIELD RADIO", PackedStringArray([report]))
 	rift_ready.emit()
 
 
@@ -156,30 +160,28 @@ func try_enter_inner_chambers() -> bool:
 	return false
 
 
-func interact_spire(spire_id: String) -> Dictionary:
+func interact_spire(spire_id: String, launch_battle: bool = false) -> Dictionary:
 	if not try_enter_inner_chambers():
 		return { "ok": false, "reason": "missing_synapse_dampener" }
 	var clean := spire_id.strip_edges().to_lower()
 	var spec := _find_spire_spec(clean)
 	if spec.is_empty():
 		return { "ok": false, "reason": "unknown_spire" }
-	var res := OperationSynapseManager.sever_synapse_spire(clean)
-	OperationSynapseManager.grant_rift_encounter_drops("heavy_crusher")
-	_refresh_spire_and_boss_states()
-	spire_severed.emit(clean, int(res.get("severed_count", 0)))
-	var msg := "%s shattered! Guardian %s (Lv.%d) & %s (Lv.%d) routed! (%d/3 Synapse Spires severed)" % [
-		str(spec["label"]),
-		str(spec["guardian_species"]).capitalize(), int(spec["guardian_level"]),
-		str(spec["secondary_species"]).capitalize(), int(spec["secondary_level"]),
-		int(res.get("severed_count", 0)),
-	]
-	if bool(res.get("rift_heart_unlocked", false)):
-		msg += " The seal to the RIFT HEART has collapsed—#093 SWARMLORD awaits!"
-	_show_rift_dialogue("CHRONO-RIFT SPIRE", PackedStringArray([msg]))
-	return res
+	var guardian := OperationSynapseManager.next_guardian(clean)
+	if guardian.is_empty():
+		return { "ok": false, "reason": "already_severed" }
+	var payload := OperationSynapseManager.build_boss_encounter_payload(
+		str(guardian.species_id), int(guardian.level), 1, "", scene_file_path
+	)
+	payload["synapse_spire_id"] = clean
+	if launch_battle:
+		GameState.launch_battle(payload, player)
+	return { "ok": true, "payload": payload }
 
 
 func trigger_swarmlord_boss(launch_battle: bool = false) -> Dictionary:
+	if OperationSynapseManager.is_swarmlord_resolved():
+		return { "ok": false, "reason": "already_resolved" }
 	if not OperationSynapseManager.is_rift_heart_unlocked():
 		_show_rift_dialogue("RIFT HEART SEALED", PackedStringArray([
 			"The crystalline Rift Heart remains locked behind active Hive nodes. Sever all 3 Synapse Spires first (%d/3 severed)." % OperationSynapseManager.get_severed_spires().size(),
@@ -229,7 +231,7 @@ func _build_chambers_and_entities() -> void:
 		var sp_node := _RiftInteractable.new()
 		sp_node.name = sid
 		sp_node.position = (spec["pos"] as Vector2).round()
-		sp_node.on_interact_cb = func() -> void: interact_spire(sid)
+		sp_node.on_interact_cb = func() -> void: interact_spire(sid, true)
 
 		var col := CollisionShape2D.new()
 		var sh := RectangleShape2D.new()
@@ -256,7 +258,7 @@ func _build_chambers_and_entities() -> void:
 	# Bio-Trench Crusher Patrol Trigger (lets players hunt & catch Exocrine, Haruspex, Maleceptor, Screamer-Killer & farm Rift Biomass!)
 	var patrol := _RiftInteractable.new()
 	patrol.name = "BioTrenchCrusherPatrol"
-	patrol.position = Vector2(192, 126)
+	patrol.position = Vector2(238, 102)
 	patrol.on_interact_cb = func() -> void: trigger_rift_crusher_patrol(true)
 	var pcol := CollisionShape2D.new()
 	var psh := RectangleShape2D.new()
@@ -264,6 +266,28 @@ func _build_chambers_and_entities() -> void:
 	pcol.shape = psh
 	patrol.add_child(pcol)
 	ysort_entities.add_child(patrol)
+
+	# Keep the physical player inside the visible dais. The southern warp
+	# remains inside the boundary so walking off the steps returns home.
+	var rim := StaticBody2D.new()
+	rim.name = "RiftRim"
+	add_child(rim)
+	for rect in [Rect2(80, 60, 224, 10), Rect2(80, 70, 12, 156), Rect2(292, 70, 12, 156), Rect2(80, 222, 224, 10)]:
+		var edge := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = rect.size
+		edge.shape = shape
+		edge.position = rect.get_center()
+		rim.add_child(edge)
+
+	# At the south edge the round dais narrows to a stone causeway.
+	for side in [-1, 1]:
+		var rail := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(64, 26)
+		rail.position = Vector2(192 + side * 80, 212)
+		rail.shape = shape
+		rim.add_child(rail)
 
 	# Exit portal back to Basalt Haven
 	var exit_warp := OverworldWarp.new()
@@ -286,13 +310,15 @@ func _setup_player_and_camera() -> void:
 	add_child(spawns)
 	var entry := Marker2D.new()
 	entry.name = "EntrySpawn"
-	entry.position = Vector2(192, 174)
+	entry.position = Vector2(158, 186)
 	spawns.add_child(entry)
 
 	player = OverworldPlayer.new()
 	player.name = "OverworldPlayer"
 	player.position = entry.position
-	player.facing_dir = Vector2.UP
+	var bookmark := GameState.consume_overworld_return_state(scene_file_path)
+	player.position = bookmark.get("position", entry.position)
+	player.facing_dir = bookmark.get("facing_dir", Vector2.UP)
 	player.use_3d_interact_prompt = true
 	player.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var col := CollisionShape2D.new()
@@ -519,6 +545,15 @@ func _build_hd2d_stage_3d() -> void:
 		hd2d_stage.add_child(_rift_beam_3d)
 
 	# 6. 3 Synapse Spire Alcoves + Handcrafted 128x128 Gen 5 Guardians (Exocrine, Maleceptor, Toxicrene)
+	var patrol_marker := Sprite3D.new()
+	patrol_marker.name = "CrusherPatrol"
+	patrol_marker.texture = BW2SpriteAtlas.get_species_texture("tyrant_guard")
+	patrol_marker.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	patrol_marker.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	patrol_marker.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	patrol_marker.pixel_size = 1.0 / maxf(1.0, patrol_marker.texture.get_height())
+	patrol_marker.position = Vector3(1.80, 0.74, -1.95)
+	hd2d_stage.add_child(patrol_marker)
 	_spire_visuals_3d.clear()
 	for spec in SPIRE_SPECS:
 		var sid := str(spec["spire_id"])
@@ -554,17 +589,19 @@ func _build_hd2d_stage_3d() -> void:
 		g_shadow.position = Vector3(0.0, 0.015, 0.04)
 		root_3d.add_child(g_shadow)
 
+		var guardian := OperationSynapseManager.next_guardian(sid)
+		var species := str(guardian.get("species_id", "exocrine"))
 		var g_sp := Sprite3D.new()
-		g_sp.name = "Guardian3D_" + str(spec["guardian_species"])
+		g_sp.name = "Guardian3D_" + species
 		g_sp.set_meta("no_contact_shadow", true)
-		var g_tex := BW2SpriteAtlas.get_species_texture(str(spec["guardian_species"]))
+		var g_tex := BW2SpriteAtlas.get_species_texture(species)
 		g_sp.texture = g_tex
 		g_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		g_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		g_sp.shaded = false
 		g_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		g_sp.flip_h = bool(spec.get("flip_guardian", false))
-		var g_h := 1.72 if str(spec["guardian_species"]) != "maleceptor" else 1.54
+		var g_h := 1.72 if species != "maleceptor" else 1.54
 		g_sp.pixel_size = g_h / maxf(1.0, float(g_tex.get_height()) if g_tex != null else 128.0)
 		g_sp.position = Vector3(0.0, g_h * 0.49, 0.04)
 		g_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -731,8 +768,8 @@ func _sync_3d_actors_and_vfx(delta: float) -> void:
 	var px_3d := 0.0
 	var pz_3d := 4.15
 	if is_instance_valid(player):
-		px_3d = clampf((player.position.x - 192.0) / 26.0, -3.6, 3.6)
-		pz_3d = clampf((player.position.y - 122.0) / 16.5, -2.0, 5.1)
+		px_3d = clampf((player.position.x - 192.0) / 25.6, -3.7, 3.7)
+		pz_3d = clampf((player.position.y - 136.0) / 17.5, -3.6, 4.8)
 		if is_instance_valid(_player_sprite_3d):
 			var floor_y := 0.24 if pz_3d < 3.4 else 0.15
 			_player_sprite_3d.position = Vector3(px_3d, floor_y + 0.56, pz_3d)
@@ -796,7 +833,7 @@ func _sync_3d_actors_and_vfx(delta: float) -> void:
 
 	# Animate Synapse Guardian idle breathing & show floating [E] indicator above nearest active target
 	var nearest_pos := Vector3.ZERO
-	var nearest_dist := 2.35
+	var target := player.get_current_interactable()
 	var has_nearest := false
 	for sid in _spire_visuals_3d.keys():
 		var vd: Dictionary = _spire_visuals_3d[sid] as Dictionary
@@ -805,17 +842,15 @@ func _sync_3d_actors_and_vfx(delta: float) -> void:
 		if is_instance_valid(g_sp) and g_sp.visible:
 			var ph := float(vd.get("phase", 0.0))
 			g_sp.position.y = float(vd.get("base_y", 0.85)) + sin(_anim_t * 2.7 + ph) * 0.045
-			if is_instance_valid(root_3d):
-				var d := Vector2(px_3d - root_3d.position.x, pz_3d - root_3d.position.z).length()
-				if d < nearest_dist:
-					nearest_dist = d
-					nearest_pos = root_3d.position + Vector3(0.0, 2.05, 0.0)
-					has_nearest = true
-	if is_instance_valid(_swarmlord_sprite_3d) and _swarmlord_sprite_3d.visible:
-		var d_sw := Vector2(px_3d, pz_3d - (-3.10)).length()
-		if d_sw < 2.65 and d_sw < nearest_dist:
-			nearest_pos = Vector3(0.0, 3.15, -3.10)
-			has_nearest = true
+			if is_instance_valid(root_3d) and target == _spire_nodes[sid]:
+				nearest_pos = root_3d.position + Vector3(0.0, 2.05, 0.0)
+				has_nearest = true
+	if target == swarmlord_node and swarmlord_node.visible:
+		nearest_pos = Vector3(0.0, 3.15, -3.10)
+		has_nearest = true
+	elif target == ysort_entities.get_node("BioTrenchCrusherPatrol"):
+		nearest_pos = Vector3(1.80, 1.65, -1.95)
+		has_nearest = true
 	if is_instance_valid(_e_keycap_3d):
 		_e_keycap_3d.visible = has_nearest
 		if has_nearest:
@@ -837,7 +872,7 @@ func _setup_hud() -> void:
 	ribbon.setup_banner("BASALT CHASM", "CHRONO-RIFT · SYNAPSE HEART", Color("#B858FF"), true, "rift")
 
 	var hint_bar := ZoneBannerRibbon.create_control_hint_bar(
-		"[WASD] Move  •  [E] Interact  •  [ESC] Menu"
+		"Spires %d/3  •  [E] Interact  •  South to exit" % OperationSynapseManager.get_severed_spires().size()
 	)
 	hint_bar.name = "RiftControlsHintBar"
 	root.add_child(hint_bar)
@@ -849,7 +884,8 @@ func _refresh_spire_and_boss_states() -> void:
 		var nd := _spire_nodes[sid] as Node2D
 		var is_done := severed.has(sid)
 		if is_instance_valid(nd):
-			nd.modulate = Color(0.45, 0.42, 0.55, 0.45) if is_done else Color.WHITE
+			nd.visible = not is_done
+			nd.set_deferred("collision_layer", 0 if is_done else 2)
 		if _spire_visuals_3d.has(sid):
 			var vd: Dictionary = _spire_visuals_3d[sid] as Dictionary
 			var g_sp := vd.get("guardian") as Sprite3D
@@ -871,6 +907,7 @@ func _refresh_spire_and_boss_states() -> void:
 	var sw_vis := not OperationSynapseManager.is_swarmlord_resolved()
 	if is_instance_valid(swarmlord_node):
 		swarmlord_node.visible = sw_vis
+		swarmlord_node.set_deferred("collision_layer", 2 if sw_vis else 0)
 	if is_instance_valid(_swarmlord_sprite_3d):
 		_swarmlord_sprite_3d.visible = sw_vis
 	if is_instance_valid(_swarmlord_shadow_3d):

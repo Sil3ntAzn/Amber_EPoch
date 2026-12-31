@@ -46,6 +46,7 @@ var current_text: String = ""
 var _hud_layer: CanvasLayer = null
 var _pill_panel: PanelContainer = null
 var _label: Label = null
+var _pill_size := Vector2(56.0, 16.0)
 var _caret_tex_rect: TextureRect = null
 var _bob_phase: float = 0.0
 var _last_screen_rect: Rect2 = Rect2()
@@ -256,8 +257,8 @@ func _sync_screen_space_position() -> void:
 		_hud_layer.visible = false
 		return
 
-	var pill_sz := _compute_pill_size()
-	_pill_panel.size = pill_sz
+	_pill_panel.size = _pill_size
+	var pill_sz := _pill_panel.size
 
 	# Scale 12px physical margin cleanly to logical canvas_items coords
 	var margin_x := minf(SCREEN_MARGIN_PX, maxf(0.0, (logical_sz.x - pill_sz.x) * 0.5))
@@ -292,10 +293,17 @@ func _sync_screen_space_position() -> void:
 
 
 func _compute_pill_size() -> Vector2:
-	var font := ZoneBannerRibbon.get_subtitle_font()
-	var txt_w := font.get_string_size(current_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x if font != null else float(current_text.length()) * 3.8
-	var w := clampf(ceilf(txt_w) + 14.0, 56.0, 260.0)
-	return Vector2(w, 16.0)
+	var font := _label.get_theme_font("font")
+	var font_size := _label.get_theme_font_size("font_size")
+	var font_width := font.get_string_size(current_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var width := clampf(ceilf(font_width) + 14.0, 56.0, 260.0)
+	var lines := TextParagraph.new()
+	lines.width = width - 12.0
+	lines.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	lines.add_string(current_text, font, font_size)
+	var line_count := clampi(lines.get_line_count(), 1, _label.max_lines_visible)
+	var height := line_count * font.get_height(font_size) + (line_count - 1) * _label.get_theme_constant("line_spacing") + 4.0
+	return Vector2(width, maxf(16.0, ceilf(height)))
 
 
 func _ensure_visuals() -> void:
@@ -329,6 +337,9 @@ func _ensure_visuals() -> void:
 	_label.name = "BarkText"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.max_lines_visible = 3
+	_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.add_theme_font_override("font", ZoneBannerRibbon.get_subtitle_font())
 	_label.add_theme_font_size_override("font_size", 9)
@@ -352,7 +363,8 @@ func _apply_text(text: String) -> void:
 	current_text = text
 	_ensure_visuals()
 	_label.text = text
-	_pill_panel.size = _compute_pill_size()
+	_pill_size = _compute_pill_size()
+	_pill_panel.size = _pill_size
 
 
 func _set_visual_alpha(alpha: float) -> void:

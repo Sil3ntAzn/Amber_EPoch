@@ -138,7 +138,7 @@ func reload_data() -> void:
 					continue
 				var bp := bp_v as Dictionary
 				_canon_domains_by_id[sp] = bp.duplicate(true)
-				if _rift_by_species.has(sp) or CANON_DOMAIN_EXCLUDED_IDS.has(sp):
+				if _rift_by_species.has(sp) or CANON_DOMAIN_EXCLUDED_IDS.has(sp) or ElementalRegiDB.is_elemental_regi(sp):
 					continue
 				var d_name := sp.replace("_", " ").capitalize()
 				var d_types: Array = ["Psychic"]

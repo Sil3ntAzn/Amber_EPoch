@@ -136,8 +136,9 @@ facing_dir = Vector2(0, 1)
 sight_range_px = 152.0
 prize_money = 3200
 party_roster = Array[Dictionary]([{ "species_id": "spinosurge", "level": 62 }, { "species_id": "cryodon", "level": 64 }])
-intro_lines = Array[String](["Only trainers ready for the Epoch Council survive Drakeperch Summit!"])
-defeated_lines = Array[String](["Trial 8 is west, and the Battle Tower & Dojo are right down south!"])
+intro_lines = Array[String](["Everyone sends letters up the mountain. I carry the replies down. They're always heavier."])
+in_battle_defeat_line = "Wait. I know that handwriting."
+defeated_lines = Array[String](["Kian wrote home after every match. His first letter took six pages. His last just said 'I can do this.' Trial Eight is west."])
 
 [node name="SummitVeteranBram" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(304, 272)
@@ -148,8 +149,9 @@ facing_dir = Vector2(1, 0)
 sight_range_px = 152.0
 prize_money = 3600
 party_roster = Array[Dictionary]([{ "species_id": "ashenmaw", "level": 65 }, { "species_id": "monsoodon", "level": 66 }])
-intro_lines = Array[String](["Show me your endgame synergy before challenging Warden Draka!"])
-defeated_lines = Array[String](["You're Epoch Citadel material. Cross the north skybridge once you beat Draka!"])
+intro_lines = Array[String](["I climbed this ridge eleven times. On the twelfth I let my slowest partner set the pace."])
+in_battle_defeat_line = "First time we all saw the sunrise."
+defeated_lines = Array[String](["Beat Draka, then cross the north skybridge. Take one good look back. You can see your first road from there."])
 
 [node name="PaleoBattleTowerEntrance" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(208, 416)

@@ -2257,6 +2257,7 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 		"level": 60,
 		"is_simulated": true,
 	})
+	v51_arena.apply_battle_style_mode(false)
 	var p51 := v51_arena.player_battler
 	var e51 := v51_arena.enemy_battler
 	p51.ability = "overgrow"

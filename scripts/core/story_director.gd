@@ -30,17 +30,17 @@ const COLOR_ALERT := Color(1.0, 0.32, 0.28)
 
 static func get_bedroom_tv_alert_lines() -> PackedStringArray:
 	return PackedStringArray([
-		"BREAKING NEWS — PALEO-GRID MONITOR: Unscheduled amber-lightning tremors struck beneath Triassic Crater at dawn.",
-		"Seismographs show energy siphoning along the southern basalt veins. Residents should avoid open conduit vents.",
-		"Professor Von Valencius declined comment, stating only: \"The Grid is aging faster than anyone wants to admit.\"",
+		"PALEO-NET • A tremor shook Triassic Crater at dawn. Residents heard three knocks before the lights went out.",
+		"The Grid was offline for eleven minutes. A fossil in the museum kept tapping the whole time.",
+		"Prof. Von Valencius asks anyone with a recording to bring it to Basalt Haven.",
 	])
 
 
 static func get_mom_intro_lines(player_name: String) -> PackedStringArray:
 	return PackedStringArray([
-		"You felt that tremor from the Crater too, didn't you, %s? The whole house rattled." % player_name,
-		"Prof. Von Valencius stopped by before sunrise looking for dependable scouts—then rushed north toward ROUTE 1 to check the Amber Grid!",
-		"Take your RUNNING SHOES & PALEO-GEAR RIG (hold [SHIFT] to sprint, or press [CAPSLOCK] for Auto-Run). Go find the Professor out on Route 1!",
+		"Hear that, %s? Three little taps. I thought it was you asking to come in." % player_name,
+		"It's coming from the stone under the floorboards. The Professor heard it too. He's gone north to Route 1.",
+		"Take your RUNNING SHOES and PALEO-GEAR RIG. Hold [SHIFT] to run or use [CAPSLOCK] for Auto-Run. Find the Professor on Route 1!",
 	])
 
 
@@ -50,25 +50,25 @@ static func get_lab_sera_tremor_lines() -> Array[Dictionary]:
 			"speaker": "CONTAINMENT ALERT",
 			"portrait_id": "sera",
 			"accent_color": COLOR_ALERT,
-			"text": "[REMOTE SIPHON DETECTED — TRIASSIC CONDUIT #04] Lab lighting surges crimson as static cuts through the intercom.",
+			"text": "RELAY 04  /  REMOTE SIPHON DETECTED     •     Audio input: three pulses.",
 		},
 		{
 			"speaker": "ADMIN SERA",
 			"portrait_id": "sera",
 			"accent_color": COLOR_SERA,
-			"text": "Bio-signature logged. Still handing teenagers raw specimens to patch a failing Grid, Dr. Valencius?",
+			"text": "One starter, two heartbeats. Yours just slowed to match its trainer's. Did you see that, Doctor?",
 		},
 		{
 			"speaker": "ADMIN SERA",
 			"portrait_id": "sera",
 			"accent_color": COLOR_SERA,
-			"text": "Your sentimentality only drags out the decay. The Triassic relay is already ours. Try to keep up.",
+			"text": "I can do that for the whole basin. Nobody has to lose another partner. The Triassic relay is ours.",
 		},
 		{
 			"speaker": "PROF. VON VALENCIUS",
 			"portrait_id": "valencius",
 			"accent_color": COLOR_VALENCIUS,
-			"text": "...I won't lie to either of you. The Amber Grid really is fracturing, and the Syndicate wants what sleeps beneath it.",
+			"text": "Sera, wait! ...She's gone. Your partner picked that rhythm. The Syndicate plans to pick it for every living thing on the Grid.",
 		},
 	]
 
@@ -320,8 +320,8 @@ static func _populate_route_1(zone: OverworldZone2D) -> int:
 		COLOR_GRUNT,
 		{
 			1: [
-				"Back off, kid! Admin Sera flagged these Route 1 amber seams for priority extraction.",
-				"Director Vespera says every crystal we pull saves this basin from another collapse. Move or get cleared!",
+				"Hands off the drill, kid! Admin Sera wants the amber around these tracks left in one piece.",
+				"See the little prints inside the big ones? Two animals, walking in step. We need the whole trail.",
 			],
 			2: [
 				"Tch... our Triassic taps are dry anyway. Everything worth taking is already routed to the Jurassic Canopy.",
@@ -346,11 +346,11 @@ static func _populate_route_1(zone: OverworldZone2D) -> int:
 		COLOR_VEX,
 		{
 			1: [
-				"Tch... those Syndicate Siphoners are stripping Triassic amber veins like scavengers—totally beneath real trainers.",
-				"I'm already heading north to claim Warden Taro's Trial in Ochrebasin. Don't get buried in the dust before Sparkcrag!",
+				"Three taps. My old partner used to knock like that to get me out of bed. Silly, huh? It's just a drill.",
+				"Last one north to Warden Taro's Trial in Ochrebasin gets to clean both our boots!",
 			],
 			2: [
-				"Every relay they touch goes sideways. Keep your squad sharp—I refuse to let scavengers steal my spotlight.",
+				"I timed the drill. It always starts a beat AFTER the tapping. Something down there is calling first.",
 			],
 		},
 		{},
@@ -378,9 +378,9 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 		COLOR_VESPERA,
 		{
 			1: [
-				"Look closely at this fossil monument. Sixty-six million years old, yet every scale survived intact inside the amber.",
-				"Tell me honestly, young trainer... if you watched a world you loved slowly rot away, wouldn't you preserve it forever if you could?",
-				"No need to answer today. Carry that question with you to the caldera.",
+				"See the tiny foot beside its mother's? Sixty-six million years in amber. You can still count every scale.",
+				"The storm that buried them took the rest of the herd. If you could have stopped time just here, would you?",
+				"Think it over. I used to stand here with a young scientist who said he'd have given them one more step.",
 			],
 			2: [
 				"We meet again. Remember what I asked you beside the Triassic stone.",
@@ -391,7 +391,7 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 				"No more disguises, child. You know who I am now—and what Project K-Pg requires.",
 			],
 			GameState.StoryFlags.PROJECT_KPG_STOPPED: [
-				"The amber monument still stands, even without my Spire. Perhaps endurance was never mine to force.",
+				"A child brought me a drawing of the next footprint. I think Arthur would like it.",
 			],
 		},
 		GameState.StoryFlags.ACT1_VESPERA_INCOGNITO_1_SEEN

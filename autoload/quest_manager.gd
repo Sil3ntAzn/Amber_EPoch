@@ -282,6 +282,71 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"next_quest_id": "",
 	},
 	{
+		"quest_id": "side_mover_cup",
+		"title": "The Mover Cup",
+		"category": "SIDE_MISSION",
+		"act_number": 1,
+		"landmark_id": "ochrebasin",
+		"scene_path": "res://scenes/overworld/ochrebasin.tscn",
+		"summary": "A flour mill, a ghost ferry and nine exhibition matches. Meet the people who ride the Jurassic Mover.",
+		"objectives": [
+			"Open [H] Mover Cup in Ochrebasin and defeat Miller Bea (0 emblems).",
+			"Open [H] Mover Cup in Fernhollow and defeat Keeper Ivo (1 emblems).",
+			"Open [H] Mover Cup in Ashcradle and defeat Kiln Hand June (2 emblems).",
+			"Open [H] Mover Cup in Bogstilt and defeat Conductor Pip (3 emblems).",
+			"Open [H] Mover Cup in Tideglass Cove and defeat Diver Nell (4 emblems).",
+			"Open [H] Mover Cup in Frosthearth and defeat Lamplighter Lumi (5 emblems).",
+			"Open [H] Mover Cup in Cycad Spire and defeat Jam Maker Kit (6 emblems).",
+			"Open [H] Mover Cup in Drakeperch and defeat Sky Courier Sela (7 emblems).",
+			"Open [H] Mover Cup in Rimwatch Camp and defeat Scout Kian (8 emblems).",
+		],
+		"target_count": 9,
+		"reward_credits": 9000,
+		"reward_items": { "rare_candy": 3 },
+		"reward_label": "3 Rare Candies + ₽9,000",
+		"next_quest_id": "",
+	},
+	{
+		"quest_id": "side_last_ferry",
+		"title": "The Last Ferry",
+		"category": "SIDE_MISSION",
+		"act_number": 2,
+		"landmark_id": "tideglass_cove",
+		"scene_path": "res://scenes/overworld/tideglass_cove.tscn",
+		"summary": "Pip hears his mother's lost ferry every foggy night. Recover its bell from the reef.",
+		"objectives": [
+			"Teach Dive in the Field Kit [H]. Dive at Tideglass Cove, then return to the buoy with the bell.",
+			"Open Jurassic Mover in Bogstilt to return the bell to Pip.",
+		],
+		"target_count": 2,
+		"reward_credits": 2400,
+		"reward_items": { "dive_ball": 5 },
+		"reward_label": "5 Dive Balls + ₽2,400",
+		"next_quest_id": "",
+	},
+	{
+		"quest_id": "side_fourth_footprint",
+		"title": "The Fourth Footprint",
+		"category": "SIDE_MISSION",
+		"act_number": 1,
+		"landmark_id": "basalt_haven",
+		"scene_path": "res://scenes/overworld/basalt_haven.tscn",
+		"summary": "Scan six Amber Accord tablets in any order. Reconstruct the fossil trail the Grid misread.",
+		"objectives": [
+			"Scan the Accord tablet in Basalt Haven.",
+			"Scan the Accord tablet in Ochrebasin.",
+			"Scan the Accord tablet in Tideglass Cove.",
+			"Scan the Accord tablet in Ashcradle.",
+			"Scan the Accord tablet in Frosthearth.",
+			"Scan the Accord tablet at Cycad Spire.",
+		],
+		"target_count": 6,
+		"reward_credits": 3500,
+		"reward_items": { "dna_splicer": 2, "helix_reverser": 1 },
+		"reward_label": "2 DNA Splicers + DNA Reverser + ₽3,500",
+		"next_quest_id": "",
+	},
+	{
 		"quest_id": "operation_synapse",
 		"title": "Operation Synapse",
 		"category": "POST_STORY",
@@ -291,9 +356,9 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"summary": "The Obsidian Syndicate's temporal surge fractures the Basalt Chasm Chrono-Rift, pulling in an extra-galactic Apex Extinction Swarm. Contain the vanguard, synthesize the Synapse Dampener, sever 3 Synapse Spires, and defeat #093 Swarmlord.",
 		"objectives": [
 			"Phase I: Report to Prof. Von Valencius & Rival Vex in Basalt Haven Lab.",
-			"Phase II: Register 10 distinct Swarm bio-forms in the Paleodex for the Synapse Dampener.",
-			"Phase III: Enter Basalt Chasm Chrono-Rift & sever all 3 Synapse Spires.",
-			"Phase IV: Confront #093 Swarmlord (Lv. 85) in the Rift Heart & hunt 5 Mythic Rift Echoes.",
+			"See 10 different Swarm forms at violet map markers. Return to Basalt Haven Lab.",
+			"Enter Basalt Chasm via the map. Catch or defeat two guardians per spire.",
+			"Stop the Lv. 85 Swarmlord. Report to Basalt Haven Lab. Echo hunts are optional.",
 		],
 		"target_count": 4,
 		"reward_credits": 25000,
@@ -409,9 +474,15 @@ var _toast_tween: Tween = null
 
 func _ready() -> void:
 	_build_catalog()
+	GameState.trainer_defeated.connect(_on_cup_result)
 	if TimeOfDayManager != null and TimeOfDayManager.has_signal("day_rolled_over"):
 		if not TimeOfDayManager.day_rolled_over.is_connected(_on_day_rolled_over):
 			TimeOfDayManager.day_rolled_over.connect(_on_day_rolled_over)
+
+
+func _on_cup_result(trainer_id: String) -> void:
+	if trainer_id.begins_with("mover_cup_"):
+		preload("res://scripts/quests/mover_cup.gd").sync_progress()
 
 
 func _exit_tree() -> void:

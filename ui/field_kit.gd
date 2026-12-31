@@ -1,0 +1,462 @@
+extends Control
+
+# Field Kit is a world modal. It never replaces the active map during a dive.
+const STOPS := ["basalt_haven", "ochrebasin", "fernhollow", "sparkcrag", "ashcradle", "bogstilt", "tideglass_cove", "frosthearth", "cycad_spire", "drakeperch", "rimwatch_camp"]
+const Cup := preload("res://scripts/quests/mover_cup.gd")
+const BELL := "side_last_ferry"
+const REEF := [
+	"#################",
+	"#S...#..........#",
+	"#.##.#.####.###.#",
+	"#..#...#....#...#",
+	"##.#####.####.#.#",
+	"#..#.....#....#.#",
+	"#.##.###.#.####.#",
+	"#......#...#..B.#",
+	"#################",
+]
+const GOLD := Color("#f5c36e")
+const MINT := Color("#82edcc")
+const PALE := Color("#fff1cf")
+const INK := Color("#101d2c")
+const START := Vector2i(1, 1)
+const BELL_POS := Vector2i(14, 7)
+var zone: OverworldZone2D
+var page := "home"
+var index := 0
+var rows: Array = []
+var note := ""
+var pupil := -1
+var technique := ""
+var origin := ""
+var diver := START
+var recovered := false
+var clock := 0.0
+var font: Font
+var busy := false
+var transit: Dictionary = {}
+var previous_pause := false
+var layer: CanvasLayer
+
+
+func open(host: OverworldZone2D) -> void:
+	zone = host
+	origin = "sparkcrag" if host.zone_id == "sparkcrag_city" else host.zone_id
+	layer = CanvasLayer.new()
+	layer.layer = 105
+	layer.name = "FieldKit"
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	host.add_child(layer)
+	layer.add_child(self)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	font = MesozoicUIStyle.get_pixel_font(ThemeDB.fallback_font)
+	previous_pause = get_tree().paused
+	MesozoicUIStyle.push_modal_overlay(self)
+	get_tree().paused = true
+	show_page("home")
+
+
+func close() -> void:
+	if is_queued_for_deletion() or layer.is_queued_for_deletion():
+		return
+	set_process_input(false)
+	MesozoicUIStyle.pop_modal_overlay(self)
+	get_tree().paused = previous_pause
+	layer.queue_free()
+
+
+func _process(delta: float) -> void:
+	clock += delta
+	if page == "reef":
+		queue_redraw()
+
+
+static func partner_for(move_id: String) -> int:
+	for i in GameState.party.size():
+		var member: Dictionary = GameState.party[i]
+		if member.get("is_egg", false) or int(member.get("hp", 0)) <= 0:
+			continue
+		if member.get("moves", []).has(move_id) and int(member.level) >= GameState.move_training_level(move_id):
+			return i
+	return -1
+
+
+static func candidates(town: String, flying: bool) -> Array:
+	var list := []
+	if flying:
+		if partner_for("fly") < 0 or not GameState.is_trial_cleared("trial_03_garrick"):
+			return list
+	elif not STOPS.has(town):
+		return list
+	for node in OverworldManager.get_all_map_nodes():
+		var id := str(node.node_id)
+		if id == town or (not flying and not STOPS.has(id)):
+			continue
+		if not OverworldManager.can_fast_travel_to_node(id):
+			continue
+		var path := str(node.get("scene_path", ""))
+		if not path.begins_with("res://scenes/overworld/") or path == "res://scenes/overworld/" + town + ".tscn":
+			continue
+		if ResourceLoader.exists(path):
+			list.append([id, str(node.get("display_name", id.capitalize()))])
+	return list
+
+
+func _journey() -> String:
+	if GameState.party.is_empty():
+		return "Walk north to Route 1. Find the Professor, then return to his lab in Basalt Haven."
+	for trial in GameState.APEX_TRIALS:
+		if not GameState.is_trial_cleared(trial.trial_id):
+			var move := str(trial.reward_item_id).trim_prefix("tm_")
+			return "%s in %s. Earn %s and learn %s from Lv.%d." % [trial.warden_name, trial.location, trial.emblem_name, move.capitalize(), GameState.move_training_level(move)]
+	if not GameState.is_prime_sovereign:
+		return "Eight emblems. Take the north road to Rimwatch Camp for the Council."
+	return "Champion • Visit Valencius in Basalt Haven for the Swarm survey. Look for amber footprints on unread tablets."
+
+
+func show_page(next: String, message := "") -> void:
+	page = next
+	index = 0
+	note = message
+	rows = []
+	match page:
+		"home":
+			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["notes", "Field stories"]]
+		"cup":
+			Cup.sync_progress()
+			var i := Cup.stage()
+			note = Cup.brief()
+			if i < Cup.STAGES.size() and Cup.STAGES[i][0] == origin and i <= GameState.get_cleared_trials_count():
+				var stage: Array = Cup.STAGES[i]
+				note = "%s • %s" % [stage[1], stage[4]]
+				rows = [["fight", "Battle   /   Lv.%d" % stage[2]], ["cancel", "Maybe later"]]
+		"coach", "fly":
+			rows = candidates(origin, page == "fly")
+			if page == "coach":
+				if not STOPS.has(origin):
+					note = "Pip • I only stop in towns. My last shortcut through the reeds cost us a wheel."
+				elif origin == "bogstilt" and GameState.get_flag("ferry_bell_found", false) and not QuestManager.is_quest_completed(BELL):
+					QuestManager.complete_quest(BELL, false)
+					note = "Pip • That's Mum's bell. Hear the second ring? That's her ferry answering. Your fare is paid for life."
+					AudioManager.play_jingle("item_get")
+				elif origin == "bogstilt" and not QuestManager.is_quest_completed(BELL):
+					QuestManager.start_quest(BELL, false)
+					note = "Pip • Mum's ferry sank at Tideglass Cove. I hear its bell in my sleep. Dive for it there and bring it back here."
+				elif rows.is_empty():
+					note = "Pip • Walk to Ochrebasin first. I'll carry your whole party home once you've found the stop."
+				else:
+					note = "Pip • I carry all six. Even the ones who eat the seat cushions. Pick a town you've visited."
+			elif not GameState.is_trial_cleared("trial_03_garrick"):
+				note = "Earn Garrick's emblem in Ashcradle to take flight."
+			elif partner_for("fly") < 0:
+				note = "Teach Fly to a compatible Lv.25 partner. Keep it in the active four moves and heal your partner."
+			else:
+				note = "Fly with %s to a discovered landing." % GameState.party[partner_for("fly")].display_name
+		"school":
+			rows = [["fly", "Fly   /   Lv.25"], ["dive", "Dive   /   Lv.17"]]
+			note = "Garrick teaches Fly. Soren teaches Dive. Warden battle manuals are reusable from your Bag."
+		"pupils":
+			for i in GameState.party.size():
+				var mon: Dictionary = GameState.party[i]
+				if GameState.can_member_learn_tm(mon, technique) and not mon.moves.has(technique):
+					rows.append([i, "%s  Lv.%d" % [mon.display_name, mon.level]])
+			note = "Choose a partner to learn %s." % technique.capitalize()
+			if rows.is_empty():
+				note = "No new student. Check type, level and known moves. %s" % ("Try a Flying type at Lv.25." if technique == "fly" else "Try a Water type at Lv.17.")
+		"replace":
+			var mon: Dictionary = GameState.party[pupil]
+			for i in mon.moves.size():
+				rows.append([i, str(mon.moves[i]).capitalize()])
+			note = "Choose a move to replace with %s. Esc cancels. Old moves stay in your partner's history." % technique.capitalize()
+		"notes":
+			rows = [["haven", "The borrowed dawn"], ["quarry", "The lunch thief"], ["cove", "The last ferry"], ["ice", "The quiet lantern"], ["cloud", "The sky orchard"]]
+		"reef":
+			diver = START
+			recovered = false
+	queue_redraw()
+
+
+func details() -> String:
+	if not note.is_empty():
+		return note
+	if page == "notes":
+		return [
+			"Basalt Haven • Kindlony sleeps with its coal under one foot. On cold mornings the baker borrows the footprint to start her oven.",
+			"Ochrebasin • Rex blamed a ghost for his missing lunches. A Trilobug had been wearing his tin as a second shell.",
+			"Bogstilt • Ask Pip at the Jurassic Mover about a drowned bell. Every foggy night a ferry docks with nobody on board.",
+			"Frosthearth • A lantern walks ahead of lost children. Leave it an ice chip. By morning it holds a tiny flame.",
+			"Cycad Spire • Fruit ripens a day before it flowers. Orin makes jam on Tuesday and picks the berries on Wednesday.",
+		][index]
+	if page == "home":
+		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Tideglass Cove with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Old stories, odd sightings, and a job for a swimmer."][index]
+	return "No reachable destination right now."
+
+
+func _teach(slot: int) -> void:
+	busy = true
+	var ok := await GameState.teach_tm_or_tutor_move(pupil, technique, font, "", slot)
+	busy = false
+	show_page("home", "%s learned %s!" % [GameState.party[pupil].display_name, technique.capitalize()] if ok else "Could not teach that move.")
+
+
+func choose() -> void:
+	if busy or rows.is_empty():
+		return
+	var key: Variant = rows[index][0]
+	match page:
+		"home":
+			if key == "bike":
+				var p := zone.player
+				close()
+				var result := p.toggle_bicycle()
+				if not result.ok:
+					HUDToastManager.show_toast("Visit Wheelworks in Fernhollow for the Paleo-Bike." if not GameState.has_bicycle() else "Find open ground first.")
+			elif key == "dive":
+				if origin != "tideglass_cove":
+					show_page("home", "Dive from Tideglass Cove. Pip at the Bogstilt stop knows what lies beneath the pier.")
+				elif not GameState.is_trial_cleared("trial_04_soren") or partner_for("dive") < 0:
+					show_page("home", "Beat Soren in Bogstilt, then teach Dive to a healthy Water partner at Lv.17 or higher.")
+				else:
+					QuestManager.start_quest(BELL, false)
+					show_page("reef")
+			else:
+				show_page(key)
+		"cup":
+			if key == "cancel":
+				show_page("home")
+				return
+			if GameState.get_first_battle_ready_party_index() < 0:
+				show_page("home", "Heal your team before the match.")
+				return
+			var ctx := Cup.context(origin)
+			if not ctx.is_empty():
+				close()
+				GameState.launch_battle(ctx, zone.player)
+		"coach", "fly":
+			var destination := str(key)
+			if not OverworldManager.can_fast_travel_to_node(destination):
+				show_page(page)
+				return
+			await _travel(destination)
+		"school":
+			technique = str(key)
+			if not GameState.is_trial_cleared("trial_03_garrick" if technique == "fly" else "trial_04_soren"):
+				show_page("school", "Win the %s trial first." % ("Ashcradle" if technique == "fly" else "Bogstilt"))
+			else:
+				show_page("pupils")
+		"pupils":
+			pupil = int(key)
+			if GameState.party[pupil].moves.size() == 4:
+				show_page("replace")
+			else:
+				await _teach(-1)
+		"replace":
+			await _teach(int(key))
+
+
+func _travel(destination: String) -> void:
+	busy = true
+	var flying := page == "fly"
+	var partner := partner_for("fly") if flying else GameState.get_first_battle_ready_party_index()
+	var sprite: Texture2D
+	if partner >= 0:
+		sprite = BW2SpriteAtlas.get_species_texture(GameState.party[partner].species_id)
+	var title := str(rows[index][1])
+	var start := clock
+	while clock - start < 1.35:
+		transit = {"sky": flying, "t": (clock-start)/1.35, "sprite": sprite, "title": title}
+		queue_redraw()
+		await get_tree().process_frame
+	close()
+	OverworldManager.fast_travel_to_node(destination, zone)
+
+
+func _draw_transit() -> void:
+	var t := float(transit.t)
+	var flying := bool(transit.sky)
+	var bounds := Rect2(16, 52, 352, 138)
+	for i in 46:
+		draw_rect(Rect2(16, 52+i*3, 352, 3), Color("#24547a").lerp(Color("#f5a878"), i / 46.0))
+	draw_circle(Vector2(296, 93), 19, PALE)
+	for plane in 3:
+		for x in range(0, 352, 2):
+			var u := float(x) + t * (38 + 60 * plane)
+			var ridge := 120 + plane*20 + floori(13*sin(u*0.046) + 7*sin(u*0.081 + plane) + 3*sin(u*0.19))
+			draw_rect(Rect2(16+x, ridge, 2, 190-ridge), [Color("#827286"), Color("#464d6a"), Color("#243550")][plane])
+	var pos := Vector2(68+roundi(t*246), 104-18*sin(t*PI) if flying else 137)
+	if not flying:
+		draw_rect(Rect2(bounds.position.x,161,352,4), GOLD)
+		for i in range(17, 356, 14):
+			draw_rect(Rect2(i,165,6,25), INK)
+		for offset in [-25, 0, 25]:
+			var hub := pos+Vector2(offset,16)
+			draw_circle(hub, 9, INK)
+			draw_circle(hub, 6, GOLD)
+			draw_line(hub, hub + Vector2.from_angle(t*24)*5, INK, 2)
+		draw_rect(Rect2(pos+Vector2(-40,-20),Vector2(80,31)), Color("#ab5239"))
+		draw_rect(Rect2(pos+Vector2(-42,-23),Vector2(80,4)), GOLD)
+		draw_rect(Rect2(pos+Vector2(-40,6),Vector2(80,3)), GOLD)
+		# Brass rails frame the passenger window.
+		draw_rect(Rect2(pos+Vector2(-38,-21),Vector2(71,2)), Color("#ffdc93"))
+		for x in [-35, 16]:
+			draw_rect(Rect2(pos+Vector2(x,-17),Vector2(14,20)), INK)
+			draw_rect(Rect2(pos+Vector2(x+1,-16),Vector2(12,17)), Color("#3b6570"))
+			draw_rect(Rect2(pos+Vector2(x+2,-15),Vector2(10,2)), MINT)
+		draw_rect(Rect2(pos+Vector2(-17,-17),Vector2(29,21)), INK)
+		draw_rect(Rect2(pos+Vector2(32,-34),Vector2(10,3)), GOLD)
+		draw_rect(Rect2(pos+Vector2(38,-5),Vector2(4,6)), PALE)
+		for x in range(-38,39,9):
+			draw_rect(Rect2(pos+Vector2(x,9),Vector2(2,2)), PALE)
+		var crank := Vector2.from_angle(t*24)*5
+		draw_line(pos+Vector2(-25,16)+crank, pos+Vector2(25,16)+crank, PALE, 2)
+		draw_rect(Rect2(pos+Vector2(34,-32),Vector2(6,22)), INK)
+		for i in 4:
+			var p := fmod(t*3.0 + i*0.25, 1.0)
+			draw_circle(pos + Vector2(37-52*p,-35-22*p), 2+5*p, Color(1,0.95,0.82,1.0-p))
+	else:
+		for j in 5:
+			var px := 20+fmod(340+j*69-t*320,320)
+			draw_rect(Rect2(px,68+j*17,21,2), Color(1,1,1,0.55))
+	if transit.sprite != null:
+		var extent := 48 if flying else 22
+		var offset := Vector2.ZERO if flying else Vector2(2,6)
+		draw_texture_rect(transit.sprite, Rect2(pos - Vector2.ONE*extent*0.5 - offset, Vector2(extent,extent)), false)
+	_text(Vector2(22, 216), ("FLY   /   " if flying else "JURASSIC MOVER   /   ") + str(transit.title), MINT, 335)
+
+
+func swim(step: Vector2i) -> void:
+	var next := diver + step
+	if REEF[next.y][next.x] == "#":
+		return
+	diver = next
+	if diver == BELL_POS and not recovered:
+		recovered = true
+		AudioManager.play_ui_sfx("confirm")
+	elif diver == START and recovered:
+		if not QuestManager.is_quest_completed(BELL):
+			GameState.set_flag("ferry_bell_found", true, false)
+			QuestManager.set_quest_progress(BELL, 1, 1, false)
+			show_page("home", "A second bell rings below you. Take the first to Pip at the Bogstilt Jurassic Mover stop.")
+		else:
+			show_page("home", "Two bells answer across the water. The ferry knows its way home.")
+	queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or busy:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not rows.is_empty():
+		get_viewport().set_input_as_handled()
+		index = wrapi(index + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, rows.size())
+		if page == "home": note = ""
+		queue_redraw()
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		get_viewport().set_input_as_handled()
+		var pos := get_local_mouse_position()
+		if pos.y >= 209:
+			_back()
+		elif page != "reef" and pos.x < 182 and pos.y >= 54:
+			var row := int((pos.y - 54) / 20) + _scroll()
+			if row < rows.size() and pos.y < 198:
+				index = row
+				choose()
+		return
+	if not (event is InputEventKey or event is InputEventJoypadButton) or not event.is_pressed():
+		return
+	get_viewport().set_input_as_handled()
+	if event.is_echo() and page != "reef":
+		return
+	var code: int = event.keycode if event is InputEventKey else 0
+	if event.is_action_pressed("ui_cancel") or code == KEY_H:
+		_back()
+		return
+	var step := Vector2i.ZERO
+	if code == KEY_W or event.is_action_pressed("ui_up", true): step = Vector2i.UP
+	if code == KEY_S or event.is_action_pressed("ui_down", true): step = Vector2i.DOWN
+	if code == KEY_A or event.is_action_pressed("ui_left", true): step = Vector2i.LEFT
+	if code == KEY_D or event.is_action_pressed("ui_right", true): step = Vector2i.RIGHT
+	if page == "reef":
+		if step != Vector2i.ZERO: swim(step)
+	elif not rows.is_empty() and step.y != 0:
+		index = wrapi(index + step.y, 0, rows.size())
+		if page == "home": note = ""
+		queue_redraw()
+	elif code == KEY_E or event.is_action_pressed("ui_accept"):
+		choose()
+
+
+func _back() -> void:
+	if page == "home":
+		close()
+	else:
+		show_page("home")
+
+
+func _scroll() -> int:
+	return clampi(index - 5, 0, maxi(0, rows.size() - 7))
+
+
+func _text(at: Vector2, value: String, color: Color, width: float, pt := 10) -> void:
+	draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, width, pt, color)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 384, 240), Color(0.02, 0.04, 0.08, 0.65))
+	draw_rect(Rect2(10, 10, 364, 220), INK)
+	draw_rect(Rect2(11, 11, 362, 218), GOLD, false, 1)
+	draw_rect(Rect2(15, 15, 354, 28), Color("#203746"))
+	_text(Vector2(24, 34), "FIELD KIT   /   " + ("TIDEGLASS" if page == "reef" else origin.to_upper().replace("_"," ")), GOLD, 256, 12)
+	_text(Vector2(275, 33), "%d / 8  EMBLEMS" % GameState.get_cleared_trials_count(), MINT, 92)
+	if not transit.is_empty():
+		_draw_transit()
+		return
+	if page == "reef":
+		_draw_reef()
+		return
+	for i in range(_scroll(), mini(rows.size(), _scroll() + 7)):
+		var y := 54 + 20 * (i - _scroll())
+		draw_rect(Rect2(21, y, 158, 18), GOLD if index == i else Color("#203444"))
+		_text(Vector2(28, y+13), str(rows[i][1]), INK if i == index else PALE, 147)
+	if rows.is_empty():
+		_text(Vector2(27, 76), "See field notes" if page in ["cup", "pupils"] else "No departures", GOLD, 146)
+	draw_rect(Rect2(189, 54, 1, 142), Color("#375260"))
+	_text(Vector2(201, 66), ("NEXT STOP" if page == "home" else page.to_upper()) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>7 else ""), MINT, 155)
+	draw_multiline_string(font, Vector2(201, 86), details(), HORIZONTAL_ALIGNMENT_LEFT, 154, 10, 8, PALE)
+	_text(Vector2(22, 219), "↑ ↓  Select     E  Confirm     Esc  Back", GOLD, 338)
+
+
+func _draw_reef() -> void:
+	for y in REEF.size():
+		for x in REEF[y].length():
+			var pos := Vector2(39 + x*18, 49 + y*16)
+			var wall: bool = REEF[y][x] == "#"
+			var deep := float(y) / 9.0
+			draw_rect(Rect2(pos, Vector2(18,16)), Color("#176578").lerp(Color("#11254a"), deep))
+			if wall:
+				draw_rect(Rect2(pos, Vector2(18,16)), Color("#182434"))
+				draw_rect(Rect2(pos, Vector2(18,3)), Color("#328485"))
+				for j in 4:
+					var h: int = 2 + (7*x + 3*y + j*5) % 9
+					draw_rect(Rect2(pos + Vector2(1+j*4,15-h), Vector2(3,h)), Color("#255162"))
+				if (x+y*5)%4 == 1:
+					for j in 3:
+						draw_rect(Rect2(pos + Vector2(4+j*3,3-j*2),Vector2(2,5+j*2)), Color("#ef9379"))
+			elif (x+y)%3 == 0:
+				draw_circle(pos+Vector2(8,12-fmod(clock*7+x,12)),1,Color("#6ed1cb"))
+			if Vector2i(x,y) == START:
+				draw_rect(Rect2(pos+Vector2(4,4),Vector2(10,8)), MINT)
+				draw_rect(Rect2(pos+Vector2(7,1),Vector2(4,14)), PALE)
+			if Vector2i(x,y) == BELL_POS and not recovered:
+				draw_rect(Rect2(pos+Vector2(6,4),Vector2(6,7)),GOLD)
+				draw_rect(Rect2(pos+Vector2(4,10),Vector2(10,2)),PALE)
+				draw_circle(pos+Vector2(9,13),1,GOLD)
+	var center := Vector2(48+diver.x*18,57+diver.y*16)
+	draw_circle(center, 9, Color(0.35,0.9,0.96,0.42))
+	var slot := partner_for("dive")
+	if slot >= 0:
+		var tex := BW2SpriteAtlas.get_species_texture(GameState.party[slot].species_id)
+		if tex != null:
+			draw_texture_rect(tex, Rect2(center - Vector2(10,10),Vector2(20,20)),false)
+	_text(Vector2(24, 214), "WASD   •   " + ("Return to the mint buoy" if recovered else "Find the gold bell") + "   •   Esc  Surface", GOLD,338)

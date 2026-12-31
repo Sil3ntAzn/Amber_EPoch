@@ -438,6 +438,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var kc := (event as InputEventKey).keycode
 		if kc == KEY_G:
 			get_viewport().set_input_as_handled()
+			if not bool(GameState.get_flag("worldhearth_caldera_lift_unlocked", false)) and (current_stratum < 2 or not get_undefeated_raid_grunt_ids().is_empty()):
+				show_bronze_dialogue("WORLDHEARTH DESCENT", "SHRINE SEALED", "Reach the third stratum and clear the vanguard to open the shrine path.")
+				return
 			enter_final_legendary_shrine(live_sc)
 			return
 		elif kc == KEY_F:

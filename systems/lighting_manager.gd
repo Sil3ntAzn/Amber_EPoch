@@ -477,7 +477,7 @@ static func apply_preset_to_stage(
 
 	# Subtle Octopath-style Near + Far Miniature-Diorama Depth of Field
 	# (keeps the mid-ground player/fighters razor-sharp while softening foreground edge & distant horizon!)
-	if dof_far_distance > 1.0:
+	if dof_far_distance > 1.0 and RenderingServer.get_rendering_device() != null:
 		var attrs := CameraAttributesPractical.new()
 		attrs.dof_blur_far_enabled = true
 		attrs.dof_blur_far_distance = dof_far_distance

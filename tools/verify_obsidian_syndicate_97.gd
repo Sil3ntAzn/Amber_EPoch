@@ -1,8 +1,8 @@
 extends Node
 
-const OUT_97A_KAEL := "D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/97a_kael_caldera_confrontation.png"
-const OUT_97B_PRE_TOAST := "D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/97b_breach_pre_toast.png"
-const OUT_97B_BREACH := "D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/97b_rift_capacitor_sky_breach.png"
+const OUT_97A_KAEL := "res://_visual_check/97a_kael_caldera_confrontation.png"
+const OUT_97B_PRE_TOAST := "res://_visual_check/97b_breach_pre_toast.png"
+const OUT_97B_BREACH := "res://_visual_check/97b_rift_capacitor_sky_breach.png"
 const TMP_SAVE := "user://tmp_97_obsidian_syndicate_verify.json"
 
 var _passed: int = 0
@@ -10,6 +10,7 @@ var _failed: int = 0
 
 
 func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://_visual_check"))
 	call_deferred("_run_all")
 
 
@@ -292,3 +293,9 @@ func _run_all() -> void:
 
 	print("=== VERIFY 97 SUMMARY: %d PASSED, %d FAILED ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
+
+
+# Exercise manual dialogue on desktop as well as the fast-mode beats.
+func _process(_delta: float) -> void:
+	if SyndicateStoryDirector.is_dialogue_open():
+		SyndicateStoryDirector.advance_active_dialogue()

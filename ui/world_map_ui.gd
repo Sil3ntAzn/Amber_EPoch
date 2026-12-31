@@ -3252,7 +3252,7 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 				var sp_n := OperationSynapseManager.get_severed_spires().size()
 				var sw_n := OperationSynapseManager.get_registered_swarm_count()
 				if OperationSynapseManager.is_swarmlord_resolved():
-					badges.append({ "text": "RIFT HEART STABILIZED · 5 MYTHIC ECHOES ACTIVE", "col": Color("#7BFFAE"), "style": "plaque_amber_selected" })
+					badges.append({ "text": "RETURN TO BASALT HAVEN LAB" if not OperationSynapseManager.has_hive_mind_master_emblem() else "RIFT STABLE · %d ECHOES LEFT" % OperationSynapseManager.get_mythic_rift_echoes(false).size(), "col": Color("#7BFFAE"), "style": "plaque_amber_selected" })
 				elif OperationSynapseManager.can_enter_chrono_rift():
 					badges.append({ "text": "DAMPENER ACTIVE · SPIRES %d/3 · SWARMLORD LV.85" % sp_n, "col": Color("#E0AAFF"), "style": "plaque_amber_selected" })
 				else:

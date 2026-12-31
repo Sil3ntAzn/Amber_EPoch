@@ -175,11 +175,12 @@ script = ExtResource("trainer")
 trainer_id = "trainer_r1_kian"
 display_name = "Scout Kian"
 facing_dir = Vector2(1, 0)
-sight_range_px = 160.0
+sight_range_px = 72.0
 prize_money = 320
-party_roster = Array[Dictionary]([{ "species_id": "velorix", "level": 5 }])
-intro_lines = Array[String](["Welcome to Route 1! Let's test your real-time dodge & cooldowns!"])
-defeated_lines = Array[String](["Clean footwork! Watch for rare creatures in the east Amber Hollow."])
+party_roster = Array[Dictionary]([{ "species_id": "velorix", "level": 4 }])
+intro_lines = Array[String](["I practiced my challenge on a tree. Forgot the words. Velorix, can you ask them?"])
+in_battle_defeat_line = "You can stop asking now, buddy."
+defeated_lines = Array[String](["Keep this battle in mind. I'm entering the Mover Cup. Open your Field Kit with H in Ochrebasin and look for Bea."])
 
 [node name="Route1RangerMira" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(480, 272)
@@ -187,11 +188,12 @@ script = ExtResource("trainer")
 trainer_id = "trainer_r1_mira"
 display_name = "Ranger Mira"
 facing_dir = Vector2(-1, 0)
-sight_range_px = 160.0
+sight_range_px = 80.0
 prize_money = 420
-party_roster = Array[Dictionary]([{ "species_id": "ottebble", "level": 6 }, { "species_id": "ankylith", "level": 6 }])
-intro_lines = Array[String](["Two-creature squad incoming — ready to swap on the fly?"])
-defeated_lines = Array[String](["Nice bench swap! Ochrebasin is just north of this ridge."])
+party_roster = Array[Dictionary]([{ "species_id": "ottebble", "level": 6 }, { "species_id": "microrapt", "level": 5 }])
+intro_lines = Array[String](["Ottebble used to hide behind my boots. Then we found a friend small enough to hide behind his."])
+in_battle_defeat_line = "Look at that. He stayed out front."
+defeated_lines = Array[String](["Catch a second partner and switch when one needs a rest. The north trail leads to Ochrebasin."])
 
 [node name="Route1FossilHunterRex" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(224, 240)
@@ -199,11 +201,12 @@ script = ExtResource("trainer")
 trainer_id = "trainer_r1_rex"
 display_name = "Fossil Hunter Rex"
 facing_dir = Vector2(0, 1)
-sight_range_px = 144.0
+sight_range_px = 64.0
 prize_money = 480
-party_roster = Array[Dictionary]([{ "species_id": "tricerock", "level": 7 }])
-intro_lines = Array[String](["That cracked basalt wall to the northeast hides something rare!"])
-defeated_lines = Array[String](["Beat Warden Taro in Ochrebasin to earn Emblem #1 and unlock Amber Spine Pass!"])
+party_roster = Array[Dictionary]([{ "species_id": "trilobug", "level": 7 }])
+intro_lines = Array[String](["There's something alive in my lunch tin. I can hear it chewing through the latch."])
+in_battle_defeat_line = "That's the third tin this week!"
+defeated_lines = Array[String](["Trilobug likes the shiny lids. Look northeast for a cracked wall. I found its first shell there."])
 
 [node name="Route1HiddenFossil" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(688, 224)

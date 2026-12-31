@@ -2305,6 +2305,10 @@ func _refresh_party_target_list() -> void:
 				badge_txt = "LEARNED"
 				badge_col = Color("#82C8F4")
 				row_disabled = true
+			elif GameState.can_species_learn_tm(sp_id_m, target_iid) and int(mon.get("level", 1)) < GameState.move_training_level(tm_move_sel):
+				badge_txt = "LV %d" % GameState.move_training_level(tm_move_sel)
+				badge_col = Color("#FFC475")
+				row_disabled = true
 			elif GameState.can_member_learn_tm(mon, target_iid):
 				badge_txt = "ABLE"
 				badge_col = Color("#58E088")

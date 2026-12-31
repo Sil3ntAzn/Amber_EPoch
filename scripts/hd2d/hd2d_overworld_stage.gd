@@ -63,7 +63,7 @@ var _night_firefly_mat: StandardMaterial3D = null
 var _ambient_parallax_root: Node3D = null
 var _tall_grass_sway_mat: ShaderMaterial = null
 var _ground_mat: Material = null
-var _road_mat: StandardMaterial3D = null
+var _road_mat: ShaderMaterial = null
 var _fg_fade_mats: Array[ShaderMaterial] = []
 var _weather_vfx_root: Node3D = null
 var _weather_ash_gpu: GPUParticles3D = null
@@ -369,6 +369,39 @@ func _spawn_pixel_prop_billboard(tex_path: String, pos: Vector3, height_m: float
 	add_child(sp)
 
 
+# A small amber footprint hangs over unread slabs. Its three-toed
+# silhouette echoes the track stamps in the paving, even with glow off.
+func _add_tablet_beacon(tablet: Node3D, lore: DynamicLoreNPC) -> void:
+	var art := [
+		"......kkk......", ".....kgwgk.....", "..kk.kgwgk.kk..",
+		".kgwkkgggkkwgk.", ".kgggkgagkgggk.", "..kgggaaggggk..",
+		"...kkgaagakk...", "....kgaaagk....", "....kggaagk....",
+		".....kkkkk.....", "...............", "......kkk......",
+		"......kgk......", ".......k.......",
+	]
+	var colors := {"k": Color("#302037"), "w": Color("#FFF9CB"), "g": Color("#FFDA68"), "a": Color("#E18133")}
+	var img := Image.create(15, art.size(), false, Image.FORMAT_RGBA8)
+	for y in art.size():
+		for x in 15:
+			var ink: String = art[y][x]
+			if colors.has(ink):
+				img.set_pixel(x, y, colors[ink])
+	var marker := Sprite3D.new()
+	marker.name = "FossilTrace"
+	marker.texture = ImageTexture.create_from_image(img)
+	marker.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	marker.pixel_size = 0.044
+	marker.position.y = 2.38
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.shaded = false
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tablet.add_child(marker)
+	var drift := marker.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	drift.tween_property(marker, "position:y", 2.50, 0.85)
+	drift.tween_property(marker, "position:y", 2.38, 0.85)
+	lore.dialogue_finished.connect(marker.queue_free, CONNECT_ONE_SHOT)
+
+
 func _build_terrain_and_roads() -> void:
 	var w_m := float(zone_ref.map_tiles_w)
 	var h_m := float(zone_ref.map_tiles_h)
@@ -647,13 +680,22 @@ func _build_terrain_and_roads() -> void:
 	elif zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]:
 		road_tint = Color(0.46, 0.36, 0.58)
 		curb_tint = Color(0.28, 0.20, 0.38)
-	var road_mat := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/mossy_cobble_hd2d.png",
-		road_tint,
-		Vector3(0.55, 0.55, 1.0),
-		0.92,
-		true
-	).duplicate() as StandardMaterial3D
+	var road_mat := ShaderMaterial.new()
+	road_mat.shader = preload("res://shaders/epoch_paving.gdshader")
+	var district := 0
+	match zone_ref.zone_id:
+		"route_1", "ochrebasin", "canopy_basin", "fernhollow", "cycad_spire", "route_rest_canopy", "route_rest_mirewatch", "caldera_flats", "fernwood_canopy":
+			district = 1
+			road_tint = road_tint.lerp(Color("#B68957"), 0.55)
+		"sparkcrag_city", "amberlink_hub", "splice_port", "storm_glass_lattice", "epoch_citadel", "apex_distortion_spire":
+			district = 2
+			road_tint = road_tint.lerp(Color("#506078"), 0.65)
+		"frosthearth", "glacier_vault":
+			district = 3
+	road_mat.set_shader_parameter("district", district)
+	# Leave value headroom under warm noon lighting for pale fossils and actors.
+	road_mat.set_shader_parameter("stone", road_tint.darkened([0.16, 0.12, 0.21, 0.20][district]))
+	road_mat.set_shader_parameter("inlay", Color("#48E2EA") if district == 2 else Color("#965420"))
 	_road_mat = road_mat
 	var curb_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/carved_masonry_hd2d.png",
@@ -1308,6 +1350,9 @@ func _build_buildings_and_world_props() -> void:
 					var tab_3d := HD2DEnvironment.build_3d_lore_tablet(_map_2d(lore.position), lore.lore_tablet_era)
 					tab_3d.name = "HD2DLoreTablet_" + lore.name
 					add_child(tab_3d)
+					var track_flag := "lore_tablet_read_" + lore.get_effective_dialogue_id()
+					if not GameState.get_flag(track_flag, false) or (not QuestManager.is_quest_completed(DynamicLoreNPC.TRACK_QUEST) and DynamicLoreNPC._count_discovered_lore_tablets() == 6):
+						_add_tablet_beacon(tab_3d, lore)
 				elif lore.prop_style == "signpost" and lore.name not in ["MedBayStoneSign", "ValenciusLabPlaque", "LabGreenhouseInteract"]:
 					var did := lore.get_effective_dialogue_id()
 					var sign_lbl := lore.npc_name.replace(" SIGN", "").strip_edges().to_upper()
@@ -5056,8 +5101,7 @@ func _sync_time_of_day_visuals() -> void:
 	# Lower ground & cobblestone roughness cleanly (0.35-0.45) in Tropical Rain / Amber Storm for wet lantern reflections!
 	var gr_ov: float = -1.0 if (muted or is_snow_zone) else float(w_ov.get("ground_roughness", -1.0))
 	if _road_mat != null:
-		_road_mat.roughness = gr_ov if gr_ov >= 0.0 else 0.92
-		_road_mat.metallic = 0.24 if gr_ov >= 0.0 else 0.04
+		_road_mat.set_shader_parameter("wetness", 1.0 if gr_ov >= 0.0 else 0.0)
 	if _ground_mat != null:
 		var target_r := clampf(gr_ov + 0.08, 0.42, 0.94) if gr_ov >= 0.0 else 0.94
 		if _ground_mat is ShaderMaterial:

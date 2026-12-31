@@ -16,22 +16,22 @@ const STORY_CAPTIONS: Array[Dictionary] = [
 	{
 		"era": "TRIASSIC DAWN • THE KINDLE ISLES",
 		"text": "Three ancient eras survive side by side—Triassic basalt, Jurassic canopy, and Cretaceous spires.",
-		"cam_pos": Vector3(-7.6, 5.2, 13.8),
-		"cam_look": Vector3(0.0, 2.0, -0.5),
+		"cam_pos": Vector3(-1.6, 2.45, 9.2),
+		"cam_look": Vector3(-0.8, 0.95, -8.5),
 		"beat": 1,
 	},
 	{
 		"era": "THE AMBER CONDUIT GRID",
 		"text": "Bound by resonant fossil spires, primal creatures and modern trainers walk the same horizon.",
-		"cam_pos": Vector3(-3.8, 4.6, 13.8),
-		"cam_look": Vector3(0.0, 2.2, 0.0),
+		"cam_pos": Vector3(1.25, 2.16, 8.65),
+		"cam_look": Vector3(0.65, 0.72, -8.5),
 		"beat": 2,
 	},
 	{
 		"era": "BASALT HAVEN • PALEO-LAB",
 		"text": "Today, Professor Von Valencius awaits a new Scout to claim their first partner.",
-		"cam_pos": Vector3(0.0, 3.6, 10.6),
-		"cam_look": Vector3(0.0, 2.3, 0.0),
+		"cam_pos": Vector3(0.0, 2.05, 8.2),
+		"cam_look": Vector3(0.0, 0.90, -8.5),
 		"beat": 3,
 	},
 ]
@@ -48,6 +48,7 @@ var _era_label: Label = null
 var _body_label: Label = null
 var _skip_label: Label = null
 var _fade_rect: ColorRect = null
+var _camera_pan: Tween = null
 
 var _beat_index: int = 0
 var _beat_timer: float = 0.0
@@ -85,7 +86,7 @@ func _ensure_structure() -> void:
 	if _ui_layer == null:
 		_ui_layer = CanvasLayer.new()
 		_ui_layer.name = "IntroCaptionsLayer"
-		_ui_layer.layer = 42
+		_ui_layer.layer = director.layer + 1
 		add_child(_ui_layer)
 
 	var root := Control.new()
@@ -163,7 +164,8 @@ func start_sequence() -> void:
 	_beat_timer = 0.0
 	if is_instance_valid(director):
 		director.set_letterbox(true, 0.0)
-	_apply_beat(0)
+	_apply_beat(0, true)
+	_caption_card.modulate.a = 1.0
 	var tw := create_tween()
 	tw.tween_property(_fade_rect, "color:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 
@@ -193,12 +195,14 @@ func _apply_beat(idx: int, instant_cam: bool = false) -> void:
 		if is_instance_valid(hd2d_stage.camera):
 			var c_pos: Vector3 = info["cam_pos"] as Vector3
 			var c_look: Vector3 = info["cam_look"] as Vector3
+			var camera_pose := Transform3D(Basis.IDENTITY, c_pos).looking_at(c_look, Vector3.UP)
+			if is_instance_valid(_camera_pan):
+				_camera_pan.kill()
 			if instant_cam:
-				hd2d_stage.camera.position = c_pos
-				hd2d_stage.camera.look_at(c_look, Vector3.UP)
-			elif is_instance_valid(director):
-				hd2d_stage.camera.look_at(c_look, Vector3.UP)
-				director.pan_camera_3d(hd2d_stage.camera, c_pos, 30.0, maxf(1.2, beat_duration_sec * 0.82))
+				hd2d_stage.camera.global_transform = camera_pose
+			else:
+				_camera_pan = create_tween()
+				_camera_pan.tween_property(hd2d_stage.camera, "global_transform", camera_pose, maxf(1.2, beat_duration_sec * 0.82)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	if not instant_cam and is_instance_valid(_caption_card):
 		_caption_card.modulate.a = 0.0
 		var tw := create_tween()
