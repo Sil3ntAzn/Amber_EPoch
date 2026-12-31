@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Kindle Isles Trophy Room & Epoch Medals Hall (res://ui/epoch_medals_popup.gd).
 ## Museum-grade prehistoric relic case featuring carved-basalt (#1A1B20), aged-bronze
 ## (#8C6239), and amber (#F4A236) framing:
-##   - 8 handcrafted 24x24 pixel-art Apex Trial Crests with periodic metallic glint shader,
+##   - 8 handcrafted 24x24 pixel-art Warden Trial Crests with periodic metallic glint shader,
 ##     hover gleam + micro-lift, recessed dark-obsidian velvet niches, sculpted 3-tier
 ##     carved-bronze & stone pedestals, soft upward spotlight glows, and a diagonal
 ##     pixel-art glass-case reflection across the display bay.
@@ -22,13 +22,13 @@ const PRIMARY_TABS: Array[String] = ["apex_crests", "superboss_plaques", "shrine
 const LEGACY_MEDAL_TABS: Array[String] = ["all", "adventure", "battle", "fusion_extra"]
 
 const SUPERBOSS_PLAQUE_DEFS: Array[Dictionary] = [
-	{ "plaque_id": "plaque_superboss_red", "trainer_key": "red", "title": "RED · SUMMIT LEGEND", "relic_id": "summit_crest", "location": "Worldhearth Summit" },
-	{ "plaque_id": "plaque_superboss_cynthia", "trainer_key": "cynthia", "title": "CYNTHIA · SINNOH MYTH", "relic_id": "sinnoh_mythic_slate", "location": "Tideglass Villa" },
+	{ "plaque_id": "plaque_superboss_red", "trainer_key": "red", "title": "RED · SUMMIT LEGEND", "relic_id": "summit_crest", "location": "Caldera Summit" },
+	{ "plaque_id": "plaque_superboss_cynthia", "trainer_key": "cynthia", "title": "CYNTHIA · SINNOH MYTH", "relic_id": "sinnoh_mythic_slate", "location": "Nautilus Villa" },
 	{ "plaque_id": "plaque_superboss_ash", "trainer_key": "ash", "title": "ASH · WORLD MONARCH", "relic_id": "monarchs_band", "location": "Amber Caldera Peak" },
 	{ "plaque_id": "plaque_superboss_steven", "trainer_key": "steven", "title": "STEVEN · HOENN STONE", "relic_id": "meteorite_core", "location": "Obsidian Fossil Vault" },
-	{ "plaque_id": "plaque_superboss_n", "trainer_key": "n", "title": "N · HERO OF IDEALS", "relic_id": "accord_prism", "location": "Cycad Spire Overlook" },
+	{ "plaque_id": "plaque_superboss_n", "trainer_key": "n", "title": "N · HERO OF IDEALS", "relic_id": "accord_prism", "location": "Cycadia Overlook" },
 	{ "plaque_id": "plaque_superboss_blue", "trainer_key": "blue", "title": "BLUE · KANTO CHAMPION", "relic_id": "kanto_badge_case", "location": "Basalt Colosseum" },
-	{ "plaque_id": "plaque_superboss_lance", "trainer_key": "lance", "title": "LANCE · DRAGON MASTER", "relic_id": "dragons_cape", "location": "Drakeperch Pinnacle" },
+	{ "plaque_id": "plaque_superboss_lance", "trainer_key": "lance", "title": "LANCE · DRAGON MASTER", "relic_id": "dragons_cape", "location": "Pteros Peak Pinnacle" },
 	{ "plaque_id": "plaque_grand_champion_seal", "trainer_key": "all_superbosses", "title": "GRAND CHAMPION SEAL", "relic_id": "grand_champions_seal", "location": "All 7 Superbosses" },
 ]
 
@@ -924,7 +924,7 @@ func _refresh_battle_tower_view() -> void:
 func _show_trial_plinth_detail(trial: Dictionary, trial_num: int, cleared: bool) -> void:
 	var act_n := int(trial.get("act", 1))
 	var era_s := "TRIASSIC" if act_n == 1 else ("JURASSIC" if act_n == 2 else "CRETACEOUS")
-	var w_name := str(trial.get("warden_name", "Apex Warden")).to_upper()
+	var w_name := str(trial.get("warden_name", "Warden")).to_upper()
 	var e_name := str(trial.get("emblem_name", "Trial Crest")).to_upper()
 	var loc_s := str(trial.get("location", "Kindle Isles")).to_upper()
 	var spec_s := str(trial.get("specialty", "")).to_upper()

@@ -1,10 +1,10 @@
 class_name SparkcragGuildhall
 extends HubInteriorBase
 
-## Building 2: Sparkcrag Guildhall (res://scenes/interiors/SparkcragGuildhall.tscn).
-## Warm timber-and-obsidian workshop anchored in Sparkcrag next to the Fuse Crucible courtyard:
-##  - Elder Kael (Move Relearner): MoveRelearnerModal for party level-up movesets.
-##  - Sera (Relic & Plate Appraiser): RelicPlateAppraiserModal for Held Relics & all 17 Arceus Plates
+## Building 2: Galvona Guildhall (res://scenes/interiors/SparkcragGuildhall.tscn).
+## Warm timber-and-obsidian workshop anchored in Galvona next to the Fuse Crucible courtyard:
+##  - Elder Morris (Move Relearner): MoveRelearnerModal for party level-up movesets.
+##  - Webb (Relic & Plate Appraiser): RelicPlateAppraiserModal for Held Relics & all 17 Arceus Plates
 ##    with live MultitypeHelper Type + Judgment 3-color palette preview.
 ##  - Bram (Name Rater): NameRaterModal for renaming any caught party member.
 
@@ -20,8 +20,8 @@ var tuning_bench: StaticBody2D = null
 func _ready() -> void:
 	interior_id = "sparkcrag_guildhall"
 	zone_id = "sparkcrag_guildhall"
-	display_name = "SPARKCRAG GUILDHALL"
-	habitat_subtitle = "SPARKCRAG • MOVE, RELIC & NAME SERVICES"
+	display_name = "GALVONA GUILDHALL"
+	habitat_subtitle = "GALVONA • MOVE, RELIC & NAME SERVICES"
 	habitat_id = "obsidian_badlands"
 	room_size = Vector2(352, 224)
 	wall_thickness = 38.0
@@ -66,19 +66,19 @@ func _draw_room_architecture(canvas: CanvasItem, rect: Rect2, anim_time: float) 
 
 
 func _populate_interior() -> void:
-	# 1. Left Station — Elder Kael (Move Relearner)
+	# 1. Left Station — Elder Morris (Move Relearner)
 	add_hub_prop("ScrollDeskWest", Vector2(-104, -36), Vector2(58, 16), "desk", "MOVE RELEARNER", open_move_relearner)
-	elder_kael_npc = add_hub_npc("ElderKael", Vector2(-104, -56), "campfire_lorekeeper", Vector2.DOWN, "ELDER KAEL", open_move_relearner)
+	elder_kael_npc = add_hub_npc("ElderKael", Vector2(-104, -56), "campfire_lorekeeper", Vector2.DOWN, "ELDER MORRIS", open_move_relearner)
 
-	# 2. Center Station — Sera (Relic & Plate Appraiser)
+	# 2. Center Station — Webb (Relic & Plate Appraiser)
 	add_hub_prop("ObsidianAnvilCenter", Vector2(0, -46), Vector2(56, 16), "anvil", "RELICS & PLATES", open_relic_plate_appraiser)
-	sera_npc = add_hub_npc("AppraiserSera", Vector2(0, -66), "sera", Vector2.DOWN, "SERA", open_relic_plate_appraiser)
+	sera_npc = add_hub_npc("AppraiserSera", Vector2(0, -66), "sera", Vector2.DOWN, "WEBB", open_relic_plate_appraiser)
 
 	# 3. Right Station — Bram (Name Rater)
 	add_hub_prop("CalligraphyDeskEast", Vector2(104, -36), Vector2(58, 16), "desk", "NAME RATER", open_name_rater)
 	bram_npc = add_hub_npc("NameRaterBram", Vector2(104, -56), "relic_appraiser", Vector2.DOWN, "BRAM", open_name_rater)
 
-	# 4. Sparkcrag Rotom Catalog & Appliance Crate (West Alcove) + Competitive Tuning Bench (East Alcove)
+	# 4. Galvona Rotom Catalog & Appliance Crate (West Alcove) + Competitive Tuning Bench (East Alcove)
 	rotom_catalog = RotomCatalog.new()
 	rotom_catalog.name = "SparkcragRotomCatalog"
 	rotom_catalog.position = Vector2(-118, 44)
@@ -102,7 +102,7 @@ func _populate_interior() -> void:
 	milo.set("stroll_dist_px", 14.0)
 	var gnia := add_hub_npc("GuildScholarNia", Vector2(74, 42), "villager_botanist", Vector2.RIGHT, "SCHOLAR", func(_p: OverworldPlayer = null) -> void:
 		show_dialogue("GUILD SCHOLAR NIA", PackedStringArray([
-			"The East Tuning Bench lets you bottle-cap IVs, swap Nature Mints, and fine-tune Abilities before entering the Battle Colosseum or Geyserwind Hall!",
+			"The East Tuning Bench lets you bottle-cap IVs, swap Nature Mints, and fine-tune Abilities before entering the Battle Colosseum or Steamworks!",
 		]))
 	)
 	gnia.set("enable_stroll", true)

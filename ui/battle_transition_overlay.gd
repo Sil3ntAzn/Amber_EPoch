@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Snappy (~0.65s) Pokémon-style Encounter Transitions (res://ui/battle_transition_overlay.gd).
 ##  - "wild":    Radial amber flash + crisp horizontal shutter wipe.
 ##  - "trainer": Dramatic diagonal slash + quick VS Portrait Banner (pixel portrait, title, name).
-##  - "boss":    Golden-crimson vignette pulse + dramatic Apex Trial / Legendary title card.
+##  - "boss":    Golden-crimson vignette pulse + dramatic Warden Trial / Legendary title card.
 
 signal transition_midpoint
 signal transition_finished
@@ -42,8 +42,8 @@ func configure_from_context(battle_context: Dictionary) -> void:
 		"boss":
 			_accent_col = Color(1.0, 0.36, 0.22)
 			if bool(battle_context.get("is_apex_trial", false)):
-				_subtitle_text = "APEX TRIAL CHALLENGE"
-				_title_text = t_name.to_upper() if not t_name.is_empty() else "APEX WARDEN"
+				_subtitle_text = "WARDEN TRIAL CHALLENGE"
+				_title_text = t_name.to_upper() if not t_name.is_empty() else "WARDEN"
 			elif bool(battle_context.get("is_legendary", false)):
 				_subtitle_text = "LEGENDARY ENCOUNTER"
 				_title_text = str(battle_context.get("species_id", "ANCIENT FOSSIL")).replace("_", " ").to_upper()
@@ -55,10 +55,10 @@ func configure_from_context(battle_context: Dictionary) -> void:
 			if t_id.contains("vex") or t_id.contains("rival") or t_name.to_lower().contains("vex") or (not r_low.is_empty() and t_name.to_lower().contains(r_low)):
 				_subtitle_text = "RIVAL CHALLENGE"
 			elif t_id.contains("syndicate") or t_id.contains("vespera") or t_id.contains("korr") or t_id.contains("sera") or t_name.to_lower().contains("syndicate"):
-				_subtitle_text = "OBSIDIAN SYNDICATE"
+				_subtitle_text = "PRESERVATION SOCIETY"
 				_accent_col = Color(0.96, 0.38, 0.24)
 			elif t_id.contains("talon") or t_name.to_lower().contains("talon"):
-				_subtitle_text = "OBSIDIAN SYNDICATE"
+				_subtitle_text = "PRESERVATION SOCIETY"
 				_accent_col = Color(0.96, 0.42, 0.22)
 			else:
 				_subtitle_text = "TRAINER BATTLE"
@@ -90,7 +90,7 @@ func _resolve_opponent_portrait(ctx: Dictionary) -> Texture2D:
 	if t_id == "superboss_n" or t_id.ends_with("_n") or t_name == "n" or t_name.contains("harmonia"):
 		candidates.append("res://assets/portraits/superboss/n_portrait.png")
 
-	# 2. Core Story Characters, Rival, Syndicate Command & Museum Champions (BW2 portraits)
+	# 2. Core Story Characters, Rival, Society Command & Museum Champions (BW2 portraits)
 	var bw2_map := {
 		"taro": "taro_portrait.png",
 		"vex": "vex_portrait.png",
@@ -116,7 +116,7 @@ func _resolve_opponent_portrait(ctx: Dictionary) -> Texture2D:
 		if hay.contains(p_key):
 			candidates.append("res://assets/portraits/%s.png" % p_key)
 
-	# 4. Syndicate / Talon Grunts
+	# 4. Society / Talon Grunts
 	if hay.contains("syndicate") or hay.contains("talon") or hay.contains("grunt"):
 		candidates.append("res://assets/portraits/talon_grunt.png")
 
@@ -244,7 +244,7 @@ class _TransitionDrawCanvas extends Control:
 				draw_string(ft, Vector2(slide_x + 68.0, cy + 9.0), ov._title_text, HORIZONTAL_ALIGNMENT_LEFT, 215.0, 10, Color(0.98, 0.96, 0.90))
 
 			"boss":
-				# Golden-crimson vignette pulse + dramatic Apex Trial / Champion / Legendary portrait card
+				# Golden-crimson vignette pulse + dramatic Warden Trial / Champion / Legendary portrait card
 				var pulse := 0.5 + 0.5 * sin(u * PI * 3.0)
 				draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.02, 0.03, clampf(u * 1.4, 0.0, 0.96)))
 				draw_rect(Rect2(Vector2(6.0, 6.0), size - Vector2(12.0, 12.0)), Color(1.0, 0.34, 0.18, 0.30 + pulse * 0.45), false, 3.0)

@@ -39,7 +39,7 @@ func _ready() -> void:
 
 func _run_all() -> void:
 	await get_tree().process_frame
-	print("=== AMBER EPOCH: SYNDICATE VILLAIN & RAID GRUNT OVERHAUL VERIFICATION ===")
+	print("=== AMBER EPOCH: SOCIETY VILLAIN & RAID GRUNT OVERHAUL VERIFICATION ===")
 	PortedDexLoader.ensure_loaded()
 	GameState.reset_new_game(false)
 	GameState.party = [GameState.create_creature("kindlony", 72)]
@@ -64,7 +64,7 @@ func _run_all() -> void:
 			_is_valid_villain_mon(m, pool_bad, "pool_act%d" % act)
 	_check(
 		pool_bad.is_empty() and pool_counts[0] >= 10 and pool_counts[1] >= 12 and pool_counts[2] >= 12,
-		"Act 1-3 signature Syndicate Grunt pools populated with verified non-starter villain species",
+		"Act 1-3 signature Society Grunt pools populated with verified non-starter villain species",
 		"sizes=%s bad=%s" % [str(pool_counts), str(pool_bad)]
 	)
 
@@ -151,7 +151,7 @@ func _run_all() -> void:
 
 	_check(
 		boss_bad.is_empty() and duo_sids == ["aggron", "mismagius", "rhyperior", "pteravolt"] and sera_sids == ["ashenmaw", "monsoodon", "chandelure"],
-		"Admins Korr, Sera, Director Vespera (+ Tri-Core Chimera), Foundry Sera, Spire 2v2 & fallback have bespoke zero-starter villain rosters",
+		"Foreman Angus, Webb, Dr. March (+ Specimen Zero), Foundry Webb, Spire 2v2 & fallback have bespoke zero-starter villain rosters",
 		"duo=%s foundry_sera=%s triggers=%s bad=%s" % [str(duo_sids), str(sera_sids), ", ".join(PackedStringArray(boss_summary)), str(boss_bad)]
 	)
 
@@ -209,7 +209,7 @@ func _run_all() -> void:
 
 	_check(
 		raid_bad.is_empty() and total_grunts_verified == 12 and distinct_grunt_species.size() >= 22,
-		"All 12 battleable Act 1-3 Syndicate Raid Grunts verified across all 6 landmarks",
+		"All 12 battleable Act 1-3 Society Raid Grunts verified across all 6 landmarks",
 		"verified=%d/12 distinct_species=%d bad=%s" % [total_grunts_verified, distinct_grunt_species.size(), str(raid_bad)]
 	)
 
@@ -221,7 +221,7 @@ func _run_all() -> void:
 			leftover_defeated.append(gid)
 	_check(
 		leftover_defeated.is_empty(),
-		"New Game reset cleanly clears all 12 Syndicate Raid Grunt defeat flags",
+		"New Game reset cleanly clears all 12 Society Raid Grunt defeat flags",
 		"leftover=%s" % str(leftover_defeated)
 	)
 
@@ -246,9 +246,9 @@ func _run_all() -> void:
 	)
 	arena.queue_free()
 	await get_tree().process_frame
-	_check(arena_ok, "Live BattleArena boots Act 3 Syndicate Core Guard (Klinklang Lv.64 + 4 verified moves)")
+	_check(arena_ok, "Live BattleArena boots Act 3 Society Core Guard (Klinklang Lv.64 + 4 verified moves)")
 
 	print("======================================================================")
-	print("SYNDICATE VILLAIN OVERHAUL SUMMARY: %d passed | %d failed" % [_passed, _failed])
+	print("SOCIETY VILLAIN OVERHAUL SUMMARY: %d passed | %d failed" % [_passed, _failed])
 	print("RESULT: %s" % ("PASSED" if _failed == 0 else "FAILED"))
 	get_tree().quit(0 if _failed == 0 else 1)

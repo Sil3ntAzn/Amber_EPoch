@@ -38,7 +38,7 @@ func _count_stylebox_flats(node: Node) -> int:
 
 
 func _run_all() -> void:
-	print("=== VERIFY 97: OBSIDIAN SYNDICATE (ACTS 1–3, RIFT-CAPACITOR & FRACTURED_SKY BRIDGE) ===")
+	print("=== VERIFY 97: PRESERVATION SOCIETY (ACTS 1–3, GRAND SYNCHRONIZER & FRACTURED_SKY BRIDGE) ===")
 
 	var bv := BootValidator.run_validation(false)
 	var bv_errs: Array = bv.get("errors", []) as Array
@@ -74,7 +74,7 @@ func _run_all() -> void:
 	for cid in ["director_kael", "admin_petra", "admin_voss", "syndicate_grunt", "vex", "ginkgo"]:
 		if SyndicateStoryDirector.get_character_portrait(cid) == null:
 			portraits_ok = false
-	_chk(trainers_ok and kael_apex_ok and portraits_ok, "Obsidian Syndicate JSON, 5 trainer squads (incl. 6-slot Kael Paradox+Primal Fossil) & all 6 portraits verified")
+	_chk(trainers_ok and kael_apex_ok and portraits_ok, "Preservation Society JSON, 5 trainer squads (incl. 6-slot Briggs Paradox+Primal Fossil) & all 6 portraits verified")
 
 	# 2. Act 1 — SparkcragSanctum.tscn (Step 0 -> 1 + chains event_johto_beasts!)
 	var spark_ps := load("res://scenes/landmarks/SparkcragSanctum.tscn") as PackedScene
@@ -93,7 +93,7 @@ func _run_all() -> void:
 	var step1_ok := (GameState.syndicate_story_step == 1 and RoamingCutsceneDirector.has_seen_cutscene("event_johto_beasts") and not SyndicateStoryDirector.is_any_player_input_locked(spark))
 	spark.queue_free()
 	await get_tree().process_frame
-	_chk(step1_ok and bool(res1.get("ok", false)), "Act 1 Sparkcrag Siphon (Step 0->1), Johto Beasts chain & player input unlock verified")
+	_chk(step1_ok and bool(res1.get("ok", false)), "Act 1 Galvona Siphon (Step 0->1), Johto Beasts chain & player input unlock verified")
 
 	# 3. Act 2 — AshcradleFoundry.tscn (Step 1 -> 2, Kael hologram + Petra)
 	GameState.main_story_act = 2
@@ -128,7 +128,7 @@ func _run_all() -> void:
 	var step3_ok := (GameState.syndicate_story_step == 3 and RoamingCutsceneDirector.has_seen_cutscene("event_kanto_birds") and not SyndicateStoryDirector.is_any_player_input_locked(geyser))
 	geyser.queue_free()
 	await get_tree().process_frame
-	_chk(step2_ok and step3_ok and bool(res2.get("ok", false)) and bool(res3.get("ok", false)), "Act 2 Ashcradle Hologram (Step 1->2) & Geyserwind Wind Tap + Kanto Birds chain (Step 2->3) verified")
+	_chk(step2_ok and step3_ok and bool(res2.get("ok", false)) and bool(res3.get("ok", false)), "Act 2 Kilnwick Hologram (Step 1->2) & Geyserwind Wind Tap + Kanto Birds chain (Step 2->3) verified")
 
 	# 5. Act 3 — WorldhearthDescent.tscn (Step 3 -> 4, Admin Voss + Vex turning point)
 	GameState.main_story_act = 3
@@ -144,7 +144,7 @@ func _run_all() -> void:
 	var step4_ok := (GameState.syndicate_story_step == 4 and bool(GameState.get_flag("worldhearth_caldera_lift_unlocked", false)) and not SyndicateStoryDirector.is_any_player_input_locked(desc))
 	desc.queue_free()
 	await get_tree().process_frame
-	_chk(step4_ok and bool(res4.get("ok", false)), "Act 3 Worldhearth Descent Push (Step 3->4, Vex beat + Caldera Lift unlock) verified")
+	_chk(step4_ok and bool(res4.get("ok", false)), "Act 3 Caldera Descent Push (Step 3->4, Rory beat + Caldera Lift unlock) verified")
 
 	# 6. Act 3 Climax — WorldhearthCaldera.tscn (Step 4 -> 5 -> 6 + Captures 97a & 97b!)
 	var cald_ps := load("res://scenes/landmarks/WorldhearthCaldera.tscn") as PackedScene

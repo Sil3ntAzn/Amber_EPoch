@@ -212,7 +212,7 @@ func _verify_metropolis_and_rift(can_capture: bool) -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_check(spk.hd2d_stage != null, "Sparkcrag City mounts full 3D HD2DOverworldStage")
+		_check(spk.hd2d_stage != null, "Galvona City mounts full 3D HD2DOverworldStage")
 		var walker_cnt := 0
 		var dino_cnt := 0
 		var has_hq_bldg := false
@@ -223,8 +223,8 @@ func _verify_metropolis_and_rift(can_capture: bool) -> void:
 				dino_cnt += 1
 			elif ch is OverworldBuilding and (ch as OverworldBuilding).building_id == "obsidian_syndicate_hq":
 				has_hq_bldg = true
-		_check(has_hq_bldg, "Sparkcrag City contains enterable Obsidian Syndicate HQ mega-building")
-		_check(walker_cnt >= 8 and dino_cnt >= 3, "Sparkcrag City is alive with bustling city NPCs & partner dinos (walkers=%d, dinos=%d)" % [walker_cnt, dino_cnt])
+		_check(has_hq_bldg, "Galvona City contains enterable Preservation Society HQ mega-building")
+		_check(walker_cnt >= 8 and dino_cnt >= 3, "Galvona City is alive with bustling city NPCs & partner dinos (walkers=%d, dinos=%d)" % [walker_cnt, dino_cnt])
 		if can_capture:
 			await _snap("24_sparkcrag_city_plaza.png")
 		# Pan player cleanly to Obsidian Syndicate HQ forecourt (516, 200) to inspect the towering HQ facade + sentries!
@@ -248,7 +248,7 @@ func _verify_metropolis_and_rift(can_capture: bool) -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_check(amb.hd2d_stage != null, "Amberlink Hub mounts full 3D HD2DOverworldStage")
+		_check(amb.hd2d_stage != null, "Central Station mounts full 3D HD2DOverworldStage")
 		if can_capture:
 			await _snap("26_amberlink_hub_metropolis.png")
 		amb.queue_free()

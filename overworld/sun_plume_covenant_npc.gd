@@ -1,10 +1,10 @@
 class_name SunPlumeCovenantInteractable
 extends StaticBody2D
 
-## Dedicated Cycad Spire Overworld Actor for Quetzalquaza's Bespoke Amber Epoch Storyline:
-##   THE SUN-PLUME COVENANT (100% separate from Rayquaza's Drakeperch Sky-Spine Pillar!)
+## Dedicated Cycadia Overworld Actor for Quetzalquaza's Bespoke Amber Epoch Storyline:
+##   THE SUN-PLUME COVENANT (100% separate from Rayquaza's Pteros Peak Sky-Spine Pillar!)
 ##
-## Supports two roles on Cycad Spire's sunlit northern terrace:
+## Supports two roles on Cycadia's sunlit northern terrace:
 ##   - "itzel":            Sun-Chronicler Itzel (unique BW2CharacterSprite + bespoke portrait)
 ##   - "sun_dial_obelisk": Carved Obsidian & Gold Cretaceous Sun-Dial Obelisk (attunes SUN-PLUME CREST)
 
@@ -154,7 +154,7 @@ func _interact_itzel(fast: bool, hold_sec: float) -> Dictionary:
 			{
 				"speaker": "SUN-CHRONICLER ITZEL",
 				"portrait": "sun_chronicler_itzel",
-				"text": "Quetzalquaza is no stray sky-dragon—it is the Cretaceous Sun-Sovereign who sheltered Cycad Spire through the great ash-fall. Stand proud before the Sun-Calendar Altar!"
+				"text": "Quetzalquaza is no stray sky-dragon—it is the Cretaceous Sun-Sovereign who sheltered Cycadia through the great ash-fall. Stand proud before the Sun-Calendar Altar!"
 			},
 		]
 		await _play_lines(lines, fast, hold_sec)
@@ -170,7 +170,7 @@ func _interact_itzel(fast: bool, hold_sec: float) -> Dictionary:
 		{
 			"speaker": "SUN-CHRONICLER ITZEL",
 			"portrait": "sun_chronicler_itzel",
-			"text": "The golden sunset above Cycad Spire has never shone warmer since you fulfilled the Sun-Plume Covenant." if not shiny_seen else "An Obsidian-Gold Quetzalquaza answering your call! Our elders spoke of the Eclipse-Plume Sovereign only in whispered hymns!"
+			"text": "The golden sunset above Cycadia has never shone warmer since you fulfilled the Sun-Plume Covenant." if not shiny_seen else "An Obsidian-Gold Quetzalquaza answering your call! Our elders spoke of the Eclipse-Plume Sovereign only in whispered hymns!"
 		},
 		{
 			"speaker": "SUN-CHRONICLER ITZEL",

@@ -508,7 +508,7 @@ func _ready() -> void:
 	tactical_swap_wheel.pause_handler = func(p: bool) -> void: set_battle_pause_reason("swap_wheel", p)
 	add_child(tactical_swap_wheel)
 
-	# First-Battle Onboarding Tutorial (Rival Vex first fight only — pauses battle while reading)
+	# First-Battle Onboarding Tutorial (Rival Rory first fight only — pauses battle while reading)
 	battle_tutorial_controller = BattleTutorialController.new()
 	battle_tutorial_controller.name = "BattleTutorialController"
 	battle_tutorial_controller.pause_handler = func(p: bool) -> void: set_battle_pause_reason("tutorial", p)
@@ -2757,7 +2757,7 @@ func trigger_enemy_boss_primal_awakening(target_battler: ArenaBattler = null) ->
 	if AudioManager != null:
 		AudioManager.play_combat_sfx("primal_awaken", 0.5)
 		AudioManager.play_cry(eb.species_id, 0.90)
-	var trainer_lbl := str(_battle_context.get("trainer_name", "APEX WARDEN")).to_upper()
+	var trainer_lbl := str(_battle_context.get("trainer_name", "WARDEN")).to_upper()
 	if e_did_mega:
 		_set_log("★ %s TRIGGERED MEGA EVOLUTION! %s ascended!" % [trainer_lbl, eb.display_name.to_upper()])
 	else:
@@ -6517,7 +6517,7 @@ func _enter_chimera_phase(new_phase: int) -> void:
 			if is_instance_valid(_chimera_tint_rect):
 				_chimera_tint_rect.color = Color(0.70, 0.28, 0.08, 0.08)
 			add_camera_shake(4.5, 0.22)
-			_set_log("🔥 PHASE 1 — IGNITION CORE! The Tri-Core Chimera's volcanic magma vents erupt!")
+			_set_log("🔥 PHASE 1 — IGNITION CORE! Specimen Zero's volcanic magma vents erupt!")
 			chimera_phase_changed.emit(1, "caldera_vents")
 		2:
 			# Phase 2 (66%-34% HP): Conduit Hazard (storm-glass lightning surges)
@@ -6580,7 +6580,7 @@ func _on_enemy_hp_changed_phase_check(cur_hp: int, max_hp_val: int) -> void:
 	):
 		trigger_boss_ace_toast(false)
 
-	# Act 3 Climax: 3-Phase Unstable TRI-CORE CHIMERA (Ignition -> Conduit -> Extinction)
+	# Act 3 Climax: 3-Phase Unstable SPECIMEN ZERO (Ignition -> Conduit -> Extinction)
 	if is_instance_valid(enemy_battler) and enemy_battler.is_unstable_chimera:
 		if chimera_phase < 1:
 			_enter_chimera_phase(1)
@@ -6649,7 +6649,7 @@ static func resolve_battle_dialogue_id(ctx: Dictionary) -> String:
 	if not explicit.is_empty():
 		return explicit
 	var tid := str(ctx.get("trainer_id", "")).strip_edges().to_lower()
-	var tname := str(ctx.get("trainer_name", "")).strip_edges().to_lower()
+	var tname := CharacterArchetypeRegistry.cast_key(str(ctx.get("trainer_name", "")))
 	var trial_id := str(ctx.get("trial_id", "")).strip_edges().to_lower()
 	if tid.contains("warden_taro") or trial_id == "trial_01_taro" or tname.contains("warden taro"):
 		return "warden_taro_trial_01"
@@ -6791,7 +6791,7 @@ func _present_battle_dialogue_box(speaker: String, lines: Array[String]) -> void
 		add_child(_battle_dialogue_box)
 	var char_id := str(_battle_dialogue_entry.get("portrait_id", "")).strip_edges().to_lower()
 	if char_id.is_empty():
-		var sl := speaker.to_lower()
+		var sl := CharacterArchetypeRegistry.cast_key(speaker)
 		if sl.contains("vex"):
 			char_id = "rival_vex"
 		elif sl.contains("vespera"):
@@ -9109,7 +9109,7 @@ func _draw() -> void:
 		if enemy_battler.boss_shield_active and enemy_battler.hp > 0:
 			draw_arc(enemy_battler.position, 32.0 + sin(_anim_time * 6.0) * 2.5, 0.0, TAU, 28, Color(0.0, 0.90, 1.0, 0.82), 2.0)
 		if enemy_battler.is_unstable_chimera and enemy_battler.hp > 0:
-			# Pulsing amber/red destabilization aura for Director Vespera's Act 3 Tri-Core Chimera
+			# Pulsing amber/red destabilization aura for Dr. March's Act 3 Specimen Zero
 			var destab_p := 0.5 + 0.5 * sin(_anim_time * 9.0)
 			var c_r: float = 30.0 + sin(_anim_time * 7.5) * 3.5
 			draw_circle(enemy_battler.position, c_r * 0.72, Color(1.0, 0.22, 0.16, 0.14 + 0.10 * destab_p))

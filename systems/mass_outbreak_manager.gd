@@ -17,7 +17,7 @@ const OUTBREAK_ROUTES: Array[Dictionary] = [
 	{ "zone_id": "caldera_flats",       "habitat_id": "basalt_caldera",   "label": "Caldera Flats" },
 	{ "zone_id": "fernwood_canopy",     "habitat_id": "sunlit_canopy",    "label": "Canopy Basin" },
 	{ "zone_id": "storm_glass_lattice", "habitat_id": "obsidian_peak",    "label": "Stormcrest Highlands" },
-	{ "zone_id": "kpg_central_spire",   "habitat_id": "obsidian_peak",    "label": "Drakeperch Summit" },
+	{ "zone_id": "kpg_central_spire",   "habitat_id": "obsidian_peak",    "label": "Pteros Peak" },
 ]
 
 const FEATURED_SPECIES_POOL: PackedStringArray = [

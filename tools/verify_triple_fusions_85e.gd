@@ -75,7 +75,8 @@ func _run() -> void:
 
 		var vis_norm := FusionSpriteBuilder.build_triple_fusion_visual(parents, false, 0, false)
 		var tex_n: Texture2D = vis_norm.get("texture") as Texture2D
-		if tex_n == null or str(vis_norm.get("source_path", "")) != sp_path or str(trio.get("triple_species_id", "")) != tid:
+		var manifest_path := SpriteRegistry.get_battle_sprite_path(tid, 0, false)
+		if tex_n == null or manifest_path.is_empty() or str(vis_norm.get("source_path", "")) != manifest_path or str(trio.get("triple_species_id", "")) != tid or not ResourceLoader.exists(sp_path):
 			all_sprites_ok = false
 			print("    SPRITE_FAIL: %s -> got %s (trio=%s)" % [tid, str(vis_norm.get("source_path", "")), str(trio.get("triple_species_id", ""))])
 
@@ -88,7 +89,17 @@ func _run() -> void:
 		var probe_ic := TextureRect.new()
 		var ic_vis := FusionSpriteBuilder.apply_creature_icon(probe_ic, { "is_triple_fused": true, "triple_species_ids": parents, "is_shiny": false })
 		var ic_tex := probe_ic.texture
-		if ic_tex == null or ic_tex.get_size() != Vector2(32, 32) or probe_ic.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or str(ic_vis.get("source_path", "")) != ic_path:
+		# Menu thumbnails are 32px. Party slots use the padded full silhouette at native resolution.
+		var thumbnail := SpriteRegistry.get_menu_icon(tid)
+		var legacy_icon := load(ic_path) as Texture2D
+		var bounds := ic_tex.get_image().get_used_rect() if ic_tex != null else Rect2i()
+		if (thumbnail == null or thumbnail.get_size() != Vector2(32, 32)
+				or legacy_icon == null or legacy_icon.get_size() != Vector2(32, 32)
+				or ic_tex == null or ic_tex.get_width() != ic_tex.get_height()
+				or not bounds.has_area() or bounds.position.x < 1 or bounds.position.y < 1
+				or bounds.end.x >= ic_tex.get_width() or bounds.end.y >= ic_tex.get_height()
+				or probe_ic.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST
+				or str(ic_vis.get("source_path", "")) != tid):
 			all_icons_ok = false
 			print("    ICON_FAIL: %s size=%s path=%s" % [tid, str(ic_tex.get_size() if ic_tex else Vector2.ZERO), str(ic_vis.get("source_path", ""))])
 		probe_ic.free()
@@ -103,8 +114,8 @@ func _run() -> void:
 				if not raw_i.contains("compress/mode=0") or not raw_i.contains("mipmaps/generate=false") or not raw_i.contains("process/fix_alpha_border=false"):
 					all_imports_ok = false
 
-	_chk(all_sprites_ok, "All 8 IF Triple Fusions resolve directly to res://assets/sprites/triple_fusions/<id>.png via TriCoreRegistry & FusionSpriteBuilder")
-	_chk(all_icons_ok, "All 8 IF Triple Fusions render crisp 32x32 TEXTURE_FILTER_NEAREST party/box icons")
+	_chk(all_sprites_ok, "All 8 IF Triple Fusions resolve to registered manifest sprites and retain fallback assets")
+	_chk(all_icons_ok, "All 8 IF Triple Fusions have 32x32 thumbnails and padded nearest-filtered party/box icons")
 	_chk(all_shiny_ok, "All 8 IF Triple Fusions bind shiny sprite or nearest-neighbor ShinyVisuals palette-shift shader")
 	_chk(all_imports_ok, "All 16 ported PNGs enforce Lossless compress/mode=0, mipmaps/generate=false & process/fix_alpha_border=false")
 	_chk(FileAccess.file_exists("res://CREDITS.md") and FileAccess.get_file_as_string("res://CREDITS.md").contains("## Triple Fusion Sprites (Pokémon Infinite Fusion)"), "CREDITS.md contains Triple Fusion Sprites artist attribution section")

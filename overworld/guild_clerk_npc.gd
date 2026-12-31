@@ -9,7 +9,7 @@ extends StaticBody2D
 
 signal modal_closed
 
-@export var clerk_name: String = "GUILD CLERK LYRA"
+@export var clerk_name: String = "GUILD CLERK JEAN"
 @export var pixel_font: Font
 
 var _modal_layer: CanvasLayer = null
@@ -38,7 +38,7 @@ func _ready() -> void:
 		col.shape = rect
 		add_child(col)
 	if get_node_or_null("GuildDeskBody") == null:
-		# 1:1 Kindle Guild Desk counter directly in front of Clerk Lyra (solid + triggers [E] across whole desk!)
+		# 1:1 Kindle Guild Desk counter directly in front of Clerk Jean (solid + triggers [E] across whole desk!)
 		var dcol := CollisionShape2D.new()
 		dcol.name = "GuildDeskBody"
 		var drect := RectangleShape2D.new()

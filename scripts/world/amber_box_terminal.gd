@@ -3,14 +3,14 @@ extends StaticBody2D
 
 ## Authentic Pokemon-Style PC Terminal (res://scripts/world/amber_box_terminal.gd).
 ## Features:
-##  - Dynamic Pokemon PC title: "SOMEONE'S PC" until you obtain your starter / meet Prof. Von Valencius,
+##  - Dynamic Pokemon PC title: "SOMEONE'S PC" until you obtain your starter / meet Prof. von Valencius,
 ##    then "VALENCIUS'S PC" (classic Pokemon Bill's / Lanette's / Amanita's PC touch!).
 ##  - Authentic vertical Pokemon PC Menu (Carved Aged-Bronze 9-slice, ZERO StyleBoxFlat):
 ##      1. MOVE CREATURES     (Organize, pick up, drag & swap across 16 Boxes & Party)
 ##      2. WITHDRAW CREATURE  (Pull stored creatures directly into your Party)
 ##      3. DEPOSIT CREATURE   (Store Party creatures directly into your active PC Box)
 ##      4. HALL OF FAME       (Browse Champion Hall of Epochs induction teams & playtimes)
-##      5. PALEODEX EVAL      (Live Prof. Von Valencius Paleodex rank evaluation)
+##      5. PALEODEX EVAL      (Live Prof. von Valencius Paleodex rank evaluation)
 ##      6. LOG OFF            (Shut down terminal & restore movement)
 ##  - Full Keyboard (W/S/Up/Down, E/Enter, ESC), Gamepad (D-Pad, A, B), and Mouse support.
 
@@ -128,7 +128,7 @@ func open_pc_boot_menu() -> void:
 			"id": "paleodex_eval",
 			"label": "PALEODEX EVAL",
 			"tag": "%d CAUGHT" % caught_cnt,
-			"caption": "Connect to Prof. Von Valencius's Lab for a live Paleodex completion evaluation.",
+			"caption": "Connect to Prof. von Valencius's Lab for a live Paleodex completion evaluation.",
 		},
 		{
 			"id": "log_off",
@@ -659,7 +659,7 @@ func _open_paleodex_eval_modal() -> void:
 	var total: int = PaleodexDB.get_total_species_count()
 	var rating := ""
 	if caught >= total and total > 0:
-		rating = "UNBELIEVABLE! A 100% COMPLETE PALEODEX! You are a true Paleo-Master of the Amber Epoch — visit Archivist Orin in Kindle Museum if you haven't claimed your Shiny Charm!"
+		rating = "UNBELIEVABLE! A 100% COMPLETE PALEODEX! You are a true Paleo-Master of the Amber Epoch — visit Archivist Basil in Kindle Museum if you haven't claimed your Shiny Charm!"
 	elif caught >= 120:
 		rating = "Astounding field archive! You've catalogued rare apexes and legends from across eras. Keep hunting shrines and Chrono-Rifts!"
 	elif caught >= 60:

@@ -387,7 +387,7 @@ func _test_run_wild_and_trainer_refusal() -> void:
 	var t_arena := await _spawn_arena({
 		"mode": "trainer",
 		"trainer_id": "test_tb_trainer_run",
-		"trainer_name": "Scout Vance",
+		"trainer_name": "Scout Hugo",
 		"party_roster": [
 			GameState.create_creature("kindlony", 18),
 		],

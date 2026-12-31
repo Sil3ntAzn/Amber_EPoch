@@ -1,13 +1,13 @@
 class_name WheelwrightNPC
 extends StaticBody2D
 
-## Master Cog — Relocated Basalt Wheelworks Wheelwright in Town #2 (Sparkcrag City, MISSION_PALEO_BIKE).
-## 4-Step Iconic Pokémon 1,000,000G Gag + Amber Syndicate Bike Heist:
+## Master Cog — Relocated Basalt Wheelworks Wheelwright in Town #2 (Galvona City, MISSION_PALEO_BIKE).
+## 4-Step Iconic Pokémon 1,000,000G Gag + Preservation Society Bike Heist:
 ##   1. Pitch: 1,000,000G gag (Buy: 1,000,000G / Too Rich For Me!) with top-right YOUR GOLD wallet pill (capped at 999,999G).
-##   2. Heist Cutscene (AmberSyndicateHeist): Two Amber Syndicate Grunts dash in (!), snatch the Amber-Drive Paleo-Bike
+##   2. Heist Cutscene (AmberSyndicateHeist): Two Preservation Society Grunts dash in (!), snatch the Amber-Drive Paleo-Bike
 ##      right off the display stand, boast about hauling stolen fossils faster than the Wardens, and sprint east
 ##      (StoryFlags.BIKE_HEIST_ACTIVE = true, MISSION_PALEO_BIKE active).
-##   3. Showdown: Player corners the Grunts at Sparkcrag's east plaza (PaleoBikeQuest -> 1v1/2v2 battle w/ VS Banner).
+##   3. Showdown: Player corners the Grunts at Galvona's east plaza (PaleoBikeQuest -> 1v1/2v2 battle w/ VS Banner).
 ##   4. Reward: Returning restores the shop, sets BIKE_HEIST_CLEARED = true & OWN_PALEO_BIKE = true (KEY_PALEO_BIKE),
 ##      plays Key Item Fanfare, and Master Cog gifts the Paleo-Bike for free!
 
@@ -161,7 +161,7 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 	match _stage_mode:
 		"pre_starter":
 			_lines = [
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Whoa there, kid—watch the grease! Grab a partner from Prof. Von Valencius first, then come back to see my flagship rig!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Whoa there, kid—watch the grease! Grab a partner from Prof. von Valencius first, then come back to see my flagship rig!"),
 			]
 		"pitch_1m_gag":
 			_lines = [
@@ -171,18 +171,18 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 			_choice_trigger_line = 1
 		"heist_active":
 			_lines = [
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Those Obsidian Syndicate crooks sprinted straight toward Fernhollow's east plaza with my PALEO-BIKE!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Those Preservation Society crooks sprinted straight toward Fernhollow's east plaza with my PALEO-BIKE!"),
 				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Corner them before they haul it out of town—I'm counting on you, kid!"),
 			]
 		"turn_in_bike":
 			_lines = [
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "My flagship PALEO-BIKE—not a single scratch on the amber-alloy frame! You really sent those Obsidian Syndicate grunts packing!"),
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Forget the million gold—anyone who can out-battle the Obsidian Syndicate deserves to ride this!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "My flagship PALEO-BIKE—not a single scratch on the amber-alloy frame! You really sent those Preservation Society grunts packing!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Forget the million gold—anyone who can out-battle the Preservation Society deserves to ride this!"),
 			]
 		_:
 			_lines = [
 				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "She handles like a dream, doesn't she? Tap [B] outdoors to ride, [SPACE] to Acro-Hop, and blast up muddy slopes & amber jump ramps!"),
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Just remember Prof. Von Valencius's rule—no cycling indoors!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Just remember Prof. von Valencius's rule—no cycling indoors!"),
 			]
 
 	if AudioManager != null:
@@ -254,8 +254,8 @@ func choose_gag_option(choice_id: String) -> Dictionary:
 	var grunt_b_col := Color("#FFA648")
 	var followup: Array[Dictionary] = [
 		_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, reaction_line),
-		_mk_line("SYNDICATE GRUNT A", "korr", grunt_a_col, "Hold it right there! That AMBER-DRIVE PALEO-BIKE is coming with us!", "heist_dash_in"),
-		_mk_line("SYNDICATE GRUNT B", "korr", grunt_b_col, "With this turbo rig, we'll haul stolen fossils out of Fernhollow faster than the Wardens can blink! Smell ya later, pops!", "heist_snatch_bike"),
+		_mk_line("SOCIETY GRUNT A", "korr", grunt_a_col, "Hold it right there! That AMBER-DRIVE PALEO-BIKE is coming with us!", "heist_dash_in"),
+		_mk_line("SOCIETY GRUNT B", "korr", grunt_b_col, "With this turbo rig, we'll haul stolen fossils out of Fernhollow faster than the Wardens can blink! Smell ya later, pops!", "heist_snatch_bike"),
 		_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Hey—stop them! They just snatched the PALEO-BIKE right off the stand and bolted toward the east plaza! Please, chase them down!", "heist_flee_east"),
 	]
 
@@ -328,7 +328,7 @@ func force_show_heist_confrontation_for_preview() -> void:
 	_choice_resolved = false
 	_choice_trigger_line = -1
 	_lines = [
-		_mk_line("SYNDICATE GRUNT A", "korr", Color("#FF7B38"), "Hands off the ₽1,000,000 PALEO-BIKE! We're hauling stolen fossils out of Fernhollow faster than the Wardens can blink!", "heist_dash_in"),
+		_mk_line("SOCIETY GRUNT A", "korr", Color("#FF7B38"), "Hands off the ₽1,000,000 PALEO-BIKE! We're hauling stolen fossils out of Fernhollow faster than the Wardens can blink!", "heist_dash_in"),
 	]
 	_open_dialogue_ui()
 	_line_idx = 0

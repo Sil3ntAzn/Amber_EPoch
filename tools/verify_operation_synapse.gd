@@ -166,7 +166,7 @@ func _run_all() -> void:
 	# Act I briefing via upgraded HD2DDialogueBox
 	var dlg := OperationSynapseManager.run_valencius_lab_briefing(self, null)
 	await _tick(6)
-	_check(dlg != null and dlg.is_dialogue_open() and dlg.visible, "Act I Prof. Von Valencius / Rival Vex briefing opens upgraded HD2DDialogueBox")
+	_check(dlg != null and dlg.is_dialogue_open() and dlg.visible, "Act I Prof. von Valencius / Rival Rory briefing opens upgraded HD2DDialogueBox")
 	await _capture_png("res://_visual_check/synapse_act1_briefing.png")
 	# Advance through all Act I briefing beats cleanly
 	for _k in range(18):
@@ -261,7 +261,7 @@ func _run_all() -> void:
 		bool(ep_res.get("ok", false)) and OperationSynapseManager.has_hive_mind_master_emblem()
 		and OperationSynapseManager.get_current_act() == 4
 		and OperationSynapseManager.get_mythic_rift_echoes().size() == 5,
-		"Act IV awards Hive Mind Master Emblem and unlocks all 5 Mythic Rift Echo hunts (Lv. 88-95)"
+		"Act IV awards Synapse Medal and unlocks all 5 Mythic Rift Echo hunts (Lv. 88-95)"
 	)
 
 	# 4. WorldMapUI Integration (7 violet Synapse Anomalies + 5 gold Mythic Rift Echoes)

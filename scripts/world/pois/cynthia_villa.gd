@@ -1,7 +1,7 @@
 class_name CynthiaVilla
 extends LandmarkStageBase
 
-## Tideglass Seaside Villa — Champion Cynthia Ambush Diorama (Undella-Inspired)
+## Nautilus Seaside Villa — Champion Cynthia Ambush Diorama (Undella-Inspired)
 ## (res://scripts/world/pois/cynthia_villa.gd)
 ##
 ## Stepping through the sunlit villa doors immediately triggers Champion Cynthia's
@@ -16,7 +16,7 @@ var _sunbeam_nodes: Array[MeshInstance3D] = []
 
 func _init() -> void:
 	landmark_id = "cynthia_villa"
-	landmark_title = "TIDEGLASS SEASIDE VILLA"
+	landmark_title = "NAUTILUS SEASIDE VILLA"
 	landmark_subtitle = "PARLOR · CHAMPION CYNTHIA"
 
 
@@ -74,7 +74,7 @@ func _build_landmark_geometry() -> void:
 	for px in [-5.4, -1.6, 1.6, 5.4]:
 		add_box(stage_root, Vector3(0.32, 4.5, 0.34), Vector3(px, 2.25, -3.12), wood_dark)
 
-	# 3. Twin coastal arched windows overlooking sparkling turquoise Tideglass sea
+	# 3. Twin coastal arched windows overlooking sparkling turquoise Nautilus sea
 	var win_mat := _mat_from_tex(ocean_tex, Color.WHITE, Vector3.ONE, 0.2, Color("#9CE4FF"), 0.25)
 	win_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for wx in [-3.4, 3.4]:
@@ -209,7 +209,7 @@ func get_exit_destination() -> Dictionary:
 	return {
 		"scene_path": "res://scenes/overworld/tideglass_cove.tscn",
 		"spawn_id": "TideglassCoveSpawn",
-		"label": "Tideglass Cove",
+		"label": "Port Nautilus",
 	}
 
 
@@ -230,7 +230,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func trigger_villa_entry_ambush(instant_showcase: bool = false) -> bool:
-	## Called immediately when the player enters Tideglass Villa.
+	## Called immediately when the player enters Nautilus Villa.
 	if is_instance_valid(cynthia_npc):
 		return cynthia_npc.on_villa_entered(instant_showcase)
 	return false

@@ -265,7 +265,7 @@ func _k01_intro_title_options_professor() -> void:
 		var c_c := cin._caption_label.text if is_instance_valid(cin._caption_label) else ""
 		var flavor_ok := (
 			c_k == "BORN FROM THE CALDERA'S EMBERS..."
-			and c_f == "SWIFT AS THE TIDEGLASS CURRENT..."
+			and c_f == "SWIFT AS THE NAUTILUS CURRENT..."
 			and c_c == "ROOTED IN THE ANCIENT CANOPY..."
 		)
 		await _key_tap(KEY_SPACE, 2, 4)
@@ -494,7 +494,7 @@ func _k02_bedroom_basalt_haven_movement_and_notice_board() -> void:
 # ==============================================================================
 
 func _k03_lab_starter_selection_and_rival_spacing() -> void:
-	_set_section("K03: Lab Starter Showcase & Rival Vex (KBM)")
+	_set_section("K03: Lab Starter Showcase & Rival Rory (KBM)")
 	GameState.party.clear()
 	GameState.player_starter_id = ""
 	GameState.set_flag(GameState.StoryFlags.HAS_STARTER, false, false)
@@ -535,7 +535,7 @@ func _k03_lab_starter_selection_and_rival_spacing() -> void:
 	var picked: bool = bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false)) and GameState.party.size() == 1 and str(GameState.party[0].get("species_id", "")) == "kindlony" and not lab.player.movement_locked
 	var rival_gap := lab.player.global_position.distance_to(lab.rival_vex_actor.global_position) if (is_instance_valid(lab.player) and is_instance_valid(lab.rival_vex_actor)) else 0.0
 	_check(after_right == "finnyx" and cancelled and picked and rival_gap >= 22.0,
-		"Lab Starter Showcase KBM flow & Rival Vex maintains non-overlapping clearance",
+		"Lab Starter Showcase KBM flow & Rival Rory maintains non-overlapping clearance",
 		"right=%s cancel=%s picked=%s gap=%.1fpx" % [after_right, str(cancelled), str(picked), rival_gap])
 
 	# Walk south with [S]
@@ -892,7 +892,7 @@ func _k05_hubs_mart_apricorn_amberbox_summary_paleodex_trophy() -> void:
 # ==============================================================================
 
 func _k06_trial1_quarry_gym_and_warden_taro_stadium() -> void:
-	_set_section("K06: Trial #1 Quarry Gym & Warden Taro")
+	_set_section("K06: Trial #1 Quarry Gym & Warden Monty")
 	var gym_ps := load("res://overworld/interiors/apex_trial_1.tscn") as PackedScene
 	if gym_ps != null:
 		var gym := gym_ps.instantiate() as ApexTrial1Interior
@@ -901,7 +901,7 @@ func _k06_trial1_quarry_gym_and_warden_taro_stadium() -> void:
 		var gp0 := gym.player.global_position
 		await _key_hold_move(KEY_W, 14)
 		var walked := gym.player.global_position.distance_to(gp0) > 6.0
-		_check(walked, "Warden Taro's Quarry Gym moves smoothly via WASD [W]")
+		_check(walked, "Warden Monty's Quarry Gym moves smoothly via WASD [W]")
 		gym.queue_free()
 		await _tick(3)
 	else:
@@ -912,7 +912,7 @@ func _k06_trial1_quarry_gym_and_warden_taro_stadium() -> void:
 		"mode": "trainer",
 		"is_warden_trial": true,
 		"trial_id": "trial_01_taro",
-		"trainer_name": "Warden Taro",
+		"trainer_name": "Warden Monty",
 		"habitat_id": "basalt_stadium",
 		"arena_theme": "volcanic",
 		"weather": GameState.Weather.NONE,
@@ -926,7 +926,7 @@ func _k06_trial1_quarry_gym_and_warden_taro_stadium() -> void:
 	var field_btn := w_arena.battle_hud.find_child("FieldEffectBadge", true, false) as Button if is_instance_valid(w_arena.battle_hud) else null
 	var field_txt := field_btn.text.to_upper() if is_instance_valid(field_btn) else ""
 	var stadium_ok := field_txt.contains("BASALT") or field_txt.contains("STADIUM") or field_txt.contains("QUARRY") or (not field_txt.contains("GRASSY"))
-	_check(stadium_ok, "Warden Taro gym battle syncs active stadium field badge (never defaults to GRASSY ARENA)",
+	_check(stadium_ok, "Warden Monty gym battle syncs active stadium field badge (never defaults to GRASSY ARENA)",
 		"badge='%s'" % field_txt)
 	w_arena.queue_free()
 	await _tick(3)
@@ -1263,7 +1263,7 @@ func _k12_acts_2_3_eight_trials_champion_hall_of_epochs() -> void:
 		cred.queue_free()
 
 	_check(GameState.get_cleared_trials_count() >= 8 and GameState.is_fusion_region_unlocked() and hall_closed and cred_closed,
-		"All 8 Apex Trials cleared, Postgame Fusion Region unlocked & Hall of Epochs/Credits exit via [ESC]",
+		"All 8 Warden Trials cleared, Postgame Fusion Region unlocked & Hall of Epochs/Credits exit via [ESC]",
 		"trials=%d fusion=%s hall=%s cred=%s" % [GameState.get_cleared_trials_count(), str(GameState.is_fusion_region_unlocked()), str(hall_closed), str(cred_closed)])
 
 
@@ -1723,7 +1723,7 @@ func _k16_limit_economy_pokedollars_zero_ball_trainer_block_lv100_overflow() -> 
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "kbm_limit_trainer",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"habitat_id": "cycad_trail",
 		"weather": GameState.Weather.NONE,
 		"party_roster": [GameState.create_starter_instance("finnyx", 10)],
@@ -1837,7 +1837,7 @@ func _k19_vending_arcade_pause_and_all_32_gags() -> void:
 	GameState.pok_dollars = 1000
 	GameState.bag["fresh_water"] = 0
 	GameState.bag["soda_pop"] = 0
-	var vm_modal := GagEncounterManager.open_lucky_vending_machine(null, "Tideglass Cove")
+	var vm_modal := GagEncounterManager.open_lucky_vending_machine(null, "Port Nautilus")
 	await _tick(4)
 	var vm_open := is_instance_valid(vm_modal)
 	await _key_tap(KEY_ENTER, 2, 3) # Buy Fresh Water (₽200) — must charge ONCE, not double!

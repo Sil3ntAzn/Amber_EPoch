@@ -68,7 +68,7 @@ func _ready() -> void:
 	GameState.clear_weather()
 	arena.battle_hud.set_overworld_weather_badge("clear")
 	arena.enqueue_battle_toast("")
-	arena.enqueue_battle_toast("Rival Vex sent out Finnyx (Lv.7)!", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 4.0)
+	arena.enqueue_battle_toast("Rival Rory sent out Finnyx (Lv.7)!", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 4.0)
 	arena._refresh_pb_control_buttons()
 	arena.battle_hud.refresh_type_effectiveness_badges()
 	arena.battle_hud.refresh_move_buttons()

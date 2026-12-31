@@ -1211,7 +1211,7 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"id": fid, "name": str(meta.get("display_name", fid)), "qty": fqty, "qty_str": "x%d" % fqty,
 					"category": "FOSSIL (%s)" % str(meta.get("era", "Triassic")).to_upper(), "kind": "fossil",
 					"price": 0, "effect_short": "REVIVE AT LAB",
-					"desc": "%s Revive at Prof. Von Valencius's Paleo-Research Lab." % str(meta.get("lore_blurb", "")),
+					"desc": "%s Revive at Prof. von Valencius's Paleo-Research Lab." % str(meta.get("lore_blurb", "")),
 					"tint": Color("#D6B472"), "can_use": false, "can_give": false,
 				})
 			var warm_rock_qty := int(GameState.bag.get("slightly_warm_rock", 0))
@@ -1299,7 +1299,7 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"name": str(smeta.get("display_name", "Amber-Drive Sprocket")),
 					"qty": 1, "qty_str": "QUEST", "category": "KEY ITEM", "kind": "key_info",
 					"price": 0, "effect_short": "STORY ITEM",
-					"desc": str(smeta.get("desc", "Master Cog's precision amber-alloy drive gear recovered from Obsidian Syndicate grunts on Route 1.")),
+					"desc": str(smeta.get("desc", "Master Cog's precision amber-alloy drive gear recovered from Preservation Society grunts on Route 1.")),
 					"tint": Color("#FFB84D"), "can_use": false, "can_give": false, "can_register": false,
 				})
 			if GameState != null and bool(GameState.get_flag("has_running_shoes", false)):
@@ -1446,7 +1446,7 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 				"qty_str": "%d/%d" % [GameState.cleared_apex_trials.size(), GameState.APEX_TRIALS.size()],
 				"category": "KEY CASE", "kind": "key_info", "price": 0,
 				"effect_short": "CAP Lv.%d" % GameState.get_current_level_cap(),
-				"desc": "Current Level Cap: Lv.%d. Houses earned Apex Trial Emblems." % GameState.get_current_level_cap(),
+				"desc": "Current Level Cap: Lv.%d. Houses earned Warden Trial Emblems." % GameState.get_current_level_cap(),
 				"tint": Color("#E2B45A"), "can_use": false, "can_give": false, "can_register": false,
 			})
 			items.append({
@@ -1916,7 +1916,7 @@ func _refresh_selected_preview() -> void:
 					if MountSystem.get_unlocked_mounts().is_empty():
 						if AudioManager != null:
 							AudioManager.play_ui_sfx("cancel")
-						_feedback_lbl.text = "Clear Apex Trials to unlock Prehistoric Mounts first!"
+						_feedback_lbl.text = "Clear Warden Trials to unlock Prehistoric Mounts first!"
 						return
 					var par_mw := get_parent()
 					while par_mw != null:

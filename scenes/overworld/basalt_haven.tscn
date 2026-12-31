@@ -28,7 +28,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "basalt_haven"
 display_name = "Basalt Haven"
-subtitle = "Where Ancient Sparks Awaken • Von Valencius Lab"
+subtitle = "Where Ancient Sparks Awaken • von Valencius Lab"
 era_theme = "Triassic"
 biome_palette = "triassic_town"
 habitat_id = "cycad_trail"
@@ -108,7 +108,7 @@ npc_name = "VON VALENCIUS LAB PLAQUE"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Von Valencius Paleo-Research Lab — Fossil Revival & Amber-Grid Studies."], 2: ["Von Valencius Paleo-Research Lab — Fossil Revival & Amber-Grid Studies."], 3: ["Von Valencius Paleo-Research Lab — Fossil Revival & Amber-Grid Studies."] }
+dialogue_by_act = { 1: ["von Valencius Paleo-Research Lab — Fossil Revival & Amber-Grid Studies."], 2: ["von Valencius Paleo-Research Lab — Fossil Revival & Amber-Grid Studies."], 3: ["von Valencius Paleo-Research Lab — Fossil Revival & Amber-Grid Studies."] }
 
 [node name="LabGreenhouseInteract" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(414, 196)
@@ -145,8 +145,8 @@ interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tsc
 [node name="CartographerCottageE" parent="YSortEntities" instance=ExtResource("cottage_small")]
 position = Vector2(624, 326)
 building_id = "basalt_cottage_east"
-building_title = "LYRA'S CHARTROOM"
-plaque_short_label = "LYRA'S CHARTS"
+building_title = "ROSA'S CHARTROOM"
+plaque_short_label = "ROSA'S CHARTS"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="VillageGreenCottage" parent="YSortEntities" instance=ExtResource("cottage_small")]
@@ -170,7 +170,7 @@ position = Vector2(544, 418)
 script = ExtResource("building")
 building_preset = "rival_house"
 building_id = "basalt_rival_house"
-building_title = "VEX'S HOUSE"
+building_title = "RORY'S HOUSE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 hologram_icon = "none"
 
@@ -187,7 +187,7 @@ script = ExtResource("gate")
 gate_id = "basalt_route1_starter_gate"
 required_flag = ""
 required_trials_count = 0
-blocked_message = "Head north onto Route 1 to find Prof. Von Valencius!"
+blocked_message = "Head north onto Route 1 to find Prof. von Valencius!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1StarterGate"]
 shape = SubResource("Rect_2")
@@ -211,7 +211,7 @@ dialogue_id = "basalt_directory_sign"
 npc_name = "BASALT HAVEN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
-dialogue_by_act = { 1: ["BASALT HAVEN — A Peaceful Starter Village Where Ancient Sparks Awaken.", "North: Von Valencius Lab | NW: Route 1 Arch | NE: Coastal Fishing Pier | South: Player's & Vex's Homes."], 2: ["BASALT HAVEN — Bring newly excavated fossils back to Von Valencius's Revival Matrix anytime!"], 3: ["BASALT HAVEN — Look north from the Scenic Overlook: the Epoch Citadel awaits your challenge!"] }
+dialogue_by_act = { 1: ["BASALT HAVEN — A Peaceful Starter Village Where Ancient Sparks Awaken.", "North: von Valencius Lab | NW: Route 1 Arch | NE: Coastal Fishing Pier | South: Player's & Rory's Homes."], 2: ["BASALT HAVEN — Bring newly excavated fossils back to von Valencius's Revival Matrix anytime!"], 3: ["BASALT HAVEN — Look north from the Scenic Overlook: the Epoch Citadel awaits your challenge!"] }
 
 [node name="BasaltYoungster" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(282, 284)
@@ -232,7 +232,7 @@ npc_name = "Neighbor Elena"
 prop_style = "npc"
 enable_ambient_bark = true
 character_role_hint = "scout_female"
-dialogue_by_act = { 1: ["If your partner gets tired on Route 1, Mom always heals your whole team for free at home! Once you reach Ochrebasin up north, you'll find the first Med-Bay, Berry Stall, and Apricorn Smithy."] }
+dialogue_by_act = { 1: ["If your partner gets tired on Route 1, Mom always heals your whole team for free at home! Once you reach Ochre Town up north, you'll find the first Med-Bay, Berry Stall, and Apricorn Smithy."] }
 
 [node name="OranSapTreeBasalt" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(426, 366)
@@ -311,7 +311,7 @@ display_name = "Sunny Sapshell"
 behavior = "nap"
 elevation_m = 0.0
 sprite_height_m = 0.82
-flavor_lines = PackedStringArray("A golden-shelled Sapshell dozes happily outside Vex's House, smelling faintly of sweet tree resin!")
+flavor_lines = PackedStringArray("A golden-shelled Sapshell dozes happily outside Rory's House, smelling faintly of sweet tree resin!")
 
 [node name="AmbientLabGreenhouseCycadwing" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(452, 272)
@@ -321,7 +321,7 @@ display_name = "Greenhouse Cycadwing"
 behavior = "sniff"
 elevation_m = 0.0
 sprite_height_m = 0.82
-flavor_lines = PackedStringArray("A bright Cycadwing flutters around the potting bench beside Prof. Von Valencius's sunlit conservatory!", "Cycadwing chirps excitedly as warm grow-lamp light gleams off the Lab greenhouse glass.")
+flavor_lines = PackedStringArray("A bright Cycadwing flutters around the potting bench beside Prof. von Valencius's sunlit conservatory!", "Cycadwing chirps excitedly as warm grow-lamp light gleams off the Lab greenhouse glass.")
 
 [node name="RivalVexMorningGreeting" type="Area2D" parent="YSortEntities"]
 position = Vector2(184, 424)
@@ -351,4 +351,4 @@ speaker_subtitle = "TRIASSIC GENESIS"
 lore_tablet_era = "triassic"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"Yet two scholars read the same amber vein and saw opposite futures: one saw a garden, the other saw a tomb.\""], 2: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"Below the glyph, fresh Syndicate chalk marks trace a vector north toward Sparkcrag's conduits.\""], 3: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"The carved runes glow warm beneath your palm—as if recognizing the Emblems at your belt.\""] }
+dialogue_by_act = { 1: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"Yet two scholars read the same amber vein and saw opposite futures: one saw a garden, the other saw a tomb.\""], 2: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"Below the glyph, fresh Society chalk marks trace a vector north toward Galvona's conduits.\""], 3: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"The carved runes glow warm beneath your palm—as if recognizing the Emblems at your belt.\""] }

@@ -248,7 +248,7 @@ func _phase_1_opening_story_and_starter() -> void:
 	await _tick(6)
 	GameState.select_starter("kindlony", false)
 	GameState.set_flag("starter_chosen", true, false)
-	_ok(GameState.party.size() == 1 and str(GameState.party[0].get("species_id", "")) == "kindlony", "Starter Kindlony claimed cleanly in Von Valencius Lab")
+	_ok(GameState.party.size() == 1 and str(GameState.party[0].get("species_id", "")) == "kindlony", "Starter Kindlony claimed cleanly in von Valencius Lab")
 	lab.queue_free()
 	await _tick(4)
 
@@ -271,7 +271,7 @@ func _phase_1_opening_story_and_starter() -> void:
 # PHASE 2: ALL 8 GYMS, SYNDICATE HQ/CLIMAX, RIMWATCH GATE, E4, CHAMPION & HOMECOMING
 # ==============================================================================
 func _phase_2_gyms_syndicate_league_and_homecoming() -> void:
-	print("\n--- PHASE 2: 8 GYMS, SYNDICATE HQ, RIMWATCH GATE, E4, CHAMPION & HOMECOMING ---")
+	print("\n--- PHASE 2: 8 GYMS, SOCIETY HQ, RIMWATCH GATE, E4, CHAMPION & HOMECOMING ---")
 	# Level up Champion-ready team for smooth full-campaign progression
 	GameState.party.clear()
 	for sp in ["pyrodon", "enhydrug", "ashenmaw", "fulgurops", "cryodon", "spinosurge"]:
@@ -304,7 +304,7 @@ func _phase_2_gyms_syndicate_league_and_homecoming() -> void:
 	gym2_ok = g2_sw.size() == 3 and g2.find_child("ApexTrialWarden", true, false) != null and g2.find_child("GymLobbyVisitorNPC", true, false) != null
 	g2.queue_free()
 	await _tick(4)
-	_ok(gym2_ok, "Spacious 3-Zone Gym #2 mounts all 3 puzzle switches, trainers, lobby visitor & Warden Mirei")
+	_ok(gym2_ok, "Spacious 3-Zone Gym #2 mounts all 3 puzzle switches, trainers, lobby visitor & Warden Winnie")
 
 	# Verify Rimwatch Accord Gate LOCKED before 8 Emblems!
 	var rim_pre := (load("res://scenes/overworld/rimwatch_camp.tscn") as PackedScene).instantiate() as OverworldZone2D
@@ -333,7 +333,7 @@ func _phase_2_gyms_syndicate_league_and_homecoming() -> void:
 	add_child(rim_post)
 	await _tick(6)
 	var pre_vex := rim_post.ysort_entities.get_node_or_null("RivalVexRimwatchDuel")
-	_ok(pre_vex != null and GameState.get_cleared_trials_count() == 8, "Rimwatch Pre-League Rival Vex & 8-Emblem Accord Gate unlock smoothly at 8 Emblems")
+	_ok(pre_vex != null and GameState.get_cleared_trials_count() == 8, "Rimwatch Pre-League Rival Rory & 8-Emblem Accord Gate unlock smoothly at 8 Emblems")
 	GameState.mark_trainer_defeated("rival_vex_rimwatch_pre_league", false)
 	GameState.set_flag("rimwatch_pre_league_vex_cleared", true, false)
 	rim_post.queue_free()
@@ -364,7 +364,7 @@ func _phase_2_gyms_syndicate_league_and_homecoming() -> void:
 		GameState.is_prime_sovereign and bool(GameState.get_flag("champion_defeated", false))
 		and bool(GameState.get_flag("geyserwind_hall_cleared", false))
 		and GameState.is_fusion_region_unlocked() and OperationSynapseManager.is_unlocked(),
-		"Champion Run sets Prime Sovereign, champion_defeated, Geyserwind Hall cleared, Fusion Archipelago & Operation Synapse unlocked"
+		"Champion Run sets Epoch Champion, champion_defeated, Steamworks cleared, Fusion Archipelago & Operation Synapse unlocked"
 	)
 
 	# 2d. Basalt Haven Champion Homecoming (Prof. Von Valencius greets outside Lab & bridges into Operation Synapse!)
@@ -372,7 +372,7 @@ func _phase_2_gyms_syndicate_league_and_homecoming() -> void:
 	add_child(bh_home)
 	await _tick(8)
 	var val_home := bh_home.ysort_entities.get_node_or_null("StoryNPC_ValenciusHomecoming") as DynamicLoreNPC
-	_ok(val_home != null, "Basalt Haven Champion Homecoming spawns Prof. Von Valencius outside Lab bridging to Operation Synapse & Post-Game")
+	_ok(val_home != null, "Basalt Haven Champion Homecoming spawns Prof. von Valencius outside Lab bridging to Operation Synapse & Post-Game")
 	bh_home.queue_free()
 	await _tick(4)
 
@@ -424,7 +424,7 @@ func _phase_3_all_popular_trainers_live_victory() -> void:
 			if str(item["key"]) == "red":
 				# Also verify Secret First Accord Champion stands cleanly atop Geyserwind Hall!
 				var fac_npc := z.ysort_entities.get_node_or_null("SuperbossFirstAccordNPC") as OverworldSuperbossNPC
-				_ok(fac_npc != null and fac_npc.visible and fac_npc.get_overworld_texture() != null, "Secret First Accord Champion spawns visibly atop Geyserwind Hall (408,224) on dry Grand Avenue with crisp standing sprite")
+				_ok(fac_npc != null and fac_npc.visible and fac_npc.get_overworld_texture() != null, "Secret First Accord Champion spawns visibly atop Steamworks (408,224) on dry Grand Avenue with crisp standing sprite")
 				z.player.global_position = Vector2(384.0, 312.0)
 				z.player.set_facing(Vector2.UP)
 				_dismiss_banners()
@@ -454,7 +454,7 @@ func _phase_3_all_popular_trainers_live_victory() -> void:
 						await get_tree().create_timer(0.16).timeout
 						await _tick(2)
 				var rmod := red_ctrl.get_active_reward_modal()
-				_ok(red_defeat_open and is_instance_valid(rmod), "Returning to Geyserwind Hall after beating Red plays defeat dialogue & auto-opens SuperbossRewardModal!")
+				_ok(red_defeat_open and is_instance_valid(rmod), "Returning to the Steamworks after beating Red plays defeat dialogue & auto-opens SuperbossRewardModal!")
 				if is_instance_valid(rmod):
 					rmod.queue_free()
 			gw_ret.queue_free()
@@ -621,7 +621,7 @@ func _phase_4_operation_synapse_and_all_37_tyranids() -> void:
 
 	# 4e. Act IV Epilogue -> Hive Mind Master Emblem + Catch ALL 5 Mythic Rift Echoes via WorldMapUI!
 	var ep_res := OperationSynapseManager.complete_act4_epilogue()
-	_ok(bool(ep_res.get("ok", false)) and OperationSynapseManager.has_hive_mind_master_emblem(), "Act IV Epilogue awards Hive Mind Master Emblem")
+	_ok(bool(ep_res.get("ok", false)) and OperationSynapseManager.has_hive_mind_master_emblem(), "Act IV Epilogue awards Synapse Medal")
 	for me in OperationSynapseManager.get_mythic_rift_echoes(true):
 		var msp := str(me.get("species_id", ""))
 		var meid := str(me.get("echo_id", ""))

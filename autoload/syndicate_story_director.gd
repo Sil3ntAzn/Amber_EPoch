@@ -1,17 +1,17 @@
 extends Node
 
-## Obsidian Syndicate Story & Encounter Director Autoload (res://autoload/syndicate_story_director.gd).
+## Preservation Society Story & Encounter Director Autoload (res://autoload/syndicate_story_director.gd).
 ##
-## Orchestrates the complete Obsidian Syndicate villain arc (Director Kael, Admin Petra,
-## Admin Voss, and Syndicate Grunts) across Acts 1–3, linking the Rift-Capacitor climax in
+## Orchestrates the complete Preservation Society villain arc (Chief Engineer Briggs, Excavator Dot,
+## Engineer Watts, and Society Grunts) across Acts 1–3, linking the Grand Synchronizer climax in
 ## WorldhearthCaldera.tscn cleanly into SideStoryManager's `fractured_sky` post-game arc.
 ##
 ## Progression Steps (GameState.syndicate_story_step: 0..6):
-##   0 -> 1 : Act 1 Sparkcrag Siphon (SparkcragSanctum.tscn, Admin Petra + Vex -> chains event_johto_beasts)
-##   1 -> 2 : Act 2 Geothermal Tap (AshcradleFoundry.tscn, Director Kael hologram + Admin Petra)
-##   2 -> 3 : Act 2 Wind Tap (GeyserwindHall.tscn, Admin Voss -> chains event_kanto_birds)
-##   3 -> 4 : Act 3 Descent Push (WorldhearthDescent.tscn, Admin Voss + Vex turning point -> opens Caldera)
-##   4 -> 5 : Act 3 Caldera Climax Phase 1 & 2 (WorldhearthCaldera.tscn, Director Kael -> Fossil Legendary)
+##   0 -> 1 : Act 1 Galvona Siphon (SparkcragSanctum.tscn, Excavator Dot + Rory -> chains event_johto_beasts)
+##   1 -> 2 : Act 2 Geothermal Tap (AshcradleFoundry.tscn, Chief Engineer Briggs hologram + Excavator Dot)
+##   2 -> 3 : Act 2 Wind Tap (GeyserwindHall.tscn, Engineer Watts -> chains event_kanto_birds)
+##   3 -> 4 : Act 3 Descent Push (WorldhearthDescent.tscn, Engineer Watts + Rory turning point -> opens Caldera)
+##   4 -> 5 : Act 3 Caldera Climax Phase 1 & 2 (WorldhearthCaldera.tscn, Chief Engineer Briggs -> Fossil Legendary)
 ##   5 -> 6 : Act 3 Caldera Climax Phase 3 (2.5s Sky-Breach beam -> rift_capacitor_shattered = true -> fractured_sky)
 ##
 ## STRICT GLOBAL STANDARDS:
@@ -123,7 +123,7 @@ func get_grunt_species_pool(act: int = 1) -> Array[String]:
 
 
 func build_grunt_party(act: int = 1, base_level: int = 12, count: int = 2, seed_tag: String = "") -> Array[Dictionary]:
-	## Builds a deterministic (when seed_tag provided) or random signature Syndicate Grunt party
+	## Builds a deterministic (when seed_tag provided) or random signature Society Grunt party
 	## strictly drawn from the Act 1-3 villain species pool (ZERO player starters!).
 	var pool := get_grunt_species_pool(act)
 	var valid: Array[String] = []
@@ -233,12 +233,12 @@ func build_raid_grunt_battle_context(grunt_id: String, return_scene_path: String
 		"is_trainer_battle": true,
 		"is_syndicate_encounter": true,
 		"is_syndicate_grunt": true,
-		"faction": "Obsidian Syndicate",
+		"faction": "Preservation Society",
 		"trainer_id": key,
 		"boss_id": "syndicate_grunt",
 		"trainer_character_id": "syndicate_grunt",
-		"trainer_name": str(gdef.get("display_name", "Syndicate Grunt")),
-		"trainer_rank_title": str(gdef.get("rank_title", "OBSIDIAN SYNDICATE GRUNT")),
+		"trainer_name": str(gdef.get("display_name", "Society Grunt")),
+		"trainer_rank_title": str(gdef.get("rank_title", "PRESERVATION SOCIETY GRUNT")),
 		"trainer_portrait_path": str(cast_info.get("portrait", "")),
 		"trainer_sprite_path": str(cast_info.get("trainer_sprite", "")),
 		"arena_theme": str(gdef.get("arena_theme", "volcanic_cavern")),
@@ -248,7 +248,7 @@ func build_raid_grunt_battle_context(grunt_id: String, return_scene_path: String
 		"prize_money": int(gdef.get("prize_currency", 1200)),
 		"party_roster": roster,
 		"flag_on_victory": "defeated_" + key,
-		"pre_battle_quotes": [str(gdef.get("pre_battle_line", "For the Obsidian Syndicate!"))],
+		"pre_battle_quotes": [str(gdef.get("pre_battle_line", "For the Preservation Society!"))],
 		"defeat_quotes": [str(gdef.get("defeat_line", "Tch! Fall back!"))],
 		"landmark_id": str(gdef.get("landmark_id", "")),
 		"return_scene_path": return_scene_path,
@@ -269,7 +269,7 @@ func get_story_beat(beat_id: String) -> Dictionary:
 
 
 func _normalize_speaker_id(raw_speaker: String) -> String:
-	var k := raw_speaker.strip_edges().to_lower().replace(" ", "_").replace(".", "")
+	var k := CharacterArchetypeRegistry.cast_key(raw_speaker).replace(" ", "_").replace(".", "")
 	match k:
 		"rival_vex", "vex":
 			return "vex"
@@ -408,11 +408,11 @@ func build_syndicate_battle_context(trainer_id: String) -> Dictionary:
 		"mode": "trainer",
 		"is_trainer_battle": true,
 		"is_syndicate_boss": true,
-		"faction": "Obsidian Syndicate",
+		"faction": "Preservation Society",
 		"trainer_id": str(tdef.get("trainer_id", trainer_id)),
 		"trainer_character_id": char_id,
-		"trainer_name": str(tdef.get("display_name", "Syndicate Leader")),
-		"trainer_rank_title": str(tdef.get("rank_title", "OBSIDIAN SYNDICATE")),
+		"trainer_name": str(tdef.get("display_name", "Society Leader")),
+		"trainer_rank_title": str(tdef.get("rank_title", "PRESERVATION SOCIETY")),
 		"trainer_portrait_path": str(cast_info.get("portrait", "")),
 		"trainer_sprite_path": str(cast_info.get("trainer_sprite", "")),
 		"arena_theme": str(tdef.get("arena_theme", "volcanic_cavern")),
@@ -818,7 +818,7 @@ func show_boss_intro_plaque(trainer_id: String, hold_sec: float = 1.1) -> PanelC
 	hb.add_child(vb)
 
 	var r_lbl := Label.new()
-	r_lbl.text = str(tdef.get("rank_title", "OBSIDIAN SYNDICATE")).to_upper()
+	r_lbl.text = str(tdef.get("rank_title", "PRESERVATION SOCIETY")).to_upper()
 	r_lbl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
 	r_lbl.add_theme_font_size_override("font_size", 7)
 	r_lbl.add_theme_color_override("font_color", Color("#FFE87C"))
@@ -878,7 +878,7 @@ func _play_dialogue_lines(lines: Array, line_hold_sec: float = 0.08, pin_last: b
 
 func play_act1_sparkcrag_siphon(scene_node: Node, options: Dictionary = {}) -> Dictionary:
 	## Act 1 — SparkcragSanctum.tscn (Step 0 -> 1):
-	## Admin Petra + 2 Syndicate Grunts drill into the basalt dais; Rival Vex arrives for 1v1 backup.
+	## Excavator Dot + 2 Society Grunts drill into the basalt dais; Rival Rory arrives for 1v1 backup.
 	if get_step() >= 1 and not bool(options.get("force", false)):
 		return { "ok": false, "reason": "already_cleared", "step": get_step() }
 	_is_playing = true
@@ -896,7 +896,7 @@ func play_act1_sparkcrag_siphon(scene_node: Node, options: Dictionary = {}) -> D
 
 
 func complete_act1_sparkcrag_siphon(scene_node: Node, options: Dictionary = {}) -> Dictionary:
-	## Post-victory over Admin Petra (Act 1): drill overloads & cracks the dais -> chains event_johto_beasts!
+	## Post-victory over Excavator Dot (Act 1): drill overloads & cracks the dais -> chains event_johto_beasts!
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
@@ -924,7 +924,7 @@ func complete_act1_sparkcrag_siphon(scene_node: Node, options: Dictionary = {}) 
 
 func play_act2_ashcradle_foundry(scene_node: Node, options: Dictionary = {}) -> Dictionary:
 	## Act 2 — AshcradleFoundry.tscn (Step 1 -> 2):
-	## Director Kael debuts beside a Rift-Capacitor hologram, then leaves Admin Petra to stall you.
+	## Chief Engineer Briggs debuts beside a Grand Synchronizer hologram, then leaves Excavator Dot to stall you.
 	if get_step() >= 2 and not bool(options.get("force", false)):
 		return { "ok": false, "reason": "already_cleared", "step": get_step() }
 	_is_playing = true
@@ -962,7 +962,7 @@ func complete_act2_ashcradle_foundry(scene_node: Node, options: Dictionary = {})
 
 func play_act2_geyserwind_tap(scene_node: Node, options: Dictionary = {}) -> Dictionary:
 	## Act 2 — GeyserwindHall.tscn (Step 2 -> 3):
-	## Admin Voss siphons storm energy from the wind-wheels; victory chains event_kanto_birds!
+	## Engineer Watts siphons storm energy from the wind-wheels; victory chains event_kanto_birds!
 	if get_step() >= 3 and not bool(options.get("force", false)):
 		return { "ok": false, "reason": "already_cleared", "step": get_step() }
 	_is_playing = true
@@ -1008,7 +1008,7 @@ func complete_act2_geyserwind_tap(scene_node: Node, options: Dictionary = {}) ->
 
 func play_act3_descent_push(scene_node: Node, options: Dictionary = {}) -> Dictionary:
 	## Act 3 — WorldhearthDescent.tscn (Step 3 -> 4):
-	## Admin Voss blocks the caldera lift with Syndicate grunts; Rival Vex steps up with a turning-point beat.
+	## Engineer Watts blocks the caldera lift with Society grunts; Rival Rory steps up with a turning-point beat.
 	if get_step() >= 4 and not bool(options.get("force", false)):
 		return { "ok": false, "reason": "already_cleared", "step": get_step() }
 	_is_playing = true
@@ -1044,8 +1044,8 @@ func complete_act3_descent_push(scene_node: Node, options: Dictionary = {}) -> D
 
 
 func play_act3_caldera_phase1_kael(caldera_scene: Node, options: Dictionary = {}) -> Dictionary:
-	## Act 3 Climax Phase 1 — WorldhearthCaldera.tscn (Step 4 -> Kael Battle):
-	## Director Kael confrontation in front of the towering Rift-Capacitor!
+	## Act 3 Climax Phase 1 — WorldhearthCaldera.tscn (Step 4 -> Briggs Battle):
+	## Chief Engineer Briggs confrontation in front of the towering Grand Synchronizer!
 	if RoamingCutsceneDirector != null and RoamingCutsceneDirector.has_method("dismiss_roamer_unlocked_toast"):
 		RoamingCutsceneDirector.dismiss_roamer_unlocked_toast()
 	dismiss_syndicate_story_banner()
@@ -1069,8 +1069,8 @@ func play_act3_caldera_phase1_kael(caldera_scene: Node, options: Dictionary = {}
 
 
 func play_act3_caldera_phase2_fossil(caldera_scene: Node, options: Dictionary = {}) -> Dictionary:
-	## Act 3 Climax Phase 2 — On Director Kael's defeat (Step 4 -> 5):
-	## Rift-Capacitor destabilizes and unleashes the Act 3 Fossil Legendary (extinction_fossil Lv.72)!
+	## Act 3 Climax Phase 2 — On Chief Engineer Briggs's defeat (Step 4 -> 5):
+	## Grand Synchronizer destabilizes and unleashes the Act 3 Fossil Legendary (extinction_fossil Lv.72)!
 	_is_playing = true
 	_set_all_players_locked(caldera_scene, true)
 	set_step(5, bool(options.get("auto_save", false)))
@@ -1087,8 +1087,8 @@ func play_act3_caldera_phase2_fossil(caldera_scene: Node, options: Dictionary = 
 		post_lines = beat.get("phase2_destabilize_dialogue", []) as Array
 	if QuestManager.is_quest_completed("side_fourth_footprint"):
 		post_lines.insert(1, {
-			"speaker": "RIVAL VEX",
-			"text": "Show him your six rubbings! See the print you crossed out, Kael? That's the youngster. Let it set the pace."
+			"speaker": "RIVAL RORY",
+			"text": "Show him your six rubbings! See the print you crossed out, Briggs? That's the youngster. Let it set the pace."
 		})
 	await _play_dialogue_lines(post_lines, hold, false, fast)
 	var bctx := build_climax_fossil_battle_context()
@@ -1133,13 +1133,13 @@ func play_act3_caldera_phase3_sky_breach(caldera_scene: Node, options: Dictionar
 		await (before_toast_cb as Callable).call()
 
 	# Let the violet-gold sky breach finish playing unobstructed across the top of screen
-	# before sliding in the RIFT-CAPACITOR SHATTERED milestone toast.
+	# before sliding in the GRAND SYNCHRONIZER SHATTERED milestone toast.
 	if is_inside_tree() and toast_delay_sec > 0.0:
 		await get_tree().create_timer(toast_delay_sec).timeout
 
 	show_syndicate_story_banner(
-		str(beat.get("banner_title", "RIFT-CAPACITOR SHATTERED")),
-		str(beat.get("banner_subtitle", "WORLDHEARTH SAVED · SKY BREACH DETECTED")),
+		str(beat.get("banner_title", "GRAND SYNCHRONIZER SHATTERED")),
+		str(beat.get("banner_subtitle", "CALDERA SAVED · SKY BREACH DETECTED")),
 		0.0 if pin_dlg else float(options.get("banner_hold_sec", 3.2)),
 		Color("#D654FF")
 	)
@@ -1365,10 +1365,10 @@ func play_warden_descent_assist(
 	camera: Node,
 	options: Dictionary = {}
 ) -> Dictionary:
-	## Act 3 — Worldhearth Descent Warden Assist Cutscene (Step 3 -> 4):
-	##   Beat 1 (Blockade): Admin Voss + 6 Grunts lock the Caldera Lift bridge; Rival Vex flanks.
+	## Act 3 — Caldera Descent Warden Assist Cutscene (Step 3 -> 4):
+	##   Beat 1 (Blockade): Engineer Watts + 6 Grunts lock the Caldera Lift bridge; Rival Rory flanks.
 	##   Beat 2 (Wardens Arrive): Camera pans, Wardens march onto the bridge, synchronized Gen 5 "!" emotes pop on all 6 grunts!
-	##   Beat 3 (Clear Path & Ignite Lift): Wind-flash aura_pillar VFX, Voss pushed aside, Caldera Lift ignites -> step = 4!
+	##   Beat 3 (Clear Path & Ignite Lift): Wind-flash aura_pillar VFX, Watts pushed aside, Caldera Lift ignites -> step = 4!
 	_is_playing = true
 	var scene_host: Node = options.get("scene_node", null) as Node
 	if not is_instance_valid(scene_host) and is_instance_valid(player):
@@ -1385,9 +1385,9 @@ func play_warden_descent_assist(
 
 	# --- BEAT 1: BLOCKADE ---
 	await _play_dialogue_lines([
-		{ "speaker": "ADMIN VOSS", "text": "Persistent little fossils. Director Kael's Rift-Capacitor is at ninety percent—nobody steps onto that lift." },
-		{ "speaker": "RIVAL VEX", "text": "Six grunts and an Admin? Fine. Take the left flank—we're not letting Kael tear this island apart." },
-		{ "speaker": "ADMIN VOSS", "text": "Bold words. Grunts—lock the bridge!" },
+		{ "speaker": "ENGINEER WATTS", "text": "Persistent little fossils. Chief Engineer Briggs's Grand Synchronizer is at ninety percent—nobody steps onto that lift." },
+		{ "speaker": "RIVAL RORY", "text": "Six grunts and an Admin? Fine. Take the left flank—we're not letting Briggs tear this island apart." },
+		{ "speaker": "ENGINEER WATTS", "text": "Bold words. Grunts—lock the bridge!" },
 	], hold, false, fast)
 
 	# --- BEAT 2: WARDENS ARRIVE ---
@@ -1425,7 +1425,7 @@ func play_warden_descent_assist(
 		else:
 			march_tw.kill()
 
-	# Synchronized Gen 5 "!" emotes on all Syndicate Grunts
+	# Synchronized Gen 5 "!" emotes on all Society Grunts
 	var keep_emotes_for_capture := bool(options.get("pin_beat2_capture", false))
 	var spawned_emotes: Array[Node] = []
 	for g_raw in grunts:
@@ -1438,13 +1438,13 @@ func play_warden_descent_assist(
 		await get_tree().create_timer(0.45 * t_scale).timeout
 
 	var beat2_lines: Array = [
-		{ "speaker": "WARDEN TARO", "text": "Easy there, Syndicate. You're standing on Kindle Isles basalt—and you didn't clear your permit with the Wardens." },
-		{ "speaker": "ASHCRADLE WARDEN", "text": "You tapped our foundry vents and rattled our shrines. We're here to collect." },
-		{ "speaker": "FERNHOLLOW WARDEN", "text": "The Accord doesn't belong to Director Kael. It belongs to every creature living on these islands." },
-		{ "speaker": "ADMIN VOSS", "text": "Tch—the whole Apex circuit?! Grunts, hold the line!" },
+		{ "speaker": "WARDEN MONTY", "text": "Easy there, Society. You're standing on Kindle Isles basalt—and you didn't clear your permit with the Wardens." },
+		{ "speaker": "KILNWICK WARDEN", "text": "You tapped our foundry vents and rattled our shrines. We're here to collect." },
+		{ "speaker": "FERNHOLLOW WARDEN", "text": "The Accord doesn't belong to Chief Engineer Briggs. It belongs to every creature living on these islands." },
+		{ "speaker": "ENGINEER WATTS", "text": "Tch—the whole Apex circuit?! Grunts, hold the line!" },
 	]
 	if keep_emotes_for_capture:
-		show_syndicate_dialogue("WARDEN TARO", str((beat2_lines[0] as Dictionary)["text"]), "TRIAL I · BASALT WARDEN", true)
+		show_syndicate_dialogue("WARDEN MONTY", str((beat2_lines[0] as Dictionary)["text"]), "TRIAL I · BASALT WARDEN", true)
 		var cb: Variant = options.get("on_beat2_ready", null)
 		if cb is Callable and (cb as Callable).is_valid():
 			await (cb as Callable).call()
@@ -1499,8 +1499,8 @@ func play_warden_descent_assist(
 		clear_tw.kill()
 
 	await _play_dialogue_lines([
-		{ "speaker": "WARDEN TARO", "text": "We've got the grunts covered. You two earned every Trial seal on this archipelago—go finish this." },
-		{ "speaker": "RIVAL VEX", "text": "Hear that? Voss is mine if he tries to follow. Get up to the Caldera and shut Kael down—I'm right behind you!" },
+		{ "speaker": "WARDEN MONTY", "text": "We've got the grunts covered. You two earned every Trial seal on this archipelago—go finish this." },
+		{ "speaker": "RIVAL RORY", "text": "Hear that? Watts is mine if he tries to follow. Get up to the Caldera and shut Briggs down—I'm right behind you!" },
 	], hold, false, fast)
 
 	# Ignite Caldera Lift & persist story step 4
@@ -1516,7 +1516,7 @@ func play_warden_descent_assist(
 
 	show_syndicate_story_banner(
 		"WARDEN DESCENT ASSIST",
-		"CALDERA LIFT IGNITED · PATH TO KAEL OPEN",
+		"CALDERA LIFT IGNITED · PATH TO BRIGGS OPEN",
 		float(options.get("banner_hold_sec", 2.4)),
 		Color("#63E2FF")
 	)

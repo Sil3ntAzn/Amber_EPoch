@@ -144,9 +144,9 @@
     },
     "imported_if2_mewtwo": {
       "name": "Mewtwo (Imported IF2 Anomaly)",
-      "sanctuary": "Syndicate Cloning Sub-Vault",
+      "sanctuary": "Society Cloning Sub-Vault",
       "scene_animation": "psychic_containment_breach",
-      "visual_beats": ["Syndicate stasis glass shatters as violet telekinetic rings distort the lab"],
+      "visual_beats": ["Society stasis glass shatters as violet telekinetic rings distort the lab"],
       "theme_song": {"title": "Genetic Echo (Primal Remix)", "bpm": 162, "key": "F# Minor", "style": "Classic Kanto/BW2 synth-bass tribute + dark choir", "motif_hz": [369.99, 392.0, 440.0, 554.37, 493.88, 440.0, 392.0, 369.99]}
     },
     "imported_if2_rayquaza": {

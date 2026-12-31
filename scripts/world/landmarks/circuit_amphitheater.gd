@@ -3,17 +3,17 @@ extends LandmarkStageBase
 
 ## Act 3 — The Circuit Amphitheater (res://scenes/landmarks/CircuitAmphitheater.tscn).
 ## Open-air carved-stone colosseum overlooking the Kindle Isles archipelago for the
-## Circuit Council gauntlet and Prime Sovereign Champion Climax!
+## Circuit Council gauntlet and Epoch Champion Champion Climax!
 
 signal council_bout_started(councilor_idx: int, battle_context: Dictionary)
 signal champion_climax_started(battle_context: Dictionary)
 signal champion_crowned(completion_result: Dictionary)
 
 const COUNCIL_ROSTER: Array[Dictionary] = [
-	{ "id": "council_kaelen", "name": "Councilor Kaelen", "specialty": "Fire / Triassic",    "ace": "pyrodon",   "lv": 70 },
-	{ "id": "council_lyra",   "name": "Councilor Lyra",   "specialty": "Grass / Jurassic",   "ace": "verdalo",   "lv": 72 },
-	{ "id": "council_vance",  "name": "Councilor Vance",  "specialty": "Electric / Tempest", "ace": "fulgurops", "lv": 74 },
-	{ "id": "council_petra",  "name": "Councilor Petra",  "specialty": "Rock / Tectonic",    "ace": "tyrantrum", "lv": 76 },
+	{ "id": "council_kaelen", "name": "Councilor Magnus Booker", "specialty": "Fire / Triassic",    "ace": "pyrodon",   "lv": 70 },
+	{ "id": "council_lyra",   "name": "Councilor Pearl Okafor",   "specialty": "Grass / Jurassic",   "ace": "verdalo",   "lv": 72 },
+	{ "id": "council_vance",  "name": "Councilor Hugo Bellamy",  "specialty": "Electric / Tempest", "ace": "fulgurops", "lv": 74 },
+	{ "id": "council_petra",  "name": "Councilor Dolores",  "specialty": "Rock / Tectonic",    "ace": "tyrantrum", "lv": 76 },
 ]
 
 var cleared_councilors: int = 0
@@ -33,7 +33,7 @@ func _ready() -> void:
 
 func _refresh_amphitheater_hint_bar() -> void:
 	var crowned := QuestManager != null and bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false))
-	var nxt := "[E] CHAMPION PLAQUE" if crowned else ("[E] COUNCILOR %d/4" % (cleared_councilors + 1) if cleared_councilors < COUNCIL_ROSTER.size() else "[E] CHAMPION VEX FINALE")
+	var nxt := "[E] CHAMPION PLAQUE" if crowned else ("[E] COUNCILOR %d/4" % (cleared_councilors + 1) if cleared_councilors < COUNCIL_ROSTER.size() else "[E] CHAMPION RORY FINALE")
 	add_action_hint_bar("%s  ·  [ESC] EXIT TO RIMWATCH" % nxt)
 
 
@@ -84,7 +84,7 @@ func _build_landmark_geometry() -> void:
 	center_ring.position = Vector3(0.0, 0.06, -1.5)
 	center_ring.material_override = gold_mat
 	stage_root.add_child(center_ring)
-	# Elevated Carved Champion Podium on North Edge under Vex (0, 0, -5.2)
+	# Elevated Carved Champion Podium on North Edge under Rory (0, 0, -5.2)
 	add_cyl(stage_root, 1.55, 1.72, 0.26, 20, Vector3(0.0, 0.13, -5.2), dais_mat)
 	add_cyl(stage_root, 1.32, 1.36, 0.08, 20, Vector3(0.0, 0.29, -5.2), bronze_trim)
 
@@ -115,7 +115,7 @@ func _build_landmark_geometry() -> void:
 		add_brazier(stage_root, bp, Color("#FF942C"), 1.85)
 		add_cyl(stage_root, 0.14, 0.18, 0.22, 8, Vector3(sin(bang) * 8.10, 0.98, -1.5 - cos(bang) * 8.10), beacon_mat)
 
-	# Actors: Challenger (Player), Champion Rival Vex atop North Dais, and Council Flanking Podiums
+	# Actors: Challenger (Player), Champion Rival Rory atop North Dais, and Council Flanking Podiums
 	spawn_player_at(Vector3(0.0, 0.0, 3.6), 3)
 	spawn_character_3d("rival_vex", Vector3(0.0, 0.34, -5.2), 0, 1.56)
 	spawn_character_3d("warden_taro", Vector3(-4.6, 0.0, -2.4), 0, 1.52)
@@ -150,16 +150,16 @@ func start_council_bout(councilor_idx: int, do_scene_change: bool = false) -> Di
 
 func start_champion_climax(do_scene_change: bool = false) -> Dictionary:
 	show_bronze_dialogue(
-		"CHAMPION VEX",
+		"CHAMPION RORY",
 		"[CIRCUIT AMPHITHEATER FINALE]",
-		"The entire Kindle Isles archipelago is watching from these cliffs! Show me everything we built from Fernhollow to Worldhearth!"
+		"The entire Kindle Isles archipelago is watching from these cliffs! Show me everything we built from Fernhollow to Caldera!"
 	)
 	var bctx := {
 		"mode": "trainer",
 		"is_trainer_battle": true,
 		"is_champion_battle": true,
 		"trainer_id": "champion_vex_amphitheater",
-		"trainer_name": "Prime Sovereign Vex",
+		"trainer_name": "Epoch Champion Rory",
 		"arena_theme": "triassic_stadium",
 		"arena_hazard_preset": "tri_era_conduit_shift",
 		"battle_bgm": "bgm_champion_vex",
@@ -205,7 +205,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		var live_sc := perform_scene_change or is_live_standalone_scene()
 		if QuestManager != null and bool(QuestManager.get_poi_flag("amphitheater_champion_crowned", false)):
-			show_bronze_dialogue("CIRCUIT AMPHITHEATER", "[PRIME SOVEREIGN]", "Your name is carved into the golden Circuit Amphitheater honor frieze above the Kindle Isles!")
+			show_bronze_dialogue("CIRCUIT AMPHITHEATER", "[EPOCH CHAMPION]", "Your name is carved into the golden Circuit Amphitheater honor frieze above the Kindle Isles!")
 		elif cleared_councilors < COUNCIL_ROSTER.size():
 			start_council_bout(cleared_councilors, live_sc)
 		else:

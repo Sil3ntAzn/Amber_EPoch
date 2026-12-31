@@ -830,7 +830,7 @@ func _focus_party_strip() -> void:
 		_update_drawer_focus_arrows(-1)
 		_set_footer_status("Select a partner for actions")
 	else:
-		_set_footer_status("Visit Prof. Von Valencius's Lab!")
+		_set_footer_status("Visit Prof. von Valencius's Lab!")
 
 
 func _set_footer_status(msg: String) -> void:
@@ -918,7 +918,7 @@ func _refresh_party() -> void:
 		g_hdr.add_child(g_t)
 
 		var g_msg := Label.new()
-		g_msg.text = "Visit Professor Von Valencius's Lab to choose your partner!"
+		g_msg.text = "Visit Professor von Valencius's Lab to choose your partner!"
 		g_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_style_label(g_msg, 5, HD2DMenuIcons.COL_IVORY)
 		gvb.add_child(g_msg)

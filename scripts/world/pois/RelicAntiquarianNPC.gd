@@ -1,13 +1,13 @@
 class_name RelicAntiquarianNPC
 extends Node3D
 
-## Kindle Museum East Wing — Archivist Orin & Glowing Amber Display Case
+## Kindle Museum East Wing — Archivist Basil & Glowing Amber Display Case
 ## (res://scripts/world/pois/RelicAntiquarianNPC.gd)
 ##
 ## Features:
-##  - Places Archivist Orin next to a carved bronze-and-basalt glowing amber display case
+##  - Places Archivist Basil next to a carved bronze-and-basalt glowing amber display case
 ##    housing a floating nearest-neighbor artifact orb + warm amber OmniLight3D.
-##  - Interaction (`ui_accept`) locks overworld movement, plays Orin's first-visit or
+##  - Interaction (`ui_accept`) locks overworld movement, plays Basil's first-visit or
 ##    returning greeting in carved-bronze dialogue, opens RelicAntiquarianUI.tscn, and
 ##    restores player movement cleanly when closed.
 
@@ -22,11 +22,11 @@ const ORIN_PORTRAIT_PATH: String = "res://assets/characters/bw2/portraits/archet
 const FIRST_VISIT_FLAG: String = "orin_antiquarian_met"
 const SHINY_CHARM_CEREMONY_LINES: Array[Dictionary] = [
 	{
-		"speaker": "ARCHIVIST ORIN",
+		"speaker": "ARCHIVIST BASIL",
 		"text": "Your record across the Kindle Isles is extraordinary. The Museum Council authorized one final relic for you.",
 	},
 	{
-		"speaker": "ARCHIVIST ORIN",
+		"speaker": "ARCHIVIST BASIL",
 		"text": "Take this Shiny Charm—its amber prism draws out the rarest colorations across every era.",
 	},
 ]
@@ -100,7 +100,7 @@ func _build_display_case_and_orin(museum: LandmarkStageBase) -> void:
 
 	display_light = museum.add_omni(self, Vector3(0.0, 1.45, 0.35), Color("#F4A236"), 1.85, 5.5)
 
-	# Archivist Orin Sprite3D (strict TEXTURE_FILTER_NEAREST) standing beside the glowing case!
+	# Archivist Basil Sprite3D (strict TEXTURE_FILTER_NEAREST) standing beside the glowing case!
 	orin_sprite = museum.spawn_character_3d("lorekeeper", position + Vector3(-1.05, 0.0, 0.22), 0, 1.50)
 	if is_instance_valid(orin_sprite):
 		orin_sprite.name = "ArchivistOrinSprite"
@@ -120,7 +120,7 @@ func get_greeting_text(is_first_visit: bool) -> String:
 			return "By the Primal Flame! All ten Accord Seals burn in unison, and the Grand Accord Pedestal is alight! Wear the Grand Accord Crown with pride, Champion — the Kindle Museum's Trophy Wing will sing of your squad for ages!"
 		return "Hail, Bearer of the Grand Accord Crown! All ten Triple Fusion plaques gleam across our Trophy Wing. Which ancient artifact shall we unseal with your Relic Shards today?"
 	if is_first_visit:
-		return "Ah, a field scout! I am Archivist Orin, keeper of the East Wing Vault. Bring me Relic Shards and registered Paleodex records, and I shall unseal Legendary Orbs, Arceus Plates, and Apex Relics for your journey."
+		return "Ah, a field scout! I am Archivist Basil, keeper of the East Wing Vault. Bring me Relic Shards and registered Paleodex records, and I shall unseal Legendary Orbs, Arceus Plates, and Apex Relics for your journey."
 	return "Welcome back to the East Wing Vault, scout! Which ancient artifact shall we unseal with your Relic Shards today?"
 
 
@@ -135,7 +135,7 @@ func show_grand_accord_congratulations(museum: LandmarkStageBase = null) -> Stri
 		portrait_tex = ResourceLoader.load(ORIN_PORTRAIT_PATH) as Texture2D
 	if is_instance_valid(_greeting_owner):
 		_greeting_owner.show_bronze_dialogue(
-			"ARCHIVIST ORIN",
+			"ARCHIVIST BASIL",
 			"GRAND ACCORD MASTER · 10 / 10 SEALS",
 			msg,
 			portrait_tex,
@@ -163,7 +163,7 @@ func try_award_shiny_charm(
 	line_hold_sec: float = 0.08,
 	pin_banner: bool = false
 ) -> Dictionary:
-	## Runs Archivist Orin's Museum Council Shiny Charm ceremony when Path A (Paleodex)
+	## Runs Archivist Basil's Museum Council Shiny Charm ceremony when Path A (Paleodex)
 	## or Path B (10 Accord Seals + 2 Post-Game Side Arcs) is complete.
 	if museum != null:
 		_greeting_owner = museum
@@ -204,7 +204,7 @@ func interact(museum: LandmarkStageBase = null, skip_greeting_wait: bool = false
 			_waiting_greeting_confirm = true
 			_is_updating_dialogue = true
 			_greeting_owner.show_bronze_dialogue(
-				"ARCHIVIST ORIN",
+				"ARCHIVIST BASIL",
 				"MUSEUM COUNCIL RELIC",
 				str(SHINY_CHARM_CEREMONY_LINES[0]["text"]),
 				portrait_tex,
@@ -240,7 +240,7 @@ func interact(museum: LandmarkStageBase = null, skip_greeting_wait: bool = false
 	if is_instance_valid(_greeting_owner) and not skip_greeting_wait:
 		_is_updating_dialogue = true
 		_greeting_owner.show_bronze_dialogue(
-			"ARCHIVIST ORIN",
+			"ARCHIVIST BASIL",
 			tag_lbl,
 			greeting,
 			portrait_tex
@@ -262,7 +262,7 @@ func confirm_greeting_and_open_shop() -> RelicAntiquarianUI:
 			if is_instance_valid(_greeting_owner):
 				_is_updating_dialogue = true
 				_greeting_owner.show_bronze_dialogue(
-					"ARCHIVIST ORIN",
+					"ARCHIVIST BASIL",
 					"MUSEUM COUNCIL RELIC",
 					str(SHINY_CHARM_CEREMONY_LINES[_shiny_charm_line_idx]["text"]),
 					portrait_tex,

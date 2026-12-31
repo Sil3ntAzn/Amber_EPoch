@@ -923,7 +923,7 @@ func collect_dungeon_relic_chest(show_toast: bool = true, pin_toast: bool = fals
 
 
 # ==============================================================================
-# BATTLEABLE OBSIDIAN SYNDICATE RAID GRUNTS (ACTS 1–3)
+# BATTLEABLE PRESERVATION SOCIETY RAID GRUNTS (ACTS 1–3)
 # ==============================================================================
 
 static func _get_grunt_alert_badge_texture() -> ImageTexture:
@@ -1040,8 +1040,8 @@ func challenge_raid_grunt(grunt_id: String = "", do_scene_change: bool = false) 
 	var port := SyndicateStoryDirector.get_character_portrait("syndicate_grunt")
 	if SyndicateStoryDirector.is_raid_grunt_defeated(target_gid):
 		show_bronze_dialogue(
-			str(gdef.get("display_name", "Syndicate Grunt")),
-			str(gdef.get("rank_title", "OBSIDIAN SYNDICATE GRUNT")),
+			str(gdef.get("display_name", "Society Grunt")),
+			str(gdef.get("rank_title", "PRESERVATION SOCIETY GRUNT")),
 			str(gdef.get("post_defeat_line", "Tch... my squad is already wiped out.")),
 			port,
 			false
@@ -1050,9 +1050,9 @@ func challenge_raid_grunt(grunt_id: String = "", do_scene_change: bool = false) 
 	if AudioManager != null:
 		AudioManager.trigger_trainer_sight()
 	show_bronze_dialogue(
-		str(gdef.get("display_name", "Syndicate Grunt")),
-		str(gdef.get("rank_title", "OBSIDIAN SYNDICATE GRUNT")),
-		str(gdef.get("pre_battle_line", "For the Obsidian Syndicate!")),
+		str(gdef.get("display_name", "Society Grunt")),
+		str(gdef.get("rank_title", "PRESERVATION SOCIETY GRUNT")),
+		str(gdef.get("pre_battle_line", "For the Preservation Society!")),
 		port,
 		false
 	)

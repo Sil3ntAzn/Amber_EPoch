@@ -48,7 +48,7 @@
       ],
       "electric+flying": [
         "Did the air just crackle?! Your {name} looks like a thundercloud wearing {body} wings!",
-        "A {types} fusion could race Sparkcrag's wind-wheels and lap them twice!"
+        "A {types} fusion could race Galvona's wind-wheels and lap them twice!"
       ],
       "dragon+fire": [
         "By the Prime Fossils—a {types} {name}?! That's pure Mesozoic apex energy right there!",
@@ -56,14 +56,14 @@
       ],
       "dragon+steel": [
         "Armored drake perfection! Your {name} blends {head} might with {body} alloy like a living relic!",
-        "If the Obsidian Syndicate spots a {types} sovereign like that, their grunts are going to sprint for the hills!"
+        "If the Preservation Society spots a {types} sovereign like that, their grunts are going to sprint for the hills!"
       ]
     },
     "personas": {
       "splicer_researcher": {
         "triple": [
           "[mood=surprised]HOLD MY CLIPBOARD! Is that a stabilized TRI-CORE {name}—{head}, {body}, AND {third} resonating in one body?!",
-          "[mood=happy]Three distinct Mesozoic genomes harmonized into {types} resonance?! Wait till Professor Von Valencius sees my field log from {town}!"
+          "[mood=happy]Three distinct Mesozoic genomes harmonized into {types} resonance?! Wait till Professor von Valencius sees my field log from {town}!"
         ],
         "double": [
           "[mood=surprised]Fascinating! Look at the amber-seam harmonics on your {name}—{head}'s neural crest grafted seamlessly onto {body}'s frame!",
@@ -90,7 +90,7 @@
       },
       "skeptical_elder": {
         "triple": [
-          "[mood=surprised]Merciful Worldhearth... {head}, {body}, AND {third} stitched together into {name}?! Back in my day, one dinosaur was plenty of trouble!",
+          "[mood=surprised]Merciful Caldera... {head}, {body}, AND {third} stitched together into {name}?! Back in my day, one dinosaur was plenty of trouble!",
           "[mood=happy]Hmph... alright, I'll admit it—seeing a calm, loyal {types} Tri-Core walking beside you in {town} almost wins this old fossil over."
         ],
         "double": [
@@ -135,7 +135,7 @@
       "id": "mq_ochre_mineral_appraiser",
       "zone_id": "ochrebasin",
       "title": "Mineral Scratch-Test Volunteer",
-      "client": "Fossil Appraiser Orin",
+      "client": "Fossil Appraiser Norm",
       "blurb": "My Mohs hardness chart is missing its top tier! Bring any Rock or Steel partner (Tricerock, Ankylith, Trilobug, or a fusion) so I can tap its carapace once. Gently!",
       "req_type": "party_any_type",
       "req_types": ["rock", "steel"],
@@ -221,7 +221,7 @@
       "title": "Song of the First Two Eras",
       "lines": [
         "When the Kindle Isles first broke the ocean crust, the Triassic Basin burned bright—raw basalt, amber rivers, and swift small hunters learning to share the fire.",
-        "Then came the Jurassic rains: glaciers crowned Frosthearth in the north while towering cycads wrapped the eastern slopes in mist and canopy.",
+        "Then came the Jurassic rains: glaciers crowned Whitecap Village in the north while towering cycads wrapped the eastern slopes in mist and canopy.",
         "Old mountaineers say every fossil vein remembers its era's heartbeat—listen closely beside the hot springs, and you can still hear the shift from flame to frost."
       ]
     },
@@ -230,19 +230,19 @@
       "role_hint": "ranger",
       "title": "Chronicle of the Cretaceous Crest",
       "lines": [
-        "By the Cretaceous zenith, titans ruled these southeast cliffs—armored giants and storm-winged sovereigns carving nests into Drakeperch's spires.",
+        "By the Cretaceous zenith, titans ruled these southeast cliffs—armored giants and storm-winged sovereigns carving nests into Pteros Peak's spires.",
         "When the pale K-Pg star tore across the heavens, it was not bare strength that endured, but resonance—species adapting, bonding, and sheltering inside the amber-lined valleys.",
-        "Whenever the Obsidian Syndicate treats ancient power as a weapon to strip-mine, they forget the Cretaceous lesson: only harmony outlives the fall of stars."
+        "Whenever the Preservation Society treats ancient power as a weapon to strip-mine, they forget the Cretaceous lesson: only harmony outlives the fall of stars."
       ]
     },
     "myth_worldhearth": {
       "speaker": "Keeper Selva",
       "role_hint": "scientist",
-      "title": "Legend of The Worldhearth",
+      "title": "Legend of The Caldera",
       "lines": [
-        "Look straight north toward Geyserwind Hall. Beneath that summit sleeps The Worldhearth—the caldera heart that keeps the entire Volcanic Ring temperate against the open sea.",
+        "Look straight north toward Steamworks. Beneath that summit sleeps The Caldera—the caldera heart that keeps the entire Volcanic Ring temperate against the open sea.",
         "Our ancestors mapped twelve settlements around its rim like twelve stones around a single campfire, each trading timber, salt, ore, and stories.",
-        "When The Worldhearth hums steady, amber blooms clear as honey. When greed disturbs its conduits, the whole ring shivers."
+        "When The Caldera hums steady, amber blooms clear as honey. When greed disturbs its conduits, the whole ring shivers."
       ]
     },
     "myth_the_accord": {
@@ -300,21 +300,21 @@
     },
     "biome": {
       "frosthearth": [
-        "Brrr! {name} stomps playfully in Frosthearth's crisp alpine snow, then sidles toward the steamy thermal vents!",
+        "Brrr! {name} stomps playfully in Whitecap Village's crisp alpine snow, then sidles toward the steamy thermal vents!",
         "Crunchy snow crunches underfoot—{name} puffs warm misty breaths and beams back at you!"
       ],
       "ashcradle": [
-        "Warm volcanic heat rises through Ashcradle's basalt paving—{name} stretches out contentedly like a lizard on sunbaked stone!",
+        "Warm volcanic heat rises through Kilnwick's basalt paving—{name} stretches out contentedly like a lizard on sunbaked stone!",
         "{name} watches the billowing hot-spring steam plumes and taps its claws to the rhythm of the Ember Smith's hammer!"
       ],
       "rimwatch_camp": [
-        "The caldera wind sweeps cleanly across Rimwatch Camp! {name} gazes up toward Geyserwind Hall with fearless determination!"
+        "The caldera wind sweeps cleanly across Camp Cretacea! {name} gazes up toward Steamworks with fearless determination!"
       ],
       "geyserwind_hall": [
-        "Ancient amber conduits hum softly beneath Geyserwind Hall. {name} stands tall beside you, sensing the majesty of The Worldhearth!"
+        "Ancient amber conduits hum softly beneath Steamworks. {name} stands tall beside you, sensing the majesty of The Caldera!"
       ],
       "tideglass_cove": [
-        "Salty harbor mist drifts off Tideglass Cove! {name} watches the bobbing ferry buoys and chirps back at the seabirds!"
+        "Salty harbor mist drifts off Port Nautilus! {name} watches the bobbing ferry buoys and chirps back at the seabirds!"
       ],
       "basalt_haven": [
         "The scent of toasted Apricorns and sea spray fills Basalt Haven—{name} wags happily along the cobblestone lane!"
@@ -326,16 +326,16 @@
         "Glowing fireflies drift above Bogstilt's cypress boardwalks—{name} snaps playfully at a floating spark of light!"
       ],
       "cycad_spire": [
-        "Golden canopy pollen floats gently down from Cycad Spire's giant trees—{name} blinks as a speck lands right on its nose!"
+        "Golden canopy pollen floats gently down from Cycadia's giant trees—{name} blinks as a speck lands right on its nose!"
       ],
       "ochrebasin": [
-        "Warm canyon dust and quarry echoes ring across Ochre Basin—{name} scuffs the sandstone eagerly, ready for action!"
+        "Warm canyon dust and quarry echoes ring across Ochre Town—{name} scuffs the sandstone eagerly, ready for action!"
       ],
       "sparkcrag": [
-        "Sparkcrag's bronze wind-wheels hum overhead! {name} leans into the cliff breeze with sparkling excitement!"
+        "Galvona's bronze wind-wheels hum overhead! {name} leans into the cliff breeze with sparkling excitement!"
       ],
       "drakeperch": [
-        "High updrafts whistle around Drakeperch's citadel cliffs—{name} watches gliding pterosaurs overhead and lets out a bold cry!"
+        "High updrafts whistle around Pteros Peak's citadel cliffs—{name} watches gliding pterosaurs overhead and lets out a bold cry!"
       ],
       "route_rest": [
         "{name} curls up for a quick contented stretch outside the cozy Route Rest Cabin, loving the peaceful trail breeze!"

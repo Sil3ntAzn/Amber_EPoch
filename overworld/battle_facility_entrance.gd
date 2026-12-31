@@ -2,7 +2,7 @@ class_name BattleFacilityEntrance
 extends StaticBody2D
 
 ## Interactable Paleo-Tech Overworld Portal for Battle Tower, Battle Dojo, and
-## Endgame Superboss Rematch Hubs (Drakeperch Summit & Fusion Apex Sanctum).
+## Endgame Superboss Rematch Hubs (Pteros Peak & Fusion Apex Sanctum).
 ## Launches live simulated ArenaBattle bouts powered by BattleTowerManager & BattleDojo.
 
 signal facility_opened(facility_mode: String)
@@ -113,9 +113,9 @@ func _build_launcher_overlay() -> CanvasLayer:
 	if facility_mode == "battle_tower":
 		desc.text = "Non-destructive Lv.50 3v3 streak gauntlet, Sudden Death & Catch & Evolve Knockout Cup. Party safely auto-restores on exit!"
 	elif facility_mode == "apex_rematch":
-		desc.text = "Challenge Lv.90+ Sovereign Rematches (Epoch Council, Champion Valeria & Apex Wardens) for high BP payouts."
+		desc.text = "Challenge Lv.90+ Sovereign Rematches (Epoch Council, Champion Valeria & Wardens) for high BP payouts."
 	else:
-		desc.text = "Spar against any unlocked Apex Warden, run EV/EXP training drills, or splice moves safely (non-lethal)."
+		desc.text = "Spar against any unlocked Warden, run EV/EXP training drills, or splice moves safely (non-lethal)."
 	desc.add_theme_font_override("font", pfont)
 	desc.add_theme_font_size_override("font_size", 6)
 	desc.add_theme_color_override("font_color", MesozoicUIStyle.COL_CREAM_TEXT)

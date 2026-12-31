@@ -23,7 +23,7 @@ size = Vector2(96, 14)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "kpg_central_spire"
-display_name = "Drakeperch Summit"
+display_name = "Pteros Peak"
 subtitle = "Final Cretaceous Gauntlet • Trial 8, Battle Tower & Battle Dojo"
 era_theme = "Cretaceous"
 biome_palette = "kpg_spire"
@@ -103,7 +103,7 @@ position = Vector2(208, 160)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "drakeperch_trial_08_draka"
-building_title = "TRIAL 8: WARDEN DRAKA"
+building_title = "TRIAL 8: WARDEN RAMONA"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_08_draka"
 hologram_icon = "arena"
@@ -114,7 +114,7 @@ position = Vector2(624, 160)
 script = ExtResource("building")
 building_preset = "med_bay"
 building_id = "drakeperch_summit_med_bay"
-building_title = "DRAKEPERCH MED-BAY"
+building_title = "PTEROS PEAK MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
@@ -131,14 +131,14 @@ hologram_icon = "mart"
 position = Vector2(528, 256)
 script = ExtResource("trainer")
 trainer_id = "trainer_drakeperch_valkyrie"
-display_name = "Apex Ace Sela"
+display_name = "Apex Ace Patty"
 facing_dir = Vector2(0, 1)
 sight_range_px = 152.0
 prize_money = 3200
 party_roster = Array[Dictionary]([{ "species_id": "spinosurge", "level": 62 }, { "species_id": "cryodon", "level": 64 }])
 intro_lines = Array[String](["Everyone sends letters up the mountain. I carry the replies down. They're always heavier."])
 in_battle_defeat_line = "Wait. I know that handwriting."
-defeated_lines = Array[String](["Kian wrote home after every match. His first letter took six pages. His last just said 'I can do this.' Trial Eight is west."])
+defeated_lines = Array[String](["Toby wrote home after every match. His first letter took six pages. His last just said 'I can do this.' Trial Eight is west."])
 
 [node name="SummitVeteranBram" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(304, 272)
@@ -151,7 +151,7 @@ prize_money = 3600
 party_roster = Array[Dictionary]([{ "species_id": "ashenmaw", "level": 65 }, { "species_id": "monsoodon", "level": 66 }])
 intro_lines = Array[String](["I climbed this ridge eleven times. On the twelfth I let my slowest partner set the pace."])
 in_battle_defeat_line = "First time we all saw the sunrise."
-defeated_lines = Array[String](["Beat Draka, then cross the north skybridge. Take one good look back. You can see your first road from there."])
+defeated_lines = Array[String](["Beat Ramona, then cross the north skybridge. Take one good look back. You can see your first road from there."])
 
 [node name="PaleoBattleTowerEntrance" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(208, 416)
@@ -173,7 +173,7 @@ script = ExtResource("gate")
 gate_id = "drakeperch_epoch_skybridge_gate"
 required_flag = ""
 required_trials_count = 8
-blocked_message = "The Epoch Skybridge requires all 8 Apex Trial Emblems to cross!"
+blocked_message = "The Epoch Skybridge requires all 8 Warden Trial Emblems to cross!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/EpochSkybridge8EmblemGate"]
 shape = SubResource("Rect_4")

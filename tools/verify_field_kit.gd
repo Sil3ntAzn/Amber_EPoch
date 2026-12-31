@@ -79,7 +79,7 @@ func _run() -> void:
 	kit.show_page("home")
 	kit.index = 2
 	await kit.choose()
-	check(kit.page=="reef", "Dive at Tideglass")
+	check(kit.page=="reef", "Dive at Nautilus")
 	await shot("reef")
 	var paths := {Kit.START: []}
 	var q := [Kit.START]
@@ -113,7 +113,7 @@ func _run() -> void:
 	check(kit.rows.size()==2 and Kit.Cup.context("bogstilt").is_empty(), "Cup invitation only at the next stop")
 	kit.show_page("journal")
 	await kit.choose()
-	check(GameState.tracked_field_objective().get("zone_id","") == "ochrebasin", "Cup starts in Ochrebasin")
+	check(GameState.tracked_field_objective().get("zone_id","") == "ochrebasin", "Cup starts in Ochre Town")
 	kit.close()
 	await get_tree().process_frame
 	check(not get_tree().paused, "Kit restores input")
@@ -162,7 +162,7 @@ func _run() -> void:
 			check(GameState.save_game(path), "Save after first match")
 			GameState.reset_for_new_game(false)
 			check(GameState.load_game(path), "Load expedition progress")
-			check(GameState.tracked_field_objective().get("zone_id","") == "fernhollow", "Saved pin follows Cup to Ivo")
+			check(GameState.tracked_field_objective().get("zone_id","") == "fernhollow", "Saved pin follows Cup to Otis")
 			check(QuestManager.is_quest_completed(Kit.BELL), "Ferry stays complete after reload")
 		check(Kit.Cup.stage() == i+1, "Cup progress %d" % i)
 	check(QuestManager.is_quest_completed(Kit.Cup.QUEST) and GameState.wallet == before + 9000, "One Cup reward")

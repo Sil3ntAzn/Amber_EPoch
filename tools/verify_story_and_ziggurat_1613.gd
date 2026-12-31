@@ -99,7 +99,7 @@ func _run() -> void:
 	add_child(rim)
 	await _wait_frames(5)
 	_check(rim.find_child("ShrinePortalQuetzalquaza", true, false) == null,
-		"Rimwatch Camp no longer hosts Quetzalquaza (moved cleanly to Cycad Spire)")
+		"Camp Cretacea no longer hosts Quetzalquaza (moved cleanly to Cycadia)")
 	rim.queue_free()
 	await _wait_frames(3)
 
@@ -113,7 +113,7 @@ func _run() -> void:
 	var itzel := cyc.find_child("SunChroniclerItzelNPC", true, false) as SunPlumeCovenantInteractable
 	var obelisk := cyc.find_child("CycadSunDialObelisk", true, false) as SunPlumeCovenantInteractable
 	_check(q_gate != null and itzel != null and obelisk != null,
-		"Cycad Spire mounts Golden Sun-Plume Gate, Sun-Chronicler Itzel, and Ancient Sun-Dial Obelisk")
+		"Cycadia mounts Golden Sun-Plume Gate, Sun-Chronicler Itzel, and Ancient Sun-Dial Obelisk")
 
 	# Position player cleanly on the sunlit northern terrace so Gate, Itzel & 3D Sun-Dial Obelisk are all framed unobstructed!
 	if is_instance_valid(cyc.player) and itzel != null:
@@ -135,7 +135,7 @@ func _run() -> void:
 		if str(mq.get("quest_id", "")) in ["sun_plume_covenant", "mission_sun_plume_covenant"]:
 			has_sp_marker = true
 			break
-	_check(has_sp_marker, "Cycad Spire world map quest marker appears ONLY after talking to Itzel")
+	_check(has_sp_marker, "Cycadia world map quest marker appears ONLY after talking to Itzel")
 
 	# Capture Itzel dialogue with portrait!
 	_dismiss_all_banners()
@@ -175,7 +175,7 @@ func _run() -> void:
 	_check(qs_sealed.get_resolved_biome_layout() == "solar_amber_ziggurat",
 		"ShrineQuetzalquaza resolves bespoke biome_layout == solar_amber_ziggurat")
 	_check(qs_sealed.fallback_exit_scene == "res://scenes/overworld/cycad_spire.tscn",
-		"ShrineQuetzalquaza exits cleanly back to Cycad Spire")
+		"ShrineQuetzalquaza exits cleanly back to Cycadia")
 	qs_sealed.queue_free()
 	await _wait_frames(4)
 
@@ -293,8 +293,8 @@ func _run() -> void:
 		var has_hint := is_instance_valid(inst._action_hint_panel)
 		_check(has_hint, "%s mounts crisp bottom action hint bar" % sc_name)
 		if sc_name == "AshcradleFoundry":
-			_check(not inst.landmark_subtitle.to_upper().contains("TEAM TALON"),
-				"AshcradleFoundry uses Obsidian Syndicate branding (%s)" % inst.landmark_subtitle)
+			_check(not inst.landmark_subtitle.to_upper().contains("PRESERVATION SOCIETY"),
+				"AshcradleFoundry uses Preservation Society branding (%s)" % inst.landmark_subtitle)
 		if sc_name == "WorldhearthCaldera":
 			await _save_vp("v1613_06_worldhearth_caldera_hints.png")
 		elif sc_name == "WorldhearthObservatory":

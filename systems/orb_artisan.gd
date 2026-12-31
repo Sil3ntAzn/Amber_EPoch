@@ -96,7 +96,7 @@ const APRICORN_TREES: Dictionary = {
 		"resin_id": "red_apricorn",
 		"yield_min": 1,
 		"yield_max": 2,
-		"label": "Ochrebasin Red Apricorn Tree",
+		"label": "Ochre Town Red Apricorn Tree",
 	},
 	"apricorn_tree_bogstilt_blue": {
 		"zone_id": "bogstilt",

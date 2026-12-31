@@ -11,7 +11,7 @@ extends CanvasLayer
 ##   2: APEX RELICS     (mewtwonite_x, mewtwonite_y, ultranecrozium_relic)
 ##
 ## STRICT GLOBAL STANDARDS:
-##  - TEXTURE_FILTER_NEAREST on all UI panels, relic icons, Orin's portrait, padlocks, & shard counters.
+##  - TEXTURE_FILTER_NEAREST on all UI panels, relic icons, Basil's portrait, padlocks, & shard counters.
 ##  - Carved aged-bronze & dark-basalt 9-slice StyleBoxTexture (res://assets/ui/paleo_tech/) — ZERO StyleBoxFlat.
 
 signal closed
@@ -105,7 +105,7 @@ var _pedestal_unlocked_active: bool = true
 var _pedestal_base_glow_col: Color = Color("#F4A236")
 var _radial_glow_tex: ImageTexture = null
 
-# Bottom Archivist Orin Dialogue Strip
+# Bottom Archivist Basil Dialogue Strip
 var _orin_portrait: TextureRect = null
 var _status_lbl: Label = null
 
@@ -756,7 +756,7 @@ func _build_ui() -> void:
 	_trade_btn.pressed.connect(_attempt_trade_selected)
 	p_vb.add_child(_trade_btn)
 
-	# 4. Bottom Archivist Orin Dialogue Strip (Carved Bronze + Orin Nearest-Neighbor Portrait!)
+	# 4. Bottom Archivist Basil Dialogue Strip (Carved Bronze + Basil Nearest-Neighbor Portrait!)
 	var orin_bar := PanelContainer.new()
 	orin_bar.name = "OrinDialogueStrip"
 	orin_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -792,7 +792,7 @@ func _build_ui() -> void:
 	o_hb.add_child(o_vb)
 
 	var o_hdr := Label.new()
-	o_hdr.text = "ARCHIVIST ORIN · EAST WING CURATOR"
+	o_hdr.text = "ARCHIVIST BASIL · EAST WING CURATOR"
 	_style_label(o_hdr, 5, Color("#FFE278"))
 	o_vb.add_child(o_hdr)
 

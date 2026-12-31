@@ -131,7 +131,7 @@ hologram_icon = "mart"
 [node name="ReturnFerryToAmberlinkHub" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(112, 304)
 script = ExtResource("ferry")
-terminal_name = "CONDUIT FERRY — RETURN TO AMBERLINK HUB"
+terminal_name = "CONDUIT FERRY — RETURN TO CENTRAL STATION"
 destination_zone_id = "amberlink_hub"
 destination_scene_path = "res://scenes/overworld/amberlink_hub.tscn"
 destination_spawn_id = "FromFusionSplicePort"
@@ -151,7 +151,7 @@ station_name = "AMBER SPLICER — GRAND CRUCIBLE"
 position = Vector2(272, 224)
 script = ExtResource("tricore_npc")
 npc_role = "valencius_protocol"
-npc_name = "Prof. Von Valencius"
+npc_name = "Prof. von Valencius"
 accent_color = Color(0.20, 0.94, 1.0, 1.0)
 coat_color = Color(0.92, 0.94, 0.98, 1.0)
 
@@ -159,7 +159,7 @@ coat_color = Color(0.92, 0.94, 0.98, 1.0)
 position = Vector2(480, 320)
 script = ExtResource("tricore_npc")
 npc_role = "rival_vex_tricore"
-npc_name = "Rival Vex (Tri-Core)"
+npc_name = "Rival Rory (Tri-Core)"
 accent_color = Color(1.0, 0.60, 0.20, 1.0)
 coat_color = Color(0.24, 0.22, 0.34, 1.0)
 
@@ -173,8 +173,8 @@ facing_dir = Vector2(1, 0)
 [node name="SpliceRibbonSyndicate" parent="YSortEntities" instance=ExtResource("pf_citadel")]
 position = Vector2(448, 424)
 building_id = "splice_ribbon_syndicate"
-building_title = "SOVEREIGN RIBBON SYNDICATE"
-plaque_short_label = "RIBBON SYNDICATE"
+building_title = "SOVEREIGN RIBBON SOCIETY"
+plaque_short_label = "RIBBON SOCIETY"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="SpliceRibbonSyndicateSign" type="StaticBody2D" parent="YSortEntities"]
@@ -182,11 +182,11 @@ position = Vector2(388, 430)
 script = ExtResource("lore")
 npc_id = "splice_ribbon_syndicate_sign"
 dialogue_id = "splice_ribbon_syndicate_sign"
-npc_name = "RIBBON SYNDICATE SIGN"
+npc_name = "RIBBON SOCIETY SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["SOVEREIGN RIBBON SYNDICATE — Exclusive post-game parlor honoring Champions, Battle Tower aces & Master Splicers!"] }
+dialogue_by_act = { 1: ["SOVEREIGN RIBBON SOCIETY — Exclusive post-game parlor honoring Champions, Battle Tower aces & Master Splicers!"] }
 
 [node name="SpliceBattleCafe" parent="YSortEntities" instance=ExtResource("pf_cottage")]
 position = Vector2(704, 160)

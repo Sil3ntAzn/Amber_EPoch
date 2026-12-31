@@ -105,7 +105,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"display_name": "Route 2 — Triassic Basin", "short_label": "ROUTE 2",
 		"region_id": "central_main_isle", "pin_category": "route_trail", "era": "Triassic",
 		"fast_travel_host": "ochrebasin",
-		"description": "Breezy ridge trail linking Basalt Haven to Ochre Basin. Daily Amber Hollow nearby.",
+		"description": "Breezy ridge trail linking Basalt Haven to Ochre Town. Daily Amber Hollow nearby.",
 	},
 	"route_3_amber_canopy": {
 		"display_name": "Route 3 — Amber Canopy", "short_label": "ROUTE 3",
@@ -123,13 +123,13 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"display_name": "Route 5 — Coastal Lagoon", "short_label": "ROUTE 5",
 		"region_id": "central_main_isle", "pin_category": "route_trail", "era": "Jurassic",
 		"fast_travel_host": "tideglass_cove",
-		"description": "Turquoise tidepools & warm coral channels bordering Tideglass Cove.",
+		"description": "Turquoise tidepools & warm coral channels bordering Port Nautilus.",
 	},
 	"route_6_volcanic_caldera": {
 		"display_name": "Route 6 — Volcanic Caldera", "short_label": "ROUTE 6",
 		"region_id": "central_main_isle", "pin_category": "route_trail", "era": "Triassic",
 		"fast_travel_host": "ashcradle",
-		"description": "Glowing magma-vein flats east of Ashcradle. Watch for the Lava Angler!",
+		"description": "Glowing magma-vein flats east of Kilnwick. Watch for the Lava Angler!",
 	},
 	"route_7_storm_glass_caverns": {
 		"display_name": "Route 7 — Storm-Glass Caverns", "short_label": "ROUTE 7",
@@ -147,7 +147,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"display_name": "Route 9 — Glacial Ridge", "short_label": "ROUTE 9",
 		"region_id": "central_main_isle", "pin_category": "route_trail", "era": "Cretaceous",
 		"fast_travel_host": "frosthearth",
-		"description": "Frost-rimed pass linking Bogstilt Mire to Frosthearth Cryo-Vault.",
+		"description": "Frost-rimed pass linking Bogstilt Mire to Whitecap Village Cryo-Vault.",
 	},
 	"route_10_rimwatch_trail": {
 		"display_name": "Route 10 — Rimwatch Trail", "short_label": "ROUTE 10",
@@ -159,10 +159,10 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"display_name": "Route 11 — High Badlands", "short_label": "ROUTE 11",
 		"region_id": "central_main_isle", "pin_category": "route_trail", "era": "Cretaceous",
 		"fast_travel_host": "drakeperch",
-		"description": "Dusk-swept obsidian ridge leading toward Drakeperch & High Badlands predators.",
+		"description": "Dusk-swept obsidian ridge leading toward Pteros Peak & High Badlands predators.",
 	},
 	"sparkcrag_guildhall": {
-		"display_name": "Sparkcrag Guildhall", "short_label": "GUILDHALL",
+		"display_name": "Galvona Guildhall", "short_label": "GUILDHALL",
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Jurassic",
 		"fast_travel_host": "sparkcrag",
 		"description": "Move Relearner, Relic & Plate Appraiser, Name Rater & Rotom Appliance Catalog.",
@@ -180,17 +180,17 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"description": "Daily rotating 3-course Warden & Rival feast gauntlet—and one notorious 1-star review.",
 	},
 	"team_talon_outpost": {
-		"display_name": "Syndicate Relay Outpost", "short_label": "RELAY OUTPOST",
+		"display_name": "Society Relay Outpost", "short_label": "RELAY OUTPOST",
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Jurassic",
 		"fast_travel_host": "sparkcrag",
-		"description": "Abandoned Syndicate field station outside Sparkcrag Tower with a flickering CRT housing Rotom.",
+		"description": "Abandoned Society field station outside Galvona Tower with a flickering CRT housing Rotom.",
 	},
 	"obsidian_syndicate_hq": {
-		"display_name": "Obsidian Syndicate HQ", "short_label": "SYNDICATE HQ",
+		"display_name": "Preservation Society HQ", "short_label": "SOCIETY HQ",
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Triassic",
 		"fast_travel_host": "sparkcrag",
 		"direct_scene_path": "res://scenes/interiors/ObsidianSyndicateHQ.tscn",
-		"description": "Sparkcrag's tallest obsidian skyscraper — Reception, Tactical Holo-Map War Room, R&D Med-Pod & Executive Command Dais.",
+		"description": "Galvona's tallest obsidian skyscraper — Reception, Tactical Holo-Map War Room, R&D Med-Pod & Executive Command Dais.",
 	},
 	"basalt_haven_outpost": {
 		"display_name": "Basalt Haven Outpost", "short_label": "MY OUTPOST",
@@ -211,14 +211,14 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Cretaceous",
 		"fast_travel_host": "geyserwind_hall",
 		"direct_scene_path": "res://overworld/epoch_citadel_hub.tscn",
-		"description": "Grand marble Council Sanctum with 4 Era Crystal Lanterns, Archways & the Storm-Glass Lift to Champion Vex.",
+		"description": "Grand marble Council Sanctum with 4 Era Crystal Lanterns, Archways & the Storm-Glass Lift to Champion Rory.",
 	},
 	"worldhearth_caldera": {
-		"display_name": "Worldhearth Caldera Core", "short_label": "CALDERA CORE",
+		"display_name": "Great Caldera Core", "short_label": "CALDERA CORE",
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Cretaceous",
 		"fast_travel_host": "geyserwind_hall",
 		"direct_scene_path": "res://scenes/landmarks/WorldhearthCaldera.tscn",
-		"description": "Molten inner caldera chamber where Director Kael's Rift-Capacitor shattered the sky into post-game breaches.",
+		"description": "Molten inner caldera chamber where Chief Engineer Briggs's Grand Synchronizer shattered the sky into post-game breaches.",
 	},
 	"amber_preserve_sanctuary": {
 		"display_name": "Amber Preserve Sanctuary", "short_label": "AMBER PRESERVE",
@@ -233,10 +233,10 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"superboss_key": "cynthia",
 		"fast_travel_host": "tideglass_cove",
 		"direct_scene_path": "res://scenes/pois/CynthiaVilla.tscn",
-		"description": "Sunlit Undella-style seaside villa in Tideglass Cove where Champion Cynthia awaits with her Grand Piano ambush (Lv. 75-78).",
+		"description": "Sunlit Undella-style seaside villa in Port Nautilus where Champion Cynthia awaits with her Grand Piano ambush (Lv. 75-78).",
 	},
 	"amberlink_hub": {
-		"display_name": "Amberlink Hub", "short_label": "AMBERLINK HUB",
+		"display_name": "Central Station", "short_label": "CENTRAL STATION",
 		"region_id": "central_main_isle", "pin_category": "town_hub", "era": "Jurassic",
 		"fast_travel_host": "ashcradle",
 		"direct_scene_path": "res://scenes/overworld/amberlink_hub.tscn",
@@ -244,7 +244,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"description": "Twin-canal futuristic skyrail metropolis featuring The Amber Arcade, Amber-Wave Radio Tower, Commerce Plaza & Kindle Museum / Volo Sanctum portal.",
 	},
 	"drakeperch_summit": {
-		"display_name": "Drakeperch Pinnacle", "short_label": "PINNACLE",
+		"display_name": "Pteros Peak Pinnacle", "short_label": "PINNACLE",
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Cretaceous",
 		"fast_travel_host": "drakeperch",
 		"direct_scene_path": "res://scenes/overworld/drakeperch_summit.tscn",
@@ -252,13 +252,13 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"description": "High-altitude dragon spire housing the Paleo Battle Tower, Paleo Battle Dojo, Trial VIII Arena & Dragon Master Lance.",
 	},
 	"superboss_red": {
-		"display_name": "PKMN Trainer Red — Worldhearth Summit", "short_label": "RED (LV.88)",
+		"display_name": "PKMN Trainer Red — Caldera Summit", "short_label": "RED (LV.88)",
 		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
 		"superboss_key": "red",
 		"fast_travel_host": "geyserwind_hall",
 		"direct_scene_path": "res://scenes/overworld/geyserwind_hall.tscn",
 		"spawn_id": "GeyserwindHallSpawn",
-		"description": "Living Legend PKMN Trainer Red stands silently atop Geyserwind Hall's imperial colonnade (Lv. 80-88, Pikachu ace).",
+		"description": "Living Legend PKMN Trainer Red stands silently atop Steamworks's imperial colonnade (Lv. 80-88, Pikachu ace).",
 	},
 	"superboss_ash": {
 		"display_name": "World Monarch Ash — Amber Caldera", "short_label": "ASH (LV.84)",
@@ -267,7 +267,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"fast_travel_host": "ashcradle",
 		"direct_scene_path": "res://scenes/overworld/ashcradle.tscn",
 		"spawn_id": "AshcradleSpawn",
-		"description": "World Monarch Ash awaits challengers on Ashcradle's central volcanic forge island (Lv. 80-84, Greninja & Pikachu).",
+		"description": "World Monarch Ash awaits challengers on Kilnwick's central volcanic forge island (Lv. 80-84, Greninja & Pikachu).",
 	},
 	"superboss_steven": {
 		"display_name": "Champion Steven — Ochre Fossil Vault", "short_label": "STEVEN (LV.79)",
@@ -276,7 +276,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"fast_travel_host": "ochrebasin",
 		"direct_scene_path": "res://scenes/overworld/ochrebasin.tscn",
 		"spawn_id": "OchrebasinSpawn",
-		"description": "Hoenn Champion Steven Stone studies amber-meteorite strata beside Ochre Basin's Excavation Guildhouse (Lv. 76-79, Metagross ace).",
+		"description": "Hoenn Champion Steven Stone studies amber-meteorite strata beside Ochre Town's Excavation Guildhouse (Lv. 76-79, Metagross ace).",
 	},
 	"superboss_n": {
 		"display_name": "Natural Harmonia N — Cycad Overlook", "short_label": "N (LV.80)",
@@ -285,7 +285,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"fast_travel_host": "cycad_spire",
 		"direct_scene_path": "res://scenes/overworld/cycad_spire.tscn",
 		"spawn_id": "CycadSpireSpawn",
-		"description": "Hero of Ideals N listens to ancient Pokémon voices atop Cycad Spire's upper canopy overlook (Lv. 77-80, Reshiram & Zekrom).",
+		"description": "Hero of Ideals N listens to ancient Pokémon voices atop Cycadia's upper canopy overlook (Lv. 77-80, Reshiram & Zekrom).",
 	},
 	"superboss_blue": {
 		"display_name": "Champion Blue — Basalt Colosseum", "short_label": "BLUE (LV.79)",
@@ -294,16 +294,16 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"fast_travel_host": "drakeperch",
 		"direct_scene_path": "res://scenes/overworld/drakeperch.tscn",
 		"spawn_id": "DrakeperchSpawn",
-		"description": "Kanto Legend Champion Blue holds court outside Drakeperch's Apex Battle Colosseum terrace (Lv. 76-79, Blastoise ace).",
+		"description": "Kanto Legend Champion Blue holds court outside Pteros Peak's Apex Battle Colosseum terrace (Lv. 76-79, Blastoise ace).",
 	},
 	"superboss_lance": {
-		"display_name": "Dragon Master Lance — Drakeperch Peak", "short_label": "LANCE (LV.80)",
+		"display_name": "Dragon Master Lance — Pteros Peak Peak", "short_label": "LANCE (LV.80)",
 		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
 		"superboss_key": "lance",
 		"fast_travel_host": "drakeperch",
 		"direct_scene_path": "res://scenes/overworld/drakeperch_summit.tscn",
 		"spawn_id": "CentralSpireSpawn",
-		"description": "Johto Champion Dragon Master Lance overlooks the dragon crags atop Drakeperch Pinnacle (Lv. 76-80, Dragonite ace).",
+		"description": "Johto Champion Dragon Master Lance overlooks the dragon crags atop Pteros Peak Pinnacle (Lv. 76-80, Dragonite ace).",
 	},
 	"basalt_chasm_chrono_rift": {
 		"display_name": "Basalt Chasm Chrono-Rift", "short_label": "SYNAPSE RIFT",
@@ -313,7 +313,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"description": "A fractured temporal chasm pulsing with unknown signals deep beneath Basalt Chasm...",
 	},
 	"drakeperch_spire": {
-		"display_name": "Drakeperch Spire", "short_label": "DRAKEPERCH SPIRE",
+		"display_name": "Pteros Peak Spire", "short_label": "PTEROS PEAK SPIRE",
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Cretaceous",
 		"fast_travel_host": "drakeperch",
 		"description": "Sky-piercing limestone dragon sanctuary overlooking the eastern cliffs.",
@@ -3157,10 +3157,10 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 		"sparkcrag", "obsidian_syndicate_hq":
 			var s_step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
 			if GameState.is_zone_visited("obsidian_syndicate_hq") or s_step >= 1:
-				var exec_nm := "DIRECTOR KAEL" if s_step >= 4 else ("ADMIN VOSS" if s_step >= 2 else "ADMIN PETRA")
+				var exec_nm := "CHIEF ENGINEER BRIGGS" if s_step >= 4 else ("ENGINEER WATTS" if s_step >= 2 else "EXCAVATOR DOT")
 				var hq_done := bool(GameState.get_flag("syndicate_hq_exec_cleared", false))
 				badges.append({
-					"text": "SYNDICATE HQ DAIS: %s%s" % [exec_nm, " [CLEARED ✓]" if hq_done else " [ACTIVE]"],
+					"text": "SOCIETY HQ DAIS: %s%s" % [exec_nm, " [CLEARED ✓]" if hq_done else " [ACTIVE]"],
 					"col": Color("#7BFFAE") if hq_done else Color("#FF9470"),
 					"style": "recessed_slate_pill" if hq_done else "plaque_amber_selected",
 				})
@@ -3230,7 +3230,7 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 		"worldhearth_caldera":
 			if GameState.is_zone_visited("worldhearth_caldera") or GameState.rift_capacitor_shattered:
 				badges.append({
-					"text": "RIFT-CAPACITOR: %s" % ("SHATTERED ✓ (SKY BREACH OPEN)" if GameState.rift_capacitor_shattered else "SYNDICATE CALDERA CORE"),
+					"text": "GRAND SYNCHRONIZER: %s" % ("SHATTERED ✓ (SKY BREACH OPEN)" if GameState.rift_capacitor_shattered else "SOCIETY CALDERA CORE"),
 					"col": Color("#7BFFAE") if GameState.rift_capacitor_shattered else Color("#FF9470"),
 					"style": "recessed_slate_pill",
 				})

@@ -4,12 +4,12 @@ extends RefCounted
 ## Master Controller for the 4-Act Post-Story Expansion: Operation Synapse ("The Shadow in the Amber").
 ## Loads res://data/quests/operation_synapse.json and manages:
 ##   - Post-Champion unlock (`champion_defeated == true`) & Basalt Haven comms summons
-##   - Act I (The Basalt Tremor): Von Valencius & Rival Vex lab briefing via HD2DDialogueBox -> unlocks Synapse Anomaly Zones
+##   - Act I (The Basalt Tremor): von Valencius & Rival Rory lab briefing via HD2DDialogueBox -> unlocks Synapse Anomaly Zones
 ##   - Act II (Containing the Vanguard): Register >= 10 distinct Swarm bio-forms -> synthesizes Synapse Dampener
 ##   - Act III (The Crusher Gauntlet): Basalt Chasm Chrono-Rift 3-chamber dungeon -> sever 3 Synapse Spires
-##   - Act IV (Severing the Hive Mind): #093 Swarmlord (Lv. 85) climax, wrap-up epilogue, Hive Mind Master Emblem,
+##   - Act IV (Severing the Hive Mind): #093 Swarmlord (Lv. 85) climax, wrap-up epilogue, Synapse Medal,
 ##     and 5 optional Mythic Rift Echo apex hunts (Lv. 88–95) on WorldMapUI
-##   - Rift Biomass drops & Prof. Von Valencius Evolution Item Exchange
+##   - Rift Biomass drops & Prof. von Valencius Evolution Item Exchange
 
 const QUEST_JSON_PATH: String = "res://data/quests/operation_synapse.json"
 const QUEST_ID: String = "operation_synapse"
@@ -146,7 +146,7 @@ static func can_enter_chrono_rift() -> bool:
 
 static func check_unlock_and_sync(show_alert: bool = true) -> bool:
 	## Called automatically on post-Champion save load or Hall of Fame exit.
-	## Does NOT auto-start Operation Synapse until the player talks to Prof. Von Valencius in his Lab.
+	## Does NOT auto-start Operation Synapse until the player talks to Prof. von Valencius in his Lab.
 	if not is_unlocked():
 		return false
 	_ensure_loaded()
@@ -275,7 +275,7 @@ static func resolve_swarmlord_encounter(captured: bool = false) -> Dictionary:
 
 
 static func complete_act4_epilogue() -> Dictionary:
-	## Wrap-up celebration with Prof. Von Valencius & Rival Vex in Basalt Haven -> awards Hive Mind Master Emblem.
+	## Wrap-up celebration with Prof. von Valencius & Rival Rory in Basalt Haven -> awards Synapse Medal.
 	if not is_swarmlord_resolved() or GameState == null:
 		return { "ok": false, "reason": "swarmlord_not_resolved" }
 	# QuestManager pays both the emblem and the credits.
@@ -395,7 +395,7 @@ static func grant_rift_encounter_drops(tier: String = "vanguard") -> Dictionary:
 
 
 static func exchange_rift_biomass(item_id: String) -> Dictionary:
-	## Trades Rift Biomass at Prof. Von Valencius's Lab for Tyranid evolution items.
+	## Trades Rift Biomass at Prof. von Valencius's Lab for Tyranid evolution items.
 	if GameState == null:
 		return { "ok": false, "reason": "no_game_state" }
 	var clean := item_id.strip_edges().to_lower()
@@ -513,7 +513,7 @@ static func run_valencius_lab_briefing(host: Node, player: OverworldPlayer = nul
 			msg = "Your Synapse Dampener is online! Enter the Basalt Chasm Chrono-Rift, sever all 3 Synapse Spires (%d/3 severed), and confront the Swarmlord in the Rift Heart!" % get_severed_spires().size()
 		else:
 			var bm: int = _bag_qty("rift_biomass")
-			msg = "The Chrono-Rift is stable and your Hive Mind Master Emblem gleams! Track the remaining Mythic Rift Echoes on your World Map—and you currently hold %d Rift Biomass ready to trade for evolution stones." % bm
+			msg = "The Chrono-Rift is stable and your Synapse Medal gleams! Track the remaining Mythic Rift Echoes on your World Map—and you currently hold %d Rift Biomass ready to trade for evolution stones." % bm
 		beats.append({
 			"speaker": "PROF. VON VALENCIUS",
 			"portrait_id": "valencius",

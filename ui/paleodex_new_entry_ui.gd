@@ -599,7 +599,7 @@ static func _format_habitat_name(raw_hab: String, era: String) -> String:
 		"route_1", "cycad_trail":
 			return "Cycad Trail"
 		"sparkcrag_city", "sparkcrag":
-			return "Sparkcrag Ridge"
+			return "Galvona Ridge"
 		"amber_marsh", "bogstilt":
 			return "Amber Marsh"
 		"fernwood_canopy", "fernhollow":
@@ -611,7 +611,7 @@ static func _format_habitat_name(raw_hab: String, era: String) -> String:
 		"amber_preserve", "safari_preserve":
 			return "Amber Preserve"
 		"kpg_crater", "worldhearth":
-			return "Worldhearth Ridge"
+			return "Caldera Ridge"
 	if not h.is_empty():
 		return h.replace("_", " ").capitalize()
 	match era.to_lower():

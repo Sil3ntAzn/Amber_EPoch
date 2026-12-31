@@ -1,13 +1,13 @@
 class_name ExtinctionManager
 extends RefCounted
 
-## Extinction Mode (One-Life Permadeath & Obsidian Ossuary Memorial) Manager
+## Extinction Mode (One-Life Permadeath & Bone Cathedral Memorial) Manager
 ## (res://scripts/core/ExtinctionManager.gd).
 ##
 ## Rules enforced when GameState.is_extinction_mode == true:
 ##  - Any player creature reduced to 0 HP is permanently marked `fallen = true` (`is_extinct = true`),
 ##    moved out of active party AND purged from AmberBox storage.
-##  - Automatically inscribes each fallen partner onto the Obsidian Ossuary stone monument
+##  - Automatically inscribes each fallen partner onto the Bone Cathedral stone monument
 ##    with species sprite ID, nickname, level, fallen location, and opponent of defeat.
 ##  - Provides reusable crimson-bronze Extinction HUD badge & Save Card accent helpers
 ##    built strictly from res://assets/ui/paleo_tech/btn_crimson_bronze.png (TEXTURE_FILTER_NEAREST).
@@ -25,7 +25,7 @@ static func mark_creature_fallen(
 	auto_save: bool = true
 ) -> Dictionary:
 	## Permanently marks a 0-HP party partner as `fallen = true`, removes it from party & AmberBox,
-	## and inscribes it onto the Obsidian Ossuary memorial ledger.
+	## and inscribes it onto the Bone Cathedral memorial ledger.
 	if not is_active():
 		return { "ok": false, "reason": "not_extinction_mode" }
 	if GameState.is_simulated_battle(battle_context):
@@ -41,7 +41,7 @@ static func mark_creature_fallen(
 	if zone_key.is_empty():
 		zone_key = str(battle_context.get("habitat_id", GameState.current_zone_id)).strip_edges()
 	if zone_key.is_empty():
-		zone_key = "Ochre Basin"
+		zone_key = "Ochre Town"
 	var opp_name := defeated_by.strip_edges()
 	if opp_name.is_empty():
 		opp_name = str(battle_context.get("trainer_name", "")).strip_edges()
@@ -69,7 +69,7 @@ static func mark_creature_fallen(
 		"recorded_at_unix": int(Time.get_unix_time_from_system()),
 	}
 
-	# Inscribe onto Obsidian Ossuary memorial ledger (deduplicated by uid)
+	# Inscribe onto the Bone Cathedral memorial ledger (deduplicated by uid)
 	var already := false
 	for existing in GameState.extinction_memorial:
 		if str(existing.get("uid", "")) == uid:

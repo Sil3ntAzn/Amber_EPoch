@@ -153,7 +153,7 @@ func _run_all() -> void:
 		"battle_type": "trial",
 		"is_trial_boss": true,
 		"trial_id": "trial_taro",
-		"enemy_trainer_name": "Warden Taro",
+		"enemy_trainer_name": "Warden Monty",
 		"enemy_species_id": "tricerock",
 		"enemy_level": 12,
 		"arena_theme": "ochre_basin",
@@ -172,7 +172,7 @@ func _run_all() -> void:
 		if pb != null and juice != null:
 			_assert_ok(
 				pb.enemy_ai_profile != null and pb.enemy_ai_profile.tier == BossAIProfile.Tier.WARDEN_TACTICAL,
-				"BattleArena auto-resolves BossAIProfile WARDEN_TACTICAL for Warden Taro"
+				"BattleArena auto-resolves BossAIProfile WARDEN_TACTICAL for Warden Monty"
 			)
 			# Verify localized hit-stop never freezes Engine.time_scale
 			juice.impact_super_or_crit()
@@ -337,10 +337,10 @@ func _run_all() -> void:
 
 	# 6. Endgame Systems: ExtinctionManager, BattleTowerManager & DailyGridUI
 	GameState.is_extinction_mode = true
-	var fallen_rec := ExtinctionManager.mark_creature_fallen(1, "Ochre Basin", "Warden Taro", {}, false)
+	var fallen_rec := ExtinctionManager.mark_creature_fallen(1, "Ochre Town", "Warden Monty", {}, false)
 	_assert_ok(
 		bool(fallen_rec.get("ok", false)) and GameState.party.size() == 1 and GameState.extinction_memorial.size() == 1,
-		"ExtinctionManager marks fallen creature, removes from party & records Obsidian Ossuary plaque"
+		"ExtinctionManager marks fallen creature, removes from party & records Bone Cathedral plaque"
 	)
 	GameState.is_extinction_mode = false
 
@@ -379,8 +379,8 @@ func _run_all() -> void:
 	await get_tree().process_frame
 	dlg.open_lines_with_choices([
 		{ "s": "ginkgo", "t": "Welcome to the Kindle Isles! Every fossil holds an ancient resonance waiting to awaken." },
-		{ "s": "ginkgo", "t": "Are you ready to challenge Warden Taro in the Ochre Basin?" },
-	], ["Challenge Taro", "Prepare First"], false)
+		{ "s": "ginkgo", "t": "Are you ready to challenge Warden Monty in the Ochre Town?" },
+	], ["Challenge Monty", "Prepare First"], false)
 	# Verify Hold-to-Fast-Forward boosts CPS by exact 2.5x
 	var base_cps := dlg.get_active_text_speed_cps()
 	TrainerSettings.debug_force_dialogue_fast_forward = true
@@ -415,7 +415,7 @@ func _run_all() -> void:
 	dlg.choice_selected.connect(func(_idx: int, lbl: String) -> void: chosen_sig[0] = lbl)
 	var r5 := dlg.simulate_confirm_input()
 	_assert_ok(
-		r4 == "choices_opened" and r5 == "choice_confirmed" and chosen_sig[0] == "Challenge Taro" and (not dlg.is_open()),
+		r4 == "choices_opened" and r5 == "choice_confirmed" and chosen_sig[0] == "Challenge Monty" and (not dlg.is_open()),
 		"DialogueBox triggers choice modal on final line & confirms cleanly"
 	)
 	TrainerSettings.set_text_speed(orig_text_speed, false)

@@ -81,6 +81,6 @@ func _test_amberlink_hub_placement() -> void:
 	var monitor := hub.find_child("TeamTalonRotomMonitor", true, false) as RotomMonitorEncounter
 	_assert_ok(
 		monitor != null and monitor.position == Vector2(544, 224) and monitor.capture_flag == "rotom_outpost_caught",
-		"Amberlink Hub hosts TeamTalonRotomMonitor at integer (544, 224)"
+		"Central Station hosts TeamTalonRotomMonitor at integer (544, 224)"
 	)
 	hub.free()

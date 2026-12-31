@@ -43,7 +43,7 @@ const FUSION_MASTER_ROSTERS: Dictionary = {
 	},
 	"master_vex_apex": {
 		"trainer_id": "fusion_master_vex_apex",
-		"display_name": "Sovereign Rival Vex",
+		"display_name": "Sovereign Rival Rory",
 		"title": "ARCHIPELAGO APEX",
 		"base_level": 91,
 		"arena_theme": "volcanic",

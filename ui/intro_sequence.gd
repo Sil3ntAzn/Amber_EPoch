@@ -4,7 +4,7 @@ extends Node2D
 ## Letterboxed 2.35:1 HD-2D Starting Intro Sequence for Amber Epoch.
 ## Plays a golden-hour 3D telephoto diorama pan across the Kindle Isles (Three Eras
 ## & the Amber Grid) using CutsceneDirector, then hands off seamlessly into
-## ProfessorIntro (Von Valencius spotlight + Poké Ball send-out + real cry +
+## ProfessorIntro (von Valencius spotlight + Poké Ball send-out + real cry +
 ## Digital Trainer ID -> Aurora's Bedroom 2F).
 
 signal intro_beat_changed(beat_index: int)
@@ -29,7 +29,7 @@ const STORY_CAPTIONS: Array[Dictionary] = [
 	},
 	{
 		"era": "BASALT HAVEN • PALEO-LAB",
-		"text": "Today, Professor Von Valencius awaits a new Scout to claim their first partner.",
+		"text": "Today, Professor von Valencius awaits a new Scout to claim their first partner.",
 		"cam_pos": Vector3(0.0, 2.05, 8.2),
 		"cam_look": Vector3(0.0, 0.90, -8.5),
 		"beat": 3,

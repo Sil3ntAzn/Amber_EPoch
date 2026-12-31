@@ -34,8 +34,8 @@ size = Vector2(44, 24)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "sparkcrag_city"
-display_name = "Sparkcrag City"
-subtitle = "Storm-Glass Metropolis • Skyscraper District & Syndicate HQ"
+display_name = "Galvona City"
+subtitle = "Storm-Glass Metropolis • Skyscraper District & Society HQ"
 era_theme = "Triassic"
 biome_palette = "triassic_town"
 habitat_id = "amber_marsh"
@@ -134,8 +134,8 @@ script = ExtResource("portal")
 target_scene_path = "res://scenes/interiors/SparkcragGuildhall.tscn"
 target_zone_id = "sparkcrag_guildhall"
 target_spawn_id = "entry_door"
-zone_display_name = "SPARKCRAG GUILDHALL"
-habitat_subtitle = "SPARKCRAG • MOVE, RELIC & NAME SERVICES"
+zone_display_name = "GALVONA GUILDHALL"
+habitat_subtitle = "GALVONA • MOVE, RELIC & NAME SERVICES"
 facing_direction = Vector2(0, -1)
 require_interact = true
 target_habitat_id = "obsidian_badlands"
@@ -149,8 +149,8 @@ script = ExtResource("portal")
 target_scene_path = "res://scenes/interiors/ObsidianSyndicateHQ.tscn"
 target_zone_id = "obsidian_syndicate_hq"
 target_spawn_id = "entry_door"
-zone_display_name = "OBSIDIAN SYNDICATE HQ"
-habitat_subtitle = "SPARKCRAG TOWER • EXECUTIVE COMMAND LOBBY"
+zone_display_name = "PRESERVATION SOCIETY HQ"
+habitat_subtitle = "GALVONA TOWER • EXECUTIVE COMMAND LOBBY"
 facing_direction = Vector2(0, -1)
 require_interact = true
 target_habitat_id = "obsidian_badlands"
@@ -179,8 +179,8 @@ hologram_icon = "arena"
 [node name="ObsidianSyndicateHQFacade" parent="YSortEntities" instance=ExtResource("pf_syndicate_hq")]
 position = Vector2(516, 152)
 building_id = "obsidian_syndicate_hq"
-building_title = "OBSIDIAN SYNDICATE HQ"
-plaque_short_label = "SYNDICATE HQ"
+building_title = "PRESERVATION SOCIETY HQ"
+plaque_short_label = "SOCIETY HQ"
 interior_scene_path = "res://scenes/interiors/ObsidianSyndicateHQ.tscn"
 auto_enter_on_step = false
 delegate_door_to_portal = true
@@ -198,11 +198,11 @@ position = Vector2(582, 168)
 script = ExtResource("lore")
 npc_id = "sparkcrag_syndicate_hq_sign"
 dialogue_id = "sparkcrag_syndicate_hq_sign"
-npc_name = "OBSIDIAN SYNDICATE HQ SIGN"
+npc_name = "PRESERVATION SOCIETY HQ SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["OBSIDIAN SYNDICATE HEADQUARTERS — Sparkcrag Spire Tower commanded by Regional Director Kael under Supreme Director Vespera. Executive Lobby, Tactical Holo-Map & Paleo-Tech R&D Wing!"] }
+dialogue_by_act = { 1: ["PRESERVATION SOCIETY HEADQUARTERS — Galvona Spire Tower commanded by Regional Chief Engineer Briggs under Dr. Florence March. Executive Lobby, Tactical Holo-Map & Paleo-Tech R&D Wing!"] }
 
 [node name="SkylineTowerNE" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
 position = Vector2(714, 146)
@@ -217,7 +217,7 @@ position = Vector2(228, 224)
 script = ExtResource("building")
 building_preset = "med_bay"
 building_id = "sparkcrag_med_bay"
-building_title = "SPARKCRAG MED-BAY"
+building_title = "GALVONA MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
@@ -226,7 +226,7 @@ position = Vector2(644, 214)
 script = ExtResource("building")
 building_preset = "tech_mart"
 building_id = "sparkcrag_tech_mart"
-building_title = "SPARKCRAG TRADING POST"
+building_title = "GALVONA TRADING POST"
 interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 hologram_icon = "mart"
 
@@ -241,7 +241,7 @@ script = ExtResource("gate")
 gate_id = "sparkcrag_caldera_trial1_gate"
 required_flag = ""
 required_trials_count = 1
-blocked_message = "Earn Warden Taro's Trial 1 Emblem (and Sonic Breaker!) before venturing east into Caldera Flats!"
+blocked_message = "Earn Warden Monty's Trial 1 Emblem (and Sonic Breaker!) before venturing east into Caldera Flats!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/CalderaTrial1Gate"]
 shape = SubResource("Rect_3")
@@ -249,9 +249,9 @@ shape = SubResource("Rect_3")
 [node name="SparkcragCityGuide" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(346, 248)
 script = ExtResource("lore")
-npc_name = "Sparkcrag Metropolis Guide"
+npc_name = "Galvona Metropolis Guide"
 prop_style = "holo_kiosk"
-dialogue_by_act = { 1: ["SPARKCRAG CITY — The Kindle Isles Skyscraper Metropolis! North Avenue features Warden Taro's Triassic Circuit Annex & Obsidian Syndicate HQ Tower; South Boulevard links Basalt Heights, Sparkcrag Guildhall & Kindle Commerce Plaza!"], 2: ["Check the Research Board on Grand Plaza to claim Paleodex rewards, or challenge Regional Director Kael's executives inside Obsidian Syndicate HQ!"], 3: ["All of Sparkcrag City's skyscrapers blaze in gold for your Apex Cup run, Challenger!"] }
+dialogue_by_act = { 1: ["GALVONA CITY — The Kindle Isles Skyscraper Metropolis! North Avenue features Warden Monty's Triassic Circuit Annex & Preservation Society HQ Tower; South Boulevard links Basalt Heights, Galvona Guildhall & Kindle Commerce Plaza!"], 2: ["Check the Research Board on Grand Plaza to claim Paleodex rewards, or challenge Regional Chief Engineer Briggs's executives inside Preservation Society HQ!"], 3: ["All of Galvona City's skyscrapers blaze in gold for your Apex Cup run, Challenger!"] }
 
 [node name="CinderPechaTreeSparkcrag" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(96, 368)
@@ -279,7 +279,7 @@ position = Vector2(280, 404)
 script = ExtResource("stall")
 stall_id = "sparkcrag_berry_stall"
 botanist_name = "Berry Master Orlo"
-stall_title = "SPARKCRAG BERRY & SAP STALL"
+stall_title = "GALVONA BERRY & SAP STALL"
 facing_dir = Vector2(0, 1)
 
 [node name="SparkcragCondoTowerSW" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
@@ -326,12 +326,12 @@ npc_name = "WIND-WHEEL GENERATOR SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["WIND-WHEEL GENERATOR HOUSE — Harnesses cliffside storm-glass updrafts to power Sparkcrag's Skyscrapers, Trading Post & Arena!"] }
+dialogue_by_act = { 1: ["WIND-WHEEL GENERATOR HOUSE — Harnesses cliffside storm-glass updrafts to power Galvona's Skyscrapers, Trading Post & Arena!"] }
 
 [node name="SparkcragGuildhallFacade" parent="YSortEntities" instance=ExtResource("pf_guildhall")]
 position = Vector2(484, 384)
 building_id = "sparkcrag_guildhall"
-building_title = "SPARKCRAG GUILDHALL"
+building_title = "GALVONA GUILDHALL"
 plaque_short_label = "GUILDHALL"
 interior_scene_path = "res://scenes/interiors/SparkcragGuildhall.tscn"
 auto_enter_on_step = false
@@ -350,11 +350,11 @@ position = Vector2(540, 394)
 script = ExtResource("lore")
 npc_id = "sparkcrag_guildhall_sign"
 dialogue_id = "sparkcrag_guildhall_sign"
-npc_name = "SPARKCRAG GUILDHALL SIGN"
+npc_name = "GALVONA GUILDHALL SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["SPARKCRAG GUILDHALL (Fuse Crucible Courtyard) — Elder Kael (Move Relearner), Sera (Relic & Plate Appraiser), and Bram (Name Rater)!"] }
+dialogue_by_act = { 1: ["GALVONA GUILDHALL (Fuse Crucible Courtyard) — Elder Morris (Move Relearner), Webb (Relic & Plate Appraiser), and Bram (Name Rater)!"] }
 
 [node name="GagF11Sign" parent="YSortEntities" instance=ExtResource("gag_interact")]
 position = Vector2(364, 396)

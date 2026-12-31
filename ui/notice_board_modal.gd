@@ -749,7 +749,7 @@ static func compact_facility_pill_meta(raw_entry: String) -> Dictionary:
 		return {
 			"label": "FERRY",
 			"accent": Color("#5CAEF2"),
-			"desc": "Harbor pier linking Basalt Haven directly to Tideglass Cove.",
+			"desc": "Harbor pier linking Basalt Haven directly to Port Nautilus.",
 		}
 	if lo.contains("amberbox"):
 		return {
@@ -768,13 +768,13 @@ static func compact_facility_pill_meta(raw_entry: String) -> Dictionary:
 	if lo.contains("museum") or lo.contains("appraiser"):
 		return { "label": "MUSEUM", "accent": Color("#E8C468"), "desc": "Prehistoric specimen exhibits & rare shard appraisal." }
 	if lo.contains("guildhall"):
-		return { "label": "GUILDHALL", "accent": Color("#E0A852"), "desc": "Sparkcrag Guildhall — move, ability & held-relic tuning." }
+		return { "label": "GUILDHALL", "accent": Color("#E0A852"), "desc": "Galvona Guildhall — move, ability & held-relic tuning." }
 	if lo.contains("excavation") or lo.contains("guild"):
 		return { "label": "DIG GUILD", "accent": Color("#D69C54"), "desc": "Paleo-Excavation headquarters & cavern dig supplies." }
 	if lo.contains("apricorn"):
 		return { "label": "APRICORN", "accent": Color("#F49336"), "desc": "Apricorn Island workshop — craft custom specialty Poké Balls." }
 	if lo.contains("stadium") or lo.contains("arena") or lo.contains("league"):
-		return { "label": "ARENA", "accent": Color("#FF6B52"), "desc": "Official Apex Trial stadium & Warden challenge floor." }
+		return { "label": "ARENA", "accent": Color("#FF6B52"), "desc": "Official Warden Trial stadium & Warden challenge floor." }
 	if lo.contains("sanctum") or lo.contains("council") or lo.contains("lodge"):
 		return { "label": "HALL", "accent": Color("#B69CFF"), "desc": "Historic assembly hall & elder lore archives." }
 	if lo.contains("herbalist") or lo.contains("berry"):
@@ -782,7 +782,7 @@ static func compact_facility_pill_meta(raw_entry: String) -> Dictionary:
 	if lo.contains("player") and lo.contains("house"):
 		return { "label": "HOME", "accent": Color("#F4A236"), "desc": "Your family home — Mom heals your party & serves warm meals!" }
 	if lo.contains("vex") or lo.contains("rival"):
-		return { "label": "VEX'S", "accent": Color("#E8657A"), "desc": "Rival Vex's house across the Basalt Haven village green." }
+		return { "label": "RORY'S", "accent": Color("#E8657A"), "desc": "Rival Rory's house across the Basalt Haven village green." }
 	if lo.contains("pier"):
 		return { "label": "PIER", "accent": Color("#5CAEF2"), "desc": "Quiet coastal pier — cast a rod for water-type species!" }
 	if lo.contains("cottage"):

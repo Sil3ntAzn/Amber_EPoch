@@ -72,7 +72,7 @@ const TOWER_TRAINER_NAMES: Array[String] = [
 	"Chrono-Tactician Lira",
 	"Basalt Ranger Dax",
 	"Paleo-Analyst Miri",
-	"Storm-Knight Orin",
+	"Storm-Knight Conrad",
 	"Amber Veteran Talia",
 ]
 
@@ -703,17 +703,17 @@ func end_factory_run(reason: String = "completed", auto_save: bool = false) -> D
 # ==============================================================================
 
 const WARDEN_TOURNAMENT_ROSTER: Array[Dictionary] = [
-	{ "id": "warden_taro", "name": "Warden Taro", "title": "Ochre Basin Basalt Warden", "ace": "tricerock", "team": ["sapshell", "trilobug", "tricerock"], "postgame": false },
-	{ "id": "warden_mirei", "name": "Warden Mirei", "title": "Sparkcrag Volt Warden", "ace": "fulgurops", "team": ["pteravolt", "ankylith", "fulgurops"], "postgame": false },
-	{ "id": "warden_garrick", "name": "Warden Garrick", "title": "Ashcradle Caldera Warden", "ace": "ashenmaw", "team": ["velorix", "tricerock", "ashenmaw"], "postgame": false },
-	{ "id": "warden_soren", "name": "Warden Soren", "title": "Bogstilt Mire Warden", "ace": "resinmaw", "team": ["sapshell", "tentacruel", "resinmaw"], "postgame": false },
-	{ "id": "warden_yara", "name": "Warden Yara", "title": "Tideglass Reef Warden", "ace": "monsoodon", "team": ["lutrickle", "nautilore", "monsoodon"], "postgame": false },
-	{ "id": "warden_cael", "name": "Warden Cael", "title": "Frosthearth Glacier Warden", "ace": "cryodon", "team": ["cryobreon", "weavile", "cryodon"], "postgame": false },
-	{ "id": "warden_orin", "name": "Warden Orin", "title": "Cycad Spire Canopy Warden", "ace": "cycadwing", "team": ["amberglow", "cradily", "cycadwing"], "postgame": false },
-	{ "id": "warden_draka", "name": "Warden Draka", "title": "Drakeperch Apex Warden", "ace": "spinosurge", "team": ["aggron", "haxorus", "spinosurge"], "postgame": false },
-	{ "id": "warden_aurelius", "name": "Grand Warden Aurelius", "title": "Geyserwind Elder", "ace": "gildodon", "team": ["gildodon", "spinosurge", "aerodactyl"], "postgame": false },
-	{ "id": "rival_vex", "name": "Rival Vex", "title": "Kindle Isles Challenger", "ace": "spinosurge", "team": ["aerodactyl", "fulgurops", "spinosurge"], "postgame": false },
-	{ "id": "guest_vespera", "name": "Director Vespera", "title": "Post-Game Champion Guest", "ace": "tyranitar", "team": ["tyranitar", "gildodon", "ashenmaw"], "postgame": true },
+	{ "id": "warden_taro", "name": "Warden Monty", "title": "Ochre Town Basalt Warden", "ace": "tricerock", "team": ["sapshell", "trilobug", "tricerock"], "postgame": false },
+	{ "id": "warden_mirei", "name": "Warden Winnie", "title": "Galvona Volt Warden", "ace": "fulgurops", "team": ["pteravolt", "ankylith", "fulgurops"], "postgame": false },
+	{ "id": "warden_garrick", "name": "Warden Hector", "title": "Kilnwick Caldera Warden", "ace": "ashenmaw", "team": ["velorix", "tricerock", "ashenmaw"], "postgame": false },
+	{ "id": "warden_soren", "name": "Warden Agatha", "title": "Bogstilt Mire Warden", "ace": "resinmaw", "team": ["sapshell", "tentacruel", "resinmaw"], "postgame": false },
+	{ "id": "warden_yara", "name": "Warden Marina", "title": "Nautilus Reef Warden", "ace": "monsoodon", "team": ["lutrickle", "nautilore", "monsoodon"], "postgame": false },
+	{ "id": "warden_cael", "name": "Warden Ingrid", "title": "Whitecap Village Glacier Warden", "ace": "cryodon", "team": ["cryobreon", "weavile", "cryodon"], "postgame": false },
+	{ "id": "warden_orin", "name": "Warden Basil", "title": "Cycadia Canopy Warden", "ace": "cycadwing", "team": ["amberglow", "cradily", "cycadwing"], "postgame": false },
+	{ "id": "warden_draka", "name": "Warden Ramona", "title": "Pteros Peak Warden", "ace": "spinosurge", "team": ["aggron", "haxorus", "spinosurge"], "postgame": false },
+	{ "id": "warden_aurelius", "name": "Grand Warden Ernest", "title": "Geyserwind Elder", "ace": "gildodon", "team": ["gildodon", "spinosurge", "aerodactyl"], "postgame": false },
+	{ "id": "rival_vex", "name": "Rival Rory", "title": "Kindle Isles Challenger", "ace": "spinosurge", "team": ["aerodactyl", "fulgurops", "spinosurge"], "postgame": false },
+	{ "id": "guest_vespera", "name": "Dr. March", "title": "Post-Game Champion Guest", "ace": "tyranitar", "team": ["tyranitar", "gildodon", "ashenmaw"], "postgame": true },
 	{ "id": "guest_kronos", "name": "Tycoon Kronos", "title": "Battle Tower Champion Guest", "ace": "haxorus", "team": ["haxorus", "fulgurops", "monsoodon"], "postgame": true },
 ]
 
@@ -727,13 +727,13 @@ var catch_evolve_roster_log: Array[String] = []
 
 
 const CATCH_EVOLVE_STARTER_POOL: Array[Dictionary] = [
-	{ "id": "ce_taro",    "name": "Warden Taro",    "title": "Basalt Seed #2", "starter": "trilobug",  "evolved": "tricerock",  "ace": "tricerock" },
-	{ "id": "ce_mirei",   "name": "Warden Mirei",   "title": "Volt Seed #3",   "starter": "pteravolt", "evolved": "fulgurops",  "ace": "fulgurops" },
-	{ "id": "ce_garrick", "name": "Warden Garrick", "title": "Caldera Seed #4","starter": "velorix",   "evolved": "ashenmaw",   "ace": "ashenmaw" },
-	{ "id": "ce_vex",     "name": "Rival Vex",      "title": "Circuit Seed #5","starter": "ankylith",  "evolved": "spinosurge", "ace": "spinosurge" },
-	{ "id": "ce_soren",   "name": "Warden Soren",   "title": "Mire Seed #6",   "starter": "sapshell",  "evolved": "resinmaw",   "ace": "resinmaw" },
-	{ "id": "ce_yara",    "name": "Warden Yara",    "title": "Reef Seed #7",   "starter": "ottebble",  "evolved": "enhydrug",   "ace": "monsoodon" },
-	{ "id": "ce_cael",    "name": "Warden Cael",    "title": "Glacier Seed #8","starter": "ambree",    "evolved": "cryobreon",  "ace": "cryodon" },
+	{ "id": "ce_taro",    "name": "Warden Monty",    "title": "Basalt Seed #2", "starter": "trilobug",  "evolved": "tricerock",  "ace": "tricerock" },
+	{ "id": "ce_mirei",   "name": "Warden Winnie",   "title": "Volt Seed #3",   "starter": "pteravolt", "evolved": "fulgurops",  "ace": "fulgurops" },
+	{ "id": "ce_garrick", "name": "Warden Hector", "title": "Caldera Seed #4","starter": "velorix",   "evolved": "ashenmaw",   "ace": "ashenmaw" },
+	{ "id": "ce_vex",     "name": "Rival Rory",      "title": "Circuit Seed #5","starter": "ankylith",  "evolved": "spinosurge", "ace": "spinosurge" },
+	{ "id": "ce_soren",   "name": "Warden Agatha",   "title": "Mire Seed #6",   "starter": "sapshell",  "evolved": "resinmaw",   "ace": "resinmaw" },
+	{ "id": "ce_yara",    "name": "Warden Marina",    "title": "Reef Seed #7",   "starter": "ottebble",  "evolved": "enhydrug",   "ace": "monsoodon" },
+	{ "id": "ce_cael",    "name": "Warden Ingrid",    "title": "Glacier Seed #8","starter": "ambree",    "evolved": "cryobreon",  "ace": "cryodon" },
 ]
 
 

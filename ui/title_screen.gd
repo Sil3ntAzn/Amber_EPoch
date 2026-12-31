@@ -960,7 +960,7 @@ func _sync_postgame_title_decor() -> void:
 	_has_fusion_helix_aura = has_helix
 	if is_instance_valid(_logo_subtitle):
 		if is_sov:
-			_logo_subtitle.text = "★ PRIME SOVEREIGN · FUSION HELIX ★"
+			_logo_subtitle.text = "★ EPOCH CHAMPION · FUSION HELIX ★"
 			_logo_subtitle.add_theme_color_override("font_color", COL_AMBER_BRIGHT)
 		else:
 			_logo_subtitle.text = "MESOZOIC PALEO-TECH EDITION"

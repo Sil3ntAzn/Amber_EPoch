@@ -17,9 +17,9 @@
       "act": 1,
       "map_pos": [18, 82],
       "size_tiles": [32, 28],
-      "description": "Starting Mesozoic research village surrounded by giant cycads. Home to Prof. Von Valencius's Paleo Lab, Thermal Healing Shrine, and Rival Kael.",
+      "description": "Starting Mesozoic research village surrounded by giant cycads. Home to Prof. von Valencius's Paleo Lab, Thermal Healing Shrine, and Rival Rory.",
       "gym": null,
-      "landmarks": ["Prof. Von Valencius's Paleo Lab", "Thermal Healing Shrine", "Carved Amber Stele"],
+      "landmarks": ["Prof. von Valencius's Paleo Lab", "Thermal Healing Shrine", "Carved Amber Stele"],
       "connections": ["route_19", "fossil_arch_bridge"]
     },
     {
@@ -194,7 +194,7 @@
     {"id": "route_6_monsoon_hollow", "name": "Route 6 — Monsoon Hollow", "biome": "giant_fern_basin", "from": "driftveil_quarry_city", "to": "mistralton_aerie_city", "lv_range": [28, 33], "hidden_grotto": true},
     {"id": "route_7_sky_meadow", "name": "Route 7 — Pterosaur Sky Meadow", "biome": "highland_meadow", "from": "mistralton_aerie_city", "to": "icirrus_glacier_city", "lv_range": [34, 38], "hidden_grotto": true},
     {"id": "route_8_glacial_mire", "name": "Route 8 — Permafrost Mire", "biome": "glacial_tundra", "from": "icirrus_glacier_city", "to": "tubeline_fossil_bridge", "lv_range": [39, 43], "hidden_grotto": false},
-    {"id": "route_9_obsidian_way", "name": "Route 9 — Syndicate Highway", "biome": "volcanic_obsidian_crater", "from": "icirrus_glacier_city", "to": "opelucid_epoch_city", "lv_range": [42, 46], "hidden_grotto": true},
+    {"id": "route_9_obsidian_way", "name": "Route 9 — Society Highway", "biome": "volcanic_obsidian_crater", "from": "icirrus_glacier_city", "to": "opelucid_epoch_city", "lv_range": [42, 46], "hidden_grotto": true},
     {"id": "route_11_gondwana_pass", "name": "Route 11 — Gondwana Root Pass", "biome": "giant_fern_basin", "from": "opelucid_epoch_city", "to": "lacunosa_crater_town", "lv_range": [44, 48], "hidden_grotto": false},
     {"id": "route_12_amber_ridge", "name": "Route 12 — Sunlit Amber Ridge", "biome": "highland_meadow", "from": "lacunosa_crater_town", "to": "undella_reef_town", "lv_range": [45, 49], "hidden_grotto": false},
     {"id": "route_13_basalt_cliffs", "name": "Route 13 — Basalt Sea Cliffs", "biome": "panthalassic_coast", "from": "lentimas_ash_town", "to": "undella_reef_town", "lv_range": [36, 42], "hidden_grotto": true},
@@ -264,7 +264,7 @@
       "map_pos": [76, 15],
       "act": 3,
       "encounter_lv": 68,
-      "unlock_condition": "Descend into the meteorite forest crater where Director Vespera tapped the Extinction Core."
+      "unlock_condition": "Descend into the meteorite forest crater where Dr. March tapped the Extinction Core."
     },
     {
       "id": "sanctuary_gondwaroot",

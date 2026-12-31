@@ -26,7 +26,7 @@ const DEFAULT_NORMAL_CPS: float = 38.0
 var characters: Dictionary = {}
 var tokens: Dictionary = {
 	"player": "Scout",
-	"rival": "Vex",
+	"rival": "Rory",
 	"pip": "Pyroraptor",
 	"rival_pip": "Voltraptor",
 }

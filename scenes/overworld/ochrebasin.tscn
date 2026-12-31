@@ -29,8 +29,8 @@ size = Vector2(72, 16)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "ochrebasin"
-display_name = "Ochrebasin"
-subtitle = "The Basin Crossroads • Apex Trial #1 (Warden Taro)"
+display_name = "Ochre Town"
+subtitle = "The Basin Crossroads • Warden Trial #1 (Warden Monty)"
 era_theme = "Triassic"
 biome_palette = "triassic_town"
 habitat_id = "amber_marsh"
@@ -112,7 +112,7 @@ position = Vector2(228, 140)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "ochrebasin_trial_01_taro"
-building_title = "APEX TRIAL #1: WARDEN TARO"
+building_title = "WARDEN TRIAL #1: WARDEN MONTY"
 interior_scene_path = "res://overworld/interiors/apex_trial_1.tscn"
 target_trial_id = "trial_01_taro"
 hologram_icon = "arena"
@@ -122,7 +122,7 @@ position = Vector2(128, 240)
 script = ExtResource("building")
 building_preset = "med_bay"
 building_id = "ochrebasin_med_bay"
-building_title = "OCHREBASIN MED-BAY"
+building_title = "OCHRE TOWN MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
@@ -131,14 +131,14 @@ position = Vector2(484, 148)
 script = ExtResource("building")
 building_preset = "tech_mart"
 building_id = "ochrebasin_tech_mart"
-building_title = "OCHREBASIN TECH-MART"
+building_title = "OCHRE TOWN TECH-MART"
 interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 hologram_icon = "mart"
 
 [node name="SparkcragResearchBoard" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(462, 260)
 script = ExtResource("research")
-kiosk_title = "OCHREBASIN TOWN QUEST & RESEARCH BOARD"
+kiosk_title = "OCHRE TOWN TOWN QUEST & RESEARCH BOARD"
 
 [node name="AmberSpineTrial1Gate" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(352, 46)
@@ -146,7 +146,7 @@ script = ExtResource("gate")
 gate_id = "ochrebasin_amber_spine_gate"
 required_flag = "apex_trial_1_cleared"
 required_trials_count = 1
-blocked_message = "Earn Emblem #1 from Warden Taro inside Ochrebasin's Apex Trial #1 Arena before heading north to Amber Spine Pass!"
+blocked_message = "Earn Emblem #1 from Warden Monty inside Ochre Town's Warden Trial #1 Arena before heading north to Amber Spine Pass!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/AmberSpineTrial1Gate"]
 shape = SubResource("Rect_Gate")
@@ -156,11 +156,11 @@ position = Vector2(306, 280)
 script = ExtResource("lore")
 npc_id = "ochrebasin_town_sign"
 dialogue_id = "ochrebasin_town_sign"
-npc_name = "OCHREBASIN SIGN"
+npc_name = "OCHRE TOWN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["OCHREBASIN — First Quarry Hub north of Route 1! Visit the Excavation Guildhouse & Fossil Appraiser, rest at the Med-Bay, forge Apricorn Pokeballs, and face Warden Taro! West leads to Sparkcrag City; North climbs Amber Spine Pass to Fernhollow."] }
+dialogue_by_act = { 1: ["OCHRE TOWN — First Quarry Hub north of Route 1! Visit the Excavation Guildhouse & Fossil Appraiser, rest at the Med-Bay, forge Apricorn Pokeballs, and face Warden Monty! West leads to Galvona City; North climbs Amber Spine Pass to Fernhollow."] }
 
 [node name="OchrebasinQuarryGuide" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(400, 284)
@@ -174,11 +174,11 @@ enable_ambient_bark = true
 ambient_bark_text = "Check the Med-Bay Quest Board for fresh quarry bounties!"
 dialogue_by_act = {
 	1: [
-		"Welcome to Ochrebasin! Our Med-Bay has a full heal tray and a Town Quest Board with starter bounties.",
-		"Stock up on Amber Orbs, Potions, Antidotes, and Repels at the Tech-Mart before facing Warden Taro!",
+		"Welcome to Ochre Town! Our Med-Bay has a full heal tray and a Town Quest Board with starter bounties.",
+		"Stock up on Amber Orbs, Potions, Antidotes, and Repels at the Tech-Mart before facing Warden Monty!",
 	],
 	2: ["You earned the Basalt Emblem! The northern road to Amber Spine Pass is wide open."],
-	3: ["Ochrebasin's quarry crews still cheer whenever your name comes up!"],
+	3: ["Ochre Town's quarry crews still cheer whenever your name comes up!"],
 }
 
 [node name="OchrebasinTrialScout" type="StaticBody2D" parent="YSortEntities"]
@@ -190,11 +190,11 @@ npc_name = "Trial Scout Lena"
 character_role_hint = "trial_guide"
 prop_style = "npc"
 enable_ambient_bark = true
-ambient_bark_text = "Warden Taro's Rock-types hate Water and Grass moves!"
+ambient_bark_text = "Warden Monty's Rock-types hate Water and Grass moves!"
 dialogue_by_act = {
-	1: ["Warden Taro's Basalt Stadium (Rock/Fire) sits up on the NW canyon mesa. Step on the three amber conduit plates inside to lower the gate!"],
-	2: ["Heard you beat Warden Taro! Head north through Amber Spine Pass to Fernhollow's Wheelworks, or west into Sparkcrag City's skyscraper district!"],
-	3: ["From Ochrebasin's quarry all the way to the Apex Cup—keep pushing!"],
+	1: ["Warden Monty's Basalt Stadium (Rock/Fire) sits up on the NW canyon mesa. Step on the three amber conduit plates inside to lower the gate!"],
+	2: ["Heard you beat Warden Monty! Head north through Amber Spine Pass to Fernhollow's Wheelworks, or west into Galvona City's skyscraper district!"],
+	3: ["From Ochre Town's quarry all the way to the Apex Cup—keep pushing!"],
 }
 
 [node name="OchrebasinPlazaBench" type="StaticBody2D" parent="YSortEntities"]
@@ -221,7 +221,7 @@ behavior = "sniff"
 elevation_m = 0.0
 sprite_height_m = 0.78
 facing_flip_h = true
-flavor_lines = PackedStringArray("A shiny-shelled Trilobug taps its feelers along Ochrebasin's warm sandstone pavers!", "Local miners treat Trilobug as good luck charms for spotting fossil veins.")
+flavor_lines = PackedStringArray("A shiny-shelled Trilobug taps its feelers along Ochre Town's warm sandstone pavers!", "Local miners treat Trilobug as good luck charms for spotting fossil veins.")
 
 [node name="ExcavationGuildhouse" parent="YSortEntities" instance=ExtResource("excavation_guildhouse")]
 position = Vector2(152, 396)
@@ -268,29 +268,29 @@ npc_name = "BASALT STADIUM SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["BASALT STADIUM — Apex Trial I led by Warden Taro (Basalt · Rock / Fire)."] }
+dialogue_by_act = { 1: ["BASALT STADIUM — Warden Trial I led by Warden Monty (Basalt · Rock / Fire)."] }
 
 [node name="OchrebasinMedBaySign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(184, 248)
 script = ExtResource("lore")
 npc_id = "ochrebasin_medbay_sign"
 dialogue_id = "ochrebasin_medbay_sign"
-npc_name = "OCHREBASIN MED-BAY SIGN"
+npc_name = "OCHRE TOWN MED-BAY SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["OCHREBASIN MED-BAY — Free Partner Healing, AmberBox & Regional Quest Board."] }
+dialogue_by_act = { 1: ["OCHRE TOWN MED-BAY — Free Partner Healing, AmberBox & Regional Quest Board."] }
 
 [node name="OchrebasinMartSign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(538, 156)
 script = ExtResource("lore")
 npc_id = "ochrebasin_mart_sign"
 dialogue_id = "ochrebasin_mart_sign"
-npc_name = "OCHREBASIN TECH-MART SIGN"
+npc_name = "OCHRE TOWN TECH-MART SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["OCHREBASIN TECH-MART — Pokeballs, Potions, Antidotes, Repels & Quarry Gear."] }
+dialogue_by_act = { 1: ["OCHRE TOWN TECH-MART — Pokeballs, Potions, Antidotes, Repels & Quarry Gear."] }
 
 [node name="GagShadyFossilSalesman" parent="YSortEntities" instance=ExtResource("gag_interact")]
 position = Vector2(642, 448)
@@ -303,7 +303,7 @@ npc_id = "basalt_botanist"
 dialogue_id = "basalt_botanist"
 stall_id = "ochrebasin_berry_stall"
 botanist_name = "Botanist Tala"
-stall_title = "OCHREBASIN BERRY & SAP STALL"
+stall_title = "OCHRE TOWN BERRY & SAP STALL"
 facing_dir = Vector2(0, 1)
 
 [node name="OchrebasinApricornSmithy" parent="YSortEntities" instance=ExtResource("apricorn_smithy")]

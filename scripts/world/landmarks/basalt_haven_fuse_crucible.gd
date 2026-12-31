@@ -2,10 +2,10 @@ class_name BasaltHavenFuseCrucible
 extends LandmarkStageBase
 
 ## Act 1 — The Fuse Crucible (res://scenes/landmarks/BasaltHaven_FuseCrucible.tscn).
-## Professor Ginkgo's paleo-tech Fusion Crucible lab:
-##  - Triggers Team Talon's early raid to steal the Ancient Spark Core
+## Professor Buckland's paleo-tech Fusion Crucible lab:
+##  - Triggers Preservation Society's early raid to steal the Ancient Spark Core
 ##  - Introduces the first Fusion Anomaly encounter (Kindlony + Velorix)
-##  - Runs a 2-Stage Rival Vex Team-Up sequence (Stage 1: 2v2 vs Talon Grunts,
+##  - Runs a 2-Stage Rival Rory Team-Up sequence (Stage 1: 2v2 vs Talon Grunts,
 ##    Stage 2: Stabilize/Battle the Fusion Anomaly) persisting cleanly in QuestManager!
 
 signal raid_stage_changed(stage_index: int)
@@ -30,14 +30,14 @@ func _ready() -> void:
 		raid_stage = int(QuestManager.get_poi_flag("fuse_crucible_raid_stage", 0))
 		if raid_stage == 2 and GameState != null and bool(GameState.get_flag("fuse_crucible_stage2_cleared", false)) and not bool(QuestManager.get_poi_flag("fuse_crucible_cleared", false)):
 			complete_crucible_raid()
-			show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", "The Ancient Spark Core is safe thanks to you and Vex! Head north to Sparkcrag Caverns to cut off the Syndicate's excavation rig.")
+			show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", "The Ancient Spark Core is safe thanks to you and Rory! Head north to Galvona Caverns to cut off the Society's excavation rig.")
 		elif raid_stage == 0 and not QuestManager.is_quest_completed("msq_act1_fuse_crucible"):
 			QuestManager.start_quest("msq_act1_fuse_crucible", false)
 	_refresh_crucible_hint_bar()
 
 
 func _refresh_crucible_hint_bar() -> void:
-	var step_txt := "[E] REPEL SYNDICATE RAID" if raid_stage <= 0 else ("[E] STABILIZE FUSION ANOMALY" if raid_stage == 1 else ("[E] SECURE SPARK CORE" if raid_stage == 2 else "[E] INSPECT SPARK CORE"))
+	var step_txt := "[E] REPEL SOCIETY RAID" if raid_stage <= 0 else ("[E] STABILIZE FUSION ANOMALY" if raid_stage == 1 else ("[E] SECURE SPARK CORE" if raid_stage == 2 else "[E] INSPECT SPARK CORE"))
 	add_action_hint_bar("%s  ·  [T] EVIOLITE CHEST  ·  [ESC] EXIT" % step_txt)
 
 
@@ -61,7 +61,7 @@ func _get_default_env_colors() -> Dictionary:
 
 
 func _build_landmark_geometry() -> void:
-	## Prof. Ginkgo's Warm Sunlit Paleo-Tech Fuse Crucible Lab — unified with Prof. Valencius's Lab!
+	## Prof. Buckland's Warm Sunlit Paleo-Tech Fuse Crucible Lab — unified with Prof. Valencius's Lab!
 	var oak_mat := make_px_mat("res://assets/interiors/house_soft_oak_floor.png", Color("#F2E6D2"), Vector3(6.5, 5.2, 1.0), 0.88)
 	var deck_mat := make_px_mat("res://assets/interiors/lab_center_stone_tile.png", Color("#D8D4CC"), Vector3(4.5, 3.8, 1.0), 0.86)
 	var wall_mat := HD2DEnvironment.make_interior_plaster_mat(Color(0.84, 0.78, 0.68))
@@ -171,7 +171,7 @@ func _build_landmark_geometry() -> void:
 	# Overworld Relic Chest: Eviolite (Amber Nucleus) vaulted in the east paleo-tech alcove!
 	spawn_relic_chest("eviolite", "chest_fuse_crucible_eviolite", Vector3(4.2, 0.0, 1.8))
 
-	# Actors: Player, Rival Vex, Prof. Ginkgo, Team Talon Grunts, and First Fusion Anomaly!
+	# Actors: Player, Rival Rory, Prof. Buckland, Preservation Society Grunts, and First Fusion Anomaly!
 	spawn_player_at(Vector3(-1.3, 0.0, 2.4), 3)
 	_vex_sprite = spawn_character_3d("rival_vex", Vector3(1.3, 0.0, 2.4), 3, 1.50)
 	_ginkgo_sprite = spawn_character_3d("prof_ginkgo", Vector3(-3.2, 0.0, -1.2), 0, 1.52)
@@ -189,23 +189,23 @@ func _on_landmark_process(delta: float) -> void:
 
 
 func trigger_talon_raid_stage_1(do_scene_change: bool = false) -> Dictionary:
-	## Stage 1 of the Rival Vex Team-Up: 2v2 defense vs Obsidian Syndicate Raiders targeting the Ancient Spark Core!
+	## Stage 1 of the Rival Rory Team-Up: 2v2 defense vs Preservation Society Raiders targeting the Ancient Spark Core!
 	if not do_scene_change:
 		raid_stage = maxi(raid_stage, 1)
 		if QuestManager != null:
 			QuestManager.set_poi_flag("fuse_crucible_raid_stage", 1)
 			QuestManager.set_quest_progress("msq_act1_fuse_crucible", 1, 1, true)
-	var rname: String = GameState.get_rival_name() if GameState != null else "Vex"
+	var rname: String = GameState.get_rival_name() if GameState != null else "Rory"
 	show_bronze_dialogue(
 		"RIVAL %s" % rname.to_upper(),
 		"[TEAM-UP STAGE 1 / 2]",
-		"Syndicate raiders are after Prof. Von Valencius's Ancient Spark Core! Back me up—let's drop these grunts together!"
+		"Society raiders are after Prof. von Valencius's Ancient Spark Core! Back me up—let's drop these grunts together!"
 	)
 	var bctx := {
 		"mode": "trainer",
 		"is_doubles": true,
 		"trainer_id": "talon_crucible_raid_stage1",
-		"trainer_name": "Obsidian Syndicate Raiders (with Rival %s)" % rname,
+		"trainer_name": "Preservation Society Raiders (with Rival %s)" % rname,
 		"partner_name": "Rival %s" % rname,
 		"arena_theme": "storm_glass_deck",
 		"battle_bgm": "battle_syndicate_grunt",
@@ -225,7 +225,7 @@ func trigger_talon_raid_stage_1(do_scene_change: bool = false) -> Dictionary:
 
 
 func trigger_fusion_anomaly_stage_2(do_scene_change: bool = false) -> Dictionary:
-	## Stage 2 of the Rival Vex Team-Up: Syndicate siphon ruptures -> First Fusion Anomaly unleashed!
+	## Stage 2 of the Rival Rory Team-Up: Society siphon ruptures -> First Fusion Anomaly unleashed!
 	if is_instance_valid(_anomaly_sprite):
 		_anomaly_sprite.visible = true
 	if not do_scene_change:
@@ -233,7 +233,7 @@ func trigger_fusion_anomaly_stage_2(do_scene_change: bool = false) -> Dictionary
 		if QuestManager != null:
 			QuestManager.set_poi_flag("fuse_crucible_raid_stage", 2)
 			QuestManager.set_quest_progress("msq_act1_fuse_crucible", 2, 2, true)
-	var rname2: String = GameState.get_rival_name() if GameState != null else "Vex"
+	var rname2: String = GameState.get_rival_name() if GameState != null else "Rory"
 	show_bronze_dialogue(
 		"PROF. VON VALENCIUS",
 		"[FIRST FUSION ANOMALY]",
@@ -307,7 +307,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			trigger_fusion_anomaly_stage_2(live_sc)
 		elif raid_stage == 2:
 			complete_crucible_raid()
-			show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", "The Ancient Spark Core is safe thanks to you and Vex! Head north to Sparkcrag Caverns to cut off the Syndicate's excavation rig.")
+			show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", "The Ancient Spark Core is safe thanks to you and Rory! Head north to Galvona Caverns to cut off the Society's excavation rig.")
 		else:
 			show_bronze_dialogue("ANCIENT SPARK CORE", "[RESONANCE NOMINAL]", "Twin paleo-tech rings orbit the Ancient Spark Core in warm, steady harmony.")
 		return

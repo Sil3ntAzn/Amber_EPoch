@@ -1,7 +1,7 @@
 class_name RotomMonitorEncounter
 extends Area2D
 
-## Gen 4/5 Old Chateau-style Team Talon CRT Monitor Static Rotom Encounter
+## Gen 4/5 Old Chateau-style Preservation Society CRT Monitor Static Rotom Encounter
 ## (res://scripts/world/mechanics/RotomMonitorEncounter.gd).
 ## - Crisp 0.14s stepped #63E2FF static flicker while uncaught.
 ## - Grants +1 bonus shiny roll and persists capture via `capture_flag` (via BattleArena flag_on_capture).
@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Nearest-neighbor Team Talon CRT console casing behind the flickering screen glow
+	# Nearest-neighbor Preservation Society CRT console casing behind the flickering screen glow
 	draw_rect(Rect2(-10, -9, 20, 18), Color("#1A1922"), true)
 	draw_rect(Rect2(-10, -9, 20, 18), Color("#A67C46"), false, 1.0)
 	draw_rect(Rect2(-8, -7, 16, 12), Color("#0C0E14"), true)
@@ -111,9 +111,9 @@ func _interact_monitor() -> void:
 		return
 	if _is_already_caught():
 		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
-			HUDToastManager.show_toast("The Obsidian Syndicate monitor is dead silent.")
+			HUDToastManager.show_toast("The Preservation Society monitor is dead silent.")
 		if is_instance_valid(_player_ref) and DisplayServer.get_name() != "headless" and is_inside_tree():
-			ClassicHomagePayloads.show_dialogue_lines(self, "SYNDICATE MONITOR", PackedStringArray(["The Obsidian Syndicate monitor is dead silent."]))
+			ClassicHomagePayloads.show_dialogue_lines(self, "SOCIETY MONITOR", PackedStringArray(["The Preservation Society monitor is dead silent."]))
 		return
 
 	_encounter_active = true

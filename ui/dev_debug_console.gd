@@ -6,7 +6,7 @@ extends CanvasLayer
 ## Includes:
 ##  - Quick-Warp Dropdown (all WORLD_MAP_NODES, EpochCitadelHub, ApexObservatory, AmberPreserveLobby, ValenciusLabInterior)
 ##  - One-click toggles: All 8 Emblems, All 3 Field Gear, StoryFlags, All Fossils/Relics, Party Lv.50/100, Heal Party
-##  - Direct Boss Test Battle launchers: Director Vespera, Extinction Fossil, Champion Vex
+##  - Direct Boss Test Battle launchers: Dr. March, Extinction Fossil, Champion Rory
 
 signal console_toggled(is_open: bool)
 signal debug_action_executed(action_id: String, detail: String)
@@ -180,7 +180,7 @@ func _build_ui() -> void:
 	boss_row.add_theme_constant_override("separation", 4)
 	vbox.add_child(boss_row)
 
-	var b1 := _make_btn("DIRECTOR VESPERA", Color(0.28, 0.10, 0.18), Color(1.0, 0.36, 0.56))
+	var b1 := _make_btn("DR. MARCH", Color(0.28, 0.10, 0.18), Color(1.0, 0.36, 0.56))
 	b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b1.pressed.connect(func() -> void: launch_boss_test_battle("director_vespera"))
 	boss_row.add_child(b1)
@@ -190,7 +190,7 @@ func _build_ui() -> void:
 	b2.pressed.connect(func() -> void: launch_boss_test_battle("extinction_fossil"))
 	boss_row.add_child(b2)
 
-	var b3 := _make_btn("CHAMPION VEX", Color(0.28, 0.20, 0.06), Color(1.0, 0.84, 0.26))
+	var b3 := _make_btn("CHAMPION RORY", Color(0.28, 0.20, 0.06), Color(1.0, 0.84, 0.26))
 	b3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b3.pressed.connect(func() -> void: launch_boss_test_battle("champion_vex"))
 	boss_row.add_child(b3)
@@ -356,7 +356,7 @@ func build_boss_test_context(boss_id: String) -> Dictionary:
 				"is_syndicate_boss": true,
 				"no_story_side_effects": true,
 				"trainer_id": "qa_director_vespera",
-				"trainer_name": "Director Vespera",
+				"trainer_name": "Dr. March",
 				"party_roster": roster,
 				"habitat_id": "obsidian_peak",
 				"hazard_preset_id": "storm_conduits",
@@ -388,7 +388,7 @@ func build_boss_test_context(boss_id: String) -> Dictionary:
 				"is_champion_battle": true,
 				"no_story_side_effects": true,
 				"trainer_id": "qa_champion_vex",
-				"trainer_name": "Champion Vex",
+				"trainer_name": "Champion Rory",
 				"party_roster": roster_vex,
 				"habitat_id": "obsidian_peak",
 				"hazard_preset_id": "tectonic_pulses",

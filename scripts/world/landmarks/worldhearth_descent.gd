@@ -1,10 +1,10 @@
 class_name WorldhearthDescent
 extends LandmarkStageBase
 
-## Act 3 — The Worldhearth Caldera Descent (res://scenes/landmarks/WorldhearthDescent.tscn).
+## Act 3 — The Great Caldera Descent (res://scenes/landmarks/WorldhearthDescent.tscn).
 ## Multi-strata descent into the central volcano transitioning cleanly through 3 prehistoric
 ## biome layers with dynamic WorldEnvironment atmospheric shifts (zero DOF blur), feral Primal
-## encounters, and the final portal directly into Groudon's Worldhearth Shrine!
+## encounters, and the final portal directly into Groudon's Caldera Shrine!
 
 signal stratum_changed(stratum_index: int, stratum_name: String)
 signal feral_primal_encounter_started(battle_context: Dictionary)
@@ -12,9 +12,9 @@ signal final_shrine_threshold_reached(shrine_scene_path: String)
 signal paradox_apex_encounter_started(species_id: String, battle_context: Dictionary)
 
 const PARADOX_WILD_POOL: Array[Dictionary] = [
-	{ "species_id": "great_tusk",   "weight": 32, "min_lv": 62, "max_lv": 66, "location": "Worldhearth Descent" },
-	{ "species_id": "brute_bonnet", "weight": 32, "min_lv": 62, "max_lv": 66, "location": "Worldhearth Descent" },
-	{ "species_id": "flutter_mane", "weight": 31, "min_lv": 63, "max_lv": 67, "location": "Worldhearth Descent" },
+	{ "species_id": "great_tusk",   "weight": 32, "min_lv": 62, "max_lv": 66, "location": "Caldera Descent" },
+	{ "species_id": "brute_bonnet", "weight": 32, "min_lv": 62, "max_lv": 66, "location": "Caldera Descent" },
+	{ "species_id": "flutter_mane", "weight": 31, "min_lv": 63, "max_lv": 67, "location": "Caldera Descent" },
 	{ "species_id": "roaring_moon", "weight": 5,  "min_lv": 66, "max_lv": 68, "location": "Cavern Alcove (5% Rare)", "is_rare_alcove": true },
 ]
 
@@ -98,7 +98,7 @@ class CalderaLiftGateController extends Node3D:
 
 func _ready() -> void:
 	landmark_id = "worldhearth_descent"
-	landmark_title = "WORLDHEARTH CALDERA DESCENT"
+	landmark_title = "GREAT CALDERA DESCENT"
 	landmark_subtitle = "STRATUM I · TRIASSIC CANOPY RIM"
 	super._ready()
 	if QuestManager != null:
@@ -119,7 +119,7 @@ func _refresh_descent_hint_bar() -> void:
 	elif not get_undefeated_raid_grunt_ids().is_empty():
 		add_action_hint_bar("[E] BATTLE VANGUARD GRUNTS  ·  [F] GOUGING FIRE  ·  [T] LOOT  ·  [ESC] EXIT")
 	else:
-		add_action_hint_bar("[E] BREAK VOSS BLOCKADE  ·  [G] GROUDON SHRINE  ·  [F] GOUGING FIRE  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] BREAK WATTS BLOCKADE  ·  [G] GROUDON SHRINE  ·  [F] GOUGING FIRE  ·  [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -195,7 +195,7 @@ func _build_landmark_geometry() -> void:
 	_feral_sprite = spawn_creature_3d("ashenmaw", Vector3(-4.2, 0.0, -2.0), 1.85, false, false, 0.06)
 
 	# Act 3 Descent Push & Warden Assist Staging (visible while syndicate_story_step <= 3):
-	# Admin Voss + 6 Syndicate Grunts locking the Caldera Lift + Rival Vex + 3 arriving Wardens!
+	# Engineer Watts + 6 Society Grunts locking the Caldera Lift + Rival Rory + 3 arriving Wardens!
 	_descent_grunts.clear()
 	_assist_wardens.clear()
 	if SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() <= 3:
@@ -216,7 +216,7 @@ func _build_landmark_geometry() -> void:
 			register_battleable_raid_grunt("grunt_descent_perimeter", _descent_grunts[2])
 		_vex_sprite = spawn_character_3d("vex", Vector3(1.45, 0.92, 2.35), 3, 1.50)
 
-		# Index 0 = Warden Taro, Index 1 = Ashcradle Warden, Index 2 = Fernhollow Warden
+		# Index 0 = Warden Monty, Index 1 = Kilnwick Warden, Index 2 = Fernhollow Warden
 		var w_specs := [
 			{ "role": "warden_taro", "pos": Vector3(0.0, 1.04, 3.65) },
 			{ "role": "ashcradle_warden", "pos": Vector3(-1.75, 1.04, 3.85) },
@@ -227,7 +227,7 @@ func _build_landmark_geometry() -> void:
 			wsp.visible = false
 			_assist_wardens.append(wsp)
 
-	# Static Lv. 74 Ancient Paradox Apex: Gouging Fire on the Worldhearth Magma Ridge!
+	# Static Lv. 74 Ancient Paradox Apex: Gouging Fire on the Caldera Magma Ridge!
 	add_box(stage_root, Vector3(2.2, 0.45, 2.0), Vector3(3.80, 0.16, -2.55), cliff_mat)
 	_gouging_fire_apex_sprite = spawn_creature_3d("gouging_fire", Vector3(3.80, 0.40, -2.55), 2.45, false, true, 0.07)
 	_gouging_fire_apex_sprite.name = "StaticApex_GougingFire"
@@ -319,7 +319,7 @@ func trigger_static_apex_encounter(species_id: String = "gouging_fire", do_scene
 		"arena_theme": "basalt_caldera",
 		"battle_bgm": "bgm_battle_legendary_primal",
 		"landmark_id": landmark_id,
-		"static_location": "Worldhearth Magma Ridge",
+		"static_location": "Caldera Magma Ridge",
 	}
 	paradox_apex_encounter_started.emit("gouging_fire", bctx.duplicate(true))
 	return launch_landmark_battle(bctx, do_scene_change)
@@ -439,7 +439,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if kc == KEY_G:
 			get_viewport().set_input_as_handled()
 			if not bool(GameState.get_flag("worldhearth_caldera_lift_unlocked", false)) and (current_stratum < 2 or not get_undefeated_raid_grunt_ids().is_empty()):
-				show_bronze_dialogue("WORLDHEARTH DESCENT", "SHRINE SEALED", "Reach the third stratum and clear the vanguard to open the shrine path.")
+				show_bronze_dialogue("CALDERA DESCENT", "SHRINE SEALED", "Reach the third stratum and clear the vanguard to open the shrine path.")
 				return
 			enter_final_legendary_shrine(live_sc)
 			return
@@ -456,7 +456,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif is_instance_valid(relic_chest) and not relic_chest.is_collected:
 				relic_chest.collect(true)
 			else:
-				show_bronze_dialogue("WORLDHEARTH DESCENT", "[TREASURE CLEARED]", "Both TM23 Earth Power and the Primal Fang Relic Chest have been collected.")
+				show_bronze_dialogue("CALDERA DESCENT", "[TREASURE CLEARED]", "Both TM23 Earth Power and the Primal Fang Relic Chest have been collected.")
 			return
 	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
 	if is_interact:

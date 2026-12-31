@@ -94,7 +94,7 @@ func _run_all() -> void:
 			errors.append("Side Story Updated banner contains StyleBoxFlat: %s" % str(flat_hits))
 		else:
 			checks += 1
-			print("[VERIFY 90C] Fractured Sky Step 0->1 (Ginkgo cutscene, +5 Beast Orbs, Nihilego, Banner 0 StyleBoxFlat) PASS")
+			print("[VERIFY 90C] Fractured Sky Step 0->1 (Buckland cutscene, +5 Beast Orbs, Nihilego, Banner 0 StyleBoxFlat) PASS")
 
 	# Capture 90c_fractured_sky_cutscene.png!
 	var img_fs := get_viewport().get_texture().get_image()
@@ -122,10 +122,10 @@ func _run_all() -> void:
 	var gift_d: Dictionary = b3.get("poipole_gift", {}) as Dictionary
 	var gift_mon: Dictionary = gift_d.get("creature", {}) as Dictionary
 	if SideStoryManager.get_step("fractured_sky") != 2 or not bool(b3.get("vex_triggered", false)) or GameState.party.size() != party_pre + 1 or str(gift_mon.get("species_id", "")) != "poipole" or int(gift_mon.get("level", 0)) != 60:
-		errors.append("Fractured Sky Step 1->2 Vex Poipole gift failed: %s" % str(b3))
+		errors.append("Fractured Sky Step 1->2 Rory Poipole gift failed: %s" % str(b3))
 	else:
 		checks += 1
-		print("[VERIFY 90C] Fractured Sky Step 1->2 (3 breaches -> Vex Lv.60 Poipole in %s) PASS" % str(gift_d.get("destination", "")))
+		print("[VERIFY 90C] Fractured Sky Step 1->2 (3 breaches -> Rory Lv.60 Poipole in %s) PASS" % str(gift_d.get("destination", "")))
 
 	# Also verify gift_creature_to_party_or_box overflows cleanly into AmberBox when party == 6
 	var saved_party := GameState.party.duplicate(true)
@@ -169,7 +169,7 @@ func _run_all() -> void:
 	# ==========================================================================
 	# Step 0: Without Accord Fusion Seal -> Orin cannot dispatch; ALL 4 ChronoRiftUI tiers locked!
 	if SideStoryManager.can_trigger_orin_museum_dispatch():
-		errors.append("Orin should NOT dispatch before earning 1+ Accord Fusion Seal!")
+		errors.append("Basil should NOT dispatch before earning 1+ Accord Fusion Seal!")
 	else:
 		checks += 1
 
@@ -204,10 +204,10 @@ func _run_all() -> void:
 		or not SideStoryManager.is_orin_at_ossuary() \
 		or not SideStoryManager.is_rift_tier_unlocked("tectonic_rift") \
 		or SideStoryManager.is_rift_tier_unlocked("sky_storm_rift"):
-		errors.append("Echoes Step 0->1 Orin Museum dispatch failed (step=%d)" % SideStoryManager.get_step("echoes_of_the_accord"))
+		errors.append("Echoes Step 0->1 Basil Museum dispatch failed (step=%d)" % SideStoryManager.get_step("echoes_of_the_accord"))
 	else:
 		checks += 1
-		print("[VERIFY 90C] Echoes Step 0->1 (Accord Seal + Orin Museum -> Archway active, Tectonic unlocked) PASS")
+		print("[VERIFY 90C] Echoes Step 0->1 (Accord Seal + Basil Museum -> Archway active, Tectonic unlocked) PASS")
 	mus.queue_free()
 	await get_tree().process_frame
 
@@ -220,7 +220,7 @@ func _run_all() -> void:
 		await get_tree().process_frame
 
 	if not is_instance_valid(oss._orin_ossuary_sprite) or not oss._orin_ossuary_sprite.visible:
-		errors.append("Archivist Orin did not arrive at ObsidianOssuary at Step 1!")
+		errors.append("Archivist Basil did not arrive at ObsidianOssuary at Step 1!")
 	else:
 		checks += 1
 
@@ -263,7 +263,7 @@ func _run_all() -> void:
 		errors.append("Calibration 3 (Sylvan -> Cosmic & Crown) failed: %s" % str(cal3))
 	else:
 		checks += 1
-		print("[VERIFY 90C] Echoes Step 1->2->3 sequential calibrations & Orin lore (3x3 lines) PASS")
+		print("[VERIFY 90C] Echoes Step 1->2->3 sequential calibrations & Basil lore (3x3 lines) PASS")
 
 	# Challenge Eternatus in Cosmic & Crown Rift -> Step 3 -> 4 Complete (+20 Relic Shards + Accord Lore Tablet!)
 	rui.set_tier(3)

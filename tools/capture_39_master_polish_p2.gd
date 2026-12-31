@@ -82,7 +82,7 @@ func _ready() -> void:
 	GameState.clear_weather()
 	arena1.battle_hud.set_overworld_weather_badge("clear")
 	arena1.enqueue_battle_toast("")
-	arena1.enqueue_battle_toast("Rival Vex sent out Finnyx (Lv.7)!", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 4.0)
+	arena1.enqueue_battle_toast("Rival Rory sent out Finnyx (Lv.7)!", Color("#1A1B20"), Color("#8C6239"), Color("#F6EED9"), 4.0)
 	arena1._refresh_pb_control_buttons()
 	arena1.battle_hud.refresh_type_effectiveness_badges()
 	arena1.battle_hud.refresh_move_buttons()
@@ -171,7 +171,7 @@ func _ready() -> void:
 	var taro_dlg_break := arena_taro.trigger_battle_dialogue_mid("on_apex_part_break")
 	var taro_dlg_primal := arena_taro.trigger_battle_dialogue_mid("on_enemy_primal_ready")
 	arena_taro.enqueue_battle_toast("")
-	arena_taro.enqueue_battle_toast("Warden Taro: \"%s\"" % taro_dlg_phase, Color("#1A1B20"), Color("#F4A236"), Color("#FFF4D4"), 4.0)
+	arena_taro.enqueue_battle_toast("Warden Monty: \"%s\"" % taro_dlg_phase, Color("#1A1B20"), Color("#F4A236"), Color("#FFF4D4"), 4.0)
 	if is_instance_valid(arena_taro.pb_engine) and not arena_taro.pb_engine.enemy_fighters.is_empty():
 		arena_taro.pb_engine.enemy_fighters[0].set_boss_rage_intensity(0.85)
 	for _t2 in range(4):

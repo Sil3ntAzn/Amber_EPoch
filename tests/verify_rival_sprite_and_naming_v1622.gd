@@ -93,10 +93,10 @@ func _run_all() -> void:
 
 	# 2. Test GameState rival_name API & whole-word story formatting (never corrupts 'convex'/'vexing')
 	GameState.reset_for_new_game(false)
-	_ok(GameState.get_rival_name() == "Vex", "New Game resets rival_name cleanly to default 'Vex'")
+	_ok(GameState.get_rival_name() == "Rory", "New Game resets rival_name cleanly to default 'Rory'")
 	GameState.set_rival_name("  Gary  ")
 	_ok(GameState.get_rival_name() == "Gary", "GameState.set_rival_name trims whitespace cleanly")
-	var fmt_chk := GameState.format_story_text("Rival Vex (VEX'S HOUSE) finds a convex lens vexing!")
+	var fmt_chk := GameState.format_story_text("Rival Rory (RORY'S HOUSE) finds a convex lens vexing!")
 	_ok(fmt_chk == "Rival Gary (GARY'S HOUSE) finds a convex lens vexing!", "format_story_text replaces whole-word Vex/VEX without touching convex/vexing", fmt_chk)
 
 	# 3. Exercise ProfessorIntro Beat 5 (Trainer ID) -> Beat 6 (Rival Naming!) -> Beat 7 (Final Welcome)
@@ -142,7 +142,7 @@ func _run_all() -> void:
 	var lab := (load("res://overworld/valencius_lab_interior.tscn") as PackedScene).instantiate() as ValenciusLabInterior
 	add_child(lab)
 	await _tick(10)
-	lab.show_lab_banner("RIVAL VEX", "Go ahead and pick first—I want to see which partner you choose before I claim mine.", Color(1.0, 0.72, 0.24), 0.0, "vex")
+	lab.show_lab_banner("RIVAL RORY", "Go ahead and pick first—I want to see which partner you choose before I claim mine.", Color(1.0, 0.72, 0.24), 0.0, "vex")
 	await _tick(8)
 	var lab_spk := lab._banner_speaker.text if is_instance_valid(lab._banner_speaker) else ""
 	var lab_has_portrait := is_instance_valid(lab._banner_portrait_rect) and lab._banner_portrait_rect.texture != null
@@ -184,7 +184,7 @@ func _run_all() -> void:
 		dep_enc.actor_facing = Vector2.LEFT
 		dep_enc._lines = [
 			{
-				"speaker": "Rival Vex",
+				"speaker": "Rival Rory",
 				"accent": Color("#FFB84D"),
 				"text": "Hold it, Aurora! Really strutting toward Route 1 like you already own Basalt Haven? Let's test your Kindlony right now!",
 			}
@@ -201,7 +201,7 @@ func _run_all() -> void:
 
 	# 6. Verify HD2DDialogueBox, BattleTransitionOverlay VS banner & Portrait Resolution with custom name 'Gary'
 	var dlg := HD2DDialogueBox.instantiate_in(self)
-	dlg.open_dialogue("RIVAL VEX", PackedStringArray(["Wait till you see what Vex trained on Route 1!"]))
+	dlg.open_dialogue("RIVAL RORY", PackedStringArray(["Wait till you see what Rory trained on Route 1!"]))
 	await _tick(4)
 	_ok(
 		dlg.speaker_label.text == "RIVAL GARY"
@@ -216,7 +216,7 @@ func _run_all() -> void:
 	var r_ctx := GameState.format_battle_context_names({
 		"mode": "trainer",
 		"trainer_id": "rival_vex_basalt_departure",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 	})
 	_ok(str(r_ctx["trainer_name"]) == "Rival Gary", "GameState.format_battle_context_names formats battle trainer_name to 'Rival Gary'")
 	var ov := BattleTransitionOverlay.new()
@@ -248,7 +248,7 @@ func _run_all() -> void:
 	var prev := GameState.get_save_preview(test_save)
 	_ok(str(prev.get("rival_name", "")) == "Gary", "Save preview metadata records rival_name='Gary'")
 	GameState.reset_for_new_game(false)
-	_ok(GameState.get_rival_name() == "Vex", "Reset restores default 'Vex' prior to reload")
+	_ok(GameState.get_rival_name() == "Rory", "Reset restores default 'Rory' prior to reload")
 	GameState.load_game(test_save)
 	_ok(GameState.get_rival_name() == "Gary", "Save/Reload restores custom rival_name='Gary' cleanly")
 	if FileAccess.file_exists(test_save):

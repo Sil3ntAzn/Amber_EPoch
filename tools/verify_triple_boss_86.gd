@@ -268,7 +268,7 @@ func _run_all() -> void:
 		await get_tree().process_frame
 
 	var crucible_flats := _count_stylebox_flats(crucible)
-	var expected_hint := "DEFEAT ZAPMOLCUNO AT SPARKCRAG SKY SPIRE TO UNLOCK"
+	var expected_hint := "DEFEAT ZAPMOLCUNO AT GALVONA SKY SPIRE TO UNLOCK"
 	var locked_attempt := crucible.confirm_triple_fusion(false)
 	_chk(crucible_flats == 0, "FuseCrucibleUI.tscn enforces 0 StyleBoxFlat (found %d)" % crucible_flats)
 	_chk(

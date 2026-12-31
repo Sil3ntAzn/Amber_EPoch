@@ -32,7 +32,7 @@
       "required_relic": "shadow_core",
       "corrupted_rift_boss": true,
       "era_tag": "Anomaly",
-      "habitat": "Corrupted Rift (Obsidian Ossuary)",
+      "habitat": "Corrupted Rift (Bone Cathedral)",
       "arena_theme": "obsidian_peak",
       "battle_bgm": "bgm_battle_legendary_abyssal",
       "sprite_path": "res://assets/sprites/infinite_fusion/base/shadow_lugia.png",
@@ -61,7 +61,7 @@
       "required_relic": "shadow_core",
       "corrupted_rift_boss": true,
       "era_tag": "Anomaly",
-      "habitat": "Corrupted Rift (Obsidian Ossuary)",
+      "habitat": "Corrupted Rift (Bone Cathedral)",
       "arena_theme": "basalt_caldera",
       "battle_bgm": "bgm_battle_legendary_primal",
       "sprite_path": "res://assets/sprites/infinite_fusion/base/shadow_ho_oh.png",
@@ -90,7 +90,7 @@
       "required_relic": "shadow_core",
       "corrupted_rift_boss": true,
       "era_tag": "Anomaly",
-      "habitat": "Corrupted Rift (Obsidian Ossuary)",
+      "habitat": "Corrupted Rift (Bone Cathedral)",
       "arena_theme": "obsidian_peak",
       "battle_bgm": "bgm_battle_legendary_temporal",
       "sprite_path": "res://assets/sprites/infinite_fusion/base/primal_dialga.png",
@@ -149,11 +149,11 @@
       "required_relic": "",
       "corrupted_rift_boss": false,
       "era_tag": "Anomaly",
-      "habitat": "Sparkcrag Storm-Glass Caverns",
+      "habitat": "Galvona Storm-Glass Caverns",
       "arena_theme": "storm_glass_deck",
       "battle_bgm": "battle_apex_warden",
       "sprite_path": "res://assets/sprites/infinite_fusion/base/crystal_onix.png",
-      "lore": "A legendary translucent glass-serpent dwelling in Sparkcrag Caverns whose crystal body absorbs Water attacks cleanly."
+      "lore": "A legendary translucent glass-serpent dwelling in Galvona Caverns whose crystal body absorbs Water attacks cleanly."
     }
   ]
 }

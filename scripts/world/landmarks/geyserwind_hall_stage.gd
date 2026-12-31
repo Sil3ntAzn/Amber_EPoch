@@ -1,7 +1,7 @@
 class_name GeyserwindHallStage
 extends LandmarkStageBase
 
-## Post-Act 2 — Geyserwind Hall Open-Arch Gallery (res://scenes/landmarks/GeyserwindHall.tscn).
+## Post-Act 2 — Steamworks Open-Arch Gallery (res://scenes/landmarks/GeyserwindHall.tscn).
 ## Soaring windswept bronze-and-basalt hall framed by tri-color elemental crystal arches where
 ## Articuno, Zapdos, and Moltres carve frost, lightning, and flame contrails across the skylight!
 
@@ -12,7 +12,7 @@ signal kanto_birds_released(unlocked_species: Array[String])
 
 func _ready() -> void:
 	landmark_id = "geyserwind_hall"
-	landmark_title = "GEYSERWIND HALL"
+	landmark_title = "STEAMWORKS"
 	landmark_subtitle = "OPEN-ARCH SKY GALLERY"
 	super._ready()
 	_refresh_geyserwind_hint_bar()
@@ -24,7 +24,7 @@ func _refresh_geyserwind_hint_bar() -> void:
 	if not get_undefeated_raid_grunt_ids().is_empty():
 		add_action_hint_bar("[E] BATTLE RELAY GRUNTS  ·  [ESC] EXIT TO GEYSERWIND")
 	elif SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() < 3:
-		add_action_hint_bar("[E] CONFRONT ADMIN VOSS  ·  [ESC] EXIT TO GEYSERWIND")
+		add_action_hint_bar("[E] CONFRONT ENGINEER WATTS  ·  [ESC] EXIT TO GEYSERWIND")
 	else:
 		add_action_hint_bar("[E] INSPECT SKY GALLERY  ·  [ESC] EXIT TO GEYSERWIND")
 
@@ -59,7 +59,7 @@ func _build_landmark_geometry() -> void:
 	var fire_glow := make_px_mat("", Color("#FF6A38"), Vector3.ONE, 0.2, Color("#FF4618"), 2.1)
 	fire_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
-	# Panoramic Twilight Skybox Cylinder behind the Open-Arch Sky Gallery (matches Drakeperch Spire!)
+	# Panoramic Twilight Skybox Cylinder behind the Open-Arch Sky Gallery (matches Pteros Peak Spire!)
 	var sky_cyl := MeshInstance3D.new()
 	var scm := CylinderMesh.new()
 	scm.top_radius = 28.0
@@ -114,7 +114,7 @@ func _build_landmark_geometry() -> void:
 	spawn_player_at(Vector3(0.0, 0.0, 3.8), 3)
 	follower_sprite = spawn_creature_3d("kindlony", Vector3(-1.5, 0.0, 4.1), 1.32, false, false, 0.04)
 
-	# Act 2 Wind Tap Staging (visible while syndicate_story_step <= 2): Admin Voss + 2 Grunts siphoning the wind-wheels!
+	# Act 2 Wind Tap Staging (visible while syndicate_story_step <= 2): Engineer Watts + 2 Grunts siphoning the wind-wheels!
 	if SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() <= 2:
 		spawn_character_3d("admin_voss", Vector3(0.0, 0.0, -1.6), 0, 1.56)
 		var g_west := spawn_character_3d("syndicate_grunt", Vector3(-2.4, 0.0, -2.0), 0, 1.46)
@@ -175,4 +175,4 @@ func _unhandled_input(event: InputEvent) -> void:
 				launch_landmark_battle(vres["battle_context"] as Dictionary, live_sc)
 			_refresh_geyserwind_hint_bar()
 			return
-		show_bronze_dialogue("GEYSERWIND SKY GALLERY", "[WINDS AT PEACE]", "The Syndicate's storm-siphon relays are silent. The sky-arches hum softly with the wake of Articuno, Zapdos, and Moltres.")
+		show_bronze_dialogue("GEYSERWIND SKY GALLERY", "[WINDS AT PEACE]", "The Society's storm-siphon relays are silent. The sky-arches hum softly with the wake of Articuno, Zapdos, and Moltres.")

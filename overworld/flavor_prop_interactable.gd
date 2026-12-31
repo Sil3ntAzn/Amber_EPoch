@@ -41,7 +41,7 @@ const COAT_RACK_BLURBS: PackedStringArray = [
 ]
 
 const AMBER_SHOWCASE_BLURBS: PackedStringArray = [
-	"Inside the crystal-clear resin rests a pristine Triassic ammonite — Prof. Von Valencius says Primal Awakening echoes this exact resonance!",
+	"Inside the crystal-clear resin rests a pristine Triassic ammonite — Prof. von Valencius says Primal Awakening echoes this exact resonance!",
 	"The brass plaque reads: 'Triassic Basin Core Sample #01 — Amber Grid harmonics bridge Triassic, Jurassic, and Cretaceous habitats.'",
 ]
 
@@ -56,7 +56,7 @@ const FOSSIL_TABLE_BLURBS: PackedStringArray = [
 ]
 
 const STUDY_DESK_BLURBS: PackedStringArray = [
-	"Prof. Von Valencius's mahogany desk is piled with Kindle Isles migration maps, reading spectacles, and half-finished Primal Awakening notes.",
+	"Prof. von Valencius's mahogany desk is piled with Kindle Isles migration maps, reading spectacles, and half-finished Primal Awakening notes.",
 	"An open leather journal reads: 'Watch the border between habitats — rare Weather & Honey-Tree species only emerge when the island's rhythm shifts.'",
 ]
 
@@ -76,7 +76,7 @@ const SPINNING_GEARS_BLURBS: PackedStringArray = [
 ]
 
 const CHALKBOARD_BLURBS: PackedStringArray = [
-	"Tactical Chalkboard — Type Triangle: Fire beats Grass, Grass beats Water, Water beats Fire. Always pair coverage moves before challenging an Apex Trial!",
+	"Tactical Chalkboard — Type Triangle: Fire beats Grass, Grass beats Water, Water beats Fire. Always pair coverage moves before challenging an Warden Trial!",
 	"EV & Pokérus Drill Notes: Sparring in the Dojo builds permanent EV stat growth — creatures carrying Amber-Strain Pokérus gain 2x EVs from every drill!",
 ]
 
@@ -86,7 +86,7 @@ const TRAINING_DUMMY_BLURBS: PackedStringArray = [
 ]
 
 const APEX_BANNERS_BLURBS: PackedStringArray = [
-	"Woven crimson-and-gold banners honoring the Kindle Isles Apex Wardens — each embroidered crest represents mastery of a prehistoric era.",
+	"Woven crimson-and-gold banners honoring the Kindle Isles Wardens — each embroidered crest represents mastery of a prehistoric era.",
 	"The central honor crest gleams warmly under the lanterns: 'Strength tempers instinct; timing conquers force.'",
 ]
 
@@ -183,14 +183,14 @@ static func get_story_tv_bulletin() -> String:
 	if bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)):
 		return "BREAKING NEWS: Project K-Pg's sky-rift has stabilized! Trainers are now marching toward the Epoch Citadel!" + weather_tag
 	if GameState.get_current_story_act() >= 3:
-		return "EMERGENCY BROADCAST: Obsidian Syndicate conduits are surging near Stormcrest Highlands — stay alert, trainers!" + weather_tag
+		return "EMERGENCY BROADCAST: Preservation Society conduits are surging near Stormcrest Highlands — stay alert, trainers!" + weather_tag
 	if GameState.get_current_story_act() >= 2 or GameState.cleared_apex_trials.size() >= 2:
 		return "ISLE NETWORK NEWS: Researchers in Canopy Basin report unusual amber-resonance spikes along the Jurassic skybridges." + weather_tag
 	if GameState.cleared_apex_trials.size() >= 1:
-		return "SPORTS DESK: A rookie from Basalt Haven just defeated Warden Taro's Triassic Trial in record PB Ranked time!" + weather_tag
+		return "SPORTS DESK: A rookie from Basalt Haven just defeated Warden Monty's Triassic Trial in record PB Ranked time!" + weather_tag
 	if bool(GameState.get_flag("starter_chosen", false)):
 		return "KINDLE ISLES FORECAST: Warm tailwinds over Cycad Trail — ideal conditions for wild scouting & berry foraging!" + weather_tag
-	return "BREAKING NEWS: Seismic amber-lightning tremors detected near Triassic Crater — Prof. Von Valencius urges caution!" + weather_tag
+	return "BREAKING NEWS: Seismic amber-lightning tremors detected near Triassic Crater — Prof. von Valencius urges caution!" + weather_tag
 
 
 func resolve_next_line() -> String:
@@ -249,7 +249,7 @@ func resolve_next_line() -> String:
 			return ln
 		"display_bike":
 			if PaleoBikeQuest.is_display_bike_stolen():
-				return "The display dais is completely empty—only fresh skid marks from the Obsidian Syndicate's getaway!"
+				return "The display dais is completely empty—only fresh skid marks from the Preservation Society's getaway!"
 			var ln := DISPLAY_BIKE_BLURBS[_cycle_idx % DISPLAY_BIKE_BLURBS.size()]
 			_cycle_idx += 1
 			return ln

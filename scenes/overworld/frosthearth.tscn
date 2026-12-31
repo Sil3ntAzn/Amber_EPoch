@@ -23,8 +23,8 @@ size = Vector2(56, 24)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "frosthearth"
-display_name = "Frosthearth"
-subtitle = "Far North Glacial Ridge • Trial VI: Warden Cael"
+display_name = "Whitecap Village"
+subtitle = "Far North Glacial Ridge • Trial VI: Warden Ingrid"
 era_theme = "Jurassic"
 biome_palette = "glacier_vault"
 habitat_id = "obsidian_peak"
@@ -120,12 +120,12 @@ npc_name = "GLACIER ARENA SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Glacier Arena — Apex Trial VI led by Warden Cael (Glacier / Ice-Frost)."] }
+dialogue_by_act = { 1: ["Glacier Arena — Warden Trial VI led by Warden Ingrid (Glacier / Ice-Frost)."] }
 
 [node name="FrosthearthMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
 position = Vector2(148, 344)
 building_id = "frosthearth_med_bay"
-building_title = "FROSTHEARTH MED-BAY"
+building_title = "WHITECAP VILLAGE MED-BAY"
 plaque_short_label = "MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 
@@ -139,7 +139,7 @@ npc_name = "MED-BAY SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Frosthearth Med-Bay — Geothermal heated tiles warm frozen partners immediately."] }
+dialogue_by_act = { 1: ["Whitecap Village Med-Bay — Geothermal heated tiles warm frozen partners immediately."] }
 
 [node name="CircuitCouncilOutpost" parent="YSortEntities" instance=ExtResource("pf_3")]
 position = Vector2(408, 160)
@@ -215,7 +215,7 @@ npc_name = "LONGHOUSE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["East Longhouse — Overlooks both Tideglass Cove and the southern Canopy trail."] }
+dialogue_by_act = { 1: ["East Longhouse — Overlooks both Port Nautilus and the southern Canopy trail."] }
 
 [node name="FrosthearthDirectorySign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(354, 326)
@@ -223,17 +223,17 @@ z_index = 0
 script = ExtResource("lore")
 npc_id = "frosthearth_directory_sign"
 dialogue_id = "frosthearth_directory_sign"
-npc_name = "FROSTHEARTH SIGN"
+npc_name = "WHITECAP VILLAGE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["FROSTHEARTH — Far North Glacial Ridge • Trial VI: Warden Cael."] }
+dialogue_by_act = { 1: ["WHITECAP VILLAGE — Far North Glacial Ridge • Trial VI: Warden Ingrid."] }
 
 [node name="FrosthearthResearchBoard" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(512, 272)
 z_index = 0
 script = ExtResource("research")
-kiosk_title = "FROSTHEARTH HIGHLAND QUEST BOARD"
+kiosk_title = "WHITECAP VILLAGE HIGHLAND QUEST BOARD"
 
 [node name="FrosthearthClimber" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(344, 366)
@@ -246,7 +246,7 @@ character_role_hint = "ranger"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Take the southern trail past the Canopy Rest Cabin to reach Cycad Spire, or head east to Tideglass Cove!"] }
+dialogue_by_act = { 1: ["Take the southern trail past the Canopy Rest Cabin to reach Cycadia, or head east to Port Nautilus!"] }
 
 [node name="Ambient_Tricerock" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(496, 362)
@@ -295,7 +295,7 @@ npc_name = "AMBER SUNDIAL MONUMENT"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["CRYSTALLINE AMBER SUNDIAL — Ancient glacial prism erected beside Frosthearth Lake. Legend says its beam resonates with Mega & Primal evolutionary stones at twilight!"] }
+dialogue_by_act = { 1: ["CRYSTALLINE AMBER SUNDIAL — Ancient glacial prism erected beside Whitecap Village Lake. Legend says its beam resonates with Mega & Primal evolutionary stones at twilight!"] }
 
 
 [node name="FrosthearthAccordLoreTablet" type="StaticBody2D" parent="YSortEntities"]

@@ -1,7 +1,7 @@
 class_name SparkcragSanctum
 extends LandmarkStageBase
 
-## Post-Act 1 — Sparkcrag Sanctum (res://scenes/landmarks/SparkcragSanctum.tscn).
+## Post-Act 1 — Galvona Sanctum (res://scenes/landmarks/SparkcragSanctum.tscn).
 ## Sunken volcanic basalt shrine inspired by Johto's Burned Tower where Raikou, Entei, and
 ## Suicune slumber atop a carved First Accord basalt dais until awakened by the player!
 ## Target Capture: _visual_check/88b_johto_beasts_sanctum_cutscene.png
@@ -21,7 +21,7 @@ var _volcarona_busy: bool = false
 
 func _ready() -> void:
 	landmark_id = "sparkcrag_sanctum"
-	landmark_title = "SPARKCRAG SANCTUM"
+	landmark_title = "GALVONA SANCTUM"
 	landmark_subtitle = "ASHEN BASALT DAIS"
 	super._ready()
 	if GameState != null and not GameState.homage_event_resolved.is_connected(_on_homage_resolved):
@@ -36,11 +36,11 @@ func _refresh_sanctum_hint_bar() -> void:
 	var act1_ready := SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() == 0 and (GameState == null or GameState.main_story_act <= 1)
 	if act1_ready:
 		if not get_undefeated_raid_grunt_ids().is_empty():
-			add_action_hint_bar("[E] BATTLE SYNDICATE GRUNTS  ·  [V] ANCIENT VOLCARONA  ·  [ESC] EXIT")
+			add_action_hint_bar("[E] BATTLE SOCIETY GRUNTS  ·  [V] ANCIENT VOLCARONA  ·  [ESC] EXIT")
 		else:
-			add_action_hint_bar("[E] CONFRONT ADMIN PETRA  ·  [V] ANCIENT VOLCARONA  ·  [ESC] EXIT")
+			add_action_hint_bar("[E] CONFRONT EXCAVATOR DOT  ·  [V] ANCIENT VOLCARONA  ·  [ESC] EXIT")
 	else:
-		add_action_hint_bar("[E / V] ANCIENT VOLCARONA  ·  [ESC] EXIT TO SPARKCRAG")
+		add_action_hint_bar("[E / V] ANCIENT VOLCARONA  ·  [ESC] EXIT TO GALVONA")
 
 
 func _exit_tree() -> void:
@@ -205,8 +205,8 @@ func _build_landmark_geometry() -> void:
 	volcarona_area.add_child(vcol)
 	stage_root.add_child(volcarona_area)
 
-	# Act 1 Obsidian Syndicate Siphon Staging (visible whenever syndicate_story_step == 0 so it is never missable):
-	# Admin Petra + 2 Syndicate Grunts drilling into the basalt dais + Rival Vex backing you up!
+	# Act 1 Preservation Society Siphon Staging (visible whenever syndicate_story_step == 0 so it is never missable):
+	# Excavator Dot + 2 Society Grunts drilling into the basalt dais + Rival Rory backing you up!
 	var act1_syndicate_active := (SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() == 0)
 	if act1_syndicate_active:
 		var syn_group := Node3D.new()
@@ -338,7 +338,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			show_bronze_dialogue(
 				"ANCIENT VOLCARONA ALTAR",
 				"[ASHEN EMBERS]",
-				"The ancient Volcarona vanished into the embers... (Hint: Become the Kindle Isles Champion and return to Sparkcrag Sanctum—it will reawaken at Lv. 65!)"
+				"The ancient Volcarona vanished into the embers... (Hint: Become the Kindle Isles Champion and return to Galvona Sanctum—it will reawaken at Lv. 65!)"
 			)
 		else:
 			show_bronze_dialogue(

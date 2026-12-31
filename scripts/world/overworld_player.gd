@@ -29,7 +29,7 @@ const BIKE_ACCEL_PX: float = 520.0
 const BIKE_DECEL_PX: float = 460.0
 const ACRO_HOP_DURATION: float = 0.28
 const ACRO_HOP_HEIGHT_M: float = 0.56
-const INDOOR_BIKE_DENY_MSG: String = "Prof. Von Valencius's words echoed... There's a time and place for everything, but not inside here!"
+const INDOOR_BIKE_DENY_MSG: String = "Prof. von Valencius's words echoed... There's a time and place for everything, but not inside here!"
 const SNEAK_SPEED_MULT: float = 0.56
 const GRAPPLE_ZIP_DURATION: float = 0.35
 const AMBIENT_LANTERN_BASE_SCALE: float = 1.65
@@ -1581,7 +1581,7 @@ func use_registered_key_item() -> Dictionary:
 				else:
 					if AudioManager != null:
 						AudioManager.play_ui_sfx("cancel")
-					_show_indoor_bike_toast("Unlock a Prehistoric Mount by clearing Apex Trials first!")
+					_show_indoor_bike_toast("Unlock a Prehistoric Mount by clearing Warden Trials first!")
 		"cosmic_meteorite":
 			if GameState != null and GameState.has_cosmic_meteorite() and GameState.find_party_deoxys_index() >= 0:
 				var modal_ps := load("res://ui/DeoxysFormModal.tscn") as PackedScene

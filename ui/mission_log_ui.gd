@@ -280,16 +280,16 @@ func _refresh_view() -> void:
 func _append_story_and_homage_chronicle_cards() -> void:
 	if GameState == null or _list_box == null:
 		return
-	# 1. Live Story Horizon Card (Main Journey + Sparkcrag Syndicate HQ + Post-Game Expansions)
+	# 1. Live Story Horizon Card (Main Journey + Galvona Society HQ + Post-Game Expansions)
 	var story_lines: PackedStringArray = PackedStringArray()
 	var trials := GameState.cleared_apex_trials.size()
 	if not bool(GameState.get_flag("starter_chosen", false)):
-		story_lines.append("• Visit Prof. Von Valencius's Lab in Basalt Haven to choose Kindlony, Finnyx, or Cycylo.")
+		story_lines.append("• Visit Prof. von Valencius's Lab in Basalt Haven to choose Kindlony, Finnyx, or Cycylo.")
 	elif not GameState.rift_capacitor_shattered:
 		var syn_step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
-		var hq_note := " [HQ Executive cleared ✓]" if bool(GameState.get_flag("syndicate_hq_exec_cleared", false)) else " — Infiltrate Obsidian Syndicate HQ Tower in Sparkcrag City!"
-		story_lines.append("• Apex Trials: %d/8 Crests · Syndicate Disruption: %d/6%s" % [trials, syn_step, hq_note])
-		story_lines.append("• Climb toward Worldhearth Caldera & Epoch Citadel Plaza to challenge the Circuit Council.")
+		var hq_note := " [HQ Executive cleared ✓]" if bool(GameState.get_flag("syndicate_hq_exec_cleared", false)) else " — Infiltrate Preservation Society HQ Tower in Galvona City!"
+		story_lines.append("• Warden Trials: %d/8 Crests · Society Disruption: %d/6%s" % [trials, syn_step, hq_note])
+		story_lines.append("• Climb toward Great Caldera & Epoch Citadel Plaza to challenge the Circuit Council.")
 	else:
 		var fs_st := SideStoryManager.get_step("fractured_sky") if SideStoryManager != null else 0
 		var ea_st := SideStoryManager.get_step("echoes_of_the_accord") if SideStoryManager != null else 0
@@ -300,7 +300,7 @@ func _append_story_and_homage_chronicle_cards() -> void:
 		])
 		story_lines.append("• Megalo Spire Anomaly: %s" % (
 			"CALMED ✓ (Radiant prism relics secured)" if ultra_ok
-			else "A blinding prism rift shimmers beyond Obsidian Ossuary — investigate the spire's summit to uncover what waits there."
+			else "A blinding prism rift shimmers beyond Bone Cathedral — investigate the spire's summit to uncover what waits there."
 		))
 		if OperationSynapseManager.is_unlocked():
 			var op_act := OperationSynapseManager.get_current_act()
@@ -313,12 +313,12 @@ func _append_story_and_homage_chronicle_cards() -> void:
 	if SideStoryManager != null:
 		var sp_st := SideStoryManager.get_step("sun_plume_covenant")
 		if sp_st >= 4:
-			story_lines.append("• The Sun-Plume Covenant (Cycad Spire): COMPLETE ✓ (Solar-Amber Ziggurat honored!)")
+			story_lines.append("• The Sun-Plume Covenant (Cycadia): COMPLETE ✓ (Solar-Amber Ziggurat honored!)")
 		elif sp_st >= 1:
 			var sp_info := SideStoryManager.get_step_info("sun_plume_covenant", sp_st)
-			story_lines.append("• The Sun-Plume Covenant (Stage %d/4): %s" % [sp_st, str(sp_info.get("objective", "Ascend Cycad Spire's Solar-Amber Ziggurat!"))])
+			story_lines.append("• The Sun-Plume Covenant (Stage %d/4): %s" % [sp_st, str(sp_info.get("objective", "Ascend Cycadia's Solar-Amber Ziggurat!"))])
 		elif bool(GameState.get_flag("starter_chosen", false)):
-			story_lines.append("• Cycad Spire Rumor: Speak with Sun-Chronicler Itzel on the sunlit northern terrace about an ancient sky temple.")
+			story_lines.append("• Cycadia Rumor: Speak with Sun-Chronicler Itzel on the sunlit northern terrace about an ancient sky temple.")
 
 	var story_card := PanelContainer.new()
 	story_card.name = "StoryChronicleCard"
@@ -342,13 +342,13 @@ func _append_story_and_homage_chronicle_cards() -> void:
 	if not GameState.sleeping_snorlax_resolved:
 		hints.append("• ROUTE 1 EASTERN BRIDGE: Locals say a melody from the northwest Amber Shrine can stir the giant sleeper blocking the span...")
 	if not GameState.red_gyarados_resolved:
-		hints.append("• TIDEGLASS COVE LAGOON: Anglers whisper that the lagoon turns an eerie crimson when a furious shape breaks the surface.")
+		hints.append("• PORT NAUTILUS LAGOON: Anglers whisper that the lagoon turns an eerie crimson when a furious shape breaks the surface.")
 	if not GameState.alder_cottage_defeated:
-		hints.append("• TIDEGLASS COVE SHORE: A quiet, unmarked beach cottage stands by the surf — rumors claim a famed traveler rests inside.")
+		hints.append("• PORT NAUTILUS SHORE: A quiet, unmarked beach cottage stands by the surf — rumors claim a famed traveler rests inside.")
 	if not GameState.volo_sanctum_defeated and (GameState.is_prime_sovereign or bool(GameState.get_flag("epoch_council_cleared", false)) or trials >= 8):
 		hints.append("• KINDLE MUSEUM EAST WING: A lone researcher has been gazing at the ancient myth plates, waiting for a trainer of rare resolve...")
 	if not GameState.spiritomb_cairn_resolved:
-		hints.append("• OBSIDIAN OSSUARY CAIRN: A hollow stone tower hums with distant voices. Some travelers spot an odd carved keystone in Caldera Flats.")
+		hints.append("• BONE CATHEDRAL CAIRN: A hollow stone tower hums with distant voices. Some travelers spot an odd carved keystone in Caldera Flats.")
 	if not GameState.shiny_haxorus_resolved:
 		hints.append("• AMBER PRESERVE SANCTUARY: Rangers speak of a rare, dark-armored guardian said to dwell deep within the innermost clearing.")
 	var regi_caught := RegiBrailleVault2D.count_caught_elemental_regis()

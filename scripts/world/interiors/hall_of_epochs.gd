@@ -2,7 +2,7 @@ class_name HallOfEpochsInterior
 extends HubInteriorBase
 
 ## Bonus Stop 2: Hall of Epochs (res://scenes/interiors/HallOfEpochs.tscn).
-## Side wing off Archivist Orin's Kindle Museum hall displaying all 10 Triple Fusion Boss
+## Side wing off Archivist Basil's Kindle Museum hall displaying all 10 Triple Fusion Boss
 ## Trophy Room plaques (TrophyPlaqueModal.tscn) and the centerpiece Grand Accord Pedestal.
 
 signal plaque_inspected(boss_id: String)
@@ -85,7 +85,7 @@ func _populate_interior() -> void:
 	# Centerpiece Grand Accord Pedestal
 	grand_pedestal = add_hub_prop("GrandAccordPedestal", Vector2(0, 4), Vector2(40, 28), "grand_pedestal", "GRAND ACCORD", inspect_grand_accord_pedestal)
 
-	# Curator Orin Aide welcoming visitors inside the Hall of Epochs side wing
+	# Curator Jules Aide welcoming visitors inside the Hall of Epochs side wing
 	curator_npc = add_hub_npc("HallCuratorMina", Vector2(-56, 48), "aurora", Vector2.RIGHT, "CURATOR MINA", _talk_to_curator)
 
 
@@ -134,6 +134,6 @@ func inspect_grand_accord_pedestal(_actor: OverworldPlayer = null) -> void:
 
 func _talk_to_curator(_actor: OverworldPlayer = null) -> void:
 	show_dialogue("CURATOR MINA", PackedStringArray([
-		"Welcome to the Hall of Epochs—Archivist Orin's proudest wing of Kindle Museum!",
+		"Welcome to the Hall of Epochs—Archivist Basil's proudest wing of Kindle Museum!",
 		"Inspect any of the 10 carved-bronze wall plaques to review your fastest clears, winning parties, or start a rematch.",
 	]))

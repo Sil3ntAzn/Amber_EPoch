@@ -1,7 +1,7 @@
 class_name EmblemRewardPopup
 extends CanvasLayer
 
-## Gen 5 Paleo-Tech Apex Trial Emblem Award & Level-Cap Unlock Ceremony Overlay.
+## Gen 5 Paleo-Tech Warden Trial Emblem Award & Level-Cap Unlock Ceremony Overlay.
 ## Procedurally draws a geometric metallic Emblem in the trial's emblem_color with
 ## a rotating holographic halo, diagonal shine sweep, animated Level-Cap ticker
 ## ("LEVEL CAP UNLOCKED: LV. 15 -> LV. 22"), and currency/relic reward strip.
@@ -108,7 +108,7 @@ func _build_ui() -> void:
 	panel.add_child(vbox)
 
 	var header := Label.new()
-	header.text = "★  APEX TRIAL CLEARED!  ★"
+	header.text = "★  WARDEN TRIAL CLEARED!  ★"
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(header, 10, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	vbox.add_child(header)

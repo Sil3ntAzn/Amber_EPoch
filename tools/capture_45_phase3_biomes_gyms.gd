@@ -238,9 +238,9 @@ func _run_phase3_audit() -> void:
 
 	# 3C. Verify Trial Statues prior challenger & initial locked bridges
 	var statue_names_pre := gym.get_statue_challenger_names()
-	if not statue_names_pre.has("Rival Vex"):
+	if not statue_names_pre.has("Rival Rory"):
 		checks_ok = false
-		fail_reasons.append("Trial Statue missing prior challenger Rival Vex")
+		fail_reasons.append("Trial Statue missing prior challenger Rival Rory")
 	if gym.is_gym_bridge_raised("bridge_tier1") or gym.is_puzzle_solved:
 		checks_ok = false
 		fail_reasons.append("Bridge 1 or puzzle erroneously solved before switches activated")
@@ -340,7 +340,7 @@ func _run_phase3_audit() -> void:
 			if not statue_post.has("Aurora"):
 				checks_ok = false
 				fail_reasons.append("Trial Statue did not add player name 'Aurora' after Trial 1 clear!")
-	print("[PHASE3] Verified all %d Apex Trials progression (cap %d -> %d) + Statue update + persistence." % [idx, expected_caps[0], GameState.get_current_level_cap()])
+	print("[PHASE3] Verified all %d Warden Trials progression (cap %d -> %d) + Statue update + persistence." % [idx, expected_caps[0], GameState.get_current_level_cap()])
 
 	gym_reenter.queue_free()
 	await get_tree().process_frame

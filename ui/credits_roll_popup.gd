@@ -3,7 +3,7 @@ extends CanvasLayer
 
 ## Gen 5 Paleo-Tech Scrolling Credits Roll Popup (res://ui/credits_roll_popup.gd).
 ## Triggered after HallOfEpochsPopup ceremony (or directly via QA/Champion replay).
-## Renders a dark storm-glass starfield, scrolling credits with Prime Sovereign banner,
+## Renders a dark storm-glass starfield, scrolling credits with Epoch Champion banner,
 ## crisp TEXTURE_FILTER_NEAREST styling, and instant skip via ui_accept / ui_cancel.
 
 signal credits_finished
@@ -19,11 +19,11 @@ var _skip_btn: Button = null
 
 const CREDIT_SECTIONS: Array[Dictionary] = [
 	{ "header": "POKÉMON: AMBER EPOCH", "lines": ["GEN 5 PALEO-TECH EDITION", "MESOZOIC BASIN & FUSION ARCHIPELAGO"] },
-	{ "header": "DIRECTOR & WORLD ARCHITECTURE", "lines": ["PROF. VON VALENCIUS'S PALEO-RESEARCH ARCHIVES", "EPOCH CITADEL & OBSIDIAN SYNDICATE SAGA"] },
+	{ "header": "DIRECTOR & WORLD ARCHITECTURE", "lines": ["PROF. VON VALENCIUS'S PALEO-RESEARCH ARCHIVES", "EPOCH CITADEL & PRESERVATION SOCIETY SAGA"] },
 	{ "header": "REAL-TIME ARENA ENGINE", "lines": ["COOLDOWN COMBAT, PARRY & PRIMAL AWAKENING", "TACTICAL SLOW-MO SWAP & HAZARD ZONES"] },
 	{ "header": "DNA SPLICING & PORTED DEX", "lines": ["INFINITE FUSION 2 MULTI-VARIANT PIPELINE", "UNIVERSAL SPRITE PICKER & BOUNDED LRU CACHE"] },
 	{ "header": "POST-GAME & MINI-SYSTEMS", "lines": ["DEEP-CORE EXPEDITIONS & APEX LAIR SHIELDS", "THE AMBER ARCADE, BATTLE TOWER & DOJO"] },
-	{ "header": "SPECIAL THANKS", "lines": ["EVERY MESOZOIC SCOUT & PRIME SOVEREIGN", "THANK YOU FOR PLAYING AMBER EPOCH!"] },
+	{ "header": "SPECIAL THANKS", "lines": ["EVERY MESOZOIC SCOUT & EPOCH CHAMPION", "THANK YOU FOR PLAYING AMBER EPOCH!"] },
 ]
 
 
@@ -73,7 +73,7 @@ func _build_ui() -> void:
 	clip_area.add_child(_scroll_container)
 
 	var champ_hdr := Label.new()
-	champ_hdr.text = "★ PRIME SOVEREIGN: %s ★" % GameState.trainer_name.to_upper()
+	champ_hdr.text = "★ EPOCH CHAMPION: %s ★" % GameState.trainer_name.to_upper()
 	champ_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(champ_hdr, 9, Color(1.0, 0.86, 0.28))
 	_scroll_container.add_child(champ_hdr)

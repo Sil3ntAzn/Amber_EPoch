@@ -1,7 +1,7 @@
 class_name MoveRelearnerModal
 extends CanvasLayer
 
-## Elder Kael's Carved-Bronze Move Relearner Picker (res://ui/move_relearner_modal.gd).
+## Elder Morris's Carved-Bronze Move Relearner Picker (res://ui/move_relearner_modal.gd).
 ## Allows any party member to relearn moves from its level-up moveset cleanly.
 
 signal closed
@@ -101,7 +101,7 @@ func _build_ui() -> void:
 	hdr.add_child(hhb)
 
 	var title := Label.new()
-	title.text = "ELDER KAEL · MOVE RELEARNER"
+	title.text = "ELDER MORRIS · MOVE RELEARNER"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", tfnt)
 	title.add_theme_font_size_override("font_size", 7)
@@ -306,7 +306,7 @@ func _request_relearn(move_id: String) -> void:
 		GameState.party_changed.emit()
 		GameState.save_game()
 		move_relearned.emit(selected_party_idx, move_id)
-		_status_lbl.text = "Elder Kael restored %s cleanly!" % move_id.replace("_", " ").capitalize()
+		_status_lbl.text = "Elder Morris restored %s cleanly!" % move_id.replace("_", " ").capitalize()
 		_refresh_lists()
 		return
 

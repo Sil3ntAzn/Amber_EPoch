@@ -3,11 +3,11 @@ extends Node2D
 
 ## Act 3 Storm-Glass Spire Summit Controller (Project K-Pg Climax).
 ## Coordinates:
-##  1. Back-to-back Admin Korr (Wave 1) + Admin Sera (Wave 2) tactical defense gauntlet
-##  2. Brief Professor Von Valencius comms full party heal between gauntlet and Director Vespera
-##  3. Director Vespera final battle with alternating storm_conduits + tectonic_pulses hazards
+##  1. Back-to-back Foreman Angus (Wave 1) + Dr. Webb (Wave 2) tactical defense gauntlet
+##  2. Brief Professor von Valencius comms full party heal between gauntlet and Dr. March
+##  3. Dr. March final battle with alternating storm_conduits + tectonic_pulses hazards
 ##  4. Resolution: sets project_kpg_stopped = true, shuts down spire red/amber overload particles,
-##     plays Von Valencius debrief + Rival Vex Epoch Council Citadel teaser, and unlocks Citadel gate.
+##     plays von Valencius debrief + Rival Rory Epoch Council Citadel teaser, and unlocks Citadel gate.
 
 signal gauntlet_wave_started(wave_index: int, boss_id: String, battle_context: Dictionary)
 signal comms_heal_performed
@@ -64,7 +64,7 @@ func _resolve_citadel_gate() -> void:
 		citadel_gate.name = "EpochCouncilCitadelGate"
 		citadel_gate.gate_id = "epoch_council_citadel"
 		citadel_gate.required_flag = GameState.StoryFlags.PROJECT_KPG_STOPPED
-		citadel_gate.blocked_message = "Stop Director Vespera's Project K-Pg to unlock the Epoch Council Citadel!"
+		citadel_gate.blocked_message = "Stop Dr. March's Project K-Pg to unlock the Epoch Council Citadel!"
 		var col := CollisionShape2D.new()
 		col.shape = RectangleShape2D.new()
 		citadel_gate.add_child(col)
@@ -119,10 +119,10 @@ func start_korr_sera_doubles_battle(player_node: OverworldPlayer = null) -> Dict
 	var ctx: Dictionary = {
 		"mode": "trainer",
 		"trainer_id": "act3_korr_sera_doubles",
-		"trainer_name": "Admins Korr & Sera",
+		"trainer_name": "Foreman Angus & Dr. Webb",
 		"boss_id": "admin_korr_sera_duo",
 		"ai_archetype": "taunt_trap_perish_sound",
-		"ally_partner_name": "Rival Vex",
+		"ally_partner_name": "Rival Rory",
 		"ally_partner_id": "vex",
 		"is_doubles": true,
 		"battle_format": "doubles_2v2",
@@ -137,8 +137,8 @@ func start_korr_sera_doubles_battle(player_node: OverworldPlayer = null) -> Dict
 	}
 
 	_show_comms_toast(
-		"RIVAL VEX",
-		"Don't hold back—I've got your flank! Korr holds the line while Sera locks our cooldowns. Break them together!",
+		"RIVAL RORY",
+		"Don't hold back—I've got your flank! Angus holds the line while Webb locks our cooldowns. Break them together!",
 		Color(1.0, 0.56, 0.22),
 		"vex"
 	)
@@ -183,7 +183,7 @@ func run_valencius_intermission_heal() -> void:
 	BattleSFX.play_heal_chime(self)
 	_show_comms_toast(
 		"PROF. VON VALENCIUS",
-		"Korr wouldn't yield—Vespera pulled him out of the Caldera collapse years ago. And Sera's containment readings just flatlined. Remote heal sent. Brace yourself.",
+		"Angus wouldn't yield—March pulled him out of the Caldera collapse years ago. And Webb's containment readings just flatlined. Remote heal sent. Brace yourself.",
 		Color(0.20, 0.94, 0.98),
 		"valencius"
 	)
@@ -223,7 +223,7 @@ func resolve_project_kpg_victory(auto_save: bool = true) -> void:
 
 	BattleSFX.play_cue("level_up", self)
 	_show_comms_toast(
-		"DIRECTOR VESPERA",
+		"DR. MARCH",
 		"The Tri-Splicer shattered... and the three Titans chose to separate on their own. Perhaps this fragile era truly does wish to endure. I won't run, Arthur.",
 		Color(1.0, 0.76, 0.28),
 		"vespera"

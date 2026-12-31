@@ -6,11 +6,11 @@ extends LandmarkStageBase
 ## Features:
 ##  - Dynamic Excavated Fossil Skeleton Displays synced to GameState.fossil_walls_excavated.
 ##  - Side Quest (`side_kindle_museum_critters`): 12 camouflaged creatures hidden among exhibits.
-##  - East Wing: Archivist Orin (RelicAntiquarianNPC) & Glowing Amber Display Case.
+##  - East Wing: Archivist Basil (RelicAntiquarianNPC) & Glowing Amber Display Case.
 ##  - North & West Trophy Wing: 10 interactive carved-bronze wall plaques (TrophyPlaqueProp.tscn)
 ##    in progression order (fossil_triple_apex -> zekyushiram) + Centerpiece Grand Accord Pedestal
 ##    displaying `ACCORD SEALS: X / 10`, igniting the Eternal Amber Flame at 10/10, awarding the
-##    Grand Accord Crown Key Item + 50 Relic Shards, and unlocking Archivist Orin's congratulatory beat!
+##    Grand Accord Crown Key Item + 50 Relic Shards, and unlocking Archivist Basil's congratulatory beat!
 
 signal hidden_critter_found(critter_index: int, total_found: int)
 signal all_museum_critters_found(reward_res: Dictionary)
@@ -250,7 +250,7 @@ func _build_landmark_geometry() -> void:
 		csp.visible = not found_critter_indices.has(ci)
 		_critter_nodes.append(csp)
 
-	# 8. Player, Prof. Ginkgo, and East Wing Archivist Orin
+	# 8. Player, Prof. Buckland, and East Wing Archivist Basil
 	spawn_player_at(Vector3(0.0, 0.0, 2.45), 3)
 	_player_facing_row = 3
 	prof_ginkgo_sprite = spawn_character_3d("prof_ginkgo", Vector3(-2.15, 0.0, 2.15), 0, 1.48)
@@ -521,7 +521,7 @@ func _build_grand_accord_pedestal(basalt_mat: Material, bronze_mat: Material) ->
 
 
 func _build_fractured_sky_plaque_stand(basalt_mat: Material, bronze_mat: Material) -> void:
-	## Dedicated East-Wing Trophy Plaque carved by Archivist Orin for Side Story: THE FRACTURED SKY!
+	## Dedicated East-Wing Trophy Plaque carved by Archivist Basil for Side Story: THE FRACTURED SKY!
 	fractured_sky_plaque_stand = Node3D.new()
 	fractured_sky_plaque_stand.name = "FracturedSkyTrophyPlaqueStand"
 	fractured_sky_plaque_stand.position = Vector3(2.95, 0.0, -1.65)
@@ -549,7 +549,7 @@ func _build_fractured_sky_plaque_stand(basalt_mat: Material, bronze_mat: Materia
 
 
 func _build_echoes_accord_plaque_stand(basalt_mat: Material, bronze_mat: Material) -> void:
-	## Dedicated West-Alcove Trophy Plaque unveiled by Archivist Orin for Side Story: ECHOES OF THE ACCORD!
+	## Dedicated West-Alcove Trophy Plaque unveiled by Archivist Basil for Side Story: ECHOES OF THE ACCORD!
 	echoes_accord_plaque_stand = Node3D.new()
 	echoes_accord_plaque_stand.name = "EchoesAccordTrophyPlaqueStand"
 	echoes_accord_plaque_stand.position = Vector3(-2.95, 0.0, -1.65)
@@ -746,7 +746,7 @@ func close_side_story_plaque_modal() -> void:
 
 
 func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary:
-	## Inspects Archivist Orin's carved-bronze Side-Story Trophy Wing plaques:
+	## Inspects Archivist Basil's carved-bronze Side-Story Trophy Wing plaques:
 	##  - East Alcove: "fractured_sky" ("THE FRACTURED SKY — ULTRA RIFT SEALER")
 	##  - West Alcove: "echoes_of_the_accord" ("ECHOES OF THE ACCORD — CHRONO-LOOM KEEPER")
 	## Displays completion playtime and finishing party species icons from GameState.side_story_plaque_records!
@@ -756,7 +756,7 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 	var rec := GameState.get_side_story_plaque_record(sk) if GameState != null else {}
 	var cleared := bool(rec.get("cleared", false)) or _is_side_story_plaque_unlocked(sk)
 	if not cleared:
-		var hint := "UNCLAIMED SOLAR ALCOVE PLAQUE — COMPLETE THE SUN-PLUME COVENANT AT CYCAD SPIRE'S SOLAR-AMBER ZIGGURAT TO CLAIM THIS HONOR." if is_sun_plume else ("UNCLAIMED WEST ALCOVE PLAQUE — STABILIZE THE CHRONO-LOOM IN OBSIDIAN OSSUARY TO CLAIM THIS HONOR." if is_echoes else "UNCLAIMED TROPHY WING PLAQUE — SEAL THE SKY RIFT ABOVE WORLDHEARTH OBSERVATORY TO CLAIM THIS HONOR.")
+		var hint := "UNCLAIMED SOLAR ALCOVE PLAQUE — COMPLETE THE SUN-PLUME COVENANT AT CYCADIA'S SOLAR-AMBER ZIGGURAT TO CLAIM THIS HONOR." if is_sun_plume else ("UNCLAIMED WEST ALCOVE PLAQUE — STABILIZE THE CHRONO-LOOM IN BONE CATHEDRAL TO CLAIM THIS HONOR." if is_echoes else "UNCLAIMED TROPHY WING PLAQUE — SEAL THE SKY RIFT ABOVE CALDERA OBSERVATORY TO CLAIM THIS HONOR.")
 		var dlg_title := "SOLAR ALCOVE · CHRONICLE PLAQUE" if is_sun_plume else ("WEST ALCOVE · CHRONICLE PLAQUE" if is_echoes else "TROPHY WING · CHRONICLE PLAQUE")
 		show_bronze_dialogue(
 			dlg_title,
@@ -842,7 +842,7 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 	tcol.add_child(sub_lbl)
 
 	var desc_lbl := Label.new()
-	desc_lbl.text = "Inscribed by Sun-Chronicler Itzel & Archivist Orin in honor of attuning the Ancient Sun-Dial Obelisk and answering Quetzalquaza atop Cycad Spire's Solar-Amber Ziggurat." if is_sun_plume else ("Unveiled by Archivist Orin in the West Alcove to honor stabilizing all four Chrono-Rift tiers and exposing the deeper Corrupted Rift." if is_echoes else "Carved by Archivist Orin in honor of containing the Worldhearth Observatory Ultra Beast breach and sealing Kael's sky tear.")
+	desc_lbl.text = "Inscribed by Sun-Chronicler Itzel & Archivist Basil in honor of attuning the Ancient Sun-Dial Obelisk and answering Quetzalquaza atop Cycadia's Solar-Amber Ziggurat." if is_sun_plume else ("Unveiled by Archivist Basil in the West Alcove to honor stabilizing all four Chrono-Rift tiers and exposing the deeper Corrupted Rift." if is_echoes else "Carved by Archivist Basil in honor of containing the Caldera Observatory Ultra Beast breach and sealing Briggs's sky tear.")
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_lbl.add_theme_font_override("font", fnt)
 	desc_lbl.add_theme_font_size_override("font_size", 4)
@@ -1094,7 +1094,7 @@ func interact_prof_ginkgo() -> Dictionary:
 		mounted_skeleton_count, FOSSIL_DISPLAY_SPECS.size(), exc_cnt, crit_cnt, TOTAL_HIDDEN_CRITTERS
 	]
 	var port := BW2CharacterSprite.load_portrait("prof_ginkgo")
-	show_bronze_dialogue("PROF. GINKGO", "MUSEUM CURATOR", msg, port, false)
+	show_bronze_dialogue("PROF. BUCKLAND", "MUSEUM CURATOR", msg, port, false)
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
 	return { "ok": true, "speaker": "prof_ginkgo", "dialogue": msg }
@@ -1126,7 +1126,7 @@ func _interact_with_target(target: Dictionary) -> void:
 				var dlgs: Array = dres.get("dialogue", []) as Array
 				if not dlgs.is_empty() and dlgs[0] is Dictionary:
 					var first_d: Dictionary = dlgs[0] as Dictionary
-					show_bronze_dialogue(str(first_d.get("speaker", "ARCHIVIST ORIN")), str(first_d.get("title_tag", "ECHOES OF THE ACCORD")), str(first_d.get("text", "Meet me at Obsidian Ossuary—the Chrono-Rift Archway is open!")), orin_p)
+					show_bronze_dialogue(str(first_d.get("speaker", "ARCHIVIST BASIL")), str(first_d.get("title_tag", "ECHOES OF THE ACCORD")), str(first_d.get("text", "Meet me at the Bone Cathedral—the Chrono-Rift Archway is open!")), orin_p)
 					return
 			if is_instance_valid(antiquarian_npc):
 				antiquarian_npc.interact(self, false)
@@ -1311,7 +1311,7 @@ func interact_grand_accord_pedestal(show_dialogue: bool = true) -> Dictionary:
 	## Interacts with the centerpiece Grand Accord Pedestal:
 	##  - Below 10/10: reports progress (`ACCORD SEALS: X / 10`).
 	##  - At 10/10: ignites Eternal Amber Flame, grants Grand Accord Crown Key Item + 50 Relic Shards,
-	##    and triggers Archivist Orin's congratulatory dialogue beat!
+	##    and triggers Archivist Basil's congratulatory dialogue beat!
 	refresh_trophy_gallery()
 	var cleared := GameState.get_cleared_triple_boss_count() if GameState != null else 0
 	if cleared < 10:
@@ -1461,7 +1461,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var dlgs: Array = dres.get("dialogue", []) as Array
 				if not dlgs.is_empty() and dlgs[0] is Dictionary:
 					var first_d: Dictionary = dlgs[0] as Dictionary
-					show_bronze_dialogue(str(first_d.get("speaker", "ARCHIVIST ORIN")), str(first_d.get("title_tag", "ECHOES OF THE ACCORD")), str(first_d.get("text", "Meet me at Obsidian Ossuary—the Chrono-Rift Archway is open!")), orin_p)
+					show_bronze_dialogue(str(first_d.get("speaker", "ARCHIVIST BASIL")), str(first_d.get("title_tag", "ECHOES OF THE ACCORD")), str(first_d.get("text", "Meet me at the Bone Cathedral—the Chrono-Rift Archway is open!")), orin_p)
 			else:
 				antiquarian_npc.interact(self, false)
 		else:
@@ -1716,7 +1716,7 @@ static func _get_echoes_accord_seal_texture() -> ImageTexture:
 
 
 func enter_hall_of_epochs_wing() -> void:
-	## Connects Archivist Orin's Kindle Museum hall to the Hall of Epochs side wing
+	## Connects Archivist Basil's Kindle Museum hall to the Hall of Epochs side wing
 	## via ZoneManager pixel-stepped fade (spawning cleanly at entry_door).
 	hall_of_epochs_entered.emit()
 	var doorway := get_node_or_null("Warps/HallOfEpochsDoorwayPortal") as ZoneTransitionPortal

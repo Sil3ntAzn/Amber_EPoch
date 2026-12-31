@@ -412,7 +412,7 @@ func is_landmark_unlocked(landmark_id: String) -> bool:
 func audit_starting_town_scene(zone_node: Node) -> Dictionary:
 	## Verifies Basalt Haven strictly obeys the Starting Town rule:
 	##  - Required core buildings present: PlayerHouse, RivalVexHouse, Lab, NorthToRoute1 warp.
-	##  - Strictly forbidden utilities absent: Apex Trial Arena, Basalt Wheelworks, standalone Tech-Mart, Battle Dojo, Fuse Crucible.
+	##  - Strictly forbidden utilities absent: Warden Trial Arena, Basalt Wheelworks, standalone Tech-Mart, Battle Dojo, Fuse Crucible.
 	var missing_required: Array[String] = []
 	var forbidden_found: Array[String] = []
 	if zone_node == null:
@@ -817,7 +817,7 @@ func validate_integrity() -> Dictionary:
 	if not has_2v2_beat:
 		errors.append("Missing Act II scripted DOUBLES_2V2 story beat")
 	if not has_1v3_trio_beat:
-		errors.append("Missing Act III STORY_TRIO_BOSS_1V3 Worldhearth climax beat")
+		errors.append("Missing Act III STORY_TRIO_BOSS_1V3 Caldera climax beat")
 
 	# Verify every town quest maps to a valid town_id
 	for qd_v in raw_data.get("town_quests", []):

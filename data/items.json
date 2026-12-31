@@ -170,7 +170,7 @@
       "name": "Rift Biomass",
       "category": "material",
       "icon": "res://assets/ui/icons/rift_biomass.png",
-      "desc": "Stabilized alien bio-matter dropped by Swarm encounters. Exchange with Prof. Von Valencius for evolution stones and Rift relics."
+      "desc": "Stabilized alien bio-matter dropped by Swarm encounters. Exchange with Prof. von Valencius for evolution stones and Rift relics."
     }
   },
   "key_items": {
@@ -178,10 +178,10 @@
       "name": "Synapse Dampener",
       "category": "key",
       "icon": "res://assets/ui/icons/synapse_dampener.png",
-      "desc": "Synthesized by Prof. Von Valencius from 10 Swarm Paleodex entries. Nullifies the psychic static blocking the inner Basalt Chasm Chrono-Rift."
+      "desc": "Synthesized by Prof. von Valencius from 10 Swarm Paleodex entries. Nullifies the psychic static blocking the inner Basalt Chasm Chrono-Rift."
     },
     "hive_mind_master_emblem": {
-      "name": "Hive Mind Master Emblem",
+      "name": "Synapse Medal",
       "category": "key",
       "icon": "res://assets/ui/icons/hive_mind_master_emblem.png",
       "desc": "Awarded for severing the Swarmlord's signal in Operation Synapse. Unlocks tracking for the 5 Mythic Rift Echo apex hunts."

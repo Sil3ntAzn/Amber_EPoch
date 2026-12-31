@@ -49,7 +49,7 @@ func _run() -> void:
 		await _wait_frames(4)
 
 		var expected: Array[Dictionary] = [
-			{ "mode": "starter_finnyx", "banner": "FINNYX  //  TIDE FIN", "caption": "SWIFT AS THE TIDEGLASS CURRENT..." },
+			{ "mode": "starter_finnyx", "banner": "FINNYX  //  TIDE FIN", "caption": "SWIFT AS THE NAUTILUS CURRENT..." },
 			{ "mode": "starter_cycylo", "banner": "CYCYLO  //  CANOPY HORN", "caption": "ROOTED IN THE ANCIENT CANOPY..." },
 			{ "mode": "starter", "banner": "KINDLONY  //  FLAME RAPTOR", "caption": "BORN FROM THE CALDERA'S EMBERS..." },
 		]

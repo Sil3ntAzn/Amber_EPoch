@@ -3,11 +3,11 @@ extends StaticBody2D
 
 ## Post-Game "The Tri-Core Protocol" Quest NPCs for Splice Port (res://overworld/tricore_quest_npc.gd).
 ## Supports two roles placed cleanly in fusion_splice_port.tscn:
-##  1. "valencius_protocol" — Professor Von Valencius outside Splice Port Fusion Lab:
+##  1. "valencius_protocol" — Professor von Valencius outside Splice Port Fusion Lab:
 ##     Starts "The Tri-Core Protocol", tracks the 3 Tri-Core Stabilizer Shards (from any 3
-##     LegendarySanctuaryShrine bosses or defeating Post-Game Rival Vex), and unlocks
+##     LegendarySanctuaryShrine bosses or defeating Post-Game Rival Rory), and unlocks
 ##     StoryFlags.TRICORE_SPLICER_UNLOCKED (activating TRI-CORE MODE in FuseCruciblePopup).
-##  2. "rival_vex_tricore" — Post-Game Rival Vex challenging the player with his stabilized
+##  2. "rival_vex_tricore" — Post-Game Rival Rory challenging the player with his stabilized
 ##     Kindlony + Finnyx + Cycylo Starter Trio Triple Fusion ("Tri-Epoch Sovereign"), awarding
 ##     a Tri-Core Stabilizer Shard on victory.
 
@@ -16,7 +16,7 @@ signal protocol_unlocked
 signal vex_battle_requested(battle_context: Dictionary)
 
 @export_enum("valencius_protocol", "rival_vex_tricore") var npc_role: String = "valencius_protocol"
-@export var npc_name: String = "Prof. Von Valencius"
+@export var npc_name: String = "Prof. von Valencius"
 @export var accent_color: Color = Color(1.0, 0.78, 0.22)
 @export var coat_color: Color = Color(0.92, 0.94, 0.98)
 @export_file("*.tscn") var battle_scene_path: String = "res://scenes/arena_battle.tscn"
@@ -55,7 +55,7 @@ func is_npc_story_visible() -> bool:
 		return true
 	if GameState == null:
 		return false
-	# Post-game Rival Vex only appears at Splice Port once the main story / Champion arc is cleared or Tri-Core quest started!
+	# Post-game Rival Rory only appears at Splice Port once the main story / Champion arc is cleared or Tri-Core quest started!
 	return GameState.is_prime_sovereign \
 		or bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)) \
 		or bool(GameState.get_flag(GameState.StoryFlags.TRICORE_QUEST_STARTED, false))
@@ -81,7 +81,7 @@ func _exit_tree() -> void:
 
 func get_interact_prompt() -> String:
 	if npc_role == "rival_vex_tricore":
-		return "CHALLENGE RIVAL VEX (TRI-CORE)"
+		return "CHALLENGE RIVAL RORY (TRI-CORE)"
 	return "PROF. VON VALENCIUS — TRI-CORE PROTOCOL"
 
 
@@ -97,7 +97,7 @@ func build_vex_battle_context() -> Dictionary:
 	return {
 		"mode": "trainer",
 		"trainer_id": "postgame_rival_vex_tricore",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"boss_id": "rival_vex_tricore",
 		"ai_profile": "petra_haze_baton",
 		"party_roster": [m1, m2, ace],
@@ -139,12 +139,12 @@ func _interact_valencius() -> Dictionary:
 		if bool(res.get("ok", false)):
 			if AudioManager != null:
 				AudioManager.play_jingle("evolution_complete")
-			var msg := "Brilliant! All 3 Tri-Core Stabilizer Shards have harmonized Vespera's confiscated schematics—TRI-CORE MODE is now unlocked inside the Fuse Crucible!"
+			var msg := "Brilliant! All 3 Tri-Core Stabilizer Shards have harmonized March's confiscated schematics—TRI-CORE MODE is now unlocked inside the Fuse Crucible!"
 			HD2DDialogueBox.show_quick_dialogue(self, "PROF. VON VALENCIUS", msg, "valencius", _active_player)
 			protocol_unlocked.emit()
 			return { "status": "unlocked", "shards": shards, "required": req }
 
-	var prog_msg := "We confiscated Vespera's Tri-Core schematics from Stormcrest, but they need 3 Stabilizer Shards to splice safely (%d/%d collected). Clear Legendary Sanctuaries or defeat Rival Vex here at Splice Port!" % [shards, req]
+	var prog_msg := "We confiscated March's Tri-Core schematics from Stormcrest, but they need 3 Stabilizer Shards to splice safely (%d/%d collected). Clear Legendary Sanctuaries or defeat Rival Rory here at Splice Port!" % [shards, req]
 	HD2DDialogueBox.show_quick_dialogue(self, "PROF. VON VALENCIUS", prog_msg, "valencius", _active_player)
 	return { "status": "in_progress", "shards": shards, "required": req }
 
@@ -153,7 +153,7 @@ func _interact_rival_vex() -> Dictionary:
 	var defeated := bool(GameState.get_flag(GameState.StoryFlags.TRICORE_VEX_DEFEATED, false))
 	var ctx := build_vex_battle_context()
 	var intro := "Back for another shot at my Tri-Epoch Sovereign? Good—an apex champion never turns down a challenger!" if defeated else "Three eras spliced into one crown—and naturally, I mastered the Tri-Core Protocol before you even docked. Beat my Tri-Epoch Sovereign if you want this Stabilizer Shard!"
-	_show_dialogue("RIVAL VEX", intro, Color(1.0, 0.56, 0.24))
+	_show_dialogue("RIVAL RORY", intro, Color(1.0, 0.56, 0.24))
 	vex_battle_requested.emit(ctx)
 	if auto_launch_battle and not battle_scene_path.is_empty() and is_inside_tree():
 		GameState.launch_battle(ctx, _active_player, battle_scene_path)

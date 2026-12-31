@@ -35,7 +35,7 @@ func _run() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "rival_vex_lab_first",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"is_first_rival_battle": true,
 		"habitat_id": "cycad_trail",
 		"field_effect": "grassy_arena",

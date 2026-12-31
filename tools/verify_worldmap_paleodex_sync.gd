@@ -83,7 +83,7 @@ func _run() -> void:
 			push_error("Tooltip missing Route Dex on %s (nd=%s, desc=%s)" % [r_id, str(not nd.is_empty()), desc_txt])
 	_assert_ok(
 		all_routes_tooltip_ok,
-		"Selecting/hovering Routes 1-11, Worldhearth Observatory & Drakeperch Spire populates Route Dex tooltips"
+		"Selecting/hovering Routes 1-11, Caldera Observatory & Pteros Peak Spire populates Route Dex tooltips"
 	)
 
 	var all_pois_ok := true
@@ -321,7 +321,7 @@ func _run() -> void:
 
 	# 4. PaleodexPopup "Where to Catch: <Location>" lookup for official Pokémon, Ambree, Rotom & Chonk 2.0
 	var loc_checks: Dictionary = {
-		"rotom": "Team Talon Outpost Monitor",
+		"rotom": "Preservation Society Outpost Monitor",
 		"pikachu": "Route 7 (Storm-Glass Caverns)",
 		"arceus": "Chrono-Rift Portals (World Map)",
 		"ambree": "Route 1 (Triassic Basin)",

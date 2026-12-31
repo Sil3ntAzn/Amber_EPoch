@@ -2,8 +2,8 @@ class_name BattleDojo
 extends Node
 
 ## Paleo-Tech Battle Dojo Manager.
-## 1. Rematch Registry dynamically pulling all 8 Apex Wardens from GameState.APEX_TRIALS,
-##    Rival Vex, and the Epoch Council — scaling rosters cleanly to GameState.get_current_level_cap().
+## 1. Rematch Registry dynamically pulling all 8 Wardens from GameState.APEX_TRIALS,
+##    Rival Rory, and the Epoch Council — scaling rosters cleanly to GameState.get_current_level_cap().
 ## 2. Repeatable EV/EXP Training Bout Mode with zero story-flag side effects and non-lethal
 ##    simulated combat (safe even under Extinction Mode).
 
@@ -119,7 +119,7 @@ func get_rematch_catalog() -> Array[Dictionary]:
 	var catalog: Array[Dictionary] = []
 	var cap: int = GameState.get_current_level_cap()
 
-	# 1. All 8 Apex Wardens from GameState.APEX_TRIALS
+	# 1. All 8 Wardens from GameState.APEX_TRIALS
 	for trial in GameState.APEX_TRIALS:
 		var tr_id: String = str(trial["trial_id"])
 		var opp_id: String = "dojo_" + tr_id
@@ -137,12 +137,12 @@ func get_rematch_catalog() -> Array[Dictionary]:
 			"prize_money": maxi(1200, int(trial.get("reward_currency", 1500))),
 		})
 
-	# 2. Rival Vex Rematch
+	# 2. Rival Rory Rematch
 	var vex_unlocked: bool = bool(GameState.get_flag("starter_chosen", false)) or GameState.get_cleared_trials_count() >= 1
 	catalog.append({
 		"opponent_id": "dojo_rival_vex",
 		"trial_id": "",
-		"display_name": "Rival Vex (Full Power)",
+		"display_name": "Rival Rory (Full Power)",
 		"category": "rival",
 		"emblem_name": "Rival Spar",
 		"unlocked": vex_unlocked,
@@ -171,14 +171,14 @@ func get_rematch_catalog() -> Array[Dictionary]:
 			"prize_money": int(cm.get("prize_money", 4800)),
 		})
 
-	# 4. Post-Game Superboss: Grand Warden Aurelius (unlocked by complete_champion_run)
+	# 4. Post-Game Superboss: Grand Warden Ernest (unlocked by complete_champion_run)
 	var aurelius_unlocked: bool = bool(GameState.get_flag("dojo_aurelius_unlocked", false)) or GameState.is_prime_sovereign
 	catalog.append({
 		"opponent_id": "dojo_superboss_aurelius",
 		"trial_id": "",
-		"display_name": "Grand Warden Aurelius (Superboss)",
+		"display_name": "Grand Warden Ernest (Superboss)",
 		"category": "superboss",
-		"emblem_name": "Former Prime Sovereign",
+		"emblem_name": "Former Epoch Champion",
 		"unlocked": aurelius_unlocked,
 		"defeated_in_dojo": GameState.dojo_defeated_ids.has("dojo_superboss_aurelius"),
 		"scaled_level": cap,

@@ -61,7 +61,7 @@ const PRESET_DEFAULTS: Dictionary = {
 		"floor_base": Color(0.14, 0.13, 0.17),
 		"floor_alt": Color(0.18, 0.16, 0.21),
 		"wall_base": Color(0.22, 0.18, 0.22),
-		"title": "APEX TRIAL ARENA",
+		"title": "WARDEN TRIAL ARENA",
 	},
 	"battle_dojo": {
 		"room_size": Vector2(336.0, 216.0),
@@ -255,7 +255,7 @@ func _mount_interior_zone_ribbon() -> void:
 		"med_bay": sub_txt = "RECOVERY · MOVES & 2F LOUNGE"
 		"med_bay_2f": sub_txt = "2F GUILD & SPARRING LOUNGE"
 		"tech_mart": sub_txt = "TRADING POST & SUPPLIES"
-		"trial_arena": sub_txt = "WARDEN TARO - ROCK / GROUND"
+		"trial_arena": sub_txt = "WARDEN MONTY - ROCK / GROUND"
 		"battle_dojo": sub_txt = "MARTIAL TRAINING HALL"
 		"residence_workshop": sub_txt = "RESIDENCE"
 		"fossil_nursery": sub_txt = "DAY-CARE & BIO-INCUBATOR"
@@ -268,7 +268,7 @@ func _mount_interior_zone_ribbon() -> void:
 		_: sub_txt = "PALEO-TECH SANCTUARY"
 	var title_txt := _title_text
 	var active_bid := _resolve_active_building_id()
-	if title_txt.contains("VON VALENCIUS") or title_txt.contains("VON VALENCIA") or get_script() != null and str(get_script().resource_path).contains("valencius_lab"):
+	if title_txt.contains("VON VALENCIUS") or title_txt.contains("VON VALENCIUS") or get_script() != null and str(get_script().resource_path).contains("valencius_lab"):
 		if active_bid == "fernhollow_ginkgo_lab":
 			title_txt = "FERNHOLLOW FIELD STATION"
 			sub_txt = "VON VALENCIUS BOTANICAL ANNEX"
@@ -294,8 +294,8 @@ func _mount_interior_zone_ribbon() -> void:
 	var gym_el := ""
 	if ribbon_key == "trial_arena":
 		var tprof := GymArenas.get_trial_profile(_resolve_active_trial_id())
-		title_txt = str(tprof.get("title", "APEX TRIAL ARENA"))
-		sub_txt = str(tprof.get("subtitle", "WARDEN TARO · ROCK / GROUND"))
+		title_txt = str(tprof.get("title", "WARDEN TRIAL ARENA"))
+		sub_txt = str(tprof.get("subtitle", "WARDEN MONTY · ROCK / GROUND"))
 		gym_el = str(tprof.get("element", "rock"))
 		ribbon_accent = tprof.get("accent", ZoneBannerRibbon.DEFAULT_ACCENT) as Color
 	elif ribbon_key == "epoch_council_chamber":
@@ -305,7 +305,7 @@ func _mount_interior_zone_ribbon() -> void:
 		if accent_color.a > 0.01:
 			ribbon_accent = accent_color
 	elif ribbon_key == "apex_observatory":
-		sub_txt = "PRIME SOVEREIGN CATHEDRAL"
+		sub_txt = "EPOCH CHAMPION CATHEDRAL"
 	elif ribbon_key == "epoch_citadel_hub":
 		sub_txt = "EPOCH COUNCIL SANCTUM"
 	if ribbon_key == "residence_workshop":
@@ -489,7 +489,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"dialogue_by_act": {
 			1: [
 				"Ah, young Scout! Back when Basalt Haven was only three timber huts, we dug our very first amber nodules out of that eastern ridge.",
-				"Professor Von Valencius is brilliant, mind you—and my Move Reminder terminal here can always jog a partner's memory!",
+				"Professor von Valencius is brilliant, mind you—and my Move Reminder terminal here can always jog a partner's memory!",
 			],
 			2: [
 				"Three ancient fossils anchor these isles—Ignition, Conduit, and Extinction. Treat them with respect, not greed.",
@@ -512,7 +512,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"bookshelf_title": "BASALT HAVEN CHRONICLES",
 		"bookshelf_lines": [
 			"Archive Volume I: 'Before modern Poké Balls, island scouts bonded with dinosaurs through resonant amber chimes.'",
-			"Archive Volume III: 'Unearthed Fossils can be revived at Von Valencius's Lab using the Revival Matrix.'",
+			"Archive Volume III: 'Unearthed Fossils can be revived at von Valencius's Lab using the Revival Matrix.'",
 		],
 		"hearth_title": "WARM AMBER BRAZIER",
 		"hearth_lines": [
@@ -563,10 +563,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 	},
 	"basalt_cottage_east": {
 		"theme": "cartographer_studio",
-		"title": "LYRA'S CHARTROOM",
+		"title": "ROSA'S CHARTROOM",
 		"subtitle": "EXPEDITION CARTOGRAPHY",
 		"resident_id": "basalt_cartographer_lyra",
-		"resident_name": "Cartographer Lyra",
+		"resident_name": "Cartographer Rosa",
 		"character_role": "aurora",
 		"resident_pos": Vector2(-4.0, -32.0),
 		"resident_facing": Vector2.RIGHT,
@@ -584,11 +584,11 @@ const RESIDENCE_PROFILES: Dictionary = {
 			],
 		},
 		"pet_species": "archaoplume",
-		"pet_name": "Lyra's Archaoplume",
+		"pet_name": "Rosa's Archaoplume",
 		"pet_pos": Vector2(30.0, -12.0),
 		"pet_lines": [
-			"Lyra's Archaoplume ruffles its emerald gliding feathers and peers closely at the wall map!",
-			"Archaoplume gives a crisp scout trill—it surveys Route 1's treetops every morning for Lyra.",
+			"Rosa's Archaoplume ruffles its emerald gliding feathers and peers closely at the wall map!",
+			"Archaoplume gives a crisp scout trill—it surveys Route 1's treetops every morning for Rosa.",
 		],
 		"pickup_id": "basalt_lyra_scout_kit",
 		"pickup_item": "quick_ball",
@@ -600,7 +600,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		],
 		"hearth_title": "SPICED MAPMAKER'S KETTLE",
 		"hearth_lines": [
-			"Strong roasted-root tea steeps beside Lyra's inkwells to fuel late-night star-charting.",
+			"Strong roasted-root tea steeps beside Rosa's inkwells to fuel late-night star-charting.",
 		],
 	},
 	"basalt_cottage_green": {
@@ -647,51 +647,51 @@ const RESIDENCE_PROFILES: Dictionary = {
 	},
 	"basalt_rival_house": {
 		"theme": "trainer_home",
-		"title": "VEX'S HOUSE",
+		"title": "RORY'S HOUSE",
 		"subtitle": "RIVAL RESIDENCE",
 		"resident_id": "basalt_vex_sister_kaia",
-		"resident_name": "Kaia (Vex's Sister)",
+		"resident_name": "Kaia (Rory's Sister)",
 		"character_role": "villager_lass",
 		"resident_pos": Vector2(10.0, -28.0),
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Oh, hey! Looking for my brother Vex? He bolted straight for Professor Von Valencius's Lab bragging he'd claim the strongest partner first.",
+				"Oh, hey! Looking for my brother Rory? He bolted straight for Professor von Valencius's Lab bragging he'd claim the strongest partner first.",
 				"Don't let his smug attitude fool you—he stayed up all night polishing those trophy cups. Go humble him for me, okay?",
 			],
 			2: [
-				"Vex actually wrote home from Route 1! Half the letter was excuses about why your battle was 'just a warm-up.' Classic Vex!",
+				"Rory actually wrote home from Route 1! Half the letter was excuses about why your battle was 'just a warm-up.' Classic Rory!",
 				"If he left spare Poké Balls in his supply pod over there, go right ahead and take them!",
 			],
 			3: [
-				"He won't admit it out loud, but Vex trains twice as hard because of you. Give him a match to remember at the Citadel!",
+				"He won't admit it out loud, but Rory trains twice as hard because of you. Give him a match to remember at the Citadel!",
 			],
 		},
 		"pet_species": "microrapt",
 		"pet_name": "Kaia's Microrapt",
 		"pet_pos": Vector2(-20.0, -16.0),
 		"pet_lines": [
-			"Kaia's little Microrapt puffs its crest proudly—imitating Vex's dramatic battle pose!",
+			"Kaia's little Microrapt puffs its crest proudly—imitating Rory's dramatic battle pose!",
 			"Microrapt hops excitedly on the crimson rug, eager to spar someday.",
 		],
 		"pickup_id": "basalt_vex_house_stash",
 		"pickup_item": "poke_ball",
 		"pickup_qty": 2,
-		"bookshelf_title": "VEX'S PB RANKED NOTEBOOK",
+		"bookshelf_title": "RORY'S PB RANKED NOTEBOOK",
 		"bookshelf_lines": [
-			"Vex's Scrawl: 'Rule #1: Time Guard [G] on impact for a 0s-cooldown Perfect Parry. Rule #2: Never lose to the neighbor!'",
+			"Rory's Scrawl: 'Rule #1: Time Guard [G] on impact for a 0s-cooldown Perfect Parry. Rule #2: Never lose to the neighbor!'",
 			"Highlighted Margin: 'Use [SPACE] Dodge i-frames to slip right through slow heavy beams, then counter!'",
 		],
 		"hearth_title": "FAMILY HEARTH",
 		"hearth_lines": [
-			"A cozy pot of spicy pepper-berry soup simmers neatly—Vex's favorite post-sparring meal.",
+			"A cozy pot of spicy pepper-berry soup simmers neatly—Rory's favorite post-sparring meal.",
 		],
 	},
-	# --- OCHRE BASIN (Oreburgh / Pewter Quarry & Fossil Museum Crossroads) ---
+	# --- OCHRE TOWN (Oreburgh / Pewter Quarry & Fossil Museum Crossroads) ---
 	"ochrebasin_excavation_guildhouse": {
 		"theme": "maritime_museum_hall",
 		"title": "PALEO-EXCAVATION GUILDHOUSE",
-		"subtitle": "OCHRE BASIN FOSSIL ARCHIVE",
+		"subtitle": "OCHRE TOWN FOSSIL ARCHIVE",
 		"resident_id": "ochre_guildmaster_garth",
 		"resident_name": "Guildmaster Garth",
 		"character_role": "ruin_maniac",
@@ -699,14 +699,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Welcome to Ochre Basin's Paleo-Excavation Guildhouse—the oldest quarry archive on the Kindle Isles!",
-				"Warden Taro's Basalt Stadium crowns our northwest mesa. Clear his Trial I and we'll open Amber Spine Pass to the north!",
+				"Welcome to Ochre Town's Paleo-Excavation Guildhouse—the oldest quarry archive on the Kindle Isles!",
+				"Warden Monty's Basalt Stadium crowns our northwest mesa. Clear his Trial I and we'll open Amber Spine Pass to the north!",
 			],
 			2: [
-				"Our dig teams just unearthed Cretaceous amber cores along the rim—bring any raw fossils to Prof. Von Valencius's Revival Matrix!",
+				"Our dig teams just unearthed Cretaceous amber cores along the rim—bring any raw fossils to Prof. von Valencius's Revival Matrix!",
 			],
 			3: [
-				"Every fossil in this hall hums when the Worldhearth wakes. Show the Syndicate that history belongs to the living!",
+				"Every fossil in this hall hums when the Caldera wakes. Show the Society that history belongs to the living!",
 			],
 		},
 		"pet_species": "tricerock",
@@ -720,7 +720,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "QUARRY STRATA LEDGER",
 		"bookshelf_lines": [
-			"Stratum Log #12: 'Ochre Basin sits atop a Triassic riverbed—prime ground for Amber Shards and fossilized amber eggs.'",
+			"Stratum Log #12: 'Ochre Town sits atop a Triassic riverbed—prime ground for Amber Shards and fossilized amber eggs.'",
 		],
 		"hearth_title": "FOSSIL POLISHING BENCH",
 		"hearth_lines": [
@@ -730,7 +730,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	"ochrebasin_fossil_appraiser": {
 		"theme": "fossil_researcher",
 		"title": "FOSSIL APPRAISER'S STUDIO",
-		"subtitle": "OCHRE BASIN RELIC GRADING",
+		"subtitle": "OCHRE TOWN RELIC GRADING",
 		"resident_id": "ochre_appraiser_nadia",
 		"resident_name": "Appraiser Nadia",
 		"character_role": "relic_appraiser",
@@ -739,10 +739,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"dialogue_by_act": {
 			1: [
 				"Watch out for that shady fossil peddler outside—he paints river pebbles gold! Real amber always rings warm under my loupe.",
-				"Check out Botanist Tala's Berry Stall right beside our oasis pond before heading west to Sparkcrag City!",
+				"Check out Botanist Tala's Berry Stall right beside our oasis pond before heading west to Galvona City!",
 			],
 			2: [
-				"Sparkcrag's skyscrapers are booming, yet collectors still trek back to Ochre Basin for genuine Triassic relics.",
+				"Galvona's skyscrapers are booming, yet collectors still trek back to Ochre Town for genuine Triassic relics.",
 			],
 			3: [
 				"Your Apex Crests shine brighter than any gemstone I've ever appraised—good luck at the Citadel!",
@@ -768,7 +768,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	},
 	"ochrebasin_apricorn_smithy": {
 		"theme": "obsidian_foundry_smithy",
-		"title": "OCHRE BASIN APRICORN SMITHY",
+		"title": "OCHRE TOWN APRICORN SMITHY",
 		"subtitle": "CUSTOM POKEBALL FORGE",
 		"resident_id": "ochre_smith_kurtis",
 		"resident_name": "Artisan Kurtis",
@@ -777,7 +777,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Moved our forge straight from Basalt Haven up to Ochre Basin's canyon breeze—much better draft for curing Apricorn Balls!",
+				"Moved our forge straight from Basalt Haven up to Ochre Town's canyon breeze—much better draft for curing Apricorn Balls!",
 				"Heavy Balls, Lure Balls, Fast Balls—and once you reach Bogstilt's Bayou Workshop, you'll unlock even rarer specialty shells!",
 			],
 			2: [
@@ -824,7 +824,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Look how strong your partner's gotten since Basalt Haven! Help yourself to the spare supplies by the wall.",
 			],
 			3: [
-				"No matter how high you climb toward the Worldhearth, this riverside lodge is always open for you!",
+				"No matter how high you climb toward the Caldera, this riverside lodge is always open for you!",
 			],
 		},
 		"pet_species": "ottebble",
@@ -856,14 +856,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Your rival Vex crashes at this training lodge whenever he passes north from Basalt Haven—he's obsessed with outpacing you!",
+				"Your rival Rory crashes at this training lodge whenever he passes north from Basalt Haven—he's obsessed with outpacing you!",
 				"Try sparring in the Fernhollow Battle Dojo just up the bank before challenging the Canopy Trial.",
 			],
 			2: [
-				"Vex tore through here swearing he'd expose the Obsidian Syndicate before anyone else. Keep an eye on him in Sparkcrag!",
+				"Rory tore through here swearing he'd expose the Preservation Society before anyone else. Keep an eye on him in Galvona!",
 			],
 			3: [
-				"Both you and Vex turned out to be once-in-a-generation trainers. Go claim that Citadel summit!",
+				"Both you and Rory turned out to be once-in-a-generation trainers. Go claim that Citadel summit!",
 			],
 		},
 		"pet_species": "velorix",
@@ -899,7 +899,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Use the Move Reminder console on the left if your starter ever needs an earlier technique back.",
 			],
 			2: [
-				"Travelers crossing from Ochre Basin toward Caldera Flats always stop here for warm stew and dry boots!",
+				"Travelers crossing from Ochre Town toward Caldera Flats always stop here for warm stew and dry boots!",
 			],
 			3: [
 				"Cooking a full-pot Apex Stew before the Epoch Citadel is a Kindle Isles Champion tradition!",
@@ -923,11 +923,11 @@ const RESIDENCE_PROFILES: Dictionary = {
 			"Rich golden amber-root broth bubbles merrily, filling the riverside overlook with cozy spice.",
 		],
 	},
-	# --- SPARKCRAG CITY (Saffron / Castelia / Veilstone Skyscraper Metropolis) ---
+	# --- GALVONA CITY (Saffron / Castelia / Veilstone Skyscraper Metropolis) ---
 	"sparkcrag_amber_exchange_tower": {
 		"theme": "metropolis_office_tower",
 		"title": "AMBER EXCHANGE TOWER",
-		"subtitle": "SPARKCRAG FINANCIAL & RELIC FLOOR",
+		"subtitle": "GALVONA FINANCIAL & RELIC FLOOR",
 		"resident_id": "sparkcrag_director_hollis",
 		"resident_name": "Chief Analyst Hollis",
 		"character_role": "relic_appraiser",
@@ -935,14 +935,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Welcome to Amber Exchange Tower—Sparkcrag City's bustling financial floor! Every Relic Shard traded on the Kindle Isles clears right here.",
-				"Keep your guard up near that dark obsidian tower across the north boulevard—the Obsidian Syndicate bought out all eight floors overnight!",
+				"Welcome to Amber Exchange Tower—Galvona City's bustling financial floor! Every Relic Shard traded on the Kindle Isles clears right here.",
+				"Keep your guard up near that dark obsidian tower across the north boulevard—the Preservation Society bought out all eight floors overnight!",
 			],
 			2: [
-				"Grid futures are swinging wildly since the Syndicate tapped the caldera relays. Good thing scouts like you are pushing back!",
+				"Grid futures are swinging wildly since the Society tapped the caldera relays. Good thing scouts like you are pushing back!",
 			],
 			3: [
-				"Markets are rallying across Sparkcrag City—everyone's cheering for your Apex Cup run!",
+				"Markets are rallying across Galvona City—everyone's cheering for your Apex Cup run!",
 			],
 		},
 		"pet_species": "meowth",
@@ -956,7 +956,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "KINDLE ISLES TRADE LEDGER",
 		"bookshelf_lines": [
-			"Market Report: 'Sparkcrag Guildhall on South Avenue offers Move Tutoring, Nature Mints & Name Rating for competitive teams!'",
+			"Market Report: 'Galvona Guildhall on South Avenue offers Move Tutoring, Nature Mints & Name Rating for competitive teams!'",
 		],
 		"hearth_title": "AMBER TICKER CONSOLE",
 		"hearth_lines": [
@@ -974,14 +974,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.LEFT,
 		"dialogue_by_act": {
 			1: [
-				"From our upper observation deck you can see all the way from Basalt Haven's cove to Ashcradle's glowing caldera!",
-				"We engineered Sparkcrag's skyline with flexible basalt-titanium frames so even geothermal tremors can't shake our towers.",
+				"From our upper observation deck you can see all the way from Basalt Haven's cove to Kilnwick's glowing caldera!",
+				"We engineered Galvona's skyline with flexible basalt-titanium frames so even geothermal tremors can't shake our towers.",
 			],
 			2: [
-				"Notice how Obsidian Syndicate HQ draws massive storm-glass power straight from the downtown grid? Regional Director Kael reports directly to Supreme Director Vespera.",
+				"Notice how Preservation Society HQ draws massive storm-glass power straight from the downtown grid? Regional Chief Engineer Briggs reports directly to Dr. Florence March.",
 			],
 			3: [
-				"Our skyline floodlights turn gold whenever a hometown challenger climbs toward the Worldhearth!",
+				"Our skyline floodlights turn gold whenever a hometown challenger climbs toward the Caldera!",
 			],
 		},
 		"pet_species": "pteravolt",
@@ -995,16 +995,16 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "METROPOLIS BLUEPRINTS",
 		"bookshelf_lines": [
-			"Urban Plan: 'Sparkcrag City links Route 1 to the south, Caldera Flats to the east, and Ashcradle to the north.'",
+			"Urban Plan: 'Galvona City links Route 1 to the south, Caldera Flats to the east, and Kilnwick to the north.'",
 		],
 		"hearth_title": "WEATHER TELEMETRY DESK",
 		"hearth_lines": [
-			"Barometric needles measure storm-glass static rolling off Sparkcrag's tallest spires.",
+			"Barometric needles measure storm-glass static rolling off Galvona's tallest spires.",
 		],
 	},
 	"sparkcrag_condo_tower_sw": {
 		"theme": "trainer_home",
-		"title": "SPARKCRAG TRAINER CONDOMINIUMS",
+		"title": "GALVONA TRAINER CONDOMINIUMS",
 		"subtitle": "DOWNTOWN RESIDENT LOUNGE",
 		"resident_id": "sparkcrag_condo_ace",
 		"resident_name": "Ace Breeder Juno",
@@ -1013,14 +1013,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Welcome to Sparkcrag Trainer Condos! Just like Celadon and Castelia, half the league challengers on the Isles rent a loft right here!",
-				"Pro tip: step into Sparkcrag Guildhall across South Avenue if you want to optimize Natures, moves, or Held Relics.",
+				"Welcome to Galvona Trainer Condos! Just like Celadon and Castelia, half the league challengers on the Isles rent a loft right here!",
+				"Pro tip: step into Galvona Guildhall across South Avenue if you want to optimize Natures, moves, or Held Relics.",
 			],
 			2: [
 				"Did you spot that mysterious woman in obsidian examining the boulevard monument? Gave everyone in the lobby chills...",
 			],
 			3: [
-				"Everyone in the building is placing friendly wagers on whether you or Vex takes the Champion throne!",
+				"Everyone in the building is placing friendly wagers on whether you or Rory takes the Champion throne!",
 			],
 		},
 		"pet_species": "eevee",
@@ -1034,7 +1034,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "METROPOLIS TRAINER ALMANAC",
 		"bookshelf_lines": [
-			"League Trivia: 'Sparkcrag's Arena hosts Triassic Circuit challenges, while Warden Mirei's full Hydro-Volt Trial crackles south in Fernhollow!'",
+			"League Trivia: 'Galvona's Arena hosts Triassic Circuit challenges, while Warden Winnie's full Hydro-Volt Trial crackles south in Fernhollow!'",
 		],
 		"hearth_title": "LOUNGE ESPRESSO BAR",
 		"hearth_lines": [
@@ -1044,7 +1044,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	"sparkcrag_wind_wheel_generator": {
 		"theme": "obsidian_foundry_smithy",
 		"title": "WIND-WHEEL GENERATOR STATION",
-		"subtitle": "SPARKCRAG STORM-GRID TURBINE",
+		"subtitle": "GALVONA STORM-GRID TURBINE",
 		"resident_id": "sparkcrag_chief_engineer",
 		"resident_name": "Chief Engineer Orson",
 		"character_role": "paleo_tech_guy",
@@ -1052,14 +1052,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Hear that steady hum? Our giant bronze wind-wheels convert mountain updrafts into clean power for all of Sparkcrag City!",
-				"Lately our voltage needles keep spiking toward Obsidian Syndicate HQ—someone's siphoning municipal current!",
+				"Hear that steady hum? Our giant bronze wind-wheels convert mountain updrafts into clean power for all of Galvona City!",
+				"Lately our voltage needles keep spiking toward Preservation Society HQ—someone's siphoning municipal current!",
 			],
 			2: [
 				"Electric- and Steel-types thrive around our turbines. Watch out if you run into a wild Rotom hiding in old appliances!",
 			],
 			3: [
-				"With the Syndicate's siphon disconnected, our turbines are running smoother than they have in twenty years!",
+				"With the Society's siphon disconnected, our turbines are running smoother than they have in twenty years!",
 			],
 		},
 		"pet_species": "magnemite",
@@ -1073,14 +1073,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 1,
 		"bookshelf_title": "STORM-GRID SCHEMATICS",
 		"bookshelf_lines": [
-			"Grid Note: 'Thunder Stones and Evolution Relics resonate powerfully near Sparkcrag's wind turbines.'",
+			"Grid Note: 'Thunder Stones and Evolution Relics resonate powerfully near Galvona's wind turbines.'",
 		],
 		"hearth_title": "COPPER DYNAMO FURNACE",
 		"hearth_lines": [
 			"Polished brass flywheels spin silently behind storm-glass safety shields.",
 		],
 	},
-	# --- AMBERLINK HUB (Nimbasa / Mauville Twin-Canal Skyrail Metropolis) ---
+	# --- CENTRAL STATION (Nimbasa / Mauville Twin-Canal Skyrail Metropolis) ---
 	"amberlink_skyrail_tower_nw": {
 		"theme": "metropolis_office_tower",
 		"title": "AMBERLINK SKYRAIL CONTROL",
@@ -1095,8 +1095,8 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Welcome to Amberlink Skyrail Control! Our twin cyan canals cool the mag-lev conduits linking Caldera Flats to Canopy Basin!",
 			],
 			2: [
-				"Professor Von Valencius just stopped by our telemetry floor looking grim—talk to him by the Central Conduit Plaza!",
-				"Don't miss The Amber Arcade on West Canal Island when you need a break from Syndicate chases!",
+				"Professor von Valencius just stopped by our telemetry floor looking grim—talk to him by the Central Conduit Plaza!",
+				"Don't miss The Amber Arcade on West Canal Island when you need a break from Society chases!",
 			],
 			3: [
 				"All Jurassic Skyrail lines are clear and green! Next stop: the Cretaceous Highlands and Epoch Citadel!",
@@ -1134,10 +1134,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Live from Amberlink Broadcast Tower! We beam PB Ranked battle replays and Amber Arcade jackpots across every town!",
 			],
 			2: [
-				"Our signal caught encrypted Obsidian Syndicate transmissions heading north into Fernwood Canopy—be careful up there!",
+				"Our signal caught encrypted Preservation Society transmissions heading north into Fernwood Canopy—be careful up there!",
 			],
 			3: [
-				"Once you challenge the Epoch Council, every monitor in Sparkcrag and Amberlink will broadcast your match live!",
+				"Once you challenge the Epoch Council, every monitor in Galvona and Amberlink will broadcast your match live!",
 			],
 		},
 		"pet_species": "amberglow",
@@ -1158,11 +1158,11 @@ const RESIDENCE_PROFILES: Dictionary = {
 			"Warm vacuum tubes hum steadily, broadcasting music and trainer bulletins across the Isles.",
 		],
 	},
-	# --- ASHCRADLE (Lavaridge Volcanic Hot-Spring & Magma-Moat Forge Town) ---
+	# --- KILNWICK (Lavaridge Volcanic Hot-Spring & Magma-Moat Forge Town) ---
 	"ashcradle_ember_smith": {
 		"theme": "obsidian_foundry_smithy",
 		"title": "EMBER SMITH'S VOLCANIC FORGE",
-		"subtitle": "ASHCRADLE MOVE-FORGE & SMITHY",
+		"subtitle": "KILNWICK MOVE-FORGE & SMITHY",
 		"resident_id": "ashcradle_master_vulcan",
 		"resident_name": "Ember Smith Vulcan",
 		"character_role": "flint",
@@ -1170,14 +1170,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Mind the sparks! We temper our volcanic anvils right over Ashcradle's magma moat—best forge-heat in the Triassic!",
-				"Use the Move Reminder console on the left to re-forge any forgotten technique before facing Warden Garrick's Caldera Arena!",
+				"Mind the sparks! We temper our volcanic anvils right over Kilnwick's magma moat—best forge-heat in the Triassic!",
+				"Use the Move Reminder console on the left to re-forge any forgotten technique before facing Warden Hector's Caldera Arena!",
 			],
 			2: [
-				"Defeating Warden Garrick earns the Thermal Skimmer—and clears the northern road up toward Bogstilt's marsh boardwalks!",
+				"Defeating Warden Hector earns the Thermal Skimmer—and clears the northern road up toward Bogstilt's marsh boardwalks!",
 			],
 			3: [
-				"Even the Obsidian Syndicate couldn't quench Ashcradle's hearth fires. Hammer their Project K-Pg flat!",
+				"Even the Preservation Society couldn't quench Kilnwick's hearth fires. Hammer their Project K-Pg flat!",
 			],
 		},
 		"pet_species": "pyrodon",
@@ -1200,7 +1200,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	},
 	"ashcradle_cottage_west": {
 		"theme": "hearth_bakery",
-		"title": "ASHCRADLE HOT-SPRING BATHHOUSE",
+		"title": "KILNWICK HOT-SPRING BATHHOUSE",
 		"subtitle": "GEOTHERMAL MINERAL SPA",
 		"resident_id": "ashcradle_spa_keeper_hina",
 		"resident_name": "Bathhouse Keeper Hina",
@@ -1209,14 +1209,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Ah, welcome to Ashcradle's geothermal bathhouse! Just like old Lavaridge, our mineral steam soothes every bruise after a volcano trek!",
+				"Ah, welcome to Kilnwick's geothermal bathhouse! Just like old Lavaridge, our mineral steam soothes every bruise after a volcano trek!",
 				"Our Hot-Spring Med-Bay sits right up the west terrace—step in anytime for a free soak and party heal!",
 			],
 			2: [
 				"Notice the volcanic ash clearing up? Ever since you calmed Ignisaur Prime, our mineral springs run crystal clear!",
 			],
 			3: [
-				"Take a moment by the warm hearth before climbing toward Rimwatch Camp through the high pass.",
+				"Take a moment by the warm hearth before climbing toward Camp Cretacea through the high pass.",
 			],
 		},
 		"pet_species": "torkoal",
@@ -1248,14 +1248,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"My seismographs track every tremor between Sparkcrag, Ashcradle, and the Worldhearth Caldera!",
-				"Something artificial is tapping into the deep magma veins—Syndicate hardware, if I had to bet my tenure.",
+				"My seismographs track every tremor between Galvona, Kilnwick, and the Great Caldera!",
+				"Something artificial is tapping into the deep magma veins—Society hardware, if I had to bet my tenure.",
 			],
 			2: [
-				"The west ridge trail also links all the way up to Rimwatch Camp once you've earned late-game clearance!",
+				"The west ridge trail also links all the way up to Camp Cretacea once you've earned late-game clearance!",
 			],
 			3: [
-				"The tremors finally stabilized! Your work against the Syndicate saved the entire volcanic ring.",
+				"The tremors finally stabilized! Your work against the Society saved the entire volcanic ring.",
 			],
 		},
 		"pet_species": "slugma",
@@ -1269,7 +1269,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "VOLCANIC RING CHARTS",
 		"bookshelf_lines": [
-			"Fault Map: 'Ashcradle bridges Sparkcrag City to the south and Bogstilt's Jurassic bayou to the north.'",
+			"Fault Map: 'Kilnwick bridges Galvona City to the south and Bogstilt's Jurassic bayou to the north.'",
 		],
 		"hearth_title": "SEISMOGRAPH DRUM",
 		"hearth_lines": [
@@ -1291,11 +1291,11 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Mind your step on the cypress stilts! I brew bitter-sweet marsh tonics right here above the bayou!",
 			],
 			2: [
-				"Warden Soren's Mire Arena on the north pier specializes in tricky Water and Poison tactics—stock up on Antidotes and Pecha Berries!",
+				"Warden Agatha's Mire Arena on the north pier specializes in tricky Water and Poison tactics—stock up on Antidotes and Pecha Berries!",
 				"Don't miss the Bogstilt Apricorn Workshop up on the northeast stilt island!",
 			],
 			3: [
-				"Even the fireflies over the bayou dance calmer since you pushed back the Syndicate's siphon crews!",
+				"Even the fireflies over the bayou dance calmer since you pushed back the Society's siphon crews!",
 			],
 		},
 		"pet_species": "sapshell",
@@ -1309,7 +1309,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 3,
 		"bookshelf_title": "BAYOU HERBALISM",
 		"bookshelf_lines": [
-			"Apothecary Tip: 'Cinder-Pecha Berries cure Poison instantly mid-combat so Warden Soren's toxic traps can't stall your team!'",
+			"Apothecary Tip: 'Cinder-Pecha Berries cure Poison instantly mid-combat so Warden Agatha's toxic traps can't stall your team!'",
 		],
 		"hearth_title": "HERBAL DISTILLERY POT",
 		"hearth_lines": [
@@ -1330,7 +1330,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Best part of living on wooden stilts? You can drop a fishing line straight off the front porch!",
 			],
 			2: [
-				"Clear Warden Soren's Mire Arena and you'll have the skill to ride warm sea currents east toward Frosthearth and Tideglass Cove!",
+				"Clear Warden Agatha's Mire Arena and you'll have the skill to ride warm sea currents east toward Whitecap Village and Port Nautilus!",
 			],
 			3: [
 				"Caught sight of an Enhydrug raft gliding right under our boardwalk at dawn—good omen for a Champion!",
@@ -1403,13 +1403,13 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Follow the east boardwalk past the Herbalist Pier and you'll hit Mirewatch Rest Cabin on the way to Frosthearth!",
+				"Follow the east boardwalk past the Herbalist Pier and you'll hit Mirewatch Rest Cabin on the way to Whitecap Village!",
 			],
 			2: [
 				"We track Jurassic storm fronts from this watchhouse—stop by Mirewatch Cabin to rest free midway up the mountain.",
 			],
 			3: [
-				"All trails between Bogstilt, Frosthearth, and Tideglass Cove are safe and patrolled, Sovereign!",
+				"All trails between Bogstilt, Whitecap Village, and Port Nautilus are safe and patrolled, Sovereign!",
 			],
 		},
 		"pet_species": "yanma",
@@ -1423,18 +1423,18 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "JURASSIC TRAIL CHARTS",
 		"bookshelf_lines": [
-			"Route Tip: 'East leads through Mirewatch Rest Cabin to Frosthearth's alpine lake; south returns to Ashcradle.'",
+			"Route Tip: 'East leads through Mirewatch Rest Cabin to Whitecap Village's alpine lake; south returns to Kilnwick.'",
 		],
 		"hearth_title": "TRAIL WATCH KETTLE",
 		"hearth_lines": [
 			"Spiced cedar tea warms the watchhouse against damp evening marsh mist.",
 		],
 	},
-	# --- FROSTHEARTH (Snowpoint / Snowbelle Alpine Frozen-Lake Village) ---
+	# --- WHITECAP VILLAGE (Snowpoint / Snowbelle Alpine Frozen-Lake Village) ---
 	"frosthearth_council_outpost": {
 		"theme": "dragon_citadel_keep",
 		"title": "CIRCUIT COUNCIL ALPINE OUTPOST",
-		"subtitle": "FROSTHEARTH CREST REGISTRY",
+		"subtitle": "WHITECAP VILLAGE CREST REGISTRY",
 		"resident_id": "frosthearth_envoy_varga",
 		"resident_name": "Council Envoy Varga",
 		"character_role": "lab_assistant_m",
@@ -1442,14 +1442,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"This northern outpost monitors every Challenger climbing the Alpine Circuit toward Cycad Spire and Drakeperch.",
+				"This northern outpost monitors every Challenger climbing the Alpine Circuit toward Cycadia and Pteros Peak.",
 			],
 			2: [
-				"Defeat Warden Cael inside our northeast Glacier Arena to earn the Glacier Emblem and Cliff Claw mountain clearance!",
-				"East leads down the coastal pass to Tideglass Cove; south leads via Canopy Rest Cabin toward Cycad Spire.",
+				"Defeat Warden Ingrid inside our northeast Glacier Arena to earn the Glacier Emblem and Cliff Claw mountain clearance!",
+				"East leads down the coastal pass to Port Nautilus; south leads via Canopy Rest Cabin toward Cycadia.",
 			],
 			3: [
-				"Grand Warden Aurelius himself has already logged your Crests at the Epoch Citadel. Press onward!",
+				"Grand Warden Ernest himself has already logged your Crests at the Epoch Citadel. Press onward!",
 			],
 		},
 		"pet_species": "cryodon",
@@ -1463,7 +1463,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "CIRCUIT COUNCIL CHARTER",
 		"bookshelf_lines": [
-			"Council Seal: 'Eight Apex Crests grant passage beyond Rimwatch Camp into Geyserwind Hall and the Epoch Citadel.'",
+			"Council Seal: 'Eight Apex Crests grant passage beyond Camp Cretacea into the Steamworks and the Epoch Citadel.'",
 		],
 		"hearth_title": "COUNCIL SEAL BRAZIER",
 		"hearth_lines": [
@@ -1473,7 +1473,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	"frosthearth_longhouse_w": {
 		"theme": "nordic_longhouse",
 		"title": "MOUNTAINEER'S HEARTH LODGE",
-		"subtitle": "FROSTHEARTH WEST LONGHOUSE",
+		"subtitle": "WHITECAP VILLAGE WEST LONGHOUSE",
 		"resident_id": "frosthearth_climber_bjorn",
 		"resident_name": "Mountaineer Bjorn",
 		"character_role": "scout_male",
@@ -1481,13 +1481,13 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Nothing beats stepping out of Frosthearth's blizzard right into a timber longhouse!",
+				"Nothing beats stepping out of Whitecap Village's blizzard right into a timber longhouse!",
 			],
 			2: [
-				"Warden Cael's Ice/Steel Cryodon hits like an avalanche—bring Fire or Fighting coverage to crack its armor!",
+				"Warden Ingrid's Ice/Steel Cryodon hits like an avalanche—bring Fire or Fighting coverage to crack its armor!",
 			],
 			3: [
-				"With Obsidian Cliff Claws strapped on, even Drakeperch's sheer basalt cliffs can't slow you down!",
+				"With Obsidian Cliff Claws strapped on, even Pteros Peak's sheer basalt cliffs can't slow you down!",
 			],
 		},
 		"pet_species": "snorunt",
@@ -1501,7 +1501,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 1,
 		"bookshelf_title": "ALPINE CLIMBING LOG",
 		"bookshelf_lines": [
-			"Climbing Note: 'Frosthearth's circular ring road keeps travelers sheltered around the central Alpine Bonfire.'",
+			"Climbing Note: 'Whitecap Village's circular ring road keeps travelers sheltered around the central Alpine Bonfire.'",
 		],
 		"hearth_title": "LONGHOUSE HEARTH PIT",
 		"hearth_lines": [
@@ -1511,7 +1511,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	"frosthearth_longhouse_c": {
 		"theme": "nordic_longhouse",
 		"title": "GLACIER SCULPTOR'S LONGHOUSE",
-		"subtitle": "FROSTHEARTH EAST RING",
+		"subtitle": "WHITECAP VILLAGE EAST RING",
 		"resident_id": "frosthearth_sculptor_freya",
 		"resident_name": "Ice Sculptor Freya",
 		"character_role": "aurora",
@@ -1525,7 +1525,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Rumor says an ancient Dragon of Boundary Ice sleeps inside the Permafrost Chasm right beside our frozen lake...",
 			],
 			3: [
-				"Once you become Prime Sovereign, I'll sculpt your whole championship team in crystalline glacier ice!",
+				"Once you become Epoch Champion, I'll sculpt your whole championship team in crystalline glacier ice!",
 			],
 		},
 		"pet_species": "glaceon",
@@ -1539,7 +1539,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "PERMAFROST LEGENDS",
 		"bookshelf_lines": [
-			"Alpine Myth: 'When the Cryo Shard resonates by Frosthearth's frozen lake, the Permafrost Chasm opens to worthy trainers.'",
+			"Alpine Myth: 'When the Cryo Shard resonates by Whitecap Village's frozen lake, the Permafrost Chasm opens to worthy trainers.'",
 		],
 		"hearth_title": "SCULPTOR'S BRAZIER",
 		"hearth_lines": [
@@ -1549,7 +1549,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	"frosthearth_longhouse_e": {
 		"theme": "nordic_longhouse",
 		"title": "ELDER SKALDS' LONGHOUSE",
-		"subtitle": "FROSTHEARTH SOUTH RING",
+		"subtitle": "WHITECAP VILLAGE SOUTH RING",
 		"resident_id": "frosthearth_skald_tor",
 		"resident_name": "Elder Skald Tor",
 		"character_role": "campfire_lorekeeper",
@@ -1557,13 +1557,13 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Sit by the fire, young traveler. Here in Frosthearth we remember the songs of Snowpoint and the Three Ancient Fossils.",
+				"Sit by the fire, young traveler. Here in Whitecap Village we remember the songs of Snowpoint and the Three Ancient Fossils.",
 			],
 			2: [
 				"Ignition warms the stone, Conduit threads the sky, and Extinction reminds every era to cherish its brief flame.",
 			],
 			3: [
-				"The bards of Frosthearth already sing of the Scout from Basalt Haven who stood unshaken against Project K-Pg!",
+				"The bards of Whitecap Village already sing of the Scout from Basalt Haven who stood unshaken against Project K-Pg!",
 			],
 		},
 		"pet_species": "lapras",
@@ -1584,10 +1584,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 			"Spiced alpine berry cider warms above glowing hearth stones.",
 		],
 	},
-	# --- TIDEGLASS COVE (Slateport / Olivine Coastal Harbor, Museum & Lighthouse City) ---
+	# --- PORT NAUTILUS (Slateport / Olivine Coastal Harbor, Museum & Lighthouse City) ---
 	"tideglass_maritime_museum": {
 		"theme": "maritime_museum_hall",
-		"title": "TIDEGLASS MARITIME MUSEUM",
+		"title": "NAUTILUS MARITIME MUSEUM",
 		"subtitle": "OCEANIC & FOSSIL TROPHY HALL",
 		"resident_id": "tideglass_curator_stern",
 		"resident_name": "Curator Pelagius",
@@ -1596,14 +1596,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Welcome to Tideglass Cove's Maritime & Trophy Museum! Just like Slateport's Oceanic Hall, we preserve ancient reef fossils and nautical relics!",
+				"Welcome to Port Nautilus's Maritime & Trophy Museum! Just like Slateport's Oceanic Hall, we preserve ancient reef fossils and nautical relics!",
 			],
 			2: [
 				"Our northern Coastal Stone Lighthouse has guided ships safely past the Reef Arena cliffs for three centuries!",
-				"Defeat Warden Yara at Reef Arena to claim the Conduit Grapple and Reef Emblem!",
+				"Defeat Warden Marina at Reef Arena to claim the Conduit Grapple and Reef Emblem!",
 			],
 			3: [
-				"We've reserved the center glass pedestal for a replica of your Prime Sovereign Championship Crest!",
+				"We've reserved the center glass pedestal for a replica of your Epoch Champion Championship Crest!",
 			],
 		},
 		"pet_species": "nautilore",
@@ -1617,7 +1617,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 1,
 		"bookshelf_title": "MARITIME ARCHIVE",
 		"bookshelf_lines": [
-			"Exhibit Plaque: 'Deep beneath Tideglass Bay lies the Abyssal Sea-Cave—said to resonate with the Abyssal Tide Orb!'",
+			"Exhibit Plaque: 'Deep beneath Nautilus Bay lies the Abyssal Sea-Cave—said to resonate with the Abyssal Tide Orb!'",
 		],
 		"hearth_title": "NAUTICAL COMPASS PEDESTAL",
 		"hearth_lines": [
@@ -1626,7 +1626,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	},
 	"tideglass_ferry_dock": {
 		"theme": "fisherman_cottage",
-		"title": "TIDEGLASS HARBOR FERRY TERMINAL",
+		"title": "NAUTILUS HARBOR FERRY TERMINAL",
 		"subtitle": "BASALT HAVEN EXPRESS QUAY",
 		"resident_id": "tideglass_harbormaster",
 		"resident_name": "Harbormaster Brine",
@@ -1635,10 +1635,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Ahoy, Scout! Our Tideglass Express sails straight down the coast to Basalt Haven whenever the tide's right!",
+				"Ahoy, Scout! Our Nautilus Express sails straight down the coast to Basalt Haven whenever the tide's right!",
 			],
 			2: [
-				"Stock up on Dive Balls at Harbor Mart just up the quay, or train in our West Terrace Battle Dojo before facing Warden Yara!",
+				"Stock up on Dive Balls at Harbor Mart just up the quay, or train in our West Terrace Battle Dojo before facing Warden Marina!",
 			],
 			3: [
 				"Post-Championship charters also run straight out to Splice Port in the Fusion Archipelago—fair winds, Champion!",
@@ -1662,7 +1662,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 			"Salty sea-breeze chowder and hot ginger tea wait for sailors stepping off the wooden pier.",
 		],
 	},
-	# --- CYCAD SPIRE (Fortree City Elevated Canopy Skybridge Village) ---
+	# --- CYCADIA (Fortree City Elevated Canopy Skybridge Village) ---
 	"cycad_treehouse_west": {
 		"theme": "canopy_treehouse",
 		"title": "CANOPY GLIDER'S TREEHOUSE",
@@ -1677,7 +1677,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Feels just like living in Fortree City's treetops, doesn't it? Every floorboard here rests in living giant cycad limbs!",
 			],
 			2: [
-				"Watch out for Warden Orin up on the northeast Canopy Arena—his verdant team heals fast unless you press with Fire, Ice, or Flying!",
+				"Watch out for Warden Basil up on the northeast Canopy Arena—his verdant team heals fast unless you press with Fire, Ice, or Flying!",
 			],
 			3: [
 				"From this high up, we watched the amber lightning break over Stormcrest—you really pulled it off!",
@@ -1694,7 +1694,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 1,
 		"bookshelf_title": "CANOPY GLIDING GUIDE",
 		"bookshelf_lines": [
-			"Treetop Tip: 'The diagonal NW skybridge climbs straight to the Fuse Crucible Observatory; south descends to Drakeperch!'",
+			"Treetop Tip: 'The diagonal NW skybridge climbs straight to the Fuse Crucible Observatory; south descends to Pteros Peak!'",
 		],
 		"hearth_title": "AMBER-SAP TEA HEARTH",
 		"hearth_lines": [
@@ -1706,26 +1706,26 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"title": "AMBER SPLICER'S TREEHOUSE",
 		"subtitle": "MOTHER-CYCAD SOUTH BRANCH",
 		"resident_id": "cycad_splicer_orlo",
-		"resident_name": "Resonance Scholar Ivo",
+		"resident_name": "Resonance Scholar Eamon",
 		"character_role": "splicer_geek",
 		"resident_pos": Vector2(4.0, -28.0),
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Did you know Cycad Spire's NW Fuse Crucible Lab lets you preview both A/B and B/A fusion combinations cleanly?",
+				"Did you know Cycadia's NW Fuse Crucible Lab lets you preview both A/B and B/A fusion combinations cleanly?",
 			],
 			2: [
 				"Pick up DNA Reversers from our East Relic Trader deck whenever you want to flip a fused creature's Head & Body stats!",
 			],
 			3: [
-				"Unlike Vespera's forced Tri-Splicer, true Amber Resonance only succeeds when both partners trust their Trainer!",
+				"Unlike March's forced Tri-Splicer, true Amber Resonance only succeeds when both partners trust their Trainer!",
 			],
 		},
 		"pet_species": "nectaraptor",
-		"pet_name": "Ivo's Nectaraptor",
+		"pet_name": "Eamon's Nectaraptor",
 		"pet_pos": Vector2(-24.0, -14.0),
 		"pet_lines": [
-			"Scholar Ivo's Nectaraptor clicks its amber crest proudly beside hanging canopy vines!",
+			"Scholar Eamon's Nectaraptor clicks its amber crest proudly beside hanging canopy vines!",
 		],
 		"pickup_id": "cycad_center_splicer_gift",
 		"pickup_item": "ultra_ball",
@@ -1750,13 +1750,13 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"We braid every rope bridge in Cycad Spire from resilient giant-cycad fibers—strong enough to hold a stomping Tyrantrum!",
+				"We braid every rope bridge in Cycadia from resilient giant-cycad fibers—strong enough to hold a stomping Tyrantrum!",
 			],
 			2: [
-				"Head south across the timber trunkway when you're ready for Drakeperch's Dragon Citadel and Trial VIII!",
+				"Head south across the timber trunkway when you're ready for Pteros Peak's Dragon Citadel and Trial VIII!",
 			],
 			3: [
-				"May the canopy breeze stay at your back all the way into the Worldhearth Championship!",
+				"May the canopy breeze stay at your back all the way into the Caldera Championship!",
 			],
 		},
 		"pet_species": "tropius",
@@ -1777,11 +1777,11 @@ const RESIDENCE_PROFILES: Dictionary = {
 			"Dried fern fronds and sweet canopy berries scent the cozy treetop loft.",
 		],
 	},
-	# --- DRAKEPERCH (Blackthorn / Opelucid Fortified Dragon-Cliff Citadel) ---
+	# --- PTEROS PEAK (Blackthorn / Opelucid Fortified Dragon-Cliff Citadel) ---
 	"drakeperch_citadel_c": {
 		"theme": "dragon_citadel_keep",
 		"title": "DRAGON-CLAN LORE HALL",
-		"subtitle": "DRAKEPERCH SOVEREIGN WARD",
+		"subtitle": "PTEROS PEAK SOVEREIGN WARD",
 		"resident_id": "drakeperch_elder_draco",
 		"resident_name": "Dragon Elder Cassian",
 		"character_role": "campfire_lorekeeper",
@@ -1789,10 +1789,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Drakeperch is the Blackthorn and Opelucid of the Kindle Isles—only trainers who conquer seven Trials stand before Warden Draka!",
+				"Pteros Peak is the Blackthorn and Opelucid of the Kindle Isles—only trainers who conquer seven Trials stand before Warden Ramona!",
 			],
 			2: [
-				"Warden Draka commands Apex Dragon and Steel titans inside our NW Keep. Ice, Fighting, and Ground moves break her shield!",
+				"Warden Ramona commands Apex Dragon and Steel titans inside our NW Keep. Ice, Fighting, and Ground moves break her shield!",
 			],
 			3: [
 				"Beyond the colossal Fossil Ribcage Arch sits both the Apex Battle Colosseum and the Sky-Spine Pillar of the Emerald Sky Dragon!",
@@ -1807,9 +1807,9 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_id": "drakeperch_clan_gift",
 		"pickup_item": "full_restore",
 		"pickup_qty": 2,
-		"bookshelf_title": "CHRONICLES OF DRAKEPERCH",
+		"bookshelf_title": "CHRONICLES OF PTEROS PEAK",
 		"bookshelf_lines": [
-			"Dragon Codex: 'Clear Trial VIII under Warden Draka to open the western skybridge to Rimwatch Camp and Geyserwind Hall.'",
+			"Dragon Codex: 'Clear Trial VIII under Warden Ramona to open the western skybridge to Camp Cretacea and Steamworks.'",
 		],
 		"hearth_title": "SOVEREIGN DRAGON BRAZIER",
 		"hearth_lines": [
@@ -1819,7 +1819,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	"drakeperch_citadel_e": {
 		"theme": "dragon_citadel_keep",
 		"title": "CHAMPION VETERAN'S QUARTERS",
-		"subtitle": "DRAKEPERCH EAST GARRISON",
+		"subtitle": "PTEROS PEAK EAST GARRISON",
 		"resident_id": "drakeperch_veteran_lydia",
 		"resident_name": "Ace Veteran Lydia",
 		"character_role": "odessa",
@@ -1833,7 +1833,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Grab Max Potions and Ultra Balls at Elite Mart just north of here—and don't overlook the Move Reminder console on the left!",
 			],
 			3: [
-				"You've got the eyes of a true Prime Sovereign! Go test your squad in the Apex Battle Colosseum or march west to Rimwatch Camp!",
+				"You've got the eyes of a true Epoch Champion! Go test your squad in the Apex Battle Colosseum or march west to Camp Cretacea!",
 			],
 		},
 		"pet_species": "garchomp",
@@ -1854,7 +1854,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 			"Steady iron-grate embers warm the citadel stones against high-altitude ridge winds.",
 		],
 	},
-	# --- RIMWATCH CAMP (Battle Frontier / Victory Road Pre-League Basecamp) ---
+	# --- CAMP CRETACEA (Battle Frontier / Victory Road Pre-League Basecamp) ---
 	"rimwatch_camp_cabin": {
 		"theme": "nordic_longhouse",
 		"title": "FRONTIER EXPEDITION CABIN",
@@ -1866,7 +1866,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Rimwatch Camp stands right at the threshold of Geyserwind Hall—our Kindle Isles Battle Frontier & League Gate!",
+				"Camp Cretacea stands right at the threshold of Steamworks—our Kindle Isles Battle Frontier & League Gate!",
 			],
 			2: [
 				"Test your squad in the Battle Tower up on the north ridge, or enter quick 3-round ribbons in the West Tournament Tent!",
@@ -1886,14 +1886,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "LEAGUE CHALLENGER DOSSIER",
 		"bookshelf_lines": [
-			"Pre-League Checklist: 'Rest at Expedition Med-Bay, tune moves here, stock Max Potions at the Supply Tent, then march north to Geyserwind Hall!'",
+			"Pre-League Checklist: 'Rest at Expedition Med-Bay, tune moves here, stock Max Potions at the Supply Tent, then march north to the Steamworks!'",
 		],
 		"hearth_title": "BASECAMP EXPEDITION HEARTH",
 		"hearth_lines": [
 			"A hearty pot of mountain stew crackles warmly for League challengers braving the caldera rim.",
 		],
 	},
-	# --- GEYSERWIND HALL · THE ACCORD SANCTUM (Monument to the Three Legendary Fossils) ---
+	# --- STEAMWORKS · THE ACCORD SANCTUM (Monument to the Three Legendary Fossils) ---
 	"worldhearth_accord_sanctum": {
 		"theme": "dragon_citadel_keep",
 		"title": "THE ACCORD SANCTUM",
@@ -1906,21 +1906,21 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"dialogue_by_act": {
 			1: [
 				"Welcome to The Accord Sanctum—the quiet hall honoring the Three Legendary Fossils of Ignition, Conduit, and Extinction.",
-				"Only challengers who conquer all four Epoch Councilors inside Geyserwind Hall earn the right to ride the Storm-Glass Elevator to Apex Observatory!",
+				"Only challengers who conquer all four Epoch Councilors inside the Steamworks earn the right to ride the Storm-Glass Elevator to Apex Observatory!",
 			],
 			2: [
-				"Prepare well: Kaelen commands Triassic Fire, Lyra rules Jurassic Flora, Vance harnesses Cretaceous Tempest, and Petra wields Tectonic Rock.",
+				"Prepare well: Magnus commands Triassic Fire, Pearl rules Jurassic Flora, Hugo harnesses Cretaceous Tempest, and Dot wields Tectonic Rock.",
 				"Once you defeat all four Councilors in any order, the central elevator will rise to the Champion's Summit!",
 			],
 			3: [
-				"The Accord Sanctum rings with your triumph, Prime Sovereign! Both the Fusion Archipelago and the ancient Canon Domains now answer your call!",
+				"The Accord Sanctum rings with your triumph, Epoch Champion! Both the Fusion Archipelago and the ancient Canon Domains now answer your call!",
 			],
 		},
 		"pet_species": "gildodon",
 		"pet_name": "Sanctum Gildodon",
 		"pet_pos": Vector2(-24.0, -14.0),
 		"pet_lines": [
-			"The ancient golden Gildodon bows its crested head respectfully before a challenger of Geyserwind Hall!",
+			"The ancient golden Gildodon bows its crested head respectfully before a challenger of Steamworks!",
 		],
 		"pickup_id": "accord_sanctum_blessing",
 		"pickup_item": "max_revive",
@@ -1928,14 +1928,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"bookshelf_title": "THE FIRST ACCORD CHRONICLE",
 		"bookshelf_lines": [
 			"Tablet I: 'When Ignition, Conduit, and Extinction walk in balance, the Kindle Isles endure beyond every asteroid.'",
-			"Tablet II: 'Challenge Kaelen, Lyra, Vance, and Petra inside Geyserwind Hall—no Med-Bay heals mid-gauntlet, so stock Full Restores!'",
+			"Tablet II: 'Challenge Magnus, Pearl, Hugo, and Dot inside the Steamworks—no Med-Bay heals mid-gauntlet, so stock Full Restores!'",
 		],
 		"hearth_title": "ETERNAL ACCORD BRAZIER",
 		"hearth_lines": [
 			"Amber light flickers gently inside an obsidian bowl carved with Triassic, Jurassic, and Cretaceous crests.",
 		],
 	},
-	# --- ICONIC POKEMON-INSPIRED LANDMARK BUILDINGS (Radio Tower, Fan Club, Herb Shop, Tea House, Ribbon Syndicate, Battle Cafe) ---
+	# --- ICONIC POKEMON-INSPIRED LANDMARK BUILDINGS (Radio Tower, Fan Club, Herb Shop, Tea House, Ribbon Society, Battle Cafe) ---
 	"amberlink_radio_tower": {
 		"theme": "metropolis_office_tower",
 		"title": "AMBER-WAVE RADIO TOWER",
@@ -1951,7 +1951,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"We beam weather reports, Wild Swarm alerts, and Trial updates across all three eras straight from East Skyrail Pier!",
 			],
 			2: [
-				"Breaking broadcast: Listeners across the Jurassic Basin report mysterious obsidian interference from Sparkcrag Tower—stay sharp out there, trainer!",
+				"Breaking broadcast: Listeners across the Jurassic Basin report mysterious obsidian interference from Galvona Tower—stay sharp out there, trainer!",
 			],
 			3: [
 				"This is DJ Amber signing on with a special shoutout to our newest Kindle Isles hero—the whole Archipelago is tuned into your climb!",
@@ -1968,7 +1968,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 3,
 		"bookshelf_title": "PALEO-RADIO BROADCAST SCHEDULE",
 		"bookshelf_lines": [
-			"Daily Shows: 'Triassic Morning Weather', 'Professor Von Valencius's Fossil Talk', and 'Rival Vex's Top 10 Battle Tactics'!",
+			"Daily Shows: 'Triassic Morning Weather', 'Professor von Valencius's Fossil Talk', and 'Rival Rory's Top 10 Battle Tactics'!",
 		],
 		"hearth_title": "ON-AIR TRANSMISSION CONSOLE",
 		"hearth_lines": [
@@ -1990,10 +1990,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Its tail flame is warm, noble, courageous, clever, and—oh! Your partner looks deeply bonded to you too! Take our club gift on the side stand!",
 			],
 			2: [
-				"Splendid! Every time you raise your partner's friendship through camp stew and battles, our Fan Club cheers from Tideglass Harbor!",
+				"Splendid! Every time you raise your partner's friendship through camp stew and battles, our Fan Club cheers from Nautilus Harbor!",
 			],
 			3: [
-				"A Prime Sovereign visiting our humble Fan Club?! My Kindlony and Ottebble are practically doing backflips!",
+				"A Epoch Champion visiting our humble Fan Club?! My Kindlony and Ottebble are practically doing backflips!",
 			],
 		},
 		"pet_species": "ottebble",
@@ -2026,13 +2026,13 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"dialogue_by_act": {
 			1: [
 				"Hehehe, welcome in, young sprout! Just like old Lavaridge Town, our volcanic ash grows the strongest healing roots on the Isles!",
-				"Bitter herbs may make your partner frown a little, but my warm Ashcradle Lava Biscuits cure every burn and poison in a flash!",
+				"Bitter herbs may make your partner frown a little, but my warm Kilnwick Lava Biscuits cure every burn and poison in a flash!",
 			],
 			2: [
 				"Soak in the steaming outdoor bath behind the Med-Bay, then grab a satchel of my volcanic remedies before heading north into Bogstilt!",
 			],
 			3: [
-				"Even the toughest Cretaceous titans appreciate Granny Toba's geothermal ginger broth. Stay healthy up on the Worldhearth!",
+				"Even the toughest Cretaceous titans appreciate Granny Toba's geothermal ginger broth. Stay healthy up on the Caldera!",
 			],
 		},
 		"pet_species": "cycylo",
@@ -2064,11 +2064,11 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Come in out of the alpine wind! Warm your hands with a cup of Frosthearth Glacier Mint Tea.",
+				"Come in out of the alpine wind! Warm your hands with a cup of Whitecap Village Glacier Mint Tea.",
 				"Have you gazed at our Crystalline Amber Sundial beside the frozen lake? Scholars travel from across the region just to watch its twilight beam!",
 			],
 			2: [
-				"Warden Cael stops by for hot pine-needle tea every morning before opening the Glacier Arena doors.",
+				"Warden Ingrid stops by for hot pine-needle tea every morning before opening the Glacier Arena doors.",
 			],
 			3: [
 				"Legends say our Sundial once resonated with ancient Snowpoint temples when the Three Titans walked in harmony.",
@@ -2094,7 +2094,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 	},
 	"splice_ribbon_syndicate": {
 		"theme": "dragon_citadel_keep",
-		"title": "SOVEREIGN RIBBON SYNDICATE",
+		"title": "SOVEREIGN RIBBON SOCIETY",
 		"subtitle": "ARCHIPELAGO CHAMPIONS' PARLOR",
 		"resident_id": "splice_concierge_aurelie",
 		"resident_name": "Concierge Aurelie",
@@ -2103,17 +2103,17 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Welcome to the Sovereign Ribbon Syndicate—our exclusive post-game sanctuary modeled on the storied Resort Area parlor!",
+				"Welcome to the Sovereign Ribbon Society—our exclusive post-game sanctuary modeled on the storied Resort Area parlor!",
 			],
 			2: [
 				"Only trainers who conquer the Epoch Council, Battle Tower, and Fusion Archipelago truly understand the elegance of a Sovereign Ribbon.",
 			],
 			3: [
-				"Magnificent! Your partners carry the aura of a true Prime Sovereign! Please accept a complimentary Amber Bottle Cap from our velvet lounge!",
+				"Magnificent! Your partners carry the aura of a true Epoch Champion! Please accept a complimentary Amber Bottle Cap from our velvet lounge!",
 			],
 		},
 		"pet_species": "gildodon",
-		"pet_name": "Syndicate Gildodon",
+		"pet_name": "Society Gildodon",
 		"pet_pos": Vector2(-24.0, -14.0),
 		"pet_lines": [
 			"A polished golden Gildodon wears a miniature silk Sovereign Ribbon neatly tied around its crest!",
@@ -2144,10 +2144,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Pull up a stool! Welcome to the Archipelago Battle Cafe—fresh Amber-Sap Espresso, warm scones, and fusion talk all day long!",
 			],
 			2: [
-				"Trainers sailing in from Amberlink Hub swap their wildest DNA Splicer recipes right at this counter!",
+				"Trainers sailing in from Central Station swap their wildest DNA Splicer recipes right at this counter!",
 			],
 			3: [
-				"Here's a house special on me, Prime Sovereign! Try pairing iconic Kindle Isles dinos at the Grand Splicer Crucible—some pairs unlock bespoke forms!",
+				"Here's a house special on me, Epoch Champion! Try pairing iconic Kindle Isles dinos at the Grand Splicer Crucible—some pairs unlock bespoke forms!",
 			],
 		},
 		"pet_species": "kindlony",
@@ -2172,7 +2172,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 
 const CITY_MEDBAY_PROFILES: Dictionary = {
 	"ochrebasin_med_bay": {
-		"title": "OCHRE BASIN MED-BAY",
+		"title": "OCHRE TOWN MED-BAY",
 		"subtitle": "QUARRY CROSSROADS RECOVERY",
 		"scout_name": "Quarry Scout Pip",
 		"scout_role": "scout_male",
@@ -2186,25 +2186,25 @@ const CITY_MEDBAY_PROFILES: Dictionary = {
 		"scout_line": "Nothing beats a quick heal after drilling at Fernhollow's Battle Dojo or testing Master Cog's Paleo-Bike across the river bridges!",
 	},
 	"sparkcrag_med_bay": {
-		"title": "SPARKCRAG CITY MED-BAY",
+		"title": "GALVONA CITY MED-BAY",
 		"subtitle": "METROPOLIS RECOVERY CENTER",
 		"scout_name": "Metro Ace Ken",
 		"scout_role": "scout_male",
-		"scout_line": "Sparkcrag's avenues are huge! Patch up your team here before taking on the Obsidian Syndicate HQ tower or visiting Sparkcrag Guildhall downtown!",
+		"scout_line": "Galvona's avenues are huge! Patch up your team here before taking on the Preservation Society HQ tower or visiting Galvona Guildhall downtown!",
 	},
 	"amberlink_med_bay": {
-		"title": "AMBERLINK HUB MED-BAY",
+		"title": "CENTRAL STATION MED-BAY",
 		"subtitle": "WEST CANAL RECOVERY",
 		"scout_name": "Skyrail Commuter Nia",
 		"scout_role": "villager_lass",
 		"scout_line": "Between The Amber Arcade next door and the Jurassic Canopy north of here, this West Canal Med-Bay stays busy around the clock!",
 	},
 	"ashcradle_med_bay": {
-		"title": "ASHCRADLE HOT-SPRING MED-BAY",
+		"title": "KILNWICK HOT-SPRING MED-BAY",
 		"subtitle": "GEOTHERMAL MINERAL RECOVERY",
 		"scout_name": "Caldera Hiker Roan",
 		"scout_role": "flint",
-		"scout_line": "Our healing trays use warm geothermal steam right off Ashcradle's magma moat—gets your squad fighting-fit for Warden Garrick's Caldera Arena!",
+		"scout_line": "Our healing trays use warm geothermal steam right off Kilnwick's magma moat—gets your squad fighting-fit for Warden Hector's Caldera Arena!",
 	},
 	"bogstilt_med_bay": {
 		"title": "BOGSTILT STILT MED-BAY",
@@ -2214,37 +2214,37 @@ const CITY_MEDBAY_PROFILES: Dictionary = {
 		"scout_line": "Poisoned in the marsh? One chime at Bogstilt's counter clears every status! Don't forget the Apricorn Workshop over on the northeast stilt island!",
 	},
 	"frosthearth_med_bay": {
-		"title": "FROSTHEARTH ALPINE MED-BAY",
+		"title": "WHITECAP VILLAGE ALPINE MED-BAY",
 		"subtitle": "GLACIER RIDGE RECOVERY",
 		"scout_name": "Alpine Climber Sven",
 		"scout_role": "ranger",
-		"scout_line": "Warmest room on the entire Glacier Ridge! Thaw your squad out here before climbing up to Warden Cael's Glacier Arena!",
+		"scout_line": "Warmest room on the entire Glacier Ridge! Thaw your squad out here before climbing up to Warden Ingrid's Glacier Arena!",
 	},
 	"tideglass_med_bay": {
-		"title": "TIDEGLASS COVE MED-BAY",
+		"title": "PORT NAUTILUS MED-BAY",
 		"subtitle": "HARBOR RECOVERY CENTER",
 		"scout_name": "Harbor Voyager Cora",
 		"scout_role": "reef_diver",
-		"scout_line": "Nothing refreshes a team like sea air and a Med-Bay heal before stepping into Warden Yara's Reef Arena or browsing the Maritime Museum!",
+		"scout_line": "Nothing refreshes a team like sea air and a Med-Bay heal before stepping into Warden Marina's Reef Arena or browsing the Maritime Museum!",
 	},
 	"drakeperch_med_bay": {
-		"title": "DRAKEPERCH CITADEL MED-BAY",
+		"title": "PTEROS PEAK CITADEL MED-BAY",
 		"subtitle": "SOVEREIGN GARRISON RECOVERY",
-		"scout_name": "Dragon Tamer Vance",
+		"scout_name": "Dragon Tamer Roy",
 		"scout_role": "rowan",
-		"scout_line": "Every challenger who enters Warden Draka's Apex Arena or the Battle Colosseum stops here first. Keep your Held Relics dialed in!",
+		"scout_line": "Every challenger who enters Warden Ramona's Apex Arena or the Battle Colosseum stops here first. Keep your Held Relics dialed in!",
 	},
 	"rimwatch_med_bay": {
 		"title": "RIMWATCH EXPEDITION MED-BAY",
 		"subtitle": "PRE-LEAGUE BASECAMP RECOVERY",
 		"scout_name": "Tower Challenger Dex",
 		"scout_role": "flint",
-		"scout_line": "Rest up here between Battle Tower streaks and Tournament Tent rounds—the summit gate to Geyserwind Hall is just north!",
+		"scout_line": "Rest up here between Battle Tower streaks and Tournament Tent rounds—the summit gate to the Steamworks is just north!",
 	},
 	"worldhearth_healing_shrine": {
 		"title": "SUMMIT HEALING SHRINE",
-		"subtitle": "WORLDHEARTH LEAGUE SANCTUM",
-		"scout_name": "League Attendant Lyra",
+		"subtitle": "CALDERA LEAGUE SANCTUM",
+		"scout_name": "League Attendant Tess",
 		"scout_role": "lys",
 		"scout_line": "May the Accord bless your partners! Restore your entire squad here and organize your AmberBox before stepping into the Apex League Chamber.",
 	},
@@ -2259,25 +2259,25 @@ const CITY_MEDBAY_PROFILES: Dictionary = {
 
 const CITY_TECHMART_PROFILES: Dictionary = {
 	"ochrebasin_tech_mart": {
-		"title": "OCHRE BASIN TECH-MART",
+		"title": "OCHRE TOWN TECH-MART",
 		"subtitle": "QUARRY SUPPLIES & POKEBALLS",
 		"shopper_name": "Quarry Collector Bram",
 		"shopper_role": "ruin_maniac",
-		"shopper_line": "Grab extra Potions, Antidotes, and Great Balls here before taking on Warden Taro's Basalt Stadium!",
+		"shopper_line": "Grab extra Potions, Antidotes, and Great Balls here before taking on Warden Monty's Basalt Stadium!",
 	},
 	"sparkcrag_tech_mart": {
-		"title": "SPARKCRAG TRADING POST",
+		"title": "GALVONA TRADING POST",
 		"subtitle": "METROPOLIS GEAR & RELICS",
 		"shopper_name": "City Shopper Claire",
 		"shopper_role": "villager_lass",
-		"shopper_line": "Sparkcrag's Trading Post carries everything a downtown trainer needs—and Commerce Tower SE stocks extra expedition gear too!",
+		"shopper_line": "Galvona's Trading Post carries everything a downtown trainer needs—and Commerce Tower SE stocks extra expedition gear too!",
 	},
 	"sparkcrag_commerce_tower_se": {
-		"title": "SPARKCRAG COMMERCE DEPT. STORE",
+		"title": "GALVONA COMMERCE DEPT. STORE",
 		"subtitle": "PALEO-TECH METROPOLIS OUTLET",
 		"shopper_name": "Executive Buyer Dale",
 		"shopper_role": "relic_appraiser",
-		"shopper_line": "Welcome to Sparkcrag Commerce Plaza! Just like Goldenrod and Celadon Department Stores, trainers stock up here for the whole region!",
+		"shopper_line": "Welcome to Galvona Commerce Plaza! Just like Goldenrod and Celadon Department Stores, trainers stock up here for the whole region!",
 	},
 	"amberlink_tech_mart": {
 		"title": "AMBERLINK SKYRAIL MART",
@@ -2287,7 +2287,7 @@ const CITY_TECHMART_PROFILES: Dictionary = {
 		"shopper_line": "Picking up Amber Lures and Super Repels before hopping across the East Skyrail Bridge into Canopy Basin!",
 	},
 	"tideglass_harbor_mart": {
-		"title": "TIDEGLASS HARBOR MART",
+		"title": "NAUTILUS HARBOR MART",
 		"subtitle": "MARITIME BALLS & DIVE GEAR",
 		"shopper_name": "Sailor Marco",
 		"shopper_role": "reef_diver",
@@ -2301,18 +2301,18 @@ const CITY_TECHMART_PROFILES: Dictionary = {
 		"shopper_line": "This suspended canopy shop is famous across the Isles—pick up DNA Reversers and battle supplies right beside Mother-Cycad!",
 	},
 	"drakeperch_elite_mart": {
-		"title": "DRAKEPERCH ELITE MART",
+		"title": "PTEROS PEAK ELITE MART",
 		"subtitle": "CHAMPION-GRADE SUPPLIES",
 		"shopper_name": "Veteran Ace Rhea",
 		"shopper_role": "odessa",
-		"shopper_line": "Full Restores, Max Potions, and Ultra Balls—only top-shelf League supplies make it up the cliffs to Drakeperch!",
+		"shopper_line": "Full Restores, Max Potions, and Ultra Balls—only top-shelf League supplies make it up the cliffs to Pteros Peak!",
 	},
 	"rimwatch_supply_tent": {
 		"title": "RIMWATCH EXPEDITION SUPPLY",
 		"subtitle": "PRE-LEAGUE QUARTERMASTER",
 		"shopper_name": "League Challenger Owen",
 		"shopper_role": "flint",
-		"shopper_line": "Last stop for Full Restores and Revives before marching north into Geyserwind Hall's Apex League Chamber!",
+		"shopper_line": "Last stop for Full Restores and Revives before marching north into the Steamworks's Apex League Chamber!",
 	},
 	"fusion_splice_tech_mart": {
 		"title": "SPLICE PORT EXPEDITION MART",
@@ -2824,11 +2824,11 @@ func _build_paleo_lab_preset(parent: Node2D) -> void:
 		pod.starter_selected.connect(func(sp_id: String) -> void: starter_pedestal_chosen.emit(sp_id))
 		parent.add_child(pod)
 
-	# 2. Professor Von Valencius (Core Cast StoryNPC)
+	# 2. Professor von Valencius (Core Cast StoryNPC)
 	var prof := StoryNPC.new()
 	prof.name = "ProfVonValencia"
 	prof.cast_role = "prof_valencia"
-	prof.display_name = "Professor Von Valencius"
+	prof.display_name = "Professor von Valencius"
 	prof.position = Vector2(0.0, -54.0)
 	_attach_box_collider(prof, Vector2(18.0, 14.0))
 	_attach_npc_visual(prof, Color(0.92, 0.94, 0.98), accent_color, "PROF")
@@ -2939,7 +2939,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	var patron_npc := _MedBayWaitingNPC.new()
 	patron_npc.name = "MedBayPatronNPC"
 	patron_npc.pixel_font = pixel_font
-	patron_npc.speaker_name_override = "Traveling Ace Kael" if wait_role != "ranger" else "Trail Ranger Bryn"
+	patron_npc.speaker_name_override = "Traveling Ace Rafael" if wait_role != "ranger" else "Trail Ranger Bryn"
 	patron_npc.custom_line_override = "Need a forgotten move back or a fresh nickname? Specialist Maren at the left counter handles Move Relearning & Name Rating — or climb the lit 2F Stairs in the back-left!"
 	patron_npc.position = Vector2(-46.0, 40.0)
 	patron_npc.enable_stroll = true
@@ -3114,7 +3114,7 @@ func _build_trial_arena_preset(parent: Node2D) -> void:
 	barrier.gate_id = "%s_barrier" % effective_tid
 	barrier.required_flag = trial_gate_required_flag
 	barrier.required_trials_count = maxi(trial_gate_required_trials, trial_idx)
-	barrier.blocked_message = "Complete Professor Von Valencius's briefing or earn %d Apex Emblem(s) to challenge this Trial!" % barrier.required_trials_count
+	barrier.blocked_message = "Complete Professor von Valencius's briefing or earn %d Apex Emblem(s) to challenge this Trial!" % barrier.required_trials_count
 	barrier.callout_font = pixel_font
 	barrier.position = Vector2(0.0, 34.0)
 	_attach_box_collider(barrier, Vector2(room_size.x - 40.0, 12.0))
@@ -3267,7 +3267,7 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	hearth_pot.draw_2d_prop = false
 	parent.add_child(hearth_pot)
 
-	# Solid 1:1 colliders for corner potted ferns in Residence / Vex's House!
+	# Solid 1:1 colliders for corner potted ferns in Residence / Rory's House!
 	var res_props := StaticBody2D.new()
 	res_props.name = "ResidenceFurnitureColliders"
 	res_props.collision_layer = 2
@@ -3629,7 +3629,7 @@ class _PaleodexConsole extends StaticBody2D:
 class _TechMartClerk extends StaticBody2D:
 	signal shop_opened
 
-	var shop_title: String = "OCHREBASIN TECH-MART"
+	var shop_title: String = "OCHRE TOWN TECH-MART"
 	var use_warm_greeting: bool = false
 	var accent: Color = Color(0.22, 0.72, 1.0)
 	var secondary: Color = Color(1.0, 0.82, 0.26)
@@ -4301,7 +4301,7 @@ class _MedBayMoveNameSpecialist extends StaticBody2D:
 
 		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		var body := Label.new()
-		body.text = "Welcome! I can help your partners recall forgotten techniques or give them a brand-new nickname!" if has_party else "Welcome! Once you receive your first partner from Prof. Von Valencius, stop by anytime to relearn moves or bestow nicknames!"
+		body.text = "Welcome! I can help your partners recall forgotten techniques or give them a brand-new nickname!" if has_party else "Welcome! Once you receive your first partner from Prof. von Valencius, stop by anytime to relearn moves or bestow nicknames!"
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL

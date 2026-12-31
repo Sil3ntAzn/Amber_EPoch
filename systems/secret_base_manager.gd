@@ -44,7 +44,7 @@ const SECRET_BASE_SITES: Dictionary = {
 		"wall_color": Color("#241B1A"),
 	},
 	"worldhearth_cliff_sanctuary": {
-		"display_name": "Worldhearth Ridge Overlook",
+		"display_name": "Caldera Ridge Overlook",
 		"zone_id": "worldhearth_ridge",
 		"biome_style": "ancient_stone",
 		"floor_color": Color("#383E4A"),
@@ -151,7 +151,7 @@ const DECORATION_CATALOG: Dictionary = {
 		"accent": Color("#FFFBE0"),
 		"size": Vector2i(2, 2),
 		"price": 0,
-		"description": "Golden commemorative statue earned by defeating the silent First Accord Champion atop Worldhearth Ridge!",
+		"description": "Golden commemorative statue earned by defeating the silent First Accord Champion atop Caldera Ridge!",
 	},
 }
 

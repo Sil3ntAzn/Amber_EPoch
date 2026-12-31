@@ -348,7 +348,7 @@ func _run_human_sim() -> void:
 			if hp == null and "player" in h1:
 				hp = h1.get("player") as OverworldPlayer
 			if is_instance_valid(hp):
-				hp._show_indoor_bike_toast("Prof. Von Valencius's words echoed: Not indoors!")
+				hp._show_indoor_bike_toast("Prof. von Valencius's words echoed: Not indoors!")
 				await _tick(3)
 				var bike_flats := _count_stylebox_flat(hp._indoor_bike_toast_layer) if is_instance_valid(hp._indoor_bike_toast_layer) else []
 				_check(bike_flats.is_empty(), "Indoor Paleo-Bike denial toast uses 0 StyleBoxFlat (Carved-Bronze 9-slice)", str(bike_flats))
@@ -361,7 +361,7 @@ func _run_human_sim() -> void:
 	# ACT C: CYCAD SPIRE — REAL HUMAN WASD WALK & MANUAL CUTSCENE PLAYTHROUGH
 	#        OF THE SUN-PLUME COVENANT + SOLAR-AMBER ZIGGURAT + LIVE BATTLE!
 	# --------------------------------------------------------------------------
-	print("\n--- ACT C: Cycad Spire Real WASD Walk + Live Manual Sun-Plume Covenant ---")
+	print("\n--- ACT C: Cycadia Real WASD Walk + Live Manual Sun-Plume Covenant ---")
 	_dismiss_all_banners()
 	var cyc_ps := ResourceLoader.load("res://scenes/overworld/cycad_spire.tscn") as PackedScene
 	var cyc := cyc_ps.instantiate() as OverworldZone2D
@@ -374,7 +374,7 @@ func _run_human_sim() -> void:
 	var itzel := cyc.find_child("SunChroniclerItzelNPC", true, false) as SunPlumeCovenantInteractable
 	var obelisk := cyc.find_child("CycadSunDialObelisk", true, false) as SunPlumeCovenantInteractable
 	_check(is_instance_valid(p_cyc) and itzel != null and obelisk != null and q_gate != null,
-		"Cycad Spire loads Player, Golden Sun-Plume Gate, Sun-Chronicler Itzel & Ancient Sun-Dial Obelisk")
+		"Cycadia loads Player, Golden Sun-Plume Gate, Sun-Chronicler Itzel & Ancient Sun-Dial Obelisk")
 
 	# Start from the open north boardwalk approach and ACTUALLY WALK with WASD up to Itzel!
 	p_cyc.global_position = Vector2(408.0, 176.0)
@@ -654,7 +654,7 @@ func _run_human_sim() -> void:
 	cal._refresh_caldera_hint_bar()
 	await _tick(8)
 	_check(bool(p1.get("ok", false)) and bool(p2.get("ok", false)) and bool(p3.get("ok", false)) and GameState.rift_capacitor_shattered,
-		"WorldhearthCaldera completes full 3-Phase Act 3 Climax -> Shattered Rift-Capacitor (step=%d)" % SyndicateStoryDirector.get_step())
+		"WorldhearthCaldera completes full 3-Phase Act 3 Climax -> Shattered Grand Synchronizer (step=%d)" % SyndicateStoryDirector.get_step())
 	_dismiss_all_banners()
 	await _save_vp("v1614_03_caldera_shattered_post_climax.png")
 	cal.queue_free()

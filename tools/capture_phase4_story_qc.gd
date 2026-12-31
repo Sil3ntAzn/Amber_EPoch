@@ -70,10 +70,10 @@ func _run() -> void:
 
 	var dlg := HD2DDialogueBox.instantiate_in(self)
 	dlg.open_dialogue(
-		"Rival Vex",
+		"Rival Rory",
 		PackedStringArray([
-			"The Syndicate didn't just steal amber—Vespera tested stasis on my family's partner. Next time we clash, I won't hold back.",
-			"Meet me past Ochrebasin. Let's see whose bond outlasts the Accord."
+			"The Society didn't just steal amber—March tested stasis on my family's partner. Next time we clash, I won't hold back.",
+			"Meet me past Ochre Town. Let's see whose bond outlasts the Accord."
 		]),
 		Callable(),
 		null,

@@ -1,7 +1,7 @@
 class_name DrakeperchSpire
 extends LandmarkStageBase
 
-## Act 2 — Drakeperch Spire (res://scenes/landmarks/DrakeperchSpire.tscn).
+## Act 2 — Pteros Peak Spire (res://scenes/landmarks/DrakeperchSpire.tscn).
 ## Multi-floor bronze-and-basalt ancient ruin featuring:
 ##  - Crumbling floor tiles (`step_on_crumble_tile`) & carved First Accord murals
 ##  - Culminating rooftop sky-altar cutscene routed through LegendaryEncounterDirector
@@ -29,7 +29,7 @@ var _mural_light_mats: Array[StandardMaterial3D] = []
 
 func _ready() -> void:
 	landmark_id = "drakeperch_spire"
-	landmark_title = "DRAKEPERCH SPIRE · SKY ALTAR"
+	landmark_title = "PTEROS PEAK SPIRE · SKY ALTAR"
 	landmark_subtitle = "FIRST ACCORD RUIN ROOFTOP"
 	super._ready()
 	_build_spire_encounter_data()
@@ -47,7 +47,7 @@ func _refresh_spire_hint_bar() -> void:
 	elif not rooftop_awakened:
 		add_action_hint_bar("[E] AWAKEN SKY APEX RAYQUAZA  ·  [T] LOOT  ·  [ESC] EXIT")
 	else:
-		add_action_hint_bar("[E] INSPECT SKY ALTAR  ·  [T] LOOT  ·  [ESC] EXIT TO DRAKEPERCH")
+		add_action_hint_bar("[E] INSPECT SKY ALTAR  ·  [T] LOOT  ·  [ESC] EXIT TO PTEROS PEAK")
 
 
 func _try_auto_roamer_cutscene() -> void:
@@ -87,7 +87,7 @@ func _build_spire_encounter_data() -> void:
 	d.set("display_name", "Rayquaza")
 	d.set("level", 72)
 	d.set("title_tag", "SKY APEX AWAKENING")
-	d.set("roar_dialogue_line", "SKREEEE-AAAHH!! Emerald storm-winds tear across Drakeperch Spire as Rayquaza ascends into the clouds!")
+	d.set("roar_dialogue_line", "SKREEEE-AAAHH!! Emerald storm-winds tear across Pteros Peak Spire as Rayquaza ascends into the clouds!")
 	d.set("cry_sfx", "rayquaza")
 	d.set("encounter_bgm", "bgm_battle_legendary_sky")
 	d.set("arena_environment_id", "storm_glass_deck")
@@ -249,7 +249,7 @@ func examine_accord_mural(mural_idx: int) -> Dictionary:
 	show_bronze_dialogue(
 		"FIRST ACCORD MURAL",
 		"[CARVED BRONZE RELIEF]",
-		"'When magma and storm fracture the Kindle Ring, the Sky Apex shall awaken atop Drakeperch and part the caldera heavens.'"
+		"'When magma and storm fracture the Kindle Ring, the Sky Apex shall awaken atop Pteros Peak and part the caldera heavens.'"
 	)
 	return { "ok": true, "murals_examined": murals_examined }
 
@@ -274,7 +274,7 @@ func trigger_rooftop_legendary_awakening(force_shiny: bool = false, instant_show
 			"rayquaza",
 			72,
 			"[SKY APEX AWAKENING]",
-			"SKREEEE-AAAHH!! Emerald storm-winds erupt across Drakeperch Spire as Rayquaza tears open the firmament and streaks toward Worldhearth!",
+			"SKREEEE-AAAHH!! Emerald storm-winds erupt across Pteros Peak Spire as Rayquaza tears open the firmament and streaks toward Caldera!",
 			is_sh,
 			spire_legendary_data
 		)
@@ -312,7 +312,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif is_instance_valid(relic_chest) and not relic_chest.is_collected:
 			relic_chest.collect(true)
 		else:
-			show_bronze_dialogue("DRAKEPERCH SPIRE", "[TREASURE CLEARED]", "Both TM21 Air Slash and the Leftovers Relic Chest have been collected.")
+			show_bronze_dialogue("PTEROS PEAK SPIRE", "[TREASURE CLEARED]", "Both TM21 Air Slash and the Leftovers Relic Chest have been collected.")
 		return
 	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
 	if is_interact:
@@ -323,7 +323,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not rooftop_awakened:
 			trigger_rooftop_legendary_awakening(false, DisplayServer.get_name() == "headless")
 		else:
-			show_bronze_dialogue("SKY ALTAR", "[FIRST ACCORD]", "Rayquaza has ascended to Drakeperch's Sky-Spine Pillar! Present the Storm-Glass Prism at the Sky-Spine Shrine in Drakeperch to challenge it.")
+			show_bronze_dialogue("SKY ALTAR", "[FIRST ACCORD]", "Rayquaza has ascended to Pteros Peak's Sky-Spine Pillar! Present the Storm-Glass Prism at the Sky-Spine Shrine in Pteros Peak to challenge it.")
 
 
 func stage_rooftop_showcase() -> void:
@@ -332,7 +332,7 @@ func stage_rooftop_showcase() -> void:
 	trigger_rooftop_legendary_awakening(false, true)
 	if QuestManager != null:
 		QuestManager.show_quest_toast_pinned(
-			"DRAKEPERCH SPIRE",
+			"PTEROS PEAK SPIRE",
 			"Sky Apex awakened! Track Rayquaza across the skies.",
 			"SKY ALTAR",
 			false

@@ -1,7 +1,7 @@
 class_name WorldhearthObservatory
 extends LandmarkStageBase
 
-## Side-Mission POI #1 — Worldhearth Observatory (res://scenes/pois/WorldhearthObservatory.tscn).
+## Side-Mission POI #1 — Caldera Observatory (res://scenes/pois/WorldhearthObservatory.tscn).
 ## Domed paleo-tech astrolabe tower:
 ##  - Side Quest (`side_worldhearth_observatory`): track incoming meteoroid on the bronze
 ##    astrolabe console, collect 3 Meteorite Shards from volcanic craters, and unlock a rooftop
@@ -65,7 +65,7 @@ var _rift_vortex_tex: ImageTexture = null
 
 func _ready() -> void:
 	landmark_id = "worldhearth_observatory"
-	landmark_title = "WORLDHEARTH OBSERVATORY"
+	landmark_title = "CALDERA OBSERVATORY"
 	landmark_subtitle = "PALEO-TECH ASTROLABE TOWER"
 	super._ready()
 	_build_cosmic_encounter_data()
@@ -433,7 +433,7 @@ func _build_landmark_geometry() -> void:
 	observatory_sky_rift.position = Vector2(192.0, 32.0)
 	_sky_rift_layer.add_child(observatory_sky_rift)
 
-	# 7. Actors: Player, Astronomer Lyra, Prof. Ginkgo, Rival Vex, Nihilego, Guzzlord & Rooftop Jirachi!
+	# 7. Actors: Player, Astronomer Salma, Prof. Buckland, Rival Rory, Nihilego, Guzzlord & Rooftop Jirachi!
 	spawn_player_at(Vector3(-1.35, 0.02, 0.55), 3)
 	_astronomer_sprite = spawn_character_3d("trial_guide", Vector3(1.50, 0.02, 0.55), 3, 1.38)
 	_ginkgo_sprite = spawn_character_3d("prof_ginkgo", Vector3(-1.75, 0.02, 0.85), 3, 1.44)
@@ -634,7 +634,7 @@ func refresh_fractured_sky_visuals() -> void:
 
 
 func play_fractured_sky_opening_cutscene(instant_showcase: bool = false, do_scene_change: bool = false) -> Dictionary:
-	## Step 0 -> 1 opening cutscene: Prof. Ginkgo + violet-gold skylight rift + descending Nihilego
+	## Step 0 -> 1 opening cutscene: Prof. Buckland + violet-gold skylight rift + descending Nihilego
 	## + 5x Beast Orb grant + carved-bronze Side Story Updated banner + Nihilego battle context!
 	if SideStoryManager == null:
 		return { "ok": false, "reason": "no_side_story_manager" }
@@ -685,7 +685,7 @@ func trigger_vex_poipole_gift_scene(pin_banner: bool = false) -> Dictionary:
 		var dlgs: Array = res.get("dialogue", []) as Array
 		var ln: Dictionary = (dlgs[dlgs.size() - 1] as Dictionary) if not dlgs.is_empty() else {}
 		show_bronze_dialogue(
-			str(ln.get("speaker", "RIVAL VEX")),
+			str(ln.get("speaker", "RIVAL RORY")),
 			str(ln.get("title_tag", "RECEIVED LV.60 POIPOLE!")),
 			str(ln.get("text", "Take this Lv. 60 Poipole—and brace yourself for the summit Guzzlord breach!")),
 			vex_portrait
@@ -718,7 +718,7 @@ func trigger_guzzlord_summit_encounter(do_scene_change: bool = false, pin_banner
 
 func play_fractured_sky_climax_cutscene(options: Dictionary = {}) -> Dictionary:
 	## Runs the full post-Guzzlord Observatory Climax cutscene via SideStoryManager:
-	## reveals Prof. Ginkgo & Rival Vex, hides Guzzlord, fires the amber-dish resonance pillar,
+	## reveals Prof. Buckland & Rival Rory, hides Guzzlord, fires the amber-dish resonance pillar,
 	## collapses both the 3D skylight rings and the persistent ObservatorySkyRift, awards +15
 	## Relic Shards + Trophy Room plaque record, and displays the carved-bronze completion banner!
 	if SideStoryManager == null:
@@ -753,7 +753,7 @@ func play_fractured_sky_climax_cutscene(options: Dictionary = {}) -> Dictionary:
 	)
 	refresh_fractured_sky_visuals()
 	if bool(res.get("ok", false)):
-		# Keep Prof. Ginkgo & Rival Vex visible in the Observatory right after sealing the sky tear
+		# Keep Prof. Buckland & Rival Rory visible in the Observatory right after sealing the sky tear
 		if is_instance_valid(_ginkgo_sprite):
 			_ginkgo_sprite.visible = true
 		if is_instance_valid(_vex_sprite):
@@ -817,7 +817,7 @@ func _play_cosmic_rift_flash(instant_mode: bool = false) -> void:
 
 
 func enter_ultra_rift_breach(species_override: String = "", do_scene_change: bool = false, instant_flash: bool = false) -> Dictionary:
-	## Steps into the Post-Game Worldhearth Observatory Ultra Rift breach, cycling uncaught Ultra Beasts
+	## Steps into the Post-Game Caldera Observatory Ultra Rift breach, cycling uncaught Ultra Beasts
 	## with a distorted violet-gold cosmic intro flash before transitioning to BattleArena!
 	if ChronoRiftManager == null:
 		return { "ok": false, "reason": "missing_chrono_rift_manager" }
@@ -927,7 +927,7 @@ func trigger_cosmic_legendary_encounter(force_shiny: bool = false, instant_showc
 
 
 func interact_meteorite_pedestal(auto_save: bool = true) -> Dictionary:
-	## Interacts with the Worldhearth Observatory Cosmic Meteorite Pedestal to open DeoxysFormModal.
+	## Interacts with the Caldera Observatory Cosmic Meteorite Pedestal to open DeoxysFormModal.
 	if not is_instance_valid(meteorite_pedestal):
 		return { "ok": false, "reason": "missing_pedestal" }
 	return meteorite_pedestal.interact(self, auto_save)
@@ -960,7 +960,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			if not meteoroid_locked:
 				track_incoming_meteoroid()
-				show_bronze_dialogue("BRONZE ASTROLABE", "[STARFALL OVER WORLDHEARTH]", "Trajectory locked! Three resonant Meteorite Shards are descending onto the Observatory terrace—press [A] to gather them!")
+				show_bronze_dialogue("BRONZE ASTROLABE", "[STARFALL OVER CALDERA]", "Trajectory locked! Three resonant Meteorite Shards are descending onto the Observatory terrace—press [A] to gather them!")
 			elif meteorite_shards_collected < 3:
 				collect_meteorite_shard(meteorite_shards_collected)
 				show_bronze_dialogue("METEORITE SHARD", "[SHARDS %d/3]" % meteorite_shards_collected, "Recovered a glowing starfall shard! (%d/3 slotted into the Astrolabe)" % meteorite_shards_collected)
@@ -976,7 +976,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif is_instance_valid(ultra_rift_portal) and ultra_rift_portal.visible:
 				enter_ultra_rift_breach("", live_sc, false)
 			else:
-				show_bronze_dialogue("ULTRA RIFT PORTAL", "[DORMANT]", "Complete the Worldhearth Caldera climax to open the Observatory's Ultra Rift skylight!")
+				show_bronze_dialogue("ULTRA RIFT PORTAL", "[DORMANT]", "Complete the Great Caldera climax to open the Observatory's Ultra Rift skylight!")
 			_refresh_observatory_hint_bar()
 			return
 	super._unhandled_input(event)
@@ -991,7 +991,7 @@ func stage_observatory_showcase() -> void:
 	trigger_cosmic_legendary_encounter(false, true)
 	if QuestManager != null:
 		QuestManager.show_quest_toast_pinned(
-			"STARFALL OVER WORLDHEARTH",
+			"STARFALL OVER CALDERA",
 			"Meteorite Shards (3/3) — Cosmic Legendary awakened!",
 			"ANOMALY",
 			true

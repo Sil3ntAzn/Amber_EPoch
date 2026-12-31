@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "faction_name": "Obsidian Syndicate",
+  "faction_name": "Preservation Society",
   "bgm": {
     "grunt": "battle_syndicate_grunt",
     "admin": "battle_syndicate",
@@ -66,13 +66,13 @@
       "grunt_id": "grunt_caverns_rig_guard",
       "landmark_id": "sparkcrag_caverns",
       "act": 1,
-      "display_name": "Syndicate Rig Guard",
-      "rank_title": "OBSIDIAN SYNDICATE EXCAVATION GRUNT",
+      "display_name": "Society Rig Guard",
+      "rank_title": "PRESERVATION SOCIETY EXCAVATION GRUNT",
       "arena_theme": "storm_glass_deck",
       "arena_hazard_preset": "storm_conduits",
       "prize_currency": 960,
-      "pre_battle_line": "Hey! Nobody crosses the magnet bridge while Admin Korr's amber drill is hot! My storm-rig squad'll fry you!",
-      "defeat_line": "Gah—my Magnemite shorted out! Admin Korr's still waiting up by the rig!",
+      "pre_battle_line": "Hey! Nobody crosses the magnet bridge while Foreman Angus's amber drill is hot! My storm-rig squad'll fry you!",
+      "defeat_line": "Gah—my Magnemite shorted out! Foreman Angus's still waiting up by the rig!",
       "post_defeat_line": "Don't look at me, kid... my whole storm-rig squad is still dizzy.",
       "party": [
         { "species_id": "magnemite", "level": 19, "moves": ["thunderbolt", "flash_cannon", "screech", "protect"] },
@@ -84,14 +84,14 @@
       "grunt_id": "grunt_sanctum_drill_a",
       "landmark_id": "sparkcrag_sanctum",
       "act": 1,
-      "display_name": "Syndicate Borer Grunt",
-      "rank_title": "OBSIDIAN SYNDICATE GRUNT",
+      "display_name": "Society Borer Grunt",
+      "rank_title": "PRESERVATION SOCIETY GRUNT",
       "arena_theme": "volcanic_cavern",
       "arena_hazard_preset": "basalt_spires",
       "prize_currency": 1080,
-      "pre_battle_line": "Admin Petra told us to hold the west flank of the borer! Taste our classic Syndicate venom and fangs!",
+      "pre_battle_line": "Excavator Dot told us to hold the west flank of the borer! Taste our classic Society venom and fangs!",
       "defeat_line": "No way! A rookie tore right through our borer squad?!",
-      "post_defeat_line": "Petra's gonna dock my rations for losing the west flank...",
+      "post_defeat_line": "Dot's gonna dock my rations for losing the west flank...",
       "party": [
         { "species_id": "ekans", "level": 21, "moves": ["poison_jab", "bite", "glare", "dig"] },
         { "species_id": "koffing", "level": 22, "moves": ["sludge_bomb", "toxic", "will_o_wisp", "dark_pulse"] },
@@ -102,13 +102,13 @@
       "grunt_id": "grunt_sanctum_drill_b",
       "landmark_id": "sparkcrag_sanctum",
       "act": 1,
-      "display_name": "Syndicate Siphon Grunt",
-      "rank_title": "OBSIDIAN SYNDICATE GRUNT",
+      "display_name": "Society Siphon Grunt",
+      "rank_title": "PRESERVATION SOCIETY GRUNT",
       "arena_theme": "volcanic_cavern",
       "arena_hazard_preset": "basalt_spires",
       "prize_currency": 1120,
-      "pre_battle_line": "East flank belongs to the Obsidian Syndicate! Houndour and Sandile, bury this meddler!",
-      "defeat_line": "Ack! The drill's shaking—fall back behind Admin Petra!",
+      "pre_battle_line": "East flank belongs to the Preservation Society! Houndour and Sandile, bury this meddler!",
+      "defeat_line": "Ack! The drill's shaking—fall back behind Excavator Dot!",
       "post_defeat_line": "Whatever's under that basalt dais gives me the creeps anyway...",
       "party": [
         { "species_id": "houndour", "level": 22, "moves": ["fire_fang", "bite", "dark_pulse", "taunt"] },
@@ -120,8 +120,8 @@
       "grunt_id": "grunt_foundry_boiler_a",
       "landmark_id": "ashcradle_foundry",
       "act": 2,
-      "display_name": "Syndicate Smelter Grunt",
-      "rank_title": "OBSIDIAN SYNDICATE GRUNT",
+      "display_name": "Society Smelter Grunt",
+      "rank_title": "PRESERVATION SOCIETY GRUNT",
       "arena_theme": "volcanic_cavern",
       "arena_hazard_preset": "caldera_vents",
       "prize_currency": 2100,
@@ -138,13 +138,13 @@
       "grunt_id": "grunt_foundry_boiler_b",
       "landmark_id": "ashcradle_foundry",
       "act": 2,
-      "display_name": "Syndicate Warden-Guard",
-      "rank_title": "OBSIDIAN SYNDICATE GRUNT",
+      "display_name": "Society Warden-Guard",
+      "rank_title": "PRESERVATION SOCIETY GRUNT",
       "arena_theme": "volcanic_cavern",
       "arena_hazard_preset": "caldera_vents",
       "prize_currency": 2200,
       "pre_battle_line": "Nobody touches the Apex containment cells! Lairon, Muk, Golbat—seal the catwalk!",
-      "defeat_line": "Ugh... my armor line cracked! Admin Petra won't go down this easy!",
+      "defeat_line": "Ugh... my armor line cracked! Excavator Dot won't go down this easy!",
       "post_defeat_line": "The containment grid's already blinking red... we're toast.",
       "party": [
         { "species_id": "lairon", "level": 40, "moves": ["iron_head", "rock_slide", "earthquake", "iron_defense"] },
@@ -156,13 +156,13 @@
       "grunt_id": "grunt_geyserwind_relay_a",
       "landmark_id": "geyserwind_hall",
       "act": 2,
-      "display_name": "Syndicate Grid Grunt",
-      "rank_title": "SYNDICATE STORM-GRID UNIT",
+      "display_name": "Society Grid Grunt",
+      "rank_title": "SOCIETY STORM-GRID UNIT",
       "arena_theme": "ruins",
       "arena_hazard_preset": "storm_conduits",
       "prize_currency": 2400,
-      "pre_battle_line": "Admin Voss put me on west turbine relay duty! Let's see how you handle high-voltage Syndicate steel!",
-      "defeat_line": "Voltage drop across the west arch... Voss is gonna be furious!",
+      "pre_battle_line": "Engineer Reggie Watts put me on west turbine relay duty! Let's see how you handle high-voltage Society steel!",
+      "defeat_line": "Voltage drop across the west arch... Watts is gonna be furious!",
       "post_defeat_line": "Careful up there—the storm conduits are still humming.",
       "party": [
         { "species_id": "magneton", "level": 43, "moves": ["thunderbolt", "flash_cannon", "volt_switch", "discharge"] },
@@ -174,8 +174,8 @@
       "grunt_id": "grunt_geyserwind_relay_b",
       "landmark_id": "geyserwind_hall",
       "act": 2,
-      "display_name": "Syndicate Relay Enforcer",
-      "rank_title": "SYNDICATE STORM-GRID UNIT",
+      "display_name": "Society Relay Enforcer",
+      "rank_title": "SOCIETY STORM-GRID UNIT",
       "arena_theme": "ruins",
       "arena_hazard_preset": "storm_conduits",
       "prize_currency": 2480,
@@ -192,14 +192,14 @@
       "grunt_id": "grunt_descent_vanguard_a",
       "landmark_id": "worldhearth_descent",
       "act": 3,
-      "display_name": "Syndicate Vanguard A",
-      "rank_title": "SYNDICATE DESCENT ELITE",
+      "display_name": "Society Vanguard A",
+      "rank_title": "SOCIETY DESCENT ELITE",
       "arena_theme": "basalt_caldera",
       "arena_hazard_preset": "caldera_vents",
       "prize_currency": 3600,
-      "pre_battle_line": "You made it all the way to Worldhearth Descent? Our Act 3 Elite Vanguard won't let you near the Caldera Lift!",
-      "defeat_line": "Tch! Even our fully evolved Syndicate squad couldn't slow you down!",
-      "post_defeat_line": "Voss is still holding the lift console ahead. Good luck getting past Raging Bolt.",
+      "pre_battle_line": "You made it all the way to Caldera Descent? Our Act 3 Elite Vanguard won't let you near the Caldera Lift!",
+      "defeat_line": "Tch! Even our fully evolved Society squad couldn't slow you down!",
+      "post_defeat_line": "Watts is still holding the lift console ahead. Good luck getting past Raging Bolt.",
       "party": [
         { "species_id": "crobat", "level": 58, "moves": ["brave_bird", "poison_jab", "u_turn", "taunt"] },
         { "species_id": "krookodile", "level": 59, "moves": ["earthquake", "crunch", "stone_edge", "knock_off"] },
@@ -210,12 +210,12 @@
       "grunt_id": "grunt_descent_vanguard_b",
       "landmark_id": "worldhearth_descent",
       "act": 3,
-      "display_name": "Syndicate Vanguard B",
-      "rank_title": "SYNDICATE DESCENT ELITE",
+      "display_name": "Society Vanguard B",
+      "rank_title": "SOCIETY DESCENT ELITE",
       "arena_theme": "basalt_caldera",
       "arena_hazard_preset": "caldera_vents",
       "prize_currency": 3700,
-      "pre_battle_line": "Director Kael's ignition is minutes away! Weavile, Steelix, Houndoom—crush their momentum!",
+      "pre_battle_line": "Chief Engineer Wallace Briggs starts the ignition in two minutes! Weavile, Steelix, Houndoom—crush their momentum!",
       "defeat_line": "Impossible! The east barricade just collapsed!",
       "post_defeat_line": "Even the Wardens are closing in behind us... this raid's falling apart.",
       "party": [
@@ -228,13 +228,13 @@
       "grunt_id": "grunt_descent_perimeter",
       "landmark_id": "worldhearth_descent",
       "act": 3,
-      "display_name": "Syndicate Perimeter Guard",
-      "rank_title": "SYNDICATE DESCENT ELITE",
+      "display_name": "Society Perimeter Guard",
+      "rank_title": "SOCIETY DESCENT ELITE",
       "arena_theme": "basalt_caldera",
       "arena_hazard_preset": "caldera_vents",
       "prize_currency": 3800,
-      "pre_battle_line": "Perimeter lockdown! Nobody sets foot on the lower stratum while Admin Voss commands this ridge!",
-      "defeat_line": "Perimeter breached! Alert Admin Voss immediately!",
+      "pre_battle_line": "Perimeter lockdown! Nobody sets foot on the lower stratum while Engineer Watts commands this ridge!",
+      "defeat_line": "Perimeter breached! Alert Engineer Watts immediately!",
       "post_defeat_line": "You're tougher than half the Wardens combined...",
       "party": [
         { "species_id": "zweilous", "level": 60, "moves": ["dragon_pulse", "crunch", "dark_pulse", "taunt"] },
@@ -246,14 +246,14 @@
       "grunt_id": "grunt_caldera_elite_a",
       "landmark_id": "worldhearth_caldera",
       "act": 3,
-      "display_name": "Syndicate Core Guard A",
-      "rank_title": "KAEL'S CALDERA HONOR GUARD",
+      "display_name": "Society Core Guard A",
+      "rank_title": "BRIGGS'S CALDERA HONOR GUARD",
       "arena_theme": "basalt_caldera",
       "arena_hazard_preset": "caldera_vents",
       "prize_currency": 4400,
-      "pre_battle_line": "You dare step onto the Rift-Capacitor dais?! Director Kael's Core Guard will stop you right here!",
+      "pre_battle_line": "You dare step onto the Grand Synchronizer dais?! Chief Engineer Briggs's Core Guard will stop you right here!",
       "defeat_line": "No! Even our revived Tyrantrum couldn't hold the dais!",
-      "post_defeat_line": "Director Kael is right ahead... and that capacitor's vibrating like an earthquake.",
+      "post_defeat_line": "Chief Engineer Briggs is right ahead... and that capacitor's vibrating like an earthquake.",
       "party": [
         { "species_id": "klinklang", "level": 64, "moves": ["gear_grind", "shift_gear", "discharge", "flash_cannon"] },
         { "species_id": "crobat", "level": 65, "moves": ["brave_bird", "sludge_bomb", "u_turn", "roost"] },
@@ -264,13 +264,13 @@
       "grunt_id": "grunt_caldera_elite_b",
       "landmark_id": "worldhearth_caldera",
       "act": 3,
-      "display_name": "Syndicate Core Guard B",
-      "rank_title": "KAEL'S CALDERA HONOR GUARD",
+      "display_name": "Society Core Guard B",
+      "rank_title": "BRIGGS'S CALDERA HONOR GUARD",
       "arena_theme": "basalt_caldera",
       "arena_hazard_preset": "caldera_vents",
       "prize_currency": 4500,
-      "pre_battle_line": "Final defense line for the Obsidian Syndicate! Witness the firepower guarding Director Kael!",
-      "defeat_line": "We're outmatched... Director Kael, the challenger broke the last ring!",
+      "pre_battle_line": "Final defense line for the Preservation Society! Witness the firepower guarding Chief Engineer Briggs!",
+      "defeat_line": "We're outmatched... Chief Engineer Briggs, the challenger broke the last ring!",
       "post_defeat_line": "Please shut that machine down before it blows the whole summit sky-high...",
       "party": [
         { "species_id": "chandelure", "level": 65, "moves": ["flamethrower", "shadow_ball", "will_o_wisp", "dark_pulse"] },
@@ -281,7 +281,7 @@
   },
   "cast_assets": {
     "director_kael": {
-      "display_name": "DIRECTOR KAEL",
+      "display_name": "CHIEF ENGINEER BRIGGS",
       "title_tag": "CALDERA RIFT DIRECTOR · PROJECT K-PG",
       "overworld_sheet": "res://assets/characters/main_characters/overworld/hale_walk.png",
       "portrait": "res://assets/portraits/hale.png",
@@ -289,31 +289,31 @@
       "accent_color": "#E63946"
     },
     "admin_petra": {
-      "display_name": "ADMIN PETRA",
-      "title_tag": "SYNDICATE EXCAVATION ADMIN",
+      "display_name": "EXCAVATOR DOT",
+      "title_tag": "SOCIETY EXCAVATION ADMIN",
       "overworld_sheet": "res://assets/characters/main_characters/overworld/vesper_walk.png",
       "portrait": "res://assets/portraits/vesper.png",
       "trainer_sprite": "res://assets/characters/main_characters/trainers/vesper.png",
       "accent_color": "#F4A236"
     },
     "admin_voss": {
-      "display_name": "ADMIN VOSS",
-      "title_tag": "SYNDICATE STORM-GRID ADMIN",
+      "display_name": "ENGINEER WATTS",
+      "title_tag": "SOCIETY STORM-GRID ADMIN",
       "overworld_sheet": "res://assets/characters/main_characters/overworld/rook_walk.png",
       "portrait": "res://assets/portraits/rook.png",
       "trainer_sprite": "res://assets/characters/main_characters/trainers/rook.png",
       "accent_color": "#4AD8FF"
     },
     "syndicate_grunt": {
-      "display_name": "SYNDICATE GRUNT",
-      "title_tag": "OBSIDIAN SYNDICATE",
+      "display_name": "SOCIETY GRUNT",
+      "title_tag": "PRESERVATION SOCIETY",
       "overworld_sheet": "res://assets/characters/bw2/syndicate_grunt_walk.png",
       "portrait": "res://assets/characters/main_characters/portraits/talon_grunt.png",
       "trainer_sprite": "res://assets/characters/main_characters/trainers/talon_grunt.png",
       "accent_color": "#C85A3A"
     },
     "vex": {
-      "display_name": "RIVAL VEX",
+      "display_name": "RIVAL RORY",
       "title_tag": "KINDLE ISLES RIVAL",
       "overworld_sheet": "res://assets/characters/bw2/rival_vex_walk.png",
       "portrait": "res://assets/characters/bw2/portraits/vex_portrait.png",
@@ -328,34 +328,34 @@
     },
     "ginkgo_radio": {
       "display_name": "PROF. VON VALENCIUS (RADIO)",
-      "title_tag": "FIELD RADIO · WORLDHEARTH OBSERVATORY",
+      "title_tag": "FIELD RADIO · CALDERA OBSERVATORY",
       "overworld_sheet": "res://assets/characters/bw2/professor_walk.png",
       "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
       "accent_color": "#63E2FF"
     },
     "warden_taro": {
-      "display_name": "WARDEN TARO",
+      "display_name": "WARDEN MONTY",
       "title_tag": "TRIAL I · BASALT WARDEN",
       "overworld_sheet": "res://assets/characters/bw2/taro_walk.png",
       "portrait": "res://assets/characters/bw2/portraits/taro_portrait.png",
       "accent_color": "#FF9838"
     },
     "ashcradle_warden": {
-      "display_name": "WARDEN GARRICK",
+      "display_name": "WARDEN HECTOR",
       "title_tag": "TRIAL III · CALDERA FORGE WARDEN",
       "overworld_sheet": "res://assets/characters/main_characters/overworld/bram_walk.png",
       "portrait": "res://assets/portraits/bram.png",
       "accent_color": "#FF6438"
     },
     "fernhollow_warden": {
-      "display_name": "WARDEN MIREI",
+      "display_name": "WARDEN WINNIE",
       "title_tag": "TRIAL II · HYDRO-VOLT WARDEN",
       "overworld_sheet": "res://assets/characters/main_characters/overworld/mika_walk.png",
       "portrait": "res://assets/portraits/mika.png",
       "accent_color": "#F8E03C"
     },
     "archivist_orin": {
-      "display_name": "ARCHIVIST ORIN",
+      "display_name": "ARCHIVIST BASIL",
       "title_tag": "KINDLE MUSEUM ARCHIVIST",
       "overworld_sheet": "res://assets/characters/bw2/archetype_campfire_lorekeeper_walk.png",
       "portrait": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_neutral.png",
@@ -366,8 +366,8 @@
     "admin_petra_act1": {
       "trainer_id": "admin_petra_act1",
       "character_id": "admin_petra",
-      "display_name": "Admin Petra",
-      "rank_title": "SYNDICATE ADMIN PETRA",
+      "display_name": "Excavator Dot",
+      "rank_title": "SOCIETY EXCAVATOR DOT",
       "act": 1,
       "step_from": 0,
       "step_to": 1,
@@ -385,7 +385,7 @@
       "quotes": {
         "pre_battle": [
           "Keep drilling, boys! This basalt seal hides a First Accord core worth ten fortunes!",
-          "Two rookies crashing my dig site? Let's bury you beneath Sparkcrag's bedrock!"
+          "Two rookies crashing my dig site? Let's bury you beneath Galvona's bedrock!"
         ],
         "mid_battle_low_hp": "Tch! Tougher than granite—Rampardos, shatter their guard right now!",
         "defeat": [
@@ -397,8 +397,8 @@
     "admin_petra_act2": {
       "trainer_id": "admin_petra_act2",
       "character_id": "admin_petra",
-      "display_name": "Admin Petra",
-      "rank_title": "SYNDICATE ADMIN PETRA",
+      "display_name": "Excavator Dot",
+      "rank_title": "SOCIETY EXCAVATOR DOT",
       "act": 2,
       "step_from": 1,
       "step_to": 2,
@@ -416,21 +416,21 @@
       ],
       "quotes": {
         "pre_battle": [
-          "Director Kael doesn't waste breath on children—so you're stuck with my upgraded Fossil squad!",
-          "Ashcradle's magma tap is already at 80%. You aren't moving past this catwalk!"
+          "Chief Engineer Briggs doesn't waste breath on children—so you're stuck with my upgraded Fossil squad!",
+          "Kilnwick's magma tap is already at 80%. You aren't moving past this catwalk!"
         ],
-        "mid_battle_low_hp": "Don't fold yet, Rhyperior! Hold the line until Kael reaches the wind-wheels!",
+        "mid_battle_low_hp": "Don't fold yet, Rhyperior! Hold the line until Briggs reaches the wind-wheels!",
         "defeat": [
           "Gah! You've got real grit, kid... fine, take the foundry.",
-          "It's already too late—Admin Voss is draining Geyserwind Hall dry as we speak!"
+          "It's already too late—Engineer Watts is draining Steamworks dry as we speak!"
         ]
       }
     },
     "admin_voss_act2": {
       "trainer_id": "admin_voss_act2",
       "character_id": "admin_voss",
-      "display_name": "Admin Voss",
-      "rank_title": "SYNDICATE ADMIN VOSS",
+      "display_name": "Engineer Watts",
+      "rank_title": "SOCIETY ENGINEER WATTS",
       "act": 2,
       "step_from": 2,
       "step_to": 3,
@@ -449,7 +449,7 @@
       "quotes": {
         "pre_battle": [
           "Three hundred megawatts harvested from Geyserwind's ancient turbines—pure precision.",
-          "Interfering with the Rift-Capacitor grid is a fatal miscalculation. Step forward."
+          "Interfering with the Grand Synchronizer grid is a fatal miscalculation. Step forward."
         ],
         "mid_battle_low_hp": "Voltage spiking past tolerance—Magnezone, divert storm output to maximum!",
         "defeat": [
@@ -461,8 +461,8 @@
     "admin_voss_act3": {
       "trainer_id": "admin_voss_act3",
       "character_id": "admin_voss",
-      "display_name": "Admin Voss",
-      "rank_title": "SYNDICATE ADMIN VOSS",
+      "display_name": "Engineer Watts",
+      "rank_title": "SOCIETY ENGINEER WATTS",
       "act": 3,
       "step_from": 3,
       "step_to": 4,
@@ -481,22 +481,22 @@
       ],
       "quotes": {
         "pre_battle": [
-          "The Caldera Lift stays locked until Director Kael completes the Accord ignition below.",
+          "The Caldera Lift stays locked until Chief Engineer Briggs completes the Accord ignition below.",
           "Even with your rival flanking the grunts, my Steel-Storm line will not yield an inch!"
         ],
         "mid_battle_low_hp": "Deploying Sector-0 voltage—Raging Bolt, erase their momentum!",
         "defeat": [
           "The lift override... shattered. You really broke straight through my storm vanguard.",
-          "Go on then—see what Kael has awakened inside Worldhearth Caldera if you dare."
+          "Go on then—see what Briggs has awakened inside Great Caldera if you dare."
         ]
       }
     },
     "director_kael_climax": {
       "trainer_id": "director_kael_climax",
       "character_id": "director_kael",
-      "speaker": "DIRECTOR KAEL",
-      "display_name": "Director Kael",
-      "rank_title": "OBSIDIAN SYNDICATE DIRECTOR KAEL",
+      "speaker": "CHIEF ENGINEER BRIGGS",
+      "display_name": "Chief Engineer Briggs",
+      "rank_title": "PRESERVATION SOCIETY CHIEF ENGINEER BRIGGS",
       "act": 3,
       "step_from": 4,
       "step_to": 5,
@@ -528,10 +528,10 @@
         }
       ],
       "pre_battle": [
-        { "speaker": "DIRECTOR KAEL", "text": "The first time this Grid failed, I kept a hatchling warm in my coat all night." },
-        { "speaker": "DIRECTOR KAEL", "text": "By dawn I could barely feel its heart. I promised Vespera we'd never lose another one like that." },
-        { "speaker": "DIRECTOR KAEL", "text": "When you fuse two partners, whose heartbeat do you keep? We chose the one strong enough to last." },
-        { "speaker": "DIRECTOR KAEL", "text": "One pulse for all the Isles. The Rift-Capacitor is ready. If you want me off this console, battle me." }
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "The first time this Grid failed, I kept a hatchling warm in my coat all night." },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "By dawn I could barely feel its heart. I promised March we'd never lose another one like that." },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "When you fuse two partners, whose heartbeat do you keep? We chose the one strong enough to last." },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "One pulse for all the Isles. The Grand Synchronizer is ready. If you want me off this console, battle me." }
       ],
       "battle_quips": {
         "ace_send_out": "Witness what sleeps beneath the basalt! Let's see your Trials answer this!",
@@ -539,10 +539,10 @@
         "defeat": "Your partners covered for each other. Mine waited for me to give the order."
       },
       "post_battle_awakening": [
-        { "speaker": "RIVAL VEX", "text": "Kael! Look at the tracks on the monitor. The little one stopped moving!" },
-        { "speaker": "DIRECTOR KAEL", "text": "I gave it the strongest pulse we had. Why is the fossil fighting the tether?" },
-        { "speaker": "DIRECTOR KAEL", "text": "It's slowing down for the other one... All this time I was drowning out the reply." },
-        { "speaker": "RIVAL VEX", "text": "I'll pull the cable. You calm it down! Give it time to find its own beat!" }
+        { "speaker": "RIVAL RORY", "text": "Briggs! Look at the tracks on the monitor. The little one stopped moving!" },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "I gave it the strongest pulse we had. Why is the fossil fighting the tether?" },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "It's slowing down for the other one... All this time I was drowning out the reply." },
+        { "speaker": "RIVAL RORY", "text": "I'll pull the cable. You calm it down! Give it time to find its own beat!" }
       ],
       "quotes": {
         "pre_battle": [
@@ -559,13 +559,13 @@
   },
   "climax_fossil_legendary": {
     "species_id": "extinction_fossil",
-    "display_name": "Extinction Sovereign",
+    "display_name": "Stratodon",
     "level": 72,
     "arena_theme": "basalt_caldera",
     "arena_hazard_preset": "caldera_vents",
     "battle_bgm": "bgm_battle_legendary_primal",
     "moves": ["stone_edge", "dragon_claw", "earthquake", "hyper_beam"],
-    "roar_line": "KRRAAA-OOOOH!! Amber fractures cascade across the caldera as the awakened Cretaceous Fossil Sovereign surges from the destabilized Rift-Capacitor!"
+    "roar_line": "KRRAAA-OOOOH!! Amber fractures cascade across the caldera as the awakened Cretaceous Fossil Sovereign surges from the destabilized Grand Synchronizer!"
   },
   "story_beats": {
     "act1_sparkcrag_siphon": {
@@ -574,14 +574,14 @@
       "scene_path": "res://scenes/landmarks/SparkcragSanctum.tscn",
       "trainer_id": "admin_petra_act1",
       "chain_roamer_event": "event_johto_beasts",
-      "banner_title": "OBSIDIAN SYNDICATE — SPARKCRAG",
-      "banner_subtitle": "SPARKCRAG SIPHON THWARTED · BEASTS AWAKENED",
+      "banner_title": "PRESERVATION SOCIETY — GALVONA",
+      "banner_subtitle": "GALVONA SIPHON THWARTED · BEASTS AWAKENED",
       "intro_dialogue": [
-        { "speaker": "admin_petra", "text": "Keep drilling between the prints! Kael needs the ignition core intact. If the tapping stops, pull the bit!" },
-        { "speaker": "vex", "text": "Wait. Those little tracks lead UNDER the drill! I'll hold the grunts. Get Petra off that switch!" }
+        { "speaker": "admin_petra", "text": "Keep drilling between the prints! Briggs needs the ignition core intact. If the tapping stops, pull the bit!" },
+        { "speaker": "vex", "text": "Wait. Those little tracks lead UNDER the drill! I'll hold the grunts. Get Dot off that switch!" }
       ],
       "post_victory_dialogue": [
-        { "speaker": "admin_petra", "text": "Kill the motor! ...It's still turning? Fall back to Ashcradle Foundry. I'll tell Kael what we woke." },
+        { "speaker": "admin_petra", "text": "Kill the motor! ...It's still turning? Fall back to Kilnwick Foundry. I'll tell Briggs what we woke." },
         { "speaker": "vex", "text": "Three knocks, then a fourth. Something under the dais just answered. Get back!" }
       ]
     },
@@ -590,15 +590,15 @@
       "step_to": 2,
       "scene_path": "res://scenes/landmarks/AshcradleFoundry.tscn",
       "trainer_id": "admin_petra_act2",
-      "banner_title": "OBSIDIAN SYNDICATE — ASHCRADLE",
-      "banner_subtitle": "DIRECTOR KAEL'S RIFT-CAPACITOR REVEALED",
+      "banner_title": "PRESERVATION SOCIETY — KILNWICK",
+      "banner_subtitle": "CHIEF ENGINEER BRIGGS'S GRAND SYNCHRONIZER REVEALED",
       "intro_dialogue": [
         { "speaker": "director_kael", "text": "This fossil records a herd crossing a lava field. One animal set the pace. Even the smallest made it across." },
-        { "speaker": "director_kael", "text": "My Rift-Capacitor can carry that signal to every creature on the Grid. Vespera calls it Project K-Pg." },
+        { "speaker": "director_kael", "text": "My Grand Synchronizer can carry that signal to every creature on the Grid. March calls it Project K-Pg." },
         { "speaker": "admin_petra", "text": "And if the little ones can't keep up? ...Forget I asked. Let's battle. My fossil team's been itching for a rematch!" }
       ],
       "post_victory_dialogue": [
-        { "speaker": "admin_petra", "text": "Here. Look at the print I covered up. The big one doubled back. Tell Voss at Geyserwind Hall he has the signal wrong." }
+        { "speaker": "admin_petra", "text": "Here. Look at the print I covered up. The big one doubled back. Tell Watts at the Steamworks he has the signal wrong." }
       ]
     },
     "act2_geyserwind_tap": {
@@ -607,14 +607,14 @@
       "scene_path": "res://scenes/landmarks/GeyserwindHall.tscn",
       "trainer_id": "admin_voss_act2",
       "chain_roamer_event": "event_kanto_birds",
-      "banner_title": "OBSIDIAN SYNDICATE — GEYSERWIND",
+      "banner_title": "PRESERVATION SOCIETY — GEYSERWIND",
       "banner_subtitle": "GEYSERWIND TURBINES RESTORED · SKY BIRDS FREED",
       "intro_dialogue": [
-        { "speaker": "admin_voss", "text": "Petra sent you? She heard a parent turn back for its young. My turbine recorded a change in tempo. Same tracks." },
+        { "speaker": "admin_voss", "text": "Dot sent you? She heard a parent turn back for its young. My turbine recorded a change in tempo. Same tracks." },
         { "speaker": "admin_voss", "text": "We feed the Grid one steady rhythm or the lights go out in every Med-Bay. Show me your better idea." }
       ],
       "post_victory_dialogue": [
-        { "speaker": "admin_voss", "text": "You cut the siphon and the blades still turn... The flock is taking turns leading. Kael needs to see this. Worldhearth Descent, now!" }
+        { "speaker": "admin_voss", "text": "You cut the siphon and the blades still turn... The flock is taking turns leading. Briggs needs to see this. Caldera Descent, now!" }
       ]
     },
     "act3_descent_push": {
@@ -622,14 +622,14 @@
       "step_to": 4,
       "scene_path": "res://scenes/landmarks/WorldhearthDescent.tscn",
       "trainer_id": "admin_voss_act3",
-      "banner_title": "OBSIDIAN SYNDICATE — WORLDHEARTH",
-      "banner_subtitle": "CALDERA LIFT SECURED · PATH TO KAEL OPEN",
+      "banner_title": "PRESERVATION SOCIETY — CALDERA",
+      "banner_subtitle": "CALDERA LIFT SECURED · PATH TO BRIGGS OPEN",
       "intro_dialogue": [
-        { "speaker": "admin_voss", "text": "The lift's locked. Kael cut my access when I sent him the flock data. Beat me and you can take my override." },
+        { "speaker": "admin_voss", "text": "The lift's locked. Briggs cut my access when I sent him the flock data. Beat me and you can take my override." },
         { "speaker": "vex", "text": "You know how I always make you race? Today I'll go last. You get the lift moving. I'll get everyone on it." }
       ],
       "post_victory_dialogue": [
-        { "speaker": "vex", "text": "Green light! Take the lift down to Worldhearth Caldera. I'll catch up once the last grunt's safe." }
+        { "speaker": "vex", "text": "Green light! Take the lift down to Great Caldera. I'll catch up once the last grunt's safe." }
       ]
     },
     "act3_caldera_climax": {
@@ -637,34 +637,34 @@
       "step_to": 6,
       "scene_path": "res://scenes/landmarks/WorldhearthCaldera.tscn",
       "trainer_id": "director_kael_climax",
-      "banner_title": "RIFT-CAPACITOR SHATTERED",
-      "banner_subtitle": "WORLDHEARTH SAVED · SKY BREACH DETECTED",
+      "banner_title": "GRAND SYNCHRONIZER SHATTERED",
+      "banner_subtitle": "CALDERA SAVED · SKY BREACH DETECTED",
       "kael_intro_dialogue": [
-        { "speaker": "DIRECTOR KAEL", "text": "The first time this Grid failed, I kept a hatchling warm in my coat all night." },
-        { "speaker": "DIRECTOR KAEL", "text": "By dawn I could barely feel its heart. I promised Vespera we'd never lose another one like that." },
-        { "speaker": "DIRECTOR KAEL", "text": "When you fuse two partners, whose heartbeat do you keep? We chose the one strong enough to last." },
-        { "speaker": "DIRECTOR KAEL", "text": "One pulse for all the Isles. The Rift-Capacitor is ready. If you want me off this console, battle me." }
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "The first time this Grid failed, I kept a hatchling warm in my coat all night." },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "By dawn I could barely feel its heart. I promised March we'd never lose another one like that." },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "When you fuse two partners, whose heartbeat do you keep? We chose the one strong enough to last." },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "One pulse for all the Isles. The Grand Synchronizer is ready. If you want me off this console, battle me." }
       ],
       "phase2_destabilize_dialogue": [
-        { "speaker": "RIVAL VEX", "text": "Kael! Look at the tracks on the monitor. The little one stopped moving!" },
-        { "speaker": "DIRECTOR KAEL", "text": "I gave it the strongest pulse we had. Why is the fossil fighting the tether?" },
-        { "speaker": "DIRECTOR KAEL", "text": "It's slowing down for the other one... All this time I was drowning out the reply." },
-        { "speaker": "RIVAL VEX", "text": "I'll pull the cable. You calm it down! Give it time to find its own beat!" }
+        { "speaker": "RIVAL RORY", "text": "Briggs! Look at the tracks on the monitor. The little one stopped moving!" },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "I gave it the strongest pulse we had. Why is the fossil fighting the tether?" },
+        { "speaker": "CHIEF ENGINEER BRIGGS", "text": "It's slowing down for the other one... All this time I was drowning out the reply." },
+        { "speaker": "RIVAL RORY", "text": "I'll pull the cable. You calm it down! Give it time to find its own beat!" }
       ],
       "phase3_sky_breach_dialogue": [
-        { "speaker": "director_kael", "text": "The capacitor shattered. That flash went straight through the roof toward Worldhearth Observatory!" },
+        { "speaker": "director_kael", "text": "The capacitor shattered. That flash went straight through the roof toward Caldera Observatory!" },
         { "speaker": "vex", "text": "Feel the ground. Three knocks... and there's the fourth. They're walking together again." }
       ]
     },
     "postgame_ginkgo_radio": {
       "story_id": "fractured_sky",
       "banner_title": "SKY ANOMALY — THE FRACTURED SKY",
-      "banner_subtitle": "Meet Prof. Von Valencius at Worldhearth Observatory",
+      "banner_subtitle": "Meet Prof. von Valencius at Caldera Observatory",
       "dialogue": [
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "There you are! Word from Taro. The Med-Bays are running on local power. You bought us time to rebuild the Grid." },
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "The Rift-Capacitor left a violet tear over Worldhearth. Something on the far side heard our call." },
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Vex is holding the perimeter at Worldhearth Observatory. We're picking up life signs unlike any in the fossil record." },
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Meet me at Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting." }
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "There you are! Word from Monty. The Med-Bays are running on local power. You bought us time to rebuild the Grid." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "The Grand Synchronizer left a violet tear over Caldera. Something on the far side heard our call." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Rory is holding the perimeter at Caldera Observatory. We're picking up life signs unlike any in the fossil record." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Meet me at Caldera Observatory when you're ready. I'll have experimental Beast Orbs waiting." }
       ]
     }
   }

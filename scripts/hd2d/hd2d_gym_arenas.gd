@@ -1,16 +1,16 @@
 class_name HD2DGymArenas
 extends RefCounted
 
-## Grand 15m x 17m (480x544) Pokémon-Caliber Distinct HD-2D Gym Interiors for all 8 Amber Epoch Apex Trials!
+## Grand 15m x 17m (480x544) Pokémon-Caliber Distinct HD-2D Gym Interiors for all 8 Amber Epoch Warden Trials!
 ## NO TWO GYMS SHARE THE SAME FLOORPLAN, ARCHITECTURE, OR PUZZLE MECHANIC:
-##  - Gym #1 (Warden Taro · Rock/Ground): 3-Tier Tectonic Quarry push-boulder & rising bridge gym (apex_trial_1.gd).
-##  - Gym #2 (Warden Mirei · Electric/Steel): Mauville/Sunyshore 3-Chamber Copper Laser-Gate Labyrinth!
-##  - Gym #3 (Warden Garrick · Ground/Fire): Lavaridge/Cinnabar Volcanic Magma-Sea Island & Iron Drawbridge Forge!
-##  - Gym #4 (Warden Soren · Water/Poison): Fuchsia/Virbank Asymmetrical Winding Cypress Stilt-Boardwalk Bayou!
-##  - Gym #5 (Warden Yara · Water/Marine): Sootopolis/Humilau Crystal Turquoise Lagoon with Rising Pearl Bridges!
-##  - Gym #6 (Warden Cael · Ice/Frost): Snowpoint/Mahogany TRUE Sliding-Ice Skating Rink with Snow-Boulder Bumpers!
-##  - Gym #7 (Warden Orin · Grass/Verdant): Celadon/Eterna Sunlit Glasshouse Living Hedge Labyrinth!
-##  - Gym #8 (Warden Draka · Dragon/Steel): Blackthorn/Opelucid Split-Wing Obsidian Cathedral with Epoch Warp Pads!
+##  - Gym #1 (Warden Monty · Rock/Ground): 3-Tier Tectonic Quarry push-boulder & rising bridge gym (apex_trial_1.gd).
+##  - Gym #2 (Warden Winnie · Electric/Steel): Mauville/Sunyshore 3-Chamber Copper Laser-Gate Labyrinth!
+##  - Gym #3 (Warden Hector · Ground/Fire): Lavaridge/Cinnabar Volcanic Magma-Sea Island & Iron Drawbridge Forge!
+##  - Gym #4 (Warden Agatha · Water/Poison): Fuchsia/Virbank Asymmetrical Winding Cypress Stilt-Boardwalk Bayou!
+##  - Gym #5 (Warden Marina · Water/Marine): Sootopolis/Humilau Crystal Turquoise Lagoon with Rising Pearl Bridges!
+##  - Gym #6 (Warden Ingrid · Ice/Frost): Snowpoint/Mahogany TRUE Sliding-Ice Skating Rink with Snow-Boulder Bumpers!
+##  - Gym #7 (Warden Basil · Grass/Verdant): Celadon/Eterna Sunlit Glasshouse Living Hedge Labyrinth!
+##  - Gym #8 (Warden Ramona · Dragon/Steel): Blackthorn/Opelucid Split-Wing Obsidian Cathedral with Epoch Warp Pads!
 
 const PX_TO_M: float = 1.0 / 32.0
 const SANCTUM_H: float = 0.56
@@ -21,7 +21,7 @@ const TRIAL_PROFILES: Dictionary = {
 	"trial_01_taro": {
 		"trial_id": "trial_01_taro",
 		"title": "TECTONIC QUARRY GYM",
-		"subtitle": "WARDEN TARO · ROCK / GROUND",
+		"subtitle": "WARDEN MONTY · ROCK / GROUND",
 		"element": "rock",
 		"warden_role": "warden_taro",
 		"env_preset": "trial_arena",
@@ -30,8 +30,8 @@ const TRIAL_PROFILES: Dictionary = {
 	},
 	"trial_02_mirei": {
 		"trial_id": "trial_02_mirei",
-		"title": "SPARKCRAG VOLT CIRCUIT GYM",
-		"subtitle": "WARDEN MIREI · ELECTRIC / STEEL",
+		"title": "GALVONA VOLT CIRCUIT GYM",
+		"subtitle": "WARDEN WINNIE · ELECTRIC / STEEL",
 		"element": "electric",
 		"warden_role": "marla",
 		"env_preset": "trial_volt",
@@ -40,8 +40,8 @@ const TRIAL_PROFILES: Dictionary = {
 	},
 	"trial_03_garrick": {
 		"trial_id": "trial_03_garrick",
-		"title": "ASHCRADLE CALDERA FORGE GYM",
-		"subtitle": "WARDEN GARRICK · GROUND / FIRE",
+		"title": "KILNWICK CALDERA FORGE GYM",
+		"subtitle": "WARDEN HECTOR · GROUND / FIRE",
 		"element": "fire",
 		"warden_role": "flint",
 		"env_preset": "trial_caldera",
@@ -51,7 +51,7 @@ const TRIAL_PROFILES: Dictionary = {
 	"trial_04_soren": {
 		"trial_id": "trial_04_soren",
 		"title": "BOGSTILT MIRE BAYOU GYM",
-		"subtitle": "WARDEN SOREN · WATER / POISON",
+		"subtitle": "WARDEN AGATHA · WATER / POISON",
 		"element": "poison",
 		"warden_role": "rowan",
 		"env_preset": "trial_mire",
@@ -60,8 +60,8 @@ const TRIAL_PROFILES: Dictionary = {
 	},
 	"trial_05_yara": {
 		"trial_id": "trial_05_yara",
-		"title": "TIDEGLASS LAGOON GYM",
-		"subtitle": "WARDEN YARA · WATER / MARINE",
+		"title": "NAUTILUS LAGOON GYM",
+		"subtitle": "WARDEN MARINA · WATER / MARINE",
 		"element": "water",
 		"warden_role": "reef_diver",
 		"env_preset": "trial_reef",
@@ -70,8 +70,8 @@ const TRIAL_PROFILES: Dictionary = {
 	},
 	"trial_06_cael": {
 		"trial_id": "trial_06_cael",
-		"title": "FROSTHEARTH GLACIER GYM",
-		"subtitle": "WARDEN CAEL · ICE / FROST",
+		"title": "WHITECAP VILLAGE GLACIER GYM",
+		"subtitle": "WARDEN INGRID · ICE / FROST",
 		"element": "ice",
 		"warden_role": "ranger",
 		"env_preset": "trial_glacier",
@@ -81,7 +81,7 @@ const TRIAL_PROFILES: Dictionary = {
 	"trial_07_orin": {
 		"trial_id": "trial_07_orin",
 		"title": "CYCAD CONSERVATORY GYM",
-		"subtitle": "WARDEN ORIN · GRASS / VERDANT",
+		"subtitle": "WARDEN BASIL · GRASS / VERDANT",
 		"element": "grass",
 		"warden_role": "fernhollow_warden",
 		"env_preset": "trial_canopy",
@@ -90,8 +90,8 @@ const TRIAL_PROFILES: Dictionary = {
 	},
 	"trial_08_draka": {
 		"trial_id": "trial_08_draka",
-		"title": "DRAKEPERCH APEX VAULT GYM",
-		"subtitle": "WARDEN DRAKA · DRAGON / STEEL",
+		"title": "PTEROS PEAK APEX VAULT GYM",
+		"subtitle": "WARDEN RAMONA · DRAGON / STEEL",
 		"element": "dragon",
 		"warden_role": "aurora",
 		"env_preset": "trial_dragon",
@@ -405,7 +405,7 @@ static func _build_interactive_puzzle_props(stage: Node3D, anims: Array[Dictiona
 
 
 # ==============================================================================
-# GYM #2: SPARKCRAG VOLT CIRCUIT GYM (15m x 17m — Mauville/Sunyshore Laser Labyrinth!)
+# GYM #2: GALVONA VOLT CIRCUIT GYM (15m x 17m — Mauville/Sunyshore Laser Labyrinth!)
 # ==============================================================================
 static func _build_gym_02_volt_circuit(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var deck_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3E4C68"), Vector3(7.5, 8.5, 1.0), 0.54, true)
@@ -469,7 +469,7 @@ static func _build_gym_02_volt_circuit(stage: Node3D, anims: Array[Dictionary]) 
 
 
 # ==============================================================================
-# GYM #3: ASHCRADLE CALDERA FORGE GYM (15m x 17m — Volcanic Magma Islands & Drawbridges!)
+# GYM #3: KILNWICK CALDERA FORGE GYM (15m x 17m — Volcanic Magma Islands & Drawbridges!)
 # ==============================================================================
 static func _build_gym_03_caldera_forge(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var magma_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#624A44"), Vector3(6.5, 7.5, 1.0), 0.84, true)
@@ -578,7 +578,7 @@ static func _build_gym_04_mire_bayou(stage: Node3D, anims: Array[Dictionary]) ->
 
 
 # ==============================================================================
-# GYM #5: TIDEGLASS LAGOON GYM (15m x 17m — Crystal Turquoise Lagoon & Rising Pearl Bridges!)
+# GYM #5: NAUTILUS LAGOON GYM (15m x 17m — Crystal Turquoise Lagoon & Rising Pearl Bridges!)
 # ==============================================================================
 static func _build_gym_05_tideglass_lagoon(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var pool_water := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/water_bw2.png", Color("#229AD0"), Vector3(8.5, 9.5, 1.0), 0.16, false, Color("#24B4F0"), 0.58, false)
@@ -631,7 +631,7 @@ static func _build_gym_05_tideglass_lagoon(stage: Node3D, anims: Array[Dictionar
 
 
 # ==============================================================================
-# GYM #6: FROSTHEARTH GLACIER GYM (15m x 17m — Snowpoint TRUE Sliding-Ice Skating Rink!)
+# GYM #6: WHITECAP VILLAGE GLACIER GYM (15m x 17m — Snowpoint TRUE Sliding-Ice Skating Rink!)
 # ==============================================================================
 static func _build_gym_06_frosthearth_glacier(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var ice_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_permafrost_chasm.png", Color("#90DCFA"), Vector3(6.5, 7.5, 1.0), 0.12, true, Color("#36A8E4"), 0.22, false)
@@ -742,7 +742,7 @@ static func _build_gym_07_cycad_conservatory(stage: Node3D, anims: Array[Diction
 
 
 # ==============================================================================
-# GYM #8: DRAKEPERCH APEX VAULT GYM (15m x 17m — Split-Wing Dragon Cathedral & Epoch Warp Pads!)
+# GYM #8: PTEROS PEAK APEX VAULT GYM (15m x 17m — Split-Wing Dragon Cathedral & Epoch Warp Pads!)
 # ==============================================================================
 static func _build_gym_08_apex_dragon_vault(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var vault_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#4E465E"), Vector3(7.0, 8.5, 1.0), 0.56, true)

@@ -10,7 +10,7 @@
       "display_name": "PKMN Trainer Red",
       "title_tag": "LIVING LEGEND",
       "location_id": "worldhearth_summit",
-      "location_name": "Worldhearth Summit",
+      "location_name": "Caldera Summit",
       "portrait_path": "res://assets/portraits/superboss/red_portrait.png",
       "overworld_sprite_path": "res://assets/characters/superboss/red_overworld.png",
       "arena_environment_id": "volcanic_caldera",
@@ -69,7 +69,7 @@
       "display_name": "Champion Cynthia",
       "title_tag": "SINNOH CHAMPION",
       "location_id": "tideglass_villa",
-      "location_name": "Tideglass Villa",
+      "location_name": "Nautilus Villa",
       "portrait_path": "res://assets/portraits/superboss/cynthia_portrait.png",
       "overworld_sprite_path": "res://assets/characters/superboss/cynthia_overworld.png",
       "arena_environment_id": "coastal_villa_court",
@@ -101,7 +101,7 @@
       },
       "dialogue_encounter": [
         "Oh? Another visitor wandering into my seaside villa without knocking...",
-        "I came to the Kindle Isles to study ancient myths of the Worldhearth, yet here stands a Trainer with a Champion's eyes.",
+        "I came to the Kindle Isles to study ancient myths of the Caldera, yet here stands a Trainer with a Champion's eyes.",
         "That piano melody always puts me in the mood for a serious match. Care to test your team against mine?"
       ],
       "dialogue_ace_toast": "Here comes my partner! Garchomp—show them the strength of a Champion!",
@@ -245,7 +245,7 @@
       "display_name": "Natural Harmonia N",
       "title_tag": "HERO OF IDEALS",
       "location_id": "cycad_spire_overlook",
-      "location_name": "Cycad Spire Overlook",
+      "location_name": "Cycadia Overlook",
       "portrait_path": "res://assets/portraits/superboss/n_portrait.png",
       "overworld_sprite_path": "res://assets/characters/superboss/n_overworld.png",
       "arena_environment_id": "ancient_ruin",
@@ -332,7 +332,7 @@
         "rare_fossil": 1
       },
       "dialogue_encounter": [
-        "Yo! So you're the hotshot who cleared the Apex Trials out here in the Kindle Isles?",
+        "Yo! So you're the hotshot who cleared the Warden Trials out here in the Kindle Isles?",
         "Name's Blue. I heard this archipelago has prehistoric beasts tough enough to make a Kanto Champion sweat.",
         "Don't disappoint me now—let's see if you can hang with the best! Smell ya later!"
       ],
@@ -361,7 +361,7 @@
       "display_name": "Dragon Master Lance",
       "title_tag": "JOHTO CHAMPION",
       "location_id": "drakeperch_pinnacle",
-      "location_name": "Drakeperch Pinnacle",
+      "location_name": "Pteros Peak Pinnacle",
       "portrait_path": "res://assets/portraits/superboss/lance_portrait.png",
       "overworld_sprite_path": "res://assets/characters/superboss/lance_overworld.png",
       "arena_environment_id": "sky_pillar_summit",
@@ -390,7 +390,7 @@
         "amber_shard": 2
       },
       "dialogue_encounter": [
-        "I have awaited you atop Drakeperch. Few Trainers ever earn the respect of both ancient dinosaurs and true Dragons.",
+        "I have awaited you atop Pteros Peak. Few Trainers ever earn the respect of both ancient dinosaurs and true Dragons.",
         "I am Lance, Master of the Dragon-type. The primal skies above these islands call for a battle of legends.",
         "Steel your nerve—my Dragons know no retreat!"
       ],
@@ -400,10 +400,10 @@
         "You command your team with the poise of a true Champion. The skies of the Kindle Isles salute you."
       ],
       "dialogue_rematch": [
-        "The winds atop Drakeperch stir once more. Come—test your mettle against my Dragons again!"
+        "The winds atop Pteros Peak stir once more. Come—test your mettle against my Dragons again!"
       ],
       "dialogue_decline": [
-        "Wisdom precedes valor. Return to Drakeperch when your resolve is tempered."
+        "Wisdom precedes valor. Return to Pteros Peak when your resolve is tempered."
       ],
       "team": [
         { "species_id": "gyarados", "level": 76 },

@@ -94,7 +94,7 @@ const FIELD_CATALOG: Dictionary = {
 		"rules": [
 			"• Rock & Fire moves boosted x1.25 on hardened bedrock.",
 			"• Seismic moves trigger FALLING SHALE chip (1/12 HP)!",
-			"• Official Ochre Basin Apex Trial Stadium arena.",
+			"• Official Ochre Town Warden Trial Stadium arena.",
 		],
 	},
 	FIELD_VOLCANIC: {
@@ -136,7 +136,7 @@ const FIELD_CATALOG: Dictionary = {
 		"rules": [
 			"• Ice-type moves boosted x1.30; Ice Speed x1.25",
 			"• Heavy Fire moves MELT ice into WATER SURFACE!",
-			"• Crisp Frosthearth air sharpens focus.",
+			"• Crisp Whitecap Village air sharpens focus.",
 		],
 	},
 	FIELD_WATER_SURFACE: {
@@ -163,7 +163,7 @@ const FIELD_CATALOG: Dictionary = {
 		"particle_color": Color("#DF92FF"),
 		"rules": [
 			"• Psychic, Electric & Eclipse moves boosted x1.30",
-			"• Obsidian Syndicate resonance scrambles Terrain Seed stats!",
+			"• Preservation Society resonance scrambles Terrain Seed stats!",
 			"• Unstable amber energy crackles across the floor.",
 		],
 	},

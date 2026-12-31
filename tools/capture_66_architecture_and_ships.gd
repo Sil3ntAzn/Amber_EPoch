@@ -63,7 +63,7 @@ func _ready() -> void:
 	if img_cycad != null:
 		img_cycad.save_png(OUT_66B_CYCAD)
 		print("  [CAPTURE] Saved ", OUT_66B_CYCAD)
-	_check(img_cycad != null, "Captured Cycad Spire silhouettes")
+	_check(img_cycad != null, "Captured Cycadia silhouettes")
 
 	# 4. Rimwatch Camp — Battle Tower Bastion Wings, Pavilion Tent Annex & Camp Cabin
 	var img_rimwatch := await _capture_town(
@@ -77,7 +77,7 @@ func _ready() -> void:
 	if img_rimwatch != null:
 		img_rimwatch.save_png(OUT_66B_RIMWATCH)
 		print("  [CAPTURE] Saved ", OUT_66B_RIMWATCH)
-	_check(img_rimwatch != null, "Captured Rimwatch Camp silhouettes")
+	_check(img_rimwatch != null, "Captured Camp Cretacea silhouettes")
 
 	# 5. Compose crisp side-by-side diptych for 66b_cycad_rimwatch_silhouettes.png (full 1152x720 each -> 2310x720!)
 	if img_cycad != null and img_rimwatch != null:
@@ -183,10 +183,10 @@ func _capture_town(
 	_check(wings >= 2 and lanterns >= 2, "%s builds layered 3D wings & wall lanterns" % zid, "wings=%d dormers=%d lanterns=%d" % [wings, dormers, lanterns])
 	if check_vessels:
 		_check(ferry_found and gangplank_found and steam_found,
-			"Tideglass Cove mounts Basalt Haven Harbor Ferry with gangplank & steam smokestack",
+			"Port Nautilus mounts Basalt Haven Harbor Ferry with gangplank & steam smokestack",
 			"ferry=%s gp=%s steam=%s" % [str(ferry_found), str(gangplank_found), str(steam_found)])
 		_check(yacht_cnt >= 2 and wake_cnt >= 3,
-			"Tideglass Cove mounts Coastal Harbor Yachts with pixel water-wake ripples",
+			"Port Nautilus mounts Coastal Harbor Yachts with pixel water-wake ripples",
 			"yachts=%d wakes=%d" % [yacht_cnt, wake_cnt])
 
 	# Position camera cleanly for panoramic hero shot

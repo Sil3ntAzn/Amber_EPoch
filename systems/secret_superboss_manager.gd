@@ -3,8 +3,8 @@ extends RefCounted
 
 ## Post-Game Secret Superboss — The Silent First Accord Champion (Mt. Silver Red Homage).
 ##
-## - Location: Hidden summit peak above Worldhearth Ridge ("worldhearth_summit_peak"),
-##   strictly gated behind winning the Apex Cup at Rimwatch Camp (ACT3_APEX_CUP_CHAMPION
+## - Location: Hidden summit peak above Caldera Ridge ("worldhearth_summit_peak"),
+##   strictly gated behind winning the Apex Cup at Camp Cretacea (ACT3_APEX_CUP_CHAMPION
 ##   or EPOCH_COUNCIL_CLEARED / is_prime_sovereign).
 ## - Encounter: Silent First Accord Champion stands alone in falling volcanic snow/ash.
 ##   Speaking yields only "..." before launching a full 6-creature, Lv. 85–90, max-synergy
@@ -131,7 +131,7 @@ static func interact_with_champion() -> Dictionary:
 		return {
 			"ok": false,
 			"reason": "summit_locked",
-			"message": "A swirling curtain of volcanic snow blocks the upper peak. Win the Apex Cup at Rimwatch Camp first.",
+			"message": "A swirling curtain of volcanic snow blocks the upper peak. Win the Apex Cup at Camp Cretacea first.",
 		}
 	return {
 		"ok": true,
@@ -158,7 +158,7 @@ static func on_superboss_defeated(auto_save: bool = false) -> Dictionary:
 	GameState.anomaly_trophies["apex_legend_statue"] = {
 		"id": "apex_legend_statue",
 		"name": "Apex Legend Statue",
-		"description": "Awarded for defeating the silent First Accord Champion atop Worldhearth Ridge.",
+		"description": "Awarded for defeating the silent First Accord Champion atop Caldera Ridge.",
 		"unlocked": true,
 	}
 	SecretBaseManager.unlock_decoration("apex_legend_statue", 1, false)

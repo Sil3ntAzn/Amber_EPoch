@@ -3,7 +3,7 @@ extends Node2D
 
 ## True 3D HD-2D Diorama Protagonist's 2F Bedroom
 ## (res://scenes/interior/player_house_2f.tscn & res://scenes/interiors/player_bedroom_interior.tscn).
-## Matches Professor Von Valencius's Lab, Player's House 1F, and Basalt Haven using
+## Matches Professor von Valencius's Lab, Player's House 1F, and Basalt Haven using
 ## HD2DInteriorStage ("bedroom") with crisp TEXTURE_FILTER_NEAREST pixel-art textures:
 ##   - Softened honey-oak floor planks & iconic center Amber-Orb / Pokéball rug
 ##   - Study desk with retro Paleo-PC, brass amber desk lamp, Pokéball & Paleo-Switch console
@@ -127,7 +127,7 @@ func _build_room_colliders_and_interactables() -> void:
 			bed_pc.interact(player)
 		else:
 			var lines := PackedStringArray([
-				"Paleo-PC online! AmberBox storage links automatically once you receive your starter from Prof. Von Valencius.",
+				"Paleo-PC online! AmberBox storage links automatically once you receive your starter from Prof. von Valencius.",
 			])
 			_show_dialogue("STUDY DESK · PALEO-PC", lines)
 			interactable_used.emit("pc_desk")

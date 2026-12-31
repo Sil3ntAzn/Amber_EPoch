@@ -23,7 +23,7 @@ const MODE_CARDS: Array[Dictionary] = [
 		"id": GameModeConfig.MODE_REMIX_WILD_FUSIONS,
 		"title": "REMIX FUSIONS",
 		"badge": "INFINITE",
-		"desc": "Wild Fusions roam tall grass + remixed Apex Warden squads with dual-species synergy.",
+		"desc": "Wild Fusions roam tall grass + remixed Warden squads with dual-species synergy.",
 		"accent": Color(0.76, 0.56, 1.0),
 	},
 	{

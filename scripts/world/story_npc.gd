@@ -4,14 +4,14 @@ extends StaticBody2D
 ## Story-driven interactable NPC wiring Core Cast sequences:
 ##  - prof_valencia: Lab intro + starter choice (kindlony / finnyx / cycylo)
 ##  - rival_vex: Recurring scaled rival battles driven by story_act & starter counter
-##  - warden_taro: First Apex Trial & Eight Apex Trials emblem briefing
+##  - warden_taro: First Warden Trial & Eight Warden Trials emblem briefing
 
 signal dialogue_emitted(speaker_name: String, lines: Array[String])
 signal starter_selection_requested(npc: StoryNPC)
 signal story_battle_triggered(battle_context: Dictionary)
 
 @export_enum("prof_valencia", "rival_vex", "warden_taro", "npc") var cast_role: String = "npc"
-@export var display_name: String = "Professor Von Valencius"
+@export var display_name: String = "Professor von Valencius"
 @export var rival_encounter_stage: int = 1
 @export var trial_id: String = "trial_01_taro"
 @export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
@@ -63,15 +63,15 @@ func confirm_starter_choice(species_id: String) -> Dictionary:
 
 func _handle_rival_vex(player: OverworldPlayer) -> void:
 	var trainer_key := "rival_vex_stage_%d" % clampi(rival_encounter_stage, 1, 3)
-	var rival_lbl := "Rival %s" % (GameState.get_rival_name() if GameState != null else "Vex")
+	var rival_lbl := "Rival %s" % (GameState.get_rival_name() if GameState != null else "Rory")
 	if GameState.is_trainer_defeated(trainer_key):
 		dialogue_emitted.emit(rival_lbl, [
-			"Don't get comfortable—I'm already prepping for the next Apex Trial while you're still catching your breath!",
+			"Don't get comfortable—I'm already prepping for the next Warden Trial while you're still catching your breath!",
 		])
 		return
 
 	dialogue_emitted.emit(rival_lbl, [
-		"Took you long enough! Let's see if your partner evolved past museum-tier since Von Valencius's lab!",
+		"Took you long enough! Let's see if your partner evolved past museum-tier since von Valencius's lab!",
 	])
 	var context: Dictionary = {
 		"mode": "trainer",
@@ -92,15 +92,15 @@ func _handle_rival_vex(player: OverworldPlayer) -> void:
 func _handle_warden_taro(player: OverworldPlayer) -> void:
 	var clean_trial := GameState._resolve_canonical_trial_id(trial_id)
 	if GameState.is_apex_trial_cleared(clean_trial):
-		dialogue_emitted.emit("Warden Taro", [
-			"You've conquered the Ochre Basin Trial! %d/8 Apex Emblems earned (Level Cap: Lv.%d)." % [
+		dialogue_emitted.emit("Warden Monty", [
+			"You've conquered the Ochre Town Trial! %d/8 Apex Emblems earned (Level Cap: Lv.%d)." % [
 				GameState.get_cleared_trials_count(), GameState.get_current_level_cap()
 			],
 		])
 		return
 
-	dialogue_emitted.emit("Warden Taro", [
-		"I am Warden Taro of Ochre Basin! Defeat my quarry guardians to claim the Basalt Emblem and raise your Level Cap!",
+	dialogue_emitted.emit("Warden Monty", [
+		"I am Warden Monty of Ochre Town! Defeat my quarry guardians to claim the Basalt Emblem and raise your Level Cap!",
 	])
 	var diff_off: int = DifficultyManager.get_warden_level_offset()
 	var lv_sup := clampi(12 + diff_off, 5, GameState.MAX_LEVEL)
@@ -117,7 +117,7 @@ func _handle_warden_taro(player: OverworldPlayer) -> void:
 	var context: Dictionary = {
 		"mode": "trainer",
 		"trainer_id": "warden_taro_" + clean_trial,
-		"trainer_name": "Warden Taro",
+		"trainer_name": "Warden Monty",
 		"party_roster": [support, middle, ace],
 		"prize_money": 1200,
 		"is_apex_trial": true,

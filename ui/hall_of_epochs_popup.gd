@@ -6,11 +6,11 @@ extends CanvasLayer
 ##    rotating procedural holographic rings (sprite, nickname, level, shiny star,
 ##    and Primal/Tech Held Relic) with triumphant chimes.
 ## 2. Displays the crisp Post-Game Unlocks summary card:
-##    - TITLE EARNED: PRIME SOVEREIGN
+##    - TITLE EARNED: EPOCH CHAMPION
 ##    - LEVEL CAP RAISED TO LV. 100
 ##    - EASTERN BRIDGE OPEN: THE PRIMORDIAL SHELF
 ##    - DEFEATED LEGENDARY FOSSILS RESPAWNED
-##    - GRAND WARDEN AURELIUS UNLOCKED IN BATTLEDOJO
+##    - GRAND WARDEN ERNEST UNLOCKED IN BATTLEDOJO
 ## 3. Pressing ui_accept saves and returns the player to Basalt Haven.
 
 signal squad_member_revealed(index: int, creature: Dictionary)
@@ -18,11 +18,11 @@ signal unlocks_banner_shown
 signal ceremony_completed(target_scene: String)
 
 const UNLOCK_LINES: Array[String] = [
-	"TITLE EARNED: PRIME SOVEREIGN",
+	"TITLE EARNED: EPOCH CHAMPION",
 	"LEVEL CAP RAISED TO LV. 100",
 	"EASTERN BRIDGE OPEN: THE PRIMORDIAL SHELF",
 	"DEFEATED LEGENDARY FOSSILS RESPAWNED",
-	"GRAND WARDEN AURELIUS UNLOCKED IN BATTLEDOJO",
+	"GRAND WARDEN ERNEST UNLOCKED IN BATTLEDOJO",
 ]
 
 @export_file("*.tscn") var return_scene_path: String = "res://scenes/overworld/basalt_haven.tscn"
@@ -109,7 +109,7 @@ func _build_ui() -> void:
 	# Title Header
 	var title := Label.new()
 	var ext_tag := "  [EXTINCTION]" if bool(_record.get("is_extinction_mode", GameState.is_extinction_mode)) else ""
-	title.text = "★  HALL OF EPOCHS — PRIME SOVEREIGN %s%s  ★" % [GameState.trainer_name.to_upper(), ext_tag]
+	title.text = "★  HALL OF EPOCHS — EPOCH CHAMPION %s%s  ★" % [GameState.trainer_name.to_upper(), ext_tag]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(title, 8, Color(1.0, 0.90, 0.36))
 	vbox.add_child(title)

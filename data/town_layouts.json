@@ -14,8 +14,8 @@
       "map_tiles": [50, 34],
       "buildings": [
         { "prefab": "PlayerHouse.tscn", "title": "PLAYER'S HOUSE", "pos": [156, 396], "interior": "res://scenes/interiors/player_house_f1_interior.tscn", "sign": "Player's House — Rest upstairs or chat with Mom anytime." },
-        { "prefab": "RivalHouse.tscn", "title": "RIVAL VEX'S HOUSE", "pos": [644, 396], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Rival Vex's House — Training notes and battle gear clutter the desk." },
-        { "prefab": "GinkgoLab.tscn", "title": "PROF. VON VALENCIUS'S LAB", "pos": [400, 152], "interior": "res://overworld/valencius_lab_interior.tscn", "sign": "Prof. Von Valencius's Paleo-Lab — Starter Showcase & Fossil Research." },
+        { "prefab": "RivalHouse.tscn", "title": "RIVAL RORY'S HOUSE", "pos": [644, 396], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Rival Rory's House — Training notes and battle gear clutter the desk." },
+        { "prefab": "GinkgoLab.tscn", "title": "PROF. VON VALENCIUS'S LAB", "pos": [400, 152], "interior": "res://overworld/valencius_lab_interior.tscn", "sign": "Prof. von Valencius's Paleo-Lab — Starter Showcase & Fossil Research." },
         { "prefab": "MedBay.tscn", "title": "FERNHOLLOW MED-BAY", "pos": [224, 196], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Fernhollow Med-Bay — Free Partner Restoration & Quest Board." },
         { "prefab": "RouteCampfireCabin.tscn", "title": "KINDLE CAMPFIRE OVERLOOK", "pos": [624, 468], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Kindle Campfire Overlook — Warm coastal overlook for stew & bonding." }
       ]
@@ -23,7 +23,7 @@
     {
       "zone_id": "basalt_haven",
       "display_name": "Basalt Haven",
-      "subtitle": "Peaceful Starter Village • Von Valencius Lab",
+      "subtitle": "Peaceful Starter Village • von Valencius Lab",
       "scene_path": "res://scenes/overworld/basalt_haven.tscn",
       "act": 1,
       "era": "Triassic",
@@ -31,7 +31,7 @@
       "map_tiles": [44, 32],
       "buildings": [
         { "prefab": "PlayerHouse.tscn", "title": "PLAYER'S HOUSE", "pos": [176, 396], "interior": "res://scenes/interiors/player_house_f1_interior.tscn", "sign": "Player's House — Mom heals your entire party for free!" },
-        { "prefab": "RivalHouse.tscn", "title": "VEX'S HOUSE", "pos": [544, 418], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Rival Vex's House — Training notes and battle gear clutter the desk." },
+        { "prefab": "RivalHouse.tscn", "title": "RORY'S HOUSE", "pos": [544, 418], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Rival Rory's House — Training notes and battle gear clutter the desk." },
         { "prefab": "CottageSmall.tscn", "title": "MIRA'S COTTAGE", "pos": [84, 158], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Mira's Cottage — Warm garden home near the Western Spring Pond." },
         { "prefab": "CottageSmall.tscn", "title": "BAKER BRAMBLE'S HOUSE", "pos": [316, 418], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Baker Bramble's House — Fresh berry tarts and friendly neighborhood chatter." },
         { "prefab": "CottageSmall.tscn", "title": "ELDER MARLO'S HOUSE", "pos": [520, 232], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Elder Marlo's House — Stories of the ancient Triassic Kindle Isles." },
@@ -41,17 +41,17 @@
     },
     {
       "zone_id": "ochrebasin",
-      "display_name": "Ochre Basin",
-      "subtitle": "The Basin Crossroads • Trial I: Warden Taro",
+      "display_name": "Ochre Town",
+      "subtitle": "The Basin Crossroads • Trial I: Warden Monty",
       "scene_path": "res://scenes/overworld/ochrebasin.tscn",
       "act": 1,
       "era": "Triassic",
       "biome_palette": "triassic_town",
       "map_tiles": [44, 32],
       "buildings": [
-        { "prefab": "ArenaBasalt.tscn", "title": "BASALT STADIUM (TRIAL I)", "pos": [352, 132], "interior": "res://overworld/interiors/apex_trial_1.tscn", "trial_id": "trial_01_taro", "sign": "Basalt Stadium — Apex Trial I led by Warden Taro (Rock / Fire)." },
-        { "prefab": "MedBay.tscn", "title": "OCHRE BASIN MED-BAY", "pos": [216, 212], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Ochre Basin Med-Bay — Free Partner Restoration & Research Board." },
-        { "prefab": "Mart.tscn", "title": "OCHRE BASIN MART", "pos": [488, 212], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Ochre Basin Tech-Mart — Stock up before entering Amber Spine Pass." },
+        { "prefab": "ArenaBasalt.tscn", "title": "BASALT STADIUM (TRIAL I)", "pos": [352, 132], "interior": "res://overworld/interiors/apex_trial_1.tscn", "trial_id": "trial_01_taro", "sign": "Basalt Stadium — Warden Trial I led by Warden Monty (Rock / Fire)." },
+        { "prefab": "MedBay.tscn", "title": "OCHRE TOWN MED-BAY", "pos": [216, 212], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Ochre Town Med-Bay — Free Partner Restoration & Research Board." },
+        { "prefab": "Mart.tscn", "title": "OCHRE TOWN MART", "pos": [488, 212], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Ochre Town Tech-Mart — Stock up before entering Amber Spine Pass." },
         { "prefab": "ExcavationGuildhouse.tscn", "title": "PALEO-EXCAVATION GUILD", "pos": [196, 336], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Paleo-Excavation Guildhouse — Amber Spine Pass digging permits & chisels." },
         { "prefab": "CottageSmall.tscn", "title": "FOSSIL APPRAISER'S HOUSE", "pos": [508, 336], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Fossil Appraiser's House — Identify amber specimens & rare relics." },
         { "prefab": "ApricornSmithy.tscn", "title": "APRICORN POKEBALL SMITHY", "pos": [612, 226], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Apricorn Pokeball Smithy — Hand-forged Fast, Lure, Heavy & Moon Balls." }
@@ -59,31 +59,31 @@
     },
     {
       "zone_id": "sparkcrag",
-      "display_name": "Sparkcrag",
-      "subtitle": "Northwest Storm-Glass Cliffs • Trial II: Warden Mirei",
+      "display_name": "Galvona",
+      "subtitle": "Northwest Storm-Glass Cliffs • Trial II: Warden Winnie",
       "scene_path": "res://scenes/overworld/sparkcrag_city.tscn",
       "act": 1,
       "era": "Triassic",
       "biome_palette": "storm_lattice",
       "map_tiles": [48, 34],
       "buildings": [
-        { "prefab": "ArenaStormGlass.tscn", "title": "STORM-GLASS ARENA (TRIAL II)", "pos": [384, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_02_mirei", "sign": "Storm-Glass Arena — Apex Trial II led by Warden Mirei (Electric / Steel)." },
-        { "prefab": "Mart.tscn", "title": "SPARKCRAG TRADING POST", "pos": [576, 260], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Sparkcrag Trading Post — Regional Mart & Held Relic Emporium." },
-        { "prefab": "MedBay.tscn", "title": "SPARKCRAG MED-BAY", "pos": [192, 260], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Sparkcrag Med-Bay — Storm-insulated healing bay & AmberBox." },
+        { "prefab": "ArenaStormGlass.tscn", "title": "STORM-GLASS ARENA (TRIAL II)", "pos": [384, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_02_mirei", "sign": "Storm-Glass Arena — Warden Trial II led by Warden Winnie (Electric / Steel)." },
+        { "prefab": "Mart.tscn", "title": "GALVONA TRADING POST", "pos": [576, 260], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Galvona Trading Post — Regional Mart & Held Relic Emporium." },
+        { "prefab": "MedBay.tscn", "title": "GALVONA MED-BAY", "pos": [192, 260], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Galvona Med-Bay — Storm-insulated healing bay & AmberBox." },
         { "prefab": "CottageSmall.tscn", "title": "WIND-WHEEL GENERATOR", "pos": [560, 412], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Wind-Wheel Generator House — Harnesses cliff updrafts for the city grid." }
       ]
     },
     {
       "zone_id": "ashcradle",
-      "display_name": "Ashcradle",
-      "subtitle": "Inner West Foothills • Trial III: Warden Garrick",
+      "display_name": "Kilnwick",
+      "subtitle": "Inner West Foothills • Trial III: Warden Hector",
       "scene_path": "res://scenes/overworld/ashcradle.tscn",
       "act": 1,
       "era": "Triassic",
       "biome_palette": "volcanic_caldera",
       "map_tiles": [48, 34],
       "buildings": [
-        { "prefab": "ArenaCaldera.tscn", "title": "CALDERA ARENA (TRIAL III)", "pos": [384, 152], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_03_garrick", "sign": "Caldera Arena — Apex Trial III led by Warden Garrick (Ground / Fire)." },
+        { "prefab": "ArenaCaldera.tscn", "title": "CALDERA ARENA (TRIAL III)", "pos": [384, 152], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_03_garrick", "sign": "Caldera Arena — Warden Trial III led by Warden Hector (Ground / Fire)." },
         { "prefab": "MedBay.tscn", "title": "HOT-SPRING MED-BAY", "pos": [184, 248], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Hot-Spring Med-Bay — Mineral spring healing & thermal recovery." },
         { "prefab": "ApricornSmithy.tscn", "title": "EMBER SMITH TUTOR", "pos": [584, 248], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Ember Smith's Cottage — Master Move Tutor forging volcanic techniques." },
         { "prefab": "CottageSmall.tscn", "title": "FOOTHILL COTTAGE WEST", "pos": [216, 404], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Foothill Cottage — Geothermal stone hearth warms the volcanic evening." },
@@ -93,14 +93,14 @@
     {
       "zone_id": "bogstilt",
       "display_name": "Bogstilt",
-      "subtitle": "Northwest Jurassic Stilt-Marsh • Trial IV: Warden Soren",
+      "subtitle": "Northwest Jurassic Stilt-Marsh • Trial IV: Warden Agatha",
       "scene_path": "res://scenes/overworld/bogstilt.tscn",
       "act": 2,
       "era": "Jurassic",
       "biome_palette": "jurassic_hub",
       "map_tiles": [50, 34],
       "buildings": [
-        { "prefab": "ArenaMire.tscn", "title": "MIRE ARENA (TRIAL IV)", "pos": [400, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_04_soren", "sign": "Mire Arena — Apex Trial IV led by Warden Soren (Mire / Water-Poison)." },
+        { "prefab": "ArenaMire.tscn", "title": "MIRE ARENA (TRIAL IV)", "pos": [400, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_04_soren", "sign": "Mire Arena — Warden Trial IV led by Warden Agatha (Mire / Water-Poison)." },
         { "prefab": "MedBay.tscn", "title": "BOGSTILT MED-BAY", "pos": [184, 224], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Bogstilt Stilt Med-Bay — Antidotes, healing & boardwalk shelter." },
         { "prefab": "StiltHouse.tscn", "title": "HERBALIST HUT", "pos": [616, 224], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Herbalist Hut — Rare marsh tonics, Revive Herbs & healing roots." },
         { "prefab": "StiltHouse.tscn", "title": "WEST STILT-HOUSE", "pos": [176, 396], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Stilt-House Residence — Built high above the tidal amber bog." },
@@ -110,34 +110,34 @@
     },
     {
       "zone_id": "tideglass_cove",
-      "display_name": "Tideglass Cove",
-      "subtitle": "Northeast Reef Harbor City • Trial V: Warden Yara",
+      "display_name": "Port Nautilus",
+      "subtitle": "Northeast Reef Harbor City • Trial V: Warden Marina",
       "scene_path": "res://scenes/overworld/tideglass_cove.tscn",
       "act": 2,
       "era": "Jurassic",
       "biome_palette": "prism_coast",
       "map_tiles": [54, 36],
       "buildings": [
-        { "prefab": "ArenaReef.tscn", "title": "REEF ARENA (TRIAL V)", "pos": [432, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_05_yara", "sign": "Reef Arena — Apex Trial V led by Warden Yara (Reef / Water-Marine)." },
-        { "prefab": "BattleDojo.tscn", "title": "TIDEGLASS BATTLE DOJO", "pos": [196, 228], "interior": "res://overworld/interiors/battle_dojo_interior.tscn", "sign": "Battle Dojo — Real-time sparring drills, guard timing & Warden rematches." },
+        { "prefab": "ArenaReef.tscn", "title": "REEF ARENA (TRIAL V)", "pos": [432, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_05_yara", "sign": "Reef Arena — Warden Trial V led by Warden Marina (Reef / Water-Marine)." },
+        { "prefab": "BattleDojo.tscn", "title": "NAUTILUS BATTLE DOJO", "pos": [196, 228], "interior": "res://overworld/interiors/battle_dojo_interior.tscn", "sign": "Battle Dojo — Real-time sparring drills, guard timing & Warden rematches." },
         { "prefab": "MaritimeMuseum.tscn", "title": "MARITIME MUSEUM", "pos": [668, 228], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Trophy Room & Maritime Museum — Ancient marine fossils & Apex Crests." },
-        { "prefab": "MedBay.tscn", "title": "COVE MED-BAY", "pos": [196, 404], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Tideglass Med-Bay — Free Partner Restoration & Regional Quest Board." },
+        { "prefab": "MedBay.tscn", "title": "COVE MED-BAY", "pos": [196, 404], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Nautilus Med-Bay — Free Partner Restoration & Regional Quest Board." },
         { "prefab": "Mart.tscn", "title": "HARBOR MART", "pos": [432, 412], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Harbor Mart — Dive Balls, Net Balls, Potions & maritime gear." },
-        { "prefab": "FerryDock.tscn", "title": "COASTAL FERRY DOCK", "pos": [668, 404], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Tideglass Ferry Dock — Direct express sailings back to Basalt Haven." }
+        { "prefab": "FerryDock.tscn", "title": "COASTAL FERRY DOCK", "pos": [668, 404], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Nautilus Ferry Dock — Direct express sailings back to Basalt Haven." }
       ]
     },
     {
       "zone_id": "frosthearth",
-      "display_name": "Frosthearth",
-      "subtitle": "Far North Glacial Ridge • Trial VI: Warden Cael",
+      "display_name": "Whitecap Village",
+      "subtitle": "Far North Glacial Ridge • Trial VI: Warden Ingrid",
       "scene_path": "res://scenes/overworld/frosthearth.tscn",
       "act": 2,
       "era": "Jurassic",
       "biome_palette": "glacier_vault",
       "map_tiles": [50, 34],
       "buildings": [
-        { "prefab": "ArenaGlacier.tscn", "title": "GLACIER ARENA (TRIAL VI)", "pos": [400, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_06_cael", "sign": "Glacier Arena — Apex Trial VI led by Warden Cael (Glacier / Ice-Frost)." },
-        { "prefab": "MedBay.tscn", "title": "FROSTHEARTH MED-BAY", "pos": [184, 224], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Frosthearth Med-Bay — Geothermal radiant floors keep partners warm." },
+        { "prefab": "ArenaGlacier.tscn", "title": "GLACIER ARENA (TRIAL VI)", "pos": [400, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_06_cael", "sign": "Glacier Arena — Warden Trial VI led by Warden Ingrid (Glacier / Ice-Frost)." },
+        { "prefab": "MedBay.tscn", "title": "WHITECAP VILLAGE MED-BAY", "pos": [184, 224], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Whitecap Village Med-Bay — Geothermal radiant floors keep partners warm." },
         { "prefab": "CitadelHouse.tscn", "title": "CIRCUIT COUNCIL OUTPOST", "pos": [616, 224], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Circuit Council Outpost — North Ridge security & Cliff Claw licensing." },
         { "prefab": "ThermalLonghouse.tscn", "title": "WEST LONGHOUSE", "pos": [176, 396], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Thermal Longhouse — Steaming volcanic pipes heat the glacier timber." },
         { "prefab": "ThermalLonghouse.tscn", "title": "HEARTH LONGHOUSE", "pos": [400, 412], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Central Longhouse — Highland mountaineers gather beside the hearth." },
@@ -146,43 +146,43 @@
     },
     {
       "zone_id": "cycad_spire",
-      "display_name": "Cycad Spire",
-      "subtitle": "East Canopy Jungle Sanctuary • Trial VII: Warden Orin",
+      "display_name": "Cycadia",
+      "subtitle": "East Canopy Jungle Sanctuary • Trial VII: Warden Basil",
       "scene_path": "res://scenes/overworld/cycad_spire.tscn",
       "act": 3,
       "era": "Cretaceous",
       "biome_palette": "jurassic_canopy",
       "map_tiles": [54, 36],
       "buildings": [
-        { "prefab": "ArenaCanopy.tscn", "title": "CANOPY ARENA (TRIAL VII)", "pos": [432, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_07_orin", "sign": "Canopy Arena — Apex Trial VII led by Warden Orin (Canopy / Grass)." },
+        { "prefab": "ArenaCanopy.tscn", "title": "CANOPY ARENA (TRIAL VII)", "pos": [432, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_07_orin", "sign": "Canopy Arena — Warden Trial VII led by Warden Basil (Canopy / Grass)." },
         { "prefab": "FuseCrucibleLab.tscn", "title": "FUSE CRUCIBLE LAB", "pos": [196, 228], "interior": "res://overworld/valencius_lab_interior.tscn", "sign": "Fuse Crucible & Resonance Splicer Lab — Ethical DNA Splicing & Reversal." },
         { "prefab": "Mart.tscn", "title": "RARE RELIC TRADER", "pos": [668, 228], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Rare Relic Trader — Exclusive Held Relics, Splicers & DNA Reversers." },
         { "prefab": "CanopyTreehouse.tscn", "title": "WEST TREEHOUSE", "pos": [188, 408], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Canopy Treehouse — Woven amidst 300-year-old giant Cretaceous cycads." },
         { "prefab": "CanopyTreehouse.tscn", "title": "CENTRAL TREEHOUSE", "pos": [432, 416], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Elder Botanist Treehouse — Tracks wild Resonance anomalies in the jungle." },
-        { "prefab": "CanopyTreehouse.tscn", "title": "EAST TREEHOUSE", "pos": [676, 408], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Canopy Ranger Treehouse — Overlooks Talonshear Crags toward Drakeperch." }
+        { "prefab": "CanopyTreehouse.tscn", "title": "EAST TREEHOUSE", "pos": [676, 408], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Canopy Ranger Treehouse — Overlooks Talonshear Crags toward Pteros Peak." }
       ]
     },
     {
       "zone_id": "drakeperch",
-      "display_name": "Drakeperch",
-      "subtitle": "Southeast Citadel Cliffs • Trial VIII: Warden Draka",
+      "display_name": "Pteros Peak",
+      "subtitle": "Southeast Citadel Cliffs • Trial VIII: Warden Ramona",
       "scene_path": "res://scenes/overworld/drakeperch.tscn",
       "act": 3,
       "era": "Cretaceous",
       "biome_palette": "kpg_spire",
       "map_tiles": [54, 36],
       "buildings": [
-        { "prefab": "ArenaApex.tscn", "title": "APEX ARENA (TRIAL VIII)", "pos": [432, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_08_draka", "sign": "Apex Arena — Final Trial VIII led by Warden Draka (Dragon / Steel)." },
-        { "prefab": "MedBay.tscn", "title": "DRAKEPERCH MED-BAY", "pos": [188, 228], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Drakeperch Med-Bay — High-altitude citadel clinic & AmberBox." },
-        { "prefab": "Mart.tscn", "title": "ELITE MART", "pos": [676, 228], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Drakeperch Elite Mart — Ultra Balls, Max Potions, Full Restores & Mints." },
-        { "prefab": "CitadelHouse.tscn", "title": "VETERAN TRAINER LODGE", "pos": [188, 408], "interior": "res://overworld/interiors/battle_dojo_interior.tscn", "sign": "Veteran Trainer Lodge — Ace trainers prepare for Rimwatch & Worldhearth." },
-        { "prefab": "CitadelHouse.tscn", "title": "CITADEL RESIDENCE WEST", "pos": [432, 416], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Drakeperch Citadel House — Carved volcanic basalt stonework." },
+        { "prefab": "ArenaApex.tscn", "title": "APEX ARENA (TRIAL VIII)", "pos": [432, 148], "interior": "res://overworld/interiors/trial_arena_interior.tscn", "trial_id": "trial_08_draka", "sign": "Apex Arena — Final Trial VIII led by Warden Ramona (Dragon / Steel)." },
+        { "prefab": "MedBay.tscn", "title": "PTEROS PEAK MED-BAY", "pos": [188, 228], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Pteros Peak Med-Bay — High-altitude citadel clinic & AmberBox." },
+        { "prefab": "Mart.tscn", "title": "ELITE MART", "pos": [676, 228], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Pteros Peak Elite Mart — Ultra Balls, Max Potions, Full Restores & Mints." },
+        { "prefab": "CitadelHouse.tscn", "title": "VETERAN TRAINER LODGE", "pos": [188, 408], "interior": "res://overworld/interiors/battle_dojo_interior.tscn", "sign": "Veteran Trainer Lodge — Ace trainers prepare for Rimwatch & Caldera." },
+        { "prefab": "CitadelHouse.tscn", "title": "CITADEL RESIDENCE WEST", "pos": [432, 416], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Pteros Peak Citadel House — Carved volcanic basalt stonework." },
         { "prefab": "CitadelHouse.tscn", "title": "CITADEL RESIDENCE EAST", "pos": [676, 408], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Cliff Aerie House — Pterosaur perch overlooking the southern sea." }
       ]
     },
     {
       "zone_id": "rimwatch_camp",
-      "display_name": "Rimwatch Camp",
+      "display_name": "Camp Cretacea",
       "subtitle": "Caldera Rim Endgame Hub • Battle Tower & Tournament",
       "scene_path": "res://scenes/overworld/rimwatch_camp.tscn",
       "act": 3,
@@ -194,12 +194,12 @@
         { "prefab": "TournamentTent.tscn", "title": "TOURNAMENT TENT", "pos": [196, 236], "interior": "res://overworld/interiors/battle_dojo_interior.tscn", "sign": "Catch & Evolve Tournament Tent — Bracket challenges & Trophy rewards." },
         { "prefab": "MedBay.tscn", "title": "EXPEDITION MED-BAY", "pos": [636, 236], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Expedition Med-Bay — Pre-League healing & party preparation." },
         { "prefab": "SupplyTent.tscn", "title": "EXPEDITION SUPPLY TENT", "pos": [224, 412], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Supply Tent — Hyper Potions, Revives, Ultra Balls & Battle Items." },
-        { "prefab": "RouteCampfireCabin.tscn", "title": "RIMWATCH CAMPFIRE", "pos": [608, 412], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Rimwatch Expedition Camp — Cook final buffs before ascending Worldhearth." }
+        { "prefab": "RouteCampfireCabin.tscn", "title": "RIMWATCH CAMPFIRE", "pos": [608, 412], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Rimwatch Expedition Camp — Cook final buffs before ascending Caldera." }
       ]
     },
     {
       "zone_id": "geyserwind_hall",
-      "display_name": "Geyserwind Hall & The Worldhearth",
+      "display_name": "Steamworks & The Caldera",
       "subtitle": "Center Volcano Peak • Apex League Finale",
       "scene_path": "res://scenes/overworld/geyserwind_hall.tscn",
       "act": 3,
@@ -207,7 +207,7 @@
       "biome_palette": "volcanic_caldera",
       "map_tiles": [48, 34],
       "buildings": [
-        { "prefab": "GeyserwindHall.tscn", "title": "APEX LEAGUE CHAMBER", "pos": [384, 156], "interior": "res://overworld/epoch_citadel_hub.tscn", "sign": "Geyserwind Hall — Apex League Chamber & Circuit Council Champions." },
+        { "prefab": "GeyserwindHall.tscn", "title": "APEX LEAGUE CHAMBER", "pos": [384, 156], "interior": "res://overworld/epoch_citadel_hub.tscn", "sign": "Steamworks — Apex League Chamber & Circuit Council Champions." },
         { "prefab": "FuseCrucibleLab.tscn", "title": "THE ACCORD SANCTUM", "pos": [184, 284], "interior": "res://overworld/apex_observatory.tscn", "sign": "The Accord Sanctum — Where the Three Legendary Fossils sealed the Accord." },
         { "prefab": "MedBay.tscn", "title": "SUMMIT HEALING SHRINE", "pos": [584, 284], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Summit Healing Shrine — Ancient amber spring restoring full vitality." }
       ]
@@ -218,7 +218,7 @@
       "zone_id": "route_rest_mirewatch",
       "rest_id": "rh_mirewatch_cabin",
       "display_name": "Route 6 — Mirewatch Rest Cabin",
-      "subtitle": "Bogstilt -> Frosthearth Mid-Route Campfire Cabin",
+      "subtitle": "Bogstilt -> Whitecap Village Mid-Route Campfire Cabin",
       "scene_path": "res://scenes/overworld/route_rest_mirewatch.tscn",
       "era": "Jurassic",
       "biome_palette": "jurassic_hub",
@@ -226,14 +226,14 @@
       "from_scene": "res://scenes/overworld/bogstilt.tscn",
       "to_scene": "res://scenes/overworld/frosthearth.tscn",
       "buildings": [
-        { "prefab": "RouteCampfireCabin.tscn", "title": "MIREWATCH CAMPFIRE CABIN", "pos": [320, 172], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Mirewatch Campfire Cabin — Rest your party & cook stew midway to Frosthearth." }
+        { "prefab": "RouteCampfireCabin.tscn", "title": "MIREWATCH CAMPFIRE CABIN", "pos": [320, 172], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Mirewatch Campfire Cabin — Rest your party & cook stew midway to Whitecap Village." }
       ]
     },
     {
       "zone_id": "route_rest_canopy",
       "rest_id": "rh_canopy_tent",
       "display_name": "Route 8 — Canopy Rest Cabin",
-      "subtitle": "Frosthearth -> Cycad Spire Highland Campfire Cabin",
+      "subtitle": "Whitecap Village -> Cycadia Highland Campfire Cabin",
       "scene_path": "res://scenes/overworld/route_rest_canopy.tscn",
       "era": "Cretaceous",
       "biome_palette": "jurassic_canopy",
@@ -241,7 +241,7 @@
       "from_scene": "res://scenes/overworld/frosthearth.tscn",
       "to_scene": "res://scenes/overworld/cycad_spire.tscn",
       "buildings": [
-        { "prefab": "RouteCampfireCabin.tscn", "title": "CANOPY CAMPFIRE CABIN", "pos": [320, 172], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Canopy Campfire Cabin — Free recovery & cooking stop along the descent to Cycad Spire." }
+        { "prefab": "RouteCampfireCabin.tscn", "title": "CANOPY CAMPFIRE CABIN", "pos": [320, 172], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Canopy Campfire Cabin — Free recovery & cooking stop along the descent to Cycadia." }
       ]
     }
   ]

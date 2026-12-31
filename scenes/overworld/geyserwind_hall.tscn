@@ -16,8 +16,8 @@ size = Vector2(56, 24)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "geyserwind_hall"
-display_name = "Geyserwind Hall"
-subtitle = "The Worldhearth Summit • Apex League Finale"
+display_name = "Steamworks"
+subtitle = "The Caldera Summit • Apex League Finale"
 era_theme = "Cretaceous"
 biome_palette = "volcanic_caldera"
 habitat_id = "obsidian_peak"
@@ -73,7 +73,7 @@ shape = SubResource("Rect_Warp_0")
 position = Vector2(384, 152)
 building_id = "worldhearth_geyserwind_hall"
 building_title = "APEX LEAGUE CHAMBER"
-plaque_short_label = "GEYSERWIND HALL"
+plaque_short_label = "STEAMWORKS"
 interior_scene_path = "res://overworld/epoch_citadel_hub.tscn"
 
 [node name="ApexLeagueChamberSign" type="StaticBody2D" parent="YSortEntities"]
@@ -82,11 +82,11 @@ z_index = 0
 script = ExtResource("lore")
 npc_id = "worldhearth_geyserwind_hall_sign"
 dialogue_id = "worldhearth_geyserwind_hall_sign"
-npc_name = "GEYSERWIND HALL SIGN"
+npc_name = "STEAMWORKS SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Geyserwind Hall — Apex League Chamber & Circuit Council Champions."] }
+dialogue_by_act = { 1: ["Steamworks — Apex League Chamber & Circuit Council Champions."] }
 
 [node name="AccordSanctum" parent="YSortEntities" instance=ExtResource("pf_2")]
 position = Vector2(132, 304)
@@ -132,11 +132,11 @@ z_index = 0
 script = ExtResource("lore")
 npc_id = "geyserwind_hall_directory_sign"
 dialogue_id = "geyserwind_hall_directory_sign"
-npc_name = "GEYSERWIND HALL & THE WORLDHEARTH SIGN"
+npc_name = "STEAMWORKS & THE CALDERA SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["GEYSERWIND HALL & THE WORLDHEARTH — Center Volcano Peak • Apex League Finale."] }
+dialogue_by_act = { 1: ["STEAMWORKS & THE CALDERA — Center Volcano Peak • Apex League Finale."] }
 
 [node name="WorldhearthHerald" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(342, 368)
@@ -149,7 +149,7 @@ character_role_hint = "aurora"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["You stand atop The Worldhearth! Heal at the eastern shrine before stepping inside Geyserwind Hall."] }
+dialogue_by_act = { 1: ["You stand atop The Caldera! Heal at the eastern shrine before stepping inside the Steamworks."] }
 
 [node name="Ambient_Velorix" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(430, 368)

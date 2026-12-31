@@ -104,7 +104,7 @@ func _run_all() -> void:
 	add_child(tc)
 	await _wait_frames(5)
 	var vm_node := tc.ysort_entities.get_node_or_null("GagProp_LuckyVendingTideglass") as Node2D
-	_check(vm_node != null, "Lucky Vending Machine spawned in Tideglass Cove")
+	_check(vm_node != null, "Lucky Vending Machine spawned in Port Nautilus")
 	if tc.player != null and vm_node != null:
 		tc.player.position = vm_node.position + Vector2(0.0, 22.0)
 		tc.player.facing_dir = Vector2.UP
@@ -112,7 +112,7 @@ func _run_all() -> void:
 			tc.follower.teleport_to_player()
 	var money_before: int = GameState.wallet
 	var fw_before := int(GameState.bag.get("fresh_water", 0))
-	GagEncounterManager.open_lucky_vending_machine(tc.player, "Tideglass Cove")
+	GagEncounterManager.open_lucky_vending_machine(tc.player, "Port Nautilus")
 	await _wait_frames(3)
 	# Force bonus drink roll (10% mechanic) to verify rattle, chime, and 2-for-1 dispense!
 	var v_res := GagEncounterManager.purchase_vending_drink("amber_lemonade", 1)
@@ -193,7 +193,7 @@ func _run_all() -> void:
 	var wh := wh_ps.instantiate() as OverworldZone2D
 	add_child(wh)
 	await _wait_frames(3)
-	_check(wh.ysort_entities.get_node_or_null("GagProp_LuckyVendingWorldhearth") != null, "Lucky Vending Machine spawned at The Worldhearth")
+	_check(wh.ysort_entities.get_node_or_null("GagProp_LuckyVendingWorldhearth") != null, "Lucky Vending Machine spawned at The Caldera")
 	wh.queue_free()
 	await _wait_frames(2)
 
@@ -233,7 +233,7 @@ func _run_all() -> void:
 	var rc := rc_ps.instantiate() as OverworldZone2D
 	add_child(rc)
 	await _wait_frames(3)
-	_check(rc.ysort_entities.get_node_or_null("GagNPC_CursedFusionClub") != null, "cursed_fusion_fan_club spawned at Rimwatch Camp")
+	_check(rc.ysort_entities.get_node_or_null("GagNPC_CursedFusionClub") != null, "cursed_fusion_fan_club spawned at Camp Cretacea")
 	# Create a cursed fusion (Ice/Rock or Grass/Bug -> 4x Fire weakness!)
 	var cursed := GameState.create_creature("cycylo", 30)
 	cursed["is_fused"] = true
@@ -311,7 +311,7 @@ func _run_all() -> void:
 	# ------------------------------------------------------------------
 	# 10. Nickname Easter Egg (`nickname_easter_egg`)
 	# ------------------------------------------------------------------
-	for egg_name in ["Ginkgo", "Vex", "Pikachu", "MissingNo", "Charizard", "Mew"]:
+	for egg_name in ["Buckland", "Rory", "Pikachu", "MissingNo", "Charizard", "Mew"]:
 		var r := GagEncounterManager.trigger_nickname_easter_egg(egg_name, false)
 		_check(not r.is_empty(), "nickname_easter_egg reacts to '%s': %s" % [egg_name, r.left(42)])
 	_check(GagEncounterManager.trigger_nickname_easter_egg("NormalDino", false).is_empty(), "nickname_easter_egg stays silent for normal nicknames")

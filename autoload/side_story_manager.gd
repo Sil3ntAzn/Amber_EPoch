@@ -4,8 +4,8 @@ extends Node
 ##
 ## Drives both post-game side-story arcs backed by res://data/postgame_side_stories.json
 ## and persisted cleanly in GameState.side_story_progress & GameState.side_story_meta:
-##   1. fractured_sky (0..4) — Ultra Beasts & Worldhearth Observatory skylight breaches
-##   2. echoes_of_the_accord (0..4) — Archivist Orin & Obsidian Ossuary 4-tier Chrono-Rift Archway
+##   1. fractured_sky (0..4) — Ultra Beasts & Caldera Observatory skylight breaches
+##   2. echoes_of_the_accord (0..4) — Archivist Basil & Bone Cathedral 4-tier Chrono-Rift Archway
 ##
 ## STRICT GLOBAL STANDARDS:
 ##  - TEXTURE_FILTER_NEAREST on all portraits, quest banners, and badges.
@@ -271,7 +271,7 @@ func is_post_act3() -> bool:
 
 
 func can_trigger_postgame_ginkgo_radio() -> bool:
-	## Clean post-credits breadcrumb: fires ONLY when Rift-Capacitor shattered and fractured_sky == 0,
+	## Clean post-credits breadcrumb: fires ONLY when Grand Synchronizer shattered and fractured_sky == 0,
 	## while keeping echoes_of_the_accord gated until KindleMuseum visit / 1+ Accord Seal (zero cutscene pile-up).
 	if GameState == null:
 		return false
@@ -279,12 +279,12 @@ func can_trigger_postgame_ginkgo_radio() -> bool:
 
 
 func try_trigger_fractured_sky_radio(player: Node = null, options: Dictionary = {}) -> Dictionary:
-	## Post-credits Prof. Ginkgo Field-Radio opener:
+	## Post-credits Prof. Buckland Field-Radio opener:
 	##   1. Guards: rift_capacitor_shattered == true AND side_story_progress["fractured_sky"] == 0
 	##   2. Locks player input, pops Gen 5 "!" emote + plays field_radio_ring (0.50s)
-	##   3. Plays 4-line PROF. GINKGO (RADIO) carved-bronze dialogue with ginkgo_radio portrait
+	##   3. Plays 4-line PROF. BUCKLAND (RADIO) carved-bronze dialogue with ginkgo_radio portrait
 	##   4. Plays field_radio_hangup, advances fractured_sky -> 1, shows carved-bronze banner
-	##      ("NEW SIDE STORY — THE FRACTURED SKY" / "Meet Prof. Ginkgo at Worldhearth Observatory")
+	##      ("NEW SIDE STORY — THE FRACTURED SKY" / "Meet Prof. Buckland at Caldera Observatory")
 	##   5. Cleanly unlocks player input!
 	if GameState == null or not GameState.rift_capacitor_shattered:
 		return { "ok": false, "reason": "capacitor_intact" }
@@ -313,10 +313,10 @@ func try_trigger_fractured_sky_radio(player: Node = null, options: Dictionary = 
 	var lines: Array = (beat.get("dialogue", []) as Array).duplicate(true)
 	if lines.is_empty():
 		lines = [
-			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Director Kael and calmed the caldera." },
-			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when Kael's Rift-Capacitor blew, it punched a jagged violet-gold tear straight into the sky." },
-			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Worldhearth Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Vex is already holding the perimeter." },
-			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." },
+			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Monty already sent word—you stopped Chief Engineer Briggs and calmed the caldera." },
+			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when Briggs's Grand Synchronizer blew, it punched a jagged violet-gold tear straight into the sky." },
+			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Caldera Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Rory is already holding the perimeter." },
+			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Caldera Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." },
 		]
 	if SyndicateStoryDirector != null:
 		await SyndicateStoryDirector._play_dialogue_lines(lines, float(options.get("line_hold_sec", 0.10)), bool(options.get("pin_dialogue", false)), fast)
@@ -330,7 +330,7 @@ func try_trigger_fractured_sky_radio(player: Node = null, options: Dictionary = 
 	show_side_story_banner(
 		STORY_FRACTURED_SKY,
 		str(beat.get("banner_title", "SKY ANOMALY — THE FRACTURED SKY")),
-		str(beat.get("banner_subtitle", "Meet Prof. Von Valencius at Worldhearth Observatory")),
+		str(beat.get("banner_subtitle", "Meet Prof. von Valencius at Caldera Observatory")),
 		"ANOMALY",
 		false,
 		0.0 if bool(options.get("pin_banner", false)) else 3.6
@@ -366,7 +366,7 @@ func can_trigger_fractured_sky_opening() -> bool:
 
 
 func trigger_fractured_sky_opening(auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
-	## Observatory Skylight Breach Opener: Prof. Ginkgo grants 5x beast_orb + prepares Nihilego battle!
+	## Observatory Skylight Breach Opener: Prof. Buckland grants 5x beast_orb + prepares Nihilego battle!
 	if not is_post_act3():
 		return { "ok": false, "reason": "pre_postgame" }
 	var cur := get_step(STORY_FRACTURED_SKY)
@@ -429,7 +429,7 @@ func get_available_ultra_rift_pool() -> Array[String]:
 
 func record_ultra_rift_breach_sealed(species_id: String, auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
 	## Records a Wave 1 / Wave 2 Ultra Rift breach clear.
-	## Once 3 breaches are sealed at Step 1 -> advances to Step 2, triggers Rival Vex gifting Lv.60 Poipole,
+	## Once 3 breaches are sealed at Step 1 -> advances to Step 2, triggers Rival Rory gifting Lv.60 Poipole,
 	## and spawns the summit Guzzlord breach boss!
 	var step := get_step(STORY_FRACTURED_SKY)
 	if step < 1 or GameState == null:
@@ -563,11 +563,11 @@ func play_fractured_sky_climax(
 	camera: Node,
 	options: Dictionary = {}
 ) -> Dictionary:
-	## Post-Guzzlord Worldhearth Observatory Climax Cutscene (fractured_sky -> Step 4):
-	##   Beat 1 (Post-Battle Breather): Vex + Prof. Ginkgo reverse the amber-dish polarity.
+	## Post-Guzzlord Caldera Observatory Climax Cutscene (fractured_sky -> Step 4):
+	##   Beat 1 (Post-Battle Breather): Rory + Prof. Buckland reverse the amber-dish polarity.
 	##   Beat 2 (Sealing the Sky Tear): Camera pans upward to the dome skylight, fires the
 	##          golden-white-cyan aura_pillar resonance beam, snaps ObservatorySkyRift shut via
-	##          seal_sky_rift(), chimes clear skies, pans camera back, and resolves with Vex's
+	##          seal_sky_rift(), chimes clear skies, pans camera back, and resolves with Rory's
 	##          Kindle Museum Trophy Wing callout.
 	##   Persistence: Sets fractured_sky = 4, awards +15 Relic Shards, snapshots finishing party
 	##          & completion playtime into GameState.side_story_plaque_records["fractured_sky"],
@@ -601,9 +601,9 @@ func play_fractured_sky_climax(
 
 	# --- BEAT 1: POST-BATTLE BREATHER ---
 	var beat1_lines: Array = [
-		{ "speaker": "RIVAL VEX", "text": "Whew... That thing was trying to swallow the whole dome. Nice work—guess those Beast Orbs actually held." },
+		{ "speaker": "RIVAL RORY", "text": "Whew... That thing was trying to swallow the whole dome. Nice work—guess those Beast Orbs actually held." },
 		{ "speaker": "PROF. VON VALENCIUS", "text": "Incredible! With the apex signature contained, the rift's pull is finally dropping—but the tear won't close on its own." },
-		{ "speaker": "PROF. VON VALENCIUS", "text": "I've reversed the observatory's amber-dish polarity. Vex, hold the power shunt—and you, step up to the focus plate!" },
+		{ "speaker": "PROF. VON VALENCIUS", "text": "I've reversed the observatory's amber-dish polarity. Rory, hold the power shunt—and you, step up to the focus plate!" },
 	]
 	if SyndicateStoryDirector != null:
 		await SyndicateStoryDirector._play_dialogue_lines(beat1_lines, hold, false, fast)
@@ -684,9 +684,9 @@ func play_fractured_sky_climax(
 		await cam3_back.finished
 
 	var beat3_lines: Array = [
-		{ "speaker": "RIVAL VEX", "text": "Whoa... Look at that. Clear skies over the caldera again." },
-		{ "speaker": "PROF. VON VALENCIUS", "text": "The atmosphere is stable. Kael's Rift-Capacitor damage is officially sealed—and your Ultra Beast data is priceless." },
-		{ "speaker": "RIVAL VEX", "text": "Archivist Orin said he was carving a spot in the Kindle Museum for this. Go check out the Trophy Wing when you're back in Basalt Haven." },
+		{ "speaker": "RIVAL RORY", "text": "Whoa... Look at that. Clear skies over the caldera again." },
+		{ "speaker": "PROF. VON VALENCIUS", "text": "The atmosphere is stable. Briggs's Grand Synchronizer damage is officially sealed—and your Ultra Beast data is priceless." },
+		{ "speaker": "RIVAL RORY", "text": "Archivist Basil said he was carving a spot in the Kindle Museum for this. Go check out the Trophy Wing when you're back in Basalt Haven." },
 	]
 	if SyndicateStoryDirector != null:
 		await SyndicateStoryDirector._play_dialogue_lines(beat3_lines, hold, false, fast)
@@ -806,7 +806,7 @@ func get_next_calibratable_tier() -> String:
 
 
 func trigger_orin_museum_dispatch(auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
-	## Step 0 -> 1: Speaking with Archivist Orin after earning 1+ Accord Fusion Seal
+	## Step 0 -> 1: Speaking with Archivist Basil after earning 1+ Accord Fusion Seal
 	## sends him to ObsidianOssuary.tscn, activates the Chrono-Rift Archway, and unlocks Tectonic Rift!
 	if GameState == null:
 		return { "ok": false, "reason": "no_game_state" }
@@ -829,7 +829,7 @@ func trigger_orin_museum_dispatch(auto_save: bool = false, pin_banner: bool = fa
 
 
 func complete_tier_calibration(tier_id: String, auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
-	## Completes a tier's short shrine calibration event with Archivist Orin (2-3 lore lines),
+	## Completes a tier's short shrine calibration event with Archivist Basil (2-3 lore lines),
 	## sequentially unlocking Sky & Storm -> Sylvan & Guardian -> Cosmic & Crown (Steps 1 -> 2 -> 3)!
 	var tid := tier_id.strip_edges().to_lower()
 	if GameState == null or not is_rift_tier_unlocked(tid):
@@ -888,7 +888,7 @@ func get_accord_lore_tablet_data() -> Dictionary:
 
 func complete_eternatus_encounter(auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
 	## Step 3 -> 4 (Complete): Defeating/catching Eternatus in Cosmic & Crown Rift completes Echoes of the Accord,
-	## unlocks Orin's Final Accord Lore Tablet, and awards 20 Relic Shards!
+	## unlocks Basil's Final Accord Lore Tablet, and awards 20 Relic Shards!
 	if GameState == null or not is_rift_tier_unlocked("cosmic_crown_rift"):
 		return { "ok": false, "reason": "cosmic_crown_locked", "step": get_step(STORY_ECHOES_ACCORD) }
 	var def := get_story_def(STORY_ECHOES_ACCORD)
@@ -932,12 +932,12 @@ func play_echoes_of_the_accord_climax(
 	camera: Node,
 	options: Dictionary = {}
 ) -> Dictionary:
-	## Post-Eternatus Obsidian Ossuary Climax Cutscene (echoes_of_the_accord -> Step 4):
-	##   Beat 1 (The Chrono-Loom Settles): Archivist Orin reflects on the Accord, camera pans
+	## Post-Eternatus Bone Cathedral Climax Cutscene (echoes_of_the_accord -> Step 4):
+	##   Beat 1 (The Chrono-Loom Settles): Archivist Basil reflects on the Accord, camera pans
 	##          to the Chrono-Rift Archway, fires the cyan-white-gold aura_pillar stabilization
 	##          pulse, shifts the archway into stabilized harmonic glow (set_stabilized_visual),
 	##          and pans back.
-	##   Beat 2 (Museum Plaque & Corrupted Rift Tease): Orin unveils the West Alcove Kindle
+	##   Beat 2 (Museum Plaque & Corrupted Rift Tease): Basil unveils the West Alcove Kindle
 	##          Museum plaque & reveals the newly exposed deeper Corrupted Rift tier!
 	##   Persistence: Sets echoes_of_the_accord = 4, awards +15 Relic Shards, unlocks Corrupted
 	##          Rift + Final Accord Lore Tablet, snapshots finishing party & completion playtime
@@ -971,8 +971,8 @@ func play_echoes_of_the_accord_climax(
 
 	# --- BEAT 1: THE CHRONO-LOOM SETTLES ---
 	var beat1_lines: Array = [
-		{ "speaker": "ARCHIVIST ORIN", "text": "Remarkable... The Chrono-Loom is steady. Even an apex distortion like Eternatus couldn't break your stride." },
-		{ "speaker": "ARCHIVIST ORIN", "text": "For centuries, we thought the Accord was a cage built to lock the old eras away from the new." },
+		{ "speaker": "ARCHIVIST BASIL", "text": "Remarkable... The Chrono-Loom is steady. Even an apex distortion like Eternatus couldn't break your stride." },
+		{ "speaker": "ARCHIVIST BASIL", "text": "For centuries, we thought the Accord was a cage built to lock the old eras away from the new." },
 	]
 	if SyndicateStoryDirector != null:
 		await SyndicateStoryDirector._play_dialogue_lines(beat1_lines, hold, false, fast)
@@ -1049,9 +1049,9 @@ func play_echoes_of_the_accord_climax(
 
 	# --- BEAT 2: MUSEUM PLAQUE & CORRUPTED RIFT TEASE ---
 	var beat2_lines: Array = [
-		{ "speaker": "ARCHIVIST ORIN", "text": "The Accord is a bridge. As long as someone strong enough holds the reins, history doesn't have to tear the Kindle Isles apart." },
-		{ "speaker": "ARCHIVIST ORIN", "text": "The four Chrono-Rift tiers are stabilized. I'll have your West Alcove plaque unveiled at the Kindle Museum by the time you return." },
-		{ "speaker": "ARCHIVIST ORIN", "text": "One last thing—stabilizing the Loom exposed a deeper Corrupted Rift. If you ever want the ultimate test, the archway will be waiting." },
+		{ "speaker": "ARCHIVIST BASIL", "text": "The Accord is a bridge. As long as someone strong enough holds the reins, history doesn't have to tear the Kindle Isles apart." },
+		{ "speaker": "ARCHIVIST BASIL", "text": "The four Chrono-Rift tiers are stabilized. I'll have your West Alcove plaque unveiled at the Kindle Museum by the time you return." },
+		{ "speaker": "ARCHIVIST BASIL", "text": "One last thing—stabilizing the Loom exposed a deeper Corrupted Rift. If you ever want the ultimate test, the archway will be waiting." },
 	]
 	if SyndicateStoryDirector != null:
 		await SyndicateStoryDirector._play_dialogue_lines(beat2_lines, hold, false, fast)
@@ -1114,11 +1114,11 @@ func play_echoes_of_the_accord_climax(
 
 
 # ==============================================================================
-# QUEST 3: THE SUN-PLUME COVENANT (QUETZALQUAZA — Cycad Spire & Solar-Amber Ziggurat)
+# QUEST 3: THE SUN-PLUME COVENANT (QUETZALQUAZA — Cycadia & Solar-Amber Ziggurat)
 # ==============================================================================
 
 func start_sun_plume_covenant(auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
-	## Step 0 -> 1: Speak with Sun-Chronicler Itzel in Cycad Spire.
+	## Step 0 -> 1: Speak with Sun-Chronicler Itzel in Cycadia.
 	if GameState == null:
 		return { "ok": false, "reason": "no_game_state" }
 	var cur := get_step(STORY_SUN_PLUME)
@@ -1137,7 +1137,7 @@ func start_sun_plume_covenant(auto_save: bool = false, pin_banner: bool = false)
 
 
 func attune_sun_dial_obelisk(auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
-	## Step 1 -> 2: Align Cycad Spire's Ancient Sun-Dial Obelisk -> awards SUN-PLUME CREST Key Item!
+	## Step 1 -> 2: Align Cycadia's Ancient Sun-Dial Obelisk -> awards SUN-PLUME CREST Key Item!
 	if GameState == null:
 		return { "ok": false, "reason": "no_game_state" }
 	var def := get_story_def(STORY_SUN_PLUME)
@@ -1150,7 +1150,7 @@ func attune_sun_dial_obelisk(auto_save: bool = false, pin_banner: bool = false) 
 		show_side_story_banner(
 			STORY_SUN_PLUME,
 			"SUN-PLUME CREST ATTUNED",
-			"Ascend Cycad Spire's Golden Sun-Plume Gate to face Quetzalquaza!",
+			"Ascend Cycadia's Golden Sun-Plume Gate to face Quetzalquaza!",
 			"STEP 2/4",
 			false,
 			0.0 if pin_banner else 3.6
@@ -1180,7 +1180,7 @@ func record_quetzalquaza_resolved(was_shiny: bool = false, auto_save: bool = fal
 		show_side_story_banner(
 			STORY_SUN_PLUME,
 			"THE SUN-PLUME COVENANT",
-			"Quetzalquaza answered your call! Return to Sun-Chronicler Itzel in Cycad Spire.",
+			"Quetzalquaza answered your call! Return to Sun-Chronicler Itzel in Cycadia.",
 			"STEP 3/4",
 			false,
 			0.0 if pin_banner else 3.6

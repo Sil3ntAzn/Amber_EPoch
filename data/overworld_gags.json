@@ -60,7 +60,7 @@
       "one_time": false,
       "flag_key": "sleeping_lab_trilobug",
       "dialogue_lines": [
-        "Prof. Von Valencius's trusty Lab Trilobug is snoozing on a velvet cushion, humming softly like warm amber!"
+        "Prof. von Valencius's trusty Lab Trilobug is snoozing on a velvet cushion, humming softly like warm amber!"
       ],
       "reward_items": {},
       "meta": {}
@@ -68,9 +68,9 @@
     {
       "gag_id": "rival_house_diary",
       "category": "world_prop",
-      "title": "Vex's Tactical Notebook",
+      "title": "Rory's Tactical Notebook",
       "location_ids": ["fernhollow", "basalt_haven"],
-      "speaker": "VEX'S NOTES",
+      "speaker": "RORY'S NOTES",
       "portrait_id": "",
       "one_time": false,
       "flag_key": "rival_house_diary",
@@ -225,7 +225,7 @@
       "one_time": false,
       "flag_key": "frosthearth_tongue_pillar",
       "dialogue_lines": [
-        "Double-dog dare or not, do NOT lick the permafrost pillars outside Warden Cael's Trial. Took an Ashenmaw twenty minutes to thaw me!"
+        "Double-dog dare or not, do NOT lick the permafrost pillars outside Warden Ingrid's Trial. Took an Ashenmaw twenty minutes to thaw me!"
       ],
       "reward_items": {},
       "meta": {}
@@ -250,7 +250,7 @@
       "category": "world_npc",
       "title": "Voltaic Hair Day",
       "location_ids": ["sparkcrag_city"],
-      "speaker": "SPARKCRAG ENGINEER",
+      "speaker": "GALVONA ENGINEER",
       "portrait_id": "paleo_tech_guy",
       "one_time": false,
       "flag_key": "sparkcrag_static_hair",
@@ -327,14 +327,14 @@
     {
       "gag_id": "ginkgo_words_echoed",
       "category": "world_npc",
-      "title": "Prof. Von Valencius's Words Echoed",
+      "title": "Prof. von Valencius's Words Echoed",
       "location_ids": ["global_indoor"],
       "speaker": "PROF. VON VALENCIUS",
       "portrait_id": "prof_valencia",
       "one_time": false,
       "flag_key": "ginkgo_words_echoed",
       "dialogue_lines": [
-        "Prof. Von Valencius's words echoed... There's a time and place for everything, but not inside here!"
+        "Prof. von Valencius's words echoed... There's a time and place for everything, but not inside here!"
       ],
       "reward_items": {},
       "meta": {
@@ -510,7 +510,7 @@
     {
       "gag_id": "nickname_easter_egg",
       "category": "systemic",
-      "title": "Prof. Von Valencius's Nickname Reactions",
+      "title": "Prof. von Valencius's Nickname Reactions",
       "location_ids": ["nickname_modal"],
       "speaker": "PROF. VON VALENCIUS",
       "portrait_id": "prof_valencia",
@@ -522,19 +522,19 @@
       "reward_items": {},
       "meta": {
         "reactions": {
-          "ginkgo": "Prof. Von Valencius: \"Named after me?! I'm deeply flattered—just make sure it publishes its field notes!\"",
-          "valencius": "Prof. Von Valencius: \"Ah, using my formal research surname! Very distinguished indeed.\"",
-          "vex": "Prof. Von Valencius: \"Ha! Wait until Rival Vex hears you named a dinosaur after him—he'll demand a rematch!\"",
-          "pikachu": "Prof. Von Valencius: \"A legendary electric mascot! Though this prehistoric specimen packs a slightly bigger bite.\"",
-          "missingno": "Prof. Von Valencius: \"W-wait! Why did the AmberBox just duplicate my sixth pocket item?! Just kidding... mostly.\"",
-          "charizard": "Prof. Von Valencius: \"An all-time flame icon! Fun fact: Fire-type crests predate modern dragons by 66 million years.\"",
-          "mew": "Prof. Von Valencius: \"The mythical ancestor of all species! My genetic sequencer just jumped ten decibels!\"",
-          "mewtwo": "Prof. Von Valencius: \"Bold name! Don't worry—our Resonance Splicer is 100% ethical, unlike certain island labs.\"",
-          "taro": "Prof. Von Valencius: \"Named after Warden Taro! Rock-solid defense guaranteed.\"",
-          "ash": "Prof. Von Valencius: \"A timeless champion's name—and remarkably fitting near volcanic ashfall!\"",
-          "red": "Prof. Von Valencius: \"... ... ... (That's the highest compliment a silent legend can give!)\"",
-          "cynthia": "Prof. Von Valencius: \"I suddenly hear an ominous piano riff echoing across the Triassic Basin...\"",
-          "arceus": "Prof. Von Valencius: \"Naming your partner after the Alpha Creator? No pressure on its IV rolls!\""
+          "ginkgo": "Prof. von Valencius: \"Named after me?! I'm deeply flattered—just make sure it publishes its field notes!\"",
+          "valencius": "Prof. von Valencius: \"Ah, using my formal research surname! Very distinguished indeed.\"",
+          "vex": "Prof. von Valencius: \"Ha! Wait until Rival Rory hears you named a dinosaur after him—he'll demand a rematch!\"",
+          "pikachu": "Prof. von Valencius: \"A legendary electric mascot! Though this prehistoric specimen packs a slightly bigger bite.\"",
+          "missingno": "Prof. von Valencius: \"W-wait! Why did the AmberBox just duplicate my sixth pocket item?! Just kidding... mostly.\"",
+          "charizard": "Prof. von Valencius: \"An all-time flame icon! Fun fact: Fire-type crests predate modern dragons by 66 million years.\"",
+          "mew": "Prof. von Valencius: \"The mythical ancestor of all species! My genetic sequencer just jumped ten decibels!\"",
+          "mewtwo": "Prof. von Valencius: \"Bold name! Don't worry—our Resonance Splicer is 100% ethical, unlike certain island labs.\"",
+          "taro": "Prof. von Valencius: \"Named after Warden Monty! Rock-solid defense guaranteed.\"",
+          "ash": "Prof. von Valencius: \"A timeless champion's name—and remarkably fitting near volcanic ashfall!\"",
+          "red": "Prof. von Valencius: \"... ... ... (That's the highest compliment a silent legend can give!)\"",
+          "cynthia": "Prof. von Valencius: \"I suddenly hear an ominous piano riff echoing across the Triassic Basin...\"",
+          "arceus": "Prof. von Valencius: \"Naming your partner after the Alpha Creator? No pressure on its IV rolls!\""
         }
       }
     },

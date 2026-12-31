@@ -351,7 +351,7 @@ func _trigger_odd_keystone_pickup() -> Dictionary:
 		GameState.set_flag("has_odd_keystone", true, false)
 	if AudioManager != null and AudioManager.has_method("play_jingle"):
 		AudioManager.play_jingle("item_get")
-	var msg := "Obtained the ODD KEYSTONE! A faint whisper echoes from inside... (Hint: Slot it into the Hallowed Cairn inside Obsidian Ossuary!)"
+	var msg := "Obtained the ODD KEYSTONE! A faint whisper echoes from inside... (Hint: Slot it into the Hallowed Cairn inside the Bone Cathedral!)"
 	if MissionManager != null and MissionManager.has_method("advance_spiritomb_keystone_obtained"):
 		MissionManager.advance_spiritomb_keystone_obtained(false)
 	if DisplayServer.get_name() != "headless" and is_inside_tree():

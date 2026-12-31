@@ -26,8 +26,8 @@ size = Vector2(36, 22)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "drakeperch"
-display_name = "Drakeperch"
-subtitle = "Southeast Citadel Cliffs • Trial VIII: Warden Draka"
+display_name = "Pteros Peak"
+subtitle = "Southeast Citadel Cliffs • Trial VIII: Warden Ramona"
 era_theme = "Cretaceous"
 biome_palette = "kpg_spire"
 habitat_id = "obsidian_peak"
@@ -102,7 +102,7 @@ target_scene_path = "res://scenes/interiors/ApexBattleColosseum.tscn"
 target_zone_id = "apex_battle_colosseum"
 target_spawn_id = "entry_door"
 zone_display_name = "APEX BATTLE COLOSSEUM"
-habitat_subtitle = "DRAKEPERCH • TOWER, TOURNAMENTS & DOJO"
+habitat_subtitle = "PTEROS PEAK • TOWER, TOURNAMENTS & DOJO"
 facing_direction = Vector2(0, -1)
 require_interact = true
 target_habitat_id = "obsidian_badlands"
@@ -128,12 +128,12 @@ npc_name = "APEX ARENA SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Apex Arena — Final Trial VIII led by Warden Draka (Dragon / Steel)."] }
+dialogue_by_act = { 1: ["Apex Arena — Final Trial VIII led by Warden Ramona (Dragon / Steel)."] }
 
 [node name="DrakeperchMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
 position = Vector2(148, 336)
 building_id = "drakeperch_med_bay"
-building_title = "DRAKEPERCH MED-BAY"
+building_title = "PTEROS PEAK MED-BAY"
 plaque_short_label = "MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 
@@ -147,12 +147,12 @@ npc_name = "MED-BAY SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Drakeperch Citadel Med-Bay — Full revitalization atop the southeast basalt cliffs."] }
+dialogue_by_act = { 1: ["Pteros Peak Citadel Med-Bay — Full revitalization atop the southeast basalt cliffs."] }
 
 [node name="EliteMart" parent="YSortEntities" instance=ExtResource("pf_3")]
 position = Vector2(708, 320)
 building_id = "drakeperch_elite_mart"
-building_title = "DRAKEPERCH ELITE MART"
+building_title = "PTEROS PEAK ELITE MART"
 plaque_short_label = "ELITE MART"
 interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 
@@ -185,7 +185,7 @@ npc_name = "VETERAN LODGE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Veteran Trainer Lodge — Ace challengers hone teams before Rimwatch Camp."] }
+dialogue_by_act = { 1: ["Veteran Trainer Lodge — Ace challengers hone teams before Camp Cretacea."] }
 
 [node name="CitadelHouseCenter" parent="YSortEntities" instance=ExtResource("pf_4")]
 position = Vector2(476, 468)
@@ -231,17 +231,17 @@ z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_directory_sign"
 dialogue_id = "drakeperch_directory_sign"
-npc_name = "DRAKEPERCH SIGN"
+npc_name = "PTEROS PEAK SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["DRAKEPERCH — Southeast Citadel Cliffs • Trial VIII: Warden Draka."] }
+dialogue_by_act = { 1: ["PTEROS PEAK — Southeast Citadel Cliffs • Trial VIII: Warden Ramona."] }
 
 [node name="DrakeperchResearchBoard" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(516, 268)
 z_index = 0
 script = ExtResource("research")
-kiosk_title = "DRAKEPERCH CITADEL QUEST BOARD"
+kiosk_title = "PTEROS PEAK CITADEL QUEST BOARD"
 
 [node name="DrakeperchVeteran" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(336, 336)
@@ -254,7 +254,7 @@ character_role_hint = "flint"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Earn Warden Draka's Apex Emblem here to unlock the skybridge west to Rimwatch Camp!"] }
+dialogue_by_act = { 1: ["Earn Warden Ramona's Apex Emblem here to unlock the skybridge west to Camp Cretacea!"] }
 
 [node name="Ambient_Archaoplume" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(520, 348)

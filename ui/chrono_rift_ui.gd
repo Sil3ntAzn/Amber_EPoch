@@ -1,7 +1,7 @@
 class_name ChronoRiftUI
 extends CanvasLayer
 
-## Obsidian Ossuary — Carved-Bronze Chrono-Rift Portal Selector UI
+## Bone Cathedral — Carved-Bronze Chrono-Rift Portal Selector UI
 ## (res://ui/ChronoRiftUI.tscn & res://ui/chrono_rift_ui.gd)
 ##
 ## Groups all 40 remaining mainline Legendaries & Sub-Legendaries across 4 elemental tiers:
@@ -248,7 +248,7 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.name = "ChronoRiftTitle"
-	title.text = "OBSIDIAN OSSUARY · CHRONO-RIFT PORTAL"
+	title.text = "BONE CATHEDRAL · CHRONO-RIFT PORTAL"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_label(title, 6, Color("#FFE278"))
 	hdr.add_child(title)
@@ -696,16 +696,16 @@ func _refresh_vortex_preview() -> void:
 		]
 	if is_instance_valid(_preview_status_lbl):
 		if not tier_open:
-			var lock_hint := "SEALED — TALK TO ORIN AT KINDLE MUSEUM"
+			var lock_hint := "SEALED — TALK TO BASIL AT KINDLE MUSEUM"
 			match active_tid:
 				"tectonic_rift":
-					lock_hint = "UNLOCK: 1 ACCORD SEAL + TALK TO ORIN (KINDLE MUSEUM)"
+					lock_hint = "UNLOCK: 1 ACCORD SEAL + TALK TO BASIL (KINDLE MUSEUM)"
 				"sky_storm_rift":
-					lock_hint = "UNLOCK: CALIBRATE TECTONIC RIFT WITH ORIN (OSSUARY)"
+					lock_hint = "UNLOCK: CALIBRATE TECTONIC RIFT WITH BASIL (OSSUARY)"
 				"sylvan_guardian_rift":
-					lock_hint = "UNLOCK: CALIBRATE SKY RIFT WITH ORIN (OSSUARY)"
+					lock_hint = "UNLOCK: CALIBRATE SKY RIFT WITH BASIL (OSSUARY)"
 				"cosmic_crown_rift":
-					lock_hint = "UNLOCK: CALIBRATE SYLVAN RIFT WITH ORIN (OSSUARY)"
+					lock_hint = "UNLOCK: CALIBRATE SYLVAN RIFT WITH BASIL (OSSUARY)"
 				"corrupted_rift":
 					lock_hint = "UNLOCK: DEFEAT ETERNATUS IN COSMIC & CROWN RIFT"
 				"canon_domains_rift":

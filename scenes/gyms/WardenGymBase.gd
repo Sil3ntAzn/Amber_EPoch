@@ -2,7 +2,7 @@ class_name WardenGymBase
 extends BuildingInterior
 
 ## Reusable Pokémon-Style Warden Gym Base Class (res://scenes/gyms/WardenGymBase.gd).
-## Shared across all 8 Kindle Isles Apex Trial Gyms:
+## Shared across all 8 Kindle Isles Warden Trial Gyms:
 ##  1. Indoor Elemental Crest Header: hides outdoor weather/sun/raindrop icons in OverworldHUD
 ##     and shows the Gym's Elemental Crest emblem beside the arena title.
 ##  2. Classic Gym Lobby: Trial Guide NPC (type-matchup hint + free Amber Tonic on first visit)
@@ -16,14 +16,14 @@ signal gym_puzzle_reset
 signal gym_guide_gift_claimed(item_id: String)
 
 @export var gym_title: String = "TECTONIC QUARRY GYM"
-@export var gym_subtitle: String = "WARDEN TARO - ROCK / GROUND"
+@export var gym_subtitle: String = "WARDEN MONTY - ROCK / GROUND"
 @export var gym_element: String = "rock"
-@export var warden_display_name: String = "Warden Taro"
+@export var warden_display_name: String = "Warden Monty"
 @export var trial_badge_name: String = "Basalt Emblem"
 @export var guide_gift_item_id: String = "amber_tonic"
 @export var guide_gift_display_name: String = "Amber Tonic"
 @export var guide_type_hint: String = "Water, Grass, and Fighting moves shatter Rock and Ground foes! Push the cracked basalt boulders onto the recessed Amber Plates to raise the stone bridges!"
-@export var prior_challengers: PackedStringArray = PackedStringArray(["Rival Vex"])
+@export var prior_challengers: PackedStringArray = PackedStringArray(["Rival Rory"])
 @export var puzzle_progress_verb: String = "PLATES LOCKED"
 @export var puzzle_cleared_verb: String = "BRIDGES RAISED"
 @export var puzzle_total_switches: int = 3

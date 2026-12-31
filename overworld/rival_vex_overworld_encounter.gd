@@ -1,13 +1,13 @@
 class_name RivalVexOverworldEncounter
 extends Area2D
 
-## Classic Pokémon-style Walk-Up Rival Vex Overworld Encounter
+## Classic Pokémon-style Walk-Up Rival Rory Overworld Encounter
 ## (res://overworld/rival_vex_overworld_encounter.gd).
 ##
 ## Features authentic mainline Pokémon rival choreography synced 1:1 between
 ## 2D (OverworldZone2D) and 3D (HD2DOverworldStage):
 ##   - '!' exclamation alert + CutsceneDirector letterbox + sightline SFX
-##   - Rival Vex visibly walks/jogs up to face the player (full 3D walk cycle!)
+##   - Rival Rory visibly walks/jogs up to face the player (full 3D walk cycle!)
 ##   - Carved basalt-and-amber portrait dialogue box (manual advance + QA auto-advance)
 ##   - Either runs off toward the Lab (morning greeting) or launches a dynamic
 ##     counter-starter Rival Battle with post-battle heal & banter!
@@ -15,8 +15,8 @@ extends Area2D
 ## Supported modes:
 ##   - "basalt_morning_greeting": Pre-starter greeting outside Player's House in Basalt Haven.
 ##   - "basalt_departure_battle": Post-starter 1v1 Rival Battle before leaving Basalt Haven
-##     for Route 1 (transitions into peaceful hometown dialogue outside Vex's House after clear).
-##   - "sparkcrag_boulevard_rematch": Walk-up Act 2 Rival Rematch on Sparkcrag City's Grand Boulevard.
+##     for Route 1 (transitions into peaceful hometown dialogue outside Rory's House after clear).
+##   - "sparkcrag_boulevard_rematch": Walk-up Act 2 Rival Rematch on Galvona City's Grand Boulevard.
 
 signal encounter_started(mode: String)
 signal rival_arrived(mode: String)
@@ -96,7 +96,7 @@ func _ready() -> void:
 	vex_sprite_2d.set_character_role("rival")
 	vex_sprite_2d.set_facing_dir(Vector2.DOWN)
 
-	# Solid talkable collider positioned right at the actor so pressing [E] facing Vex works!
+	# Solid talkable collider positioned right at the actor so pressing [E] facing Rory works!
 	_interact_body = _RivalInteractProxy.new()
 	_interact_body.name = "RivalVexInteractBody"
 	_interact_body.owner_encounter = self
@@ -154,10 +154,10 @@ func is_walkup_trigger_active() -> bool:
 		"basalt_departure_battle":
 			if not bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)):
 				return false
-			# Never ambush the player before they rescue Prof. Von Valencius on Route 1!
+			# Never ambush the player before they rescue Prof. von Valencius on Route 1!
 			if not bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)):
 				return false
-			# Skip redundant Lv. 5 town ambush if Rival Battle #1 was already fought inside Von Valencius's Lab!
+			# Skip redundant Lv. 5 town ambush if Rival Battle #1 was already fought inside von Valencius's Lab!
 			if bool(GameState.get_flag(StoryFlags.DEFEATED_VEX_R1, false)) or GameState.is_trainer_defeated("rival_vex_lab_first"):
 				return false
 			if bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false)):
@@ -187,7 +187,7 @@ func is_walkup_trigger_active() -> bool:
 
 
 func is_post_clear_ambient_mode() -> bool:
-	## Strict single-presence rule: Rival Vex never lingers behind as a duplicate once
+	## Strict single-presence rule: Rival Rory never lingers behind as a duplicate once
 	## an encounter is cleared or before it is story-ready—he moves forward to the next zone!
 	return false
 
@@ -205,7 +205,7 @@ func should_show_alert_cue() -> bool:
 
 
 func get_interact_prompt() -> String:
-	var rname := GameState.get_rival_name() if GameState != null else "Vex"
+	var rname := GameState.get_rival_name() if GameState != null else "Rory"
 	return "Talk to Rival %s" % rname
 
 
@@ -249,7 +249,7 @@ func _physics_process(_delta: float) -> void:
 
 func _is_player_in_unskippable_corridor(ppos: Vector2) -> bool:
 	## Full-width choke-point guard so players can NEVER skirt the edge of a town road
-	## or boulevard to dodge Rival Vex's story walk-up encounter!
+	## or boulevard to dodge Rival Rory's story walk-up encounter!
 	match encounter_mode:
 		"basalt_morning_greeting":
 			# Covers the entire front yard & porch lanes of Player's House (176, 412)
@@ -258,13 +258,13 @@ func _is_player_in_unskippable_corridor(ppos: Vector2) -> bool:
 			# Seals the entire NW Route 1 exit quadrant so you can't sneak around behind the Lab or trees!
 			return ppos.x <= 296.0 and ppos.y <= 246.0
 		"sparkcrag_boulevard_rematch":
-			# Seals Sparkcrag Grand Boulevard South/Plaza, East Caldera exit approach, and North Ashcradle approach!
+			# Seals Galvona Grand Boulevard South/Plaza, East Caldera exit approach, and North Kilnwick approach!
 			var in_plaza := (ppos.x >= 250.0 and ppos.x <= 550.0 and ppos.y >= 304.0 and ppos.y <= 390.0)
 			var heading_east := (ppos.x >= 540.0 and ppos.y >= 190.0 and ppos.y <= 380.0)
 			var heading_north := (ppos.y <= 104.0 and ppos.x >= 300.0 and ppos.x <= 500.0)
 			return in_plaza or heading_east or heading_north
 		"rimwatch_pre_league":
-			# Seals the northern League Ascent approaching Geyserwind Hall's 8-Emblem Gate!
+			# Seals the northern League Ascent approaching Steamworks's 8-Emblem Gate!
 			return ppos.x >= 344.0 and ppos.x <= 488.0 and ppos.y >= 80.0 and ppos.y <= 162.0
 	return false
 
@@ -355,7 +355,7 @@ func _run_choreographed_sequence(walked_into_trigger: bool) -> void:
 				1.88
 			)
 
-	# Face player & Vex toward each other
+	# Face player & Rory toward each other
 	if is_instance_valid(_active_player):
 		var to_vex := actor_2d_pos - _active_player.global_position
 		if to_vex.length() > 1.0:
@@ -365,7 +365,7 @@ func _run_choreographed_sequence(walked_into_trigger: bool) -> void:
 
 	await _wait_sec(0.08 if auto_advance_for_qa else 0.45)
 
-	# 2. Rival Vex walks/jogs right up to face the player!
+	# 2. Rival Rory walks/jogs right up to face the player!
 	if is_instance_valid(_active_player):
 		var player_pos := _active_player.global_position
 		var delta_pv := actor_2d_pos - player_pos
@@ -380,7 +380,7 @@ func _run_choreographed_sequence(walked_into_trigger: bool) -> void:
 		_sync_2d_actor_nodes()
 	rival_arrived.emit(encounter_mode)
 
-	# 3. Play Rival Vex portrait dialogue!
+	# 3. Play Rival Rory portrait dialogue!
 	_lines = _build_encounter_lines()
 	await _play_dialogue_and_wait()
 
@@ -389,7 +389,7 @@ func _run_choreographed_sequence(walked_into_trigger: bool) -> void:
 		if GameState != null:
 			GameState.set_flag(StoryFlags.ACT1_VEX_TOWN_GREETING_DONE, true, false)
 			GameState.set_flag(StoryFlags.ACT1_VEX_OUTSIDE_SEEN, true, false)
-		# Classic Pokémon rival dash up the sunlit garden lane toward Von Valencius's Lab doorway!
+		# Classic Pokémon rival dash up the sunlit garden lane toward von Valencius's Lab doorway!
 		var lab_wps: Array[Vector2] = [
 			Vector2(252.0, actor_2d_pos.y),
 			Vector2(252.0, 286.0),
@@ -462,53 +462,53 @@ func _build_encounter_lines() -> Array[Dictionary]:
 		"basalt_morning_greeting":
 			return [
 				{
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"accent": Color("#FFB84D"),
 					"text": "Still thawing out, %s? That amber tremor rattled half the Basin an hour ago—thought you went extinct!" % p_name,
 				},
 				{
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"accent": Color("#FF8E3C"),
-					"text": "I already checked the Lab, and Prof. Von Valencius isn't even there—his aides say he rushed north onto ROUTE 1! I'll wait at the Lab while you go track him down!",
+					"text": "I already checked the Lab, and Prof. von Valencius isn't even there—his aides say he rushed north onto ROUTE 1! I'll wait at the Lab while you go track him down!",
 				},
 			]
 		"basalt_departure_battle":
 			return [
 				{
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"accent": Color("#FFB84D"),
 					"text": "Hold it, %s. Strutting toward Route 1 with %s like you already own the Basin?" % [p_name, p_starter],
 				},
 				{
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"accent": Color("#FF8E3C"),
-					"text": "My family's old partner vanished when the conduits first cracked. If I'm tracking the Syndicate down, I need a rival worth sharpening against—show me what you've got!",
+					"text": "My family's old partner vanished when the conduits first cracked. If I'm tracking the Society down, I need a rival worth sharpening against—show me what you've got!",
 				},
 			]
 		"sparkcrag_boulevard_rematch":
 			return [
 				{
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"accent": Color("#FFB84D"),
-					"text": "Took you long enough, %s. I already cleared Warden Taro's ring—and I just caught Syndicate scouts hauling stasis crates into that tower." % p_name,
+					"text": "Took you long enough, %s. I already cleared Warden Monty's ring—and I just caught Society scouts hauling stasis crates into that tower." % p_name,
 				},
 				{
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"accent": Color("#FF8E3C"),
-					"text": "If you're marching into Sparkcrag's storm with me, prove your squad won't crumble when Vespera's enforcers strike!",
+					"text": "If you're marching into Galvona's storm with me, prove your squad won't crumble when March's enforcers strike!",
 				},
 			]
 		"rimwatch_pre_league":
 			return [
 				{
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"accent": Color("#FFB84D"),
-					"text": "Eight Apex Emblems, %s—and we actually broke Vespera's Tri-Core Chimera without losing a single soul. I owe you one." % p_name,
+					"text": "Eight Apex Emblems, %s—and we actually broke March's Specimen Zero without losing a single soul. I owe you one." % p_name,
 				},
 				{
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"accent": Color("#FF8E3C"),
-					"text": "No Syndicate left. No stasis cages. Just you, me, and the road to the Epoch Council—let's see who claims the Prime Sovereign crown first!",
+					"text": "No Society left. No stasis cages. Just you, me, and the road to the Epoch Council—let's see who claims the Epoch Champion crown first!",
 				},
 			]
 	return []
@@ -519,29 +519,29 @@ func _build_ambient_chat_lines() -> Array[Dictionary]:
 	if encounter_mode == "rimwatch_pre_league":
 		return [
 			{
-				"speaker": "Rival Vex",
+				"speaker": "Rival Rory",
 				"accent": Color("#FFB84D"),
-				"text": "Don't waste time dawdling at camp—heal at Expedition Med-Bay and meet me at the top of Geyserwind Hall!",
+				"text": "Don't waste time dawdling at camp—heal at Expedition Med-Bay and meet me at the top of Steamworks!",
 			},
 		]
 	if encounter_mode == "sparkcrag_boulevard_rematch":
 		return [
 			{
-				"speaker": "Rival Vex",
+				"speaker": "Rival Rory",
 				"accent": Color("#FFB84D"),
 				"text": "Hmph... don't let one lucky match go to your head. Keep digging—I'll be an era ahead of you by Caldera Flats.",
 			},
 		]
-	var txt := "Route 1 leads north to Ochrebasin's Med-Bay and Warden Taro's forge. Try not to go extinct before I lap you!"
+	var txt := "Route 1 leads north to Ochre Town's Med-Bay and Warden Monty's forge. Try not to go extinct before I lap you!"
 	if act >= 4:
 		txt = "Basalt Haven looks smaller from the top of the Epoch Citadel. Whenever you think you can take my crown again, climb back up."
 	elif act == 3:
 		txt = "Nobody locks a living world in amber and calls it mercy. Meet me at Stormcrest—you're the only other scout fast enough to watch my flank."
 	elif act == 2:
-		txt = "The Obsidian Syndicate thinks they're the apex of these Isles. Let's remind them who actually owns this epoch."
+		txt = "The Preservation Society thinks they're the apex of these Isles. Let's remind them who actually owns this epoch."
 	return [
 		{
-			"speaker": "Rival Vex",
+			"speaker": "Rival Rory",
 			"accent": Color("#FFB84D"),
 			"text": txt,
 		},
@@ -560,7 +560,7 @@ func _resolve_player_starter_name() -> String:
 
 func build_battle_context() -> Dictionary:
 	var vex_sp: String = GameState.resolve_rival_counter_starter() if GameState != null else "finnyx"
-	var rname: String = GameState.get_rival_name() if GameState != null else "Vex"
+	var rname: String = GameState.get_rival_name() if GameState != null else "Rory"
 	var rival_trainer_label: String = "Rival %s" % rname
 	if GameState != null:
 		GameState.rival_starter_id = vex_sp
@@ -852,7 +852,7 @@ func _display_current_line() -> void:
 	if _line_idx < 0 or _line_idx >= _lines.size() or not is_instance_valid(_body_lbl):
 		return
 	var entry: Dictionary = _lines[_line_idx]
-	var raw_spk := str(entry.get("speaker", "RIVAL VEX"))
+	var raw_spk := str(entry.get("speaker", "RIVAL RORY"))
 	_speaker_lbl.text = (GameState.format_story_text(raw_spk) if GameState != null else raw_spk).to_upper()
 	_speaker_lbl.add_theme_color_override("font_color", entry.get("accent", Color("#FFB84D")) as Color)
 	var raw_txt := str(entry.get("text", ""))
@@ -960,7 +960,7 @@ class _RivalInteractProxy extends StaticBody2D:
 		add_child(col)
 
 	func get_interact_prompt() -> String:
-		return "Talk to Rival Vex"
+		return "Talk to Rival Rory"
 
 	func interact(player: OverworldPlayer = null) -> Dictionary:
 		if is_instance_valid(owner_encounter):

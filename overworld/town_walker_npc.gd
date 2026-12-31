@@ -233,21 +233,21 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 const NEIGHBOR_STORIES := {
 	"BasaltNeighborNora": ["side_fourth_footprint", "I set out two bowls each dawn. One for the alley stray, one for that little print on the old tablet. Follow the amber tracks.", "Six tablets, one family. This morning both bowls were empty."],
 	"BasaltCoveNeighbor": ["side_last_ferry", "A ferry used to call here long after the last boat was sold. Ask Pip aboard the Jurassic Mover in Bogstilt.", "The ferry stopped last night. I waved a white cloth and somebody waved back."],
-	"Route1BenchHiker": ["trainer_r1_kian", "That scout's been introducing himself to a tree for half an hour. Give him a minute.", "Kian came sprinting past. Said he'd finally had a real battle. He was grinning so hard he swallowed a bug."],
+	"Route1BenchHiker": ["trainer_r1_kian", "That scout's been introducing himself to a tree for half an hour. Give him a minute.", "Toby came sprinting past. Said he'd finally had a real battle. He was grinning so hard he swallowed a bug."],
 	"OchreGuildDiggerA": ["trainer_r1_rex", "Rex lost another lunch tin. If you see one scuttling along Route 1, don't put your fingers near the latch.", "Trilobug brought back the tins. It kept the spoons. Fair trade."],
 	"OchreMuseumVisitor": ["mover_cup_0", "Bea runs the mill and the first Mover Cup match. Press H here. If you see a cloud of flour, you're in the right place.", "We're dusting the exhibit with Bea's flour. Look where the prints turn back. A big one waited for the little one."],
-	"FernhollowGardener": ["mover_cup_1", "Ivo's birds stole the starter for my sourdough. He says they're nesting on it.", "Six buns hatched this morning. I put a little butter on one and it flew away."],
+	"FernhollowGardener": ["mover_cup_1", "Otis's birds stole the starter for my sourdough. He says they're nesting on it.", "Six buns hatched this morning. I put a little butter on one and it flew away."],
 	"FernhollowBikeFan": ["bike", "I learned to ride on mud. Nice soft landings. Wheelworks here in Fernhollow could use a hand if you're after a bike.", "There's dried mud on your spokes! Press B outside to ride. Take the ramps straight on."],
 	"SparkcragEngineer": ["side_fourth_footprint", "The new grid clicks three times a night. There's a fourth click in the old stone under my workshop.", "I put a gap in the timer. Now the stone gets the last word. The lights haven't flickered in weeks."],
-	"AshcradleCalderaScout": ["trial_03_garrick", "See that updraft? I threw my hat in there on my first patrol. I retire next week. Still waiting.", "Garrick cleared you for Fly. Teach a flying partner at level 25 with H. If you see my hat, it answers to Gladys."],
+	"AshcradleCalderaScout": ["trial_03_garrick", "See that updraft? I threw my hat in there on my first patrol. I retire next week. Still waiting.", "Hector cleared you for Fly. Teach a flying partner at level 25 with H. If you see my hat, it answers to Gladys."],
 	"AshcradleSmithHelper": ["mover_cup_2", "June wants me to test her new kiln bread. I'm fetching the rock hammer.", "I broke a tooth yesterday. Today she made the softest loaf I've ever had. She finally lets the dough rest."],
 	"BogstiltBoardwalkStroller": ["side_last_ferry", "Pip waits here after the last run, listening for his mother's bell. Open the Jurassic Mover with H. Ask him why.", "Pip went home before dusk. First night in years. I stayed to wave the ferry through."],
-	"BogstiltBayouFisher": ["trial_04_soren", "Soren taught my partner to dive. First thing she hauled up was my wedding ring. Second was somebody else's.", "Soren opened Dive in your Field Kit. Train a Water partner to level 17, then dive at Tideglass Cove."],
+	"BogstiltBayouFisher": ["trial_04_soren", "Agatha taught my partner to dive. First thing she hauled up was my wedding ring. Second was somebody else's.", "Agatha opened Dive in your Field Kit. Train a Water partner to level 17, then dive at Port Nautilus."],
 	"TideglassPierSailor": ["side_last_ferry", "Down on the reef, the gold glint is the bell. Come back to the mint buoy. Don't follow any lights that move.", "No more lights beneath the pier. Except on Sundays. She still takes the old crew fishing."],
 	"TideglassMuseumGuest": ["side_fourth_footprint", "I've measured the fossil tracks. Parents walk slower here. I wonder which little one fell behind.", "You found the last slab. See that tiny scuff beside the giant heel? They caught up."],
-	"FrosthearthMountaineerA": ["mover_cup_5", "Lost in a whiteout, I followed a lantern home. All the way down I could hear a child humming.", "Lumi knows the tune. I taught it to her when she was little. She was carrying the lamp for me."],
-	"CycadTreehouseLocal": ["mover_cup_6", "Orin's orchard ripens backwards. Kit's already sold out of tomorrow's jam. Try the Mover Cup for a taste.", "Your jar arrived yesterday. I ate it next week. I owe you an apology sometime last spring."],
-	"DrakeperchDragonTamer": ["mover_cup_7", "I send a postcard from every stop. Sela keeps the ones that come back. I never asked why.", "She stitched them into a map for me. Every last stop, right down to the bench on Route 1."],
+	"FrosthearthMountaineerA": ["mover_cup_5", "Lost in a whiteout, I followed a lantern home. All the way down I could hear a child humming.", "Nellie knows the tune. I taught it to her when she was little. She was carrying the lamp for me."],
+	"CycadTreehouseLocal": ["mover_cup_6", "Basil's orchard ripens backwards. Kit's already sold out of tomorrow's jam. Try the Mover Cup for a taste.", "Your jar arrived yesterday. I ate it next week. I owe you an apology sometime last spring."],
+	"DrakeperchDragonTamer": ["mover_cup_7", "I send a postcard from every stop. Patty keeps the ones that come back. I never asked why.", "She stitched them into a map for me. Every last stop, right down to the bench on Route 1."],
 	"RimwatchTournamentFan": ["side_mover_cup", "A scout in worn boots saved nine seats in the front row. I asked who they're for. He said I'd see.", "A miller, a diver, a conductor... all that way to watch two kids who first met on a dirt road."],
 	"SpliceBattleTourist": ["side_mover_cup", "I used to think you could splice two champions and skip all the losing. My first partner knows better.", "I took Velorix back to that tree on Route 1. This time I remembered every word."],
 }
@@ -273,7 +273,7 @@ func _neighbor_story() -> String:
 
 
 func resolve_active_dialogue() -> Dictionary:
-	# 1. Reflective Era / Worldhearth / Accord Lore Keepers (Frosthearth, Drakeperch, Rimwatch Camp)
+	# 1. Reflective Era / Caldera / Accord Lore Keepers (Whitecap Village, Pteros Peak, Camp Cretacea)
 	if reaction_persona == "lore_keeper" and not lore_myth_id.strip_edges().is_empty():
 		var lore_entry := DialogueDatabase.get_era_lore_entry(lore_myth_id)
 		var lore_lines := PackedStringArray()
@@ -470,15 +470,15 @@ func _get_active_follower_info() -> Dictionary:
 
 func _build_crest_reaction_line(crests: int) -> String:
 	if GameState != null and GameState.is_prime_sovereign:
-		return "Wait—you're the Prime Sovereign of the Kindle Isles! Seeing all 8 Apex Crests shining in %s is unforgettable!" % reactive_town_label
+		return "Wait—you're the Epoch Champion of the Kindle Isles! Seeing all 8 Apex Crests shining in %s is unforgettable!" % reactive_town_label
 	if crests >= 8:
-		return "All 8 Apex Crests gleaming on your case?! %s is rooting for you atop Geyserwind Hall!" % reactive_town_label
+		return "All 8 Apex Crests gleaming on your case?! %s is rooting for you atop Steamworks!" % reactive_town_label
 	if crests >= 5:
 		return "%d Apex Crests already! Word travels fast across the Volcanic Ring—you're practically ready for the Cretaceous cliffs!" % crests
 	if crests >= 2:
 		return "Whoa, %d Apex Crests! %s folk love watching challengers climb the Kindle Isles circuit!" % [crests, reactive_town_label]
 	if crests == 1:
-		return "You've got your first Apex Crest from Warden Taro! Keep that momentum rolling through %s!" % reactive_town_label
+		return "You've got your first Apex Crest from Warden Monty! Keep that momentum rolling through %s!" % reactive_town_label
 	return "Just starting out on the Kindle Isles circuit? Visit the Med-Bay and check our Town Notice Board before challenging the local Warden!"
 
 
@@ -500,6 +500,6 @@ func _build_follower_reaction_line(info: Dictionary) -> String:
 		"velorix":
 			return "Your %s has razor-sharp eyes! You two must fly through route encounters at top speed." % nm
 		"pteravolt":
-			return "Crackling wings on your %s! Even Sparkcrag's wind-wheels hum louder when a storm-glider strolls by." % nm
+			return "Crackling wings on your %s! Even Galvona's wind-wheels hum louder when a storm-glider strolls by." % nm
 		_:
 			return "Your %s looks super bonded with you! A %s-type partner always draws smiles walking through %s." % [nm, ptype, reactive_town_label]

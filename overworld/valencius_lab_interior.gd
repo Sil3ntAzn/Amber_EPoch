@@ -1,13 +1,13 @@
 class_name ValenciusLabInterior
 extends BuildingInterior
 
-## Professor Von Valencius's Paleo-Research Lab (Gen 5 Paleo-Tech Starter Selection).
+## Professor von Valencius's Paleo-Research Lab (Gen 5 Paleo-Tech Starter Selection).
 ## Extends BuildingInterior with:
-##  - Central research console with Professor Von Valencius & Rival Vex
+##  - Central research console with Professor von Valencius & Rival Rory
 ##  - Three glowing basalt-and-titanium Bio-Containment Pedestals (Kindlony, Finnyx, Cycylo)
 ##  - StarterSelectionPopup inspection & cycling UI
 ##  - Full starter claim choreography, instant OverworldFollowerDinosaur spawn,
-##    Rival Vex type-advantaged counter-pick, exit gating, and optional Lv.5 first battle hook
+##    Rival Rory type-advantaged counter-pick, exit gating, and optional Lv.5 first battle hook
 
 signal starter_popup_opened(species_id: String)
 signal starter_claim_sequence_completed(player_starter: String, rival_starter: String)
@@ -136,8 +136,8 @@ func _ready() -> void:
 		and not bool(GameState.get_flag("starter_chosen", false))
 	):
 		show_lab_banner(
-			"RIVAL VEX",
-			"Prof. Von Valencius is cornered on Route 1! Step up to the table (or click any Poké Ball) to choose your partner and hurry back to help him!",
+			"RIVAL RORY",
+			"Prof. von Valencius is cornered on Route 1! Step up to the table (or click any Poké Ball) to choose your partner and hurry back to help him!",
 			Color(1.0, 0.62, 0.28),
 			5.0,
 			"vex"
@@ -291,7 +291,7 @@ func _populate_preset_contents() -> void:
 	lab_partner.sprite_height_m = 0.74
 	lab_partner.position = Vector2(106.0, 118.0)
 	lab_partner.flavor_lines = PackedStringArray([
-		"Prof. Von Valencius's trusty Lab Trilobug is snoozing on a velvet cushion beside the chief research workstation, humming softly like warm amber!",
+		"Prof. von Valencius's trusty Lab Trilobug is snoozing on a velvet cushion beside the chief research workstation, humming softly like warm amber!",
 		"Trilobug curls tighter into its cushion beneath the lab lamp glow — clearly the true supervisor of the Paleo-Research Institute.",
 	])
 	props_root.add_child(lab_partner)
@@ -328,11 +328,11 @@ func _populate_preset_contents() -> void:
 	_attach_box_collider(starter_table, Vector2(100.0, 24.0))
 	props_root.add_child(starter_table)
 
-	# Professor Von Valencius standing clearly visible behind the Starter Console (talking to him before picking opens Starter Choice!)
+	# Professor von Valencius standing clearly visible behind the Starter Console (talking to him before picking opens Starter Choice!)
 	valencius_npc = _ProfValenciusLabNPC.new()
 	valencius_npc.name = "ProfVonValencius"
 	valencius_npc.cast_role = "prof_valencia"
-	valencius_npc.display_name = "Prof. Von Valencius"
+	valencius_npc.display_name = "Prof. von Valencius"
 	(valencius_npc as _ProfValenciusLabNPC).owner_lab = self
 	valencius_npc.position = Vector2(0.0, -44.0)
 	_attach_box_collider(valencius_npc, Vector2(18.0, 14.0))
@@ -358,7 +358,7 @@ func _populate_preset_contents() -> void:
 		props_root.add_child(ped)
 		pedestals[sp_id] = ped
 
-	# 3. Rival Vex waiting nearby to the right of the Starter Console with generous breathing room
+	# 3. Rival Rory waiting nearby to the right of the Starter Console with generous breathing room
 	rival_vex_actor = _LabRivalActor.new()
 	rival_vex_actor.name = "RivalVexActor"
 	rival_vex_actor.position = Vector2(76.0, 8.0)
@@ -604,7 +604,7 @@ func _sync_pedestal_and_rival_states() -> void:
 		var claimed: bool = (chosen and sp_id == p_starter) or (rival_orb_claimed and sp_id == r_starter)
 		ped.set_orb_claimed(claimed, false)
 
-	# Prof. Von Valencius is out on Route 1 until rescued — never appears in two places at once!
+	# Prof. von Valencius is out on Route 1 until rescued — never appears in two places at once!
 	var prof_in_lab := rescue_done or post_rescue_done or rival_defeated
 	if is_instance_valid(valencius_npc):
 		valencius_npc.visible = prof_in_lab
@@ -813,7 +813,7 @@ func _consume_pending_post_battle_dialogue() -> void:
 		return
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
-	var speaker: String = str(pending.get("speaker", "Rival Vex"))
+	var speaker: String = str(pending.get("speaker", "Rival Rory"))
 	var portrait_id: String = str(pending.get("portrait_id", "vex"))
 	var border_col: Color = pending.get("accent_color", Color(1.0, 0.56, 0.24)) as Color
 	for idx in range(lines.size()):
@@ -843,7 +843,7 @@ func run_sera_remote_siphon_tremor(fast_mode: bool = false) -> void:
 	for beat in beats:
 		if fast_mode or auto_advance_for_qa or DisplayServer.get_name() == "headless":
 			show_lab_banner(
-				str(beat.get("speaker", "ADMIN SERA")),
+				str(beat.get("speaker", "DR. WEBB")),
 				str(beat.get("text", "")),
 				beat.get("accent_color", Color(0.20, 0.92, 1.0)) as Color,
 				1.8 if fast_mode else 0.0,
@@ -853,7 +853,7 @@ func run_sera_remote_siphon_tremor(fast_mode: bool = false) -> void:
 				await get_tree().create_timer(0.05).timeout
 		else:
 			await show_lab_dialogue_and_wait(
-				str(beat.get("speaker", "ADMIN SERA")),
+				str(beat.get("speaker", "DR. WEBB")),
 				str(beat.get("text", "")),
 				beat.get("accent_color", Color(0.20, 0.92, 1.0)) as Color,
 				str(beat.get("portrait_id", "sera")),
@@ -894,11 +894,11 @@ func trigger_exit(triggering_player: Node2D = null, perform_scene_change: bool =
 	if _is_choreography_running:
 		return
 
-	# Gate exit once Prof. Von Valencius asked you to grab a starter for Route 1!
+	# Gate exit once Prof. von Valencius asked you to grab a starter for Route 1!
 	if not is_exit_unlocked():
-		var reminder := "Prof. Von Valencius needs your help on Route 1! Pick a partner off the table before leaving!"
+		var reminder := "Prof. von Valencius needs your help on Route 1! Pick a partner off the table before leaving!"
 		BattleSFX.play_cue("cancel", self)
-		show_lab_banner("RIVAL VEX", reminder, Color(1.0, 0.72, 0.22), 2.8, "vex")
+		show_lab_banner("RIVAL RORY", reminder, Color(1.0, 0.72, 0.22), 2.8, "vex")
 		var actor := triggering_player if is_instance_valid(triggering_player) else player
 		if is_instance_valid(actor):
 			actor.global_position.y -= 16.0
@@ -931,8 +931,8 @@ func open_starter_popup(species_id: String, interacting_player: OverworldPlayer 
 			)
 		else:
 			show_lab_banner(
-				"RIVAL VEX",
-				"You already grabbed %s—hurry back north to Route 1 and help Prof. Von Valencius!" % GameState.player_starter_id.capitalize(),
+				"RIVAL RORY",
+				"You already grabbed %s—hurry back north to Route 1 and help Prof. von Valencius!" % GameState.player_starter_id.capitalize(),
 				Color(1.0, 0.62, 0.28),
 				2.6,
 				"vex"
@@ -943,7 +943,7 @@ func open_starter_popup(species_id: String, interacting_player: OverworldPlayer 
 		BattleSFX.play_cue("cancel", self)
 		show_lab_banner(
 			"STARTER TABLE",
-			"Three starter Poké Balls rest on Prof. Von Valencius's table, but he isn't here! Head north onto ROUTE 1 to find the Professor first!",
+			"Three starter Poké Balls rest on Prof. von Valencius's table, but he isn't here! Head north onto ROUTE 1 to find the Professor first!",
 			accent_color,
 			3.8,
 			""
@@ -997,7 +997,7 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 		player.set_movement_locked(true)
 
 	# 0. Align player cleanly in front of their chosen Poké Ball if standing at the front of the table
-	#    (prevents Rival Vex's counter-pick pedestal from ever colliding with the player's spot!)
+	#    (prevents Rival Rory's counter-pick pedestal from ever colliding with the player's spot!)
 	var chosen_ped: _BioContainmentPedestal = pedestals.get(species_id, null) as _BioContainmentPedestal
 	if is_instance_valid(player) and is_instance_valid(chosen_ped):
 		var at_table_front: bool = (
@@ -1049,7 +1049,7 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 	var rescue_already_done := bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false))
 	if not rescue_already_done:
 		await show_lab_dialogue_and_wait(
-			"RIVAL VEX",
+			"RIVAL RORY",
 			"The Professor's still cornered by that wild Velorix on ROUTE 1! Hurry back north with %s and rescue him—I'll wait right here until you get back." % p_name,
 			Color(1.0, 0.56, 0.24),
 			"vex",
@@ -1079,11 +1079,11 @@ func _give_scout_supplies() -> bool:
 
 func _run_post_rescue_lab_ceremony() -> void:
 	## Classic Post-Rescue Lab Ceremony:
-	##   1. Prof. Von Valencius thanks you for rescuing him on Route 1 & officially entrusts your starter
+	##   1. Prof. von Valencius thanks you for rescuing him on Route 1 & officially entrusts your starter
 	##   2. Hands you the Paleodex + 5 Amber Orbs + 3 Potions
-	##   3. Rival Vex (waiting in the Lab) claims the counter-starter Poké Ball & challenges you
-	##   4. Prof. Von Valencius steps in and HEALS your Pokémon to 100% HP FIRST before the battle!
-	##   5. Launches Rival Vex's Lv. 5 Lab Battle cleanly.
+	##   3. Rival Rory (waiting in the Lab) claims the counter-starter Poké Ball & challenges you
+	##   4. Prof. von Valencius steps in and HEALS your Pokémon to 100% HP FIRST before the battle!
+	##   5. Launches Rival Rory's Lv. 5 Lab Battle cleanly.
 	if _is_choreography_running or GameState == null:
 		return
 	_is_choreography_running = true
@@ -1105,7 +1105,7 @@ func _run_post_rescue_lab_ceremony() -> void:
 	GameState.set_flag("rival_vex_starter", rival_sp, false)
 	var r_starter_name := rival_sp.capitalize()
 
-	# 1. Prof. Von Valencius thanks you & officially entrusts your starter!
+	# 1. Prof. von Valencius thanks you & officially entrusts your starter!
 	await show_lab_dialogue_and_wait(
 		"PROF. VON VALENCIUS",
 		"Thanks again for rescuing me out on Route 1, %s! %s already trusts you completely—please keep it as your official partner!" % [p_disp, p_starter_name],
@@ -1129,7 +1129,7 @@ func _run_post_rescue_lab_ceremony() -> void:
 		false
 	)
 
-	# 3. Rival Vex walks over, claims his counter-pick Poké Ball & challenges you!
+	# 3. Rival Rory walks over, claims his counter-pick Poké Ball & challenges you!
 	var rival_ped: _BioContainmentPedestal = pedestals.get(rival_sp, null) as _BioContainmentPedestal
 	if is_instance_valid(rival_vex_actor) and is_instance_valid(rival_ped):
 		var claim_plan := _resolve_rival_claim_target(rival_ped)
@@ -1150,21 +1150,21 @@ func _run_post_rescue_lab_ceremony() -> void:
 				player.set_facing(to_vex.normalized())
 
 	await show_lab_dialogue_and_wait(
-		"RIVAL VEX",
+		"RIVAL RORY",
 		"So you're the rookie who bailed the Professor out on Route 1? %s? Predictable—then I'll claim %s for the apex counter-matchup!" % [p_starter_name, r_starter_name],
 		Color(1.0, 0.52, 0.24),
 		"vex",
 		false
 	)
 	await show_lab_dialogue_and_wait(
-		"RIVAL VEX",
+		"RIVAL RORY",
 		"Now that we both have partners, let's test them right here—battle me, %s!" % p_disp,
 		Color(1.0, 0.52, 0.24),
 		"vex",
 		false
 	)
 
-	# 4. Prof. Von Valencius steps in and HEALS your Pokémon FIRST before the Rival Battle!
+	# 4. Prof. von Valencius steps in and HEALS your Pokémon FIRST before the Rival Battle!
 	await show_lab_dialogue_and_wait(
 		"PROF. VON VALENCIUS",
 		"Hold on a moment, %s! %s's team just battled a wild Velorix on Route 1—let me heal your Pokémon back to full health first so this is a fair match!" % [r_disp, p_disp],
@@ -1192,7 +1192,7 @@ func _run_post_rescue_lab_ceremony() -> void:
 	if auto_save_on_choice:
 		GameState.save_game()
 
-	# 5. Launch Rival Vex's Lv.5 Battle!
+	# 5. Launch Rival Rory's Lv.5 Battle!
 	if trigger_immediate_rival_battle:
 		await _launch_rival_first_battle(player)
 	else:
@@ -1372,7 +1372,7 @@ func build_rival_first_battle_context() -> Dictionary:
 	return {
 		"mode": "trainer",
 		"trainer_id": RIVAL_LAB_TRAINER_ID,
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"is_first_rival_battle": true,
 		"event_flag_to_set": GameState.StoryFlags.DEFEATED_VEX_R1,
 		"party_roster": [rival_mon],
@@ -1392,7 +1392,7 @@ func _launch_rival_first_battle(actor: OverworldPlayer = null) -> void:
 
 
 # ==============================================================================
-# Procedural Lab Props: Bio-Containment Pedestals & Rival Vex Actor
+# Procedural Lab Props: Bio-Containment Pedestals & Rival Rory Actor
 # ==============================================================================
 
 class _BioContainmentPedestal extends StaticBody2D:
@@ -1607,7 +1607,7 @@ class _BiomassExchangeTerminal extends StaticBody2D:
 			OperationSynapseManager.open_biomass_exchange_modal(owner_lab, player_node)
 		else:
 			HD2DDialogueBox.show_quick_dialogue(owner_lab, "BIO-SYNTHESIZER TERMINAL",
-				"Prof. Von Valencius's amber harmonic bio-synthesizer. Once Operation Synapse begins post-Champion, you can synthesize Swarm evolution stones from Rift Biomass right here!", "", player_node)
+				"Prof. von Valencius's amber harmonic bio-synthesizer. Once Operation Synapse begins post-Champion, you can synthesize Swarm evolution stones from Rift Biomass right here!", "", player_node)
 
 
 class _LabCharacterVisual extends Node2D:
@@ -1676,15 +1676,15 @@ class _LabRivalActor extends StaticBody2D:
 			return
 		if not bool(GameState.get_flag("starter_chosen", false)):
 			if bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false)):
-				owner_lab.show_lab_banner("RIVAL VEX", "The Professor's cornered on Route 1?! Grab a Poké Ball off the table and hurry north to help him—I'll wait right here!", Color(1.0, 0.56, 0.24), 4.2, "vex")
+				owner_lab.show_lab_banner("RIVAL RORY", "The Professor's cornered on Route 1?! Grab a Poké Ball off the table and hurry north to help him—I'll wait right here!", Color(1.0, 0.56, 0.24), 4.2, "vex")
 			else:
-				owner_lab.show_lab_banner("RIVAL VEX", "Still no sign of Prof. Von Valencius in here! His aides say he bolted north onto ROUTE 1—go track him down already!", Color(1.0, 0.56, 0.24), 4.2, "vex")
+				owner_lab.show_lab_banner("RIVAL RORY", "Still no sign of Prof. von Valencius in here! His aides say he bolted north onto ROUTE 1—go track him down already!", Color(1.0, 0.56, 0.24), 4.2, "vex")
 		elif not bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)):
-			owner_lab.show_lab_banner("RIVAL VEX", "Don't stand around chatting—go rescue Prof. Von Valencius on ROUTE 1! Once you're back, we're settling who's stronger!", Color(1.0, 0.56, 0.24), 4.2, "vex")
+			owner_lab.show_lab_banner("RIVAL RORY", "Don't stand around chatting—go rescue Prof. von Valencius on ROUTE 1! Once you're back, we're settling who's stronger!", Color(1.0, 0.56, 0.24), 4.2, "vex")
 		elif not GameState.is_trainer_defeated(RIVAL_LAB_TRAINER_ID):
 			owner_lab._run_post_rescue_lab_ceremony()
 		else:
-			owner_lab.show_lab_banner("RIVAL VEX", "Tch—a fluke tremor. I'm heading for Route 1 and Ochrebasin; try not to go extinct trying to catch up!", Color(0.24, 0.90, 1.0), 4.2, "vex")
+			owner_lab.show_lab_banner("RIVAL RORY", "Tch—a fluke tremor. I'm heading for Route 1 and Ochre Town; try not to go extinct trying to catch up!", Color(0.24, 0.90, 1.0), 4.2, "vex")
 
 
 class _BattleManualTerminal extends StaticBody2D:
@@ -1907,6 +1907,6 @@ class _LabAssistantActor extends StaticBody2D:
 			)
 			return
 		BattleSFX.play_cue("confirm", self)
-		var msg := dialogue_lines[_line_idx % dialogue_lines.size()] if not dialogue_lines.is_empty() else "Welcome to Professor Von Valencius's Lab!"
+		var msg := dialogue_lines[_line_idx % dialogue_lines.size()] if not dialogue_lines.is_empty() else "Welcome to Professor von Valencius's Lab!"
 		_line_idx += 1
 		owner_lab.show_lab_banner(speaker_name, msg, Color(0.88, 0.68, 0.28), 3.2)

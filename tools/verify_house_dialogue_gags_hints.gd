@@ -451,7 +451,7 @@ func _test_route1_chonk_hints_and_3d_mirrors() -> void:
 
 
 func _test_amberlink_rotom_3d_mirror() -> void:
-	print("--- [4/6] AMBERLINK HUB: TEAM TALON ROTOM MONITOR 3D MIRROR ---")
+	print("--- [4/6] CENTRAL STATION: PRESERVATION SOCIETY ROTOM MONITOR 3D MIRROR ---")
 	GameState.set_flag("rotom_outpost_caught", false, false)
 	var hub := (load("res://scenes/overworld/amberlink_hub.tscn") as PackedScene).instantiate()
 	add_child(hub)

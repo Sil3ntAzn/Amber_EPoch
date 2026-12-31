@@ -1,7 +1,7 @@
 class_name RelicPlateAppraiserModal
 extends CanvasLayer
 
-## Sera's Carved-Bronze Relic & Arceus Plate Appraiser Modal
+## Webb's Carved-Bronze Relic & Arceus Plate Appraiser Modal
 ## (res://ui/relic_plate_appraiser_modal.gd).
 ## - Tab 1: All 17 Arceus Multitype Plates (flame_plate -> pixie_plate) with Type badge
 ##   and live 3-color Judgment palette preview from MultitypeHelper.
@@ -121,7 +121,7 @@ func _build_ui() -> void:
 	hdr.add_child(hhb)
 
 	var title := Label.new()
-	title.text = "SERA · RELIC & PLATE APPRAISER"
+	title.text = "WEBB · RELIC & PLATE APPRAISER"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", tfnt)
 	title.add_theme_font_size_override("font_size", 6)

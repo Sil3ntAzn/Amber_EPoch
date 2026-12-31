@@ -1,9 +1,9 @@
 {
   "prologue_camp": [
-    {"s": "professor", "expr": "!", "t": "Welcome to Fernhollow Camp, {player}! I am Professor Von Valencius, Keeper of the Seven Strata."},
+    {"s": "professor", "expr": "!", "t": "Welcome to Fernhollow Camp, {player}! I am Professor von Valencius, Keeper of the Seven Strata."},
     {"s": "professor", "t": "Your partner {pip} is already resonating with the golden Epoch Amber beneath these mossy ruins!"},
     {"s": "kael", "expr": "?", "t": "Hey, {player}! Don't tell me you're heading across Fossil-Arch Bridge without testing an Amber DNA Splice first?"},
-    {"s": "kael", "expr": "!", "t": "Me and {rival_pip} are going to recover the Memory Fossils before Dr. Vesper's Syndicate can drill any deeper!"},
+    {"s": "kael", "expr": "!", "t": "Me and {rival_pip} are going to recover the Memory Fossils before Dr. March's Society can drill any deeper!"},
     {"s": "tala", "expr": "♪", "t": "Whenever your pack grows weary, step up to the Thermal Healing Shrine and I'll restore your vitality right away."},
     {"s": "narrator", "t": "TIP: Listen for golden sparkles near roaming Shiny creatures, and inspect the Hidden Grotto on the north cliff wall!"}
   ],

@@ -4,18 +4,18 @@ extends RefCounted
 ## Centralized 3-Act Narrative Script & Overworld Placement Director for Amber Epoch.
 ## Tone: Grounded, mature Pokémon Platinum / Black 2 & White 2 / Infinite Fusion writing.
 ## Concise 2-3 line boxes, zero cartoonish banter, real emotional stakes:
-##  - Act 1 (Triassic Basin — Genesis): Bedroom TV tremors -> Mom gear -> Vex outside ->
-##    Lab starter + Sera remote siphon tremor + Vex 1v1 + Ignisaur Prime roar ->
-##    Route 1 Syndicate Grunts + Vex warning -> Sparkcrag Vespera incognito #1 +
-##    Warden Taro + Vex rematch -> Caldera Flats Aurelius warning + Admin Korr + Ignisaur Prime.
-##  - Act 2 (Jurassic Canopy — Adaptation & The Twist): Canopy Basin Vespera incognito #2 ->
-##    Amberlink Hub Von Valencius confession & Tri-Core logs -> Canopy / Storm-Glass Admin Sera
-##    draining Voltrax Prime -> Plot Twist Cutscene (Vespera drops disguise, unveils Project K-Pg,
-##    and reveals Vex's family partner was her first stasis test subject).
+##  - Act 1 (Triassic Basin — Genesis): Bedroom TV tremors -> Mom gear -> Rory outside ->
+##    Lab starter + Webb remote siphon tremor + Rory 1v1 + Ignisaur Prime roar ->
+##    Route 1 Society Grunts + Rory warning -> Galvona March incognito #1 +
+##    Warden Monty + Rory rematch -> Caldera Flats Ernest warning + Foreman Angus + Ignisaur Prime.
+##  - Act 2 (Jurassic Canopy — Adaptation & The Twist): Canopy Basin March incognito #2 ->
+##    Central Station von Valencius confession & Tri-Core logs -> Canopy / Storm-Glass Dr. Webb
+##    draining Voltrax Prime -> Plot Twist Cutscene (March drops disguise, unveils Project K-Pg,
+##    and reveals Rory's family partner was her first stasis test subject).
 ##  - Act 3 (Cretaceous Highlands — Extinction): Stormcrest Highlands / K-Pg Spire breach ->
-##    2v2 Doubles with Rival Vex vs Admin Korr & Admin Sera -> 3-Phase TRI-CORE CHIMERA climax ->
-##    Tri-Splicer shatters, 3 Titans separate safely, Vespera quietly accepts defeat.
-##  - Finale (Epoch Citadel): Aurelius & Champion Vex twist at Apex Observatory.
+##    2v2 Doubles with Rival Rory vs Foreman Angus & Dr. Webb -> 3-Phase SPECIMEN ZERO climax ->
+##    Tri-Splicer shatters, 3 Titans separate safely, March quietly accepts defeat.
+##  - Finale (Epoch Citadel): Ernest & Champion Rory twist at Apex Observatory.
 
 const COLOR_VALENCIUS := Color(0.24, 0.90, 0.98)
 const COLOR_VEX := Color(1.0, 0.58, 0.24)
@@ -32,7 +32,7 @@ static func get_bedroom_tv_alert_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"PALEO-NET • A tremor shook Triassic Crater at dawn. Residents heard three knocks before the lights went out.",
 		"The Grid was offline for eleven minutes. A fossil in the museum kept tapping the whole time.",
-		"Prof. Von Valencius asks anyone with a recording to bring it to Basalt Haven.",
+		"Prof. von Valencius asks anyone with a recording to bring it to Basalt Haven.",
 	])
 
 
@@ -53,13 +53,13 @@ static func get_lab_sera_tremor_lines() -> Array[Dictionary]:
 			"text": "RELAY 04  /  REMOTE SIPHON DETECTED     •     Audio input: three pulses.",
 		},
 		{
-			"speaker": "ADMIN SERA",
+			"speaker": "DR. WEBB",
 			"portrait_id": "sera",
 			"accent_color": COLOR_SERA,
 			"text": "One starter, two heartbeats. Yours just slowed to match its trainer's. Did you see that, Doctor?",
 		},
 		{
-			"speaker": "ADMIN SERA",
+			"speaker": "DR. WEBB",
 			"portrait_id": "sera",
 			"accent_color": COLOR_SERA,
 			"text": "I can do that for the whole basin. Nobody has to lose another partner. The Triassic relay is ours.",
@@ -68,7 +68,7 @@ static func get_lab_sera_tremor_lines() -> Array[Dictionary]:
 			"speaker": "PROF. VON VALENCIUS",
 			"portrait_id": "valencius",
 			"accent_color": COLOR_VALENCIUS,
-			"text": "Sera, wait! ...She's gone. Your partner picked that rhythm. The Syndicate plans to pick it for every living thing on the Grid.",
+			"text": "Webb, wait! ...She's gone. Your partner picked that rhythm. The Society plans to pick it for every living thing on the Grid.",
 		},
 	]
 
@@ -76,43 +76,43 @@ static func get_lab_sera_tremor_lines() -> Array[Dictionary]:
 static func get_act2_vespera_twist_dialogue() -> Array[Dictionary]:
 	return [
 		{
-			"speaker": "DIRECTOR VESPERA",
+			"speaker": "DR. MARCH",
 			"portrait_id": "vespera",
 			"accent_color": COLOR_VESPERA,
-			"text": "Lower your visor, Sera. They earned the truth—just as Arthur and I earned this ruin thirty years ago.",
+			"text": "Lower your visor, Webb. They earned the truth—just as Arthur and I earned this ruin thirty years ago.",
 		},
 		{
-			"speaker": "RIVAL VEX",
+			"speaker": "RIVAL RORY",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
-			"text": "You...?! That pretentious stranger from Sparkcrag—you're the Syndicate's Director?! Wait—you know Professor Von Valencius?",
+			"text": "Dr. Florence March? You were the woman in Galvona! You run the Society? Wait. How do you know Professor von Valencius?",
 		},
 		{
-			"speaker": "DIRECTOR VESPERA",
+			"speaker": "DR. MARCH",
 			"portrait_id": "vespera",
 			"accent_color": COLOR_VESPERA,
 			"text": "Arthur and I built the Amber Grid together. When its core began to rot, he walked away and called it 'natural.'",
 		},
 		{
-			"speaker": "DIRECTOR VESPERA",
+			"speaker": "DR. MARCH",
 			"portrait_id": "vespera",
 			"accent_color": COLOR_VESPERA,
 			"text": "Extinction is a slow violence, child. Amber does not hurt. Amber does not decay. Project K-Pg will preserve the Isles forever.",
 		},
 		{
-			"speaker": "DIRECTOR VESPERA",
+			"speaker": "DR. MARCH",
 			"portrait_id": "vespera",
 			"accent_color": COLOR_VESPERA,
-			"text": "And Vex—your family's partner wasn't an accident. It was my first stable stasis proof. Still whole. Still painless.",
+			"text": "And Rory—your family's partner wasn't an accident. It was my first stable stasis proof. Still whole. Still painless.",
 		},
 		{
-			"speaker": "RIVAL VEX",
+			"speaker": "RIVAL RORY",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
 			"text": "...You froze it on purpose?! You trapped an apex creature inside glass like a museum trophy and called it MERCY?!",
 		},
 		{
-			"speaker": "ADMIN SERA",
+			"speaker": "DR. WEBB",
 			"portrait_id": "sera",
 			"accent_color": COLOR_SERA,
 			"text": "Conduit Titan telemetry extracted. Specimen volatility nominal. Initiating transfer to K-Pg Spire.",
@@ -123,34 +123,34 @@ static func get_act2_vespera_twist_dialogue() -> Array[Dictionary]:
 static func get_act3_chimera_climax_dialogue() -> Array[Dictionary]:
 	return [
 		{
-			"speaker": "DIRECTOR VESPERA",
+			"speaker": "DR. MARCH",
 			"portrait_id": "vespera",
 			"accent_color": COLOR_VESPERA,
 			"text": "Look out over the crater. Three eras, crumbling back into ash. Give me one honest reason to let them suffer again.",
 		},
 		{
-			"speaker": "ADMIN SERA",
+			"speaker": "DR. WEBB",
 			"portrait_id": "sera",
 			"accent_color": COLOR_SERA,
 			"text": "Director—wait! The Ignition, Conduit, and Extinction cores aren't syncing—the containment shell is cracking—!",
 		},
 		{
-			"speaker": "ADMIN SERA",
+			"speaker": "DR. WEBB",
 			"portrait_id": "sera",
 			"accent_color": COLOR_ALERT,
 			"text": "It's rewriting its own genetic code! My visor can't parse it—get back, it's NOT stable!!",
 		},
 		{
-			"speaker": "RIVAL VEX",
+			"speaker": "RIVAL RORY",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
-			"text": "That thing is tearing itself apart, Vespera! You didn't create an apex—you built an abomination! Don't get in my way—actually, scratch that... flank me and let's shatter it!",
+			"text": "That thing is tearing itself apart, March! You didn't create an apex—you built an abomination! Don't get in my way—actually, scratch that... flank me and let's shatter it!",
 		},
 		{
-			"speaker": "DIRECTOR VESPERA",
+			"speaker": "DR. MARCH",
 			"portrait_id": "vespera",
 			"accent_color": COLOR_VESPERA,
-			"text": "If pain is the price of permanence, let it burn through once and end forever. Awaken—TRI-CORE CHIMERA!",
+			"text": "If pain is the price of permanence, let it burn through once and end forever. Awaken—SPECIMEN ZERO!",
 		},
 	]
 
@@ -276,30 +276,30 @@ static func _add_story_trigger(
 
 
 static func _populate_basalt_haven(zone: OverworldZone2D) -> int:
-	# Rival Vex walk-up encounters (RivalVexMorningGreeting + StoryNPC_VexBasaltHaven) are
-	# mounted directly in scenes/overworld/basalt_haven.tscn so zero duplicate Vex sprites spawn!
-	# Post-Champion Homecoming: Prof. Von Valencius greets the new Prime Sovereign right in front of his Lab!
+	# Rival Rory walk-up encounters (RivalVexMorningGreeting + StoryNPC_VexBasaltHaven) are
+	# mounted directly in scenes/overworld/basalt_haven.tscn so zero duplicate Rory sprites spawn!
+	# Post-Champion Homecoming: Prof. von Valencius greets the new Epoch Champion right in front of his Lab!
 	if GameState == null or (not GameState.is_prime_sovereign and not bool(GameState.get_flag("champion_defeated", false))):
 		return 0
 	var count := 0
 	if _add_story_npc(
 		zone,
 		"StoryNPC_ValenciusHomecoming",
-		"Prof. Von Valencius",
+		"Prof. von Valencius",
 		"valencius",
 		Vector2(396.0, 286.0),
 		COLOR_VALENCIUS,
 		{
 			1: [
-				"Welcome home, Prime Sovereign! The entire village watched your Hall of Epochs triumph over Rival Vex!",
+				"Welcome home, Epoch Champion! The entire village watched your Hall of Epochs triumph over Rival Rory!",
 				"Step inside my Lab immediately—our amber seismographs just spiked with strange purple synaptic tremors from Basalt Chasm, while the Fusion Archipelago ferry and 154 Canon Domains also await!",
 			],
 			3: [
-				"Welcome home, Prime Sovereign! The entire village watched your Hall of Epochs triumph over Rival Vex!",
-				"Step inside my Lab for an urgent Operation Synapse briefing—and check your World Map [M] for the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains!",
+				"Welcome home, Epoch Champion! The entire village watched your Hall of Epochs triumph over Rival Rory!",
+				"Step inside my Lab for an urgent Operation Synapse briefing—and check your World Map [M] for the Fusion Archipelago, Caldera Observatory's sky breaches, and all 154 Canon Domains!",
 			],
 			4: [
-				"Welcome home, Prime Sovereign! Step inside my Lab anytime for Operation Synapse briefings or Rift Biomass evolution stone synthesis—and explore the Fusion Archipelago, Worldhearth Observatory, and Canon Domains!",
+				"Welcome home, Epoch Champion! Step inside my Lab anytime for Operation Synapse briefings or Rift Biomass evolution stone synthesis—and explore the Fusion Archipelago, Caldera Observatory, and Canon Domains!",
 			],
 		}
 	) != null:
@@ -314,13 +314,13 @@ static func _populate_route_1(zone: OverworldZone2D) -> int:
 	if _add_story_npc(
 		zone,
 		"StoryNPC_Route1SyndicateGrunt",
-		"Syndicate Siphoner",
+		"Society Siphoner",
 		"grunt",
 		Vector2(cx - 42.0, cy - 28.0),
 		COLOR_GRUNT,
 		{
 			1: [
-				"Hands off the drill, kid! Admin Sera wants the amber around these tracks left in one piece.",
+				"Hands off the drill, kid! Dr. Webb wants the amber around these tracks left in one piece.",
 				"See the little prints inside the big ones? Two animals, walking in step. We need the whole trail.",
 			],
 			2: [
@@ -329,7 +329,7 @@ static func _populate_route_1(zone: OverworldZone2D) -> int:
 		},
 		{
 			GameState.StoryFlags.PROJECT_KPG_STOPPED: [
-				"The siphon rigs are dead. Guess Vespera's 'mercy' ended up hurting more than it saved...",
+				"The siphon rigs are dead. Guess March's 'mercy' ended up hurting more than it saved...",
 			],
 		},
 		GameState.StoryFlags.ACT1_ROUTE1_GRUNTS_SEEN,
@@ -340,14 +340,14 @@ static func _populate_route_1(zone: OverworldZone2D) -> int:
 	var r1_vex := _add_story_npc(
 		zone,
 		"StoryNPC_Route1VexWarning",
-		"Rival Vex",
+		"Rival Rory",
 		"vex",
 		Vector2(cx + 36.0, cy - 44.0),
 		COLOR_VEX,
 		{
 			1: [
 				"Three taps. My old partner used to knock like that to get me out of bed. Silly, huh? It's just a drill.",
-				"Last one north to Warden Taro's Trial in Ochrebasin gets to clean both our boots!",
+				"Last one north to Warden Monty's Trial in Ochre Town gets to clean both our boots!",
 			],
 			2: [
 				"I timed the drill. It always starts a beat AFTER the tapping. Something down there is calling first.",
@@ -368,7 +368,7 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 	var count := 0
 	var cx := float(zone.map_tiles_w) * 8.0
 	var cy := float(zone.map_tiles_h) * 8.0
-	# 1. Vespera Incognito near the Fossil Monument
+	# 1. March Incognito near the Fossil Monument
 	if _add_story_npc(
 		zone,
 		"StoryNPC_VesperaIncognito1",
@@ -398,33 +398,33 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	# 2. Warden Taro (Seasoned Triassic Fossil-Smith — runs Ochre Basin Basalt Stadium & Sparkcrag Challenger Annex)
+	# 2. Warden Monty (Seasoned Triassic Fossil-Smith — runs Ochre Town Basalt Stadium & Galvona Challenger Annex)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_WardenTaro",
-		"Warden Taro",
+		"Warden Monty",
 		"taro",
 		Vector2(cx + 58.0, cy - 26.0),
 		COLOR_TARO,
 		{
 			1: [
-				"Name's Taro—fossil-smith and Warden of the Basin's First Trial. Whether you face me at Ochre Basin's Basalt Stadium or right here at Sparkcrag's Triassic Annex, bring your sharpest squad.",
-				"See that obsidian skyscraper looming over Sparkcrag's plaza? Regional Director Kael calls it Syndicate infrastructure, yet the basalt beneath our feet groans whenever their capacitors cycle.",
+				"Name's Monty—fossil-smith and Warden of the Basin's First Trial. Whether you face me at Ochre Town's Basalt Stadium or right here at Galvona's Triassic Annex, bring your sharpest squad.",
+				"See that obsidian skyscraper looming over Galvona's plaza? Regional Chief Engineer Briggs calls it Society infrastructure, yet the basalt beneath our feet groans whenever their capacitors cycle.",
 			],
 			2: [
-				"Good work earning the Basalt Emblem. Keep an eye on Obsidian Syndicate HQ right here in Sparkcrag—Kael's tower is feeding power straight up to Supreme Director Vespera's Project K-Pg.",
+				"Good work earning the Basalt Emblem. Keep an eye on Preservation Society HQ right here in Galvona—Briggs's tower is feeding power straight up to Dr. Florence March's Project K-Pg.",
 			],
 			3: [
-				"Stormcrest is glowing red on the horizon. Give Vespera hell for all of us down in the basin.",
+				"Stormcrest is glowing red on the horizon. Give March hell for all of us down in the basin.",
 			],
 			4: [
-				"Prime Sovereign, huh? Swing by the forge or your Basalt Haven Outpost cabin anytime—nothing beats testing steel against a champion.",
+				"Epoch Champion, huh? Swing by the forge or your Basalt Haven Outpost cabin anytime—nothing beats testing steel against a champion.",
 			],
 		}
 	) != null:
 		count += 1
 
-	# 3. Rival Vex Sparkcrag Walk-Up Boulevard Rematch Encounter!
+	# 3. Rival Rory Galvona Walk-Up Boulevard Rematch Encounter!
 	if zone.ysort_entities.get_node_or_null("StoryNPC_VexSparkcrag") == null:
 		var vex_sc := RivalVexOverworldEncounter.new()
 		vex_sc.name = "StoryNPC_VexSparkcrag"
@@ -442,27 +442,27 @@ static func _populate_caldera_flats(zone: OverworldZone2D) -> int:
 	var count := 0
 	var cx := float(zone.map_tiles_w) * 8.0
 	var cy := float(zone.map_tiles_h) * 8.0
-	# 1. Grand Warden Aurelius warning about the fracturing Grid
+	# 1. Grand Warden Ernest warning about the fracturing Grid
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AureliusCaldera",
-		"Grand Warden Aurelius",
+		"Grand Warden Ernest",
 		"aurelius",
 		Vector2(cx - 64.0, cy + 20.0),
 		COLOR_AURELIUS,
 		{
 			1: [
 				"Listen to the basalt groan beneath your boots. The Tri-Era Amber Grid is fracturing along every fault line.",
-				"Admin Korr's relay is agitating Ignisaur Prime inside the crater. Calm the Titan before the basin tears open.",
+				"Foreman Angus's relay is agitating Ignisaur Prime inside the crater. Calm the Titan before the basin tears open.",
 			],
 			2: [
-				"Ignisaur Prime sleeps again, yet Korr fled with pure Ignition DNA. The Syndicate is assembling something unnatural.",
+				"Ignisaur Prime sleeps again, yet Angus fled with pure Ignition DNA. The Society is assembling something unnatural.",
 			],
 			3: [
 				"Three Titans, forced into one vessel... May the Epochs steady your hand at Stormcrest.",
 			],
 			4: [
-				"You and Vex both proved worthy of the Citadel's summit. Come spar at the Battle Dojo whenever you wish.",
+				"You and Rory both proved worthy of the Citadel's summit. Come spar at the Battle Dojo whenever you wish.",
 			],
 		},
 		{},
@@ -470,17 +470,17 @@ static func _populate_caldera_flats(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	# 2. Admin Korr (Scarred Volcanic-Armor Enforcer — fierce loyalty to Vespera)
+	# 2. Foreman Angus (Scarred Volcanic-Armor Enforcer — fierce loyalty to March)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AdminKorrCaldera",
-		"Admin Korr",
+		"Foreman Angus",
 		"korr",
 		Vector2(cx + 48.0, cy - 32.0),
 		COLOR_KORR,
 		{
 			1: [
-				"Ten years ago this caldera collapsed on my crew. The Council wrote us off. Director Vespera pulled me out of the magma herself.",
+				"Ten years ago this caldera collapsed on my crew. The Council wrote us off. Dr. March pulled me out of the magma herself.",
 				"I owe her my life—and I'm taking Ignisaur Prime's Ignition DNA core whether you stand in my way or not!",
 			],
 			2: [
@@ -489,7 +489,7 @@ static func _populate_caldera_flats(zone: OverworldZone2D) -> int:
 		},
 		{
 			GameState.StoryFlags.PROJECT_KPG_STOPPED: [
-				"Vespera surrendered without a word... I still owe her my breath, kid. Even if she was wrong about the Chimera.",
+				"March surrendered without a word... I still owe her my breath, kid. Even if she was wrong about the Chimera.",
 			],
 		}
 	) != null:
@@ -501,27 +501,27 @@ static func _populate_amberlink_hub(zone: OverworldZone2D) -> int:
 	var count := 0
 	var cx := float(zone.map_tiles_w) * 8.0
 	var cy := float(zone.map_tiles_h) * 8.0
-	# Professor Von Valencius honest confession about his past with Vespera
+	# Professor von Valencius honest confession about his past with March
 	if _add_story_npc(
 		zone,
 		"StoryNPC_ValenciusAmberlink",
-		"Prof. Von Valencius",
+		"Prof. von Valencius",
 		"valencius",
 		Vector2(cx - 52.0, cy - 22.0),
 		COLOR_VALENCIUS,
 		{
 			1: [
-				"Amberlink Hub's relays are losing output every week. We're patching a thirty-year-old miracle with borrowed time.",
+				"Central Station's relays are losing output every week. We're patching a thirty-year-old miracle with borrowed time.",
 			],
 			2: [
-				"I should have told you sooner. Vespera wasn't always my enemy—we built the Amber Grid side by side.",
+				"I should have told you sooner. March wasn't always my enemy—we built the Amber Grid side by side.",
 				"When the Grid started failing, she proposed freezing living Titans in permanent stasis. I walked away... and left her alone with the blueprints.",
 			],
 			3: [
 				"I found the decrypted logs—she's attempting a Tri-Core Splice at Stormcrest. Stop her before the Chimera tears itself apart!",
 			],
 			4: [
-				"With Vespera's schematics safely dismantled, we've stabilized clean Tri-Core resonance at Splice Port. Thank you for never giving up.",
+				"With March's schematics safely dismantled, we've stabilized clean Tri-Core resonance at Splice Port. Thank you for never giving up.",
 			],
 		},
 		{},
@@ -535,7 +535,7 @@ static func _populate_canopy_basin(zone: OverworldZone2D) -> int:
 	var count := 0
 	var cx := float(zone.map_tiles_w) * 8.0
 	var cy := float(zone.map_tiles_h) * 8.0
-	# 1. Vespera Incognito #2 — chilling hint about Von Valencius abandoning their research
+	# 1. March Incognito #2 — chilling hint about von Valencius abandoning their research
 	if _add_story_npc(
 		zone,
 		"StoryNPC_VesperaIncognito2",
@@ -545,7 +545,7 @@ static func _populate_canopy_basin(zone: OverworldZone2D) -> int:
 		COLOR_VESPERA,
 		{
 			2: [
-				"How lovely the Jurassic canopy looks before a storm. Arthur Von Valencius used to sketch these ferns while we calculated Grid decay.",
+				"How lovely the Jurassic canopy looks before a storm. Arthur von Valencius used to sketch these ferns while we calculated Grid decay.",
 				"Did he tell you why he abandoned our research? He saw the ending clearly—he simply lacked the courage to stop the clock.",
 			],
 		},
@@ -558,18 +558,18 @@ static func _populate_canopy_basin(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	# 2. Admin Sera draining Voltrax Prime (clinical, detached geneticist)
+	# 2. Dr. Webb draining Voltrax Prime (clinical, detached geneticist)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AdminSeraCanopy",
-		"Admin Sera",
+		"Dr. Webb",
 		"sera",
 		Vector2(cx + 52.0, cy - 28.0),
 		COLOR_SERA,
 		{
 			2: [
 				"Spare me the heroics. Voltrax Prime is an unstable biological capacitor—nothing more than noisy code waiting to be compiled.",
-				"Conduit extraction is at 94%. Once Director Vespera arrives, your little scout crusade ends here.",
+				"Conduit extraction is at 94%. Once Dr. March arrives, your little scout crusade ends here.",
 			],
 			3: [
 				"...At the Spire, my visor readings shattered. That Chimera wasn't code. It looked right through me.",
@@ -583,7 +583,7 @@ static func _populate_canopy_basin(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	# 3. Act 2 Plot Twist Cutscene Trigger (Vespera drops disguise + Vex's family partner reveal!)
+	# 3. Act 2 Plot Twist Cutscene Trigger (March drops disguise + Rory's family partner reveal!)
 	if _add_story_trigger(
 		zone,
 		"StoryTrigger_Act2VesperaTwist",
@@ -610,21 +610,21 @@ static func _populate_stormcrest_highlands(zone: OverworldZone2D) -> int:
 	var count := 0
 	var cx := float(zone.map_tiles_w) * 8.0
 	var cy := float(zone.map_tiles_h) * 8.0
-	# 1. Rival Vex — prideful Act 3 alliance before the 2v2 Doubles clash with Korr & Sera (ONLY visible in Act 3!)
+	# 1. Rival Rory — prideful Act 3 alliance before the 2v2 Doubles clash with Angus & Webb (ONLY visible in Act 3!)
 	var sc_vex := _add_story_npc(
 		zone,
 		"StoryNPC_VexStormcrest",
-		"Rival Vex",
+		"Rival Rory",
 		"vex",
 		Vector2(cx - 42.0, cy + 16.0),
 		COLOR_VEX,
 		{
 			3: [
-				"Hmph... after what Vespera admitted in the Canopy, I almost stormed the Spire solo. Nobody puts a crown on stagnation and gets away with it.",
-				"Korr and Sera are blocking the Tri-Splicer bridge ahead. Don't get the wrong idea—I'm letting you watch my flank only because you're the one scout on these Isles fast enough to keep up.",
+				"Hmph... after what March admitted in the Canopy, I almost stormed the Spire solo. Nobody puts a crown on stagnation and gets away with it.",
+				"Angus and Webb are blocking the Tri-Splicer bridge ahead. Don't get the wrong idea—I'm letting you watch my flank only because you're the one scout on these Isles fast enough to keep up.",
 			],
 			4: [
-				"We broke Vespera's Tri-Splicer cleanly. Climb to the Epoch Citadel when you're ready—I'll claim the throne first and wait for you there.",
+				"We broke March's Tri-Splicer cleanly. Climb to the Epoch Citadel when you're ready—I'll claim the throne first and wait for you there.",
 			],
 		},
 		{},
@@ -635,11 +635,11 @@ static func _populate_stormcrest_highlands(zone: OverworldZone2D) -> int:
 		sc_vex.refresh_story_visibility()
 		count += 1
 
-	# 2. Director Vespera at the K-Pg Spire overlook
+	# 2. Dr. March at the K-Pg Spire overlook
 	if _add_story_npc(
 		zone,
 		"StoryNPC_VesperaStormcrest",
-		"Director Vespera",
+		"Dr. March",
 		"vespera",
 		Vector2(cx + 42.0, cy - 44.0),
 		COLOR_VESPERA,
@@ -664,13 +664,13 @@ static func _populate_drakeperch_summit(zone: OverworldZone2D) -> int:
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AureliusDrakeperch",
-		"Grand Warden Aurelius",
+		"Grand Warden Ernest",
 		"aurelius",
 		Vector2(cx - 48.0, cy - 28.0),
 		COLOR_AURELIUS,
 		{
 			3: [
-				"Beyond Drakeperch lies the Epoch Citadel. First, end Project K-Pg at Stormcrest—the Council cannot stand while the sky bleeds amber.",
+				"Beyond Pteros Peak lies the Epoch Citadel. First, end Project K-Pg at Stormcrest—the Council cannot stand while the sky bleeds amber.",
 			],
 			4: [
 				"You shattered the Tri-Splicer and spared all three Titans. The Epoch Council awaits you across the north skybridge.",
@@ -688,17 +688,17 @@ static func _populate_epoch_citadel_approach(zone: OverworldZone2D) -> int:
 	if _add_story_npc(
 		zone,
 		"StoryNPC_ValenciusCitadel",
-		"Prof. Von Valencius",
+		"Prof. von Valencius",
 		"valencius",
 		Vector2(cx - 44.0, cy + 20.0),
 		COLOR_VALENCIUS,
 		{
 			3: [
-				"Four Epoch Councilors—Kaelen, Lyra, Vance, and Petra—stand between you and the Apex Observatory.",
-				"Vex went through those doors twenty minutes ago. They looked calmer than I've ever seen them.",
+				"Four Epoch Councilors—Magnus, Pearl, Hugo, and Dot—stand between you and the Apex Observatory.",
+				"Rory went through those doors twenty minutes ago. They looked calmer than I've ever seen them.",
 			],
 			4: [
-				"Prime Sovereign! Check your World Map [M]—the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains at Obsidian Ossuary (including Megalo Tower's blinding prism signal!) now answer your call.",
+				"Epoch Champion! Check your World Map [M]—the Fusion Archipelago, Caldera Observatory's sky breaches, and all 154 Canon Domains at the Bone Cathedral (including Megalo Tower's blinding prism signal!) now answer your call.",
 				"Oh—and return to my Basalt Haven Lab soon! My amber seismographs just logged an alien telepathic tremor beneath Basalt Chasm... and rumor says legends like Alder, Cynthia, and a scholar named Volo have arrived across the Isles!",
 			],
 		}
@@ -709,58 +709,58 @@ static func _populate_epoch_citadel_approach(zone: OverworldZone2D) -> int:
 
 static func _populate_ochrebasin_live(zone: OverworldZone2D) -> int:
 	var count := 0
-	# 1. Prof. Ginkgo (Kindle Museum Curator & Von Valencius's lifelong mentor — classic Oak/Elm pairing!)
+	# 1. Prof. Buckland (Kindle Museum Curator & von Valencius's lifelong mentor — classic Oak/Elm pairing!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_ProfGinkgoOchre",
-		"Prof. Ginkgo",
+		"Prof. Buckland",
 		"relic_appraiser",
 		Vector2(264.0, 286.0),
 		COLOR_VALENCIUS,
 		{
 			1: [
-				"Aha—one of Arthur Von Valencius's new Basalt Haven scouts! I'm Professor Ginkgo, Curator of Kindle Museum and Arthur's old paleontology mentor.",
-				"I run the museum restoration wing while Arthur monitors the Amber Grid. Once you earn Warden Taro's Basalt Emblem, bring any Ancient Fossils you unearth straight to Kindle Museum!",
+				"Aha—one of Arthur von Valencius's new Basalt Haven scouts! I'm Professor Buckland, Curator of Kindle Museum and Arthur's old paleontology mentor.",
+				"I run the museum restoration wing while Arthur monitors the Amber Grid. Once you earn Warden Monty's Basalt Emblem, bring any Ancient Fossils you unearth straight to Kindle Museum!",
 			],
 			2: [
-				"Arthur sent word that the Obsidian Syndicate is tapping Jurassic amber conduits. Keep bringing restored fossils to Kindle Museum—history remembers who protected it.",
+				"Arthur sent word that the Preservation Society is tapping Jurassic amber conduits. Keep bringing restored fossils to Kindle Museum—history remembers who protected it.",
 			],
 			3: [
-				"Supreme Director Vespera used to visit my fossil archives with Arthur thirty years ago. Never imagined she'd try freezing an entire region in stasis...",
+				"Dr. Florence March used to visit my fossil archives with Arthur thirty years ago. Never imagined she'd try freezing an entire region in stasis...",
 			],
 			4: [
-				"Prime Sovereign! Kindle Museum's Trophy Wing gleams brighter than ever—drop by anytime to inspect your Accord Seals or test your mettle against Archivist Orin's records!",
+				"Epoch Champion! Kindle Museum's Trophy Wing gleams brighter than ever—drop by anytime to inspect your Accord Seals or test your mettle against Archivist Basil's records!",
 			],
 		}
 	) != null:
 		count += 1
 
-	# 2. Warden Taro welcoming challengers outside Basalt Stadium (classic Pokémon Gym Leader exterior greeting!)
+	# 2. Warden Monty welcoming challengers outside Basalt Stadium (classic Pokémon Gym Leader exterior greeting!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_WardenTaroOchre",
-		"Warden Taro",
+		"Warden Monty",
 		"taro",
 		Vector2(262.0, 178.0),
 		COLOR_TARO,
 		{
 			1: [
-				"Welcome to Ochre Basin, rookie! I'm Warden Taro of Basalt Stadium. Rival Vex already stormed through my quarry doors ten minutes ago.",
+				"Welcome to Ochre Town, rookie! I'm Warden Monty of Basalt Stadium. Rival Rory already stormed through my quarry doors ten minutes ago.",
 				"Rest up at the Med-Bay, grab berries by the oasis, and step inside Basalt Stadium whenever you're ready to test your mettle against Triassic Rock & Fire!",
 			],
 			2: [
-				"Good fire in your eyes! With the Basalt Emblem on your rig, head south to Fernhollow for Warden Mirei's Hydro-Volt Trial—or west into Sparkcrag City!",
+				"Good fire in your eyes! With the Basalt Emblem on your rig, head south to Fernhollow for Warden Winnie's Hydro-Volt Trial—or west into Galvona City!",
 			],
 			3: [
-				"All the Basin Wardens felt that tremor from Worldhearth. March north to Rimwatch Camp once you hold all eight emblems—we'll be there to see you off!",
+				"All the Basin Wardens felt that tremor from Caldera. March north to Camp Cretacea once you hold all eight emblems—we'll be there to see you off!",
 			],
 		},
 		{
 			"cleared_trial_01_taro": [
-				"You earned the Basalt Emblem cleanly, scout! Next up is Warden Mirei's Hydro-Volt Arena in Fernhollow—and watch your back around Sparkcrag's Obsidian Syndicate HQ!",
+				"You earned the Basalt Emblem cleanly, scout! Next up is Warden Winnie's Hydro-Volt Arena in Fernhollow—and watch your back around Galvona's Preservation Society HQ!",
 			],
 			"is_prime_sovereign": [
-				"From rookie challenger at Basalt Stadium to Prime Sovereign of the Kindle Isles! Swing by your Basalt Haven Outpost cabin anytime for a rematch chat!",
+				"From rookie challenger at Basalt Stadium to Epoch Champion of the Kindle Isles! Swing by your Basalt Haven Outpost cabin anytime for a rematch chat!",
 			],
 		}
 	) != null:
@@ -770,57 +770,57 @@ static func _populate_ochrebasin_live(zone: OverworldZone2D) -> int:
 
 static func _populate_fernhollow_live(zone: OverworldZone2D) -> int:
 	var count := 0
-	# 1. Warden Mirei (Trial #2 Hydro-Volt Warden greeting challengers on the North-Bank promenade!)
+	# 1. Warden Winnie (Trial #2 Hydro-Volt Warden greeting challengers on the North-Bank promenade!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_WardenMireiFernhollow",
-		"Warden Mirei",
+		"Warden Winnie",
 		"warden_mirei",
 		Vector2(410.0, 194.0),
 		Color(0.98, 0.88, 0.24),
 		{
 			1: [
-				"Welcome across the emerald river! I'm Warden Mirei, keeper of Fernhollow's Hydro-Volt Arena—Trial #2 of the Apex Circuit.",
+				"Welcome across the emerald river! I'm Warden Winnie, keeper of Fernhollow's Hydro-Volt Arena—Trial #2 of the Apex Circuit.",
 				"Our river turbines channel Triassic water into crisp Electric & Steel resonance. Help Master Cog with his Paleo-Bike downstairs, then come challenge my circuit!",
 			],
 			2: [
-				"That Volt Emblem suits you well! Keep your guard up in Ashcradle and Sparkcrag—Obsidian Syndicate scouts were poking around our east bridge earlier.",
+				"That Volt Emblem suits you well! Keep your guard up in Kilnwick and Galvona—Preservation Society scouts were poking around our east bridge earlier.",
 			],
 			3: [
-				"Project K-Pg won't freeze this river. Push on to Drakeperch and show the Epoch Council what our Triassic circuit forged!",
+				"Project K-Pg won't freeze this river. Push on to Pteros Peak and show the Epoch Council what our Triassic circuit forged!",
 			],
 		},
 		{
 			"apex_trial_2_cleared": [
-				"Sharp voltage control—you earned the Volt Emblem! The eastern bridge gate is open now, and Sparkcrag City's metro towers await to the northwest.",
+				"Sharp voltage control—you earned the Volt Emblem! The eastern bridge gate is open now, and Galvona City's metro towers await to the northwest.",
 			],
 		}
 	) != null:
 		count += 1
 
-	# 2. Admin Petra (Syndicate Excavation Admin — Act 1 recon foreshadowing Sparkcrag HQ & Ashcradle Foundry!)
+	# 2. Excavator Dot (Society Excavation Admin — Act 1 recon foreshadowing Galvona HQ & Kilnwick Foundry!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AdminPetraFernhollow",
-		"Admin Petra",
+		"Excavator Dot",
 		"admin_petra",
 		Vector2(576.0, 288.0),
 		Color(0.96, 0.64, 0.22),
 		{
 			1: [
-				"Hmph... another Basalt Haven scout sniffing around Fernhollow? I'm Admin Petra—Excavation Lead for the Obsidian Syndicate.",
-				"Our Talon Unit handles street errands, while Regional Director Kael and I drill straight for the Basin's real Accord cores. Stay out of Sparkcrag Sanctum and Ashcradle Foundry if you know what's good for you.",
+				"Hmph... another Basalt Haven scout sniffing around Fernhollow? I'm Excavator Dot—Excavation Lead for the Preservation Society.",
+				"Our Talon Unit handles street errands, while Regional Chief Engineer Briggs and I drill straight for the Basin's real Accord cores. Stay out of Galvona Sanctum and Kilnwick Foundry if you know what's good for you.",
 			],
 			2: [
-				"Still chasing my drill rigs across the Triassic? Regional Director Kael already moved our Rift-Capacitor schematics up toward Ashcradle Foundry and Worldhearth!",
+				"Still chasing my drill rigs across the Triassic? Regional Chief Engineer Briggs already moved our Grand Synchronizer schematics up toward Kilnwick Foundry and Caldera!",
 			],
 			3: [
-				"After what happened at Stormcrest and Worldhearth... maybe Director Kael and Supreme Director Vespera both pushed the bedrock too far.",
+				"After what happened at Stormcrest and Caldera... maybe Chief Engineer Briggs and Dr. Florence March both pushed the bedrock too far.",
 			],
 		},
 		{
 			GameState.StoryFlags.PROJECT_KPG_STOPPED: [
-				"The excavation rigs are powered down. Oh, and if you climb Geyserwind Hall—don't confuse me with Epoch Councilor Petra! Different woman, tougher wall.",
+				"The excavation rigs are powered down. Oh, and if you climb Steamworks—don't confuse me with Epoch Councilor Dot! Different woman, tougher wall.",
 			],
 		}
 	) != null:
@@ -830,27 +830,27 @@ static func _populate_fernhollow_live(zone: OverworldZone2D) -> int:
 
 static func _populate_ashcradle_live(zone: OverworldZone2D) -> int:
 	var count := 0
-	# 1. Grand Warden Aurelius (Act 1->2 transition mentor warning about the fracturing Amber Grid)
+	# 1. Grand Warden Ernest (Act 1->2 transition mentor warning about the fracturing Amber Grid)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AureliusAshcradle",
-		"Grand Warden Aurelius",
+		"Grand Warden Ernest",
 		"aurelius",
 		Vector2(364.0, 282.0),
 		COLOR_AURELIUS,
 		{
 			1: [
-				"Listen to Ashcradle's forge vents groaning beneath the magma moat. The Tri-Era Amber Grid is fracturing along every fault line.",
-				"Conquer Warden Garrick's Caldera Arena on the northwest ridge—and watch for Admin Korr and Director Kael's crews tapping geothermal veins.",
+				"Listen to Kilnwick's forge vents groaning beneath the magma moat. The Tri-Era Amber Grid is fracturing along every fault line.",
+				"Conquer Warden Hector's Caldera Arena on the northwest ridge—and watch for Foreman Angus and Chief Engineer Briggs's crews tapping geothermal veins.",
 			],
 			2: [
-				"Warden Garrick's Caldera Emblem opens the marsh road north to Bogstilt. Seek Professor Von Valencius there—he carries a truth about the Grid's founding you must hear.",
+				"Warden Hector's Caldera Emblem opens the marsh road north to Bogstilt. Seek Professor von Valencius there—he carries a truth about the Grid's founding you must hear.",
 			],
 			3: [
-				"Both Kael's Rift-Capacitor and Vespera's Tri-Splicer threaten the entire archipelago. Steady your bond for the Cretaceous climb.",
+				"Both Briggs's Grand Synchronizer and March's Tri-Splicer threaten the entire archipelago. Steady your bond for the Cretaceous climb.",
 			],
 			4: [
-				"Ashcradle's forge burns calm once more, Prime Sovereign. The Accord holds thanks to you and Rival Vex.",
+				"Kilnwick's forge burns calm once more, Epoch Champion. The Accord holds thanks to you and Rival Rory.",
 			],
 		},
 		{},
@@ -858,29 +858,29 @@ static func _populate_ashcradle_live(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	# 2. Admin Korr (Connecting Kael's Foundry & Vespera's Ignition DNA extraction!)
+	# 2. Foreman Angus (Connecting Briggs's Foundry & March's Ignition DNA extraction!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AdminKorrAshcradle",
-		"Admin Korr",
+		"Foreman Angus",
 		"korr",
 		Vector2(436.0, 266.0),
 		COLOR_KORR,
 		{
 			1: [
-				"Ten years ago this caldera collapsed on my crew, and only Supreme Director Vespera pulled me out of the ash.",
-				"While Director Kael runs the Foundry's Rift-Capacitor, I'm securing pure Ignition DNA for Vespera's Project K-Pg. Stay off our vents, kid!",
+				"Ten years ago this caldera collapsed on my crew, and only Dr. Florence March pulled me out of the ash.",
+				"While Chief Engineer Briggs runs the Foundry's Grand Synchronizer, I'm securing pure Ignition DNA for March's Project K-Pg. Stay off our vents, kid!",
 			],
 			2: [
-				"We already pulled the Ignition readings we needed from the caldera. Admin Sera and Director Vespera are waiting deeper in the Jurassic Basin!",
+				"We already pulled the Ignition readings we needed from the caldera. Dr. Webb and Dr. March are waiting deeper in the Jurassic Basin!",
 			],
 			3: [
-				"Vespera's Spire is live above the highlands. If you try to stop Project K-Pg, you'll have to go through Sera and me together!",
+				"March's Spire is live above the highlands. If you try to stop Project K-Pg, you'll have to go through Webb and me together!",
 			],
 		},
 		{
 			GameState.StoryFlags.PROJECT_KPG_STOPPED: [
-				"Vespera laid down her coat without a word... I still owe her my breath, kid. Even if she was wrong about the Chimera.",
+				"March laid down her coat without a word... I still owe her my breath, kid. Even if she was wrong about the Chimera.",
 			],
 		}
 	) != null:
@@ -890,28 +890,28 @@ static func _populate_ashcradle_live(zone: OverworldZone2D) -> int:
 
 static func _populate_bogstilt_live(zone: OverworldZone2D) -> int:
 	var count := 0
-	# Prof. Von Valencius honest Act 2 confession about co-founding the Amber Grid with Vespera!
+	# Prof. von Valencius honest Act 2 confession about co-founding the Amber Grid with March!
 	if _add_story_npc(
 		zone,
 		"StoryNPC_ValenciusBogstilt",
-		"Prof. Von Valencius",
+		"Prof. von Valencius",
 		"valencius",
 		Vector2(416.0, 276.0),
 		COLOR_VALENCIUS,
 		{
 			1: [
 				"Bogstilt's marsh relays are losing harmonic output every week. We're patching a thirty-year-old miracle on borrowed time.",
-				"Face Warden Soren across the north cypress pier, then push east toward Tideglass Cove and Frosthearth.",
+				"Face Warden Agatha across the north cypress pier, then push east toward Port Nautilus and Whitecap Village.",
 			],
 			2: [
-				"I should have told you back in Basalt Haven. Supreme Director Vespera wasn't always my enemy—she and I built the Amber Grid side by side thirty years ago.",
-				"When the Grid began decaying naturally, she proposed freezing the Titans in permanent stasis. I walked away... and left her alone with the Tri-Core blueprints. Watch yourself in Tideglass Cove and Frosthearth!",
+				"I should have told you back in Basalt Haven. Dr. Florence March wasn't always my enemy—she and I built the Amber Grid side by side thirty years ago.",
+				"When the Grid began decaying naturally, she proposed freezing the Titans in permanent stasis. I walked away... and left her alone with the Tri-Core blueprints. Watch yourself in Port Nautilus and Whitecap Village!",
 			],
 			3: [
-				"I decrypted the remaining Tri-Core logs—Vespera's forcing Ignition, Conduit, and Extinction together at Stormcrest while Kael overloads Worldhearth! Stop them before the Isles fracture!",
+				"I decrypted the remaining Tri-Core logs—March's forcing Ignition, Conduit, and Extinction together at Stormcrest while Briggs overloads Caldera! Stop them before the Isles fracture!",
 			],
 			4: [
-				"With Vespera's Tri-Splicer dismantled cleanly, clean harmonic splicing thrives at Splice Port. Thank you for proving ancient and modern species can endure together!",
+				"With March's Tri-Splicer dismantled cleanly, clean harmonic splicing thrives at Splice Port. Thank you for proving ancient and modern species can endure together!",
 			],
 		},
 		{},
@@ -923,7 +923,7 @@ static func _populate_bogstilt_live(zone: OverworldZone2D) -> int:
 
 static func _populate_tideglass_cove_live(zone: OverworldZone2D) -> int:
 	var count := 0
-	# Stranger in Obsidian (Vespera Incognito #2 — eerie foreshadowing beside the Sea-Glass Fountain!)
+	# Stranger in Obsidian (March Incognito #2 — eerie foreshadowing beside the Sea-Glass Fountain!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_VesperaIncognitoTideglass",
@@ -936,8 +936,8 @@ static func _populate_tideglass_cove_live(zone: OverworldZone2D) -> int:
 				"Sea-glass is merely broken stone worn smooth by centuries of tide. Tell me... is erosion truly kinder than preservation?",
 			],
 			2: [
-				"How bright Tideglass Cove looks before a storm. Arthur Von Valencius used to sketch these reefs while we calculated Amber Grid decay.",
-				"Did he tell you why he abandoned our research? He saw the ending clearly—he simply lacked the resolve to stop the clock. We shall speak plainly in Frosthearth.",
+				"How bright Port Nautilus looks before a storm. Arthur von Valencius used to sketch these reefs while we calculated Amber Grid decay.",
+				"Did he tell you why he abandoned our research? He saw the ending clearly—he simply lacked the resolve to stop the clock. We shall speak plainly in Whitecap Village.",
 			],
 			3: [
 				"No more masks between us, child. Every era fears the meteor—only Project K-Pg has the will to lock the sky in gold before it falls.",
@@ -959,24 +959,24 @@ static func _populate_tideglass_cove_live(zone: OverworldZone2D) -> int:
 
 static func _populate_frosthearth_live(zone: OverworldZone2D) -> int:
 	var count := 0
-	# 1. Admin Sera (Clinical Syndicate geneticist running Conduit telemetry in Frosthearth!)
+	# 1. Dr. Webb (Clinical Society geneticist running Conduit telemetry in Whitecap Village!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AdminSeraFrosthearth",
-		"Admin Sera",
+		"Dr. Webb",
 		"sera",
 		Vector2(384.0, 296.0),
 		COLOR_SERA,
 		{
 			1: [
-				"Frosthearth's permafrost preserves amber conductivity at 99.4% efficiency. You're early, Basalt Haven scout.",
+				"Whitecap Village's permafrost preserves amber conductivity at 99.4% efficiency. You're early, Basalt Haven scout.",
 			],
 			2: [
 				"Spare me the heroics. The Conduit Titan is an unstable biological capacitor—noisy genetic code waiting to be compiled.",
-				"Conduit extraction is at 94%. Step toward the central bonfire square and Director Vespera will explain the rest herself.",
+				"Conduit extraction is at 94%. Step toward the central bonfire square and Dr. March will explain the rest herself.",
 			],
 			3: [
-				"...At the Spire, my visor telemetry shattered. That Tri-Core Chimera wasn't code. It looked straight through me.",
+				"...At the Spire, my visor telemetry shattered. That Specimen Zero wasn't code. It looked straight through me.",
 			],
 		},
 		{
@@ -1013,23 +1013,23 @@ static func _populate_frosthearth_live(zone: OverworldZone2D) -> int:
 
 static func _populate_cycad_spire_live(zone: OverworldZone2D) -> int:
 	var count := 0
-	# 1. Warden Orin (Trial VII Canopy Warden — explicitly notes cousin Archivist Orin at Kindle Museum!)
+	# 1. Warden Basil (Trial VII Canopy Warden — explicitly notes cousin Archivist Basil at Kindle Museum!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_WardenOrinCycad",
-		"Warden Orin",
+		"Warden Basil",
 		"warden_orin",
 		Vector2(576.0, 198.0),
 		Color(0.32, 0.92, 0.46),
 		{
 			1: [
-				"Welcome high into the Mother-Cycad boughs! I'm Warden Orin of Trial VII. People mix me up with my cousin Archivist Orin over at Kindle Museum—he studies dried fossils while I tend living Cretaceous canopy!",
+				"Welcome high into the Mother-Cycad boughs! I'm Warden Basil of Trial VII. People mix me up with my cousin Archivist Basil over at Kindle Museum—he studies dried fossils while I tend living Cretaceous canopy!",
 			],
 			2: [
-				"My cousin Archivist Orin wrote from Kindle Museum saying a Basalt Haven scout has been lighting up the Accord Plaques. Climb into my Canopy Arena when you're ready for Trial VII!",
+				"My cousin Archivist Basil wrote from Kindle Museum saying a Basalt Haven scout has been lighting up the Accord Plaques. Climb into my Canopy Arena when you're ready for Trial VII!",
 			],
 			3: [
-				"My cousin Archivist Orin sent warning from Kindle Museum—Admin Voss's drones were scanning our Fuse Crucible Lab to the northwest. Earn my Canopy Emblem, then march south to Warden Draka in Drakeperch!",
+				"My cousin Archivist Basil sent warning from Kindle Museum—Engineer Watts's drones were scanning our Fuse Crucible Lab to the northwest. Earn my Canopy Emblem, then march south to Warden Ramona in Pteros Peak!",
 			],
 		},
 		{
@@ -1040,28 +1040,28 @@ static func _populate_cycad_spire_live(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	# 2. Admin Voss (Syndicate Grid Admin — Act 2/3 recon before Geyserwind Hall & Worldhearth Descent!)
+	# 2. Engineer Watts (Society Grid Admin — Act 2/3 recon before Steamworks & Caldera Descent!)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AdminVossCycad",
-		"Admin Voss",
+		"Engineer Watts",
 		"admin_voss",
 		Vector2(304.0, 276.0),
 		Color(0.30, 0.85, 1.0),
 		{
 			1: [
-				"Storm-grid harmonics along Cycad Spire read 18% above baseline. Move along, scout.",
+				"Storm-grid harmonics along Cycadia read 18% above baseline. Move along, scout.",
 			],
 			2: [
-				"Admin Voss, Obsidian Syndicate Storm-Grid Division. Cycad Spire's Fuse Crucible confirms our calculations—next stop is Geyserwind Hall's wind turbines for Director Kael's Rift-Capacitor.",
+				"Engineer Watts, Preservation Society Storm-Grid Division. Cycadia's Fuse Crucible confirms our calculations—next stop is Steamworks's wind turbines for Chief Engineer Briggs's Grand Synchronizer.",
 			],
 			3: [
-				"Every megawatt from Geyserwind feeds Worldhearth Descent. Bring Rival Vex if you like—neither of you will breach my Steel-Storm vanguard!",
+				"Every megawatt from Geyserwind feeds Caldera Descent. Bring Rival Rory if you like—neither of you will breach my Steel-Storm vanguard!",
 			],
 		},
 		{
 			GameState.StoryFlags.PROJECT_KPG_STOPPED: [
-				"All capacitor relays stand offline. You dismantled both Director Kael's grid and Vespera's Spire... impressive calculation.",
+				"All capacitor relays stand offline. You dismantled both Chief Engineer Briggs's grid and March's Spire... impressive calculation.",
 			],
 		}
 	) != null:
@@ -1077,20 +1077,20 @@ static func _populate_rimwatch_camp_live(zone: OverworldZone2D) -> int:
 	if _add_story_npc(
 		zone,
 		"StoryNPC_WardenTaroSendoff",
-		"Warden Taro",
+		"Warden Monty",
 		"taro",
 		Vector2(354.0, 220.0),
 		COLOR_TARO,
 		{
 			1: [
-				"Eight Apex Emblems gleaming on your rig! From your first bout in Ochre Basin to the rim of Geyserwind Hall—all eight Wardens are proud to send you up that ridge!",
+				"Eight Apex Emblems gleaming on your rig! From your first bout in Ochre Town to the rim of Steamworks—all eight Wardens are proud to send you up that ridge!",
 			],
 			3: [
-				"Eight Apex Emblems gleaming on your rig! From your first bout in Ochre Basin to the rim of Geyserwind Hall—all eight Wardens are proud to send you up that ridge!",
-				"Rival Vex is waiting just ahead along the north pass before Inspector Hal's Accord Gate. Give 'em everything you've got!",
+				"Eight Apex Emblems gleaming on your rig! From your first bout in Ochre Town to the rim of Steamworks—all eight Wardens are proud to send you up that ridge!",
+				"Rival Rory is waiting just ahead along the north pass before Inspector Hal's Accord Gate. Give 'em everything you've got!",
 			],
 			4: [
-				"Prime Sovereign! Seeing our first challenger conquer all four Epoch Councilors and Rival Vex made every Warden on the Isles cheer!",
+				"Epoch Champion! Seeing our first challenger conquer all four Epoch Councilors and Rival Rory made every Warden on the Isles cheer!",
 			],
 		}
 	) != null:
@@ -1099,20 +1099,20 @@ static func _populate_rimwatch_camp_live(zone: OverworldZone2D) -> int:
 	if _add_story_npc(
 		zone,
 		"StoryNPC_WardenDrakaSendoff",
-		"Warden Draka",
+		"Warden Ramona",
 		"warden_draka",
 		Vector2(478.0, 220.0),
 		Color(1.0, 0.84, 0.30),
 		{
 			1: [
-				"You broke my Dragon-Steel line in Drakeperch and earned the eighth emblem. Now show Councilors Kaelen, Lyra, Vance, and Petra what true Apex resolve looks like!",
+				"You broke my Dragon-Steel line in Pteros Peak and earned the eighth emblem. Now show Councilors Magnus, Pearl, Hugo, and Dot what true Apex resolve looks like!",
 			],
 			3: [
-				"You broke my Dragon-Steel line in Drakeperch and earned the eighth emblem. Now show Councilors Kaelen, Lyra, Vance, and Petra what true Apex resolve looks like!",
+				"You broke my Dragon-Steel line in Pteros Peak and earned the eighth emblem. Now show Councilors Magnus, Pearl, Hugo, and Dot what true Apex resolve looks like!",
 				"Heal at East Med-Bay and cook at the campfire before crossing Inspector Hal's gate—the Epoch Council accepts no shortcuts.",
 			],
 			4: [
-				"You stand at the peak of the Kindle Isles, Prime Sovereign. Next, seek the Sky-Spine Pillar in Drakeperch and the Solar-Amber Ziggurat in Cycad Spire!",
+				"You stand at the peak of the Kindle Isles, Epoch Champion. Next, seek the Sky-Spine Pillar in Pteros Peak and the Solar-Amber Ziggurat in Cycadia!",
 			],
 		}
 	) != null:
@@ -1125,27 +1125,27 @@ static func _populate_drakeperch_live(zone: OverworldZone2D) -> int:
 	if _add_story_npc(
 		zone,
 		"StoryNPC_AureliusDrakeperchLive",
-		"Grand Warden Aurelius",
+		"Grand Warden Ernest",
 		"aurelius",
 		Vector2(416.0, 232.0),
 		COLOR_AURELIUS,
 		{
 			1: [
-				"Welcome to Drakeperch, young challenger. Conquer Warden Draka inside the Apex Arena to the northwest to claim your final Apex Emblem.",
+				"Welcome to Pteros Peak, young challenger. Conquer Warden Ramona inside the Apex Arena to the northwest to claim your final Apex Emblem.",
 			],
 			2: [
-				"Warden Draka's Dragon & Steel vault tests every lesson from Basalt Haven to Cycad Spire. Claim her emblem, then march west to Rimwatch Camp.",
+				"Warden Ramona's Dragon & Steel vault tests every lesson from Basalt Haven to Cycadia. Claim her emblem, then march west to Camp Cretacea.",
 			],
 			3: [
-				"Beyond Drakeperch lies Rimwatch Camp and Geyserwind Hall. Claim Warden Draka's eighth Apex Emblem and prove you are ready for the Epoch Council!",
+				"Beyond Pteros Peak lies Camp Cretacea and Steamworks. Claim Warden Ramona's eighth Apex Emblem and prove you are ready for the Epoch Council!",
 			],
 		},
 		{
 			"epoch_citadel_unlocked": [
-				"Eight Apex Emblems—magnificent! Cross west into Rimwatch Camp and present your emblems to Inspector Hal at the north Accord Gate. The Epoch Council awaits you in Geyserwind Hall!",
+				"Eight Apex Emblems—magnificent! Cross west into Camp Cretacea and present your emblems to Inspector Hal at the north Accord Gate. The Epoch Council awaits you in the Steamworks!",
 			],
 			"is_prime_sovereign": [
-				"Prime Sovereign! Seeing you and Vex push each other past every limit has ushered in a brighter Epoch. Whenever you want a true rematch, find me in the Battle Dojo!",
+				"Epoch Champion! Seeing you and Rory push each other past every limit has ushered in a brighter Epoch. Whenever you want a true rematch, find me in the Battle Dojo!",
 			],
 		}
 	) != null:
@@ -1158,26 +1158,26 @@ static func _populate_geyserwind_hall_live(zone: OverworldZone2D) -> int:
 	if _add_story_npc(
 		zone,
 		"StoryNPC_ValenciusGeyserwind",
-		"Prof. Von Valencius",
+		"Prof. von Valencius",
 		"valencius",
 		Vector2(422.0, 336.0),
 		COLOR_VALENCIUS,
 		{
 			1: [
-				"You made it all the way to Geyserwind Hall! Four Epoch Councilors—Kaelen, Lyra, Vance, and Petra—stand inside the Apex League Chamber ahead.",
-				"Vex went through those doors twenty minutes ago. They looked calmer and more focused than I've ever seen them.",
+				"You made it all the way to the Steamworks! Four Epoch Councilors—Magnus, Pearl, Hugo, and Dot—stand inside the Apex League Chamber ahead.",
+				"Rory went through those doors twenty minutes ago. They looked calmer and more focused than I've ever seen them.",
 			],
 			2: [
 				"Heal at the East Summit Shrine and visit the West Accord Sanctum before stepping inside—once you challenge your first Councilor, the Med-Bay Nurse locks healing until your run finishes!",
 			],
 			3: [
-				"Four Epoch Councilors—Kaelen, Lyra, Vance, and Petra—stand between you and the Apex Observatory inside Geyserwind Hall.",
-				"Vex went through those doors twenty minutes ago. They looked calmer than I've ever seen them. Give them everything you've learned since Basalt Haven!",
+				"Four Epoch Councilors—Magnus, Pearl, Hugo, and Dot—stand between you and the Apex Observatory inside the Steamworks.",
+				"Rory went through those doors twenty minutes ago. They looked calmer than I've ever seen them. Give them everything you've learned since Basalt Haven!",
 			],
 		},
 		{
 			"is_prime_sovereign": [
-				"Prime Sovereign! Check your World Map [M]—the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains at Obsidian Ossuary (including Megalo Tower!) now answer your call!",
+				"Epoch Champion! Check your World Map [M]—the Fusion Archipelago, Caldera Observatory's sky breaches, and all 154 Canon Domains at the Bone Cathedral (including Megalo Tower!) now answer your call!",
 				"Return to Basalt Haven soon—Mom and the whole village are waiting to celebrate, and legends like Cynthia, Red, Blue, Steven, Alder, and Volo now roam the Isles!",
 			],
 		}

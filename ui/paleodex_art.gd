@@ -10,17 +10,17 @@ const SPECIES_HABITATS: Dictionary = {
 	"tidalyx":           "Amber Atoll / Basalt Reef",
 	"cycylo":            "Cycad Trail / Fernhollow",
 	"verdalo":           "Fernwood Canopy / Ancient Grove",
-	"velorix":           "Ochre Basin / Obsidian Crags",
+	"velorix":           "Ochre Town / Obsidian Crags",
 	"ankylith":          "Amber Spine Pass / Quarry Slopes",
 	"pteravolt":         "Storm-Glass Lattice / High Peaks",
 	"tricerock":         "Ochre Quarry / Canyon Mesa",
 	"spinosurge":        "Cretaceous Delta / Abyssal Coast",
-	"cryodon":           "Frosthearth Ridge / Glacial Trench",
-	"ignition_fossil":   "Worldhearth Caldera (Triassic)",
+	"cryodon":           "Whitecap Village Ridge / Glacial Trench",
+	"ignition_fossil":   "Great Caldera (Triassic)",
 	"conduit_fossil":    "Storm-Glass Spire (Jurassic)",
 	"extinction_fossil": "K-Pg Crater Rim (Cretaceous)",
 	"microrapt":         "Cycad Trail / Sunlit Underbrush",
-	"trilobug":          "Ochre Basin / Shale Banks",
+	"trilobug":          "Ochre Town / Shale Banks",
 	"archaoplume":       "Fernwood Canopy / Cliff Roosts",
 	"sapshell":          "Bogstilt Marsh / Amber Hollows",
 	"amberglow":         "Amber Spine Cavern / Dusk Glades",
@@ -56,7 +56,7 @@ static func get_species_habitat(species_id: String, types: Array, era_tag: Strin
 		"rock", "ground":
 			return "Ochre Quarry / Amber Spine Pass"
 		"ice":
-			return "Frosthearth / Glacial Trench"
+			return "Whitecap Village / Glacial Trench"
 		"steel":
 			return "Obsidian Spire / Basalt Faults"
 		"bug":

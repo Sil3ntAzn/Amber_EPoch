@@ -882,7 +882,7 @@ func _build_evolution_chain_text(species_id: String, is_caught: bool) -> String:
 	var sp := species_id.strip_edges().to_lower()
 	if sp == AmbreeEvolutionDB.BASE_SPECIES_ID:
 		return (
-			"EVO: ANCESTOR POKEMON -> 18 LINEAGES (STONES, ITEMS, TIME, FRIENDSHIP & WORLDHEARTH)"
+			"EVO: ANCESTOR POKEMON -> 18 LINEAGES (STONES, ITEMS, TIME, FRIENDSHIP & CALDERA)"
 			if is_caught else
 			"EVO: AMBREE -> 18 BRANCHING LINEAGES"
 		)

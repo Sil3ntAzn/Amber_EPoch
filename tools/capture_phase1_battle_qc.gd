@@ -64,7 +64,7 @@ func _run() -> void:
 		"is_simulated_bout": true,
 		"trial_id": "trial_01_taro",
 		"trainer_id": "phase1_qc_warden",
-		"trainer_name": "Warden Taro",
+		"trainer_name": "Warden Monty",
 		"party_roster": [enemy_ace],
 		"arena_theme": "volcanic_cavern",
 		"hazard_preset_id": "caldera_vents",
@@ -125,10 +125,10 @@ func _run() -> void:
 			"prize_total": 2400,
 			"portrait_species_id": "finnyx",
 			"portrait_shiny": false,
-			"trainer_name": "Warden Taro",
+			"trainer_name": "Warden Monty",
 			"trainer_quote": "Sharp parries and clean Tag-In momentum—what a bout!",
 		}
-		arena._present_victory_panel("Warden Taro was defeated! Your squad controlled the tempo!", 0.0, "★ VICTORY! ★")
+		arena._present_victory_panel("Warden Monty was defeated! Your squad controlled the tempo!", 0.0, "★ VICTORY! ★")
 		await _wait_frames(8)
 		await _snap("%s_02_victory_telemetry.png" % _tag)
 

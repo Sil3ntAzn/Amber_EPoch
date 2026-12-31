@@ -309,13 +309,13 @@ func _run() -> void:
 		if STARTER_FAMILY.has(sp):
 			vex_starters += 1
 		if GameState.get_species_data(sp).is_empty() or BW2SpriteAtlas.get_species_texture(sp) == null:
-			bad_npc_species.append("Vex->%s" % sp)
+			bad_npc_species.append("Rory->%s" % sp)
 	obs.free()
 
 	_assert_ok(bad_npc_starters.is_empty(), "ZERO Amber Epoch starter species on all route, Warden, Council, Dojo, Lounge, Mess Hall & Tower NPCs", "bad=%s" % str(bad_npc_starters))
 	_assert_ok(bad_npc_species.is_empty(), "100% of audited NPC species resolve cleanly in GameState + BW2SpriteAtlas", "bad=%s" % str(bad_npc_species))
-	_assert_ok(curve_ok, "Strict monotonic Apex Trial level curve across Trials 1-8", ", ".join(curve_trace))
-	_assert_ok(vex_ros.size() == 6 and vex_starters == 1, "Champion Vex has 6 unique mons with strictly 1 signature evolved counter-starter ace", "size=%d starters=%d" % [vex_ros.size(), vex_starters])
+	_assert_ok(curve_ok, "Strict monotonic Warden Trial level curve across Trials 1-8", ", ".join(curve_trace))
+	_assert_ok(vex_ros.size() == 6 and vex_starters == 1, "Champion Rory has 6 unique mons with strictly 1 signature evolved counter-starter ace", "size=%d starters=%d" % [vex_ros.size(), vex_starters])
 
 	# ==========================================================================
 	# 4. UNIFIED PROFESSOR PORTRAIT & NAME CHECK
@@ -427,10 +427,10 @@ func _run() -> void:
 
 	_assert_ok(missing_integrations.is_empty(), "All 7 Superboss Champions & 5 Static POI Portals integrated into new iconic towns", "missing=%s" % str(missing_integrations))
 	_assert_ok(bad_superboss_battles.is_empty(), "All 6 overworld Superboss NPCs launch 6-mon Champion dialogue/battles & all 5 walk-in POI portals open cleanly", "bad=%s" % str(bad_superboss_battles))
-	_assert_ok(ambush_ok and villa_exit.ends_with("tideglass_cove.tscn"), "CynthiaVilla triggers live Grand Piano ambush & exits cleanly to Tideglass Cove")
-	_assert_ok(miss_pins.is_empty() and min_sep >= 20.0, "WorldMapUI shows Amberlink Hub, Drakeperch Pinnacle & all 7 Superboss pins with >= 20w separation", "miss=%s min_sep=%.2fw" % [str(miss_pins), min_sep])
+	_assert_ok(ambush_ok and villa_exit.ends_with("tideglass_cove.tscn"), "CynthiaVilla triggers live Grand Piano ambush & exits cleanly to Port Nautilus")
+	_assert_ok(miss_pins.is_empty() and min_sep >= 20.0, "WorldMapUI shows Central Station, Pteros Peak Pinnacle & all 7 Superboss pins with >= 20w separation", "miss=%s min_sep=%.2fw" % [str(miss_pins), min_sep])
 	_assert_ok(bool(ft_cyn.get("ok", false)) and str(ft_cyn.get("scene_path", "")).ends_with("CynthiaVilla.tscn"), "WorldMapUI direct fast-travel warps straight into CynthiaVilla.tscn", str(ft_cyn))
-	_assert_ok(has_al_pop and has_dp_pop, "Expedition Kindle Map ([M]) includes Amberlink Hub & Drakeperch Pinnacle + updated Champion/Static facilities")
+	_assert_ok(has_al_pop and has_dp_pop, "Expedition Kindle Map ([M]) includes Central Station & Pteros Peak Pinnacle + updated Champion/Static facilities")
 
 	print("----------------------------------------------------------------------")
 	print("POLISH & CONSISTENCY VERIFICATION: %d passed | %d failed" % [_passed, _failed])

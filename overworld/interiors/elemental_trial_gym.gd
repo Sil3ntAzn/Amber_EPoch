@@ -1,15 +1,15 @@
 class_name ElementalTrialGym
 extends "res://scenes/gyms/WardenGymBase.gd"
 
-## Full Classic Pokémon-Style Distinct Elemental Gym Controller for Apex Trials #2-#8!
+## Full Classic Pokémon-Style Distinct Elemental Gym Controller for Warden Trials #2-#8!
 ## Spacious 480x544 (15m x 17m) halls where NO TWO GYMS share the same floorplan or mechanic:
-##  - Gym #2 (Mirei): 3-Chamber Copper Laser-Gate Labyrinth (switches open Red/Blue sub-gates!)
-##  - Gym #3 (Garrick): Volcanic Magma Islands connected by retractable Iron Drawbridges!
-##  - Gym #4 (Soren): Asymmetrical Zig-Zagging Cypress Stilt-Boardwalk Bayou Alchemy Maze!
-##  - Gym #5 (Yara): Crystal Turquoise Lagoon with 4 Tide Sluice Locks & Rising Pearl Bridges!
-##  - Gym #6 (Cael): TRUE Pokémon Sliding-Ice Skating Rink with Snow-Boulder Bumpers & Aurora Prisms!
-##  - Gym #7 (Orin): Celadon/Eterna Living Botanical Hedge Labyrinth & 4 Solar Mirrors!
-##  - Gym #8 (Draka): Split-Wing Dragon Cathedral bridged by Saffron/Blackthorn-style Epoch Warp Pads!
+##  - Gym #2 (Winnie): 3-Chamber Copper Laser-Gate Labyrinth (switches open Red/Blue sub-gates!)
+##  - Gym #3 (Hector): Volcanic Magma Islands connected by retractable Iron Drawbridges!
+##  - Gym #4 (Agatha): Asymmetrical Zig-Zagging Cypress Stilt-Boardwalk Bayou Alchemy Maze!
+##  - Gym #5 (Marina): Crystal Turquoise Lagoon with 4 Tide Sluice Locks & Rising Pearl Bridges!
+##  - Gym #6 (Ingrid): TRUE Pokémon Sliding-Ice Skating Rink with Snow-Boulder Bumpers & Aurora Prisms!
+##  - Gym #7 (Basil): Celadon/Eterna Living Botanical Hedge Labyrinth & 4 Solar Mirrors!
+##  - Gym #8 (Ramona): Split-Wing Dragon Cathedral bridged by Saffron/Blackthorn-style Epoch Warp Pads!
 ## Every Gym includes 4 unique Gym Trainers with [!] sightlines, Trial Guide Clyde, Lobby Fan & Mascot!
 
 signal elemental_switch_toggled(switch_id: String, solved_count: int, total_count: int, ordered_reset: bool)
@@ -37,9 +37,9 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{ "id": "gate_west_pass", "pos": Vector2(-84.0, 33.0), "size": Vector2(18.0, 64.0), "kind": "laser", "color": Color("#FF3850"), "unlock_by": ["sw_west"] },
 			{ "id": "gate_east_pass", "pos": Vector2(84.0, 33.0),  "size": Vector2(18.0, 64.0), "kind": "laser", "color": Color("#24D4FF"), "unlock_by": ["sw_east"] },
 		],
-		"guide_hint": "Ground moves short-circuit Warden Mirei's Electric & Steel squad! Flip the West & East Substation Breakers to drop the colored laser doors into the Central Dynamo, then hit the North Fuse!",
+		"guide_hint": "Ground moves short-circuit Warden Winnie's Electric & Steel squad! Flip the West & East Substation Breakers to drop the colored laser doors into the Central Dynamo, then hit the North Fuse!",
 		"wrong_order_msg": "Flip the West and East Substation Breakers to unlock the Central Dynamo Fuse!",
-		"solved_msg": "KA-CHUNK! All three Volt Breakers locked in harmony — the high-voltage barrier before Warden Mirei powered down!",
+		"solved_msg": "KA-CHUNK! All three Volt Breakers locked in harmony — the high-voltage barrier before Warden Winnie powered down!",
 		"trainers": [
 			{
 				"id": "gym2_volt_tech_dax", "name": "Circuit Tech Dax", "role": "paleo_tech_guy",
@@ -52,7 +52,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym2_volt_ace_kira", "name": "Coil Ace Kira", "role": "scout_female",
 				"pos": Vector2(170.0, 134.0), "facing": Vector2.LEFT, "sight": 60.0, "prize": 720,
 				"roster": [{ "species_id": "luxio", "level": 18 }, { "species_id": "voltorb", "level": 19 }],
-				"intro": ["Warden Mirei wired this East Capacitor Wing herself — ready for high voltage?"],
+				"intro": ["Warden Winnie wired this East Capacitor Wing herself — ready for high voltage?"],
 				"defeat": ["Clean ground-out! Hit the East Breaker to drop the blue laser door to the center!"],
 			},
 			{
@@ -66,8 +66,8 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym2_volt_spark_lex", "name": "Surge Ace Lex", "role": "ace_trainer",
 				"pos": Vector2(156.0, -40.0), "facing": Vector2.LEFT, "sight": 58.0, "prize": 780,
 				"roster": [{ "species_id": "pteravolt", "level": 19 }, { "species_id": "electabuzz", "level": 20 }],
-				"intro": ["Only trainers who master the whole circuit stand before Warden Mirei!"],
-				"defeat": ["Electrifying battle! Throw the Central Dynamo Fuse to open Mirei's dais!"],
+				"intro": ["Only trainers who master the whole circuit stand before Warden Winnie!"],
+				"defeat": ["Electrifying battle! Throw the Central Dynamo Fuse to open Winnie's dais!"],
 			},
 		],
 	},
@@ -97,15 +97,15 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{ "subgate_id": "bridge_west_lava", "blocks_rect": Rect2(-198.0, -18.0, 68.0, 36.0) },
 			{ "subgate_id": "bridge_east_lava", "blocks_rect": Rect2(130.0, -18.0, 68.0, 36.0) },
 		],
-		"guide_hint": "Water and Ground moves quench Warden Garrick's Caldera Fire & Ground team! Cross onto the West & East Volcanic Islands to turn the Forge Valves and lower the iron drawbridges across the magma!",
+		"guide_hint": "Water and Ground moves quench Warden Hector's Caldera Fire & Ground team! Cross onto the West & East Volcanic Islands to turn the Forge Valves and lower the iron drawbridges across the magma!",
 		"wrong_order_msg": "Turn the West, East, and North Forge Valves to vent the molten gate!",
-		"solved_msg": "HSSSS-CLANG! All three Caldera Valves vented — the molten forge gate receded before Warden Garrick!",
+		"solved_msg": "HSSSS-CLANG! All three Caldera Valves vented — the molten forge gate receded before Warden Hector!",
 		"trainers": [
 			{
 				"id": "gym3_forge_smith_tor", "name": "Forge Smith Tor", "role": "ruin_maniac",
 				"pos": Vector2(-176.0, 120.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 980,
 				"roster": [{ "species_id": "torkoal", "level": 25 }, { "species_id": "velorix", "level": 26 }],
-				"intro": ["Feel the magma rise! Only trainers tempered in volcanic heat reach Warden Garrick!"],
+				"intro": ["Feel the magma rise! Only trainers tempered in volcanic heat reach Warden Hector!"],
 				"defeat": ["You cooled my forge! Crank the West Anvil Valve ahead to lower the iron drawbridge!"],
 			},
 			{
@@ -126,8 +126,8 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym3_forge_iron_marv", "name": "Anvil Guard Marv", "role": "dojo_master",
 				"pos": Vector2(154.0, -64.0), "facing": Vector2.LEFT, "sight": 56.0, "prize": 1120,
 				"roster": [{ "species_id": "camerupt", "level": 27 }, { "species_id": "torkoal", "level": 28 }],
-				"intro": ["Warden Garrick's hammer rings loudest at the summit! Show me your fire!"],
-				"defeat": ["Tempered like folded steel! Warden Garrick awaits atop the Caldera Dais."],
+				"intro": ["Warden Hector's hammer rings loudest at the summit! Show me your fire!"],
+				"defeat": ["Tempered like folded steel! Warden Hector awaits atop the Caldera Dais."],
 			},
 		],
 	},
@@ -150,9 +150,9 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			Rect2(-238.0, -118.0, 194.0, 36.0),# NW lagoon corner
 		],
 		"subgates": [],
-		"guide_hint": "Electric, Ground, and Psychic moves cut through Warden Soren's Water & Poison lineup! Follow the winding cypress boardwalks and stir the 3 Alchemy Vats in exact order: SW AMETHYST (#1) -> NE EMERALD (#2) -> NW AMBER (#3)!",
+		"guide_hint": "Electric, Ground, and Psychic moves cut through Warden Agatha's Water & Poison lineup! Follow the winding cypress boardwalks and stir the 3 Alchemy Vats in exact order: SW AMETHYST (#1) -> NE EMERALD (#2) -> NW AMBER (#3)!",
 		"wrong_order_msg": "POOF! The marsh brew curdled! Stir the Alchemy Vats in order: SW AMETHYST (#1) -> NE EMERALD (#2) -> NW AMBER (#3)!",
-		"solved_msg": "The bioluminescent mist cleared! All three Bayou Vats harmonized and opened the pier to Warden Soren!",
+		"solved_msg": "The bioluminescent mist cleared! All three Bayou Vats harmonized and opened the pier to Warden Agatha!",
 		"trainers": [
 			{
 				"id": "gym4_mire_alch_bren", "name": "Bayou Brewer Bren", "role": "splicer_geek",
@@ -179,8 +179,8 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym4_mire_apoth_vera", "name": "Apothecary Vera", "role": "ace_trainer",
 				"pos": Vector2(-78.0, -40.0), "facing": Vector2.RIGHT, "sight": 54.0, "prize": 1440,
 				"roster": [{ "species_id": "crobat", "level": 35 }, { "species_id": "tentacruel", "level": 36 }],
-				"intro": ["Warden Soren brews remedies for the entire basin — let's measure your resilience!"],
-				"defeat": ["Balanced and bold! Once the 3rd vat glows, Soren awaits across the north bridge."],
+				"intro": ["Warden Agatha brews remedies for the entire basin — let's measure your resilience!"],
+				"defeat": ["Balanced and bold! Once the 3rd vat glows, Agatha awaits across the north bridge."],
 			},
 		],
 	},
@@ -209,22 +209,22 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{ "subgate_id": "bridge_west_coral", "blocks_rect": Rect2(-240.0, -14.0, 126.0, 74.0) },
 			{ "subgate_id": "bridge_east_coral", "blocks_rect": Rect2(114.0, -14.0, 126.0, 74.0) },
 		],
-		"guide_hint": "Grass and Electric moves make waves against Warden Yara's Marine Water team! Turn the SW & SE Coral Sluices to raise the sunken pearl bridges across the lagoon, then lock both northern Tide Locks!",
+		"guide_hint": "Grass and Electric moves make waves against Warden Marina's Marine Water team! Turn the SW & SE Coral Sluices to raise the sunken pearl bridges across the lagoon, then lock both northern Tide Locks!",
 		"wrong_order_msg": "Unlock all 4 Lagoon Sluice Locks to calm the tidal barrier!",
-		"solved_msg": "WHOOSH! All four Coral Sluices aligned — the crystal tide calmed and opened the diving pier to Warden Yara!",
+		"solved_msg": "WHOOSH! All four Coral Sluices aligned — the crystal tide calmed and opened the diving pier to Warden Marina!",
 		"trainers": [
 			{
 				"id": "gym5_reef_diver_kai", "name": "Reef Diver Kai", "role": "scout_male",
 				"pos": Vector2(-92.0, 96.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 1620,
 				"roster": [{ "species_id": "lanturn", "level": 41 }, { "species_id": "nautilore", "level": 42 }],
-				"intro": ["Dive right in! Tideglass Lagoon's currents sweep away unprepared challengers!"],
+				"intro": ["Dive right in! Nautilus Lagoon's currents sweep away unprepared challengers!"],
 				"defeat": ["You rode that wave cleanly! Turn the SW Sluice to raise the western coral bridge."],
 			},
 			{
 				"id": "gym5_reef_swimmer_marina", "name": "Lagoon Ace Marina", "role": "ace_trainer",
 				"pos": Vector2(92.0, 96.0), "facing": Vector2.LEFT, "sight": 58.0, "prize": 1680,
 				"roster": [{ "species_id": "starmie", "level": 42 }, { "species_id": "vaporeon", "level": 43 }],
-				"intro": ["Warden Yara trained us beneath these marble arches — let's test your surf form!"],
+				"intro": ["Warden Marina trained us beneath these marble arches — let's test your surf form!"],
 				"defeat": ["Splendid splash! Crank the SE Coral Sluice to raise the eastern bridge too."],
 			},
 			{
@@ -232,14 +232,14 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"pos": Vector2(-118.0, -56.0), "facing": Vector2.DOWN, "sight": 56.0, "prize": 1720,
 				"roster": [{ "species_id": "kingdra", "level": 42 }, { "species_id": "gyarados", "level": 43 }],
 				"intro": ["You raised the sunken coral bridges! Ready for deep-water pressure?"],
-				"defeat": ["Smooth sailing! Lock the NW & NE Tide Locks to calm Yara's waterfall gate."],
+				"defeat": ["Smooth sailing! Lock the NW & NE Tide Locks to calm Marina's waterfall gate."],
 			},
 			{
 				"id": "gym5_reef_pearl_aria", "name": "Pearl Diver Aria", "role": "villager_lass",
 				"pos": Vector2(118.0, -56.0), "facing": Vector2.DOWN, "sight": 56.0, "prize": 1760,
 				"roster": [{ "species_id": "lapras", "level": 43 }, { "species_id": "milotic", "level": 44 }],
-				"intro": ["Every droplet in Tideglass Lagoon mirrors a trainer's spirit!"],
-				"defeat": ["Crystal clear! Warden Yara is waiting atop her Pearl Dais."],
+				"intro": ["Every droplet in Nautilus Lagoon mirrors a trainer's spirit!"],
+				"defeat": ["Crystal clear! Warden Marina is waiting atop her Pearl Dais."],
 			},
 		],
 	},
@@ -270,9 +270,9 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			Rect2(-124.0, -92.0, 32.0, 32.0),  # (-108, -76)
 		],
 		"subgates": [],
-		"guide_hint": "Fire, Fighting, Rock, and Steel moves shatter Warden Cael's Ice team! Glide across the mirror-ice skating rink using the crystal bumpers to chime the 3 Aurora Prisms in order: WEST (#1) -> CENTER (#2) -> EAST (#3)! Press [R] anytime to slide back to the lobby.",
+		"guide_hint": "Fire, Fighting, Rock, and Steel moves shatter Warden Ingrid's Ice team! Glide across the mirror-ice skating rink using the crystal bumpers to chime the 3 Aurora Prisms in order: WEST (#1) -> CENTER (#2) -> EAST (#3)! Press [R] anytime to slide back to the lobby.",
 		"wrong_order_msg": "CRACK! The aurora beam refracted off-course! Chime the Prisms in order: WEST (#1) -> CENTER (#2) -> EAST (#3)!",
-		"solved_msg": "SHING! The polar aurora sang across all three Glacier Prisms — the frost wall shattered before Warden Cael!",
+		"solved_msg": "SHING! The polar aurora sang across all three Glacier Prisms — the frost wall shattered before Warden Ingrid!",
 		"trainers": [
 			{
 				"id": "gym6_ice_skater_freya", "name": "Glacier Skater Freya", "role": "scout_female",
@@ -285,7 +285,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym6_ice_warden_bjorn", "name": "Frost Ranger Bjorn", "role": "dojo_master",
 				"pos": Vector2(30.0, 6.0), "facing": Vector2.LEFT, "sight": 52.0, "prize": 2020,
 				"roster": [{ "species_id": "walrein", "level": 50 }, { "species_id": "weavile", "level": 51 }],
-				"intro": ["Only hearth-fire resolve melts Frosthearth's chill. Show me yours on Center Island!"],
+				"intro": ["Only hearth-fire resolve melts Whitecap Village's chill. Show me yours on Center Island!"],
 				"defeat": ["Warm heart, crisp tactics! Chime the Center Prism (#2), then glide over to East (#3)."],
 			},
 			{
@@ -293,14 +293,14 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"pos": Vector2(196.0, -24.0), "facing": Vector2.LEFT, "sight": 54.0, "prize": 2080,
 				"roster": [{ "species_id": "mamoswine", "level": 50 }, { "species_id": "froslass", "level": 51 }],
 				"intro": ["Sick carve off the glacier bumper! Let's see if your team handles sub-zero speed!"],
-				"defeat": ["Total wipeout! Strike the East Aurora Prism (#3) right behind me to shatter Cael's gate!"],
+				"defeat": ["Total wipeout! Strike the East Aurora Prism (#3) right behind me to shatter Ingrid's gate!"],
 			},
 			{
 				"id": "gym6_ice_ace_astrid", "name": "Aurora Ace Astrid", "role": "ace_trainer",
 				"pos": Vector2(-40.0, -104.0), "facing": Vector2.RIGHT, "sight": 56.0, "prize": 2140,
 				"roster": [{ "species_id": "cryodon", "level": 51 }, { "species_id": "abomasnow", "level": 52 }],
-				"intro": ["One last blizzard test right before Warden Cael's frost steps!"],
-				"defeat": ["You melted right through our defense! Warden Cael awaits at the summit."],
+				"intro": ["One last blizzard test right before Warden Ingrid's frost steps!"],
+				"defeat": ["You melted right through our defense! Warden Ingrid awaits at the summit."],
 			},
 		],
 	},
@@ -323,9 +323,9 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			Rect2(26.0, -94.0, 132.0, 28.0),   # North-East Hedge (+92, -80)
 		],
 		"subgates": [],
-		"guide_hint": "Fire, Ice, Flying, and Poison moves cut through Warden Orin's Grass Conservatory! Weave through the living cycad hedge labyrinth to align all 4 Botanical Sun-Mirrors and bloom open the canopy gate!",
+		"guide_hint": "Fire, Ice, Flying, and Poison moves cut through Warden Basil's Grass Conservatory! Weave through the living cycad hedge labyrinth to align all 4 Botanical Sun-Mirrors and bloom open the canopy gate!",
 		"wrong_order_msg": "Align all 4 Sun-Mirror Pedestals hidden throughout the Conservatory maze!",
-		"solved_msg": "Golden sunlight converged across all four Botanical Prisms — the ancient vine gate bloomed open before Warden Orin!",
+		"solved_msg": "Golden sunlight converged across all four Botanical Prisms — the ancient vine gate bloomed open before Warden Basil!",
 		"trainers": [
 			{
 				"id": "gym7_canopy_bot_sylva", "name": "Conservatory Botanist Sylva", "role": "villager_botanist",
@@ -338,7 +338,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym7_canopy_keeper_rowen", "name": "Canopy Keeper Rowen", "role": "lab_assistant_m",
 				"pos": Vector2(-118.0, 74.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 2360,
 				"roster": [{ "species_id": "cycadwing", "level": 58 }, { "species_id": "leafeon", "level": 59 }],
-				"intro": ["Warden Orin listens to every leaf in this glasshouse — let's hear your squad's rhythm!"],
+				"intro": ["Warden Basil listens to every leaf in this glasshouse — let's hear your squad's rhythm!"],
 				"defeat": ["Harmony achieved! Rotate the SW Bloom Mirror, then cut north through the central hedge."],
 			},
 			{
@@ -352,8 +352,8 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym7_canopy_sage_cedar", "name": "Elder Botanist Cedar", "role": "relic_appraiser",
 				"pos": Vector2(-128.0, -76.0), "facing": Vector2.RIGHT, "sight": 58.0, "prize": 2480,
 				"roster": [{ "species_id": "torterra", "level": 59 }, { "species_id": "cycadwing", "level": 60 }],
-				"intro": ["One last trial beneath the glass skylight before Warden Orin's terrace!"],
-				"defeat": ["You have the patience of ancient timber. Step up to Warden Orin!"],
+				"intro": ["One last trial beneath the glass skylight before Warden Basil's terrace!"],
+				"defeat": ["You have the patience of ancient timber. Step up to Warden Basil!"],
 			},
 		],
 	},
@@ -387,9 +387,9 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 			{ "id": "wp_c_to_e", "pos": Vector2(42.0, 124.0),   "dest": Vector2(168.0, 76.0),   "label": "CRETACEOUS WING" },
 		],
 		"subgates": [],
-		"guide_hint": "Ice, Fairy, Fighting, and Ground moves pierce Warden Draka's Dragon & Steel Apex squad! Step onto the glowing Epoch Warp Pads to cross the cathedral chasms and ignite all 4 Dragon Runes in chronological order: TRIASSIC (West) -> JURASSIC (Center) -> CRETACEOUS (East) -> APEX SEAL (North)!",
+		"guide_hint": "Ice, Fairy, Fighting, and Ground moves pierce Warden Ramona's Dragon & Steel Apex squad! Step onto the glowing Epoch Warp Pads to cross the cathedral chasms and ignite all 4 Dragon Runes in chronological order: TRIASSIC (West) -> JURASSIC (Center) -> CRETACEOUS (East) -> APEX SEAL (North)!",
 		"wrong_order_msg": "The ancient Dragon Runes rejected that era! Ignite them in order: TRIASSIC (West #1) -> JURASSIC (Center #2) -> CRETACEOUS (East #3) -> APEX SEAL (North #4)!",
-		"solved_msg": "THOOM! Triassic, Jurassic, Cretaceous, and Apex roared as one — the golden Vault Seal shattered before Warden Draka!",
+		"solved_msg": "THOOM! Triassic, Jurassic, Cretaceous, and Apex roared as one — the golden Vault Seal shattered before Warden Ramona!",
 		"trainers": [
 			{
 				"id": "gym8_dragon_ace_valen", "name": "Dragon Knight Valen", "role": "dojo_master",
@@ -409,7 +409,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym8_dragon_lady_selene", "name": "Apex Duelist Selene", "role": "sparring_attendant",
 				"pos": Vector2(144.0, 46.0), "facing": Vector2.DOWN, "sight": 54.0, "prize": 2880,
 				"roster": [{ "species_id": "haxorus", "level": 66 }, { "species_id": "tyrantrum", "level": 67 }],
-				"intro": ["Warden Draka only grants the Apex Emblem to legends in the making!"],
+				"intro": ["Warden Ramona only grants the Apex Emblem to legends in the making!"],
 				"defeat": ["Breathtaking! Light the Cretaceous Rune (#3), then take the crimson north pad to the Apex Seal!"],
 			},
 			{
@@ -417,7 +417,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"pos": Vector2(-38.0, -96.0), "facing": Vector2.RIGHT, "sight": 54.0, "prize": 2980,
 				"roster": [{ "species_id": "garchomp", "level": 67 }, { "species_id": "hydreigon", "level": 68 }],
 				"intro": ["You crossed all three Epochs! Best me before you touch the final Apex Seal!"],
-				"defeat": ["Magnificent! Ignite the 4th Apex Seal and claim your final Emblem from Warden Draka!"],
+				"defeat": ["Magnificent! Ignite the 4th Apex Seal and claim your final Emblem from Warden Ramona!"],
 			},
 		],
 	},
@@ -445,45 +445,45 @@ var _warp_pads_data: Array = []
 const GYM_LOBBY_LIFE: Dictionary = {
 	"trial_02_mirei": {
 		"npc_name": "Volt Fan Tim", "npc_role": "youngster",
-		"npc_lines": ["Sparkcrag Gym's laser-gate circuit feels straight out of Mauville and Sunyshore! Flip both side substation breakers to reach the central fuse!"],
+		"npc_lines": ["Galvona Gym's laser-gate circuit feels straight out of Mauville and Sunyshore! Flip both side substation breakers to reach the central fuse!"],
 		"mascot": "pteravolt", "mascot_name": "Gym Pteravolt",
-		"mascot_line": "The Sparkcrag Gym mascot Pteravolt ruffles its crackling crest feathers and cheers you on!",
+		"mascot_line": "The Galvona Gym mascot Pteravolt ruffles its crackling crest feathers and cheers you on!",
 	},
 	"trial_03_garrick": {
 		"npc_name": "Hiker Colm", "npc_role": "scout_male",
-		"npc_lines": ["Whew, the magma moat in Ashcradle Forge could boil stew in seconds! Turn the West & East Forge Valves to lower the iron drawbridges!"],
+		"npc_lines": ["Whew, the magma moat in Kilnwick Forge could boil stew in seconds! Turn the West & East Forge Valves to lower the iron drawbridges!"],
 		"mascot": "torkoal", "mascot_name": "Forge Torkoal",
-		"mascot_line": "Ashcradle's resident Torkoal puffs a warm ring of white steam from its shell beside the lobby hearth!",
+		"mascot_line": "Kilnwick's resident Torkoal puffs a warm ring of white steam from its shell beside the lobby hearth!",
 	},
 	"trial_04_soren": {
 		"npc_name": "Herbalist Bea", "npc_role": "villager_lass",
-		"npc_lines": ["Warden Soren built this zig-zag cypress boardwalk over the glowing marsh! Follow it carefully and stir the 3 Alchemy Vats in order: SW -> NE -> NW!"],
+		"npc_lines": ["Warden Agatha built this zig-zag cypress boardwalk over the glowing marsh! Follow it carefully and stir the 3 Alchemy Vats in order: SW -> NE -> NW!"],
 		"mascot": "sapshell", "mascot_name": "Bayou Sapshell",
 		"mascot_line": "A gentle Sapshell naps on the mossy cypress boards, its amber shell glowing softly in the marsh lantern light!",
 	},
 	"trial_05_yara": {
 		"npc_name": "Tide Kid Leo", "npc_role": "youngster",
-		"npc_lines": ["Tideglass Lagoon's turquoise pool hides two submerged pearl bridges! Turn the SW & SE Coral Sluices to raise them out of the water!"],
+		"npc_lines": ["Nautilus Lagoon's turquoise pool hides two submerged pearl bridges! Turn the SW & SE Coral Sluices to raise them out of the water!"],
 		"mascot": "nautilore", "mascot_name": "Lagoon Nautilore",
-		"mascot_line": "The Tideglass Gym's cheerful Nautilore bobs gently beside the lagoon pool and chirps!",
+		"mascot_line": "The Nautilus Gym's cheerful Nautilore bobs gently beside the lagoon pool and chirps!",
 	},
 	"trial_06_cael": {
 		"npc_name": "Glacier Guide Tor", "npc_role": "relic_appraiser",
-		"npc_lines": ["Watch your momentum on Frosthearth's mirror ice! Use the crystal glacier bumpers to stop on each snow island and chime the Prisms WEST -> CENTER -> EAST!"],
+		"npc_lines": ["Watch your momentum on Whitecap Village's mirror ice! Use the crystal glacier bumpers to stop on each snow island and chime the Prisms WEST -> CENTER -> EAST!"],
 		"mascot": "cryodon", "mascot_name": "Glacier Cryodon",
 		"mascot_line": "A young Cryodon frosts tiny snowflakes over the glacier entrance stones and nods respectfully!",
 	},
 	"trial_07_orin": {
 		"npc_name": "Botany Student Lin", "npc_role": "villager_lass",
-		"npc_lines": ["Warden Orin's living cycad hedges form a real botanical maze! Track down all 4 Sun-Mirrors hidden in the garden alcoves to bloom the vine gate!"],
+		"npc_lines": ["Warden Basil's living cycad hedges form a real botanical maze! Track down all 4 Sun-Mirrors hidden in the garden alcoves to bloom the vine gate!"],
 		"mascot": "microrapt", "mascot_name": "Canopy Microrapt",
 		"mascot_line": "A feathered Microrapt hops playfully near the conservatory sunbeams and chirps hello!",
 	},
 	"trial_08_draka": {
 		"npc_name": "Dragon Ace Vesper", "npc_role": "odessa",
-		"npc_lines": ["This is the eighth and final Apex Trial! Use the glowing Epoch Warp Pads to cross the cathedral chasms and light all 4 Era Runes chronologically!"],
+		"npc_lines": ["This is the eighth and final Warden Trial! Use the glowing Epoch Warp Pads to cross the cathedral chasms and light all 4 Era Runes chronologically!"],
 		"mascot": "velorix", "mascot_name": "Vault Velorix",
-		"mascot_line": "A battle-scarred Velorix watches challengers enter Drakeperch Apex Vault with fierce golden eyes!",
+		"mascot_line": "A battle-scarred Velorix watches challengers enter Pteros Peak Apex Vault with fierce golden eyes!",
 	},
 }
 
@@ -493,7 +493,7 @@ func _ready() -> void:
 	var tprof := GymArenas.get_trial_profile(resolved_tid)
 	trial_id = str(tprof.get("trial_id", "trial_02_mirei"))
 	_active_spec = GYM_GAMEPLAY_SPECS.get(trial_id, GYM_GAMEPLAY_SPECS["trial_02_mirei"]) as Dictionary
-	gym_title = str(tprof.get("title", "APEX TRIAL ARENA"))
+	gym_title = str(tprof.get("title", "WARDEN TRIAL ARENA"))
 	gym_subtitle = str(tprof.get("subtitle", "WARDEN TRIAL"))
 	gym_element = str(tprof.get("element", "electric"))
 	warden_display_name = str(GameState.get_trial_data(trial_id).get("warden_name", "Warden")) if GameState != null else "Warden"

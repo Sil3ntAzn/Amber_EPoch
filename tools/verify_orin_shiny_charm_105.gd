@@ -20,7 +20,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	print("=== VERIFY 105: ARCHIVIST ORIN SHINY CHARM CEREMONY (KINDLE MUSEUM) ===")
+	print("=== VERIFY 105: ARCHIVIST BASIL SHINY CHARM CEREMONY (KINDLE MUSEUM) ===")
 
 	# 1. BootValidator
 	_assert(BootValidator.run_all_checks(), "BootValidator.run_all_checks() passed with 0 errors")
@@ -51,7 +51,7 @@ func _run() -> void:
 
 	_assert(
 		not GameState.has_shiny_charm() and GameState.can_unlock_shiny_charm(total_dex),
-		"Full Paleodex (%d/%d) marks Shiny Charm ready without bypassing Archivist Orin" % [PaleodexDB.get_caught_species_count(), total_dex]
+		"Full Paleodex (%d/%d) marks Shiny Charm ready without bypassing Archivist Basil" % [PaleodexDB.get_caught_species_count(), total_dex]
 	)
 
 	var sig_a := { "count": 0 }
@@ -64,7 +64,7 @@ func _run() -> void:
 	var lines: Array = cer_res.get("lines", []) as Array
 	var exact_lines_ok := (
 		lines.size() == 2
-		and str((lines[0] as Dictionary).get("speaker", "")) == "ARCHIVIST ORIN"
+		and str((lines[0] as Dictionary).get("speaker", "")) == "ARCHIVIST BASIL"
 		and str((lines[0] as Dictionary).get("text", "")).contains("Museum Council authorized one final relic")
 		and str((lines[1] as Dictionary).get("text", "")).contains("Take this Shiny Charm—its amber prism draws out the rarest colorations across every era.")
 	)
@@ -75,7 +75,7 @@ func _run() -> void:
 		and int(sig_a["count"]) == 1
 		and GameState.has_shiny_charm()
 		and int(GameState.bag.get("shiny_charm", 0)) >= 1,
-		"Archivist Orin plays exact 2-line Museum Council ceremony via DialogueUI.play_lines and grants Shiny Charm"
+		"Archivist Basil plays exact 2-line Museum Council ceremony via DialogueUI.play_lines and grants Shiny Charm"
 	)
 
 	var dup_res: Dictionary = await mus.try_award_orin_shiny_charm(0.05, false)
@@ -93,14 +93,14 @@ func _run() -> void:
 
 	_assert(
 		not GameState.has_shiny_charm() and GameState.can_unlock_shiny_charm(total_dex),
-		"Path B (10 Accord Seals + both post-game side arcs) unlocks Orin's Shiny Charm ceremony"
+		"Path B (10 Accord Seals + both post-game side arcs) unlocks Basil's Shiny Charm ceremony"
 	)
 
 	var ui0: RelicAntiquarianUI = mus.interact_archivist_orin(false)
 	await get_tree().process_frame
 	_assert(
 		ui0 == null and mus.antiquarian_npc.is_waiting_greeting() and not GameState.has_shiny_charm(),
-		"Talking to Archivist Orin opens Line 1 of carved-bronze Shiny Charm ceremony"
+		"Talking to Archivist Basil opens Line 1 of carved-bronze Shiny Charm ceremony"
 	)
 
 	var ui1: RelicAntiquarianUI = mus.antiquarian_npc.confirm_greeting_and_open_shop()

@@ -537,7 +537,7 @@ func _audit_3_full_natural_story_playthrough() -> void:
 	if bh != null:
 		var r1_gate := bh.find_child("Route1StarterGate", true, false) as ProgressionGate
 		if r1_gate != null and not r1_gate.is_unlocked():
-			_bug("STORY_CH0_SOFTLOCK", "Basalt Haven Route1StarterGate BLOCKS Route 1 with 0 Pokemon (prevents reaching Prof. Von Valencius rescue!)")
+			_bug("STORY_CH0_SOFTLOCK", "Basalt Haven Route1StarterGate BLOCKS Route 1 with 0 Pokemon (prevents reaching Prof. von Valencius rescue!)")
 		else:
 			_ok("Story Ch0 Basalt Haven Route1StarterGate allows walking north to Route 1 with 0 Pokemon")
 		var intercept := bh.find_child("Route1InterceptGate", true, false)
@@ -609,11 +609,11 @@ func _audit_3_full_natural_story_playthrough() -> void:
 	if och0 != null:
 		var g_amb := och0.find_child("AmberSpineTrial1Gate", true, false) as ProgressionGate
 		if g_amb == null:
-			_bug("STORY_GATE", "Ochre Basin missing AmberSpineTrial1Gate!")
+			_bug("STORY_GATE", "Ochre Town missing AmberSpineTrial1Gate!")
 		elif g_amb.is_unlocked():
-			_bug("STORY_GATE", "Ochre Basin AmberSpineTrial1Gate UNLOCKED prematurely at 0 Emblems!")
+			_bug("STORY_GATE", "Ochre Town AmberSpineTrial1Gate UNLOCKED prematurely at 0 Emblems!")
 		else:
-			_ok("Story Act1 Ochre Basin AmberSpineTrial1Gate properly LOCKED at 0 Emblems")
+			_ok("Story Act1 Ochre Town AmberSpineTrial1Gate properly LOCKED at 0 Emblems")
 
 	# Clear Trial 1 via real GameState.resolve_battle_exit + complete_apex_trial
 	GameState.active_trial_id = "trial_01_taro"
@@ -629,17 +629,17 @@ func _audit_3_full_natural_story_playthrough() -> void:
 	if och1 != null:
 		var g_amb2 := och1.find_child("AmberSpineTrial1Gate", true, false) as ProgressionGate
 		if g_amb2 != null and not g_amb2.is_unlocked():
-			_bug("STORY_GATE", "Ochre Basin AmberSpineTrial1Gate STAYED LOCKED after clearing Trial 1!")
+			_bug("STORY_GATE", "Ochre Town AmberSpineTrial1Gate STAYED LOCKED after clearing Trial 1!")
 		else:
-			_ok("Story Act1 Ochre Basin AmberSpineTrial1Gate unlocked cleanly after Trial 1")
+			_ok("Story Act1 Ochre Town AmberSpineTrial1Gate unlocked cleanly after Trial 1")
 
 	var spk1 := await _swap_scene("res://scenes/overworld/sparkcrag_city.tscn") as OverworldZone2D
 	if spk1 != null:
 		var g_cal := spk1.find_child("CalderaTrial1Gate", true, false) as ProgressionGate
 		if g_cal != null and not g_cal.is_unlocked():
-			_bug("STORY_GATE", "Sparkcrag CalderaTrial1Gate STAYED LOCKED after clearing Trial 1!")
+			_bug("STORY_GATE", "Galvona CalderaTrial1Gate STAYED LOCKED after clearing Trial 1!")
 		else:
-			_ok("Story Act1 Sparkcrag CalderaTrial1Gate unlocked cleanly after Trial 1")
+			_ok("Story Act1 Galvona CalderaTrial1Gate unlocked cleanly after Trial 1")
 
 	# Check Fernhollow BogstiltTrial2Gate LOCKED at 1 Emblem -> Clear Trial 2 -> UNLOCKS!
 	var fern1 := await _swap_scene("res://scenes/overworld/fernhollow.tscn") as OverworldZone2D
@@ -671,9 +671,9 @@ func _audit_3_full_natural_story_playthrough() -> void:
 			var ctx := korr_t.build_boss_battle_context()
 			GameState.resolve_battle_exit("victory", ctx, false)
 			if not bool(GameState.get_flag(StoryFlags.ACT1_KORR_RELAY_CLEARED, false)):
-				_bug("STORY_ACT1", "Admin Korr victory in Caldera Flats did NOT set act1_korr_relay_cleared!")
+				_bug("STORY_ACT1", "Foreman Angus victory in Caldera Flats did NOT set act1_korr_relay_cleared!")
 			else:
-				_ok("Story Act1 Caldera Flats Admin Korr victory set act1_korr_relay_cleared=true")
+				_ok("Story Act1 Caldera Flats Foreman Angus victory set act1_korr_relay_cleared=true")
 
 	# --- ACT 2: Clear Trials 3, 4, 5 + Admin Sera in Canopy Basin ---
 	for tid in ["trial_03_garrick", "trial_04_soren", "trial_05_yara"]:
@@ -697,9 +697,9 @@ func _audit_3_full_natural_story_playthrough() -> void:
 			var ctx := sera_t.build_boss_battle_context()
 			GameState.resolve_battle_exit("victory", ctx, false)
 			if not bool(GameState.get_flag(StoryFlags.ACT2_HUB_LOCKDOWN_CLEARED, false)):
-				_bug("STORY_ACT2", "Admin Sera victory in Canopy Basin did NOT set act2_hub_lockdown_cleared!")
+				_bug("STORY_ACT2", "Dr. Webb victory in Canopy Basin did NOT set act2_hub_lockdown_cleared!")
 			else:
-				_ok("Story Act2 Canopy Basin Admin Sera victory set act2_hub_lockdown_cleared=true")
+				_ok("Story Act2 Canopy Basin Dr. Webb victory set act2_hub_lockdown_cleared=true")
 
 	# --- ACT 3: Clear Trials 6 & 7 + Stormcrest Spire Breach & Vespera Climax ---
 	for tid in ["trial_06_cael", "trial_07_orin"]:
@@ -718,16 +718,16 @@ func _audit_3_full_natural_story_playthrough() -> void:
 			var ctx := vesp_t.build_boss_battle_context()
 			GameState.resolve_battle_exit("victory", ctx, false)
 			if not bool(GameState.get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)):
-				_bug("STORY_ACT3", "Director Vespera victory in Stormcrest Highlands did NOT set project_kpg_stopped!")
+				_bug("STORY_ACT3", "Dr. March victory in Stormcrest Highlands did NOT set project_kpg_stopped!")
 			else:
-				_ok("Story Act3 Stormcrest Highlands Vespera Climax set project_kpg_stopped=true")
+				_ok("Story Act3 Stormcrest Highlands March Climax set project_kpg_stopped=true")
 
 	# Verify 8-Emblem League Gates LOCKED at 7 emblems -> UNLOCK after Trial 8!
 	var dp7 := await _swap_scene("res://scenes/overworld/drakeperch_summit.tscn") as OverworldZone2D
 	if dp7 != null:
 		var g8 := dp7.find_child("EpochSkybridge8EmblemGate", true, false) as ProgressionGate
 		if g8 != null and g8.is_unlocked():
-			_bug("STORY_GATE", "Drakeperch Summit EpochSkybridge8EmblemGate UNLOCKED prematurely at 7 Emblems!")
+			_bug("STORY_GATE", "Pteros Peak EpochSkybridge8EmblemGate UNLOCKED prematurely at 7 Emblems!")
 		else:
 			_ok("Story Act3 EpochSkybridge8EmblemGate properly LOCKED at 7 Emblems")
 
@@ -735,7 +735,7 @@ func _audit_3_full_natural_story_playthrough() -> void:
 	if rw7 != null:
 		var g8b := rw7.find_child("GeyserwindLeague8EmblemGate", true, false) as ProgressionGate
 		if g8b != null and g8b.is_unlocked():
-			_bug("STORY_GATE", "Rimwatch Camp GeyserwindLeague8EmblemGate UNLOCKED prematurely at 7 Emblems!")
+			_bug("STORY_GATE", "Camp Cretacea GeyserwindLeague8EmblemGate UNLOCKED prematurely at 7 Emblems!")
 		else:
 			_ok("Story Act3 GeyserwindLeague8EmblemGate properly LOCKED at 7 Emblems")
 
@@ -785,11 +785,11 @@ func _audit_3_full_natural_story_playthrough() -> void:
 			await SyndicateStoryDirector.play_act3_caldera_phase2_fossil(s4, syn_opts)
 			await SyndicateStoryDirector.play_act3_caldera_phase3_sky_breach(s4, syn_opts)
 		if SyndicateStoryDirector.get_step() != 6 or not GameState.rift_capacitor_shattered:
-			_bug("SYNDICATE_ARC", "Syndicate 6-step arc failed to complete! step=%d rift_capacitor_shattered=%s" % [SyndicateStoryDirector.get_step(), str(GameState.rift_capacitor_shattered)])
+			_bug("SYNDICATE_ARC", "Society 6-step arc failed to complete! step=%d rift_capacitor_shattered=%s" % [SyndicateStoryDirector.get_step(), str(GameState.rift_capacitor_shattered)])
 		elif SideStoryManager != null and not SideStoryManager.can_trigger_fractured_sky_opening():
-			_bug("SYNDICATE_ARC", "Fractured Sky post-game side story did not unlock after Rift-Capacitor shattered!")
+			_bug("SYNDICATE_ARC", "Fractured Sky post-game side story did not unlock after Grand Synchronizer shattered!")
 		else:
-			_ok("Story Syndicate 6-step arc reached step=6, rift_capacitor_shattered=true & Fractured Sky armed!")
+			_ok("Story Society 6-step arc reached step=6, rift_capacitor_shattered=true & Fractured Sky armed!")
 
 	# --- AUDIT 3B: LANDMARK LIVE-BATTLE RETURN & AUTO-COMPLETE VERIFICATION ---
 	print("\n--- Audit 3B: Landmark Live-Battle Return & MSQ Boss Auto-Complete ---")
@@ -814,7 +814,7 @@ func _audit_3_full_natural_story_playthrough() -> void:
 		GameState.resolve_battle_exit("victory", scv_ctx, false)
 		var scv2 := await _swap_scene("res://scenes/landmarks/SparkcragCaverns.tscn") as SparkcragCaverns
 		if scv2 == null or not QuestManager.is_quest_completed("msq_act1_sparkcrag_caverns"):
-			_bug("LANDMARK_MSQ", "SparkcragCaverns did NOT auto-complete msq_act1_sparkcrag_caverns on return after Admin Korr win!")
+			_bug("LANDMARK_MSQ", "SparkcragCaverns did NOT auto-complete msq_act1_sparkcrag_caverns on return after Foreman Angus win!")
 		else:
 			_ok("Audit 3B: SparkcragCaverns preserved return_scene_path & auto-completed on return")
 	# 3. AshcradleFoundry -> Admin Sera -> return -> auto-complete
@@ -825,7 +825,7 @@ func _audit_3_full_natural_story_playthrough() -> void:
 		GameState.resolve_battle_exit("victory", af_ctx, false)
 		var af2 := await _swap_scene("res://scenes/landmarks/AshcradleFoundry.tscn") as AshcradleFoundry
 		if af2 == null or not af2.apexes_rescued:
-			_bug("LANDMARK_MSQ", "AshcradleFoundry did NOT auto-complete Apex Rescue on return after Admin Sera win!")
+			_bug("LANDMARK_MSQ", "AshcradleFoundry did NOT auto-complete Apex Rescue on return after Dr. Webb win!")
 		else:
 			_ok("Audit 3B: AshcradleFoundry preserved return_scene_path & auto-completed on return")
 	# 4. CircuitAmphitheater -> Champion Climax -> return -> auto-complete
@@ -882,15 +882,15 @@ func _audit_3_full_natural_story_playthrough() -> void:
 		if champ_ctx.is_empty():
 			_bug("STORY_CHAMPION", "ApexObservatory.start_twist_cutscene() returned empty battle context!")
 		else:
-			_ok("Story Champion Vex twist cutscene played & built 6-mon Champion roster cleanly")
+			_ok("Story Champion Rory twist cutscene played & built 6-mon Champion roster cleanly")
 			GameState.active_trial_id = "champion_vex"
 			champ_ctx["is_champion_battle"] = true
 			GameState.resolve_battle_exit("victory", champ_ctx, false)
 			var champ_res := obs.check_pending_champion_victory()
 			if not GameState.is_prime_sovereign or not bool(GameState.get_flag(StoryFlags.CHAMPION_VEX_DEFEATED, false)):
-				_bug("STORY_CHAMPION", "Champion Vex victory did NOT set is_prime_sovereign / CHAMPION_VEX_DEFEATED! res=%s" % str(champ_res))
+				_bug("STORY_CHAMPION", "Champion Rory victory did NOT set is_prime_sovereign / CHAMPION_VEX_DEFEATED! res=%s" % str(champ_res))
 			else:
-				_ok("Story Champion Vex defeated -> Prime Sovereign crowned & Hall of Fame registered!")
+				_ok("Story Champion Rory defeated -> Epoch Champion crowned & Hall of Fame registered!")
 			if is_instance_valid(obs.active_hall_popup):
 				obs.active_hall_popup.queue_free()
 
@@ -899,14 +899,14 @@ func _audit_3_full_natural_story_playthrough() -> void:
 	if alh != null:
 		var ferry := alh.find_child("ConduitFerryTerminal", true, false) as ConduitFerryTerminal
 		if ferry == null:
-			_bug("POSTGAME_FERRY", "Amberlink Hub missing ConduitFerryTerminal!")
+			_bug("POSTGAME_FERRY", "Central Station missing ConduitFerryTerminal!")
 		elif not ferry.is_unlocked():
-			_bug("POSTGAME_FERRY", "ConduitFerryTerminal STILL LOCKED after crowning Prime Sovereign!")
+			_bug("POSTGAME_FERRY", "ConduitFerryTerminal STILL LOCKED after crowning Epoch Champion!")
 		else:
 			ferry.perform_scene_change = false
 			var fres := await ferry.interact(alh.player)
 			if not bool(fres.get("ok", false)):
-				_bug("POSTGAME_FERRY", "ConduitFerryTerminal failed to depart after Prime Sovereign: %s" % str(fres))
+				_bug("POSTGAME_FERRY", "ConduitFerryTerminal failed to depart after Epoch Champion: %s" % str(fres))
 			else:
 				_ok("Postgame ConduitFerryTerminal unlocked & departs cleanly to Fusion Archipelago (Splice Port)!")
 

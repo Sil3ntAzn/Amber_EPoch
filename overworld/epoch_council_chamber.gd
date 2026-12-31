@@ -2,7 +2,7 @@ class_name EpochCouncilChamber
 extends BuildingInterior
 
 ## Reusable Gen 5 Paleo-Tech Epoch Council Chamber for all 4 Councilors
-## (Kaelen, Lyra, Vance, Petra).
+## (Magnus, Pearl, Hugo, Dolores).
 ## - Locks southern exit behind the player on arrival until the Councilor is defeated.
 ## - Interacting with the Councilor plays a diagonal Gen 5 VS banner, sets
 ##   GameState.active_trial_id = "council_" + councilor_id, and launches BattleArena
@@ -18,7 +18,7 @@ signal exit_blocked_locked(message: String)
 
 const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 	"kaelen": {
-		"name": "Councilor Kaelen",
+		"name": "Councilor Magnus Booker",
 		"era_title": "TRIASSIC VANGUARD",
 		"hazard_preset_id": "caldera_vents",
 		"ai_profile": "kaelen_rush_multihit",
@@ -30,7 +30,7 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"items": ["scope_lens", "primal_fang", "focus_sash", "heat_rock"],
 	},
 	"lyra": {
-		"name": "Councilor Lyra",
+		"name": "Councilor Pearl Okafor",
 		"era_title": "JURASSIC SYLVAN",
 		"hazard_preset_id": "canopy_spores",
 		"ai_profile": "lyra_decoy_perish",
@@ -42,7 +42,7 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"items": ["leftovers", "sitrus_berry", "lum_amber_berry", "resonance_amp"],
 	},
 	"vance": {
-		"name": "Councilor Vance",
+		"name": "Councilor Hugo Bellamy",
 		"era_title": "CRETACEOUS TEMPEST",
 		"hazard_preset_id": "storm_conduits",
 		"ai_profile": "vance_pivot_sound",
@@ -54,13 +54,13 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"items": ["chrono_capacitor", "resonance_amp", "heavy_duty_boots", "damp_rock"],
 	},
 	"petra": {
-		"name": "Councilor Petra",
+		"name": "Councilor Dolores",
 		"era_title": "TECTONIC ARCHON",
 		"hazard_preset_id": "tectonic_pulses",
 		"ai_profile": "petra_haze_baton",
 		"accent": Color(0.96, 0.72, 0.24),
 		"coat": Color(0.56, 0.42, 0.20),
-		"intro_line": "You faced the Syndicate's Excavation Admin who shares my name—let me show you true Epoch Council bedrock! Haze strips arrogance; Baton Pass builds an unbreakable wall!",
+		"intro_line": "You faced the Society's Excavation Admin who shares my name—let me show you true Epoch Council bedrock! Haze strips arrogance; Baton Pass builds an unbreakable wall!",
 		"victory_line": "Bedrock shattered! Step onto the unlocked conduit pad to return to the Citadel plaza.",
 		"species": ["tricerock", "ankylith", "tyranitar", "spinosurge"],
 		"items": ["clear_amulet", "weakness_policy", "assault_vest", "leftovers"],

@@ -94,7 +94,7 @@ func _ready() -> void:
 	var mira := r1.get_node_or_null("YSortEntities/Route1RangerMira") as OverworldTrainer
 	var rex := r1.get_node_or_null("YSortEntities/Route1FossilHunterRex") as OverworldTrainer
 	var clara := r1.get_node_or_null("YSortEntities/Route1TrailBotanist") as DynamicLoreNPC
-	_ok(kian != null and not kian.is_major_trainer(), "Route 1 Scout Kian is non-major trainer")
+	_ok(kian != null and not kian.is_major_trainer(), "Route 1 Scout Toby is non-major trainer")
 	_ok(mira != null and not mira.is_major_trainer(), "Route 1 Ranger Mira is non-major trainer")
 	_ok(rex != null and not rex.is_major_trainer(), "Route 1 Fossil Hunter Rex is non-major trainer")
 	_ok(clara != null and clara.has_idle_movement_active(), "Route 1 Trail Botanist Clara has active ambient movement")
@@ -156,7 +156,7 @@ func _ready() -> void:
 	if clyde_nd == null:
 		clyde_nd = gym.find_child("*Guide*", true, false) as Node2D
 	var lobby_vis := gym.find_child("GymLobbyVisitorNPC", true, false) as DynamicLoreNPC
-	_ok(warden_nd != null, "Gym #2 Warden Mirei (ApexTrialWarden) present")
+	_ok(warden_nd != null, "Gym #2 Warden Winnie (ApexTrialWarden) present")
 	_ok(gym_trainers.size() >= 2, "Gym #2 has %d non-major gym trainers" % gym_trainers.size())
 	_ok(clyde_nd != null, "Gym #2 Trial Guide Clyde present")
 	_ok(lobby_vis != null and lobby_vis.has_idle_movement_active(), "Gym #2 Lobby Visitor is NOT falsely blocked by Warden name")
@@ -174,7 +174,7 @@ func _ready() -> void:
 	var gym_stats := await _track_nodes_for_ms(gym_nodes, 4800)
 	if warden_nd != null:
 		var wst: Dictionary = gym_stats[warden_nd]
-		_ok(float(wst["max_disp"]) < 0.1, "Warden Mirei stays 100%% stationary (disp=%.2f)" % float(wst["max_disp"]))
+		_ok(float(wst["max_disp"]) < 0.1, "Warden Winnie stays 100%% stationary (disp=%.2f)" % float(wst["max_disp"]))
 	if clyde_nd != null:
 		var clst: Dictionary = gym_stats[clyde_nd]
 		_ok(float(clst["max_disp"]) < 0.1, "Trial Guide Clyde stays 100%% stationary (disp=%.2f)" % float(clst["max_disp"]))

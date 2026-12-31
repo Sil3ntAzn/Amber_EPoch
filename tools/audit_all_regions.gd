@@ -227,7 +227,7 @@ func _audit_scene(section: String, spath: String) -> void:
 				else:
 					_portal_links.append({ "from": spath, "portal": "Building:" + str(b.name), "to": tpath, "spawn": "", "kind": "building" })
 			var btitle := str(b.building_title)
-			if btitle.contains("Vex") or btitle.contains("VEX"):
+			if btitle.contains("Rory") or btitle.contains("RORY"):
 				vex_leak_labels.append("Building(%s):'%s'" % [b.name, btitle])
 		if n is ZoneTransitionPortal:
 			var zp := n as ZoneTransitionPortal
@@ -282,7 +282,7 @@ func _audit_scene(section: String, spath: String) -> void:
 		# Check visible Labels for hardcoded 'Vex' leak (rival name set to 'Silver'!)
 		if n is Label and _is_gameplay_node_visible(n):
 			var ltxt := str((n as Label).text)
-			if (ltxt.contains("Vex") or ltxt.contains("VEX")) and not ltxt.to_lower().contains("convex"):
+			if (ltxt.contains("Rory") or ltxt.contains("RORY")) and not ltxt.to_lower().contains("convex"):
 				# Exclude regex/code debug strings
 				vex_leak_labels.append("Label(%s):'%s'" % [n.name, ltxt.left(48)])
 
@@ -364,7 +364,7 @@ func _audit_scene(section: String, spath: String) -> void:
 	if not linear_sprite2d_names.is_empty():
 		_warn(section, spath, "Blurry TEXTURE_FILTER_LINEAR on Sprite2D: %s" % str(linear_sprite2d_names.slice(0, 6)))
 	if not vex_leak_labels.is_empty():
-		_bug(section, spath, "Custom Rival name ('Silver') bypassed — literal 'Vex' shown on: %s" % str(vex_leak_labels.slice(0, 4)))
+		_bug(section, spath, "Custom Rival name ('Silver') bypassed — literal 'Rory' shown on: %s" % str(vex_leak_labels.slice(0, 4)))
 
 	# Clean up scene safely
 	inst.queue_free()
@@ -372,7 +372,7 @@ func _audit_scene(section: String, spath: String) -> void:
 
 
 func _audit_all_8_gyms() -> void:
-	print("\n--- AUDITING ALL 8 APEX TRIAL (GYM) ARENAS ---")
+	print("\n--- AUDITING ALL 8 WARDEN TRIAL (GYM) ARENAS ---")
 	var trial_ids := [
 		"trial_01_taro", "trial_02_mirei", "trial_03_garrick", "trial_04_soren",
 		"trial_05_yara", "trial_06_cael", "trial_07_orin", "trial_08_draka",

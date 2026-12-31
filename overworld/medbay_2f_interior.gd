@@ -42,7 +42,7 @@ const DAILY_CHALLENGER_POOL: Array[Dictionary] = [
 	},
 	{
 		"id": "challenger_selene_2v2",
-		"name": "WEATHER DUO SELENE & VANCE",
+		"name": "WEATHER DUO SELENE & ROY",
 		"role": "marla",
 		"is_doubles": true,
 		"reward_credits": 1600,
@@ -129,7 +129,7 @@ func _populate_preset_contents() -> void:
 	# 2. North-West Kindle Guild Desk (GuildClerkNPC) & Warm-Lit Scout & Raid Board
 	guild_clerk = GuildClerkNPC.new()
 	guild_clerk.name = "KindleGuildClerk"
-	guild_clerk.clerk_name = "GUILD CLERK LYRA"
+	guild_clerk.clerk_name = "GUILD CLERK JEAN"
 	guild_clerk.pixel_font = pixel_font
 	guild_clerk.position = Vector2(-82.0, -54.0)
 	guild_clerk.set_meta("character_role", "guild_clerk")
@@ -609,7 +609,7 @@ class _SparringRingAttendantNPC extends StaticBody2D:
 
 		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		var info := Label.new()
-		info.text = "No-stakes simulation: zero item loss, zero blackout penalty, and automatic full heal afterward!" if has_party else "Visit Prof. Von Valencius's Lab to receive your first partner before stepping into the Sparring Ring!"
+		info.text = "No-stakes simulation: zero item loss, zero blackout penalty, and automatic full heal afterward!" if has_party else "Visit Prof. von Valencius's Lab to receive your first partner before stepping into the Sparring Ring!"
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if pixel_font != null:
 			info.add_theme_font_override("font", pixel_font)
@@ -763,7 +763,7 @@ class _DailyChallengerNPC extends StaticBody2D:
 
 		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		var msg := Label.new()
-		msg.text = str(challenger_data.get("blurb", "Care for an exhibition bout?")) if has_party else "Come back once you've received your first partner from Prof. Von Valencius's Lab — then we'll have an exhibition match!"
+		msg.text = str(challenger_data.get("blurb", "Care for an exhibition bout?")) if has_party else "Come back once you've received your first partner from Prof. von Valencius's Lab — then we'll have an exhibition match!"
 		msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if pixel_font != null:
 			msg.add_theme_font_override("font", pixel_font)
@@ -1175,7 +1175,7 @@ class _TeaMasterNPC extends StaticBody2D:
 
 		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		_feedback_lbl = Label.new()
-		_feedback_lbl.text = "Grab a warm brew or biscuit! Pull up a bar stool with your partner." if has_party else "Visit Prof. Von Valencius's Lab for your first partner, then stop by for a warm brew!"
+		_feedback_lbl.text = "Grab a warm brew or biscuit! Pull up a bar stool with your partner." if has_party else "Visit Prof. von Valencius's Lab for your first partner, then stop by for a warm brew!"
 		if pixel_font != null:
 			_feedback_lbl.add_theme_font_override("font", pixel_font)
 		_feedback_lbl.add_theme_font_size_override("font_size", 5)
@@ -1344,7 +1344,7 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 		var has_party: bool = GameState != null and not GameState.party.is_empty()
 		var dojo_ok := is_dojo_unlocked() and has_party
 		var dojo_btn := Button.new()
-		dojo_btn.text = "LAUNCH BATTLE DOJO REMATCHES" if dojo_ok else "🔒 BATTLE DOJO (Clear 2 Apex Trials)"
+		dojo_btn.text = "LAUNCH BATTLE DOJO REMATCHES" if dojo_ok else "🔒 BATTLE DOJO (Clear 2 Warden Trials)"
 		dojo_btn.disabled = not dojo_ok
 		dojo_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		MesozoicUIStyle.style_bronze_button(dojo_btn, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, dojo_ok, false)
@@ -1355,7 +1355,7 @@ class _RemoteArenaTerminalInteractable extends StaticBody2D:
 
 		var tower_ok := is_tower_unlocked() and has_party
 		var tower_btn := Button.new()
-		tower_btn.text = "LAUNCH BATTLE TOWER RUN" if tower_ok else "🔒 BATTLE TOWER (Clear 6 Apex Trials)"
+		tower_btn.text = "LAUNCH BATTLE TOWER RUN" if tower_ok else "🔒 BATTLE TOWER (Clear 6 Warden Trials)"
 		tower_btn.disabled = not tower_ok
 		tower_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		MesozoicUIStyle.style_bronze_button(tower_btn, pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font(), 6, tower_ok, false)

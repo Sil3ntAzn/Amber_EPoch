@@ -40,7 +40,7 @@
       "steps": {
         "0": {
           "label": "UNSTARTED",
-          "objective": "Visit Worldhearth Observatory after stabilizing the Caldera to investigate violet-gold skylight anomalies."
+          "objective": "Visit Caldera Observatory after stabilizing the Caldera to investigate violet-gold skylight anomalies."
         },
         "1": {
           "label": "SKYLIGHT BREACH",
@@ -48,7 +48,7 @@
         },
         "2": {
           "label": "RIVAL'S ADHESIVE GIFT",
-          "objective": "Rival Vex gifted a Lv.60 Poipole! Ascend to confront the summit Guzzlord breach."
+          "objective": "Rival Rory gifted a Lv.60 Poipole! Ascend to confront the summit Guzzlord breach."
         },
         "3": {
           "label": "SUMMIT GLUTTON",
@@ -63,7 +63,7 @@
         "opening_ginkgo": [
           {
             "speaker": "PROF. VON VALENCIUS",
-            "title_tag": "WORLDHEARTH OBSERVATORY",
+            "title_tag": "CALDERA OBSERVATORY",
             "portrait_key": "ginkgo",
             "text": "The bronze astrolabe just spiked off the Mesozoic scale! Look up—a violet-gold skylight rift is tearing open above the dome!"
           },
@@ -76,16 +76,16 @@
         ],
         "vex_poipole_gift": [
           {
-            "speaker": "RIVAL VEX",
+            "speaker": "RIVAL RORY",
             "title_tag": "3 ULTRA BREACHES SEALED",
             "portrait_key": "vex",
             "text": "Three breaches sealed already? Not bad. While scouting the outer ridge, this curious purple Ultra Beast followed my lantern all the way back."
           },
           {
-            "speaker": "RIVAL VEX",
+            "speaker": "RIVAL RORY",
             "title_tag": "RECEIVED LV.60 POIPOLE!",
             "portrait_key": "vex",
-            "text": "Take this Lv. 60 Poipole—Prof. Von Valencius's notes say it evolves once it masters Dragon Pulse. Brace yourself, though: something enormous just tore open the summit!"
+            "text": "Take this Lv. 60 Poipole—Prof. von Valencius's notes say it evolves once it masters Dragon Pulse. Brace yourself, though: something enormous just tore open the summit!"
           }
         ],
         "guzzlord_summit": [
@@ -107,7 +107,7 @@
             "speaker": "PROF. VON VALENCIUS",
             "title_tag": "MEGALO TOWER PRISM READING",
             "portrait_key": "ginkgo",
-            "text": "One more anomaly just flashed across the lens: a blinding golden-white light atop Megalo Tower Summit inside Obsidian Ossuary's Chrono-Rift. If Ultra Necrozma awakens there, defeating it may unlock its solar and lunar prism relics!"
+            "text": "One more anomaly just flashed across the lens: a blinding golden-white light atop Megalo Tower Summit inside the Bone Cathedral's Chrono-Rift. If Ultra Necrozma awakens there, defeating it may unlock its solar and lunar prism relics!"
           }
         ]
       }
@@ -123,8 +123,8 @@
       "completion_rewards": {
         "relic_shards": 20,
         "unlocks_accord_lore_tablet": true,
-        "accord_tablet_title": "THE FINAL ACCORD TABLET — ORIN'S CHRONICLE",
-        "accord_tablet_text": "When three primordial eras fractured into one volcanic ring, the Ancient Builders forged the Accord Seals to tether wandering sovereigns across time. Through the Chrono-Rift Archway of the Obsidian Ossuary, every echo of earth, storm, grove, and cosmos now rests in harmony with the Kindle Isles."
+        "accord_tablet_title": "THE FINAL ACCORD TABLET — BASIL'S CHRONICLE",
+        "accord_tablet_text": "When three primordial eras fractured into one volcanic ring, the Ancient Builders forged the Accord Seals to tether wandering sovereigns across time. Through the Chrono-Rift Archway of the Bone Cathedral, every echo of earth, storm, grove, and cosmos now rests in harmony with the Kindle Isles."
       },
       "portraits": {
         "orin": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_neutral.png"
@@ -138,15 +138,15 @@
       "steps": {
         "0": {
           "label": "UNSTARTED",
-          "objective": "Earn 1+ Accord Fusion Seal and speak with Archivist Orin in Kindle Museum."
+          "objective": "Earn 1+ Accord Fusion Seal and speak with Archivist Basil in Kindle Museum."
         },
         "1": {
           "label": "ARCHWAY AWAKENED",
-          "objective": "Orin unlocked the Tectonic Rift in Obsidian Ossuary. Calibrate the shrine frequency to open Sky & Storm."
+          "objective": "Basil unlocked the Tectonic Rift in the Bone Cathedral. Calibrate the shrine frequency to open Sky & Storm."
         },
         "2": {
           "label": "RESONANCE CALIBRATION",
-          "objective": "Calibrate the Sky & Storm and Sylvan & Guardian rifts with Orin to breach the Cosmic & Crown tier."
+          "objective": "Calibrate the Sky & Storm and Sylvan & Guardian rifts with Basil to breach the Cosmic & Crown tier."
         },
         "3": {
           "label": "COSMIC & CROWN BREACH",
@@ -154,22 +154,22 @@
         },
         "4": {
           "label": "COMPLETE",
-          "objective": "The Accord endures! Orin's Final Accord Lore Tablet unlocked (+20 Relic Shards)."
+          "objective": "The Accord endures! Basil's Final Accord Lore Tablet unlocked (+20 Relic Shards)."
         }
       },
       "dialogues": {
         "orin_museum_dispatch": [
           {
-            "speaker": "ARCHIVIST ORIN",
+            "speaker": "ARCHIVIST BASIL",
             "title_tag": "ACCORD FUSION SEAL DETECTED",
             "portrait_key": "orin",
-            "text": "By the Amber Crest—that Accord Fusion Seal in your satchel is resonating with the oldest vaults beneath the Obsidian Ossuary!"
+            "text": "By the Amber Crest—that Accord Fusion Seal in your satchel is resonating with the oldest vaults beneath the Bone Cathedral!"
           },
           {
-            "speaker": "ARCHIVIST ORIN",
+            "speaker": "ARCHIVIST BASIL",
             "title_tag": "CHRONO-RIFT ARCHWAY UNSEALED",
             "portrait_key": "orin",
-            "text": "I am heading to the Obsidian Ossuary immediately. Meet me at the east alcove—I have awakened the Chrono-Rift Archway and stabilized the Tectonic Rift tier!"
+            "text": "I am heading to the Bone Cathedral immediately. Meet me at the east alcove—I have awakened the Chrono-Rift Archway and stabilized the Tectonic Rift tier!"
           }
         ],
         "tier_calibrations": {
@@ -178,20 +178,20 @@
             "target_step": 2,
             "lines": [
               {
-                "speaker": "ARCHIVIST ORIN",
+                "speaker": "ARCHIVIST BASIL",
                 "title_tag": "TECTONIC RIFT CALIBRATED",
                 "portrait_key": "orin",
                 "text": "The basalt pillars hum with deep-mantle resonance—the Tectonic harmonic is locked cleanly into the archway's keystone."
               },
               {
-                "speaker": "ARCHIVIST ORIN",
+                "speaker": "ARCHIVIST BASIL",
                 "title_tag": "SKY & STORM RIFT UNLOCKED",
                 "portrait_key": "orin",
                 "text": "Ancient scribes wrote that when earth steadies, the jet-stream follows. Listen closely: the Sky & Storm Rift tier is now open!"
               },
               {
-                "speaker": "ARCHIVIST ORIN",
-                "title_tag": "ORIN'S FIELD NOTE",
+                "speaker": "ARCHIVIST BASIL",
+                "title_tag": "BASIL'S FIELD NOTE",
                 "portrait_key": "orin",
                 "text": "Titans of tempest, aurora, and high-altitude lightning dwell beyond this band—step through whenever your team is ready."
               }
@@ -202,20 +202,20 @@
             "target_step": 2,
             "lines": [
               {
-                "speaker": "ARCHIVIST ORIN",
+                "speaker": "ARCHIVIST BASIL",
                 "title_tag": "SKY & STORM CALIBRATED",
                 "portrait_key": "orin",
                 "text": "Barometric spikes along the archway have smoothed to a gentle chime—the storm currents now obey the bronze ring."
               },
               {
-                "speaker": "ARCHIVIST ORIN",
+                "speaker": "ARCHIVIST BASIL",
                 "title_tag": "SYLVAN & GUARDIAN RIFT UNLOCKED",
                 "portrait_key": "orin",
                 "text": "Where rain meets ash, primeval groves awaken. The Sylvan & Guardian Rift tier has blossomed open inside the portal!"
               },
               {
-                "speaker": "ARCHIVIST ORIN",
-                "title_tag": "ORIN'S FIELD NOTE",
+                "speaker": "ARCHIVIST BASIL",
+                "title_tag": "BASIL'S FIELD NOTE",
                 "portrait_key": "orin",
                 "text": "Lake spirits, blade-horned wardens, and island guardians wait within—calibrate this band to reach the final celestial seal."
               }
@@ -226,19 +226,19 @@
             "target_step": 3,
             "lines": [
               {
-                "speaker": "ARCHIVIST ORIN",
+                "speaker": "ARCHIVIST BASIL",
                 "title_tag": "SYLVAN & GUARDIAN CALIBRATED",
                 "portrait_key": "orin",
                 "text": "Three harmonics aligned in perfect triad—stone, tempest, and living canopy now converge on the keystone diamond."
               },
               {
-                "speaker": "ARCHIVIST ORIN",
+                "speaker": "ARCHIVIST BASIL",
                 "title_tag": "COSMIC & CROWN RIFT UNLOCKED",
                 "portrait_key": "orin",
                 "text": "The fourth veil parts at last! The Cosmic & Crown Rift is open—housing monarchs of eclipse, crown, and starlight."
               },
               {
-                "speaker": "ARCHIVIST ORIN",
+                "speaker": "ARCHIVIST BASIL",
                 "title_tag": "ETERNATUS SIGNAL DETECTED",
                 "portrait_key": "orin",
                 "text": "Be wary, scout: at the heart of the Cosmic tier coils Eternatus, an infinite dynamo of ancient energy. Quell it to complete the Accord!"
@@ -248,13 +248,13 @@
         },
         "orin_completion": [
           {
-            "speaker": "ARCHIVIST ORIN",
+            "speaker": "ARCHIVIST BASIL",
             "title_tag": "ECHOES OF THE ACCORD · COMPLETE",
             "portrait_key": "orin",
             "text": "Magnificent! Eternatus's tempestuous core has settled into calm amber resonance, harmonizing all 154 Canon Legendary Domains across the Ossuary Archway."
           },
           {
-            "speaker": "ARCHIVIST ORIN",
+            "speaker": "ARCHIVIST BASIL",
             "title_tag": "ACCORD LORE TABLET & +20 SHARDS",
             "portrait_key": "orin",
             "text": "I have inscribed the Final Accord Lore Tablet beside the archway—please accept these 20 Relic Shards! And if you visit Kindle Museum's East Wing, watch yourself: a sharp-eyed wanderer named Volo has been studying our Arceus Plates..."
@@ -285,19 +285,19 @@
       "steps": {
         "0": {
           "label": "UNSTARTED",
-          "objective": "Speak with Sun-Chronicler Itzel on Cycad Spire's sunlit northern terrace."
+          "objective": "Speak with Sun-Chronicler Itzel on Cycadia's sunlit northern terrace."
         },
         "1": {
           "label": "ATTUNE THE SUN-DIAL",
-          "objective": "Align Cycad Spire's Ancient Sun-Dial Obelisk ([E]) to awaken the Sun-Plume Crest."
+          "objective": "Align Cycadia's Ancient Sun-Dial Obelisk ([E]) to awaken the Sun-Plume Crest."
         },
         "2": {
           "label": "ASCEND THE ZIGGURAT",
-          "objective": "Enter the Golden Sun-Plume Gate in Cycad Spire and offer the Sun-Plume Crest to Quetzalquaza atop the Solar-Amber Ziggurat!"
+          "objective": "Enter the Golden Sun-Plume Gate in Cycadia and offer the Sun-Plume Crest to Quetzalquaza atop the Solar-Amber Ziggurat!"
         },
         "3": {
           "label": "REPORT TO ITZEL",
-          "objective": "Return to Sun-Chronicler Itzel in Cycad Spire to record the fulfilled Sun-Plume Covenant."
+          "objective": "Return to Sun-Chronicler Itzel in Cycadia to record the fulfilled Sun-Plume Covenant."
         },
         "4": {
           "label": "COMPLETE",
@@ -308,10 +308,10 @@
         "itzel_intro": [
           {
             "speaker": "SUN-CHRONICLER ITZEL",
-            "title_tag": "CYCAD SPIRE · SUN-PLUME KEEPER",
+            "title_tag": "CYCADIA · SUN-PLUME KEEPER",
             "portrait_key": "itzel",
             "portrait": "sun_chronicler_itzel",
-            "text": "Ah—warm amber sunlight favors your footsteps, young scout! Many travelers mistake our Canopy myths for Drakeperch's storm-dragon Rayquaza, yet our skies remember an older sovereign."
+            "text": "Ah—warm amber sunlight favors your footsteps, young scout! Many travelers mistake our Canopy myths for Pteros Peak's storm-dragon Rayquaza, yet our skies remember an older sovereign."
           },
           {
             "speaker": "SUN-CHRONICLER ITZEL",
@@ -332,7 +332,7 @@
           {
             "speaker": "ANCIENT SUN-DIAL OBELISK",
             "title_tag": "SOLAR RESONANCE ALIGNED",
-            "text": "CHIME—CHIME—CHIME!! Three concentric obsidian rings lock into solar noon, bathing Cycad Spire's terrace in molten amber light!"
+            "text": "CHIME—CHIME—CHIME!! Three concentric obsidian rings lock into solar noon, bathing Cycadia's terrace in molten amber light!"
           },
           {
             "speaker": "ANCIENT SUN-DIAL OBELISK",

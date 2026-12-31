@@ -1,7 +1,7 @@
 class_name WardrobeUI
 extends CanvasLayer
 
-## Sparkcrag Trading Post Trainer Boutique & Wardrobe System (res://ui/wardrobe_ui.gd).
+## Galvona Trading Post Trainer Boutique & Wardrobe System (res://ui/wardrobe_ui.gd).
 ##
 ## Lets players purchase and equip pixel-art Hats, Jackets/Cloaks, and Color Palettes
 ## that update BOTH the OverworldPlayer sprite and HD2DBattleStage trainer sprite LIVE!
@@ -22,7 +22,7 @@ const JACKETS_CATALOG: Dictionary = {
 	"scout_jacket": { "name": "Scout Jacket", "price": 0, "color": Color("#4C749A"), "exclusive": false },
 	"canopy_poncho": { "name": "Canopy Poncho", "price": 550, "color": Color("#48964E"), "exclusive": false },
 	"basalt_trench": { "name": "Basalt Trenchcoat", "price": 600, "color": Color("#464C5C"), "exclusive": false },
-	"syndicate_coat": { "name": "Obsidian Syndicate Coat", "price": 1200, "color": Color("#2E243C"), "exclusive": false },
+	"syndicate_coat": { "name": "Preservation Society Coat", "price": 1200, "color": Color("#2E243C"), "exclusive": false },
 	"champions_relic_cloak": { "name": "Champion's Relic Cloak", "price": 0, "color": Color("#F4C444"), "exclusive": true },
 }
 
@@ -277,7 +277,7 @@ func _build_ui() -> void:
 	vb.add_child(hdr)
 
 	var ttl := Label.new()
-	ttl.text = "SPARKCRAG BOUTIQUE  •  TRAINER WARDROBE"
+	ttl.text = "GALVONA BOUTIQUE  •  TRAINER WARDROBE"
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_lbl(ttl, 6, HD2DMenuIcons.COL_AMBER_FOCUS)
 	hdr.add_child(ttl)

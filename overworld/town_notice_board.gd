@@ -18,7 +18,7 @@ signal micro_quest_completed(quest_id: String, rewards: Dictionary)
 @export var town_motto: String = "Where Prehistoric Trails Meet"
 @export var local_tip: String = "Rest at the local Med-Bay and talk with townsfolk for regional tips."
 @export var warden_rumor: String = "Challengers say the local Warden favors tactical timing and field awareness."
-@export var warden_cleared_note: String = "Town bulletins celebrate your victory over the local Apex Trial!"
+@export var warden_cleared_note: String = "Town bulletins celebrate your victory over the local Warden Trial!"
 @export var trial_cleared_flag: String = ""
 @export var facility_entries: PackedStringArray = PackedStringArray()
 

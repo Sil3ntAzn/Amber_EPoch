@@ -111,7 +111,7 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	_synced_visibility_props.clear()
 	if zone.zone_id in ["sparkcrag_city", "amberlink_hub"]:
 		# Castelia-City style skyscraper framing: gently lower camera pitch & step back so towering multi-story
-		# skyscrapers, skybridges & Obsidian Syndicate HQ soar cleanly across the metropolis vista!
+		# skyscrapers, skybridges & Preservation Society HQ soar cleanly across the metropolis vista!
 		_cam_pitch_deg = 24.5
 		_cam_dist = 18.6
 	else:
@@ -142,7 +142,7 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 		cattrs.dof_blur_near_distance = maxf(2.0, _cam_dist - 7.0)
 		cattrs.dof_blur_near_transition = 3.2
 		cattrs.dof_blur_amount = 0.024
-	# Soft atmospheric depth haze along the rim for Rimwatch Camp & warm canyon haze for Ochrebasin
+	# Soft atmospheric depth haze along the rim for Camp Cretacea & warm canyon haze for Ochre Town
 	if is_instance_valid(_world_env) and _world_env.environment != null:
 		var wenv := _world_env.environment
 		if zone.zone_id == "rimwatch_camp":
@@ -277,19 +277,19 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	var mote_col := Color(1.0, 0.88, 0.42, 0.82)
 	var mote_cnt: int = 56
 	if zone.zone_id == "ochrebasin":
-		# Subtle sunlit sandstone dust motes across Ochrebasin canyon
+		# Subtle sunlit sandstone dust motes across Ochre Town canyon
 		mote_col = Color(0.98, 0.80, 0.48, 0.72)
 		mote_cnt = 64
 	elif zone.zone_id == "sparkcrag_city":
-		# Electric-amber & storm-glass sparks drifting across Sparkcrag basalt cliffs
+		# Electric-amber & storm-glass sparks drifting across Galvona basalt cliffs
 		mote_col = Color(1.0, 0.80, 0.36, 0.84)
 		mote_cnt = 60
 	elif zone.zone_id == "rimwatch_camp":
-		# Warm rising campfire embers across Rimwatch Camp caldera rim
+		# Warm rising campfire embers across Camp Cretacea caldera rim
 		mote_col = Color(1.0, 0.64, 0.24, 0.86)
 		mote_cnt = 64
 	elif zone.zone_id in ["frosthearth", "glacier_vault"]:
-		# Crisp drifting alpine snow motes across Frosthearth & Glacier Vault
+		# Crisp drifting alpine snow motes across Whitecap Village & Glacier Vault
 		mote_col = Color(0.88, 0.96, 1.0, 0.88)
 		mote_cnt = 72
 	elif zone.zone_id in ["bogstilt", "route_rest_mirewatch"]:
@@ -762,7 +762,7 @@ func _build_terrain_and_roads() -> void:
 					HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.02, 0.075, 1.02), Vector3(rx, 0.025, rz), road_mat, false)
 					run_start = -1
 
-		# True 3D Elevated Timber Boardwalk Decks (Tideglass Harbor Boardwalk/Piers & Cycad Spire Canopy Walkways!)
+		# True 3D Elevated Timber Boardwalk Decks (Nautilus Harbor Boardwalk/Piers & Cycadia Canopy Walkways!)
 		for ty_b in range(zone_ref.map_tiles_h):
 			var bw_start := -1
 			for tx_b in range(zone_ref.map_tiles_w + 1):
@@ -1220,7 +1220,7 @@ func _build_perimeter_cliffs_and_forest() -> void:
 				_spawn_tracked_tree(st_s, Vector3(float(tx) + cos(float(tx)) * 0.35, 0.0, h_m - 0.85), 1.12 if zone_ref.zone_id == "cycad_spire" else 1.02, t_seed)
 				t_seed += 1
 
-	# West & East cliff-rim multi-depth forest canopy (leave Tideglass Cove eastern harbor bay & all warps wide open!)
+	# West & East cliff-rim multi-depth forest canopy (leave Port Nautilus eastern harbor bay & all warps wide open!)
 	var side_step := 4 if zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "apex_distortion_spire", "umbra_crypt"] else 3
 	for tz in range(-8, int(h_m) + 3, side_step):
 		var skip_west_warp := zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "rimwatch_camp"] and absf(float(tz) - 18.5) <= 2.4
@@ -1361,7 +1361,7 @@ func _build_buildings_and_world_props() -> void:
 					if did in ["north_arch_route1_sign", "route1_trail_sign"]:
 						sign_lbl = "ROUTE 1"
 					elif did == "ochrebasin_town_sign":
-						sign_lbl = "OCHREBASIN"
+						sign_lbl = "OCHRE TOWN"
 					elif did == "ochrebasin_excavation_sign":
 						sign_lbl = "EXCAVATION GUILD"
 					elif did == "ochrebasin_appraiser_sign":
@@ -1764,7 +1764,7 @@ func _build_buildings_and_world_props() -> void:
 		for tdi in range(town_debris.size()):
 			add_child(HD2DEnvironment.build_pixel_rock_debris(town_debris[tdi][0] as Vector3, tdi, float(town_debris[tdi][1]), Color(0.45, 0.43, 0.40)))
 
-		# Warm golden-hour diagonal volumetric sunlight shafts framing Basalt Haven plaza flanks & Von Valencius Lab!
+		# Warm golden-hour diagonal volumetric sunlight shafts framing Basalt Haven plaza flanks & von Valencius Lab!
 		var shaft_a := HD2DEnvironment.build_volumetric_light_shaft(Vector3(17.8, 5.8, 17.6), 3.4, 8.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.76), 0.22)
 		var shaft_b := HD2DEnvironment.build_volumetric_light_shaft(Vector3(25.4, 6.0, 16.4), 3.6, 8.4, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.93, 0.74), 0.22)
 		var shaft_c := HD2DEnvironment.build_volumetric_light_shaft(Vector3(21.8, 5.8, 12.8), 3.0, 7.6, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.78), 0.18)
@@ -1779,7 +1779,7 @@ func _build_buildings_and_world_props() -> void:
 		_build_basalt_haven_ground_details()
 
 	elif zone_ref.zone_id == "route_1":
-		# 1. Giant Fossil / Triassic Stone Arch framing Route 1's Northern Exit to Ochrebasin!
+		# 1. Giant Fossil / Triassic Stone Arch framing Route 1's Northern Exit to Ochre Town!
 		# (Interactive Route1TrailSign in route_1.tscn spawns the synced 3D "ROUTE 1" oak signpost!)
 		add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(24.0, 0.0, 5.4), 5.6, 4.0))
 
@@ -1843,7 +1843,7 @@ func _build_buildings_and_world_props() -> void:
 			add_child(HD2DEnvironment.build_pixel_rock_debris(r1_debris[rdi][0] as Vector3, rdi + 10, float(r1_debris[rdi][1]), Color(0.44, 0.42, 0.38)))
 
 	elif zone_ref.zone_id == "ochrebasin":
-		# Split-Level Canyon Amphitheater & Desert Oasis Market for Ochrebasin (44x32):
+		# Split-Level Canyon Amphitheater & Desert Oasis Market for Ochre Town (44x32):
 		#  - NW Canyon Mesa Steps + Fossil Ribcage Quarry Archway framing the northern pass
 		#  - South-Central Turquoise Desert Oasis Palm Ring + Sandstone Market Canopy!
 		add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(22.0, 0.0, 4.4), 5.2, 3.8))
@@ -1887,9 +1887,9 @@ func _build_buildings_and_world_props() -> void:
 			HD2DEnvironment.add_ground_shadow_decal(self, Vector3(rim_sh_x, 0.016, 2.4), Vector2(7.6, 3.2), 0.36)
 		for ofl in [Vector3(16.4, 0.0, 14.8), Vector3(28.6, 0.0, 14.8), Vector3(31.4, 0.0, 25.8)]:
 			add_child(HD2DEnvironment.build_flower_bed(ofl, Vector2(2.0, 1.0)))
-		# Phase 3 Classic Pokémon Town Plaza Flow for Ochrebasin:
+		# Phase 3 Classic Pokémon Town Plaza Flow for Ochre Town:
 		# Curbed central town garden planters aligned strictly inside clear road islands (zero lamppost overlap!),
-		# warm carved sandstone lanterns framing Warden Taro's Trial Hall avenue, & timber garden picket edging!
+		# warm carved sandstone lanterns framing Warden Monty's Trial Hall avenue, & timber garden picket edging!
 		var curb_stone := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#B69E7C"), Vector3(2.4, 1.0, 1.0), 0.88, true)
 		for g_center: Vector3 in [Vector3(15.2, 0.0, 15.4), Vector3(21.4, 0.0, 14.4)]:
 			HD2DEnvironment.add_box(self, Vector3(1.88, 0.16, 0.14), g_center + Vector3(0.0, 0.08, -0.62), curb_stone, true)
@@ -3027,7 +3027,7 @@ func _build_dynamic_actors() -> void:
 				amb_root.visible = amb.is_ambush_visible()
 				add_child(amb_root)
 
-				# Stolen Syndicate Loot Crate with peeking golden Amber-Drive Sprocket
+				# Stolen Society Loot Crate with peeking golden Amber-Drive Sprocket
 				var crate_sp := Sprite3D.new()
 				crate_sp.name = "SyndicateSprocketCrate3D"
 				var ctex := HD2DEnvironment.load_pixel_tex("res://assets/props/syndicate_sprocket_crate.png")
@@ -3103,7 +3103,7 @@ func _build_dynamic_actors() -> void:
 				b_root.visible = birch_enc.is_rescue_active()
 				add_child(b_root)
 
-				# Live 3D Prof. Von Valencius billboard fleeing the agitated Velorix!
+				# Live 3D Prof. von Valencius billboard fleeing the agitated Velorix!
 				var prof_bb := HD2DSpriteBillboard.new()
 				prof_bb.name = "BirchRescueProfBillboard"
 				if not prof_bb.set_character_role("professor", 1.42):
@@ -5200,7 +5200,7 @@ func _sync_overworld_sprite_rim_lighting(st: Dictionary, day_fac: float) -> void
 		sun_rim_col = Color("#D8FFA8").lerp(Color("#84C4FF"), night_w)
 		sun_rim_str = 0.56
 	else:
-		# Subtle ambient hue influence for Basalt Haven / Route 1 / Ochrebasin
+		# Subtle ambient hue influence for Basalt Haven / Route 1 / Ochre Town
 		env_tint = env_tint.lerp(amb_col, 0.16)
 
 	# Ground 100% of ALL HD2DSpriteBillboard actors in this stage (including cameos, Champions, Wardens, wild creatures & NPCs!)
@@ -5518,7 +5518,7 @@ func _sync_all_actors(delta: float) -> void:
 			var focus := Vector3(p3.x, 0.55 + focus_lift + (0.12 if p.is_sitting else 0.0), p3.z)
 			if _is_wheelworks_heist_framing_active():
 				# Offset cutscene focus slightly downward (+Z) and right (+X) so Master Cog,
-				# both Amber Syndicate Grunts, and the red Paleo-Bike sit cleanly ABOVE the bottom dialogue box!
+				# both Preservation Society Grunts, and the red Paleo-Bike sit cleanly ABOVE the bottom dialogue box!
 				focus += Vector3(0.72, 0.0, 0.88)
 			camera.position = camera.position.lerp(focus + offset, clampf(delta * 8.0, 0.0, 1.0)) if delta > 0.0 else (focus + offset)
 			camera.look_at(focus, Vector3.UP)
@@ -6165,7 +6165,7 @@ func _is_wheelworks_heist_framing_active() -> bool:
 
 
 func get_heist_cutscene_screen_bounds() -> Dictionary:
-	## Projects the feet/base of both Amber Syndicate Grunts and the snatched Paleo-Bike into logical 384x240
+	## Projects the feet/base of both Preservation Society Grunts and the snatched Paleo-Bike into logical 384x240
 	## viewport coordinates so automated QA can assert zero lower-body clipping against the y=166 dialogue box!
 	var res := { "active": false, "max_foot_y": 0.0, "grunt_a_y": 0.0, "grunt_b_y": 0.0, "bike_y": 0.0 }
 	if not is_instance_valid(_heist_cutscene_root) or not is_instance_valid(camera):
@@ -6185,7 +6185,7 @@ func get_heist_cutscene_screen_bounds() -> Dictionary:
 
 
 func _orient_heist_grunts_toward_player(ga: HD2DSpriteBillboard, gb: HD2DSpriteBillboard, anchor_root: Node3D) -> void:
-	## Angles and faces both Amber Syndicate Grunts toward the player's approach vector so the
+	## Angles and faces both Preservation Society Grunts toward the player's approach vector so the
 	## confrontation silhouettes read naturally without overlapping Master Cog or the Paleo-Bike.
 	var p3: Vector3
 	if is_instance_valid(zone_ref) and is_instance_valid(zone_ref.player):
@@ -6217,7 +6217,7 @@ func _orient_heist_grunts_toward_player(ga: HD2DSpriteBillboard, gb: HD2DSpriteB
 
 
 func _on_wheelworks_heist_dash_in(cpos3: Vector3, instant: bool = false) -> void:
-	## Step 2 Live Cutscene: Two Amber Syndicate Grunts dash onto the Wheelworks dais with a dramatic '!'!
+	## Step 2 Live Cutscene: Two Preservation Society Grunts dash onto the Wheelworks dais with a dramatic '!'!
 	## Shifted cleanly north (-Z) & spaced outward from Master Cog and the Paleo-Bike so all silhouettes
 	## stay crisp, non-overlapping, and 100% clear above the bottom dialogue box!
 	if is_instance_valid(_heist_cutscene_root):
@@ -6308,7 +6308,7 @@ func _on_wheelworks_bike_restored() -> void:
 
 func pose_heist_confrontation_3d(cpos3: Vector3) -> void:
 	## Deterministic visual staging for Fernhollow Paleo-Bike heist confrontation:
-	## flanks Amber Syndicate Grunt A & Grunt B cleanly outward from Master Cog and the Paleo-Bike,
+	## flanks Preservation Society Grunt A & Grunt B cleanly outward from Master Cog and the Paleo-Bike,
 	## facing/angling toward the player's approach vector and framed cleanly above the dialogue box!
 	_on_wheelworks_heist_dash_in(cpos3, true)
 	_on_wheelworks_heist_snatch_bike()
@@ -6354,7 +6354,7 @@ func _build_route1_meadow_details() -> void:
 	var dirt_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_dirt_trail_patch.png")
 	if dirt_tex != null:
 		var trail_curves: Array[Array] = [
-			# West branch: central road -> Scout Kian / Oran-Sap Berry Cycad -> West Tall Grass clearing
+			# West branch: central road -> Scout Toby / Oran-Sap Berry Cycad -> West Tall Grass clearing
 			[Vector2(22.4, 25.4), Vector2(20.6, 25.0), Vector2(18.8, 24.4), Vector2(17.1, 24.1), Vector2(15.4, 23.6)],
 			# West-North branch: trailside bench -> Soil Plot 01 -> Fossil Hunter Rex / North Marsh Grass
 			[Vector2(21.8, 17.6), Vector2(19.6, 17.8), Vector2(17.6, 18.2), Vector2(16.0, 17.0), Vector2(14.8, 15.2)],
@@ -7393,7 +7393,7 @@ func _build_3d_animated_biome_prop(abp: AnimatedBiomeProp) -> Node3D:
 				HD2DEnvironment.add_box(arm, Vector3(0.36 * s, 1.04 * s, 0.05 * s), Vector3(0.20 * s, 0.82 * s, 0.02), sail_m)
 			_living_wind_hubs.append(hub)
 			HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.02, 0.06), Vector2(1.55 * s, 1.20 * s), 0.52)
-			# Subtle electric-amber ground glow pool under Sparkcrag wind-wheel pedestal
+			# Subtle electric-amber ground glow pool under Galvona wind-wheel pedestal
 			if zone_ref != null and zone_ref.zone_id == "sparkcrag_city":
 				var wglow := MeshInstance3D.new()
 				var wqm := PlaneMesh.new()
@@ -7660,11 +7660,11 @@ func _build_3d_animated_biome_prop(abp: AnimatedBiomeProp) -> Node3D:
 
 
 # ==============================================================================
-# Handcrafted HD-2D 3D Biome Setpieces & Ground Detail (Tideglass / Cycad / Rimwatch)
+# Handcrafted HD-2D 3D Biome Setpieces & Ground Detail (Nautilus / Cycad / Rimwatch)
 # ==============================================================================
 
 func _build_3d_palisade_segment(pos: Vector3, count: int = 5, rot_y_deg: float = 0.0) -> Node3D:
-	## Rugged pointed-log expedition wooden palisade fence segment for Rimwatch Camp!
+	## Rugged pointed-log expedition wooden palisade fence segment for Camp Cretacea!
 	var seg := Node3D.new()
 	seg.position = pos
 	seg.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
@@ -8110,10 +8110,10 @@ func _build_rimwatch_camp_setpieces() -> void:
 
 
 func _build_sparkcrag_city_metropolis_setpieces() -> void:
-	## Full Pokémon-Metropolis HD-2D Urban Skyline & Streetscape for Sparkcrag City:
+	## Full Pokémon-Metropolis HD-2D Urban Skyline & Streetscape for Galvona City:
 	##  - Towering 5-to-8 story background skyscrapers & connecting bronze skybridges framing the horizon
 	##  - Central Grand Plaza Ammonite Stone Mosaic, urban street planters, potted ferns & park benches
-	##  - Glowing crimson-amber plaza strips leading cleanly up to Obsidian Syndicate Headquarters!
+	##  - Glowing crimson-amber plaza strips leading cleanly up to Preservation Society Headquarters!
 	var bronze_bridge := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#9E743C"), Vector3(3.0, 1.0, 1.0), 0.46, true)
 	var bridge_glass := HD2DEnvironment.make_emissive_mat(Color("#FFDA7E"), 0.56)
 
@@ -8159,7 +8159,7 @@ func _build_sparkcrag_city_metropolis_setpieces() -> void:
 	mosaic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mosaic)
 
-	# Crimson-Gold Ceremonial Plaza Runner guiding eyes from Grand Plaza straight into Obsidian Syndicate HQ!
+	# Crimson-Gold Ceremonial Plaza Runner guiding eyes from Grand Plaza straight into Preservation Society HQ!
 	var hq_runner_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#7C2228"), Vector3(1.4, 3.0, 1.0), 0.86, false)
 	var hq_trim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#C49042"), Vector3(1.0, 3.0, 1.0), 0.48, false)
 	HD2DEnvironment.add_box(self, Vector3(2.85, 0.024, 4.20), Vector3(32.25, 0.068, 12.85), hq_trim_mat, false)
@@ -8214,7 +8214,7 @@ func _build_sparkcrag_city_metropolis_setpieces() -> void:
 
 
 func _build_amberlink_hub_metropolis_setpieces() -> void:
-	## Twin-Canal Futuristic Skyrail Metropolis for Amberlink Hub!
+	## Twin-Canal Futuristic Skyrail Metropolis for Central Station!
 	##  - Northern high-rise skyline towers + 4 bronze-lit canal skybridge balustrades
 	##  - Central Glowing Cyan Conduit Ring Fountain Core (NO Ammonite Medallion!)
 	var skyline_specs: Array[Array] = [
@@ -8951,7 +8951,7 @@ func _build_3d_regi_braille_vault(vault: RegiBrailleVault2D) -> Node3D:
 	cave_back.material_override = cavern_dark_mat
 	root.add_child(cave_back)
 
-	# Glowing volcanic magma crack pooling naturally on the cavern threshold floor in Ashcradle!
+	# Glowing volcanic magma crack pooling naturally on the cavern threshold floor in Kilnwick!
 	if bool(bp["lava_seam"]):
 		var lava_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lava_fissure_hd2d.png", Color("#FF7A28"), Vector3(1.4, 1.4, 1.0), 0.7, false, Color("#FF5A18"), 1.35)
 		var lseam := MeshInstance3D.new()
@@ -9068,7 +9068,7 @@ func _build_3d_regi_braille_vault(vault: RegiBrailleVault2D) -> Node3D:
 		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_triassic_fern.png", Vector3(0.84, 2.74, -0.32), 0.56, Color("#84BC6E"), true)
 		_add_vault_deco_sprite(root, "res://assets/props/mesozoic_fern.png", Vector3(-0.92, 2.70, -0.44), 0.52, Color("#80B66A"), false)
 
-	# Wildflower meadow tufts for Route 1, Fernhollow, and Tideglass Cove
+	# Wildflower meadow tufts for Route 1, Fernhollow, and Port Nautilus
 	if bool(bp["flowers"]):
 		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_wildflower_cluster.png", Vector3(-1.32, 0.22, 0.68), 0.44, Color.WHITE, false)
 		_add_vault_deco_sprite(root, "res://assets/props/hd2d_architecture/gate_wildflower_cluster.png", Vector3(1.28, 0.22, 0.66), 0.42, Color.WHITE, true)
@@ -9550,7 +9550,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 			add_child(HD2DEnvironment.build_chimney_smoke_gpu(bath_c + Vector3(-0.6, 0.45, 0.0), 1.05, true))
 			add_child(HD2DEnvironment.build_chimney_smoke_gpu(bath_c + Vector3(0.8, 0.45, 0.2), 0.95, true))
 			add_child(HD2DEnvironment.build_carved_stone_lantern(bath_c + Vector3(2.4, 0.0, 1.4), 0.88, false))
-			# Warm molten bounce light over Ashcradle's basalt plaza so night stonework glows softly from surrounding magma!
+			# Warm molten bounce light over Kilnwick's basalt plaza so night stonework glows softly from surrounding magma!
 			HD2DEnvironment.add_omni_glow(self, Vector3(25.0, 4.2, 18.0), Color("#FF7430"), 1.35, 18.0)
 			var ash_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.0, 6.4, 17.6), 3.4, 8.2, Vector3(14.0, -22.0, -24.0), Color("#FF9C4A"), 0.16)
 			add_child(ash_sh)
@@ -9582,7 +9582,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 				il.omni_range = 4.8
 				il.position = icp + Vector3(0.0, 1.2, 0.0)
 				add_child(il)
-			# Anistar-Style Crystalline Amber Sundial Monument on the Frosthearth Glacial Lake Shore (21.8, 12.2)!
+			# Anistar-Style Crystalline Amber Sundial Monument on the Whitecap Village Glacial Lake Shore (21.8, 12.2)!
 			var sd_c := Vector3(21.8, 0.0, 12.2)
 			var sd_stone := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#B8D4E8"), Vector3(2.0, 1.0, 1.0), 0.62, true)
 			var sd_prism := StandardMaterial3D.new()

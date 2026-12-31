@@ -52,7 +52,7 @@ func is_unlocked() -> bool:
 
 func interact(player_node: OverworldPlayer = null) -> Dictionary:
 	if not is_unlocked():
-		var msg := "SKYRAIL LOCKED — Defeat Champion Vex at the Epoch Citadel to unlock transit to Splice Port!"
+		var msg := "SKYRAIL LOCKED — Defeat Champion Rory at the Epoch Citadel to unlock transit to Splice Port!"
 		_show_notice("CONDUIT SKYRAIL", msg, Color(1.0, 0.44, 0.36))
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.02, -2.0)

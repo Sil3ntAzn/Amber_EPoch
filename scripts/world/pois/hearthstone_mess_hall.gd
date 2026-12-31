@@ -2,7 +2,7 @@ class_name HearthstoneMessHall
 extends LandmarkStageBase
 
 ## Side-Mission POI #2 — The Hearthstone Mess Hall (res://scenes/pois/HearthstoneMessHall.tscn).
-## Carved-stone dining hall where defeated Wardens, Rival Vex, and Professor Ginkgo rotate in
+## Carved-stone dining hall where defeated Wardens, Rival Rory, and Professor Buckland rotate in
 ## daily (keyed cleanly to GameState.save_day_counter) for high-level rematches, 3-course
 ## multi-course battle gauntlets, and rare Held Relic rewards!
 ## Uses ONLY carved aged-bronze & dark-basalt 9-slice StyleBoxTexture panels!
@@ -14,9 +14,9 @@ signal daily_gauntlet_reward_claimed(day_num: int, relic_id: String)
 const ROTATING_GUEST_POOL: Array[Dictionary] = [
 	{
 		"id": "warden_taro",
-		"name": "Warden Taro",
+		"name": "Warden Monty",
 		"role": "warden_taro",
-		"title": "Ochrebasin Fossil-Smith",
+		"title": "Ochre Town Fossil-Smith",
 		"course_name": "Course I · Obsidian Pepper Stew",
 		"ace": "tricerock",
 		"team": ["ashenmaw", "tricerock", "ankylith"],
@@ -27,7 +27,7 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 	},
 	{
 		"id": "rival_vex",
-		"name": "Rival Vex",
+		"name": "Rival Rory",
 		"role": "rival_vex",
 		"title": "Kindle Isles Rival",
 		"course_name": "Course II · Caldera Flame Skewers",
@@ -35,12 +35,12 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 		"team": ["aerodactyl", "fulgurops", "spinosurge"],
 		"level": 68,
 		"relic_reward": "tideglass_pearl",
-		"relic_label": "Tideglass Pearl",
+		"relic_label": "Nautilus Pearl",
 		"quote": "Hmph—still chasing my shadow even at lunch? Fine: loser covers the feast tab, and I'm keeping my win streak intact!",
 	},
 	{
 		"id": "prof_ginkgo",
-		"name": "Prof. Von Valencius",
+		"name": "Prof. von Valencius",
 		"role": "prof_ginkgo",
 		"title": "Paleo-Tech Director",
 		"course_name": "Course III · Ancient Amber Tart",
@@ -53,22 +53,22 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 	},
 	{
 		"id": "warden_glacia",
-		"name": "Warden Cael",
+		"name": "Warden Ingrid",
 		"role": "warden_glacia",
-		"title": "Frosthearth Glacier Warden",
+		"title": "Whitecap Village Glacier Warden",
 		"course_name": "Course I · Permafrost Berry Broth",
 		"ace": "cryodon",
 		"team": ["cryobreon", "weavile", "cryodon"],
 		"level": 68,
 		"relic_reward": "fernspindle_charm",
 		"relic_label": "Fernspindle Charm",
-		"quote": "Even Frosthearth's chill melts beside this hearth. Shall we spar before dessert?",
+		"quote": "Even Whitecap Village's chill melts beside this hearth. Shall we spar before dessert?",
 	},
 	{
 		"id": "warden_volt",
-		"name": "Warden Mirei",
+		"name": "Warden Winnie",
 		"role": "warden_volt",
-		"title": "Sparkcrag Volt Warden",
+		"title": "Galvona Volt Warden",
 		"course_name": "Course II · Charged Sap Fritters",
 		"ace": "fulgurops",
 		"team": ["pteravolt", "ankylith", "fulgurops"],

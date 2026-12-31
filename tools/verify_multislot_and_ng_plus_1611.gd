@@ -188,7 +188,7 @@ func _run() -> void:
 	_check(GameState.has_save_file(GameState.get_save_slot_path(0)),
 		"Original Slot 1 post-game save preserved untouched!")
 	_check(GameState.cleared_apex_trials.is_empty() and not GameState.get_flag("champion_defeated", false),
-		"Story progress, Apex Trials & Champion flags reset cleanly for fresh playthrough")
+		"Story progress, Warden Trials & Champion flags reset cleanly for fresh playthrough")
 	_check(GameState.wallet == 48500 and GameState.has_shiny_charm() and GameState.paleodex.size() >= 4,
 		"Wallet (₽48,500), Shiny Charm & Paleodex carried over cleanly",
 		"wallet=%d charm=%s dex=%d" % [GameState.wallet, str(GameState.has_shiny_charm()), GameState.paleodex.size()])

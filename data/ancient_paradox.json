@@ -171,7 +171,7 @@
       "is_static_apex": true,
       "static_level": 74,
       "static_landmark": "worldhearth_descent",
-      "static_location": "Worldhearth Magma Ridge",
+      "static_location": "Caldera Magma Ridge",
       "signature_move": "burning_bulwark",
       "color": "#E85C28",
       "moves": ["burning_bulwark", "flare_blitz", "dragon_claw", "earthquake"],

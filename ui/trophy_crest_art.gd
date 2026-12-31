@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## Handcrafted 24x24 TEXTURE_FILTER_NEAREST pixel-art emblem generator for all 8
-## Kindle Isles Apex Trial Crests (earned multi-tone metallic/mineral sprites +
+## Kindle Isles Warden Trial Crests (earned multi-tone metallic/mineral sprites +
 ## locked recessed carved-stone sockets with faint engraved silhouettes), plus
 ## museum milestone heraldic mini-icons (Battle Tower Trophy & Extinction Seal).
 
@@ -17,7 +17,7 @@ const TRIAL_INSCRIPTIONS: Array[String] = [
 	"Emerald cycad & golden scarab crest",
 	"Gale pinion honed in Storm-Glass skies",
 	"Glacial ammonite from Basalt Trench",
-	"Crowned dragon-fang of the Worldhearth",
+	"Crowned dragon-fang of the Caldera",
 ]
 
 # Sparkle anchor UV per crest (top-right / bright specular zone of each unique silhouette)
@@ -149,7 +149,7 @@ static func _get_crest_spec(trial_num: int) -> Dictionary:
 	#   W = pure specular glint pixel
 	match trial_num:
 		1:
-			# TRIAL I — BASALT EMBLEM (Warden Taro · Rock/Fire)
+			# TRIAL I — BASALT EMBLEM (Warden Monty · Rock/Fire)
 			# Cracked obsidian-and-amber predator fang mounted in a hammered bronze collar
 			return {
 				"palette": {
@@ -191,7 +191,7 @@ static func _get_crest_spec(trial_num: int) -> Dictionary:
 				]),
 			}
 		2:
-			# TRIAL II — VOLT EMBLEM (Warden Mirei · Electric/Steel)
+			# TRIAL II — VOLT EMBLEM (Warden Winnie · Electric/Steel)
 			# Jagged storm-glass lightning crest framed by brushed steel conductor prongs
 			return {
 				"palette": {
@@ -233,7 +233,7 @@ static func _get_crest_spec(trial_num: int) -> Dictionary:
 				]),
 			}
 		3:
-			# TRIAL III — CALDERA EMBLEM (Warden Garrick · Ground/Fire)
+			# TRIAL III — CALDERA EMBLEM (Warden Hector · Ground/Fire)
 			# Rugged volcanic crater bowl cradling a surging three-tongued magma flame
 			return {
 				"palette": {
@@ -275,7 +275,7 @@ static func _get_crest_spec(trial_num: int) -> Dictionary:
 				]),
 			}
 		4:
-			# TRIAL IV — RESONANCE EMBLEM (Warden Soren · Normal/Sound)
+			# TRIAL IV — RESONANCE EMBLEM (Warden Agatha · Normal/Sound)
 			# Hammered-bronze tuning fork cradling a glowing cyan-amber resonance orb & sound arcs
 			return {
 				"palette": {
@@ -317,7 +317,7 @@ static func _get_crest_spec(trial_num: int) -> Dictionary:
 				]),
 			}
 		5:
-			# TRIAL V — CANOPY EMBLEM (Warden Yara · Grass/Bug)
+			# TRIAL V — CANOPY EMBLEM (Warden Marina · Grass/Bug)
 			# Prehistoric emerald cycad fern fronds fanning around a gleaming golden amber-scarab
 			return {
 				"palette": {
@@ -359,7 +359,7 @@ static func _get_crest_spec(trial_num: int) -> Dictionary:
 				]),
 			}
 		6:
-			# TRIAL VI — TEMPEST EMBLEM (Warden Cael · Flying/Electric)
+			# TRIAL VI — TEMPEST EMBLEM (Warden Ingrid · Flying/Electric)
 			# Swept pterosaur storm-pinion gale wing with golden wind-talon accents
 			return {
 				"palette": {
@@ -401,7 +401,7 @@ static func _get_crest_spec(trial_num: int) -> Dictionary:
 				]),
 			}
 		7:
-			# TRIAL VII — ABYSS EMBLEM (Warden Orin · Water/Ice)
+			# TRIAL VII — ABYSS EMBLEM (Warden Basil · Water/Ice)
 			# Glacial spiral ammonite shell crowned with three jagged abyssal frost-crystals
 			return {
 				"palette": {
@@ -443,8 +443,8 @@ static func _get_crest_spec(trial_num: int) -> Dictionary:
 				]),
 			}
 		_:
-			# TRIAL VIII — APEX EMBLEM (Warden Draka · Dragon/Steel)
-			# Crowned solar-gold dragon-fang crest cradling a blazing Worldhearth apex diamond
+			# TRIAL VIII — APEX EMBLEM (Warden Ramona · Dragon/Steel)
+			# Crowned solar-gold dragon-fang crest cradling a blazing Caldera apex diamond
 			return {
 				"palette": {
 					"O": Color("#140D08"),

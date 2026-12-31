@@ -56,7 +56,7 @@
       "zone_aliases": ["route_6", "route_rest_mirewatch"]
     },
     "route_7": {
-      "display_name": "Route 7 — Tideglass Seaboard",
+      "display_name": "Route 7 — Nautilus Seaboard",
       "short_name": "ROUTE 7",
       "from_id": "frosthearth",
       "to_id": "tideglass_cove",
@@ -88,7 +88,7 @@
       "zone_aliases": ["route_10", "epoch_citadel_approach"]
     },
     "route_11": {
-      "display_name": "Route 11 — Worldhearth Summit Ascent",
+      "display_name": "Route 11 — Caldera Summit Ascent",
       "short_name": "ROUTE 11",
       "from_id": "rimwatch_camp",
       "to_id": "geyserwind_hall",

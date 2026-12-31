@@ -113,7 +113,7 @@ func _run_audit() -> void:
 	# ------------------------------------------------------------------
 	# 1. ALL 8 APEX WARDENS: LEVELS vs SOFT CAPS vs COMBAT TIME-TO-KO
 	# ------------------------------------------------------------------
-	print("\n--- 1. APEX WARDENS (GYMS 1-8) CURVE, SOFT CAPS & COMBAT BALANCE ---")
+	print("\n--- 1. WARDENS (GYMS 1-8) CURVE, SOFT CAPS & COMBAT BALANCE ---")
 	var trial_ids := [
 		"trial_01_taro", "trial_02_mirei", "trial_03_garrick", "trial_04_soren",
 		"trial_05_yara", "trial_06_cael", "trial_07_orin", "trial_08_draka",
@@ -167,7 +167,7 @@ func _run_audit() -> void:
 	# ------------------------------------------------------------------
 	# 2. RIVAL ENCOUNTERS ACROSS FULL CAMPAIGN
 	# ------------------------------------------------------------------
-	print("\n--- 2. RIVAL PROGRESSION CURVE (LAB -> SPARKCRAG -> RIMWATCH -> CHAMPION) ---")
+	print("\n--- 2. RIVAL PROGRESSION CURVE (LAB -> GALVONA -> RIMWATCH -> CHAMPION) ---")
 	GameState.player_starter_id = "kindlony"
 	GameState.rival_starter_id = "finnyx"
 	GameState.cleared_apex_trials.clear()
@@ -187,7 +187,7 @@ func _run_audit() -> void:
 		print("  Rival %-28s | n=%d | Lv %2d..%2d | Prize=%4d | Name='%s'" % [
 			str(mode_spec["mode"]), rstat["count"], rstat["min_lv"], rstat["max_lv"], int(rctx.get("prize_money", 0)), str(rctx.get("trainer_name", ""))
 		])
-		if str(rctx.get("trainer_name", "")).contains("Vex"):
+		if str(rctx.get("trainer_name", "")).contains("Rory"):
 			_issue("Rival (%s) trainer_name ignores custom rival name 'Silver': '%s'" % [str(mode_spec["mode"]), str(rctx.get("trainer_name", ""))])
 		elif str(rctx.get("trainer_name", "")) == "Rival Silver":
 			_pass("Rival (%s) uses custom rival name 'Rival Silver'" % str(mode_spec["mode"]))
@@ -209,30 +209,30 @@ func _run_audit() -> void:
 	# ------------------------------------------------------------------
 	# 3. OBSIDIAN SYNDICATE PROGRESSION CURVE
 	# ------------------------------------------------------------------
-	print("\n--- 3. OBSIDIAN SYNDICATE BOSSES & GRUNT RAIDS ---")
+	print("\n--- 3. PRESERVATION SOCIETY BOSSES & GRUNT RAIDS ---")
 	for tid in ["admin_petra_act1", "admin_petra_act2", "admin_voss_act2", "admin_voss_act3", "director_kael_climax"]:
 		var sctx: Dictionary = SyndicateStoryDirector.build_syndicate_battle_context(tid)
 		var s_roster: Array = sctx.get("party_roster", []) as Array
-		var sstat := _validate_roster("Syndicate (%s)" % tid, s_roster, 20, 76)
+		var sstat := _validate_roster("Society (%s)" % tid, s_roster, 20, 76)
 		var s_prize := int(sctx.get("prize_money", 0))
-		print("  Syndicate %-22s | n=%d | Lv %2d..%2d | Prize=%5d" % [
+		print("  Society %-22s | n=%d | Lv %2d..%2d | Prize=%5d" % [
 			tid, sstat["count"], sstat["min_lv"], sstat["max_lv"], s_prize
 		])
 		if s_prize < 3000:
-			_issue("Syndicate (%s) missing or too-low prize_money=%d!" % [tid, s_prize])
+			_issue("Society (%s) missing or too-low prize_money=%d!" % [tid, s_prize])
 		elif tid == "director_kael_climax" and s_prize != 15000:
-			_issue("Director Kael climax prize_money=%d (expected 15000)" % s_prize)
+			_issue("Chief Engineer Briggs climax prize_money=%d (expected 15000)" % s_prize)
 		else:
-			_pass("Syndicate (%s) awards exact prize_money=%d" % [tid, s_prize])
+			_pass("Society (%s) awards exact prize_money=%d" % [tid, s_prize])
 
 	DifficultyManager.set_difficulty_mode(DifficultyManager.DIFFICULTY_HARD, false)
 	var kael_hard_roster: Array = SyndicateStoryDirector.build_syndicate_battle_context("director_kael_climax").get("party_roster", []) as Array
 	DifficultyManager.set_difficulty_mode(DifficultyManager.DIFFICULTY_STANDARD, false)
 	var kael_hard_ace := int((kael_hard_roster[-1] as Dictionary).get("level", 0))
 	if kael_hard_ace == 74:
-		_pass("Syndicate Director Kael scales to Lv.74 in Hard Mode (+2)")
+		_pass("Society Chief Engineer Briggs scales to Lv.74 in Hard Mode (+2)")
 	else:
-		_issue("Syndicate Director Kael Hard Mode scaling failed (got Lv.%d, expected 74)" % kael_hard_ace)
+		_issue("Society Chief Engineer Briggs Hard Mode scaling failed (got Lv.%d, expected 74)" % kael_hard_ace)
 
 	# ------------------------------------------------------------------
 	# 4. ELITE FOUR (EPOCH COUNCIL) & CHAMPION RIVAL
@@ -321,19 +321,19 @@ func _run_audit() -> void:
 	for d in twist_lines:
 		var raw_t := str(d.get("text", ""))
 		var fmt_t := GameState.format_story_text(raw_t)
-		if fmt_t.contains("Vex"):
+		if fmt_t.contains("Rory"):
 			twist_has_raw_vex = true
 	if not twist_has_raw_vex:
-		_pass("GameState.format_story_text() cleanly replaces 'Vex' -> 'Silver' in Act 2 Twist dialogue")
+		_pass("GameState.format_story_text() cleanly replaces 'Rory' -> 'Silver' in Act 2 Twist dialogue")
 	else:
-		_issue("format_story_text() missed a 'Vex' mention in Act 2 Twist dialogue!")
+		_issue("format_story_text() missed a 'Rory' mention in Act 2 Twist dialogue!")
 
 	# Verify StoryNPC defaults & Taro species/emblem match Ochre Basin Rock/Fire canon
 	var snpc := StoryNPC.new()
-	if snpc.display_name != "Professor Von Valencius":
+	if snpc.display_name != "Professor von Valencius":
 		_issue("StoryNPC default display_name typo: '%s'" % snpc.display_name)
 	else:
-		_pass("StoryNPC default display_name == 'Professor Von Valencius'")
+		_pass("StoryNPC default display_name == 'Professor von Valencius'")
 	snpc.free()
 
 	# Verify data/gyms_elite4_champion.json metadata matches real species & caps
@@ -360,12 +360,12 @@ func _run_audit() -> void:
 		var q_fmt_bad := 0
 		for qid in QuestManager.get_all_quest_ids():
 			var qd: QuestData = QuestManager.get_quest_data(qid)
-			if qd != null and (GameState.format_story_text(qd.summary).contains("Vex") or GameState.format_story_text(qd.title).contains("Vex")):
+			if qd != null and (GameState.format_story_text(qd.summary).contains("Rory") or GameState.format_story_text(qd.title).contains("Rory")):
 				q_fmt_bad += 1
 		if q_fmt_bad == 0:
 			_pass("All QuestManager titles & summaries format cleanly to custom Rival name 'Silver'")
 		else:
-			_issue("QuestManager has %d quest texts that still contain 'Vex' after format_story_text()" % q_fmt_bad)
+			_issue("QuestManager has %d quest texts that still contain 'Rory' after format_story_text()" % q_fmt_bad)
 
 	# ------------------------------------------------------------------
 	# 7. NATURAL XP CURVE CHECK (Simulated Act 1 -> League)

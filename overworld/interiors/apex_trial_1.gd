@@ -1,16 +1,16 @@
 class_name ApexTrial1Interior
 extends "res://scenes/gyms/WardenGymBase.gd"
 
-## Apex Trial #1 — Warden Taro's 3-Tier Tectonic Quarry Gym (res://overworld/interiors/apex_trial_1.gd).
+## Warden Trial #1 — Warden Monty's 3-Tier Tectonic Quarry Gym (res://overworld/interiors/apex_trial_1.gd).
 ## Extends WardenGymBase for indoor Elemental Crest HUD header, classic Trial Guide NPC + Statues,
 ## persistent StoryFlags puzzle switches, stone-rumble + camera shake, and [R] Reset Puzzle protection:
 ##  - Tier 1 (Entrance Lobby, y: +92..+216): Trial Guide Clyde (+free Amber Tonic), twin Trial Statues,
 ##    [R] Reset Pedestal, and 1-boulder tutorial onto recessed Amber Pressure Plate raising Bridge 1.
 ##  - Tier 2 (Quarry Chasm & Trainers, y: -76..+64): Sunken basalt quarry guarded by Rock/Ground
-##    Trial Trainers (Hiker Kael, Fossil Scout Brina, Quarry Disciple Orin) with [!] sightline alerts,
+##    Trial Trainers (Hiker Walt, Fossil Scout Brina, Quarry Disciple Wes) with [!] sightline alerts,
 ##    plus 2 cracked basalt boulders pushed onto recessed Amber Sockets to raise the Dual-Slab Bridge.
-##  - Tier 3 (Warden Taro's Sanctum, y: -214..-112): Elevated torchlit stone dais with carved pillars
-##    and Warden Taro awaiting challengers at the summit!
+##  - Tier 3 (Warden Monty's Sanctum, y: -214..-112): Elevated torchlit stone dais with carved pillars
+##    and Warden Monty awaiting challengers at the summit!
 
 signal plate_activated(plate_id: String, active_count: int, total_count: int)
 signal puzzle_solved
@@ -32,13 +32,13 @@ func _ready() -> void:
 	interior_preset = "trial_arena"
 	trial_id = TRIAL_1_ID
 	gym_title = "TECTONIC QUARRY GYM"
-	gym_subtitle = "WARDEN TARO - ROCK / GROUND"
+	gym_subtitle = "WARDEN MONTY - ROCK / GROUND"
 	gym_element = "rock"
-	warden_display_name = "Warden Taro"
+	warden_display_name = "Warden Monty"
 	trial_badge_name = "Basalt Emblem"
 	guide_gift_item_id = "amber_tonic"
 	guide_gift_display_name = "Amber Tonic"
-	guide_type_hint = "Water, Grass, and Fighting moves shatter Warden Taro's Rock & Ground team! Push cracked basalt boulders onto the recessed Amber Plates to raise the quarry bridges."
+	guide_type_hint = "Water, Grass, and Fighting moves shatter Warden Monty's Rock & Ground team! Push cracked basalt boulders onto the recessed Amber Plates to raise the quarry bridges."
 	room_size = Vector2(360.0, 448.0)
 	allow_follower = true
 	super._ready()
@@ -193,7 +193,7 @@ func _populate_preset_contents() -> void:
 	var trainer_specs: Array[Dictionary] = [
 		{
 			"id": "trial1_acolyte_kael",
-			"name": "Hiker Kael",
+			"name": "Hiker Walt",
 			"role": "ranger",
 			"pos": Vector2(-104.0, 22.0),
 			"facing": Vector2.RIGHT,
@@ -212,20 +212,20 @@ func _populate_preset_contents() -> void:
 			"sight": 62.0,
 			"prize": 420,
 			"roster": [{ "species_id": "sandshrew", "level": 9 }, { "species_id": "geodude", "level": 10 }],
-			"intro": ["Warden Taro carved this whole quarry by hand! Show me your Fossil-grade resolve!"],
+			"intro": ["Warden Monty carved this whole quarry by hand! Show me your Fossil-grade resolve!"],
 			"defeat": ["Not a scratch left standing! Lock the East boulder onto its Amber Plate to lift the rest of the bridge."],
 		},
 		{
 			"id": "trial1_disciple_orin",
-			"name": "Quarry Disciple Orin",
+			"name": "Quarry Disciple Wes",
 			"role": "lab_assistant_m",
 			"pos": Vector2(-92.0, -44.0),
 			"facing": Vector2.RIGHT,
 			"sight": 50.0,
 			"prize": 460,
 			"roster": [{ "species_id": "onix", "level": 10 }],
-			"intro": ["One last tectonic test before you cross the dual-slab bridge to Warden Taro's Sanctum!"],
-			"defeat": ["You've earned your shot at the summit. Watch out for Taro's Primal Awakening!"],
+			"intro": ["One last tectonic test before you cross the dual-slab bridge to Warden Monty's Sanctum!"],
+			"defeat": ["You've earned your shot at the summit. Watch out for Monty's Primal Awakening!"],
 		},
 		{
 			"id": "trial1_excavator_ren",
@@ -236,8 +236,8 @@ func _populate_preset_contents() -> void:
 			"sight": 50.0,
 			"prize": 480,
 			"roster": [{ "species_id": "rhyhorn", "level": 9 }, { "species_id": "trilobug", "level": 10 }],
-			"intro": ["We unearthed these ancient amber plates straight from Ochre Basin's quarry floor! Let's test your mettle!"],
-			"defeat": ["Rock-solid battle! Lock both quarry sockets and climb right up to Warden Taro!"],
+			"intro": ["We unearthed these ancient amber plates straight from Ochre Town's quarry floor! Let's test your mettle!"],
+			"defeat": ["Rock-solid battle! Lock both quarry sockets and climb right up to Warden Monty!"],
 		},
 	]
 	for ts in trainer_specs:
@@ -267,7 +267,7 @@ func _populate_preset_contents() -> void:
 		trial_trainers.append(tr)
 
 	# ==========================================================================
-	# TIER 3: Warden Taro's Elevated Torchlit Summit Sanctum (y: -214 .. -112)
+	# TIER 3: Warden Monty's Elevated Torchlit Summit Sanctum (y: -214 .. -112)
 	# ==========================================================================
 	warden_taro = ApexWardenNPC.new()
 	warden_taro.name = "WardenTaroBoss"
@@ -281,7 +281,7 @@ func _populate_preset_contents() -> void:
 	]
 	warden_taro.pre_battle_lines = PackedStringArray([
 		"You raised the tectonic quarry bridges and stood firm against every tremor—steady hands, challenger.",
-		"I am Warden Taro of Ochre Basin's Quarry! Face my Tricerock's Primal Awakening and claim the Basalt Emblem!",
+		"I am Warden Monty of Ochre Town's Quarry! Face my Tricerock's Primal Awakening and claim the Basalt Emblem!",
 	])
 	warden_taro.victory_lines = PackedStringArray([
 		"What a roar! The Basalt Emblem, TM01 Rock Slide, and the Sonic Breaker are yours—your name now stands on our Trial Statues!",

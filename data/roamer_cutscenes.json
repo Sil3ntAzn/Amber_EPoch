@@ -21,7 +21,7 @@
       "dialogue": [
         {
           "speaker": "ANCIENT SANCTUM",
-          "subtitle": "SPARKCRAG BASALT DAIS",
+          "subtitle": "GALVONA BASALT DAIS",
           "portrait": "",
           "text": "The basalt floor trembles! Three slumbering guardians stir atop the charred Accord Dais, blazing with thunder, magma, and northern mist!"
         },
@@ -57,7 +57,7 @@
       ],
       "dialogue": [
         {
-          "speaker": "GEYSERWIND HALL",
+          "speaker": "STEAMWORKS",
           "subtitle": "OPEN-ARCH SKY GALLERY",
           "portrait": "",
           "text": "A triple-chord avian cry tears through the upper arches! Frost, lightning, and solar flame streak across the skylight as three winged titans scatter over the Kindle Isles!"
@@ -90,7 +90,7 @@
           "speaker": "PROF. VON VALENCIUS",
           "subtitle": "PALEO-RADIO TRANSMISSION",
           "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
-          "text": "Scout, come in! Our Drakeperch telemetry just spiked — twin crimson and sapphire jet-shadows are diving right past the Sky Altar!"
+          "text": "Scout, come in! Our Pteros Peak telemetry just spiked — twin crimson and sapphire jet-shadows are diving right past the Sky Altar!"
         },
         {
           "speaker": "PROF. VON VALENCIUS",
@@ -152,7 +152,7 @@
           "dialogue": [
             {
               "speaker": "LUNAR ASTROLABE",
-              "subtitle": "WORLDHEARTH OBSERVATORY",
+              "subtitle": "CALDERA OBSERVATORY",
               "portrait": "",
               "text": "A column of crescent moonbeam pours through the bronze dome! Cresselia drifts across the rings, leaving behind a glowing Lunar Feather before blinking into the night sky!"
             },
@@ -261,7 +261,7 @@
       "dialogue": [
         {
           "speaker": "STORM-GLASS TUNNEL",
-          "subtitle": "SPARKCRAG CAVERNS",
+          "subtitle": "GALVONA CAVERNS",
           "portrait": "",
           "text": "Static hair-raises across the crystal bridge as a sudden ash-squall roars down the cavern! A golden-violet silhouette bolts past in an electric blur — Fulguiraptor is on the hunt!"
         }

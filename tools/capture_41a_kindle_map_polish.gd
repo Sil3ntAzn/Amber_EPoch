@@ -59,7 +59,7 @@ func _run_capture() -> void:
 	map_ui.select_zone("ochrebasin", false)
 	await _wait_frames(18)
 
-	var ok_title := map_ui._zone_name_lbl.text == "OCHRE BASIN"
+	var ok_title := map_ui._zone_name_lbl.text == "OCHRE TOWN"
 	var ok_close := map_ui._close_btn.text == "CLOSE [ESC]"
 	var ok_portrait := is_instance_valid(map_ui._trial_portrait_rect) and map_ui._trial_portrait_rect.texture != null
 	var ok_map := map_ui.map_backdrop_texture != null and map_ui.map_backdrop_texture.get_width() >= 600

@@ -44,6 +44,6 @@
     "route_19_cycad_trail": {"title": "Footsteps of the Seven Strata", "bpm": 124, "key": "D Major", "mood": "Upbeat BW2 adventure brass & snare", "motif_hz": [294, 370, 440, 587, 554, 440, 494, 370]},
     "caldera_port_city": {"title": "Amber Foundry & Harbor Brass", "bpm": 118, "key": "C Major", "mood": "Syncopated BW2 city jazz-brass", "motif_hz": [262, 330, 392, 523, 494, 392, 440, 330]},
     "wild_battle": {"title": "Mesozoic Clash!", "bpm": 152, "key": "E Minor", "mood": "High-tempo DS slap-bass + synth lead", "motif_hz": [330, 392, 494, 440, 392, 370, 330, 294]},
-    "syndicate_vesper": {"title": "Strata Override — Dr. Vesper", "bpm": 144, "key": "C# Minor", "mood": "BW2 Colress/Ghetsis harpsichord & industrial pulse", "motif_hz": [277, 330, 415, 392, 330, 277, 247, 277]}
+    "syndicate_vesper": {"title": "Strata Override — Dr. March", "bpm": 144, "key": "C# Minor", "mood": "BW2 Colress/Ghetsis harpsichord & industrial pulse", "motif_hz": [277, 330, 415, 392, 330, 277, 247, 277]}
   }
 }

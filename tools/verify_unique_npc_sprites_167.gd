@@ -37,8 +37,8 @@ func _run() -> void:
 	_check(volo_port == "res://assets/characters/bw2/portraits/volo_portrait.png" and BW2CharacterSprite.load_portrait("volo") != null, "Volo resolves bespoke portrait: " + volo_port)
 	_check(alder_sheet == "res://assets/characters/bw2/alder_walk.png" and ResourceLoader.exists(alder_sheet), "Alder resolves bespoke walk sheet: " + alder_sheet)
 	_check(alder_port == "res://assets/characters/bw2/portraits/alder_portrait.png" and BW2CharacterSprite.load_portrait("alder") != null, "Alder resolves bespoke portrait: " + alder_port)
-	_check(volo_sheet != orin_sheet and volo_sheet != ginkgo_sheet and orin_sheet != ginkgo_sheet, "Kindle Museum trio (Ginkgo, Orin, Volo) use 3 distinct sprite sheets")
-	_check(alder_sheet != taro_sheet, "Champion Alder uses a distinct sprite sheet from Warden Taro")
+	_check(volo_sheet != orin_sheet and volo_sheet != ginkgo_sheet and orin_sheet != ginkgo_sheet, "Kindle Museum trio (Buckland, Basil, Volo) use 3 distinct sprite sheets")
+	_check(alder_sheet != taro_sheet, "Champion Alder uses a distinct sprite sheet from Warden Monty")
 
 	# 2. Unlock 10/10 Accord Seals + Post-game so Volo spawns beside Orin & Ginkgo in Kindle Museum
 	GameState.reset_for_new_game(false)
@@ -90,7 +90,7 @@ func _collect_char_sprites(node: Node) -> Array[Sprite3D]:
 	var out: Array[Sprite3D] = []
 	if node is Sprite3D:
 		var sp := node as Sprite3D
-		if sp.name.begins_with("Char3D_") or sp.name.contains("Volo") or sp.name.contains("Orin"):
+		if sp.name.begins_with("Char3D_") or sp.name.contains("Volo") or sp.name.contains("Basil"):
 			out.append(sp)
 	for ch in node.get_children():
 		out.append_array(_collect_char_sprites(ch))

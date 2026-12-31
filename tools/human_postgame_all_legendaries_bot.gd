@@ -247,7 +247,7 @@ func _phase_1_new_game_to_postgame() -> void:
 	_check(
 		GameState.cleared_apex_trials.size() >= 8 and GameState.is_prime_sovereign
 		and GameState.is_fusion_region_unlocked() and GameState.has_shiny_charm(),
-		"Post-Game fully unlocked: 8/8 Apex Trials, Prime Sovereign, Fusion Archipelago & Shiny Charm"
+		"Post-Game fully unlocked: 8/8 Warden Trials, Epoch Champion, Fusion Archipelago & Shiny Charm"
 	)
 
 

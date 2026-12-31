@@ -3,7 +3,7 @@ extends Node2D
 
 ## True 3D HD-2D Diorama Protagonist's 1F Living Room & Kitchen
 ## (res://scenes/interior/player_house_1f.tscn & res://scenes/interiors/player_house_f1_interior.tscn).
-## Matches Professor Von Valencius's Lab, Basalt Haven, and all other Kindle Isles interiors
+## Matches Professor von Valencius's Lab, Basalt Haven, and all other Kindle Isles interiors
 ## using HD2DInteriorStage ("house_f1") with crisp TEXTURE_FILTER_NEAREST pixel-art surfaces:
 ##   - West Kitchen & Dining Nook: terracotta checkerboard floor, cream pantry fridge, simmering
 ##     brick hearth stew pot with 3D cooking steam, prep counter, oak dining set with 4 chairs.
@@ -187,7 +187,7 @@ func _build_room_colliders_and_entities() -> void:
 	map_poster.prop_kind = "poster"
 	map_poster.speaker_title = "KINDLE ISLES REGIONAL MAP"
 	map_poster.custom_lines = PackedStringArray([
-		"A framed hand-inked chart tracing Basalt Haven, Route 1's Cycad Trail, Sparkcrag City, and the towering Epoch Citadel.",
+		"A framed hand-inked chart tracing Basalt Haven, Route 1's Cycad Trail, Galvona City, and the towering Epoch Citadel.",
 	])
 	map_poster.position = Vector2(174.0, 104.0)
 	map_poster.collider_size = Vector2(28.0, 16.0)
@@ -403,22 +403,22 @@ func _on_talk_to_mom() -> void:
 		if GameState.is_prime_sovereign or bool(GameState.get_flag("champion_defeated", false)):
 			var p_name := GameState.trainer_name if not GameState.trainer_name.is_empty() else "Sweetheart"
 			_show_dialogue("MOM", PackedStringArray([
-				"Welcome home, Prime Sovereign %s! I saw your Hall of Epochs ceremony on the Paleo-Broadcast and nearly cried!" % p_name,
-				"Sit down and let me cook up your team's favorite Triassic berry stew—all healed up! Prof. Von Valencius mentioned new islands and legends waiting whenever you're ready!",
+				"Welcome home, Epoch Champion %s! I saw your Hall of Epochs ceremony on the Paleo-Broadcast and nearly cried!" % p_name,
+				"Sit down and let me cook up your team's favorite Triassic berry stew—all healed up! Prof. von Valencius mentioned new islands and legends waiting whenever you're ready!",
 			]), Callable(), "mom")
 		else:
 			_show_dialogue("MOM", PackedStringArray([
 				"Welcome home! Let me fix a quick meal for you and your team...",
-				"All healed up and energized! Good luck with the Apex Trials!",
+				"All healed up and energized! Good luck with the Warden Trials!",
 			]), Callable(), "mom")
 	else:
 		if GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false)):
 			_show_dialogue("MOM", PackedStringArray([
-				"Oh my—Prof. Von Valencius is cornered by a wild Velorix on Route 1?! Hurry to his Lab just north of the plaza, pick a partner, and go help him!",
+				"Oh my—Prof. von Valencius is cornered by a wild Velorix on Route 1?! Hurry to his Lab just north of the plaza, pick a partner, and go help him!",
 			]), Callable(), "mom")
 		else:
 			_show_dialogue("MOM", PackedStringArray([
-				"Prof. Von Valencius headed out toward Route 1 north of Basalt Haven to check those tremors. Go find him and make sure he's alright!",
+				"Prof. von Valencius headed out toward Route 1 north of Basalt Haven to check those tremors. Go find him and make sure he's alright!",
 			]), Callable(), "mom")
 
 

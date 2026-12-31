@@ -121,7 +121,7 @@ position = Vector2(208, 152)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "stormcrest_trial_06_cael"
-building_title = "TRIAL 6: WARDEN CAEL"
+building_title = "TRIAL 6: WARDEN INGRID"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_06_cael"
 hologram_icon = "arena"
@@ -132,7 +132,7 @@ position = Vector2(624, 152)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "stormcrest_trial_07_orin"
-building_title = "TRIAL 7: WARDEN ORIN"
+building_title = "TRIAL 7: WARDEN BASIL"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_07_orin"
 hologram_icon = "arena"
@@ -179,7 +179,7 @@ required_trials_count = 6
 launch_boss_battle = false
 boss_id = "none"
 arena_hazard_preset = "storm_conduits"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Rival Vex", "text": "The storm-glass conduits are overloading—Kael's Caldera Capacitor is feeding straight into Supreme Director Vespera's Spire!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Rival Rory", "text": "The storm-glass conduits are overloading—Briggs's Caldera Capacitor is feeding straight into Dr. Florence March's Spire!" }])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act3SpireBreachTrigger"]
 shape = SubResource("Rect_5")
@@ -192,7 +192,7 @@ required_trials_count = 6
 launch_boss_battle = true
 boss_id = "director_vespera"
 arena_hazard_preset = "storm_conduits"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Director Vespera", "text": "Kael's Rift-Capacitor held just long enough! Ignition, Conduit, and Extinction — forced together into my TRI-CORE CHIMERA!" }, { "speaker": "Director Vespera", "text": "Before the Extinction Fossil breaks free, witness a 3-type Extinction-class Sovereign lock this Era in eternal amber!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Dr. March", "text": "Briggs's Grand Synchronizer held just long enough! Ignition, Conduit, and Extinction — forced together into my SPECIMEN ZERO!" }, { "speaker": "Dr. March", "text": "Before the Extinction Fossil breaks free, witness a 3-type Extinction-class Sovereign lock this Era in eternal amber!" }])
 required_flags = PackedStringArray("act3_spire_breached")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act3DirectorVesperaClimax"]

@@ -87,7 +87,7 @@ func _run_capture() -> void:
 
 	# Programmatic Checks
 	var spk_txt := cog._speaker_lbl.text if (is_instance_valid(cog) and is_instance_valid(cog._speaker_lbl)) else ""
-	var talon_tag_ok := spk_txt == "TEAM TALON GRUNT A" and not spk_txt.to_upper().contains("SYNDICATE")
+	var talon_tag_ok := spk_txt == "PRESERVATION SOCIETY GRUNT A" and not spk_txt.to_upper().contains("SOCIETY")
 
 	var f_glow_2d_ok := (
 		is_instance_valid(fh.follower)

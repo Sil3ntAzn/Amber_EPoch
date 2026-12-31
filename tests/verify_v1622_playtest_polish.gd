@@ -186,7 +186,7 @@ func _run_all() -> void:
 			if is_instance_valid(bh_zone.player):
 				bh_zone.player.set_movement_locked(false)
 			break
-	_check(cottage_blocked, "Basalt Haven side cottages gently redirect to Von Valencius's Lab before claiming starter")
+	_check(cottage_blocked, "Basalt Haven side cottages gently redirect to von Valencius's Lab before claiming starter")
 
 	# Verify Player Visible Behind Tree (dither-fade + occlusion silhouette) LIVE ON GPU!
 	var stage_bh := bh_zone.get_node_or_null("HD2DOverworldStage") as HD2DOverworldStage
@@ -277,7 +277,7 @@ func _run_all() -> void:
 		r1_zone.player.global_position = saved_r1_pos
 		await _wait_frames(4)
 	var ob_chk := (load("res://scenes/overworld/ochrebasin.tscn") as PackedScene).instantiate() as OverworldZone2D
-	_check(ob_chk.get_node_or_null("YSortEntities/ChonkEncounterOchre") == null, "Ochrebasin has NO duplicate ChonkEncounterOchre")
+	_check(ob_chk.get_node_or_null("YSortEntities/ChonkEncounterOchre") == null, "Ochre Town has NO duplicate ChonkEncounterOchre")
 	ob_chk.free()
 	var sc_txt := FileAccess.get_file_as_string("res://scenes/overworld/stormcrest_highlands.tscn")
 	_check(not sc_txt.contains("chonk_2_0"), "Stormcrest Highlands rock ambush does not spawn a duplicate Chonk 2.0")
@@ -368,7 +368,7 @@ func _run_all() -> void:
 	var tr_mon2 := GameState.create_creature("velorix", 11)
 	var trainer_ctx := {
 		"mode": "trainer",
-		"trainer_name": "Scout Kian",
+		"trainer_name": "Scout Toby",
 		"trainer_quote": "Great fight!",
 		"prize_money": 480,
 		"party_roster": [tr_mon1, tr_mon2],
@@ -480,10 +480,10 @@ func _run_all() -> void:
 	var lab := (load("res://overworld/valencius_lab_interior.tscn") as PackedScene).instantiate() as BuildingInterior
 	add_child(lab)
 	await _wait_frames(10)
-	_check(is_instance_valid(lab.pause_menu), "Prof. Von Valencius Lab mounts OverworldPauseMenu")
+	_check(is_instance_valid(lab.pause_menu), "Prof. von Valencius Lab mounts OverworldPauseMenu")
 	get_viewport().push_input(make_esc_event.call())
 	await _wait_frames(8)
-	_check(is_instance_valid(lab.pause_menu) and lab.pause_menu.is_menu_open() and GameState.is_pause_menu_open, "Pressing [ESC] inside Prof. Von Valencius Lab opens OverworldPauseMenu")
+	_check(is_instance_valid(lab.pause_menu) and lab.pause_menu.is_menu_open() and GameState.is_pause_menu_open, "Pressing [ESC] inside Prof. von Valencius Lab opens OverworldPauseMenu")
 	get_viewport().push_input(make_esc_event.call())
 	await _wait_frames(6)
 	_check((not lab.pause_menu.is_menu_open()) and (not GameState.is_pause_menu_open), "Pressing [ESC] again inside Lab closes menu cleanly")
@@ -494,7 +494,7 @@ func _run_all() -> void:
 	var guildhall := (load("res://scenes/interiors/SparkcragGuildhall.tscn") as PackedScene).instantiate() as HubInteriorBase
 	add_child(guildhall)
 	await _wait_frames(10)
-	_check(is_instance_valid(guildhall.pause_menu), "Sparkcrag Guildhall (HubInteriorBase) mounts OverworldPauseMenu")
+	_check(is_instance_valid(guildhall.pause_menu), "Galvona Guildhall (HubInteriorBase) mounts OverworldPauseMenu")
 	guildhall.show_dialogue("GUILD CLERK", PackedStringArray(["Testing dialogue modal guard."]))
 	await _wait_frames(4)
 	get_viewport().push_input(make_esc_event.call())
@@ -504,10 +504,10 @@ func _run_all() -> void:
 	await _wait_frames(4)
 	get_viewport().push_input(make_esc_event.call())
 	await _wait_frames(8)
-	_check(guildhall.pause_menu.is_menu_open() and GameState.is_pause_menu_open, "Pressing [ESC] inside Sparkcrag Guildhall opens OverworldPauseMenu when idle")
+	_check(guildhall.pause_menu.is_menu_open() and GameState.is_pause_menu_open, "Pressing [ESC] inside Galvona Guildhall opens OverworldPauseMenu when idle")
 	get_viewport().push_input(make_esc_event.call())
 	await _wait_frames(6)
-	_check((not guildhall.pause_menu.is_menu_open()) and (not GameState.is_pause_menu_open), "Pressing [ESC] again inside Sparkcrag Guildhall closes menu cleanly")
+	_check((not guildhall.pause_menu.is_menu_open()) and (not GameState.is_pause_menu_open), "Pressing [ESC] again inside Galvona Guildhall closes menu cleanly")
 	guildhall.queue_free()
 	await _wait_frames(4)
 
@@ -599,7 +599,7 @@ func _run_all() -> void:
 			break
 	if is_instance_valid(och_stage) and is_instance_valid(med_b) and not och_stage.medbay_exteriors.is_empty():
 		var med_ext := och_stage.medbay_exteriors[0]
-		_check(is_instance_valid(med_ext.door) and med_ext.door.interior_glow_plane.position.z <= -0.50 and med_ext.door.get_node_or_null("VestibuleDarkRecess") != null, "Ochre Basin Amber-Core Med-Bay door has true 3D recessed dark vestibule (z=%.2f)" % (med_ext.door.interior_glow_plane.position.z if is_instance_valid(med_ext.door) else 0.0))
+		_check(is_instance_valid(med_ext.door) and med_ext.door.interior_glow_plane.position.z <= -0.50 and med_ext.door.get_node_or_null("VestibuleDarkRecess") != null, "Ochre Town Amber-Core Med-Bay door has true 3D recessed dark vestibule (z=%.2f)" % (med_ext.door.interior_glow_plane.position.z if is_instance_valid(med_ext.door) else 0.0))
 		och_doors.player.global_position = med_b.global_position + Vector2(0.0, 34.0)
 		med_b.set_door_open(true, false)
 		await get_tree().create_timer(0.45, true, false, true).timeout
@@ -902,22 +902,22 @@ func _run_all() -> void:
 	await _wait_frames(2)
 	var sh_node := km.player_sprite.get_meta("contact_shadow_node") as Node3D
 	var sh_synced := is_instance_valid(sh_node) and Vector2(sh_node.position.x - km.player_sprite.position.x, sh_node.position.z - km.player_sprite.position.z).length() < 0.05
-	_check(km.player_sprite.position.x < start_pos.x - 1.0 and km.player_sprite.frame_coords.y == 1, "KindleMuseum player walks freely Left toward Prof. Ginkgo (x=%.2f -> %.2f)" % [start_pos.x, km.player_sprite.position.x])
+	_check(km.player_sprite.position.x < start_pos.x - 1.0 and km.player_sprite.frame_coords.y == 1, "KindleMuseum player walks freely Left toward Prof. Buckland (x=%.2f -> %.2f)" % [start_pos.x, km.player_sprite.position.x])
 	_check(sh_synced, "KindleMuseum player contact shadow tracks live walking position")
-	_check(str(km.get_nearest_interactable().get("kind", "")) == "prof_ginkgo", "Walking near Prof. Ginkgo targets Prof. Ginkgo for [E] interact")
+	_check(str(km.get_nearest_interactable().get("kind", "")) == "prof_ginkgo", "Walking near Prof. Buckland targets Prof. Buckland for [E] interact")
 
 	km.interact_prof_ginkgo()
 	await _wait_frames(2)
-	_check(km.is_museum_movement_blocked(), "Prof. Ginkgo curator dialogue pauses movement while open")
+	_check(km.is_museum_movement_blocked(), "Prof. Buckland curator dialogue pauses movement while open")
 	km.close_dialogue()
 	await _wait_frames(2)
-	_check(not km.is_museum_movement_blocked(), "Closing Prof. Ginkgo dialogue immediately restores museum walking")
+	_check(not km.is_museum_movement_blocked(), "Closing Prof. Buckland dialogue immediately restores museum walking")
 
 	for _wr in range(28):
 		km.move_player_step(Vector2(1.0, 0.0), 0.035, false)
 	await _wait_frames(10)
-	_check(km.player_sprite.position.x > 1.0 and km.player_sprite.frame_coords.y == 2, "KindleMuseum player walks freely Right across hall toward Archivist Orin (x=%.2f)" % km.player_sprite.position.x)
-	_check(str(km.get_nearest_interactable().get("kind", "")) == "orin" and is_instance_valid(km._e_keycap_3d) and km._e_keycap_3d.visible, "Floating 3D [E] keycap appears above Archivist Orin when walking near him")
+	_check(km.player_sprite.position.x > 1.0 and km.player_sprite.frame_coords.y == 2, "KindleMuseum player walks freely Right across hall toward Archivist Basil (x=%.2f)" % km.player_sprite.position.x)
+	_check(str(km.get_nearest_interactable().get("kind", "")) == "orin" and is_instance_valid(km._e_keycap_3d) and km._e_keycap_3d.visible, "Floating 3D [E] keycap appears above Archivist Basil when walking near him")
 	await _capture_png("v1630_02_kindle_museum_walking_orin.png")
 
 	# Verify pressing [E] on Orin's greeting advances to shop & closing shop restores walking (no stuck lock!)
@@ -929,11 +929,11 @@ func _run_all() -> void:
 	ev_e.pressed = true
 	km._unhandled_input(ev_e)
 	await _wait_frames(4)
-	_check(is_instance_valid(km.antiquarian_ui), "Pressing [E] on Archivist Orin greeting opens RelicAntiquarianUI cleanly")
+	_check(is_instance_valid(km.antiquarian_ui), "Pressing [E] on Archivist Basil greeting opens RelicAntiquarianUI cleanly")
 	if is_instance_valid(km.antiquarian_ui):
 		km.antiquarian_ui.close_shop()
 		await _wait_frames(4)
-	_check(not km.is_input_locked() and not km.is_museum_movement_blocked(), "Closing Archivist Orin shop fully restores KindleMuseum player movement")
+	_check(not km.is_input_locked() and not km.is_museum_movement_blocked(), "Closing Archivist Basil shop fully restores KindleMuseum player movement")
 
 	# Verify Grand Accord Pedestal collision stops player cleanly without trapping them
 	km.player_sprite.position = Vector3(0.0, 0.0, 1.1)
@@ -1020,7 +1020,7 @@ func _run_all() -> void:
 	pc_term._open_paleodex_eval_modal()
 	await _wait_frames(4)
 	var eval_por := pc_term._sub_modal_layer.find_child("ValenciusPortraitBezel", true, false) if is_instance_valid(pc_term._sub_modal_layer) else null
-	_check(is_instance_valid(eval_por), "PC Paleodex Eval modal displays Prof. Von Valencius portrait inside carved bronze bezel")
+	_check(is_instance_valid(eval_por), "PC Paleodex Eval modal displays Prof. von Valencius portrait inside carved bronze bezel")
 	await _capture_png("v1632_04_amberbox_paleodex_eval.png")
 	pc_term.log_off_pc()
 	pc_term.queue_free()
@@ -1520,7 +1520,7 @@ func _run_all() -> void:
 	# 15b. Custom Rival Name Propagation across SyndicateStoryDirector, AmberDialogueBox & Interact Prompts
 	var prev_rival_name := GameState.get_rival_name()
 	GameState.set_rival_name("Silver")
-	var syn_panel := SyndicateStoryDirector.show_syndicate_dialogue("vex", "Rival Vex won't lose to Syndicate grunts!", "", true)
+	var syn_panel := SyndicateStoryDirector.show_syndicate_dialogue("vex", "Rival Rory won't lose to Society grunts!", "", true)
 	await _wait_frames(3)
 	var syn_spk := (syn_panel.find_child("SyndicateSpeakerLabel", true, false) as Label).text if is_instance_valid(syn_panel) else ""
 	var syn_body := (syn_panel.find_child("SyndicateDialogueBody", true, false) as Label).text if is_instance_valid(syn_panel) else ""
@@ -1530,8 +1530,8 @@ func _run_all() -> void:
 	var amb_dlg := AmberDialogueBox.new()
 	add_child(amb_dlg)
 	await _wait_frames(2)
-	var sub_txt := amb_dlg._substitute_tokens("{rival} met Vex at Sparkcrag.")
-	_check(sub_txt == "Silver met Silver at Sparkcrag.", "AmberDialogueBox syncs {rival} & Vex tokens dynamically to custom Rival name ('%s')" % sub_txt)
+	var sub_txt := amb_dlg._substitute_tokens("{rival} met Rory at Galvona.")
+	_check(sub_txt == "Silver met Silver at Galvona.", "AmberDialogueBox syncs {rival} & Rory tokens dynamically to custom Rival name ('%s')" % sub_txt)
 	amb_dlg.queue_free()
 
 	var p_rv := RivalVexOverworldEncounter.new()
@@ -1541,10 +1541,10 @@ func _run_all() -> void:
 	p_r1.free()
 
 	# 15c. Canonical Warden Mirei (Trial #2 Fernhollow) + Ochre Basin (Prof. Ginkgo & Warden Taro) + Live-GPU Captures
-	_check(str(GameState.APEX_TRIALS[1].get("warden_name", "")) == "Warden Mirei" and str(GameState.APEX_TRIALS[1].get("location", "")) == "Fernhollow", "GameState.APEX_TRIALS[1] aligns Warden Mirei with Fernhollow")
+	_check(str(GameState.APEX_TRIALS[1].get("warden_name", "")) == "Warden Winnie" and str(GameState.APEX_TRIALS[1].get("location", "")) == "Fernhollow", "GameState.APEX_TRIALS[1] aligns Warden Winnie with Fernhollow")
 	var gy_json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gyms_elite4_champion.json")) as Dictionary
 	var gy_e4: Array = gy_json.get("elite_four", []) as Array
-	_check(gy_e4.size() == 4 and str((gy_e4[0] as Dictionary).get("name", "")) == "Councilor Kaelen" and str((gy_e4[3] as Dictionary).get("name", "")) == "Councilor Petra", "gyms_elite4_champion.json matches canonical 8 Wardens & 4 Epoch Councilors")
+	_check(gy_e4.size() == 4 and str((gy_e4[0] as Dictionary).get("name", "")) == "Councilor Magnus Booker" and str((gy_e4[3] as Dictionary).get("name", "")) == "Councilor Dot", "gyms_elite4_champion.json matches canonical 8 Wardens & 4 Epoch Councilors")
 
 	# Ochre Basin live-GPU capture: Prof. Ginkgo + Warden Taro (Act 1 state)
 	GameState.cleared_apex_trials = []
@@ -1558,7 +1558,7 @@ func _run_all() -> void:
 	await _wait_frames(8)
 	var ob_ginkgo := ob_v35.ysort_entities.get_node_or_null("StoryNPC_ProfGinkgoOchre") as DynamicLoreNPC
 	var ob_taro := ob_v35.ysort_entities.get_node_or_null("StoryNPC_WardenTaroOchre") as DynamicLoreNPC
-	_check(ob_ginkgo != null and ob_taro != null, "Ochre Basin mounts Prof. Ginkgo (Kindle Museum Mentor) & Warden Taro exterior story NPCs")
+	_check(ob_ginkgo != null and ob_taro != null, "Ochre Town mounts Prof. Buckland (Kindle Museum Mentor) & Warden Monty exterior story NPCs")
 	if ob_ginkgo != null:
 		ob_v35.player.global_position = ob_ginkgo.global_position + Vector2(0.0, 22.0)
 		ob_v35.player.set_facing(Vector2.UP)
@@ -1573,7 +1573,7 @@ func _run_all() -> void:
 		ob_taro._finish_current_line_instantly()
 		await _wait_frames(3)
 		var taro_txt := ob_taro._text_lbl.text if is_instance_valid(ob_taro._text_lbl) else ""
-		_check(taro_txt.contains("Rival Silver"), "DynamicLoreNPC formats 'Rival Vex' to custom Rival name 'Rival Silver' in live dialogue ('%s')" % taro_txt)
+		_check(taro_txt.contains("Rival Silver"), "DynamicLoreNPC formats 'Rival Rory' to custom Rival name 'Rival Silver' in live dialogue ('%s')" % taro_txt)
 		ob_taro._close_dialogue(false)
 	ob_v35.queue_free()
 	await _wait_frames(4)
@@ -1586,11 +1586,11 @@ func _run_all() -> void:
 	var fh_mirei := fh_v35.ysort_entities.get_node_or_null("StoryNPC_WardenMireiFernhollow") as DynamicLoreNPC
 	var fh_petra := fh_v35.ysort_entities.get_node_or_null("StoryNPC_AdminPetraFernhollow") as DynamicLoreNPC
 	_check(
-		fh_v35.subtitle.contains("Warden Mirei")
+		fh_v35.subtitle.contains("Warden Winnie")
 		and not fh_v35.subtitle.contains("Warden Moss")
-		and fh_arena != null and fh_arena.building_title.contains("WARDEN MIREI")
+		and fh_arena != null and fh_arena.building_title.contains("WARDEN WINNIE")
 		and fh_mirei != null and fh_petra != null,
-		"Fernhollow aligns Gym #2 signage with Warden Mirei and mounts Warden Mirei + Admin Petra"
+		"Fernhollow aligns Gym #2 signage with Warden Winnie and mounts Warden Winnie + Excavator Dot"
 	)
 	if fh_mirei != null:
 		fh_v35.player.global_position = fh_mirei.global_position + Vector2(-24.0, 0.0)
@@ -1610,13 +1610,13 @@ func _run_all() -> void:
 	await _wait_frames(5)
 	var ash_has_kael_collision := false
 	for an in ash_v35.ysort_entities.get_children():
-		if an.get("npc_name") != null and str(an.get("npc_name")) == "Forge Hand Kael":
+		if an.get("npc_name") != null and str(an.get("npc_name")) == "Forge Hand Briggs":
 			ash_has_kael_collision = true
 	_check(
 		ash_v35.ysort_entities.get_node_or_null("StoryNPC_AureliusAshcradle") != null
 		and ash_v35.ysort_entities.get_node_or_null("StoryNPC_AdminKorrAshcradle") != null
 		and not ash_has_kael_collision,
-		"Ashcradle mounts Aurelius + Admin Korr and eliminates 'Forge Hand Kael' name collision"
+		"Kilnwick mounts Ernest + Foreman Angus and eliminates 'Forge Hand Briggs' name collision"
 	)
 	ash_v35.queue_free()
 	await _wait_frames(3)
@@ -1624,14 +1624,14 @@ func _run_all() -> void:
 	var bog_v35 := (load("res://scenes/overworld/bogstilt.tscn") as PackedScene).instantiate() as OverworldZone2D
 	add_child(bog_v35)
 	await _wait_frames(5)
-	_check(bog_v35.ysort_entities.get_node_or_null("StoryNPC_ValenciusBogstilt") != null, "Bogstilt mounts Prof. Von Valencius Act 2 confession")
+	_check(bog_v35.ysort_entities.get_node_or_null("StoryNPC_ValenciusBogstilt") != null, "Bogstilt mounts Prof. von Valencius Act 2 confession")
 	bog_v35.queue_free()
 	await _wait_frames(3)
 
 	var tg_v35 := (load("res://scenes/overworld/tideglass_cove.tscn") as PackedScene).instantiate() as OverworldZone2D
 	add_child(tg_v35)
 	await _wait_frames(5)
-	_check(tg_v35.ysort_entities.get_node_or_null("StoryNPC_VesperaIncognitoTideglass") != null, "Tideglass Cove mounts Stranger in Obsidian (Vespera Incognito #2)")
+	_check(tg_v35.ysort_entities.get_node_or_null("StoryNPC_VesperaIncognitoTideglass") != null, "Port Nautilus mounts Stranger in Obsidian (March Incognito #2)")
 	tg_v35.queue_free()
 	await _wait_frames(3)
 
@@ -1641,7 +1641,7 @@ func _run_all() -> void:
 	_check(
 		cyc_v35.ysort_entities.get_node_or_null("StoryNPC_WardenOrinCycad") != null
 		and cyc_v35.ysort_entities.get_node_or_null("StoryNPC_AdminVossCycad") != null,
-		"Cycad Spire mounts Warden Orin (cousin of Archivist Orin) & Admin Voss"
+		"Cycadia mounts Warden Basil (cousin of Archivist Basil) & Engineer Watts"
 	)
 	cyc_v35.queue_free()
 	await _wait_frames(3)
@@ -1657,7 +1657,7 @@ func _run_all() -> void:
 	var fr_sera := fr_v35.ysort_entities.get_node_or_null("StoryNPC_AdminSeraFrosthearth") as DynamicLoreNPC
 	var fr_twist := fr_v35.ysort_entities.get_node_or_null("StoryTrigger_Act2VesperaTwistFrosthearth") as SyndicateEventTrigger
 	var twist_ready := fr_twist != null and fr_twist.are_requirements_met()
-	_check(fr_sera != null and twist_ready, "Frosthearth mounts Admin Sera & unmissable Act 2 Vespera Twist trigger (fires with 3+ Trials!)")
+	_check(fr_sera != null and twist_ready, "Whitecap Village mounts Dr. Webb & unmissable Act 2 March Twist trigger (fires with 3+ Trials!)")
 	if fr_twist != null and twist_ready:
 		fr_twist.trigger_event(fr_v35.player)
 		await _wait_frames(4)
@@ -1667,7 +1667,7 @@ func _run_all() -> void:
 		await _wait_frames(6)
 		var tw_spk := fr_twist._speaker_lbl.text if is_instance_valid(fr_twist._speaker_lbl) else ""
 		var tw_por_ok := is_instance_valid(fr_twist._portrait_rect) and fr_twist._portrait_rect.texture != null
-		_check(tw_spk == "RIVAL SILVER" and tw_por_ok, "Act 2 Vespera Twist formats speaker to custom Rival name 'RIVAL SILVER' while preserving portrait (spk='%s')" % tw_spk)
+		_check(tw_spk == "RIVAL SILVER" and tw_por_ok, "Act 2 March Twist formats speaker to custom Rival name 'RIVAL SILVER' while preserving portrait (spk='%s')" % tw_spk)
 		await _capture_png("v1635_03_frosthearth_act2_vespera_twist.png")
 		fr_twist._close_comms_overlay()
 		fr_v35.player.set_movement_locked(false)
@@ -1682,7 +1682,7 @@ func _run_all() -> void:
 	_check(
 		rw_v35.ysort_entities.get_node_or_null("StoryNPC_WardenTaroSendoff") != null
 		and rw_v35.ysort_entities.get_node_or_null("StoryNPC_WardenDrakaSendoff") != null,
-		"Rimwatch Camp spawns 8-Emblem Warden Send-Off (Warden Taro & Warden Draka)"
+		"Camp Cretacea spawns 8-Emblem Warden Send-Off (Warden Monty & Warden Ramona)"
 	)
 	rw_v35.queue_free()
 	GameState.set_rival_name(prev_rival_name)

@@ -24,7 +24,7 @@ const COL_ERR_RED: Color = Color("#F07474")
 static var _bottle_tex_cache: Dictionary = {}
 static var _pointer_tex_cache: ImageTexture = null
 
-@export var location_label: String = "Tideglass Cove"
+@export var location_label: String = "Port Nautilus"
 @export var style_outer_frame: StyleBoxTexture = null
 @export var style_header_bar: StyleBoxTexture = null
 @export var style_recessed_pill: StyleBoxTexture = null
@@ -224,7 +224,7 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 
-	# Light crisp scrim keeping Tideglass Cove razor-sharp around the modal (zero blur/DOF!)
+	# Light crisp scrim keeping Port Nautilus razor-sharp around the modal (zero blur/DOF!)
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.02, 0.025, 0.04, 0.48)

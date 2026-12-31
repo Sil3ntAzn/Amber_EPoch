@@ -58,7 +58,7 @@ func _check_zero_building_overlaps(zone: OverworldZone2D) -> int:
 
 
 func _ready() -> void:
-	print("=== VERIFY STARTER TOWN OVERHAUL & WALK-UP RIVAL VEX ENCOUNTERS ===")
+	print("=== VERIFY STARTER TOWN OVERHAUL & WALK-UP RIVAL RORY ENCOUNTERS ===")
 	GameState.reset_new_game(false)
 	GameState.set_flag(StoryFlags.ACT1_MOM_GEAR_GIVEN, true, false)
 
@@ -72,8 +72,8 @@ func _ready() -> void:
 
 	var ysort := bh.ysort_entities
 	_assert_ok(ysort.get_node_or_null("BasaltMedBay") == null, "Basalt Haven has NO Med-Bay (Pokemon Center removed)")
-	_assert_ok(ysort.get_node_or_null("BotanistBerryStall") == null, "Basalt Haven has NO Berry Stall (moved to Ochrebasin)")
-	_assert_ok(ysort.get_node_or_null("BasaltApricornSmithy") == null, "Basalt Haven has NO Apricorn Smithy (moved to Ochrebasin)")
+	_assert_ok(ysort.get_node_or_null("BotanistBerryStall") == null, "Basalt Haven has NO Berry Stall (moved to Ochre Town)")
+	_assert_ok(ysort.get_node_or_null("BasaltApricornSmithy") == null, "Basalt Haven has NO Apricorn Smithy (moved to Ochre Town)")
 	_assert_ok(ysort.get_node_or_null("BasaltFerryDock") == null, "Basalt Haven has NO commercial Ferry Dock")
 	_assert_ok(ysort.get_node_or_null("BasaltAmberBoxKiosk") == null, "Basalt Haven has NO outdoor AmberBox Kiosk")
 
@@ -104,11 +104,11 @@ func _ready() -> void:
 	var r_greet := ysort.get_node_or_null("RivalVexMorningGreeting") as RivalVexOverworldEncounter
 	var r_depart := ysort.get_node_or_null("StoryNPC_VexBasaltHaven") as RivalVexOverworldEncounter
 	_assert_ok(r_greet != null and r_depart != null, "Basalt Haven mounts both RivalVexMorningGreeting & StoryNPC_VexBasaltHaven")
-	_assert_ok(r_greet.is_walkup_trigger_active() and r_greet.is_actor_visible(), "Pre-starter: Morning Greeting Rival Vex is active & visible")
-	_assert_ok(not r_depart.is_actor_visible(), "Pre-starter: Departure Battle Vex stays hidden (zero duplicate Vexes)")
+	_assert_ok(r_greet.is_walkup_trigger_active() and r_greet.is_actor_visible(), "Pre-starter: Morning Greeting Rival Rory is active & visible")
+	_assert_ok(not r_depart.is_actor_visible(), "Pre-starter: Departure Battle Rory stays hidden (zero duplicate Vexes)")
 
 	var greet_3d := bh.hd2d_stage.get_node_or_null("HD2DRivalVexEncounter_RivalVexMorningGreeting") as Node3D if is_instance_valid(bh.hd2d_stage) else null
-	_assert_ok(greet_3d != null and greet_3d.visible, "HD2DOverworldStage mounts visible 3D Rival Vex billboard for Morning Greeting")
+	_assert_ok(greet_3d != null and greet_3d.visible, "HD2DOverworldStage mounts visible 3D Rival Rory billboard for Morning Greeting")
 
 	# Trigger Morning Greeting right outside Player's House along the sunlit cobblestone front walk!
 	r_greet.auto_advance_for_qa = true
@@ -118,7 +118,7 @@ func _ready() -> void:
 	var greet_res: Dictionary = { "ok": true }
 	if not r_greet._is_running and r_greet.is_walkup_trigger_active():
 		greet_res = r_greet.trigger_encounter(bh.player, true)
-	_assert_ok(bool(greet_res.get("ok", false)), "Morning Greeting Rival Vex walk-up triggers cleanly outside Player's House")
+	_assert_ok(bool(greet_res.get("ok", false)), "Morning Greeting Rival Rory walk-up triggers cleanly outside Player's House")
 
 	if DisplayServer.get_name() != "headless":
 		# Wait until Vex walks right up & opens dialogue box, then snap GPU screenshot!
@@ -136,7 +136,7 @@ func _ready() -> void:
 
 	_assert_ok(bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_GREETING_DONE, false)), "Morning Greeting sets act1_vex_town_greeting_done = true")
 	_assert_ok(bool(GameState.get_flag(StoryFlags.ACT1_VEX_OUTSIDE_SEEN, false)), "Morning Greeting sets ACT1_VEX_OUTSIDE_SEEN = true")
-	_assert_ok(not r_greet.is_actor_visible(), "Rival Vex exits toward Prof. Valencius's Lab after Morning Greeting")
+	_assert_ok(not r_greet.is_actor_visible(), "Rival Rory exits toward Prof. Valencius's Lab after Morning Greeting")
 
 	# ------------------------------------------------------------------
 	# 2. BASALT HAVEN: Post-Starter Departure Rival Battle Walk-Up!
@@ -146,8 +146,8 @@ func _ready() -> void:
 	GameState.set_flag(StoryFlags.HAS_STARTER, true, false)
 	await _wait_frames(4)
 
-	_assert_ok(not r_greet.is_actor_visible(), "Post-starter: Morning Greeting Vex stays hidden")
-	_assert_ok(r_depart.is_walkup_trigger_active() and r_depart.is_actor_visible(), "Post-starter: Basalt Departure Rival Battle Vex activates near NW lane")
+	_assert_ok(not r_greet.is_actor_visible(), "Post-starter: Morning Greeting Rory stays hidden")
+	_assert_ok(r_depart.is_walkup_trigger_active() and r_depart.is_actor_visible(), "Post-starter: Basalt Departure Rival Battle Rory activates near NW lane")
 
 	r_depart.auto_launch_battle = false
 	r_depart.auto_advance_for_qa = true
@@ -176,7 +176,7 @@ func _ready() -> void:
 		captured_ctx = dep_res.get("battle_context", {}) as Dictionary
 
 	_assert_ok(str(captured_ctx.get("trainer_id", "")) == "rival_vex_basalt_departure", "Basalt Departure battle trainer_id == rival_vex_basalt_departure")
-	_assert_ok(str(captured_ctx.get("vex_counter_starter", "")) == "finnyx", "Vex brings dynamic counter-starter Finnyx vs Kindlony")
+	_assert_ok(str(captured_ctx.get("vex_counter_starter", "")) == "finnyx", "Rory brings dynamic counter-starter Finnyx vs Kindlony")
 	_assert_ok(str(captured_ctx.get("battle_bgm", "")) == "rival_battle", "Basalt Departure battle queues rival_battle BGM")
 
 	# Simulate winning the Starting-Town Rival Battle -> sets flag & heals party!
@@ -185,7 +185,7 @@ func _ready() -> void:
 	await _wait_frames(4)
 	_assert_ok(bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false)), "Winning Basalt Departure Battle sets act1_vex_town_battle_done = true")
 	_assert_ok(int(GameState.party[0].get("hp", 0)) == int(GameState.party[0].get("max_hp", 1)), "Post-battle heal restores player's starter to full HP")
-	_assert_ok(not r_depart.is_actor_visible(), "Post-battle: Basalt Departure Vex leaves town for Route 1 (zero lingering duplicate in Basalt Haven)")
+	_assert_ok(not r_depart.is_actor_visible(), "Post-battle: Basalt Departure Rory leaves town for Route 1 (zero lingering duplicate in Basalt Haven)")
 	GameState.pending_post_battle_dialogue = {}
 
 	bh.queue_free()
@@ -199,11 +199,11 @@ func _ready() -> void:
 	add_child(ob)
 	await _wait_frames(8)
 
-	_assert_ok(ob.ysort_entities.get_node_or_null("BotanistBerryStall") is BerryStallNPC, "Ochrebasin mounts relocated Botanist Tala's Berry & Sap Stall")
-	_assert_ok(ob.ysort_entities.get_node_or_null("OchrebasinApricornSmithy") is OverworldBuilding, "Ochrebasin mounts relocated Apricorn Pokeball Smithy")
-	_assert_ok(ob.ysort_entities.get_node_or_null("ChonkEncounterOchre") != null, "Ochrebasin mounts relocated Chonk 2.0 encounter")
-	_assert_ok(ob.ysort_entities.get_node_or_null("OchrebasinMedBay") is OverworldBuilding, "Ochrebasin hosts the first Act 1 Med-Bay")
-	_assert_ok(_check_zero_building_overlaps(ob) == 0, "Ochrebasin has ZERO overlapping building footprints after relocations")
+	_assert_ok(ob.ysort_entities.get_node_or_null("BotanistBerryStall") is BerryStallNPC, "Ochre Town mounts relocated Botanist Tala's Berry & Sap Stall")
+	_assert_ok(ob.ysort_entities.get_node_or_null("OchrebasinApricornSmithy") is OverworldBuilding, "Ochre Town mounts relocated Apricorn Pokeball Smithy")
+	_assert_ok(ob.ysort_entities.get_node_or_null("ChonkEncounterOchre") != null, "Ochre Town mounts relocated Chonk 2.0 encounter")
+	_assert_ok(ob.ysort_entities.get_node_or_null("OchrebasinMedBay") is OverworldBuilding, "Ochre Town hosts the first Act 1 Med-Bay")
+	_assert_ok(_check_zero_building_overlaps(ob) == 0, "Ochre Town has ZERO overlapping building footprints after relocations")
 
 	if is_instance_valid(ob.player):
 		ob.player.global_position = Vector2(452.0, 426.0)
@@ -225,7 +225,7 @@ func _ready() -> void:
 	var tc := tc_ps.instantiate() as OverworldZone2D
 	add_child(tc)
 	await _wait_frames(4)
-	_assert_ok(tc.ysort_entities.get_node_or_null("TideglassPaleodexBoatman") is OverworldHomageEvent2D, "Tideglass Cove mounts relocated Harbor Paleodex Boatman")
+	_assert_ok(tc.ysort_entities.get_node_or_null("TideglassPaleodexBoatman") is OverworldHomageEvent2D, "Port Nautilus mounts relocated Harbor Paleodex Boatman")
 	tc.queue_free()
 	await _wait_frames(4)
 
@@ -255,14 +255,14 @@ func _ready() -> void:
 	await _wait_frames(4)
 	_assert_ok(
 		r1_exit_vex.is_encounter_active() and not r1_warn_vex.visible and (r1_warn_3d == null or not r1_warn_3d.visible),
-		"Route 1 Post-Starter: ONLY Route1RivalVexEncounter is visible (StoryNPC_Route1VexWarning stays hidden -> ZERO double Vex!)"
+		"Route 1 Post-Starter: ONLY Route1RivalVexEncounter is visible (StoryNPC_Route1VexWarning stays hidden -> ZERO double Rory!)"
 	)
 
 	GameState.set_flag(StoryFlags.ACT1_VEX_ROUTE1_EXIT, true, false)
 	await _wait_frames(4)
 	_assert_ok(
 		not r1_exit_vex.is_encounter_active() and r1_warn_vex.visible and (r1_warn_3d == null or r1_warn_3d.visible),
-		"Route 1 Post-Clash: ONLY StoryNPC_Route1VexWarning appears (still max 1 Vex!)"
+		"Route 1 Post-Clash: ONLY StoryNPC_Route1VexWarning appears (still max 1 Rory!)"
 	)
 
 	GameState.cleared_apex_trials.append("trial_01_taro")
@@ -270,7 +270,7 @@ func _ready() -> void:
 	await _wait_frames(4)
 	_assert_ok(
 		not r1_exit_vex.is_encounter_active() and not r1_warn_vex.visible and (r1_warn_3d == null or not r1_warn_3d.visible),
-		"Route 1 After Trial 1: ZERO Rival Vexes left on Route 1 (he moved on to Sparkcrag!)"
+		"Route 1 After Trial 1: ZERO Rival Vexes left on Route 1 (he moved on to Galvona!)"
 	)
 	r1.queue_free()
 	await _wait_frames(4)
@@ -284,22 +284,22 @@ func _ready() -> void:
 	var sc := sc_ps.instantiate() as OverworldZone2D
 	add_child(sc)
 	await _wait_frames(6)
-	_assert_ok(sc.ysort_entities.get_node_or_null("GagChronoCommuter") != null, "Sparkcrag City mounts relocated Chrono Commuter")
+	_assert_ok(sc.ysort_entities.get_node_or_null("GagChronoCommuter") != null, "Galvona City mounts relocated Chrono Commuter")
 	var sc_vex := sc.ysort_entities.get_node_or_null("StoryNPC_VexSparkcrag") as RivalVexOverworldEncounter
 	var sc_vex_3d := sc.hd2d_stage.get_node_or_null("HD2DRivalVexEncounter_StoryNPC_VexSparkcrag") as Node3D if is_instance_valid(sc.hd2d_stage) else null
-	_assert_ok(sc_vex != null and sc_vex.encounter_mode == "sparkcrag_boulevard_rematch", "Sparkcrag City mounts walk-up StoryNPC_VexSparkcrag rematch encounter")
-	_assert_ok(not sc_vex.is_actor_visible() and (sc_vex_3d == null or not sc_vex_3d.visible), "Sparkcrag Pre-Trial-1: Rival Vex stays HIDDEN until Trial 1 is cleared")
+	_assert_ok(sc_vex != null and sc_vex.encounter_mode == "sparkcrag_boulevard_rematch", "Galvona City mounts walk-up StoryNPC_VexSparkcrag rematch encounter")
+	_assert_ok(not sc_vex.is_actor_visible() and (sc_vex_3d == null or not sc_vex_3d.visible), "Galvona Pre-Trial-1: Rival Rory stays HIDDEN until Trial 1 is cleared")
 
 	GameState.cleared_apex_trials.append("trial_01_taro")
 	sc_vex.refresh_spawn_state()
 	await _wait_frames(4)
-	_assert_ok(sc_vex.is_walkup_trigger_active() and sc_vex.is_actor_visible(), "Sparkcrag Rival Rematch activates cleanly after Trial 1")
+	_assert_ok(sc_vex.is_walkup_trigger_active() and sc_vex.is_actor_visible(), "Galvona Rival Rematch activates cleanly after Trial 1")
 	var sc_ctx := sc_vex.build_battle_context()
-	_assert_ok(str(sc_ctx.get("trainer_id", "")) == "rival_vex_sparkcrag_rematch" and (sc_ctx.get("party_roster", []) as Array).size() >= 2, "Sparkcrag Rival Rematch launches Stage-2 multi-Pokemon squad")
+	_assert_ok(str(sc_ctx.get("trainer_id", "")) == "rival_vex_sparkcrag_rematch" and (sc_ctx.get("party_roster", []) as Array).size() >= 2, "Galvona Rival Rematch launches Stage-2 multi-Pokemon squad")
 	GameState.resolve_battle_exit("win", sc_ctx, false)
 	await _wait_frames(4)
-	_assert_ok(bool(GameState.get_flag(StoryFlags.ACT1_VEX_SPARKCRAG_REMATCH_DONE, false)), "Winning Sparkcrag Rival Rematch sets ACT1_VEX_SPARKCRAG_REMATCH_DONE")
-	_assert_ok(not sc_vex.is_actor_visible() and (sc_vex_3d == null or not sc_vex_3d.visible), "Sparkcrag Post-Rematch: Rival Vex leaves Sparkcrag cleanly (zero duplicate!)")
+	_assert_ok(bool(GameState.get_flag(StoryFlags.ACT1_VEX_SPARKCRAG_REMATCH_DONE, false)), "Winning Galvona Rival Rematch sets ACT1_VEX_SPARKCRAG_REMATCH_DONE")
+	_assert_ok(not sc_vex.is_actor_visible() and (sc_vex_3d == null or not sc_vex_3d.visible), "Galvona Post-Rematch: Rival Rory leaves Galvona cleanly (zero duplicate!)")
 	sc.queue_free()
 	await _wait_frames(4)
 
@@ -310,13 +310,13 @@ func _ready() -> void:
 	add_child(st)
 	await _wait_frames(4)
 	var st_vex := st.ysort_entities.get_node_or_null("StoryNPC_VexStormcrest") as DynamicLoreNPC
-	_assert_ok(st_vex != null and not st_vex.visible, "Stormcrest Act 1/2: Rival Vex stays HIDDEN before Act 3")
+	_assert_ok(st_vex != null and not st_vex.visible, "Stormcrest Act 1/2: Rival Rory stays HIDDEN before Act 3")
 	GameState.set_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, true, false)
 	await _wait_frames(4)
-	_assert_ok(st_vex.visible, "Stormcrest Act 3: Rival Vex appears on time for K-Pg breach")
+	_assert_ok(st_vex.visible, "Stormcrest Act 3: Rival Rory appears on time for K-Pg breach")
 	GameState.set_flag(StoryFlags.PROJECT_KPG_STOPPED, true, false)
 	await _wait_frames(4)
-	_assert_ok(not st_vex.visible, "Stormcrest Post-K-Pg: Rival Vex leaves for Epoch Citadel (zero lingering duplicate!)")
+	_assert_ok(not st_vex.visible, "Stormcrest Post-K-Pg: Rival Rory leaves for Epoch Citadel (zero lingering duplicate!)")
 	st.queue_free()
 	await _wait_frames(4)
 
@@ -339,7 +339,7 @@ func _ready() -> void:
 	for ch_d in MedBay2FInterior.DAILY_CHALLENGER_POOL:
 		if str(ch_d.get("role", "")).to_lower() in ["rival", "vex", "rival_vex"]:
 			any_rival_clone = true
-	_assert_ok(not any_rival_clone, "MedBay 2F daily challengers have ZERO generic NPCs wearing Rival Vex's sprite")
+	_assert_ok(not any_rival_clone, "MedBay 2F daily challengers have ZERO generic NPCs wearing Rival Rory's sprite")
 
 	# F. Snag-Free Path Walkability Audit (Basalt Haven & Route 1 — zero small-rock or invisible-wall blockers!)
 	GameState.reset_new_game(false)
@@ -417,7 +417,7 @@ func _ready() -> void:
 	_assert_ok(
 		not bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_GREETING_DONE, false))
 		and not bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false)),
-		"GameState.reset_new_game() clears both new Basalt Haven Rival Vex flags"
+		"GameState.reset_new_game() clears both new Basalt Haven Rival Rory flags"
 	)
 
 	print("----------------------------------------------------------------------")

@@ -114,7 +114,7 @@ func _ready() -> void:
 		"body_name": "Finnyx",
 		"third_name": "Cycylo",
 	}
-	var tri_lines := DialogueDatabase.build_fusion_reaction_lines("splicer_researcher", fake_triple, "Cycad Spire")
+	var tri_lines := DialogueDatabase.build_fusion_reaction_lines("splicer_researcher", fake_triple, "Cycadia")
 	_check(tri_lines.size() >= 2 and tri_lines[0].contains("TRI-CORE"), "Triple fusion triggers dedicated Tri-Core researcher reaction")
 
 	# 5. Verify Town Notice Board Micro-Quest lifecycle (accept -> complete -> gold + Heavy Balls granted!)
@@ -139,9 +139,9 @@ func _ready() -> void:
 		var rx_rain := zone.follower.get_mystery_dungeon_reaction("basalt_haven", "rain", 0)
 		var rx_fire := zone.follower.get_mystery_dungeon_reaction("fernhollow", "clear", 1)
 		_check(str(rx_frost.get("text", "")).to_lower().contains("snow") or str(rx_frost.get("text", "")).to_lower().contains("frost"),
-			"Follower reacts to Frosthearth snow: %s" % str(rx_frost.get("text", "")))
+			"Follower reacts to Whitecap Village snow: %s" % str(rx_frost.get("text", "")))
 		_check(str(rx_ash.get("text", "")).to_lower().contains("volcanic") or str(rx_ash.get("text", "")).to_lower().contains("steam"),
-			"Follower reacts to Ashcradle volcanic heat: %s" % str(rx_ash.get("text", "")))
+			"Follower reacts to Kilnwick volcanic heat: %s" % str(rx_ash.get("text", "")))
 		_check(str(rx_rain.get("text", "")).to_lower().contains("rain") or str(rx_rain.get("text", "")).to_lower().contains("puddle"),
 			"Follower reacts to rain weather: %s" % str(rx_rain.get("text", "")))
 		_check(str(rx_fire.get("text", "")).to_lower().contains("campfire") or str(rx_fire.get("text", "")).to_lower().contains("stew"),

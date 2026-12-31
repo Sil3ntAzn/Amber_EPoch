@@ -252,7 +252,7 @@ func _ensure_sprite() -> void:
 
 
 static func resolve_sheet_path(role_or_hint: String) -> String:
-	var k := role_or_hint.strip_edges().to_lower()
+	var k := CharacterArchetypeRegistry.cast_key(role_or_hint)
 	# Exact explicit role keys always win FIRST so unique NPCs are never collapsed onto a generic archetype!
 	if SHEET_BY_ROLE.has(k):
 		return str(SHEET_BY_ROLE[k])
@@ -279,7 +279,7 @@ static func _is_custom_rival_label(low_key: String) -> bool:
 
 
 static func resolve_portrait_path(role_or_hint: String, mood: String = "neutral") -> String:
-	var k := role_or_hint.strip_edges().to_lower()
+	var k := CharacterArchetypeRegistry.cast_key(role_or_hint)
 	if k.is_empty():
 		return ""
 	if PORTRAIT_BY_ROLE.has(k):
@@ -293,7 +293,7 @@ static func resolve_portrait_path(role_or_hint: String, mood: String = "neutral"
 
 
 static func load_portrait(role_or_hint: String, mood: String = "neutral") -> Texture2D:
-	var k := role_or_hint.strip_edges().to_lower()
+	var k := CharacterArchetypeRegistry.cast_key(role_or_hint)
 	var lookup_key := k if PORTRAIT_BY_ROLE.has(k) else ("vex" if _is_custom_rival_label(k) else "")
 	if not lookup_key.is_empty():
 		var direct_path := str(PORTRAIT_BY_ROLE[lookup_key])

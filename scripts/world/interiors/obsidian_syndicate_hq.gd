@@ -1,13 +1,13 @@
 class_name ObsidianSyndicateHQ
 extends HubInteriorBase
 
-## Obsidian Syndicate Headquarters — Sparkcrag City Mega-Tower Interior
+## Preservation Society Headquarters — Galvona City Mega-Tower Interior
 ## (res://scenes/interiors/ObsidianSyndicateHQ.tscn).
 ## Full HD-2D corporate villain headquarters inspired by Silph Co. / Veilstone Galactic HQ:
 ##  - Grand Reception Lobby (Corporate Receptionist + Security PC Terminal)
 ##  - West Tactical War Room (Kindle Isles Holo-Map Table + Intel Console + Battleable Security Grunt)
-##  - East Paleo-Tech R&D Wing (Amber Containment Tubes + Syndicate Med-Pod + Vault Chest + Battleable Lab Grunt)
-##  - North Executive Command Dais (Dynamic Admin Petra / Admin Voss / Director Kael Boss Challenge)
+##  - East Paleo-Tech R&D Wing (Amber Containment Tubes + Society Med-Pod + Vault Chest + Battleable Lab Grunt)
+##  - North Executive Command Dais (Dynamic Excavator Dot / Engineer Watts / Chief Engineer Briggs Boss Challenge)
 
 signal hq_battle_started(trainer_id: String, battle_context: Dictionary)
 signal hq_vault_claimed(reward_summary: String)
@@ -24,8 +24,8 @@ var vault_chest_prop: StaticBody2D = null
 func _ready() -> void:
 	interior_id = "obsidian_syndicate_hq"
 	zone_id = "obsidian_syndicate_hq"
-	display_name = "OBSIDIAN SYNDICATE HQ"
-	habitat_subtitle = "SPARKCRAG TOWER • EXECUTIVE COMMAND LOBBY"
+	display_name = "PRESERVATION SOCIETY HQ"
+	habitat_subtitle = "GALVONA TOWER • EXECUTIVE COMMAND LOBBY"
 	habitat_id = "obsidian_badlands"
 	room_size = Vector2(448, 288)
 	wall_thickness = 42.0
@@ -68,30 +68,30 @@ func _resolve_executive_spec() -> Dictionary:
 	if step >= 4:
 		return {
 			"role": "director_kael",
-			"name": "DIRECTOR KAEL",
+			"name": "CHIEF ENGINEER BRIGGS",
 			"trainer_id": "director_kael_caldera",
-			"intro": "You walked straight into Obsidian Syndicate Headquarters, challenger? Bold—as Regional Director of Sparkcrag Spire under Supreme Director Vespera, I'll test your bond against my full Executive Command squad!",
-			"post": "The tower still hums with amber resonance... whether through Vespera's Project K-Pg or your path, the Kindle Isles will endure.",
+			"intro": "You walked straight into Preservation Society Headquarters, challenger? Bold—as Regional Director of Galvona Spire under Dr. Florence March, I'll test your bond against my full Executive Command squad!",
+			"post": "The tower still hums with amber resonance... whether through March's Project K-Pg or your path, the Kindle Isles will endure.",
 		}
 	if step >= 2:
 		return {
 			"role": "admin_voss",
-			"name": "ADMIN VOSS",
+			"name": "ENGINEER WATTS",
 			"trainer_id": "admin_voss_geyserwind",
 			"intro": "Hmph. A trainer wandering onto our Executive Command Dais? Let my high-voltage Storm-Grid squad escort you back to the street!",
-			"post": "Tch... don't get cocky. Director Kael's operations across the caldera are already underway.",
+			"post": "Tch... don't get cocky. Chief Engineer Briggs's operations across the caldera are already underway.",
 		}
 	return {
 		"role": "admin_petra",
-		"name": "ADMIN PETRA",
+		"name": "EXCAVATOR DOT",
 		"trainer_id": "admin_petra_act1",
-		"intro": "Well, well—look who marched right through the front doors of Obsidian Syndicate HQ! Think you can take down my Excavation Division right here in Sparkcrag Tower?",
-		"post": "Not bad for a rookie... remember this skyline. The Obsidian Syndicate isn't backing down.",
+		"intro": "Well, well—look who marched right through the front doors of Preservation Society HQ! Think you can take down my Excavation Division right here in Galvona Tower?",
+		"post": "Not bad for a rookie... remember this skyline. The Preservation Society isn't backing down.",
 	}
 
 
 func _populate_interior() -> void:
-	# 1. North Executive Command Dais — Dynamic Admin Petra / Admin Voss / Director Kael!
+	# 1. North Executive Command Dais — Dynamic Excavator Dot / Engineer Watts / Chief Engineer Briggs!
 	var exec_spec := _resolve_executive_spec()
 	add_hub_prop("ExecutiveCommandDesk", Vector2(0, -58), Vector2(88, 20), "desk_tournament", "EXECUTIVE DESK", _on_interact_executive)
 	executive_npc = add_hub_npc("SyndicateExecutiveNPC", Vector2(0, -82), str(exec_spec["role"]), Vector2.DOWN, str(exec_spec["name"]), _on_interact_executive)
@@ -120,8 +120,8 @@ func _populate_interior() -> void:
 
 
 func _on_interact_receptionist(_actor: OverworldPlayer = null) -> void:
-	show_dialogue("SYNDICATE RECEPTIONIST", PackedStringArray([
-		"Welcome to Obsidian Syndicate Corporate Headquarters — tallest skyscraper in Sparkcrag City!",
+	show_dialogue("SOCIETY RECEPTIONIST", PackedStringArray([
+		"Welcome to Preservation Society Corporate Headquarters — tallest skyscraper in Galvona City!",
 		"West Wing houses our Kindle Isles Tactical Holo-Map. East Wing holds our Paleo-Tech R&D Containment Bay and Recovery Med-Pod.",
 		"Fair warning: our Security Grunts and Executive Officers on the north dais do NOT appreciate unscheduled visitors!",
 	]))
@@ -129,11 +129,11 @@ func _on_interact_receptionist(_actor: OverworldPlayer = null) -> void:
 
 func _on_interact_holo_map(_actor: OverworldPlayer = null) -> void:
 	var step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
-	var status_line := "ACTIVE DIRECTIVE: Siphon Triassic Resonance beneath Sparkcrag Sanctum and route conduits to Ashcradle Foundry."
+	var status_line := "ACTIVE DIRECTIVE: Siphon Triassic Resonance beneath Galvona Sanctum and route conduits to Kilnwick Foundry."
 	if step >= 5:
-		status_line = "ARCHIVE ALERT: Worldhearth Rift-Capacitor shattered! Residual sky-breach anomalies detected across Kindle Isles."
+		status_line = "ARCHIVE ALERT: Caldera Grand Synchronizer shattered! Residual sky-breach anomalies detected across Kindle Isles."
 	elif step >= 2:
-		status_line = "ACTIVE DIRECTIVE: Synchronize Ashcradle Geothermal Tap & Geyserwind Turbines to power Project K-Pg at Worldhearth Caldera."
+		status_line = "ACTIVE DIRECTIVE: Synchronize Kilnwick Geothermal Tap & Geyserwind Turbines to power Project K-Pg at Great Caldera."
 	if QuestManager != null and not QuestManager.is_quest_completed("msq_syndicate_hq_tower"):
 		if not QuestManager.is_quest_active("msq_syndicate_hq_tower"):
 			QuestManager.start_quest("msq_syndicate_hq_tower", false)
@@ -145,10 +145,10 @@ func _on_interact_holo_map(_actor: OverworldPlayer = null) -> void:
 
 
 func _on_interact_intel_terminal(_actor: OverworldPlayer = null) -> void:
-	show_dialogue("ENCRYPTED SYNDICATE TERMINAL", PackedStringArray([
-		"[PROJECT K-PG DOSSIER // OBSIDIAN SYNDICATE R&D]",
-		"Regional Director Kael's Rift-Capacitor routes Sparkcrag storm-glass current straight to Supreme Director Vespera's Spire—while Team Talon field units handle street-level requisitions.",
-		"Note from Admin Petra: 'Keep the East Wing Med-Pod online so field squads can recover between caldera raids.'",
+	show_dialogue("ENCRYPTED SOCIETY TERMINAL", PackedStringArray([
+		"[PROJECT K-PG DOSSIER // PRESERVATION SOCIETY R&D]",
+		"Regional Chief Engineer Briggs's Grand Synchronizer routes Galvona storm-glass current straight to Dr. Florence March's Spire—while Preservation Society field units handle street-level requisitions.",
+		"Note from Excavator Dot: 'Keep the East Wing Med-Pod online so field squads can recover between caldera raids.'",
 	]))
 
 
@@ -164,22 +164,22 @@ func _on_interact_med_pod(_actor: OverworldPlayer = null) -> void:
 		GameState.heal_full_party(false)
 	if AudioManager != null:
 		AudioManager.play_jingle("heal_party")
-	show_dialogue("SYNDICATE RECOVERY MED-POD", PackedStringArray([
+	show_dialogue("SOCIETY RECOVERY MED-POD", PackedStringArray([
 		"Warm emerald-amber energy sweeps across your Poké Balls—your entire party has been fully restored to peak condition!",
 	]))
 
 
 func _on_interact_lobby_pc(_actor: OverworldPlayer = null) -> void:
-	show_dialogue("OBSIDIAN SYNDICATE DIRECTORY", PackedStringArray([
-		"SPARKCRAG TOWER FLOOR DIRECTORY:",
+	show_dialogue("PRESERVATION SOCIETY DIRECTORY", PackedStringArray([
+		"GALVONA TOWER FLOOR DIRECTORY:",
 		"1F — Grand Reception Lobby, Tactical War Room, Paleo-Tech R&D Wing & Executive Command Dais.",
-		"2F–8F — Restricted Syndicate Logistics, Storm-Grid Relays & Rooftop Rift-Beacon Spire.",
+		"2F–8F — Restricted Society Logistics, Storm-Grid Relays & Rooftop Rift-Beacon Spire.",
 	]))
 
 
 func _on_interact_vault_chest(_actor: OverworldPlayer = null) -> void:
 	if GameState != null and bool(GameState.get_flag("syndicate_hq_vault_claimed", false)):
-		show_dialogue("SYNDICATE VAULT CACHE", PackedStringArray([
+		show_dialogue("SOCIETY VAULT CACHE", PackedStringArray([
 			"The reinforced obsidian supply locker is empty—you already claimed its rare reserves!",
 		]))
 		return
@@ -190,8 +190,8 @@ func _on_interact_vault_chest(_actor: OverworldPlayer = null) -> void:
 	if AudioManager != null:
 		AudioManager.play_sfx("item_pickup", 0.0, -2.0)
 	hq_vault_claimed.emit("1x Amber Bottle Cap + 3x Ultra Balls")
-	show_dialogue("SYNDICATE VAULT CACHE", PackedStringArray([
-		"You cracked open the Syndicate R&D supply locker!",
+	show_dialogue("SOCIETY VAULT CACHE", PackedStringArray([
+		"You cracked open the Society R&D supply locker!",
 		"Obtained 1x AMBER BOTTLE CAP and 3x ULTRA BALLS!",
 	]))
 
@@ -223,12 +223,12 @@ func build_hq_grunt_battle_context(wing: String) -> Dictionary:
 		"is_trainer_battle": true,
 		"is_syndicate_encounter": true,
 		"is_syndicate_grunt": true,
-		"faction": "Obsidian Syndicate",
+		"faction": "Preservation Society",
 		"trainer_id": tid,
 		"boss_id": "syndicate_grunt",
 		"trainer_character_id": "syndicate_grunt",
-		"trainer_name": "Syndicate Security Grunt" if is_west else "Syndicate R&D Grunt",
-		"trainer_rank_title": "SPARKCRAG HQ SECURITY" if is_west else "SPARKCRAG HQ R&D UNIT",
+		"trainer_name": "Society Security Grunt" if is_west else "Society R&D Grunt",
+		"trainer_rank_title": "GALVONA HQ SECURITY" if is_west else "GALVONA HQ R&D UNIT",
 		"trainer_portrait_path": str(cast_info.get("portrait", "")),
 		"trainer_sprite_path": str(cast_info.get("trainer_sprite", "")),
 		"arena_theme": "storm_glass_deck",
@@ -260,7 +260,7 @@ func build_hq_executive_battle_context() -> Dictionary:
 			"mode": "trainer",
 			"is_trainer_battle": true,
 			"is_syndicate_encounter": true,
-			"faction": "Obsidian Syndicate",
+			"faction": "Preservation Society",
 			"trainer_id": "syndicate_hq_executive",
 			"trainer_name": str(spec["name"]),
 			"party_roster": roster,
@@ -275,12 +275,12 @@ func build_hq_executive_battle_context() -> Dictionary:
 
 func _on_interact_west_grunt(_actor: OverworldPlayer = null) -> void:
 	if GameState != null and bool(GameState.get_flag("syndicate_hq_grunt_west_defeated", false)):
-		show_dialogue("SYNDICATE SECURITY GRUNT", PackedStringArray([
+		show_dialogue("SOCIETY SECURITY GRUNT", PackedStringArray([
 			"Ugh... my War Room security squad is still recovering! Go look at the Holo-Map if you want—I'm not fighting you again!",
 		]))
 		return
-	show_dialogue("SYNDICATE SECURITY GRUNT", PackedStringArray([
-		"Hey! The Tactical War Room is off-limits to street trainers! My Syndicate security squad will show you the door!",
+	show_dialogue("SOCIETY SECURITY GRUNT", PackedStringArray([
+		"Hey! The Tactical War Room is off-limits to street trainers! My Society security squad will show you the door!",
 	]), func() -> void:
 		_launch_hq_battle(build_hq_grunt_battle_context("west"), true)
 	)
@@ -288,12 +288,12 @@ func _on_interact_west_grunt(_actor: OverworldPlayer = null) -> void:
 
 func _on_interact_east_grunt(_actor: OverworldPlayer = null) -> void:
 	if GameState != null and bool(GameState.get_flag("syndicate_hq_grunt_east_defeated", false)):
-		show_dialogue("SYNDICATE R&D GRUNT", PackedStringArray([
+		show_dialogue("SOCIETY R&D GRUNT", PackedStringArray([
 			"Fine, fine—use the Med-Pod all you want! Just don't unplug our amber containment cylinders!",
 		]))
 		return
-	show_dialogue("SYNDICATE R&D GRUNT", PackedStringArray([
-		"Intruder in the Paleo-Tech R&D Wing! Let's test our Syndicate containment squad against your team!",
+	show_dialogue("SOCIETY R&D GRUNT", PackedStringArray([
+		"Intruder in the Paleo-Tech R&D Wing! Let's test our Society containment squad against your team!",
 	]), func() -> void:
 		_launch_hq_battle(build_hq_grunt_battle_context("east"), true)
 	)

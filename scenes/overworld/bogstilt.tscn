@@ -26,7 +26,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "bogstilt"
 display_name = "Bogstilt"
-subtitle = "Northwest Jurassic Stilt-Marsh • Trial IV: Warden Soren"
+subtitle = "Northwest Jurassic Stilt-Marsh • Trial IV: Warden Agatha"
 era_theme = "Jurassic"
 biome_palette = "jurassic_hub"
 habitat_id = "sunlit_canopy"
@@ -127,7 +127,7 @@ npc_name = "TRIAL IV SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Mire Arena — Apex Trial IV led by Warden Soren (Water / Poison)."] }
+dialogue_by_act = { 1: ["Mire Arena — Warden Trial IV led by Warden Agatha (Water / Poison)."] }
 
 [node name="BogstiltMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
 position = Vector2(156, 204)
@@ -222,7 +222,7 @@ npc_name = "STILT-HOUSE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Kindle Campfire Dock — Rest beside the lantern marsh before heading east to Frosthearth."] }
+dialogue_by_act = { 1: ["Kindle Campfire Dock — Rest beside the lantern marsh before heading east to Whitecap Village."] }
 
 [node name="BogstiltDirectorySign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(364, 304)
@@ -234,7 +234,7 @@ npc_name = "BOGSTILT SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["BOGSTILT — Northwest Jurassic Stilt-Marsh • Trial IV: Warden Soren."] }
+dialogue_by_act = { 1: ["BOGSTILT — Northwest Jurassic Stilt-Marsh • Trial IV: Warden Agatha."] }
 
 [node name="BogstiltResearchBoard" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(366, 266)
@@ -259,7 +259,7 @@ character_role_hint = "ranger"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["East across the boardwalks lies Mirewatch Campfire Cabin—a cozy stop on the way to Frosthearth!"] }
+dialogue_by_act = { 1: ["East across the boardwalks lies Mirewatch Campfire Cabin—a cozy stop on the way to Whitecap Village!"] }
 
 [node name="Ambient_Finnyx" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(456, 342)

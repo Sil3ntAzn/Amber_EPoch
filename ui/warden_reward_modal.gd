@@ -43,7 +43,7 @@ func _build_ui() -> void:
 	var prof := WardenIntroDirector.get_warden_profile(tid)
 	var trial_num := int(_payload.get("trial_number", prof.get("trial_num", 1)))
 	var emblem_name := str(_payload.get("emblem_name", prof.get("emblem_name", "Basalt Emblem"))).to_upper()
-	var warden_name := str(_payload.get("warden_name", prof.get("warden_name", "Warden Taro"))).to_upper()
+	var warden_name := str(_payload.get("warden_name", prof.get("warden_name", "Warden Monty"))).to_upper()
 	var accent := Color(str(prof.get("accent_hex", "#F4A236")))
 	var prev_cap := int(_payload.get("prev_level_cap", GameState.BASE_LEVEL_CAP))
 	var new_cap := int(_payload.get("new_level_cap", GameState.get_current_level_cap()))

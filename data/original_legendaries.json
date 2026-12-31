@@ -123,7 +123,7 @@
       "accent_color": "#FF6424",
       "secondary_color": "#FFD24D",
       "boss_level": 76,
-      "habitat": "Worldhearth Magma Caldera",
+      "habitat": "Caldera Magma Caldera",
       "lore": "Obsidian-armored volcanic titanosaur that shaped the Kindle Isles ring. Molten amber surges along its bronze crest whenever tectonic plates shift.",
       "learnset": [
         {
@@ -151,7 +151,7 @@
         "y": 0,
         "z": -18
       },
-      "shrine_title": "WORLDHEARTH MANTLE CRUCIBLE",
+      "shrine_title": "CALDERA MANTLE CRUCIBLE",
       "cave_theme": "volcanic",
       "biome_layout": "volcanic_magma_cavern",
       "arena_theme": "volcanic",
@@ -311,7 +311,7 @@
       "accent_color": "#D4A04C",
       "secondary_color": "#64D4FF",
       "boss_level": 78,
-      "habitat": "Ashcradle Forge Pit",
+      "habitat": "Kilnwick Forge Pit",
       "lore": "Cretaceous apex predator tempered by volcanic iron ore. Its twin obsidian-bronze scythes can cleave basalt armor in a single lunge.",
       "learnset": [
         {
@@ -339,7 +339,7 @@
         "y": 0,
         "z": -16
       },
-      "shrine_title": "ASHCRADLE FORGE SANCTUM",
+      "shrine_title": "KILNWICK FORGE SANCTUM",
       "cave_theme": "volcanic",
       "biome_layout": "volcanic_magma_cavern",
       "arena_theme": "volcanic",
@@ -405,8 +405,8 @@
       "accent_color": "#5CE4FF",
       "secondary_color": "#D2F8FF",
       "boss_level": 70,
-      "habitat": "Frosthearth Sea-Vault",
-      "lore": "Glacial marine plesiosaur guarding the polar channels beneath Frosthearth. Its translucent ice fins refract geothermal glow into aurora arcs.",
+      "habitat": "Whitecap Village Sea-Vault",
+      "lore": "Glacial marine plesiosaur guarding the polar channels beneath Whitecap Village. Its translucent ice fins refract geothermal glow into aurora arcs.",
       "learnset": [
         {
           "level": 1,
@@ -433,7 +433,7 @@
         "y": 0,
         "z": -10
       },
-      "shrine_title": "FROSTHEARTH SEA-VAULT",
+      "shrine_title": "WHITECAP VILLAGE SEA-VAULT",
       "cave_theme": "glacial",
       "biome_layout": "permafrost_chasm",
       "arena_theme": "coastal",
@@ -500,7 +500,7 @@
       "accent_color": "#FFE038",
       "secondary_color": "#7452D8",
       "boss_level": 70,
-      "habitat": "Sparkcrag Storm-Roost",
+      "habitat": "Galvona Storm-Roost",
       "lore": "Nocturnal storm-glass dromaeosaur that hunts along lightning-fused basalt ridges, dashing between arcs faster than thunder echoes.",
       "learnset": [
         {
@@ -528,7 +528,7 @@
         "y": 2,
         "z": -14
       },
-      "shrine_title": "SPARKCRAG STORM-ROOST",
+      "shrine_title": "GALVONA STORM-ROOST",
       "cave_theme": "storm_ruins",
       "biome_layout": "sky_pillar_summit",
       "arena_theme": "ruins",
@@ -688,8 +688,8 @@
       "accent_color": "#52E87A",
       "secondary_color": "#FF98DC",
       "boss_level": 72,
-      "habitat": "Cycad Spire Sacred Grove",
-      "lore": "Blossom-crowned canopy sauropod whose footsteps awaken dormant prehistoric spores and weave tranquil fairy pollen across Cycad Spire.",
+      "habitat": "Cycadia Sacred Grove",
+      "lore": "Blossom-crowned canopy sauropod whose footsteps awaken dormant prehistoric spores and weave tranquil fairy pollen across Cycadia.",
       "learnset": [
         {
           "level": 1,
@@ -716,7 +716,7 @@
         "y": 1,
         "z": 16
       },
-      "shrine_title": "CYCAD SPIRE SACRED GROVE",
+      "shrine_title": "CYCADIA SACRED GROVE",
       "cave_theme": "overgrown_shrine",
       "biome_layout": "ancient_columned_ruin",
       "arena_theme": "forest",
@@ -876,7 +876,7 @@
       "accent_color": "#7CE0FF",
       "secondary_color": "#F4A236",
       "boss_level": 72,
-      "habitat": "Drakeperch Astrolabe Spire",
+      "habitat": "Pteros Peak Astrolabe Spire",
       "lore": "Celestial archaeopteryx construct crowned by spinning bronze astrolabe rings that map prehistoric star charts across the Kindle Isles sky.",
       "learnset": [
         {
@@ -904,7 +904,7 @@
         "y": 4,
         "z": -6
       },
-      "shrine_title": "DRAKEPERCH ASTROLABE SPIRE",
+      "shrine_title": "PTEROS PEAK ASTROLABE SPIRE",
       "cave_theme": "storm_ruins",
       "biome_layout": "sky_pillar_summit",
       "arena_theme": "ruins",
@@ -970,7 +970,7 @@
       "accent_color": "#C86EFF",
       "secondary_color": "#E68E3C",
       "boss_level": 72,
-      "habitat": "Ochre Basin Fossil Crypt",
+      "habitat": "Ochre Town Fossil Crypt",
       "lore": "Spectral fossil guardian bound within carved ochre stone and bronze funeral seals. It honors every prehistoric lineage resting in the strata.",
       "learnset": [
         {
@@ -998,7 +998,7 @@
         "y": 0,
         "z": -14
       },
-      "shrine_title": "OCHRE BASIN FOSSIL CRYPT",
+      "shrine_title": "OCHRE TOWN FOSSIL CRYPT",
       "cave_theme": "astral_rift",
       "biome_layout": "ancient_columned_ruin",
       "arena_theme": "ruins",
@@ -1065,7 +1065,7 @@
       "accent_color": "#FFB838",
       "secondary_color": "#58F2D8",
       "boss_level": 75,
-      "habitat": "Tideglass Amber Hollow",
+      "habitat": "Nautilus Amber Hollow",
       "lore": "Mythical amber-winged dragonfly-scarab capable of suspending moments in golden resin. Every prism facet along its wings remembers a vanished epoch.",
       "learnset": [
         {
@@ -1093,7 +1093,7 @@
         "y": 0,
         "z": 10
       },
-      "shrine_title": "TIDEGLASS AMBER HOLLOW",
+      "shrine_title": "NAUTILUS AMBER HOLLOW",
       "cave_theme": "abyssal",
       "biome_layout": "abyssal_sea_cave",
       "arena_theme": "coastal",
@@ -1253,7 +1253,7 @@
       "accent_color": "#FFE066",
       "secondary_color": "#FF84D8",
       "boss_level": 84,
-      "habitat": "Worldhearth Accord Sanctum",
+      "habitat": "Caldera Accord Sanctum",
       "lore": "The radiant Mythical Sovereign that bound the Kindle Isles in an ancient covenant of bronze, amber, and starlight—protecting prehistoric life across epochs.",
       "learnset": [
         {
@@ -1281,7 +1281,7 @@
         "y": 6,
         "z": -30
       },
-      "shrine_title": "WORLDHEARTH ACCORD SANCTUM",
+      "shrine_title": "CALDERA ACCORD SANCTUM",
       "cave_theme": "astral_rift",
       "biome_layout": "ancient_columned_ruin",
       "arena_theme": "ruins",

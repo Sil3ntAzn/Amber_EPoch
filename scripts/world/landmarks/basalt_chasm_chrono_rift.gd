@@ -123,7 +123,7 @@ func _ready() -> void:
 	var report := str(GameState.get_flag("synapse_field_report", ""))
 	if not report.is_empty():
 		GameState.set_flag("synapse_field_report", "", false)
-		_show_rift_dialogue("VEX  /  FIELD RADIO", PackedStringArray([report]))
+		_show_rift_dialogue("RORY  /  FIELD RADIO", PackedStringArray([report]))
 	rift_ready.emit()
 
 
@@ -155,7 +155,7 @@ func try_enter_inner_chambers() -> bool:
 	entrance_blocked_no_dampener.emit()
 	_show_rift_dialogue("PSYCHIC STATIC BARRIER", PackedStringArray([
 		"A crushing alien telepathic wave repels your steps! The Shadow in the Amber is far too dense without protection.",
-		"Register at least 10 Swarm bio-forms in your Paleodex and visit Prof. Von Valencius in Basalt Haven to synthesize the SYNAPSE DAMPENER.",
+		"Register at least 10 Swarm bio-forms in your Paleodex and visit Prof. von Valencius in Basalt Haven to synthesize the SYNAPSE DAMPENER.",
 	]))
 	return false
 

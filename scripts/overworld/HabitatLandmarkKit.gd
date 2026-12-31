@@ -6,13 +6,13 @@ extends RefCounted
 ##
 ## Maps every overworld zone to one of the 8 canonical Kindle Isles habitats:
 ##   1. triassic_basin    (Fernhollow, Basalt Haven, Routes 1-2)
-##   2. volcanic_caldera  (Ashcradle, Caldera Flats, The Worldhearth)
-##   3. amber_canopy      (Bogstilt, Amberlink Hub, Cycad Spire, Canopy Basin, Routes 3-4)
-##   4. coastal_lagoon    (Ochrebasin, Tideglass Cove, Routes 5-6)
-##   5. obsidian_badlands (Sparkcrag, Stormcrest Highlands, Routes 7-8)
-##   6. glacial_ridge     (Frosthearth, Route 9)
-##   7. sunken_reef       (Drakeperch, Drakeperch Summit, Route 10)
-##   8. chrono_ossuary    (Rimwatch Camp, Geyserwind Hall, Epoch Citadel Approach, Obsidian Ossuary, Route 11)
+##   2. volcanic_caldera  (Kilnwick, Caldera Flats, The Caldera)
+##   3. amber_canopy      (Bogstilt, Central Station, Cycadia, Canopy Basin, Routes 3-4)
+##   4. coastal_lagoon    (Ochre Town, Port Nautilus, Routes 5-6)
+##   5. obsidian_badlands (Galvona, Stormcrest Highlands, Routes 7-8)
+##   6. glacial_ridge     (Whitecap Village, Route 9)
+##   7. sunken_reef       (Pteros Peak, Pteros Peak, Route 10)
+##   8. chrono_ossuary    (Camp Cretacea, Steamworks, Epoch Citadel Approach, Bone Cathedral, Route 11)
 ##
 ## Strictly enforces TEXTURE_FILTER_NEAREST, integer pixel snapping, and Y-sorted props!
 
@@ -216,7 +216,7 @@ static func get_zone_banner_subtitle(zone_id: String, canonical_habitat: String)
 		"rimwatch_camp":
 			return "CALDERA RIM BASECAMP"
 		"geyserwind_hall":
-			return "THE WORLDHEARTH SUMMIT"
+			return "THE CALDERA SUMMIT"
 		_:
 			return get_habitat_subtitle(canonical_habitat)
 
@@ -1147,7 +1147,7 @@ static func decorate_zone_for_habitat(zone: OverworldZone2D, canonical_habitat: 
 
 		"chrono_ossuary":
 			if zone.zone_id == "rimwatch_camp":
-				# Rimwatch Camp: expedition Caldera Rim hub framed by warm braziers & carved monoliths (central campfire is focal!)
+				# Camp Cretacea: expedition Caldera Rim hub framed by warm braziers & carved monoliths (central campfire is focal!)
 				for p in [Vector2(cx - 64.0, cy - 42.0), Vector2(cx + 64.0, cy - 42.0), Vector2(cx - 72.0, cy + 56.0), Vector2(cx + 72.0, cy + 56.0)]:
 					if try_place.call("warden_brazier", p, true, Vector2(12, 10)): spawned += 1
 				for p in [Vector2(cx - 118.0, cy - 12.0), Vector2(cx + 118.0, cy - 12.0)]:

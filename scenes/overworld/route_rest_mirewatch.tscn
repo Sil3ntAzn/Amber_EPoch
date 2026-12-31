@@ -19,7 +19,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "route_rest_mirewatch"
 display_name = "Route 6 — Mirewatch Rest Cabin"
-subtitle = "Bogstilt -> Frosthearth Mid-Route Campfire Cabin"
+subtitle = "Bogstilt -> Whitecap Village Mid-Route Campfire Cabin"
 era_theme = "Jurassic"
 biome_palette = "jurassic_hub"
 habitat_id = "sunlit_canopy"
@@ -101,7 +101,7 @@ npc_name = "REST CABIN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Mirewatch Campfire Cabin — Free party recovery & warm stew halfway between Bogstilt and Frosthearth!"] }
+dialogue_by_act = { 1: ["Mirewatch Campfire Cabin — Free party recovery & warm stew halfway between Bogstilt and Whitecap Village!"] }
 
 [node name="RouteRestMirewatchDirectorySign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(264, 248)
@@ -113,7 +113,7 @@ npc_name = "ROUTE 6 — MIREWATCH REST CABIN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["ROUTE 6 — MIREWATCH REST CABIN — Bogstilt -> Frosthearth Mid-Route Campfire Cabin."] }
+dialogue_by_act = { 1: ["ROUTE 6 — MIREWATCH REST CABIN — Bogstilt -> Whitecap Village Mid-Route Campfire Cabin."] }
 
 [node name="MirewatchCampfireSpot" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(412, 196)
@@ -132,7 +132,7 @@ character_role_hint = "ranger"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Long trek from Bogstilt to Frosthearth! Warm up by the campfire or heal inside the cabin."] }
+dialogue_by_act = { 1: ["Long trek from Bogstilt to Whitecap Village! Warm up by the campfire or heal inside the cabin."] }
 
 [node name="Ambient_Trilobug" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(408, 260)

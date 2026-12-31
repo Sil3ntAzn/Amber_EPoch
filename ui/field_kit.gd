@@ -117,7 +117,7 @@ func _journey() -> String:
 			var move := str(trial.reward_item_id).trim_prefix("tm_")
 			return "%s in %s. Earn %s and learn %s from Lv.%d." % [trial.warden_name, trial.location, trial.emblem_name, move.capitalize(), GameState.move_training_level(move)]
 	if not GameState.is_prime_sovereign:
-		return "Eight emblems. Take the north road to Rimwatch Camp for the Council."
+		return "Eight emblems. Take the north road to Camp Cretacea for the Council."
 	if OperationSynapseManager.has_hive_mind_master_emblem():
 		var left := OperationSynapseManager.get_mythic_rift_echoes(false).size()
 		return "The Rift is quiet. %d optional echoes remain in Basalt Chasm." % left if left > 0 else "All five echoes are at rest. Ask the people of Basalt Haven what they heard."
@@ -158,20 +158,20 @@ func show_page(next: String, message := "") -> void:
 					AudioManager.play_jingle("item_get")
 				elif origin == "bogstilt" and not QuestManager.is_quest_completed(BELL):
 					QuestManager.start_quest(BELL, false)
-					note = "Pip • Mum's ferry sank at Tideglass Cove. I hear its bell in my sleep. Dive for it there and bring it back here."
+					note = "Pip • Mum's ferry sank at Port Nautilus. I hear its bell in my sleep. Dive for it there and bring it back here."
 				elif rows.is_empty():
-					note = "Pip • Walk to Ochrebasin first. I'll carry your whole party home once you've found the stop."
+					note = "Pip • Walk to Ochre Town first. I'll carry your whole party home once you've found the stop."
 				else:
 					note = "Pip • I carry all six. Even the ones who eat the seat cushions. Pick a town you've visited."
 			elif not GameState.is_trial_cleared("trial_03_garrick"):
-				note = "Earn Garrick's emblem in Ashcradle to take flight."
+				note = "Earn Hector's emblem in Kilnwick to take flight."
 			elif partner_for("fly") < 0:
 				note = "Teach Fly to a compatible Lv.25 partner. Keep it in the active four moves and heal your partner."
 			else:
 				note = "Fly with %s to a discovered landing." % GameState.party[partner_for("fly")].display_name
 		"school":
 			rows = [["fly", "Fly   /   Lv.25"], ["dive", "Dive   /   Lv.17"]]
-			note = "Garrick teaches Fly. Soren teaches Dive. Warden battle manuals are reusable from your Bag."
+			note = "Hector teaches Fly. Agatha teaches Dive. Warden battle manuals are reusable from your Bag."
 		"pupils":
 			for i in GameState.party.size():
 				var mon: Dictionary = GameState.party[i]
@@ -202,13 +202,13 @@ func details() -> String:
 	if page == "notes":
 		return [
 			"Basalt Haven • Kindlony sleeps with its coal under one foot. On cold mornings the baker borrows the footprint to start her oven.",
-			"Ochrebasin • Rex blamed a ghost for his missing lunches. A Trilobug had been wearing his tin as a second shell.",
+			"Ochre Town • Rex blamed a ghost for his missing lunches. A Trilobug had been wearing his tin as a second shell.",
 			"Bogstilt • Ask Pip at the Jurassic Mover about a drowned bell. Every foggy night a ferry docks with nobody on board.",
-			"Frosthearth • A lantern walks ahead of lost children. Leave it an ice chip. By morning it holds a tiny flame.",
-			"Cycad Spire • Fruit ripens a day before it flowers. Orin makes jam on Tuesday and picks the berries on Wednesday.",
+			"Whitecap Village • A lantern walks ahead of lost children. Leave it an ice chip. By morning it holds a tiny flame.",
+			"Cycadia • Fruit ripens a day before it flowers. Basil makes jam on Tuesday and picks the berries on Wednesday.",
 		][index]
 	if page == "home":
-		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Tideglass Cove with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Old stories, odd sightings, and a job for a swimmer.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen."][index]
+		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Old stories, odd sightings, and a job for a swimmer.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen."][index]
 	return "No reachable destination right now."
 
 
@@ -233,9 +233,9 @@ func choose() -> void:
 					HUDToastManager.show_toast("Visit Wheelworks in Fernhollow for the Paleo-Bike." if not GameState.has_bicycle() else "Find open ground first.")
 			elif key == "dive":
 				if origin != "tideglass_cove":
-					show_page("home", "Dive from Tideglass Cove. Pip at the Bogstilt stop knows what lies beneath the pier.")
+					show_page("home", "Dive from Port Nautilus. Pip at the Bogstilt stop knows what lies beneath the pier.")
 				elif not GameState.is_trial_cleared("trial_04_soren") or partner_for("dive") < 0:
-					show_page("home", "Beat Soren in Bogstilt, then teach Dive to a healthy Water partner at Lv.17 or higher.")
+					show_page("home", "Beat Agatha in Bogstilt, then teach Dive to a healthy Water partner at Lv.17 or higher.")
 				else:
 					QuestManager.start_quest(BELL, false)
 					show_page("reef")
@@ -265,7 +265,7 @@ func choose() -> void:
 		"school":
 			technique = str(key)
 			if not GameState.is_trial_cleared("trial_03_garrick" if technique == "fly" else "trial_04_soren"):
-				show_page("school", "Win the %s trial first." % ("Ashcradle" if technique == "fly" else "Bogstilt"))
+				show_page("school", "Win the %s trial first." % ("Kilnwick" if technique == "fly" else "Bogstilt"))
 			else:
 				show_page("pupils")
 		"pupils":
@@ -434,7 +434,8 @@ func _draw() -> void:
 	draw_rect(Rect2(10, 10, 364, 220), INK)
 	draw_rect(Rect2(11, 11, 362, 218), GOLD, false, 1)
 	draw_rect(Rect2(15, 15, 354, 28), Color("#203746"))
-	_text(Vector2(24, 34), "FIELD KIT   /   " + ("TIDEGLASS" if page == "reef" else origin.to_upper().replace("_"," ")), GOLD, 256, 12)
+	var location_name := str(OverworldManager.get_map_node(origin).get("display_name", origin.capitalize()))
+	_text(Vector2(24, 34), "FIELD KIT   /   " + ("NAUTILUS" if page == "reef" else location_name.to_upper()), GOLD, 256, 12)
 	_text(Vector2(275, 33), "%d / 8  EMBLEMS" % GameState.get_cleared_trials_count(), MINT, 92)
 	if not transit.is_empty():
 		_draw_transit()

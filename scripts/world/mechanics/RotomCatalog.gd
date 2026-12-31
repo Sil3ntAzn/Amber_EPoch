@@ -1,7 +1,7 @@
 class_name RotomCatalog
 extends Area2D
 
-## Sparkcrag Rotom Catalog & Appliance Form Swapper (res://scripts/world/mechanics/RotomCatalog.gd).
+## Galvona Rotom Catalog & Appliance Form Swapper (res://scripts/world/mechanics/RotomCatalog.gd).
 ## Swaps any party Rotom cleanly across Base, Heat, Wash, Frost, Fan, and Mow forms:
 ##  - Updates species_id, types, base_stats, live computed stats, and display_name (if un-nicknamed)
 ##  - Swaps form-exclusive signature moves cleanly (overheat / hydro_pump / blizzard / air_slash / leaf_storm)
@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Nearest-neighbor Sparkcrag Rotom Appliance Crate & Glowing Plasma Catalog
+	# Nearest-neighbor Galvona Rotom Appliance Crate & Glowing Plasma Catalog
 	var pulse := 0.72 + 0.28 * sin(_anim_t * 5.0)
 	draw_rect(Rect2(-14, -10, 28, 20), Color("#34241C"), true)
 	draw_rect(Rect2(-14, -10, 28, 20), Color("#C49450"), false, 1.0)
@@ -245,7 +245,7 @@ func _build_catalog_popup() -> void:
 	_popup.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "SPARKCRAG ROTOM CATALOG"
+	title.text = "GALVONA ROTOM CATALOG"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", tfnt)
 	title.add_theme_font_size_override("font_size", 7)

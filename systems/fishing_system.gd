@@ -5,7 +5,7 @@ extends RefCounted
 ## Wraps FishingManager with canonical Kindle Isles 3-tier Amber Rod progression:
 ##  - KEY_OLD_AMBER_ROD   (Early-game dock NPC — common aquatic prehistoric spawns)
 ##  - KEY_GOOD_AMBER_ROD  (Mid-game Bogstilt — mid-tier aquatic & fossil swimmers)
-##  - KEY_SUPER_AMBER_ROD (Late-game Drakeperch — rare aquatic apexes + boosted Shiny & Crystal Anomaly odds)
+##  - KEY_SUPER_AMBER_ROD (Late-game Pteros Peak — rare aquatic apexes + boosted Shiny & Crystal Anomaly odds)
 
 const KEY_OLD_AMBER_ROD: String = "old_amber_rod"
 const KEY_GOOD_AMBER_ROD: String = "good_amber_rod"
@@ -41,7 +41,7 @@ const ROD_TIER_SPECS: Dictionary = {
 		"canonical_id": "super_paleo_rod",
 		"display_name": "Super Amber Rod",
 		"tier": 3,
-		"source_location": "Drakeperch Breakwater (Late-Game)",
+		"source_location": "Pteros Peak Breakwater (Late-Game)",
 		"shiny_mult": 3.5,
 		"anomaly_chance": 0.12,
 		"bite_wait_min": 1.0,

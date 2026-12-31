@@ -304,7 +304,7 @@ func trigger_attracted_encounter(player: OverworldPlayer = null, forced_roll: fl
 	if not _has_usable_party_pokemon():
 		if AudioManager != null:
 			AudioManager.play_ui_sfx("cancel")
-		_show_banner("Something wild is rustling in the Amber-Honey Tree—get a partner Pokémon from Prof. Von Valencius's Lab before shaking it!", Color(0.96, 0.54, 0.24))
+		_show_banner("Something wild is rustling in the Amber-Honey Tree—get a partner Pokémon from Prof. von Valencius's Lab before shaking it!", Color(0.96, 0.54, 0.24))
 		var act_p0 := player if is_instance_valid(player) else _active_player
 		if is_instance_valid(act_p0):
 			act_p0.set_movement_locked(false)

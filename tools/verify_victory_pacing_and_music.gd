@@ -118,7 +118,7 @@ func _ready() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "verify_scout_kian",
-		"trainer_name": "Scout Kian",
+		"trainer_name": "Scout Toby",
 		"prize_money": 320,
 		"roster": [{ "species_id": "velorix", "level": 4 }],
 		"habitat_id": "cycad_trail",
@@ -140,7 +140,7 @@ func _ready() -> void:
 	await get_tree().create_timer(1.85).timeout
 	await _wait_frames(2)
 	_assert_ok(arena._victory_panel.visible, "Victory panel appears cleanly after the Pokémon celebration beat")
-	_assert_ok(arena._victory_title_label != null and "SCOUT KIAN" in arena._victory_title_label.text, "Victory header displays classic Pokémon 'YOU DEFEATED <TRAINER>!' banner", arena._victory_title_label.text if arena._victory_title_label != null else "")
+	_assert_ok(arena._victory_title_label != null and "SCOUT TOBY" in arena._victory_title_label.text, "Victory header displays classic Pokémon 'YOU DEFEATED <TRAINER>!' banner", arena._victory_title_label.text if arena._victory_title_label != null else "")
 	_assert_ok(arena._victory_continue_btn.disabled and arena._victory_continue_lock_timer > 0.1, "CONTINUE button arms anti-mash guard so stray attack presses cannot skip victory")
 
 	# Wait for the 0.85s anti-mash guard to unlock CONTINUE!
@@ -159,7 +159,7 @@ func _ready() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "warden_taro_test",
-		"trainer_name": "Warden Taro",
+		"trainer_name": "Warden Monty",
 		"is_apex_trial": true,
 		"prize_money": 2400,
 		"roster": [{ "species_id": "tricerock", "level": 12 }],
@@ -172,7 +172,7 @@ func _ready() -> void:
 	add_child(boss_arena)
 	await _wait_frames(4)
 	boss_arena._on_battle_victory({ "total": 450, "levels_gained": 0 }, { "total": 2400 })
-	_assert_ok(boss_arena.last_victory_music_id == "victory_boss" and AudioManager.active_jingle_id == "victory_boss", "Apex Warden / Boss victory plays official looping Pokémon victory_boss theme")
+	_assert_ok(boss_arena.last_victory_music_id == "victory_boss" and AudioManager.active_jingle_id == "victory_boss", "Warden / Boss victory plays official looping Pokémon victory_boss theme")
 	boss_arena.queue_free()
 	AudioManager.stop_jingle()
 	await _wait_frames(4)

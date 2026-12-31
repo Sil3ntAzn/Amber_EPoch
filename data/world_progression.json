@@ -4,14 +4,14 @@
   "region_name": "Kindle Isles",
   "professor": {
     "id": "prof_ginkgo",
-    "display_name": "Professor Von Valencius",
+    "display_name": "Professor von Valencius",
     "lab_town_id": "basalt_haven",
     "starters": ["kindlony", "finnyx", "cycylo"]
   },
   "antagonist_faction": {
     "id": "team_talon",
-    "display_name": "Obsidian Syndicate",
-    "alias": "Team Talon",
+    "display_name": "Preservation Society",
+    "alias": "Preservation Society",
     "leader_id": "director_vespera",
     "regional_director": "director_kael",
     "admins": ["admin_korr", "admin_sera", "admin_petra", "admin_voss"],
@@ -56,7 +56,7 @@
       "unlock_town_id": "frosthearth",
       "unlock_quest_id": "apex_trial_6",
       "obstacles_cleared": ["sheer_basalt_walls", "caldera_ledges"],
-      "description": "Forged obsidian grappling claws for scaling sheer Cretaceous basalt walls to Drakeperch and The Worldhearth."
+      "description": "Forged obsidian grappling claws for scaling sheer Cretaceous basalt walls to Pteros Peak and The Caldera."
     }
   ],
   "towns": [
@@ -70,8 +70,8 @@
       "biome": "triassic_southwest_harbor",
       "map_pos": [0.17, 0.76],
       "scene_path": "res://scenes/overworld/basalt_haven.tscn",
-      "signature_utility": "Triassic Starter Village: Player's House, Rival Vex's House, Prof. Von Valencius's Lab & Basalt Haven Outpost",
-      "facilities": ["Player's House (1F/2F)", "Rival Vex's House", "Prof. Von Valencius's Lab", "Basalt Haven Outpost Cabin", "Cozy Village Cottages", "Ferry Pier"],
+      "signature_utility": "Triassic Starter Village: Player's House, Rival Rory's House, Prof. von Valencius's Lab & Basalt Haven Outpost",
+      "facilities": ["Player's House (1F/2F)", "Rival Rory's House", "Prof. von Valencius's Lab", "Basalt Haven Outpost Cabin", "Cozy Village Cottages", "Ferry Pier"],
       "allowed_buildings": ["player_house", "rival_house", "paleo_lab", "outpost_cabin", "cottage_small", "ferry_dock"],
       "vertical_slice_outpost_buildings": [],
       "forbidden_buildings": ["trial_arena", "wheelworks", "battle_dojo", "fuse_crucible", "tech_mart"],
@@ -89,12 +89,12 @@
       },
       "connected_routes": ["route_1"],
       "ferry_links": ["tideglass_cove"],
-      "description": "Cozy Triassic coastal starter village modeled on Pallet & Nuvema Town—housing Player's House, Rival Vex's House, Prof. Von Valencius's Lab, 5 unique village cottages, your personal Basalt Haven Outpost cabin, and the northern Fishing Pier."
+      "description": "Cozy Triassic coastal starter village modeled on Pallet & Nuvema Town—housing Player's House, Rival Rory's House, Prof. von Valencius's Lab, 5 unique village cottages, your personal Basalt Haven Outpost cabin, and the northern Fishing Pier."
     },
     {
       "id": "ochrebasin",
       "order": 2,
-      "name": "Ochre Basin",
+      "name": "Ochre Town",
       "node_kind": "trial_town",
       "era": "Triassic",
       "act": 1,
@@ -107,7 +107,7 @@
       "forbidden_buildings": ["wheelworks", "battle_dojo", "fuse_crucible"],
       "apex_trial_index": 1,
       "warden_id": "warden_taro",
-      "warden_name": "Warden Taro",
+      "warden_name": "Warden Monty",
       "warden_specialty": "Basalt · Rock / Fire",
       "level_cap": 16,
       "has_med_bay": true,
@@ -118,7 +118,7 @@
         "trials_cleared": 0
       },
       "connected_routes": ["route_1", "route_2", "route_3"],
-      "description": "Oreburgh & Pewter inspired quarry oasis hosting Warden Taro's Basalt Stadium (Trial I), the Paleo-Excavation Guildhouse & Fossil Museum, Med-Bay, Tech-Mart, Oasis Berry Stall, Apricorn Pokeball Smithy, and Fossil Appraiser."
+      "description": "Oreburgh & Pewter inspired quarry oasis hosting Warden Monty's Basalt Stadium (Trial I), the Paleo-Excavation Guildhouse & Fossil Museum, Med-Bay, Tech-Mart, Oasis Berry Stall, Apricorn Pokeball Smithy, and Fossil Appraiser."
     },
     {
       "id": "fernhollow",
@@ -130,13 +130,13 @@
       "biome": "triassic_coastal_canopy",
       "map_pos": [0.41, 0.78],
       "scene_path": "res://scenes/overworld/fernhollow.tscn",
-      "signature_utility": "Hydro-Volt Arena (Trial II), Basalt Wheelworks (Paleo-Bike), Battle Dojo, Von Valencius Field Station & Scout Lodge",
-      "facilities": ["Hydro-Volt Arena (Trial II)", "Basalt Wheelworks", "Berry & Sap Stall", "Battle Dojo", "Med-Bay", "Von Valencius Field Station", "Fernhollow Scout Lodge", "Ranger Rowan's River Lodge", "Kindle Campfire Overlook"],
+      "signature_utility": "Hydro-Volt Arena (Trial II), Basalt Wheelworks (Paleo-Bike), Battle Dojo, von Valencius Field Station & Scout Lodge",
+      "facilities": ["Hydro-Volt Arena (Trial II)", "Basalt Wheelworks", "Berry & Sap Stall", "Battle Dojo", "Med-Bay", "von Valencius Field Station", "Fernhollow Scout Lodge", "Ranger Rowan's River Lodge", "Kindle Campfire Overlook"],
       "allowed_buildings": ["trial_arena", "wheelworks", "berry_stall", "battle_dojo", "med_bay", "field_station", "scout_lodge", "campfire_overlook"],
       "forbidden_buildings": ["fuse_crucible"],
       "apex_trial_index": 2,
       "warden_id": "warden_mirei",
-      "warden_name": "Warden Mirei",
+      "warden_name": "Warden Winnie",
       "warden_specialty": "Volt · Electric / Steel",
       "level_cap": 30,
       "has_med_bay": true,
@@ -147,25 +147,25 @@
         "trials_cleared": 1
       },
       "connected_routes": ["route_2", "route_4"],
-      "description": "Cerulean-inspired twin-bank emerald river village housing Warden Mirei's North-Bank Hydro-Volt Arena (Trial II), Master Cog's Basalt Wheelworks (Paleo-Bike), Battle Dojo, Von Valencius Field Station, Aunt Linnea's Scout Lodge, Berry & Sap Stall, Med-Bay, and Kindle Campfire Overlook."
+      "description": "Cerulean-inspired twin-bank emerald river village housing Warden Winnie's North-Bank Hydro-Volt Arena (Trial II), Master Cog's Basalt Wheelworks (Paleo-Bike), Battle Dojo, von Valencius Field Station, Aunt Linnea's Scout Lodge, Berry & Sap Stall, Med-Bay, and Kindle Campfire Overlook."
     },
     {
       "id": "sparkcrag",
       "order": 4,
-      "name": "Sparkcrag",
+      "name": "Galvona",
       "node_kind": "major_city",
       "era": "Triassic",
       "act": 1,
       "biome": "triassic_storm_cliffs",
       "map_pos": [0.16, 0.44],
       "scene_path": "res://scenes/overworld/sparkcrag_city.tscn",
-      "signature_utility": "Obsidian Syndicate HQ Tower, Sparkcrag Skyscraper Metropolis, Guildhall, Commerce Plaza & Triassic Circuit Annex",
-      "facilities": ["Obsidian Syndicate HQ Tower", "Amber Exchange Tower", "Storm-Glass Sky Tower", "Kindle Commerce Plaza", "Basalt Heights Residence", "Sparkcrag Guildhall", "Triassic Circuit Arena", "Wind-Wheel Generator House", "Med-Bay", "Trading Post", "Berry & Sap Stall"],
+      "signature_utility": "Preservation Society HQ Tower, Galvona Skyscraper Metropolis, Guildhall, Commerce Plaza & Triassic Circuit Annex",
+      "facilities": ["Preservation Society HQ Tower", "Amber Exchange Tower", "Storm-Glass Sky Tower", "Kindle Commerce Plaza", "Basalt Heights Residence", "Galvona Guildhall", "Triassic Circuit Arena", "Wind-Wheel Generator House", "Med-Bay", "Trading Post", "Berry & Sap Stall"],
       "allowed_buildings": ["med_bay", "trading_post", "obsidian_syndicate_hq", "hidden_talon_base", "trial_arena", "guildhall", "berry_stall", "skyscraper"],
       "forbidden_buildings": ["battle_dojo", "nursery"],
       "apex_trial_index": 2,
       "warden_id": "warden_mirei",
-      "warden_name": "Warden Mirei",
+      "warden_name": "Warden Winnie",
       "warden_specialty": "Volt · Electric / Steel",
       "level_cap": 24,
       "has_med_bay": true,
@@ -176,12 +176,12 @@
         "trials_cleared": 1
       },
       "connected_routes": ["route_3", "route_4"],
-      "description": "Saffron, Castelia & Jubilife inspired skyscraper metropolis anchored by Regional Director Kael's Obsidian Syndicate HQ Tower, Amber Exchange Tower, Storm-Glass Sky Tower, Basalt Heights Residence, Kindle Commerce Plaza, Sparkcrag Guildhall, Wind-Wheel Generator House, Triassic Circuit Arena, Med-Bay, Trading Post, and Berry & Sap Stall."
+      "description": "Saffron, Castelia & Jubilife inspired skyscraper metropolis anchored by Regional Chief Engineer Briggs's Preservation Society HQ Tower, Amber Exchange Tower, Storm-Glass Sky Tower, Basalt Heights Residence, Kindle Commerce Plaza, Galvona Guildhall, Wind-Wheel Generator House, Triassic Circuit Arena, Med-Bay, Trading Post, and Berry & Sap Stall."
     },
     {
       "id": "ashcradle",
       "order": 5,
-      "name": "Ashcradle",
+      "name": "Kilnwick",
       "node_kind": "trial_town",
       "era": "Triassic",
       "act": 1,
@@ -194,7 +194,7 @@
       "forbidden_buildings": ["wheelworks", "trading_post"],
       "apex_trial_index": 3,
       "warden_id": "warden_garrick",
-      "warden_name": "Warden Garrick",
+      "warden_name": "Warden Hector",
       "warden_specialty": "Caldera · Ground / Fire",
       "level_cap": 32,
       "has_med_bay": true,
@@ -206,7 +206,7 @@
       },
       "connected_routes": ["route_4", "route_5"],
       "shortcut_links": ["rimwatch_camp"],
-      "description": "Inner west geothermal foothills housing Warden Garrick's Caldera Arena (Trial III), Hot-Spring Med-Bay, and the Ember Smith Move Tutor."
+      "description": "Inner west geothermal foothills housing Warden Hector's Caldera Arena (Trial III), Hot-Spring Med-Bay, and the Ember Smith Move Tutor."
     },
     {
       "id": "bogstilt",
@@ -224,7 +224,7 @@
       "forbidden_buildings": ["wheelworks", "battle_dojo"],
       "apex_trial_index": 4,
       "warden_id": "warden_soren",
-      "warden_name": "Warden Soren",
+      "warden_name": "Warden Agatha",
       "warden_specialty": "Mire · Water / Poison",
       "level_cap": 40,
       "has_med_bay": true,
@@ -240,7 +240,7 @@
     {
       "id": "tideglass_cove",
       "order": 7,
-      "name": "Tideglass Cove",
+      "name": "Port Nautilus",
       "node_kind": "major_city",
       "era": "Jurassic",
       "act": 2,
@@ -253,7 +253,7 @@
       "forbidden_buildings": ["wheelworks"],
       "apex_trial_index": 5,
       "warden_id": "warden_yara",
-      "warden_name": "Warden Yara",
+      "warden_name": "Warden Marina",
       "warden_specialty": "Reef · Water / Marine",
       "level_cap": 47,
       "has_med_bay": true,
@@ -270,7 +270,7 @@
     {
       "id": "frosthearth",
       "order": 8,
-      "name": "Frosthearth",
+      "name": "Whitecap Village",
       "node_kind": "trial_town",
       "era": "Jurassic",
       "act": 2,
@@ -283,7 +283,7 @@
       "forbidden_buildings": ["wheelworks", "nursery_hatchery"],
       "apex_trial_index": 6,
       "warden_id": "warden_cael",
-      "warden_name": "Warden Cael",
+      "warden_name": "Warden Ingrid",
       "warden_specialty": "Glacier · Ice / Frost",
       "level_cap": 54,
       "has_med_bay": true,
@@ -299,7 +299,7 @@
     {
       "id": "cycad_spire",
       "order": 9,
-      "name": "Cycad Spire",
+      "name": "Cycadia",
       "node_kind": "trial_town",
       "era": "Cretaceous",
       "act": 3,
@@ -312,7 +312,7 @@
       "forbidden_buildings": ["wheelworks"],
       "apex_trial_index": 7,
       "warden_id": "warden_orin",
-      "warden_name": "Warden Orin",
+      "warden_name": "Warden Basil",
       "warden_specialty": "Canopy · Grass / Verdant",
       "level_cap": 62,
       "has_med_bay": true,
@@ -328,7 +328,7 @@
     {
       "id": "drakeperch",
       "order": 10,
-      "name": "Drakeperch",
+      "name": "Pteros Peak",
       "node_kind": "major_city",
       "era": "Cretaceous",
       "act": 3,
@@ -341,7 +341,7 @@
       "forbidden_buildings": ["wheelworks"],
       "apex_trial_index": 8,
       "warden_id": "warden_draka",
-      "warden_name": "Warden Draka",
+      "warden_name": "Warden Ramona",
       "warden_specialty": "Apex · Dragon / Steel",
       "level_cap": 70,
       "has_med_bay": true,
@@ -357,7 +357,7 @@
     {
       "id": "rimwatch_camp",
       "order": 11,
-      "name": "Rimwatch Camp",
+      "name": "Camp Cretacea",
       "node_kind": "endgame_hub",
       "era": "Cretaceous",
       "act": 3,
@@ -387,7 +387,7 @@
     {
       "id": "geyserwind_hall",
       "order": 12,
-      "name": "The Worldhearth",
+      "name": "The Caldera",
       "node_kind": "league_finale",
       "era": "Cretaceous",
       "act": 3,
@@ -400,7 +400,7 @@
       "forbidden_buildings": ["wheelworks"],
       "apex_trial_index": 0,
       "warden_id": "grand_warden_aurelius",
-      "warden_name": "Apex League & Grand Warden Aurelius",
+      "warden_name": "Apex League & Grand Warden Ernest",
       "warden_specialty": "Multi-Era Champions",
       "level_cap": 100,
       "has_med_bay": true,
@@ -411,7 +411,7 @@
         "trials_cleared": 8
       },
       "connected_routes": ["route_11"],
-      "description": "Center volcano peak crowning Geyserwind Hall and The Worldhearth—hosting the Apex League Chamber, The Accord Sanctum, and summit Healing Shrine."
+      "description": "Center volcano peak crowning Steamworks and The Caldera—hosting the Apex League Chamber, The Accord Sanctum, and summit Healing Shrine."
     }
   ],
   "routes": [
@@ -528,7 +528,7 @@
     {
       "id": "route_7",
       "number": 7,
-      "name": "Route 7 — Tideglass Seaboard",
+      "name": "Route 7 — Nautilus Seaboard",
       "era": "Jurassic",
       "biome": "jurassic_northern_coast",
       "from_id": "frosthearth",
@@ -602,7 +602,7 @@
     {
       "id": "route_11",
       "number": 11,
-      "name": "Route 11 — Worldhearth Summit Ascent",
+      "name": "Route 11 — Caldera Summit Ascent",
       "era": "Cretaceous",
       "biome": "cretaceous_volcano_summit",
       "from_id": "rimwatch_camp",
@@ -623,11 +623,11 @@
     {
       "id": "shortcut_coastal_ferry",
       "kind": "ferry",
-      "name": "Basalt Haven <-> Tideglass Cove Ferry",
+      "name": "Basalt Haven <-> Port Nautilus Ferry",
       "from_id": "basalt_haven",
       "to_id": "tideglass_cove",
       "required_flags": ["apex_trial_4_cleared"],
-      "description": "High-speed Paleo-Tech coastal ferry linking Tideglass Cove directly back to Basalt Haven's southwest harbor."
+      "description": "High-speed Paleo-Tech coastal ferry linking Port Nautilus directly back to Basalt Haven's southwest harbor."
     },
     {
       "id": "shortcut_caldera_ridge_pass",
@@ -638,7 +638,7 @@
       "rest_house_id": "rh_caldera_camp",
       "required_flags": ["apex_trial_8_cleared"],
       "required_key_items": ["KEY_CLIFF_CLAW"],
-      "description": "Volcanic ridge shortcut connecting Rimwatch Camp directly back into the Ashcradle foothills."
+      "description": "Volcanic ridge shortcut connecting Camp Cretacea directly back into the Kilnwick foothills."
     }
   ],
   "rest_houses": [
@@ -652,7 +652,7 @@
       "era": "Jurassic",
       "map_pos": [0.31, 0.185],
       "facilities": ["CAMP", "MED", "CHEF"],
-      "description": "Cozy timber rest cabin midway between Bogstilt and Frosthearth with free healing and campfire stew."
+      "description": "Cozy timber rest cabin midway between Bogstilt and Whitecap Village with free healing and campfire stew."
     },
     {
       "id": "rh_canopy_tent",
@@ -664,7 +664,7 @@
       "era": "Cretaceous",
       "map_pos": [0.65, 0.32],
       "facilities": ["CAMP", "MED", "RELICS"],
-      "description": "Highland ranger outpost tent along the Frosthearth -> Cycad Spire trek offering party rest and stew cooking."
+      "description": "Highland ranger outpost tent along the Whitecap Village -> Cycadia trek offering party rest and stew cooking."
     },
     {
       "id": "rh_caldera_camp",
@@ -676,7 +676,7 @@
       "era": "Triassic",
       "map_pos": [0.45, 0.59],
       "facilities": ["CAMP", "MED", "CHEF"],
-      "description": "Expedition campfire stop tucked into the Caldera Ridge Pass shortcut between Ashcradle and Rimwatch Camp."
+      "description": "Expedition campfire stop tucked into the Caldera Ridge Pass shortcut between Kilnwick and Camp Cretacea."
     }
   ],
   "mountain_paths": [
@@ -707,12 +707,12 @@
           "completion_flag": "amber_spine_cleared"
         }
       ],
-      "story_summary": "First Obsidian Syndicate fossil-dig raid: defeat Grunts to protect a researcher, claim your first choice of Ancient Fossil, and survive Rival Vex's ambush right outside the far cavern exit.",
+      "story_summary": "First Preservation Society fossil-dig raid: defeat Grunts to protect a researcher, claim your first choice of Ancient Fossil, and survive Rival Rory's ambush right outside the far cavern exit.",
       "battle_format_override": "SINGLES_1V1"
     },
     {
       "id": "worldhearth_ridge",
-      "name": "Worldhearth Ridge",
+      "name": "Caldera Ridge",
       "pokemon_archetype": "Mt. Coronet Equivalent",
       "acts": [2, 3],
       "era": "Jurassic-Cretaceous",
@@ -731,7 +731,7 @@
       "tiers": [
         {
           "id": "lower_tunnels",
-          "name": "Worldhearth Lower Tunnels",
+          "name": "Caldera Lower Tunnels",
           "act": 2,
           "required_flags": ["apex_trial_3_cleared"],
           "required_key_items": ["KEY_PALEO_BIKE", "KEY_AMBER_CUTTER"],
@@ -739,7 +739,7 @@
         },
         {
           "id": "upper_switchbacks",
-          "name": "Worldhearth Upper Switchbacks & Summit",
+          "name": "Caldera Upper Switchbacks & Summit",
           "act": 3,
           "required_flags": ["worldhearth_lower_crossed", "apex_trial_7_cleared", "act2_fuse_crucible_cleared"],
           "required_key_items": ["KEY_CLIFF_CLAW"],
@@ -747,7 +747,7 @@
           "battle_format_override": "STORY_TRIO_BOSS_1V3"
         }
       ],
-      "story_summary": "Central mountain spine bisecting the Kindle Isles. Lower Tunnels bridge Sparkcrag, Ashcradle & Frosthearth; Upper Switchbacks climb through blizzard/ash shifts to The Worldhearth summit.",
+      "story_summary": "Central mountain spine bisecting the Kindle Isles. Lower Tunnels bridge Galvona, Kilnwick & Whitecap Village; Upper Switchbacks climb through blizzard/ash shifts to The Caldera summit.",
       "battle_format_override": "STORY_TRIO_BOSS_1V3"
     },
     {
@@ -779,7 +779,7 @@
           "completion_flag": "caldera_ascent_cleared"
         }
       ],
-      "story_summary": "Final multi-tier volcanic mountain-and-cavern gauntlet linking Drakeperch to Rimwatch Camp, demanding Paleo-Bike, Cliff Claw & Tide Raft mastery and culminating in Rival Vex's Final Pre-League Test at the summit gate.",
+      "story_summary": "Final multi-tier volcanic mountain-and-cavern gauntlet linking Pteros Peak to Camp Cretacea, demanding Paleo-Bike, Cliff Claw & Tide Raft mastery and culminating in Rival Rory's Final Pre-League Test at the summit gate.",
       "battle_format_override": "SINGLES_1V1"
     }
   ],
@@ -802,7 +802,7 @@
       "location_id": "fernhollow",
       "required_key_items": [],
       "required_flags": ["apex_trial_1_cleared"],
-      "description": "Master Cog's bicycle workshop in Fernhollow—home of the 1,000,000G Paleo-Bike gag and the Obsidian Syndicate's bike heist."
+      "description": "Master Cog's bicycle workshop in Fernhollow—home of the 1,000,000G Paleo-Bike gag and the Preservation Society's bike heist."
     },
     {
       "id": "fossil_splicer_sanctuary",
@@ -816,7 +816,7 @@
     },
     {
       "id": "sparkcrag_trading_post",
-      "name": "Sparkcrag Trading Post",
+      "name": "Galvona Trading Post",
       "kind": "hub_market",
       "era": "Jurassic",
       "location_id": "sparkcrag",
@@ -826,23 +826,23 @@
     },
     {
       "id": "hidden_talon_base",
-      "name": "Hidden Obsidian Syndicate Base",
+      "name": "Hidden Preservation Society Base",
       "kind": "villain_dungeon",
       "era": "Jurassic",
       "location_id": "sparkcrag",
       "required_key_items": ["KEY_AMBER_CUTTER"],
       "required_flags": ["act2_hidden_base_found"],
-      "description": "Subterranean bunker beneath Sparkcrag Trading Post where the Obsidian Syndicate weaponizes stolen Resonance Splicers."
+      "description": "Subterranean bunker beneath Galvona Trading Post where the Preservation Society weaponizes stolen Resonance Splicers."
     },
     {
       "id": "geyserwind_hall",
-      "name": "Geyserwind Hall",
+      "name": "Steamworks",
       "kind": "ancient_sanctum",
       "era": "Cretaceous",
       "location_id": "drakeperch",
       "required_key_items": ["KEY_CLIFF_CLAW"],
       "required_flags": ["apex_trial_6_cleared"],
-      "description": "Wind-sculpted basalt hall where the prehistoric Accord was first sealed; home to Grand Warden Aurelius."
+      "description": "Wind-sculpted basalt hall where the prehistoric Accord was first sealed; home to Grand Warden Ernest."
     },
     {
       "id": "fuse_crucible",
@@ -852,18 +852,18 @@
       "location_id": "drakeperch",
       "required_key_items": ["KEY_TIDE_RAFT"],
       "required_flags": ["apex_trial_5_cleared"],
-      "description": "Ancient amber resonance chamber seized by the Obsidian Syndicate; stage for a high-stakes 2v2 Double Battle alongside Rival Vex against two Syndicate Admins and a 1v1 clash with Syndicate Director Vespera."
+      "description": "Ancient amber resonance chamber seized by the Preservation Society; stage for a high-stakes 2v2 Double Battle alongside Rival Rory against two Society Admins and a 1v1 clash with Society Dr. March."
     },
     {
       "id": "the_worldhearth",
-      "name": "The Worldhearth",
+      "name": "The Caldera",
       "kind": "climax_dungeon",
       "era": "Cretaceous",
       "location_id": "drakeperch",
       "required_key_items": ["KEY_CLIFF_CLAW"],
       "required_flags": ["apex_trial_7_cleared", "act2_fuse_crucible_cleared"],
       "battle_format_override": "STORY_TRIO_BOSS_1V3",
-      "description": "Volcanic heart of the Kindle Isles where the Obsidian Syndicate awakens an unstable Legendary Trio Fusion (Story-Only 1v3 Boss Encounter with 3 independent boss health bars)."
+      "description": "Volcanic heart of the Kindle Isles where the Preservation Society awakens an unstable Legendary Trio Fusion (Story-Only 1v3 Boss Encounter with 3 independent boss health bars)."
     },
     {
       "id": "apex_cup_citadel",
@@ -873,17 +873,17 @@
       "location_id": "rimwatch_camp",
       "required_key_items": ["KEY_CLIFF_CLAW"],
       "required_flags": ["act3_worldhearth_stabilized", "apex_trial_8_cleared"],
-      "description": "Rimwatch Camp's culminating arena housing the Circuit Council gauntlet, Apex Cup Finals, and endless PB Ranked Battle Tower."
+      "description": "Camp Cretacea's culminating arena housing the Circuit Council gauntlet, Apex Cup Finals, and endless PB Ranked Battle Tower."
     },
     {
       "id": "obsidian_syndicate_hq",
-      "name": "Obsidian Syndicate HQ Tower",
+      "name": "Preservation Society HQ Tower",
       "kind": "villain_hq",
       "era": "Triassic",
       "location_id": "sparkcrag",
       "required_key_items": [],
       "required_flags": ["starter_chosen"],
-      "description": "Sparkcrag City's tallest obsidian skyscraper — Corporate Reception, Kindle Isles Tactical Holo-Map War Room, East Paleo-Tech R&D Med-Pod & Vault Cache, and North Executive Command Dais (Admin Petra / Admin Voss / Director Kael)."
+      "description": "Galvona City's tallest obsidian skyscraper — Corporate Reception, Kindle Isles Tactical Holo-Map War Room, East Paleo-Tech R&D Med-Pod & Vault Cache, and North Executive Command Dais (Excavator Dot / Engineer Watts / Chief Engineer Briggs)."
     },
     {
       "id": "basalt_haven_outpost",
@@ -907,7 +907,7 @@
     },
     {
       "id": "worldhearth_observatory",
-      "name": "Worldhearth Observatory",
+      "name": "Caldera Observatory",
       "kind": "postgame_rift_hub",
       "era": "Post-Game",
       "location_id": "geyserwind_hall",
@@ -917,7 +917,7 @@
     },
     {
       "id": "obsidian_ossuary",
-      "name": "Obsidian Ossuary & 154 Canon Domains",
+      "name": "Bone Cathedral & 154 Canon Domains",
       "kind": "postgame_rift_hub",
       "era": "Post-Game",
       "location_id": "geyserwind_hall",
@@ -943,7 +943,7 @@
       "location_id": "tideglass_cove",
       "required_key_items": [],
       "required_flags": ["epoch_council_cleared"],
-      "description": "Sunlit seaside retreat near Tideglass Cove where Champion Cynthia welcomes Prime Sovereigns for a full Apex superboss battle."
+      "description": "Sunlit seaside retreat near Port Nautilus where Champion Cynthia welcomes Prime Sovereigns for a full Apex superboss battle."
     }
   ],
   "story_beats": [
@@ -955,7 +955,7 @@
       "flag": "starter_chosen",
       "location_id": "basalt_haven",
       "title": "The Triassic Spark",
-      "summary": "Choose Kindlony, Finnyx, or Cycylo in Professor Von Valencius's Lab and test your bond against Rival Vex.",
+      "summary": "Choose Kindlony, Finnyx, or Cycylo in Professor von Valencius's Lab and test your bond against Rival Rory.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -965,8 +965,8 @@
       "era": "Triassic",
       "flag": "act1_vex_route1_exit",
       "location_id": "route_1",
-      "title": "Rival Vex at Cycad Trail Exit",
-      "summary": "Rival Vex intercepts you at the northern edge of Route 1 to gauge your starter's first real-time drills.",
+      "title": "Rival Rory at Cycad Trail Exit",
+      "summary": "Rival Rory intercepts you at the northern edge of Route 1 to gauge your starter's first real-time drills.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -976,8 +976,8 @@
       "era": "Triassic",
       "flag": "bike_heist_cleared",
       "location_id": "fernhollow",
-      "title": "The 1,000,000G Ride & Syndicate Heist (Fernhollow)",
-      "summary": "Witness Master Cog's 1,000,000G Paleo-Bike gag in Fernhollow, chase down Obsidian Syndicate Grunts, and earn KEY_PALEO_BIKE.",
+      "title": "The 1,000,000G Ride & Society Heist (Fernhollow)",
+      "summary": "Witness Master Cog's 1,000,000G Paleo-Bike gag in Fernhollow, chase down Preservation Society Grunts, and earn KEY_PALEO_BIKE.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -987,8 +987,8 @@
       "era": "Triassic",
       "flag": "apex_trial_1_cleared",
       "location_id": "ochrebasin",
-      "title": "Apex Trial #1 — Warden Taro",
-      "summary": "Defeat Triassic Fossil-Smith Warden Taro in Ochrebasin's sunken rock arena.",
+      "title": "Warden Trial #1 — Warden Monty",
+      "summary": "Defeat Triassic Fossil-Smith Warden Monty in Ochre Town's sunken rock arena.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -998,8 +998,8 @@
       "era": "Triassic",
       "flag": "amber_spine_cleared",
       "location_id": "amber_spine_pass",
-      "title": "Amber Spine Pass — Fossil Raid & Vex Cavern Exit",
-      "summary": "Traverse the volcanic cliffs and glowing amber cavern (one-way hop ledges), stop the Obsidian Syndicate's first fossil-dig raid to claim your first Ancient Fossil, and face Rival Vex outside the far exit.",
+      "title": "Amber Spine Pass — Fossil Raid & Rory Cavern Exit",
+      "summary": "Traverse the volcanic cliffs and glowing amber cavern (one-way hop ledges), stop the Preservation Society's first fossil-dig raid to claim your first Ancient Fossil, and face Rival Rory outside the far exit.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1009,8 +1009,8 @@
       "era": "Triassic",
       "flag": "apex_trial_2_cleared",
       "location_id": "fernhollow",
-      "title": "Apex Trial #2 — Warden Mirei & Amber Cutter",
-      "summary": "Master real-time counters at Fernhollow's Battle Dojo, defeat Warden Mirei in the Hydro-Volt Arena, and earn KEY_AMBER_CUTTER.",
+      "title": "Warden Trial #2 — Warden Winnie & Amber Cutter",
+      "summary": "Master real-time counters at Fernhollow's Battle Dojo, defeat Warden Winnie in the Hydro-Volt Arena, and earn KEY_AMBER_CUTTER.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1021,7 +1021,7 @@
       "flag": "act2_accord_learned",
       "location_id": "bogstilt",
       "title": "The Accord & Resonance Splicers",
-      "summary": "Learn the prehistoric Accord at Bogstilt's Fossil & Resonance Splicer Lab and clear Apex Trial #3.",
+      "summary": "Learn the prehistoric Accord at Bogstilt's Fossil & Resonance Splicer Lab and clear Warden Trial #3.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1031,8 +1031,8 @@
       "era": "Jurassic",
       "flag": "act2_admin_korr_base_defeated",
       "location_id": "sparkcrag",
-      "title": "Hidden Base Beneath Sparkcrag Trading Post",
-      "summary": "Infiltrate the Obsidian Syndicate's secret bunker under Sparkcrag Trading Post and defeat Admin Korr.",
+      "title": "Hidden Base Beneath Galvona Trading Post",
+      "summary": "Infiltrate the Preservation Society's secret bunker under Galvona Trading Post and defeat Foreman Angus.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1042,8 +1042,8 @@
       "era": "Jurassic",
       "flag": "syndicate_hq_exec_cleared",
       "location_id": "sparkcrag",
-      "title": "Obsidian Syndicate HQ — Sparkcrag Mega-Tower",
-      "summary": "Walk straight into Sparkcrag's tallest skyscraper, inspect the Kindle Isles Tactical Holo-Map, defeat the Security & R&D Grunts, and challenge the on-duty Syndicate Executive (Petra, Voss, or Director Kael) on the Command Dais.",
+      "title": "Preservation Society HQ — Galvona Mega-Tower",
+      "summary": "Walk straight into Galvona's tallest skyscraper, inspect the Kindle Isles Tactical Holo-Map, defeat the Security & R&D Grunts, and challenge the on-duty Society Executive (Dot, Watts, or Chief Engineer Briggs) on the Command Dais.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1053,8 +1053,8 @@
       "era": "Jurassic",
       "flag": "apex_trial_4_cleared",
       "location_id": "sparkcrag",
-      "title": "Apex Trial #4 — Warden Soren & Tide Raft",
-      "summary": "Clear Bogstilt's Mire Arena Trial against Warden Soren and earn KEY_TIDE_RAFT to navigate geothermal straits toward Tideglass Cove.",
+      "title": "Warden Trial #4 — Warden Agatha & Tide Raft",
+      "summary": "Clear Bogstilt's Mire Arena Trial against Warden Agatha and earn KEY_TIDE_RAFT to navigate geothermal straits toward Port Nautilus.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1064,8 +1064,8 @@
       "era": "Jurassic",
       "flag": "worldhearth_lower_crossed",
       "location_id": "worldhearth_ridge",
-      "title": "Worldhearth Ridge — Lower Tunnels Crossing",
-      "summary": "Cut through the central mountain spine using KEY_PALEO_BIKE and KEY_AMBER_CUTTER to link Sparkcrag, Ashcradle, and Frosthearth.",
+      "title": "Caldera Ridge — Lower Tunnels Crossing",
+      "summary": "Cut through the central mountain spine using KEY_PALEO_BIKE and KEY_AMBER_CUTTER to link Galvona, Kilnwick, and Whitecap Village.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1075,8 +1075,8 @@
       "era": "Jurassic",
       "flag": "apex_trial_5_cleared",
       "location_id": "ashcradle",
-      "title": "Apex Trial #5 — Warden Yara (Reef Arena)",
-      "summary": "Navigate Tideglass Cove's Reef Arena, defeat Warden Yara, and intercept alerts that the Obsidian Syndicate is mobilizing toward Frosthearth and the Fuse Crucible.",
+      "title": "Warden Trial #5 — Warden Marina (Reef Arena)",
+      "summary": "Navigate Port Nautilus's Reef Arena, defeat Warden Marina, and intercept alerts that the Preservation Society is mobilizing toward Whitecap Village and the Fuse Crucible.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1086,8 +1086,8 @@
       "era": "Jurassic",
       "flag": "act2_vex_crucible_2v2_cleared",
       "location_id": "fuse_crucible",
-      "title": "Fuse Crucible — Tag Team with Rival Vex (2v2)",
-      "summary": "Partner with Rival Vex in a high-stakes 2v2 Double Battle against Syndicate Admins Korr & Sera inside the Fuse Crucible.",
+      "title": "Fuse Crucible — Tag Team with Rival Rory (2v2)",
+      "summary": "Partner with Rival Rory in a high-stakes 2v2 Double Battle against Society Foreman Angus & Dr. Webb inside the Fuse Crucible.",
       "battle_format": "DOUBLES_2V2"
     },
     {
@@ -1097,8 +1097,8 @@
       "era": "Jurassic",
       "flag": "act2_fuse_crucible_cleared",
       "location_id": "fuse_crucible",
-      "title": "Clash with Obsidian Syndicate Director Vespera (1v1)",
-      "summary": "Confront Director Vespera 1v1 at the Fuse Crucible core before she retreats toward the Cretaceous Worldhearth.",
+      "title": "Clash with Preservation Society Dr. March (1v1)",
+      "summary": "Confront Dr. March 1v1 at the Fuse Crucible core before she retreats toward the Cretaceous Caldera.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1108,8 +1108,8 @@
       "era": "Cretaceous",
       "flag": "apex_trial_6_cleared",
       "location_id": "frosthearth",
-      "title": "Apex Trial #6 — Warden Cael & Cliff Claw",
-      "summary": "Forge custom relics in Frosthearth, defeat Warden Cael, and claim KEY_CLIFF_CLAW to scale Drakeperch.",
+      "title": "Warden Trial #6 — Warden Ingrid & Cliff Claw",
+      "summary": "Forge custom relics in Whitecap Village, defeat Warden Ingrid, and claim KEY_CLIFF_CLAW to scale Pteros Peak.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1119,8 +1119,8 @@
       "era": "Cretaceous",
       "flag": "apex_trial_7_cleared",
       "location_id": "drakeperch",
-      "title": "Geyserwind Hall & Drakeperch Aerie",
-      "summary": "Reach Drakeperch, clear Apex Trial #7, and unlock the descent into The Worldhearth as seismic tremors peak.",
+      "title": "Steamworks & Pteros Peak Aerie",
+      "summary": "Reach Pteros Peak, clear Warden Trial #7, and unlock the descent into The Caldera as seismic tremors peak.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1130,8 +1130,8 @@
       "era": "Cretaceous",
       "flag": "worldhearth_summit_cleared",
       "location_id": "worldhearth_ridge",
-      "title": "Worldhearth Ridge Summit — Unstable Legendary Trio Fusion (1v3)",
-      "summary": "Climb Worldhearth Ridge's Upper Switchbacks with KEY_CLIFF_CLAW through blizzard/ash transitions and defeat the Obsidian Syndicate's unstable Legendary Trio Fusion (Story-Only 1v3 Boss Encounter, 3 independent HP bars).",
+      "title": "Caldera Ridge Summit — Unstable Legendary Trio Fusion (1v3)",
+      "summary": "Climb Caldera Ridge's Upper Switchbacks with KEY_CLIFF_CLAW through blizzard/ash transitions and defeat the Preservation Society's unstable Legendary Trio Fusion (Story-Only 1v3 Boss Encounter, 3 independent HP bars).",
       "battle_format": "STORY_TRIO_BOSS_1V3"
     },
     {
@@ -1141,8 +1141,8 @@
       "era": "Cretaceous",
       "flag": "apex_trial_8_cleared",
       "location_id": "drakeperch",
-      "title": "Apex Trial #8 — Warden Draka (Apex Arena)",
-      "summary": "Earn the final Apex Emblem from Warden Draka inside Drakeperch's Dragon/Steel Keep, unlocking Rimwatch Camp and Grand Warden Aurelius's Accord Gate.",
+      "title": "Warden Trial #8 — Warden Ramona (Apex Arena)",
+      "summary": "Earn the final Apex Emblem from Warden Ramona inside Pteros Peak's Dragon/Steel Keep, unlocking Camp Cretacea and Grand Warden Ernest's Accord Gate.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1152,8 +1152,8 @@
       "era": "Cretaceous",
       "flag": "caldera_ascent_cleared",
       "location_id": "caldera_ascent",
-      "title": "Caldera Ascent — Pre-League Gauntlet & Final Rival Vex Duel",
-      "summary": "Conquer the multi-tier volcanic climb using KEY_PALEO_BIKE, KEY_CLIFF_CLAW, and KEY_TIDE_RAFT, then pass Rival Vex's final pre-League test at the summit gate to Rimwatch Camp.",
+      "title": "Caldera Ascent — Pre-League Gauntlet & Final Rival Rory Duel",
+      "summary": "Conquer the multi-tier volcanic climb using KEY_PALEO_BIKE, KEY_CLIFF_CLAW, and KEY_TIDE_RAFT, then pass Rival Rory's final pre-League test at the summit gate to Camp Cretacea.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1175,7 +1175,7 @@
       "flag": "ultra_necrozma_defeated",
       "location_id": "geyserwind_hall",
       "title": "The Blinding Spire — Ultra Necrozma (Megalo Tower Summit)",
-      "summary": "Through Obsidian Ossuary's 154 Canon Domains, defeat Lv. 85 Ultra Necrozma atop Megalo Tower Summit to claim the N-Solarizer, N-Lunarizer, and Ultranecrozium Z and unlock catchable base Necrozma.",
+      "summary": "Through Bone Cathedral's 154 Canon Domains, defeat Lv. 85 Ultra Necrozma atop Megalo Tower Summit to claim the N-Solarizer, N-Lunarizer, and Ultranecrozium Z and unlock catchable base Necrozma.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1186,7 +1186,7 @@
       "flag": "synapse_swarmlord_resolved",
       "location_id": "basalt_haven",
       "title": "Operation Synapse — The Shadow in the Amber",
-      "summary": "Answer Prof. Von Valencius's post-Champion comms alert in Basalt Haven, log 10 Swarm bio-forms for the Synapse Dampener, sever 3 Synapse Spires inside Basalt Chasm Chrono-Rift, defeat #093 Swarmlord (Lv. 85), and hunt 5 Mythic Rift Echoes.",
+      "summary": "Answer Prof. von Valencius's post-Champion comms alert in Basalt Haven, log 10 Swarm bio-forms for the Synapse Dampener, sever 3 Synapse Spires inside Basalt Chasm Chrono-Rift, defeat #093 Swarmlord (Lv. 85), and hunt 5 Mythic Rift Echoes.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1208,7 +1208,7 @@
       "flag": "alder_cottage_defeated",
       "location_id": "tideglass_cove",
       "title": "Unsolved Rumors of the Kindle Isles",
-      "summary": "Investigate quiet local mysteries whispered across the archipelago: a giant sleeper on Route 1's eastern bridge, crimson ripples in Tideglass Cove's lagoon, an unmarked seaside cottage, a rare guardian inside Amber Preserve, and a humming stone cairn in Obsidian Ossuary.",
+      "summary": "Investigate quiet local mysteries whispered across the archipelago: a giant sleeper on Route 1's eastern bridge, crimson ripples in Port Nautilus's lagoon, an unmarked seaside cottage, a rare guardian inside Amber Preserve, and a humming stone cairn in the Bone Cathedral.",
       "battle_format": "SINGLES_1V1"
     }
   ],
@@ -1244,13 +1244,13 @@
       "town_id": "ochrebasin",
       "title": "Catch a Trilobug",
       "giver": "Quarry Foreman Dax",
-      "summary": "Catch a wild Trilobug along Route 1 — Cycad Trail so the Ochrebasin survey crew can chart local carapace ridges.",
+      "summary": "Catch a wild Trilobug along Route 1 — Cycad Trail so the Ochre Town survey crew can chart local carapace ridges.",
       "objective_type": "species_caught",
       "target_species_id": "trilobug",
       "target_count": 1,
       "reward_items": { "amber_orb": 3, "potion": 2 },
       "reward_currency": 600,
-      "lore_note": "Ochrebasin miners consider Trilobug good-luck companions because they tap out hollow fossil seams."
+      "lore_note": "Ochre Town miners consider Trilobug good-luck companions because they tap out hollow fossil seams."
     },
     {
       "id": "qb_ochre_02_route1_wilds",
@@ -1262,7 +1262,7 @@
       "target_count": 3,
       "reward_items": { "super_potion": 2, "amber_sitrus_berry": 2 },
       "reward_currency": 900,
-      "lore_note": "Ochrebasin's red terraces preserve Triassic footprints three meters wide."
+      "lore_note": "Ochre Town's red terraces preserve Triassic footprints three meters wide."
     },
     {
       "id": "qb_ochre_03_excavate_fossil",
@@ -1274,14 +1274,14 @@
       "target_count": 1,
       "reward_items": { "great_orb": 3, "ember_shard": 1 },
       "reward_currency": 1200,
-      "lore_note": "Basalt strata between Cycad Trail and Ochrebasin trap amber pockets dating back 220 million years."
+      "lore_note": "Basalt strata between Cycad Trail and Ochre Town trap amber pockets dating back 220 million years."
     },
     {
       "id": "qb_ochre_02_sprocket_patrol",
       "town_id": "fernhollow",
       "title": "Wheelworks Safety Check",
       "giver": "Master Cog",
-      "summary": "Recover the stolen Amber-Drive Paleo-Bike from the Obsidian Syndicate and bring speed back to Fernhollow.",
+      "summary": "Recover the stolen Amber-Drive Paleo-Bike from the Preservation Society and bring speed back to Fernhollow.",
       "objective_type": "story_flag",
       "required_flag": "own_paleo_bike",
       "target_count": 1,
@@ -1306,7 +1306,7 @@
       "town_id": "fernhollow",
       "title": "Canopy Amber Collection",
       "giver": "Apprentice Kira",
-      "summary": "Clear Apex Trial #2 in Fernhollow and bring back notes on Warden Mirei's Hydro-Volt conduit rhythm.",
+      "summary": "Clear Warden Trial #2 in Fernhollow and bring back notes on Warden Winnie's Hydro-Volt conduit rhythm.",
       "objective_type": "story_flag",
       "required_flag": "apex_trial_2_cleared",
       "target_count": 1,
@@ -1324,7 +1324,7 @@
       "target_count": 1,
       "reward_items": { "dna_splicer": 2, "amber_nectar": 2 },
       "reward_currency": 2400,
-      "lore_note": "True Resonance Splicing harmonizes two willing partners—unlike the Obsidian Syndicate's forced overload."
+      "lore_note": "True Resonance Splicing harmonizes two willing partners—unlike the Preservation Society's forced overload."
     },
     {
       "id": "qb_bogstilt_02_marsh_catalog",
@@ -1343,44 +1343,44 @@
       "town_id": "sparkcrag",
       "title": "Missing Trading Post Crates",
       "giver": "Market Chief Korin",
-      "summary": "Investigate the rumors beneath Sparkcrag Trading Post and clear the Obsidian Syndicate's Hidden Base.",
+      "summary": "Investigate the rumors beneath Galvona Trading Post and clear the Preservation Society's Hidden Base.",
       "objective_type": "story_flag",
       "required_flag": "act2_admin_korr_base_defeated",
       "target_count": 1,
       "reward_items": { "dna_splicer": 3, "ultra_orb": 5 },
       "reward_currency": 3500,
-      "lore_note": "Sparkcrag's spire channels geothermal lightning directly into the Trading Post's amber lamps."
+      "lore_note": "Galvona's spire channels geothermal lightning directly into the Trading Post's amber lamps."
     },
     {
       "id": "qb_sparkcrag_02_spire_bouts",
       "town_id": "sparkcrag",
       "title": "Geothermal Circuit Warmup",
       "giver": "Scout Elena",
-      "summary": "Earn 4 Apex Trial seals across the Kindle Isles to qualify for Sparkcrag's elite supply tier.",
+      "summary": "Earn 4 Warden Trial seals across the Kindle Isles to qualify for Galvona's elite supply tier.",
       "objective_type": "trials_cleared",
       "target_count": 4,
       "reward_items": { "max_potion": 3, "lum_amber_berry": 3 },
       "reward_currency": 3200,
-      "lore_note": "Sparkcrag sits directly over the Jurassic junction connecting all four island quadrants."
+      "lore_note": "Galvona sits directly over the Jurassic junction connecting all four island quadrants."
     },
     {
       "id": "qb_ashcradle_01_hatchery_heat",
       "town_id": "ashcradle",
       "title": "Caldera Egg Watch",
       "giver": "Hatchery Keeper Nori",
-      "summary": "Win 10 battles while carrying your team across the volcanic trails to warm Ashcradle's incubators.",
+      "summary": "Win 10 battles while carrying your team across the volcanic trails to warm Kilnwick's incubators.",
       "objective_type": "battles_won",
       "target_count": 10,
       "reward_items": { "amber_nectar": 3, "dna_splicer": 2 },
       "reward_currency": 4000,
-      "lore_note": "Prehistoric eggs hatch twice as briskly in Ashcradle's mineral-rich black sand."
+      "lore_note": "Prehistoric eggs hatch twice as briskly in Kilnwick's mineral-rich black sand."
     },
     {
       "id": "qb_ashcradle_02_crucible_alert",
       "town_id": "ashcradle",
       "title": "Crucible Perimeter Relief",
-      "giver": "Warden Garrick",
-      "summary": "Drive the Obsidian Syndicate out of the Fuse Crucible alongside Rival Vex.",
+      "giver": "Warden Hector",
+      "summary": "Drive the Preservation Society out of the Fuse Crucible alongside Rival Rory.",
       "objective_type": "story_flag",
       "required_flag": "act2_fuse_crucible_cleared",
       "target_count": 1,
@@ -1398,14 +1398,14 @@
       "target_count": 20,
       "reward_items": { "dna_splicer": 3, "swift_salac_berry": 3 },
       "reward_currency": 5500,
-      "lore_note": "Boiling springs beneath Frosthearth's glacier keep prehistoric flora blooming inside ice caverns."
+      "lore_note": "Boiling springs beneath Whitecap Village's glacier keep prehistoric flora blooming inside ice caverns."
     },
     {
       "id": "qb_frosthearth_02_highland_climb",
       "town_id": "frosthearth",
       "title": "Cliff Claw Readiness",
-      "giver": "Warden Cael",
-      "summary": "Clear Apex Trial #6 in Frosthearth to earn your Obsidian Cliff Claw and high-altitude pass.",
+      "giver": "Warden Ingrid",
+      "summary": "Clear Warden Trial #6 in Whitecap Village to earn your Obsidian Cliff Claw and high-altitude pass.",
       "objective_type": "story_flag",
       "required_flag": "apex_trial_6_cleared",
       "target_count": 1,
@@ -1416,22 +1416,22 @@
     {
       "id": "qb_drakeperch_01_accord_echoes",
       "town_id": "drakeperch",
-      "title": "Echoes of Geyserwind Hall",
-      "giver": "Grand Warden Aurelius",
-      "summary": "Stabilize The Worldhearth and restore the Accord between the Three Legendary Fossils.",
+      "title": "Echoes of Steamworks",
+      "giver": "Grand Warden Ernest",
+      "summary": "Stabilize The Caldera and restore the Accord between the Three Legendary Fossils.",
       "objective_type": "story_flag",
       "required_flag": "act3_worldhearth_stabilized",
       "target_count": 1,
       "reward_items": { "dna_splicer": 5, "amber_nectar": 4 },
       "reward_currency": 8000,
-      "lore_note": "Geyserwind Hall's stone arches whistle in three-part harmony whenever the Worldhearth is at peace."
+      "lore_note": "Steamworks's stone arches whistle in three-part harmony whenever the Caldera is at peace."
     },
     {
       "id": "qb_drakeperch_02_aerie_mastery",
       "town_id": "drakeperch",
       "title": "Eight Seals of the Isles",
-      "giver": "Warden Draka",
-      "summary": "Earn all 8 Apex Trial seals across Triassic, Jurassic, and Cretaceous domains.",
+      "giver": "Warden Ramona",
+      "summary": "Earn all 8 Warden Trial seals across Triassic, Jurassic, and Cretaceous domains.",
       "objective_type": "trials_cleared",
       "target_count": 8,
       "reward_items": { "ultra_orb": 10, "lum_amber_berry": 5 },
@@ -1443,13 +1443,13 @@
       "town_id": "rimwatch_camp",
       "title": "Circuit Council Gauntlet",
       "giver": "Council Steward Veyra",
-      "summary": "Claim the Kindle Isles Apex Cup championship title at Rimwatch Camp.",
+      "summary": "Claim the Kindle Isles Apex Cup championship title at Camp Cretacea.",
       "objective_type": "story_flag",
       "required_flag": "act3_apex_cup_champion",
       "target_count": 1,
       "reward_items": { "dna_splicer": 5, "max_potion": 6 },
       "reward_currency": 12000,
-      "lore_note": "The Apex Cup trophy is cast from pure golden amber mined at the rim of the Worldhearth."
+      "lore_note": "The Apex Cup trophy is cast from pure golden amber mined at the rim of the Caldera."
     },
     {
       "id": "qb_rimwatch_02_fusion_horizon",
@@ -1469,7 +1469,7 @@
       "is_secret_chain": true,
       "title": "Secret Chain: Sunburst Crystal Cavern",
       "giver": "Glassblower Mateo",
-      "summary": "Trace tidal refraction tremors beneath Bogstilt by clearing Apex Trial #2 and logging 6 battles—unlocks the Sunburst Sea Cavern Crystal Shrine and yields a prototype Suppressor Plate.",
+      "summary": "Trace tidal refraction tremors beneath Bogstilt by clearing Warden Trial #2 and logging 6 battles—unlocks the Sunburst Sea Cavern Crystal Shrine and yields a prototype Suppressor Plate.",
       "objective_type": "battles_won",
       "target_count": 6,
       "reward_items": { "suppressor_plate": 1, "ultra_orb": 3 },
@@ -1507,7 +1507,7 @@
       "level": 38,
       "act": 2,
       "location_id": "hidden_talon_base",
-      "location_label": "Obsidian Syndicate Hidden Base (Under Sparkcrag)",
+      "location_label": "Preservation Society Hidden Base (Under Galvona)",
       "arena_theme": "volcanic_cavern",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,
@@ -1515,7 +1515,7 @@
       "required_flags": ["act2_hidden_base_found"],
       "completion_flag": "anomaly_hidden_base_armored_seen",
       "reward_items": { "suppressor_plate": 1 },
-      "lore": "First encounter with the Obsidian Syndicate's prototype Suppressor Plate armor beneath Sparkcrag Trading Post."
+      "lore": "First encounter with the Preservation Society's prototype Suppressor Plate armor beneath Galvona Trading Post."
     },
     {
       "id": "eclipse_kindlony",
@@ -1525,7 +1525,7 @@
       "level": 34,
       "act": 2,
       "location_id": "hidden_talon_base",
-      "location_label": "Obsidian Syndicate Hidden Base (Dark-Resonance Cell)",
+      "location_label": "Preservation Society Hidden Base (Dark-Resonance Cell)",
       "arena_theme": "volcanic_cavern",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,
@@ -1543,14 +1543,14 @@
       "level": 74,
       "act": 3,
       "location_id": "worldhearth_ridge",
-      "location_label": "Worldhearth Ridge Temporal Vault",
+      "location_label": "Caldera Ridge Temporal Vault",
       "arena_theme": "ancient_ruins",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,
       "is_boss": true,
       "required_flags": ["worldhearth_summit_cleared"],
       "completion_flag": "anomaly_primal_rift_vault_open",
-      "lore": "Hidden temporal fracture chamber along Worldhearth Ridge housing a capturable 1v1 Primal Rift Apex."
+      "lore": "Hidden temporal fracture chamber along Caldera Ridge housing a capturable 1v1 Primal Rift Apex."
     },
     {
       "id": "eclipse_ignisaur",

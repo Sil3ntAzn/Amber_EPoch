@@ -173,14 +173,14 @@ shape = SubResource("Rect_5")
 position = Vector2(304, 416)
 script = ExtResource("trainer")
 trainer_id = "trainer_r1_kian"
-display_name = "Scout Kian"
+display_name = "Scout Toby"
 facing_dir = Vector2(1, 0)
 sight_range_px = 72.0
 prize_money = 320
 party_roster = Array[Dictionary]([{ "species_id": "velorix", "level": 4 }])
 intro_lines = Array[String](["I practiced my challenge on a tree. Forgot the words. Velorix, can you ask them?"])
 in_battle_defeat_line = "You can stop asking now, buddy."
-defeated_lines = Array[String](["Keep this battle in mind. I'm entering the Mover Cup. Open your Field Kit with H in Ochrebasin and look for Bea."])
+defeated_lines = Array[String](["Keep this battle in mind. I'm entering the Mover Cup. Open your Field Kit with H in Ochre Town and look for Bea."])
 
 [node name="Route1RangerMira" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(480, 272)
@@ -193,7 +193,7 @@ prize_money = 420
 party_roster = Array[Dictionary]([{ "species_id": "ottebble", "level": 6 }, { "species_id": "microrapt", "level": 5 }])
 intro_lines = Array[String](["Ottebble used to hide behind my boots. Then we found a friend small enough to hide behind his."])
 in_battle_defeat_line = "Look at that. He stayed out front."
-defeated_lines = Array[String](["Catch a second partner and switch when one needs a rest. The north trail leads to Ochrebasin."])
+defeated_lines = Array[String](["Catch a second partner and switch when one needs a rest. The north trail leads to Ochre Town."])
 
 [node name="Route1FossilHunterRex" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(224, 240)
@@ -306,7 +306,7 @@ npc_name = "ROUTE 1 TRAIL SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["ROUTE 1 — Cycad Trail: South to Basalt Haven | North to Ochrebasin."] }
+dialogue_by_act = { 1: ["ROUTE 1 — Cycad Trail: South to Basalt Haven | North to Ochre Town."] }
 
 [node name="Route1SyndicateSprocketAmbush" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(326, 496)

@@ -580,7 +580,7 @@ const RELICS: Dictionary = {
 		"desc": "Allows switching out even against Shadow Tag, Arena Trap, or Mean Look.",
 	},
 	"suppressor_plate": {
-		"name": "Syndicate Suppressor Plate",
+		"name": "Society Suppressor Plate",
 		"paleo_alias": "Suppressor Plate",
 		"category": "defense",
 		"armored_form": true,
@@ -588,7 +588,7 @@ const RELICS: Dictionary = {
 		"blocks_crits": true,
 		"callout": "ARMORED PLATE!",
 		"color": Color(0.86, 0.30, 0.34),
-		"desc": "Reversible Obsidian Syndicate (Talon Unit) armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, crit immunity).",
+		"desc": "Reversible Preservation Society (Talon Unit) armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, crit immunity).",
 	},
 
 	# --- Primal, Origin & Mega Legendary Relics ---
@@ -735,7 +735,7 @@ const RELICS: Dictionary = {
 	"tidal_shell":   { "name": "Tidal Shell",   "paleo_alias": "Tidal Shell",   "category": "sustain", "boost_types": ["Water"], "type_dmg_mult": 1.20, "regen_ratio": 0.03, "color": Color("#48CAE4"), "desc": "Ancient ammonite shell (+20% Water power & 3% periodic HP recovery)." },
 	"focus_fossil":  { "name": "Focus Fossil",  "paleo_alias": "Focus Fossil",  "category": "defense", "survive_full_hp": true, "boost_types": ["Rock", "Ground"], "type_dmg_mult": 1.12, "color": Color("#C8964E"), "desc": "Endures one lethal hit from full HP and boosts Rock/Ground moves by 12%." },
 	# --- Classic Homage Signature Relics ---
-	"red_scale":        { "name": "Red Scale",        "paleo_alias": "Red Scale",        "category": "offense", "boost_types": ["Water", "Dragon"], "type_dmg_mult": 1.15, "color": Color("#E2383E"), "desc": "A gleaming crimson scale shed by the legendary red serpent of Tideglass Cove (+15% Water/Dragon power)." },
+	"red_scale":        { "name": "Red Scale",        "paleo_alias": "Red Scale",        "category": "offense", "boost_types": ["Water", "Dragon"], "type_dmg_mult": 1.15, "color": Color("#E2383E"), "desc": "A gleaming crimson scale shed by the legendary red serpent of Port Nautilus (+15% Water/Dragon power)." },
 	"sun_forged_relic": { "name": "Sun-Forged Relic", "paleo_alias": "Sun-Forged Relic", "category": "offense", "boost_types": ["Fire", "Bug"], "type_dmg_mult": 1.15, "primal_charge_mult": 1.12, "color": Color("#FF9436"), "desc": "Champion Alder's blazing keepsake (+15% Fire/Bug power and +12% Primal Charge)." },
 	# --- Ambree (#494) Held Evolution Items (+20% Type Power) ---
 	"black_belt":    { "name": "Black Belt",    "paleo_alias": "Black Belt",    "category": "offense", "boost_types": ["Fighting"], "type_dmg_mult": 1.20, "color": Color("#C84838"), "desc": "+20% Fighting power. Evolves Ambree into Brawbreon at Level 30+." },

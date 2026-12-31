@@ -3,7 +3,7 @@ extends Node2D
 
 ## Skippable Pokémon Black 2 & White 2 HD-2D 3D Cold Open (14.0s timeline).
 ## Beat 1 (0.0s–4.2s): The Ancient Spark — dark basalt (#0B0C10), drifting golden embers, pulsing Ammonite Fossil Seal.
-## Beat 2 (4.2s–9.4s): Kindle Isles Pan — live tilted HD-2D 3D sweep over Worldhearth caldera, prehistoric canopy & Basalt Haven lanterns.
+## Beat 2 (4.2s–9.4s): Kindle Isles Pan — live tilted HD-2D 3D sweep over Great Caldera, prehistoric canopy & Basalt Haven lanterns.
 ## Beat 3 (9.4s–14.0s): Starters & Apex Anomaly Tease — rapid silhouette->sprite cuts (Kindlony, Finnyx, Cycylo)
 ##                      followed by a towering Legendary silhouette with blazing amber eye-flare, camera shake,
 ##                      and a white-amber flash slamming directly into TitleScreen.
@@ -146,7 +146,7 @@ func _ensure_scene_structure() -> void:
 	data_mote_particles.visible = false
 	data_mote_particles.emitting = false
 
-	# 3. Live 3D HD-2D Kindle Isles Panoramic Stage (Worldhearth caldera, canopy & Basalt Haven lanterns)
+	# 3. Live 3D HD-2D Kindle Isles Panoramic Stage (Great Caldera, canopy & Basalt Haven lanterns)
 	hd2d_stage = get_node_or_null("HD2DCinematicStage") as HD2DFrontendStage
 	if hd2d_stage == null:
 		hd2d_stage = HD2DFrontendStage.new()
@@ -237,7 +237,7 @@ func _ensure_scene_structure() -> void:
 		_vista_badge_label = Label.new()
 		_vista_badge_label.name = "VistaBadgeLabel"
 		_vista_badge.add_child(_vista_badge_label)
-	_vista_badge_label.text = "KINDLE ISLES · WORLDHEARTH"
+	_vista_badge_label.text = "KINDLE ISLES · CALDERA"
 	_vista_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_vista_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_vista_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -451,7 +451,7 @@ func start_cinematic() -> void:
 		if is_instance_valid(_vista_badge_label):
 			_vista_badge_label.text = "BASALT HAVEN · HARBOR LIGHTS"
 		if is_instance_valid(_caption_label):
-			_caption_label.text = "FROM WORLDHEARTH'S CALDERA TO BASALT HAVEN'S SHORES..."
+			_caption_label.text = "FROM CALDERA'S CALDERA TO BASALT HAVEN'S SHORES..."
 	)
 	_timeline_tween.tween_interval(1.90)
 	_timeline_tween.tween_property(_vista_badge, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
@@ -488,7 +488,7 @@ func _begin_beat_2() -> void:
 	_ancient_spark_layer.visible = false
 	_vista_badge.visible = true
 	_vista_badge.modulate.a = 0.0
-	_vista_badge_label.text = "KINDLE ISLES · WORLDHEARTH"
+	_vista_badge_label.text = "KINDLE ISLES · CALDERA"
 	_caption_label.text = "KINDLE ISLES — WHERE VOLCANIC FIRE MEETS PREHISTORIC DAWN"
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.set_cinematic_beat(2)
@@ -507,7 +507,7 @@ func _begin_beat_3_starters() -> void:
 
 const STARTER_FLAVOR_CAPTIONS: Dictionary = {
 	"kindlony": "BORN FROM THE CALDERA'S EMBERS...",
-	"finnyx": "SWIFT AS THE TIDEGLASS CURRENT...",
+	"finnyx": "SWIFT AS THE NAUTILUS CURRENT...",
 	"cycylo": "ROOTED IN THE ANCIENT CANOPY...",
 }
 
@@ -562,8 +562,8 @@ func set_showcase_frame(beat_idx: int, sub_mode: String = "apex", progress: floa
 		_caption_label.text = "BEFORE MEMORY, AN ANCIENT SPARK LIT THE AMBER..."
 	elif beat_idx == 2:
 		_vista_badge.modulate.a = 1.0
-		_vista_badge_label.text = "KINDLE ISLES · WORLDHEARTH"
-		_caption_label.text = "FROM WORLDHEARTH'S CALDERA TO BASALT HAVEN'S SHORES..."
+		_vista_badge_label.text = "KINDLE ISLES · CALDERA"
+		_caption_label.text = "FROM CALDERA'S CALDERA TO BASALT HAVEN'S SHORES..."
 	else:
 		if is_starter_mode:
 			if sub_mode == "starter_finnyx":
@@ -706,7 +706,7 @@ class _VistaVignetteLayer extends Control:
 
 
 class _VistaBadgeTrim extends Node2D:
-	## Ornate flanking amber diamond pips & top bronze sheen for the Worldhearth location badge.
+	## Ornate flanking amber diamond pips & top bronze sheen for the Caldera location badge.
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		var p := get_parent() as Control
@@ -1303,7 +1303,7 @@ class _DiagonalShowcaseLayer extends Control:
 			_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	func _draw() -> void:
-		# Translucent dark-basalt veil so our crisp zero-blur Worldhearth vista glows softly behind the slash!
+		# Translucent dark-basalt veil so our crisp zero-blur Caldera vista glows softly behind the slash!
 		draw_rect(Rect2(0.0, 19.0, VIEW_W, VIEW_H - 40.0), Color(0.05, 0.05, 0.08, 0.52))
 
 

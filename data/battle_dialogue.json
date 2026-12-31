@@ -1,7 +1,7 @@
 {
   "encounters": {
     "rival_vex_basin_01": {
-      "speaker": "Rival Vex",
+      "speaker": "Rival Rory",
       "portrait_id": "portrait_rival_vex",
       "pre_battle": [
         "Still babysitting your lab starter? The Basin doesn't wait for rookies.",
@@ -15,17 +15,17 @@
       "in_battle_defeat": "Gah—clean finish! You read my cooldown window down to the last tenth of a second!",
       "post_battle_win": [
         "Hmph... fine. You've got sharper instincts than I gave you credit for.",
-        "Don't get comfortable—Warden Taro's Trial in Ochre Basin hits ten times harder than I do."
+        "Don't get comfortable—Warden Monty's Trial in Ochre Town hits ten times harder than I do."
       ],
       "post_battle_loss": [
         "Too slow on the dodge. Patch up at the Med-Bay and come back when you can read my wind-ups."
       ]
     },
     "warden_taro_trial_01": {
-      "speaker": "Warden Taro",
+      "speaker": "Warden Monty",
       "portrait_id": "portrait_warden_taro",
       "pre_battle": [
-        "Welcome to the Ochre Basin ring. Every stone beneath your feet is older than memory.",
+        "Welcome to the Ochre Town ring. Every stone beneath your feet is older than memory.",
         "Strength alone won't crack my formation—show me your composure when the canyon shakes!"
       ],
       "mid_battle": {
@@ -81,11 +81,11 @@
       ]
     },
     "rival_vex_sparkcrag_02": {
-      "speaker": "Rival Vex",
+      "speaker": "Rival Rory",
       "portrait_id": "portrait_rival_vex",
       "pre_battle": [
-        "Vespera froze my family's old partner inside a stasis rig—and I'm done waiting for adults to clean it up.",
-        "If we're storming the Syndicate's conduits, show me your team can keep pace with mine!"
+        "March froze my family's old partner inside a stasis rig—and I'm done waiting for adults to clean it up.",
+        "If we're storming the Society's conduits, show me your team can keep pace with mine!"
       ],
       "mid_battle": {
         "on_player_super_effective": "Nice angle! You actually read my pivot!",
@@ -95,27 +95,27 @@
       "in_battle_defeat": "Hah... you really are the only scout who can match my tempo!",
       "post_battle_win": [
         "Alright, I'll admit it—you're sharper than I was at this stage.",
-        "Watch my flank when we hit the Syndicate's Foundry. Nobody traps a living world in amber."
+        "Watch my flank when we hit the Society's Foundry. Nobody traps a living world in amber."
       ],
       "post_battle_loss": [
         "Not fast enough yet. Sharpen your tag-ins at the Med-Bay and meet me back on the boulevard."
       ]
     },
     "rival_vex_champion_04": {
-      "speaker": "Champion Vex",
+      "speaker": "Champion Rory",
       "portrait_id": "portrait_rival_vex",
       "pre_battle": [
         "From two rookies arguing outside Prof. Valencius's lab to the summit of the Apex Observatory.",
         "I claimed this throne first so I'd be the final wall standing in your way. Give me everything you've got!"
       ],
       "mid_battle": {
-        "on_player_super_effective": "That's the spark that broke Vespera's Chimera—keep coming!",
-        "on_enemy_low_hp": "Last bar standing! One final clash for the Prime Sovereign title!",
+        "on_player_super_effective": "That's the spark that broke March's Chimera—keep coming!",
+        "on_enemy_low_hp": "Last bar standing! One final clash for the Epoch Champion title!",
         "on_player_perfect_guard": "Parried my ace?! You've got ice in your veins!"
       },
       "in_battle_defeat": "Incredible... from Basalt Haven to the sky, you never stopped growing. The crown is yours!",
       "post_battle_win": [
-        "Heh... Prime Sovereign suits you better than I'd ever admit back on Route 1.",
+        "Heh... Epoch Champion suits you better than I'd ever admit back on Route 1.",
         "Don't think I'm retiring, though—next time we meet at the Observatory, I'm taking that title right back!"
       ],
       "post_battle_loss": [
@@ -123,7 +123,7 @@
       ]
     },
     "warden_mirei_trial_02": {
-      "speaker": "Warden Mirei",
+      "speaker": "Warden Winnie",
       "portrait_id": "warden_mirei",
       "pre_battle": [
         "Hear Fernhollow's hydro-wheels humming? Every current carries rhythm—break mine and the Volt Emblem is yours."
@@ -134,17 +134,17 @@
       },
       "in_battle_defeat": "Circuit tripped! Clean tempo from the opening spark to the final bolt!",
       "post_battle_win": [
-        "Brilliant conductivity! Take the Volt Emblem—and watch Sparkcrag's skyline; the Syndicate's towers are drawing too much current."
+        "Brilliant conductivity! Take the Volt Emblem—and watch Galvona's skyline; the Society's towers are drawing too much current."
       ],
       "post_battle_loss": [
         "Too fast for your grounding! Watch the storm rings before dashing in."
       ]
     },
     "warden_garrick_trial_03": {
-      "speaker": "Warden Garrick",
+      "speaker": "Warden Hector",
       "portrait_id": "warden_garrick",
       "pre_battle": [
-        "Iron only holds an edge after the furnace tests it. Step onto Ashcradle's anvil and show me your steel!"
+        "Iron only holds an edge after the furnace tests it. Step onto Kilnwick's anvil and show me your steel!"
       ],
       "mid_battle": {
         "on_phase_shift_50pct": "Forge bellows wide open! Brace for tectonic impact!",
@@ -159,7 +159,7 @@
       ]
     },
     "warden_soren_trial_04": {
-      "speaker": "Warden Soren",
+      "speaker": "Warden Agatha",
       "portrait_id": "warden_soren",
       "pre_battle": [
         "Out in Bogstilt, impatience sinks faster than iron. Read the mist, pace your strikes, and earn the Mire Emblem."
@@ -170,14 +170,14 @@
       },
       "in_battle_defeat": "Clear water after the storm... splendid discipline, challenger.",
       "post_battle_win": [
-        "The Mire Emblem is yours. Head south to Tideglass Cove—Warden Yara's tides will test everything you've learned."
+        "The Mire Emblem is yours. Head south to Port Nautilus—Warden Marina's tides will test everything you've learned."
       ],
       "post_battle_loss": [
         "The bayou punishes haste. Breathe, clear the toxins, and step back onto the pier."
       ]
     },
     "warden_yara_trial_05": {
-      "speaker": "Warden Yara",
+      "speaker": "Warden Marina",
       "portrait_id": "warden_yara",
       "pre_battle": [
         "Panthalassa's tides never ask permission before cresting. Ride the surge or get swept off the reef!"
@@ -188,17 +188,17 @@
       },
       "in_battle_defeat": "Calm seas! You steered straight through the storm like a true captain!",
       "post_battle_win": [
-        "The Reef Emblem belongs to you! Frosthearth's glacier lies ahead—bring warm gear and sharper nerve."
+        "The Reef Emblem belongs to you! Whitecap Village's glacier lies ahead—bring warm gear and sharper nerve."
       ],
       "post_battle_loss": [
         "Wiped out by the swell! Read the water lanes and come sail again."
       ]
     },
     "warden_cael_trial_06": {
-      "speaker": "Warden Cael",
+      "speaker": "Warden Ingrid",
       "portrait_id": "warden_cael",
       "pre_battle": [
-        "Vespera mistakes frozen stillness for peace. True frost teaches clarity under pressure—let's see yours."
+        "March mistakes frozen stillness for peace. True frost teaches clarity under pressure—let's see yours."
       ],
       "mid_battle": {
         "on_phase_shift_50pct": "Permafrost winds rising—don't lose your warmth now!",
@@ -206,14 +206,14 @@
       },
       "in_battle_defeat": "The glacier parts before real fire... well fought.",
       "post_battle_win": [
-        "Take the Glacier Emblem. Whatever Vespera locked away in her stasis logs, you have the heart to set it free."
+        "Take the Glacier Emblem. Whatever March locked away in her stasis logs, you have the heart to set it free."
       ],
       "post_battle_loss": [
-        "Shivering already? Warm up at Frosthearth's hearth and step back onto the ice."
+        "Shivering already? Warm up at Whitecap Village's hearth and step back onto the ice."
       ]
     },
     "warden_orin_trial_07": {
-      "speaker": "Warden Orin",
+      "speaker": "Warden Basil",
       "portrait_id": "warden_orin",
       "pre_battle": [
         "Every ring inside Mother-Cycad remembers a century of seasons. Show this canopy a bond worthy of the future!"
@@ -224,17 +224,17 @@
       },
       "in_battle_defeat": "Splendid! Even the oldest fronds bow to a bond that vibrant!",
       "post_battle_win": [
-        "Carry the Canopy Emblem up to Drakeperch—and listen for Quetzalquaza's cry above the sunlit ziggurat."
+        "Carry the Canopy Emblem up to Pteros Peak—and listen for Quetzalquaza's cry above the sunlit ziggurat."
       ],
       "post_battle_loss": [
         "Roots hold fast against hasty winds. Grow stronger and climb back to the boughs."
       ]
     },
     "warden_draka_trial_08": {
-      "speaker": "Warden Draka",
+      "speaker": "Warden Ramona",
       "portrait_id": "warden_draka",
       "pre_battle": [
-        "Seven Emblems brought you to Drakeperch's sky-keep. Here, iron meets dragonfire—prove you belong at the Epoch Council!"
+        "Seven Emblems brought you to Pteros Peak's sky-keep. Here, iron meets dragonfire—prove you belong at the Epoch Council!"
       ],
       "mid_battle": {
         "on_phase_shift_50pct": "Wings spread across the summit—endure the Apex Gale!",
@@ -242,14 +242,14 @@
       },
       "in_battle_defeat": "Soaring victory! Eight Emblems—the Epoch Citadel's gates open before you!",
       "post_battle_win": [
-        "Take the Apex Emblem. Climb Geyserwind Hall with your head high—you are ready for the League."
+        "Take the Apex Emblem. Climb Steamworks with your head high—you are ready for the League."
       ],
       "post_battle_loss": [
         "The summit wind is unforgiving. Sharpen your synergy and ascend once more."
       ]
     },
     "director_vespera_climax": {
-      "speaker": "Director Vespera",
+      "speaker": "Dr. March",
       "portrait_id": "vespera",
       "pre_battle": [
         "Arthur calls my Grid stasis cruel—yet he never watched an entire Era crumble to ash before his eyes.",
@@ -262,7 +262,7 @@
       "in_battle_defeat": "Impossible... even shattered, your partners reach for tomorrow instead of stillness...",
       "post_battle_win": [
         "Arthur was right about one thing... amber only keeps the shell. Living hearts have to keep moving forward.",
-        "Hurry to Worldhearth Caldera—my Caldera Rift Director, Kael, still has the Rift-Capacitor running at critical load. Stop him before the sky fractures!"
+        "Hurry to Great Caldera—my Caldera Rift Director, Briggs, still has the Grand Synchronizer running at critical load. Stop him before the sky fractures!"
       ],
       "post_battle_loss": [
         "Still clinging to chaos? Then watch the Grid close gently over this fragile epoch."
@@ -286,7 +286,7 @@
       "label": "Storm Chaser",
       "pre_battle": [
         "Barometer's dropping fast—perfect updraft for a high-tempo duel!",
-        "Can your partners outrun a Sparkcrag squall? Let's clock your reflexes!"
+        "Can your partners outrun a Galvona squall? Let's clock your reflexes!"
       ],
       "in_battle_defeat": "Bzzt—grounded! You cut right through my storm front!",
       "post_battle": [
@@ -297,13 +297,13 @@
     "reef_diver": {
       "label": "Reef Diver",
       "pre_battle": [
-        "Fresh up from the Tideglass trench with a team tempered by reef currents! Ready to make waves?",
+        "Fresh up from the Nautilus trench with a team tempered by reef currents! Ready to make waves?",
         "Let's see how your squad handles deep-water pressure!"
       ],
       "in_battle_defeat": "Glub... sunk like a waterlogged amber buoy! Clean counters!",
       "post_battle": [
         "You rode out my whole tidal combo without even losing footing!",
-        "Take the Tideglass Cove ferry back to Basalt Haven anytime you want to craft more Lure or Dive Balls."
+        "Take the Port Nautilus ferry back to Basalt Haven anytime you want to craft more Lure or Dive Balls."
       ]
     },
     "veteran_tamer": {
@@ -315,18 +315,18 @@
       "in_battle_defeat": "Impressive... you didn't flinch once when the tempo spiked.",
       "post_battle": [
         "A worthy bout. The Accord teaches that true strength is measured by how fiercely partners trust each other.",
-        "Keep sharpening your Held Relic synergies—Geyserwind Hall rewards teams that cover every flank."
+        "Keep sharpening your Held Relic synergies—Steamworks rewards teams that cover every flank."
       ]
     },
     "team_talon_grunt": {
-      "label": "Obsidian Syndicate Grunt",
+      "label": "Preservation Society Grunt",
       "pre_battle": [
-        "[mood=angry]Halt! The Obsidian Syndicate claims every amber conduit on this trail—hand over your specimens!",
-        "[mood=angry]Director Vespera ordered zero witnesses near the siphon ridge! Prepare to be flattened!"
+        "[mood=angry]Halt! The Preservation Society claims every amber conduit on this trail—hand over your specimens!",
+        "[mood=angry]Dr. March ordered zero witnesses near the siphon ridge! Prepare to be flattened!"
       ],
-      "in_battle_defeat": "[mood=surprised]Ack! My Syndicate Talon-issue gear shorted out! Don't tell the Director I lost to a Basin rookie!",
+      "in_battle_defeat": "[mood=surprised]Ack! My Society Talon-issue gear shorted out! Don't tell the Director I lost to a Basin rookie!",
       "post_battle": [
-        "[mood=angry]Grr... fine, pass through! Wait till the Obsidian Syndicate activates the Tri-Core siphon—then we'll see who's laughing!",
+        "[mood=angry]Grr... fine, pass through! Wait till the Preservation Society activates the Tri-Core siphon—then we'll see who's laughing!",
         "[mood=surprised]Okay, okay, I'm packing up the drill! Nobody told me local kids raised monsters this tough..."
       ]
     }
@@ -334,13 +334,13 @@
   "named_trainers": {
     "trainer_r1_kian": {
       "archetype": "ruin_maniac",
-      "speaker": "Ruin Maniac Kian",
+      "speaker": "Ruin Maniac Neil",
       "pre_battle": [
         "Hey! I just brushed Mesozoic shale off my boots—let's test my fossil finds against your starter!"
       ],
       "in_battle_defeat": "Whoa! You cracked my fossil squad wide open!",
       "post_battle": [
-        "No wonder Prof. Von Valencius picked you! Check the Ochre Basin Notice Board once you reach town—our Appraiser always needs help."
+        "No wonder Prof. von Valencius picked you! Check the Ochre Town Notice Board once you reach town—our Appraiser always needs help."
       ]
     },
     "trainer_r1_mira": {
@@ -356,13 +356,13 @@
     },
     "trainer_r1_rex": {
       "archetype": "team_talon_grunt",
-      "speaker": "Syndicate Grunt Rex",
+      "speaker": "Society Grunt Rex",
       "pre_battle": [
-        "Hey, nosey kid! The Obsidian Syndicate's Talon Unit is surveying this amber outcrop—beat it or battle!"
+        "Hey, nosey kid! The Preservation Society's Talon Unit is surveying this amber outcrop—beat it or battle!"
       ],
-      "in_battle_defeat": "Tch! My report to Sparkcrag HQ is gonna look awful after that thrashing!",
+      "in_battle_defeat": "Tch! My report to Galvona HQ is gonna look awful after that thrashing!",
       "post_battle": [
-        "Alright, alright, the amber vein is yours! The Obsidian Syndicate has bigger rigs waiting deeper in the ring anyway..."
+        "Alright, alright, the amber vein is yours! The Preservation Society has bigger rigs waiting deeper in the ring anyway..."
       ]
     },
     "trainer_caldera_cole": {
@@ -373,7 +373,7 @@
       ],
       "in_battle_defeat": "Scorched clean through my basalt formation!",
       "post_battle": [
-        "You've got serious fireproof grit. Watch for magma vents if you push deeper toward Ashcradle."
+        "You've got serious fireproof grit. Watch for magma vents if you push deeper toward Kilnwick."
       ]
     },
     "trainer_coral_atoll_mara": {
@@ -384,7 +384,7 @@
       ],
       "in_battle_defeat": "Wiped out on the first crest! Brilliant wave control!",
       "post_battle": [
-        "Your partners stayed steady even in salt spray! Tideglass Cove's Maritime Museum has amazing reef logs if you haven't visited."
+        "Your partners stayed steady even in salt spray! Port Nautilus's Maritime Museum has amazing reef logs if you haven't visited."
       ]
     },
     "trainer_conduit_spire_corvus": {
@@ -406,18 +406,18 @@
       ],
       "in_battle_defeat": "Superb rhythm—not a single wasted cooldown!",
       "post_battle": [
-        "You fight with true Accord discipline. Keep that trust alive all the way to The Worldhearth."
+        "You fight with true Accord discipline. Keep that trust alive all the way to The Caldera."
       ]
     },
     "trainer_drakeperch_valkyrie": {
       "archetype": "veteran_tamer",
       "speaker": "Veteran Tamer Valkyrie",
       "pre_battle": [
-        "Drakeperch's winds forgive no hesitation! Prove your team deserves to stand before Warden Draka!"
+        "Pteros Peak's winds forgive no hesitation! Prove your team deserves to stand before Warden Ramona!"
       ],
       "in_battle_defeat": "What wings—you soared straight past my apex guard!",
       "post_battle": [
-        "Magnificent form. Warden Draka respects challengers who fight with both precision and heart."
+        "Magnificent form. Warden Ramona respects challengers who fight with both precision and heart."
       ]
     },
     "trainer_drakeperch_bram": {
@@ -428,7 +428,7 @@
       ],
       "in_battle_defeat": "Swept clean off my feet! Unbelievable timing!",
       "post_battle": [
-        "You barely budged in the gale! Rimwatch Camp lies right across the western skybridge once you earn Trial VIII."
+        "You barely budged in the gale! Camp Cretacea lies right across the western skybridge once you earn Trial VIII."
       ]
     },
     "trainer_apex_sanctum_darius": {

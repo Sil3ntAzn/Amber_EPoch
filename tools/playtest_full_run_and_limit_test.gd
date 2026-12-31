@@ -172,7 +172,7 @@ func _ch1_boot_title_and_settings() -> void:
 # CHAPTER 2: Starter Selection, Acts 1-3, Syndicate, Post-Game & Museum
 # ==============================================================================
 func _ch2_story_acts_1_to_postgame() -> void:
-	print("\n--- CHAPTER 2: STARTER CLAIM, ACTS 1-3, SYNDICATE & POST-GAME ---")
+	print("\n--- CHAPTER 2: STARTER CLAIM, ACTS 1-3, SOCIETY & POST-GAME ---")
 	GameState.reset_for_new_game(false)
 
 	# 2a. Boot ValenciusLabInterior and claim Kindlony
@@ -186,7 +186,7 @@ func _ch2_story_acts_1_to_postgame() -> void:
 		add_child(lab)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_check(lab.get("valencius_npc") != null, "Prof. Von Valencius mounted in starter lab")
+		_check(lab.get("valencius_npc") != null, "Prof. von Valencius mounted in starter lab")
 		lab.queue_free()
 		await get_tree().process_frame
 
@@ -205,7 +205,7 @@ func _ch2_story_acts_1_to_postgame() -> void:
 
 	# Verify Syndicate Story Director data integrity
 	var syn_ok := SyndicateStoryDirector != null and ResourceLoader.exists("res://data/obsidian_syndicate.json")
-	_check(syn_ok, "Obsidian Syndicate story director & JSON present through Act 3 sky breach")
+	_check(syn_ok, "Preservation Society story director & JSON present through Act 3 sky breach")
 
 	# Verify Side Stories (Fractured Sky + Echoes of the Accord)
 	GameState.side_story_progress["fractured_sky"] = 4
@@ -513,7 +513,7 @@ func _ch4_all_shops_and_economy() -> void:
 	await get_tree().process_frame
 
 	GameState.wallet = 5000
-	var vend_ui := GagEncounterManager.open_lucky_vending_machine(null, "Tideglass Cove")
+	var vend_ui := GagEncounterManager.open_lucky_vending_machine(null, "Port Nautilus")
 	await get_tree().process_frame
 	var v_bonus := GagEncounterManager.purchase_vending_drink("fresh_water", 1)
 	var v_norm := GagEncounterManager.purchase_vending_drink("soda_pop", 0)

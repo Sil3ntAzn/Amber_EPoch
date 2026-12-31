@@ -40,7 +40,7 @@ func _ready() -> void:
 
 	# 2. Walk-Test Building 2: Sparkcrag <-> Sparkcrag Guildhall
 	await _walk_test_building(
-		"Sparkcrag Guildhall",
+		"Galvona Guildhall",
 		"res://scenes/overworld/sparkcrag_city.tscn",
 		"SparkcragGuildhallPortal",
 		"res://scenes/interiors/SparkcragGuildhall.tscn",
@@ -183,12 +183,12 @@ func _verify_guildhall_services(gh: SparkcragGuildhall) -> void:
 	# 1. Elder Kael (Move Relearner)
 	var m_relearn := gh.open_move_relearner(gh.player)
 	var relearnable := GameState.get_relearnable_moves(0)
-	_assert_ok(is_instance_valid(m_relearn) and not relearnable.is_empty(), "SparkcragGuildhall: Elder Kael lists relearnable moves (%d available)" % relearnable.size())
+	_assert_ok(is_instance_valid(m_relearn) and not relearnable.is_empty(), "SparkcragGuildhall: Elder Morris lists relearnable moves (%d available)" % relearnable.size())
 	if not relearnable.is_empty():
 		var target_mv := relearnable[0]
 		m_relearn._request_relearn(target_mv)
 		var moves_after: Array = GameState.party[0]["moves"] as Array
-		_assert_ok(moves_after.has(target_mv), "SparkcragGuildhall: Elder Kael relearned '%s' cleanly" % target_mv)
+		_assert_ok(moves_after.has(target_mv), "SparkcragGuildhall: Elder Morris relearned '%s' cleanly" % target_mv)
 	gh.close_active_modal()
 
 	# 2. Sera (Relic & Plate Appraiser — all 17 Plates + Judgment preview)
@@ -198,7 +198,7 @@ func _verify_guildhall_services(gh: SparkcragGuildhall) -> void:
 	var draco_pal := MultitypeHelper.resolve_judgment_palette("draco_plate")
 	var sw_ok := m_sera._swatch_rects.size() == 3 and m_sera._swatch_rects[0].color.is_equal_approx(draco_pal[0])
 	m_sera._buy_item("flame_plate", RelicPlateAppraiserModal.PLATE_PRICE)
-	_assert_ok(sw_ok and int(GameState.bag.get("flame_plate", 0)) >= 1, "SparkcragGuildhall: Sera previews 3-tone Judgment colors & sells Arceus Plates")
+	_assert_ok(sw_ok and int(GameState.bag.get("flame_plate", 0)) >= 1, "SparkcragGuildhall: Webb previews 3-tone Judgment colors & sells Arceus Plates")
 	gh.close_active_modal()
 
 	# 3. Bram (Name Rater)

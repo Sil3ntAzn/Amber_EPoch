@@ -3,7 +3,7 @@ extends Node
 ## Automated Boot Data & Scene Validator Autoload (res://autoload/boot_validator.gd).
 ## Dev-only singleton that runs once on _ready() when OS.is_debug_build() is true,
 ## auditing Species/Learnsets, Fossil & Grotto tables, Scene/Warp paths, and
-## Apex Trial / Field Gear progression registries. Prints a color-coded summary.
+## Warden Trial / Field Gear progression registries. Prints a color-coded summary.
 
 signal validation_completed(report: Dictionary)
 
@@ -628,7 +628,7 @@ func _audit_progression_and_gear(errors: Array[String], _warnings: Array[String]
 				if not species_db.has(sp_id) and GameState.get_species_data(sp_id).is_empty():
 					errors.append("[ERROR] APEX_TRIALS['%s'] roster contains unknown species_id '%s'" % [tid, sp_id])
 
-	# Verify every FIELD_GEAR_CATALOG unlock maps to a valid canonical Apex Trial ID
+	# Verify every FIELD_GEAR_CATALOG unlock maps to a valid canonical Warden Trial ID
 	for raw_gid in GameState.FIELD_GEAR_CATALOG.keys():
 		var g_meta: Dictionary = GameState.FIELD_GEAR_CATALOG[raw_gid] as Dictionary
 		var unlock_tid := str(g_meta.get("unlock_trial_id", "")).strip_edges().to_lower()
@@ -1466,7 +1466,7 @@ func _audit_narrative_expansion_and_quests(errors: Array[String], _warnings: Arr
 					if not valid_id:
 						errors.append("[ERROR] Micro-quest '%s' references unknown reward item '%s'" % [q_zone, iid])
 
-	# 3. All 4 Era / Worldhearth / Accord Lore myths
+	# 3. All 4 Era / Caldera / Accord Lore myths
 	var lore_map: Dictionary = ndb.get("era_accord_lore", {}) as Dictionary
 	for myth_id in ["myth_triassic_jurassic", "myth_cretaceous_comet", "myth_worldhearth", "myth_the_accord"]:
 		checks += 1
@@ -2824,7 +2824,7 @@ func _audit_roamer_cutscenes(errors: Array[String], _warnings: Array[String]) ->
 		if not GameState.KEY_ITEMS_CATALOG.has(ki):
 			errors.append("[ERROR] Missing Key Item '%s' in GameState.KEY_ITEMS_CATALOG" % ki)
 
-	# Relic Antiquarian 3-tab vault & Archivist Orin NPC checks
+	# Relic Antiquarian 3-tab vault & Archivist Basil NPC checks
 	checks += 1
 	if not ResourceLoader.exists("res://scripts/world/pois/RelicAntiquarianNPC.gd"):
 		errors.append("[ERROR] Missing RelicAntiquarianNPC.gd")
@@ -2994,7 +2994,7 @@ func _audit_postgame_side_stories(errors: Array[String], _warnings: Array[String
 		var clines: Array = (cals[ctid] as Dictionary).get("lines", []) as Array
 		checks += 1
 		if clines.size() < 2 or clines.size() > 3:
-			errors.append("[ERROR] echoes_of_the_accord calibration '%s' expected 2-3 Orin lore lines, found %d" % [ctid, clines.size()])
+			errors.append("[ERROR] echoes_of_the_accord calibration '%s' expected 2-3 Basil lore lines, found %d" % [ctid, clines.size()])
 
 	return checks
 

@@ -135,11 +135,11 @@ func _run_all() -> void:
 
 	var towns: Array[Dictionary] = [
 		{ "name": "Bogstilt",      "scene": "res://scenes/overworld/bogstilt.tscn",       "spawn": "BogstiltSpawn",     "hab": "sunlit_canopy",   "hd2d": true,  "shot": "101a_bogstilt.png" },
-		{ "name": "Ochrebasin",    "scene": "res://scenes/overworld/ochrebasin.tscn",     "spawn": "OchrebasinSpawn",   "hab": "amber_marsh",     "hd2d": true,  "shot": "101b_ochrebasin_hd2d.png" },
-		{ "name": "Frosthearth",   "scene": "res://scenes/overworld/frosthearth.tscn",    "spawn": "FrosthearthSpawn",  "hab": "obsidian_peak",   "hd2d": true,  "shot": "101c_frosthearth.png" },
-		{ "name": "Sparkcrag",     "scene": "res://scenes/overworld/sparkcrag_city.tscn", "spawn": "SparkcragSpawn",    "hab": "amber_marsh",     "hd2d": true,  "shot": "101d_sparkcrag_hd2d.png" },
-		{ "name": "Drakeperch",    "scene": "res://scenes/overworld/drakeperch.tscn",     "spawn": "DrakeperchSpawn",   "hab": "obsidian_peak",   "hd2d": true,  "shot": "101e_drakeperch.png" },
-		{ "name": "Rimwatch Camp", "scene": "res://scenes/overworld/rimwatch_camp.tscn",  "spawn": "RimwatchCampSpawn", "hab": "obsidian_peak",   "hd2d": true,  "shot": "101f_rimwatch_camp_hd2d.png" },
+		{ "name": "Ochre Town",    "scene": "res://scenes/overworld/ochrebasin.tscn",     "spawn": "OchrebasinSpawn",   "hab": "amber_marsh",     "hd2d": true,  "shot": "101b_ochrebasin_hd2d.png" },
+		{ "name": "Whitecap Village",   "scene": "res://scenes/overworld/frosthearth.tscn",    "spawn": "FrosthearthSpawn",  "hab": "obsidian_peak",   "hd2d": true,  "shot": "101c_frosthearth.png" },
+		{ "name": "Galvona",     "scene": "res://scenes/overworld/sparkcrag_city.tscn", "spawn": "SparkcragSpawn",    "hab": "amber_marsh",     "hd2d": true,  "shot": "101d_sparkcrag_hd2d.png" },
+		{ "name": "Pteros Peak",    "scene": "res://scenes/overworld/drakeperch.tscn",     "spawn": "DrakeperchSpawn",   "hab": "obsidian_peak",   "hd2d": true,  "shot": "101e_drakeperch.png" },
+		{ "name": "Camp Cretacea", "scene": "res://scenes/overworld/rimwatch_camp.tscn",  "spawn": "RimwatchCampSpawn", "hab": "obsidian_peak",   "hd2d": true,  "shot": "101f_rimwatch_camp_hd2d.png" },
 	]
 
 	OverworldZone2D.force_2d_bw2_zones = PackedStringArray()

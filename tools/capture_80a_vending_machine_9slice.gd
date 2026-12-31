@@ -103,10 +103,10 @@ func _ready() -> void:
 		if attrs is CameraAttributesPractical:
 			var cap := attrs as CameraAttributesPractical
 			dof_zero = (not cap.dof_blur_far_enabled) and (not cap.dof_blur_near_enabled) and cap.dof_blur_amount <= 0.001
-	_check(dof_zero, "Tideglass Cove overworld behind VendingMachineUI has ZERO blurry DOF")
+	_check(dof_zero, "Port Nautilus overworld behind VendingMachineUI has ZERO blurry DOF")
 
 	# 4. Open Clunky Vending Machine via GagEncounterManager
-	var vm: CanvasLayer = GagEncounterManager.open_lucky_vending_machine(zone.player, "Tideglass Cove")
+	var vm: CanvasLayer = GagEncounterManager.open_lucky_vending_machine(zone.player, "Port Nautilus")
 	_check(is_instance_valid(vm) and vm.has_method("apply_dispense_result"), "open_lucky_vending_machine mounts VendingMachineUI.tscn")
 	await get_tree().create_timer(0.24, true).timeout
 	await _wait_frames(4)

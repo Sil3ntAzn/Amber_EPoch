@@ -144,7 +144,7 @@ position = Vector2(416, 152)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "canopy_trial_04_soren"
-building_title = "TRIAL 4: WARDEN SOREN"
+building_title = "TRIAL 4: WARDEN AGATHA"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_04_soren"
 hologram_icon = "arena"
@@ -155,7 +155,7 @@ position = Vector2(640, 152)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "canopy_trial_05_yara"
-building_title = "TRIAL 5: WARDEN YARA"
+building_title = "TRIAL 5: WARDEN MARINA"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_05_yara"
 hologram_icon = "arena"
@@ -183,7 +183,7 @@ required_trials_count = 3
 launch_boss_battle = true
 boss_id = "admin_sera"
 arena_hazard_preset = "storm_conduits"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Sera", "text": "You think Project K-Pg is merely awakening the 3 Legendary Fossils? How naive!" }, { "speaker": "Admin Sera", "text": "Director Vespera is forging a forbidden TRI-CORE SPLICE — merging Ignition, Conduit, and Extinction into a single Extinction-class Apex!" }, { "speaker": "Admin Sera", "text": "You won't survive my Perish Song & Taunt lock long enough to stop her!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Dr. Webb", "text": "You think Project K-Pg is merely awakening the 3 Legendary Fossils? How naive!" }, { "speaker": "Dr. Webb", "text": "Dr. March is forging a forbidden TRI-CORE SPLICE — merging Ignition, Conduit, and Extinction into a single Extinction-class Apex!" }, { "speaker": "Dr. Webb", "text": "You won't survive my Perish Song & Taunt lock long enough to stop her!" }])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act2AdminSeraEncounter"]
 shape = SubResource("Rect_5")
@@ -191,11 +191,11 @@ shape = SubResource("Rect_5")
 [node name="AdminKorrFieldLog" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(368, 224)
 script = ExtResource("lore")
-npc_name = "SYNDICATE RELAY LOG // KORR"
+npc_name = "SOCIETY RELAY LOG // ANGUS"
 prop_style = "holo_kiosk"
 accent_color = Color(1.0, 0.62, 0.20, 1.0)
 flag_to_set_on_read = "act2_tricore_log_found"
-dialogue_by_act = { 1: ["[ADMIN KORR FIELD NOTE] Relay harmonic locked. Conduit Fossil resonance is feeding Vespera's Tri-Core prototype."], 2: ["[ADMIN KORR FIELD NOTE] Three-way DNA splicing destabilizes standard Crucibles! Vespera intends to bind Ignition, Conduit, and Extinction into an unstable Tri-Core Chimera atop Stormcrest Highlands!"], 3: ["[ADMIN KORR FIELD NOTE] Warning: Tri-Core Chimera core temperature critical! Three-segment overdrive barrier detected."] }
+dialogue_by_act = { 1: ["[FOREMAN ANGUS FIELD NOTE] Relay harmonic locked. Conduit Fossil resonance is feeding March's Tri-Core prototype."], 2: ["[FOREMAN ANGUS FIELD NOTE] Three-way DNA splicing destabilizes standard Crucibles! March intends to bind Ignition, Conduit, and Extinction into an unstable Specimen Zero atop Stormcrest Highlands!"], 3: ["[FOREMAN ANGUS FIELD NOTE] Warning: Specimen Zero core temperature critical! Three-segment overdrive barrier detected."] }
 
 [node name="ConduitFossilEncounter" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(736, 224)

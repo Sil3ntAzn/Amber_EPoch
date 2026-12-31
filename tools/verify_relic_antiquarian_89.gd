@@ -62,7 +62,7 @@ func _run_all() -> void:
 		await get_tree().process_frame
 
 	if not is_instance_valid(mus.antiquarian_npc) or not is_instance_valid(mus.antiquarian_npc.orin_sprite) or not is_instance_valid(mus.antiquarian_npc.display_orb_mesh):
-		errors.append("KindleMuseum East Wing missing RelicAntiquarianNPC / Orin / Glowing Amber Display Case")
+		errors.append("KindleMuseum East Wing missing RelicAntiquarianNPC / Basil / Glowing Amber Display Case")
 	else:
 		checks += 1
 
@@ -78,7 +78,7 @@ func _run_all() -> void:
 	mus.interact_archivist_orin(false)
 	await get_tree().process_frame
 	if not bool(visits["first"]) or not mus.antiquarian_npc.is_waiting_greeting() or not test_player.is_input_locked() or not mus.is_input_locked():
-		errors.append("First-visit Orin greeting failed to show or lock overworld movement")
+		errors.append("First-visit Basil greeting failed to show or lock overworld movement")
 	else:
 		checks += 1
 
@@ -86,7 +86,7 @@ func _run_all() -> void:
 	for _f2 in range(4):
 		await get_tree().process_frame
 	if not is_instance_valid(aui) or not test_player.is_input_locked():
-		errors.append("Confirming Orin greeting did not open RelicAntiquarianUI with movement locked")
+		errors.append("Confirming Basil greeting did not open RelicAntiquarianUI with movement locked")
 	else:
 		checks += 1
 
@@ -160,7 +160,7 @@ func _run_all() -> void:
 	mus.interact_archivist_orin(false)
 	await get_tree().process_frame
 	if not bool(visits["returning"]):
-		errors.append("Returning greeting did not fire on second talk with Archivist Orin")
+		errors.append("Returning greeting did not fire on second talk with Archivist Basil")
 	else:
 		checks += 1
 	mus.antiquarian_npc.confirm_greeting_and_open_shop().close_shop()

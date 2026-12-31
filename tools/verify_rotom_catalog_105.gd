@@ -6,7 +6,7 @@ var _failed: int = 0
 
 func _ready() -> void:
 	await get_tree().process_frame
-	print("=== VERIFY 105: SPARKCRAG ROTOM CATALOG ===")
+	print("=== VERIFY 105: GALVONA ROTOM CATALOG ===")
 
 	_test_signature_moves_registered()
 	await _test_rotom_catalog_in_guildhall()

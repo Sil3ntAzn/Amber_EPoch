@@ -428,7 +428,7 @@ func _add_tm_row(tm_e: Dictionary) -> void:
 		sub.text = "%s · %s · TIER %d · Reusable Move Manual (∞)" % [el_s, pwr_s, int(tm_e.get("power_tier", 1))]
 		_style_label(sub, 5, Color("#B8C8DC"))
 	else:
-		sub.text = "%s — Clear Story Act / Apex Trials to unlock." % lock_txt
+		sub.text = "%s — Clear Story Act / Warden Trials to unlock." % lock_txt
 		_style_label(sub, 5, Color("#D87872"))
 	info.add_child(sub)
 
@@ -514,7 +514,7 @@ func _add_relic_row(rel_e: Dictionary) -> void:
 		sub.text = str(rel_e["desc"])
 		_style_label(sub, 5, Color("#B8C8DC"))
 	else:
-		sub.text = "%s — Advance Story Act / Apex Trials to unlock." % lock_txt
+		sub.text = "%s — Advance Story Act / Warden Trials to unlock." % lock_txt
 		_style_label(sub, 5, Color("#D87872"))
 	info.add_child(sub)
 

@@ -133,7 +133,7 @@ func _run_all() -> void:
 		Vector2.DOWN,
 		"basalt_caldera"
 	)
-	_assert(ok_a, "ZoneManager transition -> Ashcradle (Zone A)")
+	_assert(ok_a, "ZoneManager transition -> Kilnwick (Zone A)")
 
 	var zone_a := get_tree().current_scene as OverworldZone2D
 	_assert(zone_a != null and zone_a.zone_id == "ashcradle", "Zone A loaded as OverworldZone2D (ashcradle)")
@@ -174,7 +174,7 @@ func _run_all() -> void:
 		# Let particles, banner slide-in, and animated tiles settle cleanly for 100b capture!
 		await get_tree().create_timer(0.45).timeout
 		var saved_b := await _save_viewport_png("100b_overworld_volcanic_caldera.png")
-		_assert(saved_b, "Captured 100b_overworld_volcanic_caldera.png (Ashcradle)")
+		_assert(saved_b, "Captured 100b_overworld_volcanic_caldera.png (Kilnwick)")
 
 		# Also test ZoneTransitionPortal directly by spawning a portal toward Bogstilt and triggering it!
 		var portal := ZoneTransitionPortal.new()
@@ -268,7 +268,7 @@ func _run_all() -> void:
 		Vector2.DOWN,
 		"basalt_caldera"
 	)
-	_assert(ok_back_b and ok_back_a, "Completed full 3-zone connected walk-test loop (Ashcradle <-> Bogstilt <-> Mirewatch)")
+	_assert(ok_back_b and ok_back_a, "Completed full 3-zone connected walk-test loop (Kilnwick <-> Bogstilt <-> Mirewatch)")
 
 	# 4. Capture 100a: Fernhollow (Triassic Basin) in crisp 2D BW2 mode
 	OverworldZone2D.force_2d_bw2_zones = PackedStringArray(["fernhollow"])
@@ -295,14 +295,14 @@ func _run_all() -> void:
 		Vector2.DOWN,
 		"obsidian_peak"
 	)
-	_assert(ok_geys, "ZoneManager transition -> Geyserwind Hall (Chrono-Ossuary)")
+	_assert(ok_geys, "ZoneManager transition -> Steamworks (Chrono-Ossuary)")
 	var zone_geys := get_tree().current_scene as OverworldZone2D
 	if zone_geys != null:
-		_assert(zone_geys.canonical_habitat_id == "chrono_ossuary", "Geyserwind Hall resolves to chrono_ossuary")
-		_assert(zone_geys.habitat_landmark_count >= 5, "Geyserwind Hall spawned Chrono-Ossuary landmarks", "count=%d" % zone_geys.habitat_landmark_count)
+		_assert(zone_geys.canonical_habitat_id == "chrono_ossuary", "Steamworks resolves to chrono_ossuary")
+		_assert(zone_geys.habitat_landmark_count >= 5, "Steamworks spawned Chrono-Ossuary landmarks", "count=%d" % zone_geys.habitat_landmark_count)
 	await get_tree().create_timer(0.45).timeout
 	var saved_c := await _save_viewport_png("100c_overworld_chrono_ossuary.png")
-	_assert(saved_c, "Captured 100c_overworld_chrono_ossuary.png (Geyserwind Hall)")
+	_assert(saved_c, "Captured 100c_overworld_chrono_ossuary.png (Steamworks)")
 
 	print("----------------------------------------------------------------------")
 	print("OVERWORLD 8-HABITAT VERIFICATION: %d PASSED, %d FAILED" % [_passed, _failed])

@@ -33,18 +33,18 @@ signal rival_battle_requested(battle_id: String, context: Dictionary)
 
 @export_group("Act-Reactive & Flag-Override Dialogue")
 @export var dialogue_by_act: Dictionary = {
-	1: ["Welcome to the Triassic Basin! Professor Von Valencius is tracking conduit ripples near Sparkcrag."],
-	2: ["Did you hear? The Obsidian Syndicate locked down the Jurassic Canopy Hub—watch your footing out there!"],
-	3: ["Storm-glass alarms are blaring toward the K-Pg Crater. All Eight Apex Trials have led to this moment!"],
+	1: ["Welcome to the Triassic Basin! Professor von Valencius is tracking conduit ripples near Galvona."],
+	2: ["Did you hear? The Preservation Society locked down the Jurassic Canopy Hub—watch your footing out there!"],
+	3: ["Storm-glass alarms are blaring toward the K-Pg Crater. All Eight Warden Trials have led to this moment!"],
 	4: ["The skies are clear again! Trainers from across the Basin are testing their teams at the Epoch Citadel."],
 }
 @export var flag_to_set_on_read: String = ""
 @export var story_visibility_rule: String = ""
 @export var flag_override_dialogue: Dictionary = {
-	"tricore_splicer_unlocked": ["Incredible—Professor Von Valencius stabilized the Tri-Core Protocol! Now you can splice 3-part Sovereigns at any Fuse Crucible."],
-	"is_prime_sovereign": ["Prime Sovereign! Everyone in town saw your Hall of Epochs victory broadcast across the holo-grid!"],
-	"project_kpg_stopped": ["You actually stopped Project K-Pg and shattered Vespera's Tri-Core Chimera! The amber conduits are humming peacefully again."],
-	"act2_tricore_log_found": ["Wait—you decrypted those Obsidian Syndicate logs? Vespera isn't just awakening the 3 Legendary Fossils... she's forcing a forbidden Tri-Core Splice!"],
+	"tricore_splicer_unlocked": ["Incredible—Professor von Valencius stabilized the Tri-Core Protocol! Now you can splice 3-part Sovereigns at any Fuse Crucible."],
+	"is_prime_sovereign": ["Epoch Champion! Everyone in town saw your Hall of Epochs victory broadcast across the holo-grid!"],
+	"project_kpg_stopped": ["You actually stopped Project K-Pg and shattered March's Specimen Zero! The amber conduits are humming peacefully again."],
+	"act2_tricore_log_found": ["Wait—you decrypted those Preservation Society logs? March isn't just awakening the 3 Legendary Fossils... she's forcing a forbidden Tri-Core Splice!"],
 }
 @export var flag_priority_order: PackedStringArray = PackedStringArray([
 	"tricore_splicer_unlocked",
@@ -148,7 +148,7 @@ func is_story_actor_visible() -> bool:
 		return false
 	match rule:
 		"route1_vex_warning":
-			# Show Rival Vex's Route 1 Syndicate warning ONLY after his Route 1 exit clash is cleared,
+			# Show Rival Rory's Route 1 Society warning ONLY after his Route 1 exit clash is cleared,
 			# before clearing Trial 1 / Act 2, and before the player has already heard it—so ZERO double Vexes!
 			var has_st := bool(GameState.get_flag(StoryFlags.HAS_STARTER, false))
 			var cleared_r1 := bool(GameState.get_flag(StoryFlags.ACT1_VEX_ROUTE1_EXIT, false)) or GameState.is_trainer_defeated("rival_vex_route1_exit")
@@ -159,7 +159,7 @@ func is_story_actor_visible() -> bool:
 				or already_read
 			return has_st and cleared_r1 and (not moved_on)
 		"stormcrest_vex_act3":
-			# Show Rival Vex at Stormcrest ONLY during Act 3 (after Vespera's Canopy reveal and before Project K-Pg ends)
+			# Show Rival Rory at Stormcrest ONLY during Act 3 (after March's Canopy reveal and before Project K-Pg ends)
 			var act3_ready := bool(GameState.get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false)) \
 				or (GameState.has_method("get_current_story_act") and GameState.get_current_story_act() == 3)
 			var finished_kpg := bool(GameState.get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)) or GameState.is_prime_sovereign
@@ -203,7 +203,7 @@ func build_rival_vex_r1_battle_context() -> Dictionary:
 	return {
 		"mode": "trainer",
 		"trainer_id": "rival_vex_r1",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"party_roster": roster,
 		"prize_money": 350,
 		"is_apex_trial": false,
@@ -385,7 +385,7 @@ func _apply_pre_starter_npc_guard(res: Dictionary) -> Dictionary:
 		return res
 	var met_prof := bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
 	var safe_lines := PackedStringArray([
-		"Heading to Professor Von Valencius's Lab to pick your very first partner? Come back and visit once you've bonded with your new companion!" if met_prof else "I heard Professor Von Valencius hurried north toward Route 1 just now! Once he trusts you with your first companion, stop back by anytime!",
+		"Heading to Professor von Valencius's Lab to pick your very first partner? Come back and visit once you've bonded with your new companion!" if met_prof else "I heard Professor von Valencius hurried north toward Route 1 just now! Once he trusts you with your first companion, stop back by anytime!",
 	])
 	var patched := res.duplicate(true)
 	patched["source"] = "pre_starter_guard"
@@ -464,8 +464,8 @@ func _resolve_phase4_badge_and_quest_dialogue(eff_id: String) -> Dictionary:
 			return {
 				"source": "badge_react:dax_sovereign",
 				"lines": PackedStringArray([
-					"[mood=happy]Prime Sovereign! Every quarry crew from Basalt Haven to Drakeperch raised a mug when you beat the Apex Observatory!",
-					"[mood=neutral]Warden Taro still cracks a grin whenever your name comes up. Drop by the quarry anytime—this town will always have your back."
+					"[mood=happy]Epoch Champion! Every quarry crew from Basalt Haven to Pteros Peak raised a mug when you beat the Apex Observatory!",
+					"[mood=neutral]Warden Monty still cracks a grin whenever your name comes up. Drop by the quarry anytime—this town will always have your back."
 				]),
 				"act": 4,
 			}
@@ -473,30 +473,30 @@ func _resolve_phase4_badge_and_quest_dialogue(eff_id: String) -> Dictionary:
 			return {
 				"source": "badge_react:dax_8badges",
 				"lines": PackedStringArray([
-					"[mood=surprised]All %d Apex Emblems AND you tore down the Syndicate's Rift-Capacitor?! You've come a long way since that quiet kid from Basalt Haven." % badges,
-					"[mood=happy]Geyserwind Hall and the Epoch Council are waiting at the summit. Go claim the Accord!"
+					"[mood=surprised]All %d Apex Emblems AND you tore down the Society's Grand Synchronizer?! You've come a long way since that quiet kid from Basalt Haven." % badges,
+					"[mood=happy]Steamworks and the Epoch Council are waiting at the summit. Go claim the Accord!"
 				]),
 				"act": 3,
 			}
 		if badges >= 4:
 			var bonus_lines := PackedStringArray([
-				"[mood=surprised]Whoa—%d Apex Emblems already?! Back when Vespera and Prof. Valencius surveyed this quarry together, nobody dreamed a rookie would climb this fast." % badges,
+				"[mood=surprised]Whoa—%d Apex Emblems already?! Back when March and Prof. Valencius surveyed this quarry together, nobody dreamed a rookie would climb this fast." % badges,
 			])
 			if logs_found:
-				bonus_lines.append("[mood=angry]If Vespera's really forcing a Tri-Core Splice from those old stasis logs, she's forgotten why the Accord was forged in the first place.")
+				bonus_lines.append("[mood=angry]If March's really forcing a Tri-Core Splice from those old stasis logs, she's forgotten why the Accord was forged in the first place.")
 			if not bool(GameState.get_flag("dax_midgame_gift_claimed", false)):
 				GameState.set_flag("dax_midgame_gift_claimed", true, false)
 				GameState.add_item("ultra_ball", 2)
 				GameState.relic_shards += 1
-				bonus_lines.append("[mood=happy]Here—take 2 Ultra Balls and a spare Relic Shard our dig team struck this morning. Show the Syndicate what real Basin steel looks like!")
+				bonus_lines.append("[mood=happy]Here—take 2 Ultra Balls and a spare Relic Shard our dig team struck this morning. Show the Society what real Basin steel looks like!")
 			return { "source": "badge_react:dax_4badges", "lines": bonus_lines, "act": 2 }
 	elif eff_id == "ochrebasin_trial_scout":
 		if badges >= 4 and not kpg_stopped:
 			return {
 				"source": "badge_react:lena_midgame",
 				"lines": PackedStringArray([
-					"[mood=happy]%d Apex Emblems on your case! From Taro's quarry ring all the way across the Basin—you're practically a walking legend already." % badges,
-					"[mood=neutral]Rumor says Vex tore through Frosthearth looking for answers about Vespera's stasis vaults. Watch his flank if you catch up!"
+					"[mood=happy]%d Apex Emblems on your case! From Monty's quarry ring all the way across the Basin—you're practically a walking legend already." % badges,
+					"[mood=neutral]Rumor says Rory tore through Whitecap Village looking for answers about March's stasis vaults. Watch his flank if you catch up!"
 				]),
 				"act": 2,
 			}
@@ -527,7 +527,7 @@ static func record_tablet_scan(tid: String) -> PackedStringArray:
 	var found := _count_discovered_lore_tablets()
 	if found == TABLET_TRACES.size():
 		pages.append("Your Gear lines up the six rubbings. The Grid counted one animal with a limp. The fossil shows a parent teaching its young to cross.")
-		pages.append("Ginkgo sent a field kit! Two DNA Splicers, a DNA Reverser and ₽3,500. His note reads, ‘Keep both sets of tracks.’")
+		pages.append("Buckland sent a field kit! Two DNA Splicers, a DNA Reverser and ₽3,500. His note reads, ‘Keep both sets of tracks.’")
 		QuestManager.complete_quest(TRACK_QUEST, false)
 		AudioManager.play_jingle("item_get")
 	else:
@@ -566,17 +566,17 @@ func _resolve_role_subtitle(shown_speaker: String) -> Dictionary:
 		return { "text": "FIELD SIGNPOST", "col": Color("#A8CEE6") }
 	var low := ("%s %s %s" % [shown_speaker, npc_id, character_role_hint]).to_lower()
 	if low.contains("foreman") or low.contains("dax"):
-		return { "text": "OCHREBASIN QUARRY GUILD", "col": Color("#F4BE68") }
+		return { "text": "OCHRE TOWN QUARRY GUILD", "col": Color("#F4BE68") }
 	if low.contains("trial_scout") or low.contains("lena"):
-		return { "text": "OCHREBASIN SCOUT", "col": Color("#8CEEFF") }
+		return { "text": "OCHRE TOWN SCOUT", "col": Color("#8CEEFF") }
 	if low.contains("warden"):
-		return { "text": "APEX TRIAL WARDEN", "col": Color("#FF9E58") }
+		return { "text": "WARDEN", "col": Color("#FF9E58") }
 	if low.contains("vex") or low.contains("rival"):
 		return { "text": "BASIN CHALLENGER", "col": Color("#FFB858") }
 	if low.contains("valencius") or low.contains("prof"):
 		return { "text": "PALEO-RESEARCHER", "col": Color("#8CEEFF") }
 	if low.contains("syndicate") or low.contains("vespera") or low.contains("korr"):
-		return { "text": "OBSIDIAN SYNDICATE", "col": Color("#E07CFF") }
+		return { "text": "PRESERVATION SOCIETY", "col": Color("#E07CFF") }
 	return {}
 
 

@@ -992,7 +992,7 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 		"mode": "trainer",
 		"battle_format": "story_trio_boss_1v3",
 		"is_story_trio_boss": true,
-		"trio_boss_title": "WORLDHEARTH CHIMERA",
+		"trio_boss_title": "CALDERA CHIMERA",
 		"arena_theme": "kpg_crater",
 		"skip_intro": true,
 		"no_intro": true,
@@ -1000,7 +1000,7 @@ func _test_turn_based_polish_and_edge_cases() -> void:
 	})
 	var trio_pad_hidden := is_instance_valid(trio_arena.hd2d_stage._classic_enemy_pad) and (not trio_arena.hd2d_stage._classic_enemy_pad.visible)
 	var trio_trainer_hidden := (not is_instance_valid(trio_arena.hd2d_stage.enemy_trainer_bb)) or (not trio_arena.hd2d_stage.enemy_trainer_bb.visible)
-	var trio_msg_ok := trio_arena._build_classic_opening_message().contains("WORLDHEARTH CHIMERA")
+	var trio_msg_ok := trio_arena._build_classic_opening_message().contains("CALDERA CHIMERA")
 	await _despawn(trio_arena)
 	_check(no_pb_rules_leak and can_heal_past_2 and fake_heal_popups == 0 and has_shiny_star and icons_ok and trio_pad_hidden and trio_trainer_hidden and trio_msg_ok,
 		"I8.15 Classic switch preserves turn-based rules (no 2/2 Heal Cap or fake +HP popup), shows Fusion/Shiny party icons, and frames 1v3 Trio Boss cleanly")

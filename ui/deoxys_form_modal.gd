@@ -37,7 +37,7 @@ static var _pointer_tex_cache: ImageTexture = null
 static var _star_flash_tex_cache: ImageTexture = null
 
 var _party_index: int = -1
-var _source_label: String = "WORLDHEARTH OBSERVATORY"
+var _source_label: String = "CALDERA OBSERVATORY"
 var _auto_save_on_swap: bool = true
 var _selected_idx: int = 0
 var _active_form_id: String = DeoxysFormDB.DEFAULT_FORM_ID
@@ -73,7 +73,7 @@ var _flash_overlay: ColorRect = null
 
 func configure(
 	p_party_index: int,
-	p_source_label: String = "WORLDHEARTH OBSERVATORY",
+	p_source_label: String = "CALDERA OBSERVATORY",
 	p_auto_save: bool = true,
 	p_close_cb: Callable = Callable()
 ) -> void:

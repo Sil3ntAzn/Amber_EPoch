@@ -818,7 +818,7 @@ func _phase6_gpu_visual_showcase_captures() -> void:
 
 	var scenes_to_check: Array[Dictionary] = [
 		{ "path": "res://scenes/overworld/tideglass_cove.tscn", "shot": "06_tideglass_cove_alder_cottage.png", "label": "TideglassCove", "no_box": false, "no_poly": false },
-		{ "path": "res://scenes/overworld/frosthearth.tscn", "shot": "07_frosthearth_hd2d.png", "label": "Frosthearth", "no_box": false, "no_poly": false },
+		{ "path": "res://scenes/overworld/frosthearth.tscn", "shot": "07_frosthearth_hd2d.png", "label": "Whitecap Village", "no_box": false, "no_poly": false },
 		{ "path": "res://scenes/overworld/sparkcrag_city.tscn", "shot": "08_sparkcrag_city_hd2d.png", "label": "SparkcragCity", "no_box": false, "no_poly": false },
 		{ "path": "res://scenes/overworld/bogstilt.tscn", "shot": "17_bogstilt_hd2d.png", "label": "BogstiltHD2D", "no_box": false, "no_poly": false },
 		{ "path": "res://scenes/overworld/ashcradle.tscn", "shot": "18_ashcradle_hd2d.png", "label": "AshcradleHD2D", "no_box": false, "no_poly": false },

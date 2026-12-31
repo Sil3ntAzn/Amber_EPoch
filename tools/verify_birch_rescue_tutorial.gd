@@ -94,7 +94,7 @@ func _run() -> void:
 	_assert_ok(
 		birch_3d != null and birch_3d.visible and prof_bb != null and chaser_sp != null
 		and chaser_sp.texture != null and chaser_sp.texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST,
-		"Post-starter Route 1: 3D HD-2D Prof. Von Valencius + crisp NEAREST chasing Velorix mounted"
+		"Post-starter Route 1: 3D HD-2D Prof. von Valencius + crisp NEAREST chasing Velorix mounted"
 	)
 
 	# Verify FromBasaltHaven spawn (384, 512) does NOT prematurely fire on frame 0 before walking north!
@@ -105,7 +105,7 @@ func _run() -> void:
 	var prof_moved := birch.prof_2d_pos.distance_to(prof_pos_a) > 0.5
 	var chaser_moved := birch.chaser_2d_pos.distance_to(chaser_pos_a) > 0.5
 	_assert_ok(p0.distance_to(Vector2(384.0, 512.0)) < 4.0 and not birch._is_running, "FromBasaltHaven spawn (384, 512) stays clean before player steps north")
-	_assert_ok(prof_moved and chaser_moved, "Live chase animation moves BOTH Prof. Von Valencius & wild Velorix every frame")
+	_assert_ok(prof_moved and chaser_moved, "Live chase animation moves BOTH Prof. von Valencius & wild Velorix every frame")
 
 	await _save_shot("birch_01_route1_chase.png")
 
@@ -242,7 +242,7 @@ func _run() -> void:
 	_assert_ok(GameState.bag.amber_orb == orbs_before - 1 and GameState.bag.potion == pots_before, "No extra Scout supplies before the lab")
 	_assert_ok(
 		str(post_dlg.get("cutscene_id", "")) == "route1_birch_rescue_post_battle"
-		and post_dlg.get("speaker") == "Prof. Von Valencius"
+		and post_dlg.get("speaker") == "Prof. von Valencius"
 		and post_dlg.get("post_dialogue_transition_spawn") == "PostRescueLabReturn"
 		and post_dlg.get("post_dialogue_transition_scene") == "res://overworld/valencius_lab_interior.tscn"
 		and post_dlg.lines.size() >= 2,

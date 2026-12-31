@@ -185,9 +185,9 @@ func is_cleared() -> bool:
 func _get_locked_hint() -> String:
 	match obstacle_kind:
 		"boulder":
-			return "A Cracked Basalt Boulder blocks the path. Clear Apex Trial #1 or bring a Smash-capable partner!"
+			return "A Cracked Basalt Boulder blocks the path. Clear Warden Trial #1 or bring a Smash-capable partner!"
 		"vines":
-			return "Tangled Prehistoric Vines block the path. Clear Apex Trial #1 or bring a Cut-capable partner!"
+			return "Tangled Prehistoric Vines block the path. Clear Warden Trial #1 or bring a Cut-capable partner!"
 		"stream":
 			return "A Shallow Amber Stream blocks the trail. Earn 2 Badges or bring a Water/Flying partner to cross!"
 		"mud_slope":

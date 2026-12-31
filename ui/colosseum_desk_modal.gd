@@ -162,7 +162,7 @@ func _build_ui() -> void:
 		_bracket_box.add_child(desc)
 
 		var seeds := Label.new()
-		seeds.text = "BRACKET SEEDS:  [YOU] vs Seed #2  |  Warden Taro vs Mirei  |  Kael vs Soren  |  Vex vs Draka"
+		seeds.text = "BRACKET SEEDS:  [YOU] vs Seed #2  |  Warden Monty vs Winnie  |  Briggs vs Agatha  |  Rory vs Ramona"
 		seeds.add_theme_font_override("font", fnt)
 		seeds.add_theme_font_size_override("font_size", 5)
 		seeds.add_theme_color_override("font_color", Color("#63E2FF"))

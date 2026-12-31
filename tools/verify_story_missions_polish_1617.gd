@@ -74,9 +74,9 @@ func _run_all() -> void:
 	var legacy_hits: Array[String] = []
 	for lp in ["res://data/gyms_elite4_champion.json", "res://data/mesozoic_dex_151.json", "res://data/pangea_region_map.json", "res://overworld/living_towns_populator.gd", "res://data/world_progression.json"]:
 		var txt := FileAccess.get_file_as_string(lp)
-		if txt.contains("Dr. Vesper") or txt.contains("Rival Rowan") or txt.contains("master_amber_orb"):
+		if txt.contains("Dr. March") or txt.contains("Rival Rowan") or txt.contains("master_amber_orb"):
 			legacy_hits.append(lp)
-	_chk("2b. Zero legacy Dr. Vesper / Rival Rowan / master_amber_orb leftovers", legacy_hits.is_empty(), str(legacy_hits))
+	_chk("2b. Zero legacy Dr. March / Rival Rowan / master_amber_orb leftovers", legacy_hits.is_empty(), str(legacy_hits))
 
 	# 3. WorldProgression all 22 town quests (storage_box fusion fix, total_fusions_created, paleo bike, watering pail, master_ball)
 	GameState.reset_for_new_game(false, "")
@@ -203,7 +203,7 @@ func _run_all() -> void:
 	GameState.relic_shards = 0
 
 	# 7a. Fractured Sky Radio (fast_mode = true!)
-	_chk("7a. Post-Act 3 enables Prof. Von Valencius field radio call", SideStoryManager.can_trigger_postgame_ginkgo_radio())
+	_chk("7a. Post-Act 3 enables Prof. von Valencius field radio call", SideStoryManager.can_trigger_postgame_ginkgo_radio())
 	var radio_res := await SideStoryManager.try_trigger_fractured_sky_radio(self, { "fast_mode": true, "line_hold_sec": 0.02 })
 	_chk("7b. Fractured Sky field radio advances to Step 1 without hanging", bool(radio_res.get("ok", false)) and SideStoryManager.get_step(SideStoryManager.STORY_FRACTURED_SKY) == 1)
 
@@ -220,7 +220,7 @@ func _run_all() -> void:
 		SideStoryManager.on_battle_concluded({ "enemy_species_id": ub_sp, "rift_source": "ultra_rift" }, "caught")
 	var vex_pending := SideStoryManager.has_pending_vex_poipole_dialogue()
 	var vex_lines := SideStoryManager.consume_pending_vex_poipole_dialogue()
-	_chk("7c. 3 Ultra Rift breaches advance Fractured Sky to Step 2, gift Poipole & queue Vex dialogue",
+	_chk("7c. 3 Ultra Rift breaches advance Fractured Sky to Step 2, gift Poipole & queue Rory dialogue",
 		SideStoryManager.get_step(SideStoryManager.STORY_FRACTURED_SKY) == 2 and vex_pending and not vex_lines.is_empty() and not SideStoryManager.has_pending_vex_poipole_dialogue()
 	)
 	var guzz_start := obs.trigger_guzzlord_summit_encounter(false, false)
@@ -242,7 +242,7 @@ func _run_all() -> void:
 	# 7g. Echoes of the Accord: Orin dispatch -> 3 calibrations -> Eternatus -> Pending Climax Cutscene + Corrupted Rift!
 	GameState.grant_accord_fusion_seal("accord_seal_zekyushiram", false)
 	var orin_disp := SideStoryManager.trigger_orin_museum_dispatch(false, false)
-	_chk("7g. Archivist Orin Museum Dispatch starts Echoes of the Accord (Step 1)", bool(orin_disp.get("ok", false)) and SideStoryManager.get_step(SideStoryManager.STORY_ECHOES_ACCORD) == 1)
+	_chk("7g. Archivist Basil Museum Dispatch starts Echoes of the Accord (Step 1)", bool(orin_disp.get("ok", false)) and SideStoryManager.get_step(SideStoryManager.STORY_ECHOES_ACCORD) == 1)
 
 	var oss_ps := load("res://scenes/pois/ObsidianOssuary.tscn") as PackedScene
 	var oss: ObsidianOssuary = oss_ps.instantiate() as ObsidianOssuary
@@ -252,7 +252,7 @@ func _run_all() -> void:
 		await get_tree().process_frame
 	for tid in ["tectonic_rift", "sky_storm_rift", "sylvan_guardian_rift"]:
 		oss.run_orin_tier_calibration(tid, false)
-	_chk("7h. 3 Orin calibrations unlock Cosmic & Crown Rift (Step 3)", SideStoryManager.is_rift_tier_unlocked("cosmic_crown_rift") and SideStoryManager.get_step(SideStoryManager.STORY_ECHOES_ACCORD) == 3)
+	_chk("7h. 3 Basil calibrations unlock Cosmic & Crown Rift (Step 3)", SideStoryManager.is_rift_tier_unlocked("cosmic_crown_rift") and SideStoryManager.get_step(SideStoryManager.STORY_ECHOES_ACCORD) == 3)
 	var shards_pre_et := GameState.relic_shards
 	SideStoryManager.on_battle_concluded({ "enemy_species_id": "eternatus", "rift_source": "chrono_rift" }, "victory")
 	var shards_post_et := GameState.relic_shards

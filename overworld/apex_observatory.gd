@@ -1,15 +1,15 @@
 class_name ApexObservatory
 extends BuildingInterior
 
-## Gen 5 Paleo-Tech Apex Observatory Summit & Champion Vex Twist Sequence.
+## Gen 5 Paleo-Tech Apex Observatory Summit & Champion Rory Twist Sequence.
 ## 1. Panoramic storm-glass overlook + smoking battle-scarred arena floor.
 ## 2. Stepping onto the observatory trigger locks movement, pans Camera2D to
-##    Grand Warden Aurelius (3-line reveal: Rival Vex claimed the Prime Sovereign throne),
-##    steps Rival Vex forward from the overlook, and fires the Champion VS flash banner.
-## 3. Dynamically builds Champion Vex's 6-creature roster around his evolved
+##    Grand Warden Ernest (3-line reveal: Rival Rory claimed the Epoch Champion throne),
+##    steps Rival Rory forward from the overlook, and fires the Champion VS flash banner.
+## 3. Dynamically builds Champion Rory's 6-creature roster around his evolved
 ##    GameState.rival_starter_id (holding amber_heart Primal Awakening catalyst)
 ##    + a high-level revived Fossil counterpart, passing hazard_preset_id = "tri_era_conduit_shift".
-## 4. On defeating Vex, calls GameState.complete_champion_run() and opens HallOfEpochsPopup.
+## 4. On defeating Rory, calls GameState.complete_champion_run() and opens HallOfEpochsPopup.
 
 signal twist_cutscene_started
 signal twist_beat_shown(speaker: String, line: String)
@@ -18,14 +18,14 @@ signal champion_ceremony_opened(popup: HallOfEpochsPopup, completion_result: Dic
 
 const AURELIUS_REVEAL_LINES: Array[String] = [
 	"Look at the scorched conduits around us. The smoke hasn't even cleared.",
-	"Minutes ago, your rival Vex stood where you stand—and defeated me cleanly.",
-	"For the first time since the caldera incident, Vex didn't fight out of anger. They fought for a future worth keeping.",
+	"Minutes ago, your rival Rory stood where you stand—and defeated me cleanly.",
+	"For the first time since the caldera incident, Rory didn't fight out of anger. They fought for a future worth keeping.",
 ]
 
 const VEX_FINAL_LINES: Array[String] = [
-	"Late as ever. While you were still climbing the Epoch Council steps, I claimed the Prime Sovereign throne cleanly.",
-	"Watching you shatter Vespera's Chimera proved one thing: stagnation is for museum pieces—only living evolution writes the fossil record.",
-	"Prime Sovereign to challenger—show me if you've actually earned the right to share my epoch!",
+	"Late as ever. While you were still climbing the Epoch Council steps, I claimed the Epoch Champion throne cleanly.",
+	"Watching you shatter March's Chimera proved one thing: stagnation is for museum pieces—only living evolution writes the fossil record.",
+	"Epoch Champion to challenger—show me if you've actually earned the right to share my epoch!",
 ]
 
 @export_group("Observatory Flow")
@@ -116,23 +116,23 @@ func _populate_preset_contents() -> void:
 	scorched.z_index = -2
 	summit.add_child(scorched)
 
-	# 2. Grand Warden Aurelius beside the smoking arena
+	# 2. Grand Warden Ernest beside the smoking arena
 	aurelius_actor = _ObservatoryActor.new()
 	aurelius_actor.name = "GrandWardenAurelius"
 	aurelius_actor.role_id = "aurelius"
 	aurelius_actor.coat_color = Color(0.92, 0.88, 0.78)
 	aurelius_actor.trim_color = Color(1.0, 0.78, 0.24)
-	aurelius_actor.tag_text = "AURELIUS"
+	aurelius_actor.tag_text = "ERNEST"
 	aurelius_actor.position = Vector2(-56.0, -44.0)
 	summit.add_child(aurelius_actor)
 
-	# 3. Champion Rival Vex standing at the panoramic northern overlook
+	# 3. Champion Rival Rory standing at the panoramic northern overlook
 	champion_vex_actor = _ObservatoryActor.new()
 	champion_vex_actor.name = "ChampionRivalVex"
 	champion_vex_actor.role_id = "vex"
 	champion_vex_actor.coat_color = Color(0.14, 0.18, 0.28)
 	champion_vex_actor.trim_color = Color(1.0, 0.42, 0.20)
-	champion_vex_actor.tag_text = (GameState.get_rival_name() if GameState != null else "Vex").to_upper()
+	champion_vex_actor.tag_text = (GameState.get_rival_name() if GameState != null else "Rory").to_upper()
 	champion_vex_actor.position = Vector2(0.0, -96.0)
 	summit.add_child(champion_vex_actor)
 
@@ -269,7 +269,7 @@ func start_twist_cutscene() -> Dictionary:
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
 
-	# 1. Pan Camera2D smoothly toward Grand Warden Aurelius beside the smoking arena
+	# 1. Pan Camera2D smoothly toward Grand Warden Ernest beside the smoking arena
 	var orig_cam_offset := active_camera.offset if is_instance_valid(active_camera) else Vector2.ZERO
 	if is_instance_valid(active_camera) and is_instance_valid(aurelius_actor) and is_instance_valid(player):
 		var target_offset := (aurelius_actor.global_position - player.global_position) * 0.55
@@ -277,14 +277,14 @@ func start_twist_cutscene() -> Dictionary:
 		pan_tw.tween_property(active_camera, "offset", target_offset, maxf(0.10, cutscene_step_delay)).set_trans(Tween.TRANS_SINE)
 		await pan_tw.finished
 
-	# 2. Grand Warden Aurelius delivers the 3-line twist reveal
+	# 2. Grand Warden Ernest delivers the 3-line twist reveal
 	if is_instance_valid(_dialogue_layer):
 		_dialogue_layer.visible = true
 	_dialogue_panel.visible = true
 	for line_txt in AURELIUS_REVEAL_LINES:
-		await _show_cutscene_line("GRAND WARDEN AURELIUS", line_txt, Color(1.0, 0.82, 0.26))
+		await _show_cutscene_line("GRAND WARDEN ERNEST", line_txt, Color(1.0, 0.82, 0.26))
 
-	# 3. Rival Vex steps forward dramatically from the panoramic overlook
+	# 3. Rival Rory steps forward dramatically from the panoramic overlook
 	BattleSFX.play_cue("glitch", self)
 	if is_instance_valid(champion_vex_actor):
 		var step_tw := create_tween()
@@ -294,7 +294,7 @@ func start_twist_cutscene() -> Dictionary:
 		await step_tw.finished
 
 	for line_txt in VEX_FINAL_LINES:
-		await _show_cutscene_line("CHAMPION VEX", line_txt, Color(1.0, 0.44, 0.22))
+		await _show_cutscene_line("CHAMPION RORY", line_txt, Color(1.0, 0.44, 0.22))
 
 	_dialogue_panel.visible = false
 	if is_instance_valid(_dialogue_layer):
@@ -307,7 +307,7 @@ func start_twist_cutscene() -> Dictionary:
 	# 4. Champion VS Flash Banner
 	BattleSFX.play_cue("evolve", self)
 	_vs_flash = EpochCouncilChamber._DiagonalVSBanner.new()
-	_vs_flash.setup("VS  PRIME SOVEREIGN %s" % (GameState.get_rival_name() if GameState != null else "Vex").to_upper(), "TRI-ERA CONDUIT SHIFT", Color(1.0, 0.46, 0.18), pixel_font)
+	_vs_flash.setup("VS  EPOCH CHAMPION %s" % (GameState.get_rival_name() if GameState != null else "Rory").to_upper(), "TRI-ERA CONDUIT SHIFT", Color(1.0, 0.46, 0.18), pixel_font)
 	add_child(_vs_flash)
 	if is_inside_tree() and get_tree() != null:
 		await get_tree().create_timer(maxf(0.12, vs_banner_duration)).timeout
@@ -315,13 +315,13 @@ func start_twist_cutscene() -> Dictionary:
 		_vs_flash.queue_free()
 		_vs_flash = null
 
-	# 5. Build Champion Vex 6-creature dynamic roster & launch BattleArena
+	# 5. Build Champion Rory 6-creature dynamic roster & launch BattleArena
 	GameState.active_trial_id = "champion_vex"
 	var ctx: Dictionary = {
 		"mode": "trainer",
 		"is_champion_battle": true,
 		"trainer_id": "champion_vex",
-		"trainer_name": "Champion %s" % (GameState.get_rival_name() if GameState != null else "Vex"),
+		"trainer_name": "Champion %s" % (GameState.get_rival_name() if GameState != null else "Rory"),
 		"party_roster": build_champion_vex_roster(),
 		"hazard_preset_id": "tri_era_conduit_shift",
 		"ai_profile": "kaelen_rush_multihit",
@@ -471,7 +471,7 @@ class _SmokingArenaFloor extends Node2D:
 		draw_circle(Vector2.ZERO, 54.0, Color(0.09, 0.10, 0.14, 0.85))
 		draw_arc(Vector2.ZERO, 54.0, 0.0, TAU, 40, Color(1.0, 0.76, 0.24, 0.78 * pulse), 2.5)
 		draw_arc(Vector2.ZERO, 42.0, _t * 0.8, _t * 0.8 + TAU * 0.65, 32, Color(0.20, 0.94, 1.0, 0.65), 1.5)
-		# Charred scorch fissures from Vex's battle with Aurelius
+		# Charred scorch fissures from Rory's battle with Ernest
 		draw_line(Vector2(-26.0, -12.0), Vector2(18.0, 14.0), Color(0.03, 0.03, 0.05, 0.85), 3.0)
 		draw_line(Vector2(22.0, -16.0), Vector2(-14.0, 16.0), Color(1.0, 0.44, 0.16, 0.45 * pulse), 1.5)
 

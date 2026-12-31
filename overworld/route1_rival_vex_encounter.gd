@@ -1,18 +1,18 @@
 class_name Route1RivalVexEncounter
 extends StaticBody2D
 
-## One-time Rival Vex Northern Exit Encounter on Route 1 — Cycad Trail
+## One-time Rival Rory Northern Exit Encounter on Route 1 — Cycad Trail
 ## (res://overworld/route1_rival_vex_encounter.gd).
 ##
 ## Strictly gated:
 ##  - ONLY active on Route 1 (`route_1`) when StoryFlags.HAS_STARTER == true
 ##    AND StoryFlags.ACT1_VEX_ROUTE1_EXIT == false AND not trainer defeated.
-##  - Dynamically brings Vex's type-advantaged starter against the player's starter
+##  - Dynamically brings Rory's type-advantaged starter against the player's starter
 ##    (Kindlony -> Finnyx, Finnyx -> Cycylo, Cycylo -> Kindlony) at Lv. 7.
 ##  - Triggered via sightline Area2D across the northern exit road OR `[E]` interact.
 ##  - Uses manual-advance Obsidian/Amber dialogue (zero auto-skip!) -> 1v1 natural-arena
 ##    PB Ranked battle (show_spectators = false) -> post-battle heal & banter beat
-##    restoring party HP and unlocking the road north to Ochrebasin!
+##    restoring party HP and unlocking the road north to Ochre Town!
 
 signal encounter_started
 signal battle_launched(battle_context: Dictionary)
@@ -84,7 +84,7 @@ func is_encounter_active() -> bool:
 
 
 func get_interact_prompt() -> String:
-	var rname := GameState.get_rival_name() if GameState != null else "Vex"
+	var rname := GameState.get_rival_name() if GameState != null else "Rory"
 	return "Talk to Rival %s" % rname
 
 
@@ -160,7 +160,7 @@ func _physics_process(_delta: float) -> void:
 				if not pl.movement_locked:
 					trigger_encounter(pl)
 					return
-	# Wall-to-wall northern exit horizon check so players cannot skirt the cliff trees past Vex
+	# Wall-to-wall northern exit horizon check so players cannot skirt the cliff trees past Rory
 	if is_inside_tree() and get_tree() != null:
 		for node in get_tree().get_nodes_in_group("player"):
 			if node is OverworldPlayer:
@@ -215,7 +215,7 @@ func trigger_encounter(player: OverworldPlayer = null) -> Dictionary:
 
 
 func _walk_up_to_player_then_open_dialogue() -> void:
-	# Pop classic '!' emote over the player & smoothly walk Rival Vex up to face them!
+	# Pop classic '!' emote over the player & smoothly walk Rival Rory up to face them!
 	if is_instance_valid(_active_player) and is_inside_tree():
 		var z: Node = get_parent()
 		while z != null and not (z is OverworldZone2D):
@@ -275,12 +275,12 @@ func _build_dialogue_lines() -> void:
 	var vex_name: String = vex_sp.capitalize()
 	_lines = [
 		{
-			"speaker": "Rival Vex",
+			"speaker": "Rival Rory",
 			"accent": Color("#FFB84D"),
-			"text": "Still crawling through Cycad Trail, %s? I've already charted the ridge into Ochrebasin while you were busy chasing bugs." % p_name,
+			"text": "Still crawling through Cycad Trail, %s? I've already charted the ridge into Ochre Town while you were busy chasing bugs." % p_name,
 		},
 		{
-			"speaker": "Rival Vex",
+			"speaker": "Rival Rory",
 			"accent": Color("#FF8E3C"),
 			"text": "My %s just mastered its first elemental surge. Step up—let's see if you're actually Trial-worthy or just more Triassic fossil-bait!" % vex_name,
 		},
@@ -297,7 +297,7 @@ func build_battle_context() -> Dictionary:
 	return {
 		"mode": "trainer",
 		"trainer_id": TRAINER_ID,
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"boss_id": "rival_vex",
 		"vex_counter_starter": vex_sp,
 		"ai_archetype": "aggressive",
@@ -317,7 +317,7 @@ func build_battle_context() -> Dictionary:
 
 
 func complete_post_battle_heal_banter(auto_save: bool = false) -> Dictionary:
-	## Helper invoked after Vex is defeated on Route 1 (also mirrored in GameState.record_battle_outcome).
+	## Helper invoked after Rory is defeated on Route 1 (also mirrored in GameState.record_battle_outcome).
 	if GameState == null:
 		return { "ok": false }
 	GameState.mark_trainer_defeated(TRAINER_ID, false)
@@ -429,7 +429,7 @@ func _display_current_line() -> void:
 	if _line_idx < 0 or _line_idx >= _lines.size() or not is_instance_valid(_body_lbl):
 		return
 	var entry: Dictionary = _lines[_line_idx]
-	var raw_spk := str(entry.get("speaker", "RIVAL VEX"))
+	var raw_spk := str(entry.get("speaker", "RIVAL RORY"))
 	_speaker_lbl.text = (GameState.format_story_text(raw_spk) if GameState != null else raw_spk).to_upper()
 	_speaker_lbl.add_theme_color_override("font_color", entry.get("accent", Color("#FFB84D")) as Color)
 	var raw_txt := str(entry.get("text", ""))

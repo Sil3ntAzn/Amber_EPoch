@@ -136,7 +136,7 @@ func _run_phase4_checks() -> void:
 		"is_trainer": true,
 		"is_rival_battle": true,
 		"trainer_id": "rival_vex_route1",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"habitat_id": "cycad_trail",
 		"roster": [{ "species_id": "finnyx", "level": 14 }],
 	}

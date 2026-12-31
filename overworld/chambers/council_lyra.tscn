@@ -5,7 +5,7 @@
 [node name="CouncilLyraChamber" type="Node2D"]
 script = ExtResource("1_chamber")
 councilor_id = "lyra"
-councilor_name = "Councilor Lyra"
+councilor_name = "Councilor Pearl Okafor"
 era_title = "JURASSIC SYLVAN"
 hazard_preset_id = "canopy_spores"
 ai_profile = "lyra_decoy_perish"

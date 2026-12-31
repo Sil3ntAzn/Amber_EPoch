@@ -75,7 +75,7 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 			AudioManager.play_ui_sfx("confirm")
 		lines = PackedStringArray([
 			"Tap [B] outdoors to hop on your Paleo-Bicycle, and hit [SPACE] to bunny-hop over rough terrain!",
-			"Just remember Prof. Von Valencius's rule—no cycling indoors!",
+			"Just remember Prof. von Valencius's rule—no cycling indoors!",
 		])
 
 	if gifted:

@@ -1,10 +1,10 @@
 class_name SyndicateEventTrigger
 extends Area2D
 
-## Reusable Gen 5 Paleo-Tech Overworld Story Event & Syndicate Boss Trigger.
+## Reusable Gen 5 Paleo-Tech Overworld Story Event & Society Boss Trigger.
 ## Auto-frees on _ready() if event_flag_to_set is already cleared in GameState.
 ## Plays a storm-glass comms/dialogue sequence when OverworldPlayer enters, then
-## optionally launches BattleArena against Admin Korr, Admin Sera, or Director Vespera
+## optionally launches BattleArena against Foreman Angus, Dr. Webb, or Dr. March
 ## with their signature tactical AI archetype and arena hazard preset.
 
 signal event_started(event_flag: String)
@@ -14,21 +14,21 @@ signal event_completed(event_flag: String)
 
 const BOSS_ARCHETYPES: Dictionary = {
 	"admin_korr": {
-		"display_name": "Admin Korr",
+		"display_name": "Foreman Angus",
 		"ai_archetype": "substitute_protect_wall",
 		"accent": Color(0.96, 0.62, 0.22),
 		"default_hazard": "tectonic_pulses",
 		"prize_money": 1800,
 	},
 	"admin_sera": {
-		"display_name": "Admin Sera",
+		"display_name": "Dr. Webb",
 		"ai_archetype": "taunt_trap_perish_sound",
 		"accent": Color(0.84, 0.40, 1.0),
 		"default_hazard": "storm_conduits",
 		"prize_money": 2200,
 	},
 	"director_vespera": {
-		"display_name": "Director Vespera",
+		"display_name": "Dr. March",
 		"ai_archetype": "haze_baton_overclock",
 		"accent": Color(1.0, 0.30, 0.34),
 		"default_hazard": "storm_conduits",
@@ -116,7 +116,7 @@ func are_requirements_met() -> bool:
 
 	var z_id := _resolve_parent_zone_id()
 	if is_syndicate_villain_event:
-		# Strict zone + StoryFlag gate: Amber Syndicate cutscenes NEVER fire in starter town/lab
+		# Strict zone + StoryFlag gate: Preservation Society cutscenes NEVER fire in starter town/lab
 		# and require HAS_STARTER, DEFEATED_VEX_R1, and REACHED_SYNDICATE_ZONE!
 		if GameState.is_safe_starter_zone(z_id):
 			return false
@@ -348,7 +348,7 @@ func build_boss_roster() -> Array[Dictionary]:
 
 func build_boss_battle_context() -> Dictionary:
 	var meta: Dictionary = BOSS_ARCHETYPES.get(boss_id, {
-		"display_name": "Obsidian Syndicate",
+		"display_name": "Preservation Society",
 		"ai_archetype": "balanced",
 		"default_hazard": "",
 		"prize_money": 800,

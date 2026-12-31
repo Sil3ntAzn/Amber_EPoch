@@ -1,9 +1,9 @@
 class_name AshcradleFoundry
 extends LandmarkStageBase
 
-## Act 2 — Ashcradle Geothermal Foundry (res://scenes/landmarks/AshcradleFoundry.tscn).
-## Team Talon's fortified magma-vent stronghold combining 3 PressureValve steam vents and
-## 2 AmberLaserBarrier security switches leading to a mid-story Admin Sera raid to rescue
+## Act 2 — Kilnwick Geothermal Foundry (res://scenes/landmarks/AshcradleFoundry.tscn).
+## Preservation Society's fortified magma-vent stronghold combining 3 PressureValve steam vents and
+## 2 AmberLaserBarrier security switches leading to a mid-story Dr. Webb raid to rescue
 ## captured Kindle Isles Apexes!
 
 signal foundry_security_breached
@@ -21,8 +21,8 @@ var _admin_sera_sprite: Sprite3D = null
 
 func _ready() -> void:
 	landmark_id = "ashcradle_foundry"
-	landmark_title = "ASHCRADLE GEOTHERMAL FOUNDRY"
-	landmark_subtitle = "OBSIDIAN SYNDICATE MAGMA STRONGHOLD"
+	landmark_title = "KILNWICK GEOTHERMAL FOUNDRY"
+	landmark_subtitle = "PRESERVATION SOCIETY MAGMA STRONGHOLD"
 	super._ready()
 	if QuestManager != null:
 		apexes_rescued = bool(QuestManager.get_poi_flag("ashcradle_apexes_rescued", false))
@@ -41,7 +41,7 @@ func _refresh_foundry_hint_bar() -> void:
 	elif open_b < laser_barriers.size():
 		add_action_hint_bar("[E] VENT PRESSURE VALVE (%d/2 GRIDS)  ·  [T] LOOT  ·  [ESC] EXIT" % open_b)
 	elif SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() < 2:
-		add_action_hint_bar("[E] CONFRONT KAEL & ADMIN PETRA  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] CONFRONT BRIGGS & EXCAVATOR DOT  ·  [T] LOOT  ·  [ESC] EXIT")
 	elif not apexes_rescued:
 		add_action_hint_bar("[E] RESCUE CAPTURED APEXES  ·  [T] LOOT  ·  [ESC] EXIT")
 	else:
@@ -132,11 +132,11 @@ func _build_landmark_geometry() -> void:
 	_captured_apex_sprites.append(spawn_creature_3d("ashenmaw", Vector3(-2.6, 0.28, -5.6), 1.85, false, false, 0.04))
 	_captured_apex_sprites.append(spawn_creature_3d("pyrodon", Vector3(2.6, 0.28, -5.6), 1.85, false, true, 0.04))
 
-	# Dormant Amber-Lift #2 (Ochre Basin <-> Ashcradle shortcut)
+	# Dormant Amber-Lift #2 (Ochre Town <-> Kilnwick shortcut)
 	amber_lift = DormantAmberLift.new()
 	amber_lift.name = "LiftOchreAshcradle"
 	amber_lift.lift_id = "lift_ochre_ashcradle"
-	amber_lift.display_name = "Ochre–Ashcradle Magma Lift"
+	amber_lift.display_name = "Ochre–Kilnwick Magma Lift"
 	amber_lift.destination_zone_id = "ochrebasin"
 	amber_lift.position = Vector3(5.6, 0.0, 4.0)
 	stage_root.add_child(amber_lift)
@@ -147,7 +147,7 @@ func _build_landmark_geometry() -> void:
 	# Overworld Relic Chest: Charred Relic on the east geothermal catwalk terrace!
 	spawn_relic_chest("charred_relic", "chest_ashcradle_charred_relic", Vector3(3.4, 0.0, 4.2))
 
-	# Actors: Player + Obsidian Syndicate Act 2 Staging (Director Kael beside Rift-Capacitor Hologram + Admin Petra + 2 Foundry Grunts!)
+	# Actors: Player + Preservation Society Act 2 Staging (Chief Engineer Briggs beside Grand Synchronizer Hologram + Excavator Dot + 2 Foundry Grunts!)
 	spawn_player_at(Vector3(0.0, 0.0, 4.4), 3)
 	_admin_sera_sprite = spawn_character_3d("admin_petra", Vector3(0.0, 0.0, -4.2), 0, 1.54)
 	if SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() <= 1:
@@ -203,7 +203,7 @@ func get_disabled_barrier_count() -> int:
 
 func trigger_admin_sera_rescue_battle(do_scene_change: bool = false) -> Dictionary:
 	show_bronze_dialogue(
-		"ADMIN SERA",
+		"DR. WEBB",
 		"[APEX CONTAINMENT BAY]",
 		"You vented the boilers AND killed the amber laser grid?! You're not freeing these Apexes while I'm standing!"
 	)
@@ -211,7 +211,7 @@ func trigger_admin_sera_rescue_battle(do_scene_change: bool = false) -> Dictiona
 		"mode": "trainer",
 		"is_trainer_battle": true,
 		"trainer_id": "talon_admin_sera_foundry",
-		"trainer_name": "Obsidian Syndicate Admin Sera",
+		"trainer_name": "Preservation Society Dr. Webb",
 		"arena_theme": "volcanic_cavern",
 		"arena_hazard_preset": "caldera_vents",
 		"battle_bgm": "battle_syndicate",
@@ -258,7 +258,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif is_instance_valid(relic_chest) and not relic_chest.is_collected:
 			relic_chest.collect(true)
 		else:
-			show_bronze_dialogue("ASHCRADLE FOUNDRY", "[TREASURE CLEARED]", "Both TM22 Heat Wave and the Charred Relic Chest have been collected.")
+			show_bronze_dialogue("KILNWICK FOUNDRY", "[TREASURE CLEARED]", "Both TM22 Heat Wave and the Charred Relic Chest have been collected.")
 		return
 	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
 	if is_interact:

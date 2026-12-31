@@ -10,7 +10,7 @@ signal lift_unlocked(lift_id: String, destination_zone: String)
 signal lift_ride_requested(lift_id: String, destination_scene: String)
 
 @export var lift_id: String = "lift_basalt_sparkcrag"
-@export var display_name: String = "Basalt–Sparkcrag Thermal Lift"
+@export var display_name: String = "Basalt–Galvona Thermal Lift"
 @export var destination_zone_id: String = "sparkcrag_city"
 @export_file("*.tscn") var destination_scene_path: String = "res://scenes/overworld/sparkcrag_city.tscn"
 

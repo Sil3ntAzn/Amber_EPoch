@@ -1,7 +1,7 @@
 class_name ApexWardenNPC
 extends CharacterBody2D
 
-## Interactable Apex Warden boss placed at the northern pedestal of each Apex Trial Arena.
+## Interactable Warden boss placed at the northern pedestal of each Warden Trial Arena.
 ## Supports progression gating (required_previous_trial_id), Gen 5 challenge title banner,
 ## BattleArena launch with trial hazard preset, automatic first-clear EmblemRewardPopup on
 ## victory return, and scaled REMATCH? YES/NO prompts after clearing.
@@ -15,7 +15,7 @@ signal emblem_ceremony_opened(reward_payload: Dictionary)
 @export var required_previous_trial_id: String = ""
 @export var warden_roster: Array[Dictionary] = []
 @export var pre_battle_lines: PackedStringArray = PackedStringArray([
-	"Welcome to my Apex Trial! Show me the bond between you and your partner!",
+	"Welcome to my Warden Trial! Show me the bond between you and your partner!",
 ])
 @export var victory_lines: PackedStringArray = PackedStringArray([
 	"Magnificent battle! You have proven yourself worthy of this Apex Emblem!",
@@ -85,7 +85,7 @@ func interact(player: OverworldPlayer = null) -> void:
 	if not required_previous_trial_id.strip_edges().is_empty() and not GameState.is_trial_cleared(required_previous_trial_id):
 		var prev_meta := GameState.get_trial_data(required_previous_trial_id)
 		var prev_name := str(prev_meta.get("warden_name", required_previous_trial_id))
-		var msg := "Clear %s's Apex Trial first before challenging this Arena!" % prev_name
+		var msg := "Clear %s's Warden Trial first before challenging this Arena!" % prev_name
 		BattleSFX.play_cue("cancel", self)
 		_show_brief_banner("TRIAL LOCKED", msg, Color(1.0, 0.44, 0.34))
 		locked_hint_shown.emit(msg)
@@ -96,11 +96,11 @@ func interact(player: OverworldPlayer = null) -> void:
 		if can_rematch:
 			_open_rematch_prompt()
 		else:
-			var v_line := victory_lines[0] if not victory_lines.is_empty() else "You have already conquered this Apex Trial!"
+			var v_line := victory_lines[0] if not victory_lines.is_empty() else "You have already conquered this Warden Trial!"
 			_show_brief_banner(_get_warden_name().to_upper(), v_line, Color(0.32, 0.94, 0.88))
 		return
 
-	# 3. Launch first-time Apex Trial Challenge
+	# 3. Launch first-time Warden Trial Challenge
 	await _start_trial_challenge(false)
 
 
@@ -324,7 +324,7 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 
 func _get_warden_name() -> String:
 	var meta := GameState.get_trial_data(trial_id)
-	return str(meta.get("warden_name", "Warden Taro"))
+	return str(meta.get("warden_name", "Warden Monty"))
 
 
 func _show_brief_banner(title: String, body: String, accent: Color, duration: float = 2.0) -> void:

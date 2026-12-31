@@ -1,13 +1,13 @@
 class_name PaleoBikeQuest
 extends StaticBody2D
 
-## Sparkcrag City — Amber Syndicate Bike Heist Showdown & Quest Coordinator (PaleoBikeQuest.gd).
+## Galvona City — Preservation Society Bike Heist Showdown & Quest Coordinator (PaleoBikeQuest.gd).
 ## Orchestrates the 4-step Relocated Basalt Wheelworks quest in Town #2 (sparkcrag_city.tscn):
 ##  1. 1,000,000G Pitch: Master Cog shows Buy: 1,000,000G / Too Rich For Me! with top-right YOUR GOLD pill (999,999G cap).
-##  2. AmberSyndicateHeist: Two Syndicate Grunts dash in (!), snatch the Amber-Drive Paleo-Bike off the stand,
+##  2. AmberSyndicateHeist: Two Society Grunts dash in (!), snatch the Amber-Drive Paleo-Bike off the stand,
 ##     boast about hauling stolen fossils faster than the Wardens, and sprint east (BIKE_HEIST_ACTIVE = true).
-##  3. Syndicate Showdown (this node at Sparkcrag's east plaza): Cornering the Grunts launches a 1v1 or 2v2
-##     Amber Syndicate Battle with the diagonal-slash VS Portrait Banner & Syndicate BGM. On victory they drop
+##  3. Society Showdown (this node at Galvona's east plaza): Cornering the Grunts launches a 1v1 or 2v2
+##     Preservation Society Battle with the diagonal-slash VS Portrait Banner & Society BGM. On victory they drop
 ##     the stolen Paleo-Bike, deliver their classic retreat line, and dash off-screen (BIKE_RECOVERED = true).
 ##  4. Reward: Returning to Master Cog restores the shop, sets BIKE_HEIST_CLEARED = true & OWN_PALEO_BIKE = true,
 ##     plays the Key Item Fanfare, and gifts the Paleo-Bike ([B] quick-mount, Bike BGM, mud slopes & jump ramps!).
@@ -21,18 +21,18 @@ const INPUT_LOCKOUT_SEC: float = 0.25
 
 const SHOWDOWN_LINES: Array[Dictionary] = [
 	{
-		"speaker": "Obsidian Syndicate Grunt A",
+		"speaker": "Preservation Society Grunt A",
 		"accent": Color("#FF8E3C"),
 		"text": "Whoa—how'd this kid catch up to us on foot?! Grab the PALEO-BIKE handlebars, we're moving the fossils NOW!",
 	},
 	{
-		"speaker": "Obsidian Syndicate Grunt B",
+		"speaker": "Preservation Society Grunt B",
 		"accent": Color("#FFB84D"),
-		"text": "Forget running! One quick thrashing and this ₽1,000,000 ride is Obsidian Syndicate property for good!",
+		"text": "Forget running! One quick thrashing and this ₽1,000,000 ride is Preservation Society property for good!",
 	},
 ]
 
-const RETREAT_LINE: String = "Tch—fine, keep the scrap heap! You haven't seen the last of the Obsidian Syndicate!"
+const RETREAT_LINE: String = "Tch—fine, keep the scrap heap! You haven't seen the last of the Preservation Society!"
 
 @export var allowed_zone_id: String = "fernhollow"
 @export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
@@ -96,7 +96,7 @@ func are_requirements_met() -> bool:
 	if GameState == null:
 		return false
 	var z_id := _resolve_parent_zone_id()
-	# Strictly place the Paleo-Bike Syndicate Heist in Fernhollow (Trial #2 hub) — NEVER in Ochrebasin (Trial #1) or starter zones!
+	# Strictly place the Paleo-Bike Society Heist in Fernhollow (Trial #2 hub) — NEVER in Ochre Town (Trial #1) or starter zones!
 	if z_id == "ochrebasin" or GameState.is_safe_starter_zone(z_id):
 		return false
 	if z_id != allowed_zone_id.strip_edges().to_lower():
@@ -241,8 +241,8 @@ func _count_healthy_player_party() -> int:
 
 
 func build_battle_context() -> Dictionary:
-	## Builds a 2v2 Doubles Amber Syndicate showdown if player has >=2 healthy fighters, else 1v1 Singles!
-	## Uses diagonal-slash VS Portrait Banner ("AMBER SYNDICATE") and Syndicate BGM.
+	## Builds a 2v2 Doubles Preservation Society showdown if player has >=2 healthy fighters, else 1v1 Singles!
+	## Uses diagonal-slash VS Portrait Banner ("PRESERVATION SOCIETY") and Society BGM.
 	PortedDexLoader.ensure_loaded()
 	var use_doubles: bool = _count_healthy_player_party() >= 2
 	var m1 := GameState.create_creature("houndour", 10, "jolly")
@@ -252,7 +252,7 @@ func build_battle_context() -> Dictionary:
 	return {
 		"mode": "trainer",
 		"trainer_id": TRAINER_ID,
-		"trainer_name": "Obsidian Syndicate Grunts",
+		"trainer_name": "Preservation Society Grunts",
 		"boss_id": "syndicate_grunt",
 		"is_syndicate_encounter": true,
 		"ai_archetype": "aggressive",
@@ -324,7 +324,7 @@ func _display_current_line() -> void:
 		return
 	var entry: Dictionary = SHOWDOWN_LINES[_line_idx]
 	if is_instance_valid(_speaker_lbl):
-		_speaker_lbl.text = "%s  •  OBSIDIAN SYNDICATE" % str(entry.get("speaker", "Syndicate Grunt")).to_upper()
+		_speaker_lbl.text = "%s  •  PRESERVATION SOCIETY" % str(entry.get("speaker", "Society Grunt")).to_upper()
 		_speaker_lbl.add_theme_color_override("font_color", entry.get("accent", Color("#FF8E3C")) as Color)
 	var txt := str(entry.get("text", ""))
 	_body_lbl.text = txt

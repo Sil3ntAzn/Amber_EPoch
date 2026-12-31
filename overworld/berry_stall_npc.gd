@@ -6,7 +6,7 @@ extends StaticBody2D
 ##    2 Oran-Sap Berries, and 1 Sweet Amber-Honey jar!
 ##  - Tabbed amber_hd2d_theme.tres Shop UI:
 ##      * BUY: Always-in-stock berries, Rich Volcanic Mulch, Sweet Amber-Honey,
-##             Apex Trial unlocks (Trial 2/4/6), and Rotating Discounted "Rare Pick"!
+##             Warden Trial unlocks (Trial 2/4/6), and Rotating Discounted "Rare Pick"!
 ##      * SELL / TRADE: Sell surplus berries & Fossilized Sap Chunks (1,200 Cr),
 ##             trade 5 common berries -> 1 Mulch or Honey, or trade 1 Sap Chunk -> any rare berry!
 ##      * BLEND (Amber-Sap Blending): Combine 3 Berries + 1 Sweet Amber-Honey into
@@ -99,7 +99,7 @@ func get_effective_dialogue_id() -> String:
 func _draw() -> void:
 	if not draw_2d_stall:
 		return
-	# Handcrafted pixel-art 2D fallback wooden Berry & Sap Market Stall (for 2D zones like Sparkcrag City!)
+	# Handcrafted pixel-art 2D fallback wooden Berry & Sap Market Stall (for 2D zones like Galvona City!)
 	var ink := Color(0.10, 0.07, 0.05)
 	var wood_dk := Color(0.38, 0.24, 0.14)
 	var wood := Color(0.58, 0.39, 0.22)
@@ -187,7 +187,7 @@ func get_buy_catalog() -> Array[Dictionary]:
 			"unlocked": true,
 		})
 
-	# 2. Progression unlocks tied to cleared Apex Trials
+	# 2. Progression unlocks tied to cleared Warden Trials
 	for entry in PROGRESSION_UNLOCKS:
 		var iid := str(entry["item_id"])
 		var req_t := int(entry["min_trials"])
@@ -197,7 +197,7 @@ func get_buy_catalog() -> Array[Dictionary]:
 			"item_id": iid,
 			"display_name": str(meta.get("display_name", iid)),
 			"price": int(meta.get("price", 1000)),
-			"desc": str(meta.get("desc", "")) if unlocked else ("Unlocks after clearing Apex Trial %d." % req_t),
+			"desc": str(meta.get("desc", "")) if unlocked else ("Unlocks after clearing Warden Trial %d." % req_t),
 			"accent": meta.get("accent", Color(0.98, 0.78, 0.24)) as Color,
 			"tag": "TRIAL %d" % req_t,
 			"unlocked": unlocked,

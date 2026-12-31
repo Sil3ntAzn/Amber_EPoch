@@ -38,15 +38,14 @@ func _chk(cond: bool, msg: String) -> void:
 
 
 func _audit_ui(node: Node) -> Dictionary:
-	var res := { "non_nearest": 0, "flat": 0 }
+	var res := { "bad_filter": 0, "flat": 0 }
 	if node is CanvasItem:
-		var ci := node as CanvasItem
-		if ci.texture_filter in [
-			CanvasItem.TEXTURE_FILTER_LINEAR,
-			CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
-			CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
-		]:
-			res["non_nearest"] = int(res["non_nearest"]) + 1
+		# PixelArtEnforcer uses smooth native text and nearest-neighbor pixel art.
+		var text_only := node is Label or (node is Button and (node as Button).icon == null)
+		var expected := CanvasItem.TEXTURE_FILTER_LINEAR if text_only else CanvasItem.TEXTURE_FILTER_NEAREST
+		if (node as CanvasItem).texture_filter != expected:
+			print("Unexpected filter at ", node.get_path())
+			res["bad_filter"] = int(res["bad_filter"]) + 1
 	if node is Control:
 		var c := node as Control
 		for k in ["panel", "normal", "hover", "pressed", "disabled", "focus"]:
@@ -54,7 +53,7 @@ func _audit_ui(node: Node) -> Dictionary:
 				res["flat"] = int(res["flat"]) + 1
 	for ch in node.get_children():
 		var s := _audit_ui(ch)
-		res["non_nearest"] = int(res["non_nearest"]) + int(s["non_nearest"])
+		res["bad_filter"] = int(res["bad_filter"]) + int(s["bad_filter"])
 		res["flat"] = int(res["flat"]) + int(s["flat"])
 	return res
 
@@ -175,10 +174,10 @@ func _run_all() -> void:
 	_chk(fc_ok, "First-Clear grants Accord Seal + Recipe + Plaque + 50 Relic Shards + 130 BP + Master Ball + 5x Exp. Candy XL + Gold Bottle Cap")
 
 	var first_modal := arena._triple_boss_unlock_modal_layer as SuperbossRewardModal
-	var first_audit := _audit_ui(first_modal) if is_instance_valid(first_modal) else { "non_nearest": 99, "flat": 99 }
+	var first_audit := _audit_ui(first_modal) if is_instance_valid(first_modal) else { "bad_filter": 99, "flat": 99 }
 	var has_seal_banner := is_instance_valid(first_modal) and first_modal.find_child("AccordSealUnlockedBanner", true, false) != null
-	_chk(is_instance_valid(first_modal) and has_seal_banner and int(first_audit["non_nearest"]) == 0 and int(first_audit["flat"]) == 0,
-		"First-Clear displays Carved-Bronze SuperbossRewardModal with AccordSealUnlockedBanner (NEAREST=100%, 0 StyleBoxFlat)")
+	_chk(is_instance_valid(first_modal) and has_seal_banner and int(first_audit["bad_filter"]) == 0 and int(first_audit["flat"]) == 0,
+		"First-Clear displays Carved-Bronze SuperbossRewardModal with AccordSealUnlockedBanner (nearest art, smooth text, 0 StyleBoxFlat)")
 
 	get_viewport().get_texture().get_image().save_png(CAP_FIRST)
 
@@ -207,10 +206,10 @@ func _run_all() -> void:
 	_chk(rm_ok, "Rematch branches cleanly to rematch_rewards (+18 Relic Shards, +45 BP, 2x Exp. Candy XL, 1x Rare Candy; no duplicate Master Ball)")
 
 	var rematch_modal := arena._triple_boss_unlock_modal_layer as SuperbossRewardModal
-	var rm_audit := _audit_ui(rematch_modal) if is_instance_valid(rematch_modal) else { "non_nearest": 99, "flat": 99 }
+	var rm_audit := _audit_ui(rematch_modal) if is_instance_valid(rematch_modal) else { "bad_filter": 99, "flat": 99 }
 	var has_rematch_card := is_instance_valid(rematch_modal) and rematch_modal.find_child("TripleBossRematchCard", true, false) != null and rematch_modal.find_child("AccordSealUnlockedBanner", true, false) == null
-	_chk(is_instance_valid(rm_panel) and has_rematch_card and int(rm_audit["non_nearest"]) == 0 and int(rm_audit["flat"]) == 0,
-		"Rematch displays compact Carved-Bronze SuperbossRewardModal farming summary (NEAREST=100%, 0 StyleBoxFlat)")
+	_chk(is_instance_valid(rm_panel) and has_rematch_card and int(rm_audit["bad_filter"]) == 0 and int(rm_audit["flat"]) == 0,
+		"Rematch displays compact Carved-Bronze SuperbossRewardModal farming summary (nearest art, smooth text, 0 StyleBoxFlat)")
 
 	get_viewport().get_texture().get_image().save_png(CAP_REMATCH)
 

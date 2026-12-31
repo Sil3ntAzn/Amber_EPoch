@@ -125,7 +125,7 @@ func _run() -> void:
 		"is_simulated_bout": true,
 		"trial_id": "trial_01_taro",
 		"trainer_id": "phase2_qc_warden",
-		"trainer_name": "Warden Taro",
+		"trainer_name": "Warden Monty",
 		"party_roster": [enemy_ace],
 		"arena_theme": "volcanic_cavern",
 		"lighting_preset": "CAVERN_VOLCANIC",

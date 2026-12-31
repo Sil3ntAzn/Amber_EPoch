@@ -2,7 +2,7 @@ class_name EpochCitadelHub
 extends BuildingInterior
 
 ## Gen 5 (Black 2 & White 2) Paleo-Tech Epoch Citadel Central Plaza.
-## Features 4 any-order Epoch Council chamber portals (Kaelen, Lyra, Vance, Petra)
+## Features 4 any-order Epoch Council chamber portals (Magnus, Pearl, Hugo, Dolores)
 ## with pulsing era conduit beacons that lock into solid gold once cleared,
 ## a central storm-glass elevator to ApexObservatory (unlocked at 4/4 cleared),
 ## and a run-commitment exit confirmation modal when leaving mid-gauntlet.
@@ -17,7 +17,7 @@ signal citadel_abandoned
 const CHAMBER_SPECS: Array[Dictionary] = [
 	{
 		"councilor_id": "kaelen",
-		"label": "KAELEN",
+		"label": "MAGNUS",
 		"era": "TRIASSIC",
 		"pos": Vector2(-112.0, -56.0),
 		"color": Color(1.0, 0.44, 0.16),
@@ -25,7 +25,7 @@ const CHAMBER_SPECS: Array[Dictionary] = [
 	},
 	{
 		"councilor_id": "lyra",
-		"label": "LYRA",
+		"label": "PEARL",
 		"era": "JURASSIC",
 		"pos": Vector2(-112.0, 32.0),
 		"color": Color(0.26, 0.92, 0.48),
@@ -33,7 +33,7 @@ const CHAMBER_SPECS: Array[Dictionary] = [
 	},
 	{
 		"councilor_id": "vance",
-		"label": "VANCE",
+		"label": "HUGO",
 		"era": "CRETACEOUS",
 		"pos": Vector2(112.0, -56.0),
 		"color": Color(0.18, 0.90, 1.0),
@@ -41,7 +41,7 @@ const CHAMBER_SPECS: Array[Dictionary] = [
 	},
 	{
 		"councilor_id": "petra",
-		"label": "PETRA",
+		"label": "DOLORES",
 		"era": "TECTONIC",
 		"pos": Vector2(112.0, 32.0),
 		"color": Color(0.96, 0.72, 0.24),
@@ -185,17 +185,17 @@ func _populate_preset_contents() -> void:
 		{
 			"name": "CitadelHonorGuardEast", "id": "citadel_honor_guard_e", "display": "Accord Guard Odessa",
 			"role": "odessa", "pos": Vector2(50.0, -94.0), "facing": Vector2.DOWN,
-			"lines": ["Grand Warden Aurelius watched your progress all across the Kindle Isles — though rumor says your rival arrived just ahead of you!"],
+			"lines": ["Grand Warden Ernest watched your progress all across the Kindle Isles — though rumor says your rival arrived just ahead of you!"],
 		},
 		{
 			"name": "CitadelChallengerBram", "id": "citadel_challenger_bram", "display": "Veteran Bram",
 			"role": "flint", "pos": Vector2(-102.0, 102.0), "facing": Vector2.RIGHT,
-			"lines": ["Phew! Kaelen's Volcanic Cathedral scorched half my party, and Petra's Monolith Vault hits like an asteroid! Stock Full Restores at the right kiosk before stepping through!"],
+			"lines": ["Phew! Magnus's Volcanic Cathedral scorched half my party, and Dot's Monolith Vault hits like an asteroid! Stock Full Restores at the right kiosk before stepping through!"],
 		},
 		{
 			"name": "CitadelScoutTessa", "id": "citadel_scout_tessa", "display": "Challenger Tessa",
 			"role": "scout_female", "pos": Vector2(128.0, 96.0), "facing": Vector2.LEFT,
-			"lines": ["You can challenge Kaelen, Lyra, Vance, and Petra in any order! Remember the League rule: once you start a run, the Nurse locks healing until you finish or reset!"],
+			"lines": ["You can challenge Magnus, Pearl, Hugo, and Dot in any order! Remember the League rule: once you start a run, the Nurse locks healing until you finish or reset!"],
 		},
 	]
 	for fspec in foyer_specs:
@@ -595,11 +595,11 @@ func interact_league_guide() -> void:
 			GameState.set_flag(gift_flag, true, false)
 		if AudioManager != null:
 			AudioManager.play_jingle("key_item")
-		lines.append("Yo, future Prime Sovereign! You made it all the way to the Epoch Citadel Plaza!")
+		lines.append("Yo, future Epoch Champion! You made it all the way to the Epoch Citadel Plaza!")
 		lines.append("Take this complimentary Full Restore for the gauntlet ahead! (Placed in your Bag.)")
 	else:
-		lines.append("Stay sharp, future Prime Sovereign! Here's your Epoch Council dossier:")
-	lines.append("Challenge all 4 Councilors in ANY order — Kaelen (Triassic Fire), Lyra (Jurassic Canopy), Vance (Cretaceous Storm), and Petra (Tectonic Archon).")
+		lines.append("Stay sharp, future Epoch Champion! Here's your Epoch Council dossier:")
+	lines.append("Challenge all 4 Councilors in ANY order — Magnus (Triassic Fire), Pearl (Jurassic Canopy), Hugo (Cretaceous Storm), and Dot (Tectonic Archon).")
 	lines.append("Heal with the Nurse on the left & stock up with the Quartermaster on the right BEFORE entering your first chamber. Beat all 4 to unlock the Central Storm-Glass Elevator to the Champion!")
 	_show_citadel_dialogue("LEAGUE GUIDE CLYDE", lines, "scientist")
 
@@ -624,7 +624,7 @@ func _style_label(lbl: Label, sz: int, col: Color) -> void:
 
 class _ChamberPortalNode extends Area2D:
 	var councilor_id: String = "kaelen"
-	var councilor_label: String = "KAELEN"
+	var councilor_label: String = "MAGNUS"
 	var era_label: String = "TRIASSIC"
 	var era_color: Color = Color(1.0, 0.44, 0.16)
 	var target_scene_path: String = ""

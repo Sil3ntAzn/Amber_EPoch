@@ -15,7 +15,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "epoch_citadel"
 display_name = "Epoch Citadel Approach"
-subtitle = "Grand Storm-Glass Causeway • Epoch Council & Champion Vex"
+subtitle = "Grand Storm-Glass Causeway • Epoch Council & Champion Rory"
 era_theme = "Cretaceous"
 biome_palette = "citadel_obsidian"
 habitat_id = "obsidian_peak"
@@ -99,7 +99,7 @@ position = Vector2(288, 240)
 script = ExtResource("lore")
 npc_name = "Citadel Herald"
 prop_style = "npc"
-dialogue_by_act = { 1: ["Ahead stands The Epoch Citadel: 4 Councilors in any order, followed by the Apex Observatory!"], 2: ["Heal at the west Med-Bay and stock up on Full Restores & Revives before stepping inside!"], 3: ["Congratulations, Prime Sovereign! Board the Conduit Ferry at Amberlink Hub to sail to the Fusion Archipelago!"] }
+dialogue_by_act = { 1: ["Ahead stands The Epoch Citadel: 4 Councilors in any order, followed by the Apex Observatory!"], 2: ["Heal at the west Med-Bay and stock up on Full Restores & Revives before stepping inside!"], 3: ["Congratulations, Epoch Champion! Board the Conduit Ferry at Central Station to sail to the Fusion Archipelago!"] }
 
 [node name="LumAmberTreeCitadel" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(624, 224)

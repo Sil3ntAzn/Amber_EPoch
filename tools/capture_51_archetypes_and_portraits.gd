@@ -220,7 +220,7 @@ func _build_roster_showcase() -> CanvasLayer:
 		"ruin_maniac": "RUIN MANIAC",
 		"reef_diver": "REEF DIVER",
 		"campfire_lorekeeper": "LOREKEEPER",
-		"team_talon_grunt": "TEAM TALON GRUNT",
+		"team_talon_grunt": "PRESERVATION SOCIETY GRUNT",
 	}
 
 	for aid in ROSTER_IDS:

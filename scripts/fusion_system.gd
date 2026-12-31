@@ -397,17 +397,18 @@ static func splice_trio_monsters(
 		mon_c.get("types", ["Normal"]) as Array
 	)
 
+	var lv: int = maxi(1, int(round((float(int(mon_a.get("level", 1))) + float(int(mon_b.get("level", 1))) + float(int(mon_c.get("level", 1)))) / 3.0)))
 	var combined_moves: Array[String] = []
 	for m in [mon_a, mon_b, mon_c]:
 		for raw_mv in (m.get("moves", []) as Array):
 			var mv_id := str(raw_mv).strip_edges().to_lower()
-			if not mv_id.is_empty() and not combined_moves.has(mv_id):
+			if MoveDatabase.has_move(mv_id) and GameState.move_training_level(mv_id) <= lv and not combined_moves.has(mv_id):
 				combined_moves.append(mv_id)
 
 	var active_moves: Array[String] = []
 	for raw_c in chosen_moves:
 		var mv_id := str(raw_c).strip_edges().to_lower()
-		if not mv_id.is_empty() and not active_moves.has(mv_id):
+		if combined_moves.has(mv_id) and not active_moves.has(mv_id):
 			active_moves.append(mv_id)
 			if active_moves.size() >= TRIO_MAX_ACTIVE_MOVES:
 				break
@@ -435,7 +436,6 @@ static func splice_trio_monsters(
 	if active_ab.is_empty() or not ability_pool.has(active_ab):
 		active_ab = ability_pool[0]
 
-	var lv: int = maxi(1, int(round((float(int(mon_a.get("level", 1))) + float(int(mon_b.get("level", 1))) + float(int(mon_c.get("level", 1)))) / 3.0)))
 	var id_a := str(mon_a.get("species_id", mon_a.get("id", "kindlony"))).strip_edges().to_lower()
 	var id_b := str(mon_b.get("species_id", mon_b.get("id", "finnyx"))).strip_edges().to_lower()
 	var id_c := str(mon_c.get("species_id", mon_c.get("id", "cycylo"))).strip_edges().to_lower()
@@ -446,7 +446,7 @@ static func splice_trio_monsters(
 		trio_anom = AnomalyVariantDB.resolve_effective_variant(mon_c)
 	if not trio_anom.is_empty():
 		for sm in AnomalyVariantDB.get_signature_moves(trio_anom):
-			if not combined_moves.has(sm):
+			if MoveDatabase.has_move(sm) and GameState.move_training_level(sm) <= lv and not combined_moves.has(sm):
 				combined_moves.append(sm)
 
 	return {

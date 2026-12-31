@@ -255,7 +255,7 @@ func _stage_1_opening_intro_flow() -> void:
 	var r1_gate := bh.get_node_or_null("YSortEntities/Route1StarterGate")
 	_check(
 		r1_intercept != null and not r1_intercept.is_gate_active() and r1_gate != null and str(r1_gate.get("required_flag")) == "",
-		"Basalt Haven: Route 1 open so human player can go find Prof. Von Valencius"
+		"Basalt Haven: Route 1 open so human player can go find Prof. von Valencius"
 	)
 	bh.queue_free()
 	await _tick(4)
@@ -289,7 +289,7 @@ func _stage_1_opening_intro_flow() -> void:
 	add_child(lab1)
 	await _tick(10)
 	var prof_absent_3d := (lab1.hd2d_stage == null) or (lab1.hd2d_stage.prof_billboard == null) or (not lab1.hd2d_stage.prof_billboard.visible)
-	_check(not lab1.valencius_npc.visible and prof_absent_3d, "Lab Phase 1: Prof. Von Valencius cleanly absent in 2D & 3D")
+	_check(not lab1.valencius_npc.visible and prof_absent_3d, "Lab Phase 1: Prof. von Valencius cleanly absent in 2D & 3D")
 	await lab1._run_starter_claim_choreography("kindlony")
 	await _tick(5)
 	_check(bool(GameState.get_flag("starter_chosen", false)) and GameState.party.size() == 1 and lab1.is_exit_unlocked(), "Lab Phase 1: Claimed Kindlony, exit unlocked, NO premature Rival Battle")
@@ -349,7 +349,7 @@ func _stage_1_opening_intro_flow() -> void:
 	await _snap("01_stage1_opening_lab_rival_ready.png")
 	_check(
 		not rival_ctx_box[0].is_empty() and hp_at_rival[0] == max_hp0 and bool(GameState.get_flag("pokedex_obtained", false)) and not BattleTutorialController.should_activate_for_battle(rival_ctx_box[0]),
-		"Lab Phase 2: Prof gifts Paleodex, HEALS starter to 100%% HP FIRST (%d/%d), then Rival Vex challenges (no duplicate tutorial)" % [hp_at_rival[0], max_hp0]
+		"Lab Phase 2: Prof gifts Paleodex, HEALS starter to 100%% HP FIRST (%d/%d), then Rival Rory challenges (no duplicate tutorial)" % [hp_at_rival[0], max_hp0]
 	)
 	GameState.resolve_battle_exit("victory", rival_ctx_box[0] as Dictionary, false)
 	lab2.queue_free()
@@ -394,7 +394,7 @@ func _stage_2_combat_ko_sendout_and_mega_evolution() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "qa_3mon_stress_trainer",
-		"trainer_name": "Ranger Kian",
+		"trainer_name": "Ranger Toby",
 		"prize_money": 900,
 		"arena_theme": "meadow_clearing",
 		"no_story_side_effects": true,
@@ -591,7 +591,7 @@ func _stage_3_overworld_qol_shop_museum_map() -> void:
 # STAGE 4: FULL CAMPAIGN PROGRESSION (TRIALS 1-8, 14 PORTRAITS, SYNDICATE, CHAMPION)
 # ==============================================================================
 func _stage_4_campaign_trials_syndicate_champion() -> void:
-	print("\n--- STAGE 4: TRIALS 1-8, 14 UNIQUE PORTRAITS, SYNDICATE & CHAMPION VEX ---")
+	print("\n--- STAGE 4: TRIALS 1-8, 14 UNIQUE PORTRAITS, SOCIETY & CHAMPION RORY ---")
 	# Verify all 14 unique Warden & Syndicate Officer portraits resolve cleanly!
 	var officer_roles := [
 		"warden_taro", "warden_mirei", "warden_garrick", "warden_soren",
@@ -606,7 +606,7 @@ func _stage_4_campaign_trials_syndicate_champion() -> void:
 			missing_portraits.append(role)
 		else:
 			seen_paths[pt.resource_path] = true
-	_check(missing_portraits.is_empty() and seen_paths.size() == 14, "All 14 Wardens & Syndicate Officers have 14/14 unique loaded portraits", "unique=%d missing=%s" % [seen_paths.size(), str(missing_portraits)])
+	_check(missing_portraits.is_empty() and seen_paths.size() == 14, "All 14 Wardens & Society Officers have 14/14 unique loaded portraits", "unique=%d missing=%s" % [seen_paths.size(), str(missing_portraits)])
 
 	# Progress Trials 1-8, Syndicate Climax, Epoch Council & Champion Vex -> Post-Game!
 	for tid in ["trial_1", "trial_2", "trial_3", "trial_4", "trial_5", "trial_6", "trial_7", "trial_8"]:
@@ -625,7 +625,7 @@ func _stage_4_campaign_trials_syndicate_champion() -> void:
 	GameState.set_flag("champion_vex_defeated", true, false)
 	GameState.set_flag("postgame_unlocked", true, false)
 	GameState.relic_shards = 50
-	_check(GameState.cleared_apex_trials.size() >= 8 and GameState.is_prime_sovereign, "Campaign cleared through Trials 1-8, Syndicate Climax, Epoch Council & Champion Vex -> Post-Game unlocked")
+	_check(GameState.cleared_apex_trials.size() >= 8 and GameState.is_prime_sovereign, "Campaign cleared through Trials 1-8, Society Climax, Epoch Council & Champion Rory -> Post-Game unlocked")
 
 	# Check Simulated Battle Dojo / Tower non-lethality & telemetry!
 	GameState.party[0]["hp"] = int(GameState.party[0].get("max_hp", 200))
@@ -635,7 +635,7 @@ func _stage_4_campaign_trials_syndicate_champion() -> void:
 		"is_sparring_bout": true,
 		"dojo_opponent_id": "warden_taro",
 		"no_story_side_effects": true,
-		"trainer_name": "Warden Taro (Dojo)",
+		"trainer_name": "Warden Monty (Dojo)",
 		"party_roster": [GameState.create_creature("ankylith", 65)],
 	}
 	GameState.party[0]["hp"] = 5
@@ -976,7 +976,7 @@ func _stage_6_infinite_fusion_forms_modes_multisave_ngplus() -> void:
 	GameState.reset_for_new_game(false, TMP_SAVE_2)
 	var loaded2 := GameState.load_game(TMP_SAVE_2)
 	var parity_ok := saved1 and loaded2 and GameState.storage_box.size() == snap_box and int(GameState.get_paleodex_counts().get("caught", 0)) == snap_dex and GameState.is_prime_sovereign and GameState.is_species_caught("quetzalquaza")
-	_check(parity_ok, "Multi-Save Slot copy & reload preserves 100%% of post-game state (Box=%d, Paleodex=%d, Prime Sovereign, Quetzalquaza)" % [GameState.storage_box.size(), int(GameState.get_paleodex_counts().get("caught", 0))])
+	_check(parity_ok, "Multi-Save Slot copy & reload preserves 100%% of post-game state (Box=%d, Paleodex=%d, Epoch Champion, Quetzalquaza)" % [GameState.storage_box.size(), int(GameState.get_paleodex_counts().get("caught", 0))])
 
 	# Test New Game Plus devolution & scaled challenge (safe zero-overwrite test on temporary backup!)
 	var test_ray := GameState.create_creature("rayquaza", 85)

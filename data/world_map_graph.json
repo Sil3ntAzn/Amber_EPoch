@@ -123,7 +123,7 @@
       "spawn_id": "BasaltHavenSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["fernhollow", "ochrebasin", "basalt_haven_ferry_dock", "fuse_crucible", "shrine_basalt_titans"],
-      "description": "Cozy Triassic starter village housing Player's House, Rival Vex's House, Prof. Von Valencius's Lab & your Basalt Haven Outpost cabin."
+      "description": "Cozy Triassic starter village housing Player's House, Rival Rory's House, Prof. von Valencius's Lab & your Basalt Haven Outpost cabin."
     },
     {
       "node_id": "basalt_haven_ferry_dock",
@@ -155,8 +155,8 @@
     },
     {
       "node_id": "ochrebasin",
-      "display_name": "Ochre Basin",
-      "short_label": "OCHRE BASIN",
+      "display_name": "Ochre Town",
+      "short_label": "OCHRE TOWN",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
       "era": "Triassic",
@@ -183,8 +183,8 @@
     },
     {
       "node_id": "sparkcrag",
-      "display_name": "Sparkcrag",
-      "short_label": "SPARKCRAG",
+      "display_name": "Galvona",
+      "short_label": "GALVONA",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
       "era": "Triassic",
@@ -193,12 +193,12 @@
       "spawn_id": "SparkcragSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["ochrebasin", "ashcradle", "fuse_crucible", "obsidian_reach_dock"],
-      "description": "Skyscraper metropolis anchored by Obsidian Syndicate HQ Tower, Sparkcrag Guildhall, Med-Bay, Tech-Mart, Berry Stall & West Sea-Bridge."
+      "description": "Skyscraper metropolis anchored by Preservation Society HQ Tower, Galvona Guildhall, Med-Bay, Tech-Mart, Berry Stall & West Sea-Bridge."
     },
     {
       "node_id": "ashcradle",
-      "display_name": "Ashcradle",
-      "short_label": "ASHCRADLE",
+      "display_name": "Kilnwick",
+      "short_label": "KILNWICK",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
       "era": "Triassic",
@@ -225,8 +225,8 @@
     },
     {
       "node_id": "frosthearth",
-      "display_name": "Frosthearth",
-      "short_label": "FROSTHEARTH",
+      "display_name": "Whitecap Village",
+      "short_label": "WHITECAP VILLAGE",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
       "era": "Jurassic",
@@ -253,8 +253,8 @@
     },
     {
       "node_id": "tideglass_cove",
-      "display_name": "Tideglass Cove",
-      "short_label": "TIDEGLASS",
+      "display_name": "Port Nautilus",
+      "short_label": "NAUTILUS",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
       "era": "Jurassic",
@@ -267,8 +267,8 @@
     },
     {
       "node_id": "cycad_spire",
-      "display_name": "Cycad Spire",
-      "short_label": "CYCAD SPIRE",
+      "display_name": "Cycadia",
+      "short_label": "CYCADIA",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
       "era": "Cretaceous",
@@ -281,8 +281,8 @@
     },
     {
       "node_id": "drakeperch",
-      "display_name": "Drakeperch",
-      "short_label": "DRAKEPERCH",
+      "display_name": "Pteros Peak",
+      "short_label": "PTEROS PEAK",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
       "era": "Cretaceous",
@@ -295,7 +295,7 @@
     },
     {
       "node_id": "rimwatch_camp",
-      "display_name": "Rimwatch Camp",
+      "display_name": "Camp Cretacea",
       "short_label": "RIMWATCH",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
@@ -323,8 +323,8 @@
     },
     {
       "node_id": "geyserwind_hall",
-      "display_name": "The Worldhearth",
-      "short_label": "WORLDHEARTH",
+      "display_name": "The Caldera",
+      "short_label": "CALDERA",
       "region_id": "central_main_isle",
       "pin_category": "town_hub",
       "era": "Cretaceous",
@@ -333,11 +333,11 @@
       "spawn_id": "GeyserwindHallSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["rimwatch_camp", "worldhearth_observatory", "shrine_epoch_citadel"],
-      "description": "Volcanic summit crowning Epoch Citadel Plaza, Worldhearth Caldera, the Apex League Chamber & Accord Sanctum."
+      "description": "Volcanic summit crowning Epoch Citadel Plaza, Great Caldera, the Apex League Chamber & Accord Sanctum."
     },
     {
       "node_id": "worldhearth_observatory",
-      "display_name": "Worldhearth Observatory",
+      "display_name": "Caldera Observatory",
       "short_label": "OBSERVATORY",
       "region_id": "central_main_isle",
       "pin_category": "rift_facility",
@@ -395,7 +395,7 @@
     },
     {
       "node_id": "shrine_sparkcrag_birds",
-      "display_name": "Sparkcrag Sky Spire",
+      "display_name": "Galvona Sky Spire",
       "short_label": "SKY SPIRE",
       "region_id": "storm_crest_atoll",
       "pin_category": "triple_boss_shrine",
@@ -410,7 +410,7 @@
     },
     {
       "node_id": "shrine_frosthearth_kyurem",
-      "display_name": "Frosthearth Glacial Vault",
+      "display_name": "Whitecap Village Glacial Vault",
       "short_label": "GLACIAL VAULT",
       "region_id": "storm_crest_atoll",
       "pin_category": "triple_boss_shrine",
@@ -439,7 +439,7 @@
     },
     {
       "node_id": "shrine_ashcradle_beasts",
-      "display_name": "Ashcradle Ember Ruins",
+      "display_name": "Kilnwick Ember Ruins",
       "short_label": "EMBER RUINS",
       "region_id": "cinder_crag_chain",
       "pin_category": "triple_boss_shrine",
@@ -454,7 +454,7 @@
     },
     {
       "node_id": "shrine_worldhearth_groudon",
-      "display_name": "Worldhearth Caldera Rim",
+      "display_name": "Great Caldera Rim",
       "short_label": "CALDERA RIM",
       "region_id": "cinder_crag_chain",
       "pin_category": "triple_boss_shrine",
@@ -469,7 +469,7 @@
     },
     {
       "node_id": "shrine_cycad_mythicals",
-      "display_name": "Cycad Spire Sanctuary",
+      "display_name": "Cycadia Sanctuary",
       "short_label": "MYTHIC GROVE",
       "region_id": "cinder_crag_chain",
       "pin_category": "triple_boss_shrine",
@@ -541,8 +541,8 @@
     },
     {
       "node_id": "obsidian_ossuary",
-      "display_name": "Obsidian Ossuary",
-      "short_label": "OBSIDIAN OSSUARY",
+      "display_name": "Bone Cathedral",
+      "short_label": "BONE CATHEDRAL",
       "region_id": "obsidian_reach",
       "pin_category": "rift_facility",
       "era": "Post-Game",
@@ -635,7 +635,7 @@
     },
     "route_7": {
       "region_id": "central_main_isle",
-      "display_name": "Route 7 — Tideglass Seaboard",
+      "display_name": "Route 7 — Nautilus Seaboard",
       "map_pos": [290, 116],
       "land_adjacent": ["route_6", "route_8"],
       "bridge_adjacent": [],
@@ -667,7 +667,7 @@
     },
     "route_11": {
       "region_id": "central_main_isle",
-      "display_name": "Route 11 — Worldhearth Ascent",
+      "display_name": "Route 11 — Caldera Ascent",
       "map_pos": [250, 188],
       "land_adjacent": ["route_10"],
       "bridge_adjacent": [],

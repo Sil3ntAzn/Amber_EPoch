@@ -2144,7 +2144,7 @@ func _on_visit_museum_pressed() -> void:
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
 		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
-			HUDToastManager.call("show_toast", "KINDLE MUSEUM LOCKED", "Discover Kindle Museum in Amberlink Hub first!", Color("#F4B860"))
+			HUDToastManager.call("show_toast", "KINDLE MUSEUM LOCKED", "Discover Kindle Museum in Central Station first!", Color("#F4B860"))
 		return
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
@@ -2274,7 +2274,7 @@ func _show_haul_summary_modal() -> void:
 	var museum_lbl := _haul_modal.find_child("NaturalHistoryHallLinkLabel", true, false) as Label
 	if is_instance_valid(museum_lbl):
 		if not museum_unlocked:
-			museum_lbl.text = "◆ DISCOVER KINDLE MUSEUM IN AMBERLINK HUB TO TRAVEL"
+			museum_lbl.text = "◆ DISCOVER KINDLE MUSEUM IN CENTRAL STATION TO TRAVEL"
 			museum_lbl.add_theme_color_override("font_color", Color("#C4BCA8"))
 		elif excavated_loot.is_empty():
 			museum_lbl.text = "◆ KINDLE NATURAL HISTORY HALL — DIG FOSSILS TO EXPAND EXHIBITS"

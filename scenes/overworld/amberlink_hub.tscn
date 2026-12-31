@@ -21,7 +21,7 @@ size = Vector2(48, 24)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "amberlink_hub"
-display_name = "Amberlink Hub"
+display_name = "Central Station"
 subtitle = "Central Jurassic Metropolis • Arcade, Trial 3, Ferry & Expeditions"
 era_theme = "Jurassic"
 biome_palette = "jurassic_hub"
@@ -94,7 +94,7 @@ position = Vector2(704, 168)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "amberlink_trial_03_garrick"
-building_title = "TRIAL 3: WARDEN GARRICK"
+building_title = "TRIAL 3: WARDEN HECTOR"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_03_garrick"
 hologram_icon = "arena"
@@ -163,16 +163,16 @@ position = Vector2(354, 234)
 script = ExtResource("lore")
 npc_name = "AMBERLINK CONCOURSE"
 prop_style = "holo_kiosk"
-dialogue_by_act = { 1: ["AMBERLINK HUB — Trial 3 (Warden Garrick unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to Canopy Basin — scouts intercepted a chilling Obsidian Syndicate Tri-Core dossier nearby!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port and meet Prof. Von Valencius!"] }
+dialogue_by_act = { 1: ["CENTRAL STATION — Trial 3 (Warden Hector unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to Canopy Basin — scouts intercepted a chilling Preservation Society Tri-Core dossier nearby!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port and meet Prof. von Valencius!"] }
 
 [node name="SyndicateTriCoreLogTerminal" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(488, 224)
 script = ExtResource("lore")
-npc_name = "INTERCEPTED SYNDICATE LOG // K-PG"
+npc_name = "INTERCEPTED SOCIETY LOG // K-PG"
 prop_style = "holo_kiosk"
 accent_color = Color(1.0, 0.34, 0.26, 1.0)
 flag_to_set_on_read = "act2_tricore_log_found"
-dialogue_by_act = { 1: ["[ENCRYPTED SYNDICATE LOG] Director Vespera's Project K-Pg goes far beyond awakening the 3 Legendary Fossils..."], 2: ["[DECRYPTED LOG — ADMIN KORR TO VESPERA] Director, forcing a forbidden TRI-CORE SPLICE to merge Ignition, Conduit, and Extinction into one Extinction-class apex entity will tear the Stormcrest conduits apart!", "[VESPERA REPLY] Instability is acceptable. The Tri-Core Chimera will force the K-Pg Crater open."], 3: ["[ARCHIVE LOG] Director Vespera deployed the unstable Tri-Core Chimera at Stormcrest Highlands. Report to Splice Port Fusion Lab in the post-game for Von Valencius's stabilized Tri-Core Protocol!"] }
+dialogue_by_act = { 1: ["[ENCRYPTED SOCIETY LOG] Dr. March's Project K-Pg goes far beyond awakening the 3 Legendary Fossils..."], 2: ["[DECRYPTED LOG — FOREMAN ANGUS TO MARCH] Director, forcing a forbidden TRI-CORE SPLICE to merge Ignition, Conduit, and Extinction into one Extinction-class apex entity will tear the Stormcrest conduits apart!", "[MARCH REPLY] Instability is acceptable. Specimen Zero will force the K-Pg Crater open."], 3: ["[ARCHIVE LOG] Dr. March deployed the unstable Specimen Zero at Stormcrest Highlands. Report to Splice Port Fusion Lab in the post-game for von Valencius's stabilized Tri-Core Protocol!"] }
 
 [node name="AmberSitrusTreeAmberlink" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(68, 384)

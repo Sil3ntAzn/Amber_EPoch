@@ -463,7 +463,7 @@ func _g02_bedroom_overworld_stick_sprint_sneak_dialogue() -> void:
 	var dlg_state := { "done": false }
 	GameState.pending_post_battle_dialogue = {
 		"cutscene_id": "",
-		"speaker": "PROF. GINKGO",
+		"speaker": "PROF. BUCKLAND",
 		"lines": PackedStringArray(["Welcome to Basalt Haven! Press A on your controller."]),
 	}
 	var dlg_runner := func() -> void:
@@ -496,7 +496,7 @@ func _g02_bedroom_overworld_stick_sprint_sneak_dialogue() -> void:
 # ==============================================================================
 
 func _g03_lab_starter_showcase_and_rival_vex() -> void:
-	_set_section("G03: Lab Starter Showcase & Rival Vex")
+	_set_section("G03: Lab Starter Showcase & Rival Rory")
 	GameState.party.clear()
 	GameState.player_starter_id = ""
 	GameState.set_flag(GameState.StoryFlags.HAS_STARTER, false, false)
@@ -544,7 +544,7 @@ func _g03_lab_starter_showcase_and_rival_vex() -> void:
 	)
 	var rival_gap: float = lab.player.global_position.distance_to(lab.rival_vex_actor.global_position) if (is_instance_valid(lab.player) and is_instance_valid(lab.rival_vex_actor)) else 0.0
 	_check(after_right == "finnyx" and cancelled_ok and picked_ok and rival_gap >= 22.0,
-		"Starter Showcase 100% controller flow (D-Pad cycle, [B] cancel, [A]->[A] pick) & non-overlapping Rival Vex",
+		"Starter Showcase 100% controller flow (D-Pad cycle, [B] cancel, [A]->[A] pick) & non-overlapping Rival Rory",
 		"right=%s cancel=%s picked=%s rival_gap=%.1fpx" % [after_right, str(cancelled_ok), str(picked_ok), rival_gap])
 
 	# Left Stick walk out toward exit mat (suppress actual scene transition so sim runner stays loaded!)
@@ -827,7 +827,7 @@ func _g05_hubs_mart_apricorn_amberbox_fishing() -> void:
 # ==============================================================================
 
 func _g06_ochrebasin_trial1_gym_and_warden_dialogue() -> void:
-	_set_section("G06: Trial #1 Quarry Gym & Warden Taro")
+	_set_section("G06: Trial #1 Quarry Gym & Warden Monty")
 	var gym_ps := load("res://overworld/interiors/apex_trial_1.tscn") as PackedScene
 	if gym_ps != null:
 		var gym := gym_ps.instantiate() as ApexTrial1Interior
@@ -842,7 +842,7 @@ func _g06_ochrebasin_trial1_gym_and_warden_dialogue() -> void:
 			var gp1 := g_pl.global_position
 			walked = gp0.distance_to(gp1) > 6.0
 			g_detail = "p0=%s p1=%s locked=%s" % [str(gp0), str(gp1), str(g_pl.movement_locked)]
-		_check(walked, "Warden Taro's Quarry Gym loads and moves smoothly with Left Analog Stick", g_detail)
+		_check(walked, "Warden Monty's Quarry Gym loads and moves smoothly with Left Analog Stick", g_detail)
 		gym.queue_free()
 		await _tick(3)
 	else:
@@ -856,7 +856,7 @@ func _g06_ochrebasin_trial1_gym_and_warden_dialogue() -> void:
 	var w_state := { "done": false }
 	var w_runner := func() -> void:
 		var w_lines: Array[String] = ["Step onto the quarry stone, challenger!"]
-		await warden._show_warden_dialogue_and_wait("WARDEN TARO", w_lines, Color(1.0, 0.56, 0.22))
+		await warden._show_warden_dialogue_and_wait("WARDEN MONTY", w_lines, Color(1.0, 0.56, 0.22))
 		w_state["done"] = true
 	w_runner.call()
 	await _tick(5)
@@ -871,13 +871,13 @@ func _g06_ochrebasin_trial1_gym_and_warden_dialogue() -> void:
 
 	# Verify OverworldTrainer dialogue ALSO advances & exits cleanly via Gamepad [A]!
 	var tr_npc := OverworldTrainer.new()
-	tr_npc.display_name = "Hiker Kael"
+	tr_npc.display_name = "Hiker Walt"
 	add_child(tr_npc)
 	await _tick(2)
 	var t_state := { "done": false }
 	var t_runner := func() -> void:
 		var t_lines: Array[String] = ["Our eyes met! Ready your controller!"]
-		await tr_npc._show_trainer_dialogue_and_wait("HIKER KAEL", t_lines)
+		await tr_npc._show_trainer_dialogue_and_wait("HIKER WALT", t_lines)
 		t_state["done"] = true
 	t_runner.call()
 	await _tick(5)
@@ -1207,7 +1207,7 @@ func _g11_acts_2_3_eight_trials_worldhearth_hall_of_epochs() -> void:
 	var all_8: bool = GameState.get_cleared_trials_count() >= 8
 	var fusion_unlocked: bool = GameState.is_fusion_region_unlocked()
 	_check(all_8 and fusion_unlocked,
-		"All 8 Apex Trials cleared, Mountain Paths flagged & Postgame Fusion Region unlocked",
+		"All 8 Warden Trials cleared, Mountain Paths flagged & Postgame Fusion Region unlocked",
 		"trials=%d fusion_unlocked=%s" % [GameState.get_cleared_trials_count(), str(fusion_unlocked)])
 
 	# Hall of Epochs & Credits Roll dismissable via Gamepad [A]/[B]

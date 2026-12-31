@@ -9,25 +9,25 @@
     "also_accept_flag": "epoch_council_cleared",
     "auto_trigger_on_load": true
   },
-  "lore_bridge": "The residual temporal surge from the Obsidian Syndicate's experiments fractures the Basalt Chasm Chrono-Rift, pulling in an extra-galactic Apex Extinction Swarm drawn to the Kindle Isles' dense prehistoric biomass and amber energy — 'The Shadow in the Amber'.",
+  "lore_bridge": "The residual temporal surge from the Preservation Society's experiments fractures the Basalt Chasm Chrono-Rift, pulling in an extra-galactic Apex Extinction Swarm drawn to the Kindle Isles' dense prehistoric biomass and amber energy — 'The Shadow in the Amber'.",
   "acts": [
     {
       "act": 1,
       "id": "act_1_basalt_tremor",
       "title": "Act I — The Basalt Tremor",
-      "objective": "Report to Prof. Von Valencius's Lab in Basalt Haven after the amber seismograph alert.",
-      "comms_alert": "Valencius • Three knocks under Basalt Haven. This time the reply came first. Meet Vex and me at the lab.",
+      "objective": "Report to Prof. von Valencius's Lab in Basalt Haven after the amber seismograph alert.",
+      "comms_alert": "Valencius • Three knocks under Basalt Haven. This time the reply came first. Meet Rory and me at the lab.",
       "briefing_dialogue": [
         {
           "speaker": "PROF. VON VALENCIUS",
           "portrait_id": "valencius",
           "lines": [
             "Remember the tracks in the amber? I played that recording to test the Grid. Something in Basalt Chasm answered before I hit play.",
-            "The Syndicate's surge opened a second crack. The Swarm is using our fossil signal to find every nest on the Isles."
+            "The Society's surge opened a second crack. The Swarm is using our fossil signal to find every nest on the Isles."
           ]
         },
         {
-          "speaker": "RIVAL VEX",
+          "speaker": "RIVAL RORY",
           "portrait_id": "vex",
           "lines": [
             "I moved a clutch off Cycad Trail. The scouts turned as soon as I did. They could hear the eggs through my pack.",
@@ -52,7 +52,7 @@
       "act": 2,
       "id": "act_2_containing_vanguard",
       "title": "Act II — Containing the Vanguard",
-      "objective": "Capture or register at least 10 distinct Swarm bio-forms in the Paleodex, then return to Prof. Von Valencius for the Synapse Dampener.",
+      "objective": "Capture or register at least 10 distinct Swarm bio-forms in the Paleodex, then return to Prof. von Valencius for the Synapse Dampener.",
       "required_swarm_registrations": 10,
       "reward_key_item": "synapse_dampener",
       "synthesis_dialogue": [
@@ -60,7 +60,7 @@
           "speaker": "PROF. VON VALENCIUS",
           "portrait_id": "valencius",
           "lines": [
-            "Ten different calls, one reply. I nearly made Kael's mistake. A louder signal would only lead them straight here.",
+            "Ten different calls, one reply. I nearly made Briggs's mistake. A louder signal would only lead them straight here.",
             "The SYNAPSE DAMPENER makes a pocket of quiet. Open the World Map and enter Basalt Chasm from its violet marker.",
             "Clear both guardians at each of the three spires. Catching them works too. I'll trade Rift Biomass for stones here in the lab."
           ]
@@ -176,7 +176,7 @@
       "reward_key_item": "hive_mind_master_emblem",
       "epilogue_dialogue": [
         {
-          "speaker": "RIVAL VEX",
+          "speaker": "RIVAL RORY",
           "portrait_id": "vex",
           "lines": [
             "The first egg hatched in my boots. Three taps on the leather. I tapped back once, and it climbed right in.",
@@ -187,8 +187,8 @@
           "speaker": "PROF. VON VALENCIUS",
           "portrait_id": "valencius",
           "lines": [
-            "I left a blank page in the fossil register. Tomorrow, Vex and I are taking the little one's first footprints.",
-            "Take the HIVE MIND MASTER EMBLEM. Five isolated Mythic Rift Echoes remain on your map, levels 88 to 95. Those hunts are up to you."
+            "I left a blank page in the fossil register. Tomorrow, Rory and I are taking the little one's first footprints.",
+            "Take the SYNAPSE MEDAL. Five isolated Mythic Rift Echoes remain on your map, levels 88 to 95. Those hunts are up to you."
           ]
         }
       ]

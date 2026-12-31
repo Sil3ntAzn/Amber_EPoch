@@ -228,7 +228,7 @@ func _run_all() -> void:
 		and crown_owned
 		and shards_gained == 50
 		and orin_dlg.contains("Grand Accord Crown"),
-		"10/10 Grand Accord Pedestal awards Grand Accord Crown + 50 Relic Shards & Archivist Orin celebration")
+		"10/10 Grand Accord Pedestal awards Grand Accord Crown + 50 Relic Shards & Archivist Basil celebration")
 
 	museum.close_dialogue()
 	await get_tree().process_frame

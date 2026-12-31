@@ -26,8 +26,8 @@ size = Vector2(16, 72)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "ashcradle"
-display_name = "Ashcradle"
-subtitle = "Inner West Foothills • Trial III: Warden Garrick"
+display_name = "Kilnwick"
+subtitle = "Inner West Foothills • Trial III: Warden Hector"
 era_theme = "Triassic"
 biome_palette = "volcanic_caldera"
 habitat_id = "basalt_caldera"
@@ -111,7 +111,7 @@ script = ExtResource("gate")
 gate_id = "ashcradle_rimwatch_pass_gate"
 required_flag = "apex_trial_7_cleared"
 required_trials_count = 7
-blocked_message = "Earn 7 Apex Emblems (through Cycad Spire) before climbing the high Caldera Ridge Pass to Rimwatch Camp!"
+blocked_message = "Earn 7 Apex Emblems (through Cycadia) before climbing the high Caldera Ridge Pass to Camp Cretacea!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/RimwatchPassTrial7Gate"]
 shape = SubResource("Rect_Gate_East")
@@ -134,7 +134,7 @@ npc_name = "TRIAL III SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Caldera Arena — Apex Trial III led by Warden Garrick (Ground / Fire)."] }
+dialogue_by_act = { 1: ["Caldera Arena — Warden Trial III led by Warden Hector (Ground / Fire)."] }
 
 [node name="HotSpringMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
 position = Vector2(144, 248)
@@ -210,7 +210,7 @@ npc_name = "SCOUT HOUSE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Caldera Scout Cottage — Tracks the Caldera Ridge Pass shortcut to Rimwatch Camp."] }
+dialogue_by_act = { 1: ["Caldera Scout Cottage — Tracks the Caldera Ridge Pass shortcut to Camp Cretacea."] }
 
 [node name="AshcradleDirectorySign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(334, 310)
@@ -218,17 +218,17 @@ z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradle_directory_sign"
 dialogue_id = "ashcradle_directory_sign"
-npc_name = "ASHCRADLE SIGN"
+npc_name = "KILNWICK SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["ASHCRADLE — Inner West Foothills • Trial III: Warden Garrick."] }
+dialogue_by_act = { 1: ["KILNWICK — Inner West Foothills • Trial III: Warden Hector."] }
 
 [node name="AshcradleResearchBoard" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(466, 254)
 z_index = 0
 script = ExtResource("research")
-kiosk_title = "ASHCRADLE RESEARCH & QUEST BOARD"
+kiosk_title = "KILNWICK RESEARCH & QUEST BOARD"
 
 [node name="AshcradleSmithGuide" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(336, 344)
@@ -241,7 +241,7 @@ character_role_hint = "apricorn_artisan"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Warden Garrick's Caldera Arena shakes the floor every volley! Bring Water or Grass moves."] }
+dialogue_by_act = { 1: ["Warden Hector's Caldera Arena shakes the floor every volley! Bring Water or Grass moves."] }
 
 [node name="AshcradleBathKeeper" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(210, 294)
@@ -254,7 +254,7 @@ character_role_hint = "tea_master"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Our geothermal springs feed directly from the Worldhearth magma veins."] }
+dialogue_by_act = { 1: ["Our geothermal springs feed directly from the Caldera magma veins."] }
 
 [node name="Ambient_Kindlony" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(462, 340)
@@ -291,7 +291,7 @@ npc_name = "HERB APOTHECARY SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["LAVARIDGE HERB APOTHECARY — Granny Toba's volcanic bitter roots, restorative teas & warm Ashcradle Lava Biscuits!"] }
+dialogue_by_act = { 1: ["LAVARIDGE HERB APOTHECARY — Granny Toba's volcanic bitter roots, restorative teas & warm Kilnwick Lava Biscuits!"] }
 
 
 [node name="AshcradleAccordLoreTablet" type="StaticBody2D" parent="YSortEntities"]
@@ -301,8 +301,8 @@ npc_id = "tablet_04_worldhearth_forge"
 dialogue_id = "tablet_04_worldhearth_forge"
 npc_name = "AMBER ACCORD TABLET IV"
 prop_style = "lore_tablet"
-speaker_subtitle = "CHRONICLE IV · WORLDHEARTH FORGE"
+speaker_subtitle = "CHRONICLE IV · CALDERA FORGE"
 lore_tablet_era = "volcanic"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["\"The Ignition Fossil does not destroy to spite the world—it clears old ash so new forests may rise.\"", "\"Those who siphon Worldhearth's flame for eternity will wake a furnace no cage can hold.\""] }
+dialogue_by_act = { 1: ["\"The Ignition Fossil does not destroy to spite the world—it clears old ash so new forests may rise.\"", "\"Those who siphon Caldera's flame for eternity will wake a furnace no cage can hold.\""] }

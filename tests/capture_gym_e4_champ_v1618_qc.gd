@@ -93,8 +93,8 @@ func _ready() -> void:
 		["trial_02_mirei",   "v1618_gym_02_mirei_volt.png",         "marla",             "VOLT CIRCUIT",        true,  ["sw_west", "sw_east", "sw_center"]],
 		["trial_03_garrick", "v1618_gym_03_garrick_caldera.png",    "flint",             "CALDERA FORGE",       false, ["sw_west", "sw_center", "sw_east"]],
 		["trial_04_soren",   "v1618_gym_04_soren_mire.png",         "rowan",             "MIRE BAYOU",          true,  ["sw_west", "sw_east", "sw_center"]],
-		["trial_05_yara",    "v1618_gym_05_yara_lagoon.png",        "reef_diver",        "TIDEGLASS LAGOON",    false, ["sw_west", "sw_center", "sw_east"]],
-		["trial_06_cael",    "v1618_gym_06_cael_glacier.png",       "ranger",            "FROSTHEARTH GLACIER", true,  ["sw_west", "sw_center", "sw_east"]],
+		["trial_05_yara",    "v1618_gym_05_yara_lagoon.png",        "reef_diver",        "NAUTILUS LAGOON",    false, ["sw_west", "sw_center", "sw_east"]],
+		["trial_06_cael",    "v1618_gym_06_cael_glacier.png",       "ranger",            "WHITECAP VILLAGE GLACIER", true,  ["sw_west", "sw_center", "sw_east"]],
 		["trial_07_orin",    "v1618_gym_07_orin_conservatory.png",  "fernhollow_warden", "CYCAD CONSERVATORY",  false, ["sw_west", "sw_center", "sw_east"]],
 		["trial_08_draka",   "v1618_gym_08_draka_dragon.png",       "aurora",            "APEX VAULT",          true,  ["sw_west", "sw_center", "sw_east"]],
 	]
@@ -282,7 +282,7 @@ func _ready() -> void:
 	var insp_node := rim1.get_node_or_null("YSortEntities/LeagueBadgeInspector")
 	_assert_ok(insp_node != null, "Rimwatch League Badge Inspector Hal spawned")
 	var vex_pre1 := rim1.get_node_or_null("YSortEntities/RivalVexRimwatchDuel")
-	_assert_ok(vex_pre1 != null and not bool(vex_pre1.call("is_actor_visible")), "Rival Vex Rimwatch duel stays hidden before 8 Emblems")
+	_assert_ok(vex_pre1 != null and not bool(vex_pre1.call("is_actor_visible")), "Rival Rory Rimwatch duel stays hidden before 8 Emblems")
 	var rim1_pl := rim1.get("player") as Node2D
 	if is_instance_valid(rim1_pl):
 		rim1_pl.global_position = Vector2(416.0, 128.0)
@@ -302,9 +302,9 @@ func _ready() -> void:
 	var gate_node2 := rim2.get_node_or_null("YSortEntities/GeyserwindLeague8EmblemGate") as ProgressionGate
 	_assert_ok(gate_node2 != null and gate_node2.is_unlocked(), "Rimwatch 8-Emblem Gate UNLOCKS with 8 Emblems")
 	var vex_pre2 := rim2.get_node_or_null("YSortEntities/RivalVexRimwatchDuel")
-	_assert_ok(vex_pre2 != null and bool(vex_pre2.call("is_actor_visible")), "Rival Vex Rimwatch pre-League encounter ACTIVE with 8 Emblems")
+	_assert_ok(vex_pre2 != null and bool(vex_pre2.call("is_actor_visible")), "Rival Rory Rimwatch pre-League encounter ACTIVE with 8 Emblems")
 	var vex_ctx: Dictionary = vex_pre2.call("build_battle_context") as Dictionary if vex_pre2 != null else {}
-	_assert_ok((vex_ctx.get("party_roster", []) as Array).size() == 5, "Rival Vex pre-League roster has 5 endgame creatures")
+	_assert_ok((vex_ctx.get("party_roster", []) as Array).size() == 5, "Rival Rory pre-League roster has 5 endgame creatures")
 	var rim2_pl := rim2.get("player") as Node2D
 	if is_instance_valid(rim2_pl):
 		rim2_pl.global_position = Vector2(416.0, 212.0)
@@ -320,7 +320,7 @@ func _ready() -> void:
 	var acc_b := gey.get_node_or_null("YSortEntities/AccordSanctum")
 	_assert_ok(acc_b != null and str(acc_b.get("interior_scene_path")) == "res://overworld/interiors/residence_workshop_interior.tscn", "AccordSanctum no longer skips Elite 4 to apex_observatory")
 	var val_gey := gey.get_node_or_null("YSortEntities/StoryNPC_ValenciusGeyserwind")
-	_assert_ok(val_gey != null, "Prof. Von Valencius spawns at Geyserwind Hall forecourt")
+	_assert_ok(val_gey != null, "Prof. von Valencius spawns at the Steamworks forecourt")
 	await _capture("v1618_league_03_geyserwind_hall.png")
 	gey.queue_free()
 	await _wait_frames(4)
@@ -342,7 +342,7 @@ func _ready() -> void:
 	add_child(bas)
 	await _wait_frames(14)
 	var val_home := bas.get_node_or_null("YSortEntities/StoryNPC_ValenciusHomecoming")
-	_assert_ok(val_home != null, "Prof. Von Valencius Champion Homecoming spawns in Basalt Haven")
+	_assert_ok(val_home != null, "Prof. von Valencius Champion Homecoming spawns in Basalt Haven")
 	await _capture("v1618_league_05_basalt_homecoming.png")
 	bas.queue_free()
 	await _wait_frames(4)

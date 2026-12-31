@@ -79,14 +79,14 @@ func _verify_and_capture_tideglass() -> void:
 	await _wait_frames(6)
 
 	var stage := zone.hd2d_stage
-	_check(is_instance_valid(stage), "Tideglass Cove mounted HD2DOverworldStage")
+	_check(is_instance_valid(stage), "Port Nautilus mounted HD2DOverworldStage")
 
 	# Verify ZERO blurry DOF
 	var dof_zero := false
 	if is_instance_valid(stage._world_env) and stage._world_env.camera_attributes is CameraAttributesPractical:
 		var attrs := stage._world_env.camera_attributes as CameraAttributesPractical
 		dof_zero = (not attrs.dof_blur_far_enabled) and (not attrs.dof_blur_near_enabled) and attrs.dof_blur_amount <= 0.001
-	_check(dof_zero, "Tideglass Cove has zero blurry DOF")
+	_check(dof_zero, "Port Nautilus has zero blurry DOF")
 
 	# Audit handcrafted harbor setpieces & strict TEXTURE_FILTER_NEAREST
 	var bollards := 0
@@ -148,7 +148,7 @@ func _verify_and_capture_tideglass() -> void:
 
 	# Real 2D Physics Boardwalk -> Pier Walkability Verification (ZERO invisible seawall blocker!)
 	var player := zone.player
-	_check(is_instance_valid(player), "OverworldPlayer active in Tideglass Cove")
+	_check(is_instance_valid(player), "OverworldPlayer active in Port Nautilus")
 	if is_instance_valid(player):
 		# Test A: Walk east from boardwalk (678, 238) onto Northern Boarding Pier (target x >= 736)
 		player.global_position = Vector2(678.0, 238.0)

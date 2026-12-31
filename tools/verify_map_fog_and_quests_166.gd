@@ -151,7 +151,7 @@ func _run() -> void:
 		if str(b.get("text", "")).to_upper().contains("SYNAPSE"):
 			has_syn_badge_before = true
 	_check(not syn_before_quests and anom_before == 0 and not has_syn_badge_before,
-		"Operation Synapse stays hidden on map BEFORE talking to Prof. Von Valencius in his Lab",
+		"Operation Synapse stays hidden on map BEFORE talking to Prof. von Valencius in his Lab",
 		"active=%s anom=%d badge=%s" % [str(syn_before_quests), anom_before, str(has_syn_badge_before)])
 
 	# Now talk to Prof. Von Valencius (complete Act 1 Lab briefing) -> markers & quest appear!
@@ -165,7 +165,7 @@ func _run() -> void:
 		if str(b.get("text", "")).to_upper().contains("SYNAPSE"):
 			has_syn_badge_after = true
 	_check(anom_after == 7 and has_syn_badge_after,
-		"After talking to Von Valencius (Lab Briefing), all 7 Synapse Anomalies & quest badge appear on map",
+		"After talking to von Valencius (Lab Briefing), all 7 Synapse Anomalies & quest badge appear on map",
 		"anom=%d badge=%s" % [anom_after, str(has_syn_badge_after)])
 	wm3.queue_free()
 	await _wait_frames(2)

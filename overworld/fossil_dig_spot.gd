@@ -5,7 +5,7 @@ extends StaticBody2D
 ## Renders a cracked basalt outcrop with a procedural pulsing amber glint star.
 ## Checks GameState.collected_pickups on _ready() (auto-hides unless repeatable in Post-Game).
 ## On interact(), plays chipping/scanner SFX + particle burst, awards fossil_item_id,
-## and shows a Gen 5 item-found banner pointing to Prof. Von Valencius's Revival Matrix.
+## and shows a Gen 5 item-found banner pointing to Prof. von Valencius's Revival Matrix.
 
 signal fossil_excavated(dig_spot_id: String, fossil_item_id: String)
 
@@ -142,7 +142,7 @@ func interact(_player: OverworldPlayer = null) -> void:
 
 	var f_meta: Dictionary = GameState.FOSSIL_CATALOG.get(f_key, {}) as Dictionary
 	var f_name := str(f_meta.get("display_name", f_key.replace("_", " ").capitalize())).to_upper()
-	_show_unearthed_banner("UNEARTHED %s + 1 AMBER SHARD! Bring Fossils to Prof. Von Valencius's Amber-Extraction Vat." % f_name)
+	_show_unearthed_banner("UNEARTHED %s + 1 AMBER SHARD! Bring Fossils to Prof. von Valencius's Amber-Extraction Vat." % f_name)
 
 	fossil_excavated.emit(dig_spot_id, f_key)
 	refresh_spot_state()

@@ -132,7 +132,7 @@ func _run() -> void:
 	add_child(tc_zone)
 	await _wait_frames(10)
 
-	var vm := GagEncounterManager.open_lucky_vending_machine(tc_zone.player, "Tideglass Cove")
+	var vm := GagEncounterManager.open_lucky_vending_machine(tc_zone.player, "Port Nautilus")
 	await get_tree().create_timer(0.24, true).timeout
 	await _wait_frames(3)
 	GagEncounterManager.purchase_vending_drink("soda_pop", 1)

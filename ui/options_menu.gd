@@ -555,7 +555,7 @@ func _rebuild_tab_rows() -> void:
 				DifficultyManager.set_difficulty_mode(tier, true)
 				option_changed.emit("difficulty_mode", tier)
 			)
-			_add_toggle_row("soft_level_caps", "Soft Level Caps", "Caps XP to 1 at next Apex Warden's ace level (raises on Trial clear)", func() -> bool: return DifficultyManager.is_soft_level_cap_enabled(), func(v: bool) -> void:
+			_add_toggle_row("soft_level_caps", "Soft Level Caps", "Caps XP to 1 at next Warden's ace level (raises on Trial clear)", func() -> bool: return DifficultyManager.is_soft_level_cap_enabled(), func(v: bool) -> void:
 				DifficultyManager.set_soft_level_cap_enabled(v, true)
 				option_changed.emit("soft_level_caps", v)
 			)

@@ -33,7 +33,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "caldera_flats"
 display_name = "Caldera Flats & Obsidian Spire"
-subtitle = "Volcanic Route • Trial 2, Admin Korr & Ignition Fossil"
+subtitle = "Volcanic Route • Trial 2, Foreman Angus & Ignition Fossil"
 era_theme = "Triassic"
 biome_palette = "volcanic_caldera"
 habitat_id = "basalt_caldera"
@@ -135,7 +135,7 @@ position = Vector2(224, 152)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "caldera_trial_02_mirei"
-building_title = "TRIAL 2: WARDEN MIREI"
+building_title = "TRIAL 2: WARDEN WINNIE"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_02_mirei"
 hologram_icon = "arena"
@@ -152,7 +152,7 @@ prize_money = 1100
 party_roster = Array[Dictionary]([{ "species_id": "ashenmaw", "level": 20 }, { "species_id": "tricerock", "level": 22 }])
 intro_lines = Array[String](["Dad worked this seam by ear. Three taps meant solid rock. This morning the wall tapped back."])
 in_battle_defeat_line = "Four. You heard it too?"
-defeated_lines = Array[String](["Korr's relay is behind the basalt. Use the Sonic Breaker on the wall and watch for his Tectonic Substitute."])
+defeated_lines = Array[String](["Angus's relay is behind the basalt. Use the Sonic Breaker on the wall and watch for his Tectonic Substitute."])
 
 [node name="CalderaCrestVein" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(720, 240)
@@ -181,7 +181,7 @@ required_trials_count = 1
 launch_boss_battle = true
 boss_id = "admin_korr"
 arena_hazard_preset = "tectonic_pulses"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Korr", "text": "You smashed straight through my basalt barricade? Impulsive brat!" }, { "speaker": "Admin Korr", "text": "While Director Kael taps Ashcradle's magma, I'm claiming the Ignition Fossil for Supreme Director Vespera! Face my Tectonic Wall!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Foreman Angus", "text": "You smashed straight through my basalt barricade? Impulsive brat!" }, { "speaker": "Foreman Angus", "text": "While Chief Engineer Briggs taps Kilnwick's magma, I'm claiming the Ignition Fossil for Dr. Florence March! Face my Tectonic Wall!" }])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act1AdminKorrBattle"]
 shape = SubResource("Rect_5")

@@ -151,7 +151,7 @@ func _trigger_gag() -> void:
 
 func _handle_fossil_salesman(auto_choice: String = "") -> void:
 	if _has_flag("bought_scam_rock"):
-		_toast("Shady Salesman: \"No refunds, kid! That Slightly Warm Rock is a collector's item!\" (Hint: Bring it to Prof. Von Valencius's Lab Revival Matrix for an appraisal!)")
+		_toast("Shady Salesman: \"No refunds, kid! That Slightly Warm Rock is a collector's item!\" (Hint: Bring it to Prof. von Valencius's Lab Revival Matrix for an appraisal!)")
 		return
 
 	var gold: int = int(GameState.gold) if (GameState != null and "gold" in GameState) else 0
@@ -169,7 +169,7 @@ func _handle_fossil_salesman(auto_choice: String = "") -> void:
 		if GameState.has_method("add_item"):
 			GameState.add_item("slightly_warm_rock", 1)
 		_set_flag("bought_scam_rock", true)
-		_toast("Paid 500G for an 'Apex Fossil'... Received Slightly Warm Rock! (Show Prof. Von Valencius's Lab!)")
+		_toast("Paid 500G for an 'Apex Fossil'... Received Slightly Warm Rock! (Show Prof. von Valencius's Lab!)")
 
 	var decline_purchase := func() -> void:
 		_toast("Shady Salesman: \"Tch! Your loss, kid! Come back when you recognize a genuine 500G bargain!\"")

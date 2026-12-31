@@ -65,6 +65,33 @@ static func get_archetype(archetype_id: String) -> Dictionary:
 	return {}
 
 
+# Cast IDs continue to identify existing portraits, voice profiles and saves.
+const CAST_LOOKUP := {
+	"rory": "vex", "rival rory": "rival vex", "champion rory": "champion vex",
+	"professor arthur von valencius": "professor von valencius",
+	"dr. florence march": "director vespera", "dr. march": "director vespera", "march": "vespera",
+	"chief engineer briggs": "director kael", "chief engineer wallace briggs": "director kael", "briggs": "kael",
+	"engineer watts": "admin voss", "engineer reggie watts": "admin voss", "watts": "voss",
+	"excavator dot": "admin petra", "dot": "petra",
+	"dr. bonnie webb": "admin sera", "dr. webb": "admin sera", "webb": "sera",
+	"foreman angus": "admin korr", "angus": "korr",
+	"grand warden ernest": "grand warden aurelius", "ernest": "aurelius",
+	"prof. buckland": "prof. ginkgo", "professor buckland": "professor ginkgo", "buckland": "ginkgo",
+	"warden monty": "warden taro", "warden winnie": "warden mirei",
+	"warden hector": "warden garrick", "warden agatha": "warden soren",
+	"warden marina": "warden yara", "warden ingrid": "warden cael",
+	"warden basil": "warden orin", "warden ramona": "warden draka",
+	"archivist basil": "archivist orin", "councilor magnus booker": "councilor kaelen",
+	"councilor pearl okafor": "councilor lyra", "councilor dolores": "councilor petra",
+	"councilor hugo bellamy": "councilor vance", "society grunt": "syndicate grunt",
+}
+
+
+static func cast_key(label: String) -> String:
+	var key := label.strip_edges().to_lower()
+	return str(CAST_LOOKUP.get(key, key))
+
+
 static func resolve_archetype_id(hint_or_id: String, persona_hint: String = "", name_hint: String = "") -> String:
 	ensure_loaded()
 	var archs: Dictionary = _db_cache.get("archetypes", {}) as Dictionary
@@ -72,7 +99,7 @@ static func resolve_archetype_id(hint_or_id: String, persona_hint: String = "", 
 		return ""
 
 	# 1. Exact ID / exact alias match on hint_or_id
-	var k := hint_or_id.strip_edges().to_lower()
+	var k := cast_key(hint_or_id)
 	if not k.is_empty() and _alias_map.has(k):
 		return str(_alias_map[k])
 
@@ -90,7 +117,7 @@ static func resolve_archetype_id(hint_or_id: String, persona_hint: String = "", 
 				return "campfire_lorekeeper"
 
 	# 3. Keyword heuristic across combined hint + speaker name (never returns unknown!)
-	var probe := ("%s %s %s" % [hint_or_id, persona_hint, name_hint]).strip_edges().to_lower()
+	var probe := ("%s %s %s" % [k, persona_hint, cast_key(name_hint)]).strip_edges().to_lower()
 	if probe.is_empty():
 		return "paleo_tech_guy" if archs.has("paleo_tech_guy") else str(archs.keys()[0])
 

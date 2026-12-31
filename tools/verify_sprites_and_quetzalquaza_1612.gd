@@ -110,7 +110,7 @@ func _run() -> void:
 	add_child(cyc)
 	await _wait_frames(8)
 	var q_portal := cyc.find_child("ShrinePortalQuetzalquaza", true, false) as Node2D
-	_check(q_portal != null, "Cycad Spire mounts live ShrinePortalQuetzalquaza (SOLAR-AMBER ZIGGURAT)")
+	_check(q_portal != null, "Cycadia mounts live ShrinePortalQuetzalquaza (SOLAR-AMBER ZIGGURAT)")
 	if q_portal != null and is_instance_valid(cyc.player):
 		cyc.player.global_position = q_portal.global_position + Vector2(0.0, 26.0)
 	await _wait_frames(8)

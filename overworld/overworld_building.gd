@@ -56,7 +56,7 @@ const PRESET_CONFIGS: Dictionary = {
 	},
 	"trial_arena": {
 		"building_id": "apex_trial_arena",
-		"building_title": "APEX TRIAL ARENA",
+		"building_title": "WARDEN TRIAL ARENA",
 		"interior_scene_path": "res://overworld/interiors/trial_arena_interior.tscn",
 		"footprint_size": Vector2(116.0, 68.0),
 		"facade_height": 62.0,
@@ -84,7 +84,7 @@ const PRESET_CONFIGS: Dictionary = {
 	},
 	"rival_house": {
 		"building_id": "basalt_rival_house",
-		"building_title": "VEX'S HOUSE",
+		"building_title": "RORY'S HOUSE",
 		"interior_scene_path": "res://overworld/interiors/residence_workshop_interior.tscn",
 		"footprint_size": Vector2(76.0, 56.0),
 		"facade_height": 48.0,
@@ -557,7 +557,7 @@ func enter_building(player: Node2D = null, perform_scene_change: bool = true) ->
 						rn.call("interact", player as OverworldPlayer)
 					return
 
-	# Keep the opening Basalt Haven beat tight: before claiming your starter + Paleodex, politely direct players to Von Valencius's Lab!
+	# Keep the opening Basalt Haven beat tight: before claiming your starter + Paleodex, politely direct players to von Valencius's Lab!
 	if GameState != null and not bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)):
 		if norm_bid in ["basalt_cottage_nw", "basalt_cottage_ne", "basalt_cottage_cove", "basalt_cottage_east", "basalt_cottage_green", "basalt_rival_house"]:
 			if is_instance_valid(player):
@@ -567,7 +567,7 @@ func enter_building(player: Node2D = null, perform_scene_change: bool = true) ->
 			HD2DDialogueBox.show_quick_dialogue(
 				self,
 				"BASALT HAVEN",
-				"Prof. Von Valencius is waiting for you at his Paleo-Lab north of the plaza! Head there first to claim your partner and Paleodex.",
+				"Prof. von Valencius is waiting for you at his Paleo-Lab north of the plaza! Head there first to claim your partner and Paleodex.",
 				"",
 				player as OverworldPlayer
 			)
@@ -989,7 +989,7 @@ class _RoofCanopyVisual extends Node2D:
 				draw_rect(Rect2(center.x - 5.0, center.y - 0.5, 10.0, 1.5), Color(0.06, 0.10, 0.16))
 				draw_circle(center, 2.0, hi)
 			"arena":
-				# Apex Trial crossed fangs / crest
+				# Warden Trial crossed fangs / crest
 				draw_line(center + Vector2(-5.0, -5.0), center + Vector2(5.0, 5.0), hi, 2.0)
 				draw_line(center + Vector2(5.0, -5.0), center + Vector2(-5.0, 5.0), hi, 2.0)
 				draw_circle(center, 2.5, fg)

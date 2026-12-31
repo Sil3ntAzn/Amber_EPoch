@@ -357,7 +357,7 @@ func _run() -> void:
 	var wh_ok := AmbreeEvolutionHandler.try_evolve_worldhearth_awakening(0, "worldhearth_caldera")
 	_assert_ok(
 		(not wh_wrong) and wh_ok and str(GameState.party[0].get("species_id", "")) == "primebreon",
-		"Special Amber Core Awakening at Worldhearth evolves Ambree -> Primebreon (blocked outside Worldhearth)"
+		"Special Amber Core Awakening at Caldera evolves Ambree -> Primebreon (blocked outside Caldera)"
 	)
 
 	print("============================================================")

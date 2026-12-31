@@ -490,7 +490,7 @@ func _run_phase_1_campaign() -> void:
 	await _tick(4)
 	if GameState.party.is_empty():
 		GameState.select_starter("kindlony", false)
-	_check(GameState.player_starter_id == "kindlony" and GameState.rival_starter_id == "finnyx", "Kindlony claimed & Rival Vex counter-picks Finnyx")
+	_check(GameState.player_starter_id == "kindlony" and GameState.rival_starter_id == "finnyx", "Kindlony claimed & Rival Rory counter-picks Finnyx")
 	_check(is_instance_valid(lab.follower) and lab.follower.species_id == "kindlony", "OverworldFollowerDinosaur syncs immediately to Kindlony")
 	lab.queue_free()
 	await _tick(2)
@@ -507,14 +507,14 @@ func _run_phase_1_campaign() -> void:
 	var rival_ctx := {
 		"mode": "trainer",
 		"trainer_id": "rival_vex_lab_first",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"is_rival_first_battle": true,
 		"habitat_id": "fernhollow_camp",
 		"roster": GameState.get_rival_vex_roster(1),
 	}
 	var tut_arena := await _mount_arena_battle(rival_ctx)
 	var tut_ctrl := tut_arena.battle_tutorial_controller
-	_check(is_instance_valid(tut_ctrl) and tut_ctrl.is_active, "BattleTutorialController activates on first Rival Vex battle")
+	_check(is_instance_valid(tut_ctrl) and tut_ctrl.is_active, "BattleTutorialController activates on first Rival Rory battle")
 	# Step 1: Cooldowns -> real move_1 key input
 	await _tap_action("move_1")
 	if tut_ctrl.current_step_id == "cooldown_combat":
@@ -546,7 +546,7 @@ func _run_phase_1_campaign() -> void:
 	tut_arena.player_battler.level = 12
 	tut_arena.player_battler.atk = 60
 	tut_arena.player_battler.sp_atk = 60
-	_check(await _fight_and_win_arena(tut_arena, 50), "Player defeats Rival Vex in First Battle")
+	_check(await _fight_and_win_arena(tut_arena, 50), "Player defeats Rival Rory in First Battle")
 	GameState.set_flag("battle_tutorial_completed", true, false)
 	GameState.set_flag("battle_tutorial_complete", true, false)
 	await _cleanup_arena(tut_arena, "win")
@@ -682,9 +682,9 @@ func _run_phase_1_campaign() -> void:
 		var t_meta: Dictionary = GameState.APEX_TRIALS[ti]
 		var tid := str(t_meta["trial_id"])
 		GameState.complete_apex_trial(tid, false)
-		_check(GameState.get_current_level_cap() == expected_caps[ti], "Apex Trial #%d (%s) unlocks Lv.%d cap" % [ti + 1, tid, expected_caps[ti]])
+		_check(GameState.get_current_level_cap() == expected_caps[ti], "Warden Trial #%d (%s) unlocks Lv.%d cap" % [ti + 1, tid, expected_caps[ti]])
 
-	_check(GameState.has_field_gear("sonic_breaker") and GameState.has_field_gear("thermal_skimmer") and GameState.has_field_gear("conduit_grapple"), "All 3 Field Traversal Gear items unlocked across Apex Trials 1, 3 & 5")
+	_check(GameState.has_field_gear("sonic_breaker") and GameState.has_field_gear("thermal_skimmer") and GameState.has_field_gear("conduit_grapple"), "All 3 Field Traversal Gear items unlocked across Warden Trials 1, 3 & 5")
 	basalt_wall.shatter(dummy_player)
 	await _tick(2)
 	_check(GameState.is_pickup_collected("qa_basalt_wall_01") or not is_instance_valid(basalt_wall) or not basalt_wall.visible, "Sonic Breaker shatters BreakableBasaltWall cleanly")
@@ -713,7 +713,7 @@ func _run_phase_1_campaign() -> void:
 		GameState.set_flag(sflag, true, false)
 	var act3_ok := GameState.get_current_story_act() == 3
 	GameState.set_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, true, false)
-	_check(act3_ok and GameState.get_current_story_act() == 4 and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)), "All 3 Amber Syndicate Story Acts & Project K-Pg cleared")
+	_check(act3_ok and GameState.get_current_story_act() == 4 and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)), "All 3 Preservation Society Story Acts & Project K-Pg cleared")
 
 	# Level up player's ace party for Legendaries & Epoch Citadel
 	for pm in GameState.party:
@@ -759,17 +759,17 @@ func _run_phase_1_campaign() -> void:
 	var vex_ctx := {
 		"mode": "trainer",
 		"trainer_id": "champion_vex",
-		"trainer_name": "Champion Vex",
+		"trainer_name": "Champion Rory",
 		"is_champion_vex": true,
 		"habitat_id": "obsidian_peak",
 		"roster": [GameState.create_creature("tidalyx", 66), GameState.create_creature("pyrodon", 68)],
 	}
 	var vex_arena := await _mount_arena_battle(vex_ctx)
-	_check(await _fight_and_win_arena(vex_arena, 90), "Defeated Champion Vex at Apex Observatory!")
+	_check(await _fight_and_win_arena(vex_arena, 90), "Defeated Champion Rory at Apex Observatory!")
 	await _cleanup_arena(vex_arena, "win")
 
 	var champ_rec := GameState.complete_champion_run(false)
-	_check(GameState.is_prime_sovereign and GameState.get_current_level_cap() == 100 and not champ_rec.is_empty(), "Prime Sovereign title earned & Lv.100 cap unlocked")
+	_check(GameState.is_prime_sovereign and GameState.get_current_level_cap() == 100 and not champ_rec.is_empty(), "Epoch Champion title earned & Lv.100 cap unlocked")
 
 	# HallOfEpochsPopup -> CreditsRollPopup (skip via real KEY_ESCAPE)
 	var hall := (load("res://ui/hall_of_epochs_popup.tscn") as PackedScene).instantiate() as HallOfEpochsPopup
@@ -796,7 +796,7 @@ func _run_phase_1_campaign() -> void:
 	sov_title.save_file_path = QA_SAVE_PATH
 	add_child(sov_title)
 	await _tick(3)
-	_check(sov_title.has_prime_sovereign_badge() and sov_title.has_fusion_helix_aura(), "TitleScreen displays Prime Sovereign gold star & Fusion Helix aura post-Champion")
+	_check(sov_title.has_prime_sovereign_badge() and sov_title.has_fusion_helix_aura(), "TitleScreen displays Epoch Champion gold star & Fusion Helix aura post-Champion")
 	sov_title.queue_free()
 	await _tick(2)
 
@@ -957,7 +957,7 @@ func _run_phase_1_campaign() -> void:
 	var research_kiosk := sc_zone.ysort_entities.get_node_or_null("SparkcragResearchBoard") as ResearchBoardKiosk
 	_check(
 		sc_spawn_marker != null and sc_zone.player.global_position.distance_to(sc_spawn_marker.global_position) < 4.0 and taro_arena != null and taro_arena.target_trial_id == "trial_01_taro" and research_kiosk != null,
-		"Route 1 -> Sparkcrag warp snaps OverworldPlayer to FromRoute1 Marker2D & links Trial 1 Arena + Research Board"
+		"Route 1 -> Galvona warp snaps OverworldPlayer to FromRoute1 Marker2D & links Trial 1 Arena + Research Board"
 	)
 	sc_zone.queue_free()
 	await _tick(2)
@@ -1013,7 +1013,7 @@ func _run_phase_2_postgame_fusion_arcade_expeditions() -> void:
 	add_child(ferry)
 	await _tick(1)
 	var ferry_res := await ferry.interact()
-	_check(bool(ferry_res.get("ok", false)) and str(ferry_res.get("destination_zone_id", "")) == "splice_port" and str(ferry_res.get("destination_scene_path", "")) == "res://scenes/overworld/fusion_splice_port.tscn", "ConduitFerryTerminal transports Prime Sovereign to 2D Fusion Splice Port")
+	_check(bool(ferry_res.get("ok", false)) and str(ferry_res.get("destination_zone_id", "")) == "splice_port" and str(ferry_res.get("destination_scene_path", "")) == "res://scenes/overworld/fusion_splice_port.tscn", "ConduitFerryTerminal transports Epoch Champion to 2D Fusion Splice Port")
 	ferry.queue_free()
 
 	# Mount & verify all 7 Post-Game Fusion Archipelago 2D zones + Amber Splicer Crucible + 6 Sanctuary Shrines
@@ -1722,15 +1722,15 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 
 	var battle_checks_ok := (
 		AudioManager.resolve_battle_scenario({ "mode": "wild" }) == "BATTLE_WILD"
-		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Scout Kian" }) == "BATTLE_TRAINER"
-		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Rival Vex" }) == "BATTLE_RIVAL"
-		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_apex_trial": true, "trainer_name": "Warden Taro" }) == "BATTLE_TRIAL_BOSS"
-		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_syndicate_boss": true, "trainer_name": "Director Vespera" }) == "BATTLE_SYNDICATE"
-		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Syndicate Grunt" }) == "BATTLE_SYNDICATE_GRUNT"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Scout Toby" }) == "BATTLE_TRAINER"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Rival Rory" }) == "BATTLE_RIVAL"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_apex_trial": true, "trainer_name": "Warden Monty" }) == "BATTLE_TRIAL_BOSS"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_syndicate_boss": true, "trainer_name": "Dr. March" }) == "BATTLE_SYNDICATE"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Society Grunt" }) == "BATTLE_SYNDICATE_GRUNT"
 		and AudioManager.resolve_battle_scenario({ "mode": "wild", "is_legendary": true }) == "BATTLE_LEGENDARY"
-		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_champion_battle": true, "trainer_name": "Champion Vex" }) == "BATTLE_CHAMPION"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_champion_battle": true, "trainer_name": "Champion Rory" }) == "BATTLE_CHAMPION"
 	)
-	_check(battle_checks_ok, "AudioDirector resolves exact battle scenarios (Wild, Trainer, Rival, Trial Boss, Syndicate, Legendary, Champion)")
+	_check(battle_checks_ok, "AudioDirector resolves exact battle scenarios (Wild, Trainer, Rival, Trial Boss, Society, Legendary, Champion)")
 
 	# Live scenario transitions + BGM loop=true verification + Trainer Sight & Final Mon surge
 	AudioManager.enter_scene_audio("res://scenes/interiors/player_bedroom_interior.tscn", "", "", 0.0)
@@ -1741,7 +1741,7 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	var r1_loop_ok := r1_deck != null and r1_deck.stream is AudioStreamOggVorbis and (r1_deck.stream as AudioStreamOggVorbis).loop
 	AudioManager.trigger_trainer_sight()
 	var sc_sight_ok := AudioManager.current_scenario == "TRAINER_SIGHT" and AudioManager.current_track_id == "bgm_trainer_eyes_meet"
-	AudioManager.enter_battle_audio({ "mode": "trainer", "is_apex_trial": true, "trainer_name": "Warden Taro" }, 0.0)
+	AudioManager.enter_battle_audio({ "mode": "trainer", "is_apex_trial": true, "trainer_name": "Warden Monty" }, 0.0)
 	var sc_boss_ok := AudioManager.current_scenario == "BATTLE_TRIAL_BOSS" and AudioManager.current_track_id == "battle_apex_warden"
 	AudioManager.set_battle_intensity("final_creature")
 	var sc_final_ok := AudioManager.current_scenario == "BATTLE_TRIAL_FINAL_MON" and AudioManager.current_track_id == "bgm_warden_final"
@@ -1755,7 +1755,7 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	var vespera_roster := vespera_trig.build_boss_roster()
 	vespera_trig.free()
 	var chimera_mon: Dictionary = vespera_roster[vespera_roster.size() - 1] if not vespera_roster.is_empty() else {}
-	_check(bool(chimera_mon.get("is_triple_fused", false)) and bool(chimera_mon.get("is_unstable_chimera", false)) and int(chimera_mon.get("boss_hp_segments", 1)) == 3 and (chimera_mon.get("types", []) as Array).size() == 3, "Act 3 Director Vespera deploys 3-type unstable Tri-Core Chimera with 3-segment HP bar", str(chimera_mon.get("types", [])))
+	_check(bool(chimera_mon.get("is_triple_fused", false)) and bool(chimera_mon.get("is_unstable_chimera", false)) and int(chimera_mon.get("boss_hp_segments", 1)) == 3 and (chimera_mon.get("types", []) as Array).size() == 3, "Act 3 Dr. March deploys 3-type unstable Specimen Zero with 3-segment HP bar", str(chimera_mon.get("types", [])))
 
 	# B. Post-Game Tri-Core Protocol Quest (Splice Port Prof. Von Valencius + Rival Vex Starter Trio + 3 Shards)
 	GameState.tricore_shard_sources = PackedStringArray()
@@ -1778,21 +1778,21 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 		await _tick(2)
 		var val_npc := sp_port.get_node_or_null("YSortEntities/ProfValenciusTriCore") as TriCoreQuestNPC
 		var vex_npc := sp_port.get_node_or_null("YSortEntities/RivalVexTriCore") as TriCoreQuestNPC
-		_check(val_npc != null and vex_npc != null, "Splice Port contains Prof. Von Valencius & Post-Game Rival Vex Tri-Core NPCs")
+		_check(val_npc != null and vex_npc != null, "Splice Port contains Prof. von Valencius & Post-Game Rival Rory Tri-Core NPCs")
 		if val_npc != null and vex_npc != null:
 			val_npc.interact()
-			_check(bool(GameState.get_flag(GameState.StoryFlags.TRICORE_QUEST_STARTED, false)), "Talking to Prof. Von Valencius starts The Tri-Core Protocol quest")
+			_check(bool(GameState.get_flag(GameState.StoryFlags.TRICORE_QUEST_STARTED, false)), "Talking to Prof. von Valencius starts The Tri-Core Protocol quest")
 			var vex_ctx := vex_npc.build_vex_battle_context()
 			var vex_roster: Array = vex_ctx.get("party_roster", []) as Array
 			var vex_ace: Dictionary = vex_roster[vex_roster.size() - 1] if not vex_roster.is_empty() else {}
-			_check(bool(vex_ace.get("is_triple_fused", false)) and str(vex_ace.get("triple_trio_id", "")) == "mesozoic_starters", "Post-Game Rival Vex unveils Kindlony+Finnyx+Cycylo Tri-Epoch Sovereign")
+			_check(bool(vex_ace.get("is_triple_fused", false)) and str(vex_ace.get("triple_trio_id", "")) == "mesozoic_starters", "Post-Game Rival Rory unveils Kindlony+Finnyx+Cycylo Tri-Epoch Sovereign")
 			# Collect 2 shards via Legendary Sanctuaries + 1 shard via Rival Vex victory = 3 shards!
 			GameState.resolve_battle_exit("catch", { "is_legendary_encounter": true, "sanctuary_id": "sanctuary_glacier_vault", "legendary_species_id": "jirachi" }, false)
 			GameState.resolve_battle_exit("catch", { "is_legendary_encounter": true, "sanctuary_id": "sanctuary_umbra_crypt", "legendary_species_id": "mewtwo" }, false)
 			GameState.resolve_battle_exit("win", vex_ctx, false)
-			_check(GameState.get_tricore_shard_count() == 3 and bool(GameState.get_flag(GameState.StoryFlags.TRICORE_VEX_DEFEATED, false)), "3 Tri-Core Stabilizer Shards earned via Sanctuaries + Post-Game Rival Vex", "shards=%d" % GameState.get_tricore_shard_count())
+			_check(GameState.get_tricore_shard_count() == 3 and bool(GameState.get_flag(GameState.StoryFlags.TRICORE_VEX_DEFEATED, false)), "3 Tri-Core Stabilizer Shards earned via Sanctuaries + Post-Game Rival Rory", "shards=%d" % GameState.get_tricore_shard_count())
 			var unlock_talk := val_npc.interact()
-			_check(str(unlock_talk.get("status", "")) == "unlocked" and GameState.is_tricore_splicer_unlocked(), "Turning in 3 Stabilizer Shards to Von Valencius unlocks TRICORE_SPLICER_UNLOCKED")
+			_check(str(unlock_talk.get("status", "")) == "unlocked" and GameState.is_tricore_splicer_unlocked(), "Turning in 3 Stabilizer Shards to von Valencius unlocks TRICORE_SPLICER_UNLOCKED")
 		sp_port.queue_free()
 		await _tick(2)
 
@@ -2530,7 +2530,7 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	var dbl_arena := await _mount_arena_battle({
 		"mode": "trainer",
 		"trainer_id": "qa_doubles_duo",
-		"trainer_name": "Syndicate Duo",
+		"trainer_name": "Society Duo",
 		"is_doubles": true,
 		"battle_format": "doubles_2v2",
 		"party_roster": [de0, de1, de2],
@@ -2851,7 +2851,7 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	var lab_shelf := lab_props_root.get_node_or_null("Lab2FBookshelf_0") as FlavorPropInteractable if lab_props_root != null else null
 	_check(
 		lab_bench != null and lab_shelf != null,
-		"Von Valencius Lab mounts indoor Aquarium Viewing Bench & 2F Archive Bookshelves cleanly"
+		"von Valencius Lab mounts indoor Aquarium Viewing Bench & 2F Archive Bookshelves cleanly"
 	)
 	lab_int.queue_free()
 	await _tick(2)
@@ -3035,7 +3035,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	_check(
 		bool(GameState.get_flag(GameState.StoryFlags.ACT1_LAB_SERA_TREMOR_SEEN, false))
 		and bool(GameState.get_flag(GameState.StoryFlags.ACT1_IGNISAUR_ROAR_SEEN, false)),
-		"Act 1 Lab fires Admin Sera remote siphon tremor & distant Ignisaur Prime roar"
+		"Act 1 Lab fires Dr. Webb remote siphon tremor & distant Ignisaur Prime roar"
 	)
 	lab.queue_free()
 	await _tick(2)
@@ -3103,7 +3103,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 		twist_has_vespera_quote
 		and bool(GameState.get_flag(GameState.StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false))
 		and bool(GameState.get_flag(GameState.StoryFlags.ACT2_VEX_PARTNER_REVEAL_SEEN, false)),
-		"Act 2 Canopy Twist reveals Director Vespera, Project K-Pg & Vex's frozen family partner"
+		"Act 2 Canopy Twist reveals Dr. March, Project K-Pg & Rory's frozen family partner"
 	)
 	canopy.queue_free()
 	await _tick(2)
@@ -3117,15 +3117,15 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	_check(
 		bool(duo_ctx.get("is_doubles", false))
 		and str(duo_ctx.get("battle_format", "")) == "doubles_2v2"
-		and str(duo_ctx.get("ally_partner_name", "")) == "Rival Vex"
+		and str(duo_ctx.get("ally_partner_name", "")) == "Rival Rory"
 		and str(duo_ctx.get("boss_id", "")) == "admin_korr_sera_duo",
-		"Act 3 Spire launches 2v2 Doubles with Rival Vex vs Admins Korr & Sera"
+		"Act 3 Spire launches 2v2 Doubles with Rival Rory vs Foreman Angus & Dr. Webb"
 	)
 	GameState.resolve_battle_exit("win", duo_ctx, false)
 	_check(
 		bool(GameState.get_flag(GameState.StoryFlags.ACT3_KORR_SERA_DOUBLES_CLEARED, false))
 		and bool(GameState.get_flag(GameState.StoryFlags.ACT3_GAUNTLET_CLEARED, false)),
-		"Act 3 Korr & Sera 2v2 completion sets both ACT3_KORR_SERA_DOUBLES_CLEARED & ACT3_GAUNTLET_CLEARED"
+		"Act 3 Angus & Webb 2v2 completion sets both ACT3_KORR_SERA_DOUBLES_CLEARED & ACT3_GAUNTLET_CLEARED"
 	)
 
 	# Live 3-Phase TRI-CORE CHIMERA Arena Verification (Phase 1 Ignition -> Phase 2 Conduit -> Phase 3 Extinction)
@@ -3133,7 +3133,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "director_vespera_qa",
-		"trainer_name": "Director Vespera",
+		"trainer_name": "Dr. March",
 		"boss_id": "director_vespera",
 		"is_tricore_chimera": true,
 		"party_roster": [chimera_mon],
@@ -3173,7 +3173,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 		and b_scene._chimera_tint_rect.color.r > 0.60
 		and b_scene._chimera_tint_rect.color.a > 0.15
 	)
-	_check(p1_ok and p2_ok and p3_ok, "3-Phase TRI-CORE CHIMERA transitions Ignition -> Conduit -> Extinction + Primal Shield + Crimson Tint", "p1=%s p2=%s p3=%s" % [str(p1_ok), str(p2_ok), str(p3_ok)])
+	_check(p1_ok and p2_ok and p3_ok, "3-Phase SPECIMEN ZERO transitions Ignition -> Conduit -> Extinction + Primal Shield + Crimson Tint", "p1=%s p2=%s p3=%s" % [str(p1_ok), str(p2_ok), str(p3_ok)])
 	b_scene.queue_free()
 	await _tick(2)
 
@@ -3181,7 +3181,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	_check(
 		bool(GameState.get_flag(GameState.StoryFlags.ACT3_CHIMERA_DEFEATED, false))
 		and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)),
-		"Defeating Tri-Core Chimera resolves Project K-Pg & separates the 3 Titans safely"
+		"Defeating Specimen Zero resolves Project K-Pg & separates the 3 Titans safely"
 	)
 	spire.queue_free()
 	await _tick(2)
@@ -3212,7 +3212,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 		and bool(GameState.get_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, false))
 		and GameState.is_prime_sovereign
 		and GameState.get_current_level_cap() == 100,
-		"ApexObservatory renders Aurelius/Vex sprites & portraits, runs Champion Vex twist & unlocks Lv.100 Post-Game",
+		"ApexObservatory renders Aurelius/Vex sprites & portraits, runs Champion Rory twist & unlocks Lv.100 Post-Game",
 		"sprites=%s cap=%d" % [str(obs_sprites_ok), GameState.get_current_level_cap()]
 	)
 	obs.queue_free()
@@ -3261,7 +3261,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	)
 	_check(
 		starter_flow_ok,
-		"Lab Starter Selection works via Table/Pedestal & Prof. Von Valencius (party>=1, HAS_STARTER=true, starter_id='kindlony', follower spawned)",
+		"Lab Starter Selection works via Table/Pedestal & Prof. von Valencius (party>=1, HAS_STARTER=true, starter_id='kindlony', follower spawned)",
 		"prof=%s table=%s party=%d has=%s id=%s" % [str(opened_via_prof), str(opened_via_table), GameState.party.size(), str(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false)), GameState.starter_id]
 	)
 	lab_47.queue_free()
@@ -3690,7 +3690,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	_check(
 		honey_placed_ok and slathered_ok and ht_saved_ok and attracted_ok and spiced_double_ok
 		and gildodon_ok and honey_reset_ok and extra_botany_scenes_ok and nectar_battle_ok and all_9_valid and not grass_leaked,
-		"Gen 4 Amber-Honey Trees (all 4 routes + Sparkcrag Stall, Spiced Honey Bait, 4-battle attraction, Gildodon + Lum-Amber Berry, in-battle Amber-Nectar) & 9 Tree-Exclusive Mesozoic species verified",
+		"Gen 4 Amber-Honey Trees (all 4 routes + Galvona Stall, Spiced Honey Bait, 4-battle attraction, Gildodon + Lum-Amber Berry, in-battle Amber-Nectar) & 9 Tree-Exclusive Mesozoic species verified",
 		"plc=%s slt=%s sav=%s att=%s dbl=%s gld=%s rst=%s ext=%s ncb=%s sp9=%s leak=%s" % [
 			str(honey_placed_ok), str(slathered_ok), str(ht_saved_ok), str(attracted_ok),
 			str(spiced_double_ok), str(gildodon_ok), str(honey_reset_ok), str(extra_botany_scenes_ok),
@@ -3827,7 +3827,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 
 	_check(
 		lab_arch_ok and lab_lore_ok and lab_door_open_ok and lab_door_close_ok and lab_warp_return_ok,
-		"Landmark HD-2D Von Valencius Lab Exterior (solar arrays, pulsing amber conduits, Relay Box, East Greenhouse Wing, Lab Plaque/Conservatory [E], animated LabDoor & safe exit return) verified",
+		"Landmark HD-2D von Valencius Lab Exterior (solar arrays, pulsing amber conduits, Relay Box, East Greenhouse Wing, Lab Plaque/Conservatory [E], animated LabDoor & safe exit return) verified",
 		"arch=%s lore=%s open=%s close=%s ret=%s" % [
 			str(lab_arch_ok), str(lab_lore_ok), str(lab_door_open_ok), str(lab_door_close_ok), str(lab_warp_return_ok)
 		]
@@ -4687,7 +4687,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	var vex_stage2_ok: bool = vex_s2_bark == "Meet me past the north arch—let's test our starters!" and bool(vex_s2_dlg.get("triggers_battle", false)) and str(vex_s2_dlg.get("battle_id", "")) == "rival_vex_r1"
 
 	# Verify winning Lab first battle ("rival_vex_lab_first") ALSO prevents duplicate "first match" in Basalt Haven!
-	GameState.resolve_battle_exit("win", { "trainer_id": "rival_vex_lab_first", "trainer_name": "Rival Vex" }, false)
+	GameState.resolve_battle_exit("win", { "trainer_id": "rival_vex_lab_first", "trainer_name": "Rival Rory" }, false)
 	var lab_sync_ok: bool = bool(GameState.get_flag(GameState.StoryFlags.DEFEATED_VEX_R1, false)) and not bool(vex_node.resolve_active_dialogue().get("triggers_battle", true))
 	GameState.set_flag(GameState.StoryFlags.DEFEATED_VEX_R1, false, false)
 	GameState.defeated_trainers.erase("rival_vex_lab_first")
@@ -4696,7 +4696,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	GameState.resolve_battle_exit("win", vex_ctx, false)
 	var vex_s3_bark := vex_node.get_ambient_bark_text() if vex_node != null else ""
 	var vex_s3_dlg := vex_node.resolve_active_dialogue() if vex_node != null else {}
-	var vex_stage3_ok: bool = lab_sync_ok and bool(GameState.get_flag(GameState.StoryFlags.DEFEATED_VEX_R1, false)) and vex_s3_bark == "Next time, my team won't drop a single round." and (not bool(vex_s3_dlg.get("triggers_battle", true))) and str(vex_s3_dlg.get("lines", PackedStringArray())).contains("first Apex Trial")
+	var vex_stage3_ok: bool = lab_sync_ok and bool(GameState.get_flag(GameState.StoryFlags.DEFEATED_VEX_R1, false)) and vex_s3_bark == "Next time, my team won't drop a single round." and (not bool(vex_s3_dlg.get("triggers_battle", true))) and str(vex_s3_dlg.get("lines", PackedStringArray())).contains("first Warden Trial")
 	GameState.trainer_name = saved_tname_418
 
 	# AmbientBarkBubble 4.5m proximity, 3.0s hold, 10.0s cooldown & live StoryFlag refresh check
@@ -4732,7 +4732,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 
 	_check(
 		unique_ids_ok and no_check_route1_ok and signs_silent_ok and all_barks_distinct_ok and vex_count == 1 and north_sign_ok and scout_ok and youngster_ok and vex_stage1_ok and vex_stage2_ok and vex_stage3_ok and bark_sm_ok,
-		"Overworld DialogueDatabase (Zero 'Check Route 1!', Unique IDs, Silent Signs), Rival Vex 3-Stage Story Reactivity & AmbientBarkBubble (4.5m / 3.0s / 10.0s Cooldown) verified",
+		"Overworld DialogueDatabase (Zero 'Check Route 1!', Unique IDs, Silent Signs), Rival Rory 3-Stage Story Reactivity & AmbientBarkBubble (4.5m / 3.0s / 10.0s Cooldown) verified",
 		"uid=%s ncr=%s sgn=%s dst=%s vcnt=%d ns=%s sc=%s yg=%s v1=%s v2=%s v3=%s sm=%s" % [
 			str(unique_ids_ok), str(no_check_route1_ok), str(signs_silent_ok), str(all_barks_distinct_ok), vex_count,
 			str(north_sign_ok), str(scout_ok), str(youngster_ok), str(vex_stage1_ok), str(vex_stage2_ok), str(vex_stage3_ok), str(bark_sm_ok)
@@ -4801,7 +4801,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	var b419_ctx: Dictionary = {
 		"mode": "trainer",
 		"trainer_id": "qa_lv5_2move_check",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"party_roster": GameState.get_rival_vex_roster(1),
 		"battle_format": "singles_1v1",
 		"is_doubles": false,
@@ -4848,7 +4848,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 
 	_check(
 		starter_lv5_ok and starter_lv6_ok and starter_full4_ok and hud_2btns_ok and hud_empty_ok and ai_picks_ok and cd_ok and debuff_ok and sum_open_slots_ok,
-		"Starter Lv. 5 2-Move Kits (Kindlony/Finnyx/Cycylo + Rival Vex Parity), <4-Move BattleHUD/AI Safety, Timed -15% Debuffs & Lv. 6/16 Learnset + Summary Sync verified",
+		"Starter Lv. 5 2-Move Kits (Kindlony/Finnyx/Cycylo + Rival Rory Parity), <4-Move BattleHUD/AI Safety, Timed -15% Debuffs & Lv. 6/16 Learnset + Summary Sync verified",
 		"lv5=%s lv6=%s f4=%s hb=%s em=%s ai=%s cd=%s db=%s sm=%s" % [
 			str(starter_lv5_ok), str(starter_lv6_ok), str(starter_full4_ok), str(hud_2btns_ok), str(hud_empty_ok),
 			str(ai_picks_ok), str(cd_ok), str(debuff_ok), str(sum_open_slots_ok)
@@ -5211,7 +5211,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "qa_stadium_424",
-		"trainer_name": "Warden Taro",
+		"trainer_name": "Warden Monty",
 		"is_apex_trial": true,
 		"trial_id": "trial_01_sparkcrag",
 		"habitat_id": "triassic_stadium",
@@ -5852,7 +5852,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 		bool(GameState.get_flag(GameState.StoryFlags.DEFEATED_VEX_R1, false))
 		and not bool(GameState.get_flag(GameState.StoryFlags.REACHED_SYNDICATE_ZONE, false))
 		and str(GameState.pending_post_battle_dialogue.get("cutscene_id", "")) == "vex_r1_post_battle"
-		and str(GameState.pending_post_battle_dialogue.get("speaker", "")) == "Rival Vex"
+		and str(GameState.pending_post_battle_dialogue.get("speaker", "")) == "Rival Rory"
 		and str(GameState.pending_post_battle_dialogue.get("lines", PackedStringArray())).contains("Route 1")
 	)
 
@@ -5904,7 +5904,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	_check(
 		no_premature_lab_villain and vex_wrap_queued and bh_blocks_syndicate and vex_once_only_ok
 		and villain_events_fired.is_empty() and r1_unlock_ok and r1_replay_blocked_ok,
-		"Villain Cutscene Gating (Zero premature Syndicate/Sera after Starter+Vex, clean Vex wrap-up once-only, strict zone+flag gate)",
+		"Villain Cutscene Gating (Zero premature Syndicate/Sera after Starter+Rory, clean Rory wrap-up once-only, strict zone+flag gate)",
 		"no_lab=%s wrap=%s bh_blk=%s once=%s bad_ev=%s r1_ok=%s replay_blk=%s" % [
 			str(no_premature_lab_villain), str(vex_wrap_queued), str(bh_blocks_syndicate),
 			str(vex_once_only_ok), str(villain_events_fired), str(r1_unlock_ok), str(r1_replay_blocked_ok)
@@ -6668,7 +6668,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	_check(
 		cap_999k_ok and relocated_out_of_bh_ok and strict_b_lock_ok and heist_pre_blocked_ok and gag_ok
 		and still_locked_mid_quest and heist_active_ok and heist_ctx_ok and bike_recovered_ok and payoff_ok,
-		"Relocated Basalt Wheelworks (Sparkcrag City) Paleo-Bike Heist Quest (999,999G Cap, Wallet Pill, 1,000,000G Gag, Syndicate Heist & Showdown, Bike Reward, Obstacles & Save Persistence) verified",
+		"Relocated Basalt Wheelworks (Galvona City) Paleo-Bike Heist Quest (999,999G Cap, Wallet Pill, 1,000,000G Gag, Society Heist & Showdown, Bike Reward, Obstacles & Save Persistence) verified",
 		"cap=%s reloc=%s lock=%s pre=%s gag=%s(wp=%s) mid=%s act=%s ctx=%s rec=%s pay=%s(obs=%s,save=%s)" % [
 			str(cap_999k_ok), str(relocated_out_of_bh_ok), str(strict_b_lock_ok), str(heist_pre_blocked_ok),
 			str(gag_ok), str(wallet_pill_ok), str(still_locked_mid_quest), str(heist_active_ok),
@@ -6922,7 +6922,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 
 	_check(
 		lab_ok and ww_ok and dojo_ok and mart_ok and m2f_ok,
-		"Landmark Buildings Overhaul (Von Valencius Lab, Basalt Wheelworks, Battle Dojo, Tech-Mart & 2F Guild Lounge): 0 Label3Ds, GPU VFX, walkways & [E] props verified",
+		"Landmark Buildings Overhaul (von Valencius Lab, Basalt Wheelworks, Battle Dojo, Tech-Mart & 2F Guild Lounge): 0 Label3Ds, GPU VFX, walkways & [E] props verified",
 		"lab=%s(lbl=%d,vat=%s,pet=%s) ww=%s(sparks=%s,ext_lbl=%d) dojo=%s(lbl=%d,ket=%s,walk=%s) mart=%s(lbl=%d) m2f=%s(lbl=%d)" % [
 			str(lab_ok), lab_lbl3d, str(lab_vat_gpu), str(lab_pet_ok),
 			str(ww_ok), str(ww_sparks), ext_lbl3d,
@@ -7009,15 +7009,15 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	# A. Verify classifier rules across all non-stadium & official stadium contexts
 	var nat_contexts: Array[Dictionary] = [
 		{ "mode": "wild", "habitat_id": "cycad_trail" },
-		{ "mode": "trainer", "trainer_id": "trainer_r1_kian", "trainer_name": "Scout Kian", "habitat_id": "cycad_trail" },
-		{ "mode": "trainer", "trainer_id": "rival_vex_r1", "trainer_name": "Rival Vex", "is_rival_battle": true, "habitat_id": "basalt_haven" },
-		{ "mode": "trainer", "trainer_id": "syndicate_grunt_r1", "trainer_name": "Syndicate Grunt", "is_syndicate": true, "habitat_id": "cycad_trail" },
+		{ "mode": "trainer", "trainer_id": "trainer_r1_kian", "trainer_name": "Scout Toby", "habitat_id": "cycad_trail" },
+		{ "mode": "trainer", "trainer_id": "rival_vex_r1", "trainer_name": "Rival Rory", "is_rival_battle": true, "habitat_id": "basalt_haven" },
+		{ "mode": "trainer", "trainer_id": "syndicate_grunt_r1", "trainer_name": "Society Grunt", "is_syndicate": true, "habitat_id": "cycad_trail" },
 		{ "mode": "wild", "is_legendary": true, "is_legendary_encounter": true, "habitat_id": "caldera_flats" },
 	]
 	var stad_contexts: Array[Dictionary] = [
-		{ "mode": "trainer", "trainer_id": "warden_taro", "trainer_name": "Warden Taro", "is_apex_trial": true, "trial_id": "trial_01" },
-		{ "mode": "trainer", "trainer_id": "council_01", "trainer_name": "Councilor Vance", "is_epoch_councilor": true },
-		{ "mode": "trainer", "trainer_id": "champion_vex", "trainer_name": "Champion Vex", "is_champion_battle": true },
+		{ "mode": "trainer", "trainer_id": "warden_taro", "trainer_name": "Warden Monty", "is_apex_trial": true, "trial_id": "trial_01" },
+		{ "mode": "trainer", "trainer_id": "council_01", "trainer_name": "Councilor Hugo Bellamy", "is_epoch_councilor": true },
+		{ "mode": "trainer", "trainer_id": "champion_vex", "trainer_name": "Champion Rory", "is_champion_battle": true },
 		{ "mode": "trainer", "trainer_id": "tower_r1", "trainer_name": "Tower Ace", "is_battle_tower": true },
 		{ "mode": "trainer", "trainer_id": "dojo_exh", "trainer_name": "Dojo Master", "is_dojo_rematch": true },
 	]
@@ -7036,7 +7036,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "qa_rival_439",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"is_rival_battle": true,
 		"habitat_id": "cycad_trail",
 		"party_roster": [GameState.create_creature("cycylo", 10)],
@@ -7068,7 +7068,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "qa_gym_439",
-		"trainer_name": "Warden Taro",
+		"trainer_name": "Warden Monty",
 		"is_apex_trial": true,
 		"trial_id": "trial_01_sparkcrag",
 		"habitat_id": "triassic_stadium",
@@ -7533,14 +7533,14 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	st_444.queue_free()
 
 	var tr_wild := BattleTransitionOverlay.resolve_transition_style({ "mode": "wild", "species_id": "trilobug" })
-	var tr_trainer := BattleTransitionOverlay.resolve_transition_style({ "mode": "trainer", "trainer_id": "rival_vex_1", "trainer_name": "Rival Vex" })
-	var tr_boss := BattleTransitionOverlay.resolve_transition_style({ "mode": "trainer", "is_apex_trial": true, "trainer_name": "Warden Taro" })
+	var tr_trainer := BattleTransitionOverlay.resolve_transition_style({ "mode": "trainer", "trainer_id": "rival_vex_1", "trainer_name": "Rival Rory" })
+	var tr_boss := BattleTransitionOverlay.resolve_transition_style({ "mode": "trainer", "is_apex_trial": true, "trainer_name": "Warden Monty" })
 	var tr_sc := load("res://ui/BattleTransitionOverlay.tscn") as PackedScene
 	var tr_ov := tr_sc.instantiate() as BattleTransitionOverlay
-	tr_ov.configure_from_context({ "mode": "trainer", "trainer_id": "rival_vex_1", "trainer_name": "Rival Vex" })
+	tr_ov.configure_from_context({ "mode": "trainer", "trainer_id": "rival_vex_1", "trainer_name": "Rival Rory" })
 	add_child(tr_ov)
 	await _tick(2)
-	var trans_ok := tr_wild == "wild" and tr_trainer == "trainer" and tr_boss == "boss" and tr_ov.get_transition_style() == "trainer" and tr_ov.get_title_text() == "RIVAL VEX"
+	var trans_ok := tr_wild == "wild" and tr_trainer == "trainer" and tr_boss == "boss" and tr_ov.get_transition_style() == "trainer" and tr_ov.get_title_text() == "RIVAL RORY"
 	tr_ov.queue_free()
 
 	b444.queue_free()
@@ -7644,7 +7644,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 
 	_check(
 		puzzle_ok and trainers_ok and taro_spec_ok and taro_primal_ok and t1_reward_ok and obs_b_ok and obs_s_ok and dig_ok,
-		"Phase 2 First Milestone (Apex Trial #1 3-Plate Conduit Puzzle + 3 Trainers + Warden Taro Stadium Spectators & Ace Primal Awakening + Basalt Emblem/TM/Flag, FieldObstacle Smash/Cross & FossilDigSpot) verified",
+		"Phase 2 First Milestone (Warden Trial #1 3-Plate Conduit Puzzle + 3 Trainers + Warden Monty Stadium Spectators & Ace Primal Awakening + Basalt Emblem/TM/Flag, FieldObstacle Smash/Cross & FossilDigSpot) verified",
 		"puz=%s tr=%s spec=%s prim=%s rew=%s obB=%s obS=%s dig=%s" % [
 			str(puzzle_ok), str(trainers_ok), str(taro_spec_ok), str(taro_primal_ok),
 			str(t1_reward_ok), str(obs_b_ok), str(obs_s_ok), str(dig_ok)
@@ -7739,7 +7739,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	)
 	_check(
 		exp_ok,
-		"Phase 4 World Expansion Hooks (ZoneRegistry 16 Valid Zones across Triassic/Jurassic/Cretaceous, 8 Apex Trials, 3 Legendary Fossils, Battle Tower & Plug-and-Play TownMapUI.tscn Route 2+ Registration) verified",
+		"Phase 4 World Expansion Hooks (ZoneRegistry 16 Valid Zones across Triassic/Jurassic/Cretaceous, 8 Warden Trials, 3 Legendary Fossils, Battle Tower & Plug-and-Play TownMapUI.tscn Route 2+ Registration) verified",
 		"val=%s zones=%d trials=%d leg=%d r2_map=%s" % [
 			str(val_447.get("ok", false)), int(man_447.get("total_zones", 0)),
 			int(man_447.get("total_trials", 0)), int(man_447.get("legendary_fossils", 0)),
@@ -7872,7 +7872,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	# Confirm Wild-only Orb is strictly HIDDEN in Trainer / Ranked battles!
 	GameState.pending_battle_context = {
 		"mode": "trainer",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"party_roster": [GameState.create_creature("finnyx", 10)],
 		"habitat_id": "basalt_haven",
 	}
@@ -8698,7 +8698,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	var arena_st_456 := await _mount_arena_battle({
 		"mode": "trainer",
 		"trainer_id": "warden_taro",
-		"trainer_name": "Warden Taro",
+		"trainer_name": "Warden Monty",
 		"trial_id": "trial_01_taro",
 		"zone_id": "sparkcrag_citadel",
 		"habitat": "volcanic",
@@ -8746,7 +8746,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	var arena_od_456 := await _mount_arena_battle({
 		"mode": "trainer",
 		"trainer_id": "rival_vex_mirror",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 		"is_rival_battle": true,
 		"zone_id": "route_1",
 		"habitat": "forest",
@@ -9877,7 +9877,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 
 	_check(
 		starter_ok_461 and capture_ok_461 and evolution_ok_461,
-		"Phase 1 Core Opening Loop (Starter Showcase UI + Rival Vex Counter-Pick, CaptureSystem 3-Shake/Critical/AmberBox Overflow, EvolutionManager + EvolutionCutscene Cancel & Fusion Half-Evo) verified",
+		"Phase 1 Core Opening Loop (Starter Showcase UI + Rival Rory Counter-Pick, CaptureSystem 3-Shake/Critical/AmberBox Overflow, EvolutionManager + EvolutionCutscene Cancel & Fusion Half-Evo) verified",
 		"starter=%s capture=%s evo=%s" % [str(starter_ok_461), str(capture_ok_461), str(evolution_ok_461)]
 	)
 
@@ -10246,7 +10246,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 		r1_combo_shown_ok and vex_counter_ok and vex_post_ok and pickups_64_ok and dig_wall_ok and camp_ok_64
 		and town_combo_hidden_ok and no_wheelworks_ok and ob_buildings_ok and ob_bounties_ok and mart_items_ok
 		and pm_64_ok and box_64_ok,
-		"Phase 2 Master Bundle: Route 1 (Vex/Pickups/Dig/Camp), Ochrebasin First Hub (Med-Bay Bounties/Tech-Mart/Trial 1/HUD Polish), and Carved-Basalt Party & AmberBox UI verified",
+		"Phase 2 Master Bundle: Route 1 (Vex/Pickups/Dig/Camp), Ochre Town First Hub (Med-Bay Bounties/Tech-Mart/Trial 1/HUD Polish), and Carved-Basalt Party & AmberBox UI verified",
 		"r1Cmb=%s vex=%s/%s pk=%s dig=%s camp=%s tCmb=%s noWhl=%s obB=%s bnt=%s mart=%s pm=%s box=%s" % [
 			str(r1_combo_shown_ok), str(vex_counter_ok), str(vex_post_ok), str(pickups_64_ok),
 			str(dig_wall_ok), str(camp_ok_64), str(town_combo_hidden_ok), str(no_wheelworks_ok),
@@ -10620,7 +10620,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 
 	_check(
 		lab_balls_ok_68 and medbay_plaque_pokeball_ok and interact_ok_68 and vex_matchups_ok_68,
-		"Classic Poké Ball Iconography (Med-Bay, Lab Table, Battle HUD) & Rival Vex Route 1 Type-Advantaged Counter Starter verified",
+		"Classic Poké Ball Iconography (Med-Bay, Lab Table, Battle HUD) & Rival Rory Route 1 Type-Advantaged Counter Starter verified",
 		"lab_balls=%s(%s) medbay_plaque=%s interact=%s vex=%s(%s)" % [
 			str(lab_balls_ok_68), orb_err_68, str(medbay_plaque_pokeball_ok), str(interact_ok_68),
 			str(vex_matchups_ok_68), ", ".join(vex_detail_parts)
@@ -10639,10 +10639,10 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	var hub1_node_69 := GameState.get_world_map_node("ochrebasin")
 	var hub1_sync_ok_69 := (
 		not hub1_node_69.is_empty()
-		and str(hub1_node_69.get("display_name", "")) == "Ochre Basin"
+		and str(hub1_node_69.get("display_name", "")) == "Ochre Town"
 		and str(hub1_node_69.get("subtitle", "")) == "The Basin Crossroads"
 		and str(hub1_node_69.get("description", "")).contains("primary Paleo-Tech crossroads of the Mesozoic Basin")
-		and str(GameState.get_trial_data("trial_01_taro").get("location", "")) == "Ochre Basin"
+		and str(GameState.get_trial_data("trial_01_taro").get("location", "")) == "Ochre Town"
 	)
 	var kmap_69 := (load("res://ui/TownMapUI.tscn") as PackedScene).instantiate() as WorldMapPopup
 	kmap_69.perform_scene_change = false
@@ -10658,7 +10658,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	kmap_69.set_era_filter_index(0)
 	var ui_ok_69 := (
 		kmap_69.map_backdrop_texture != null
-		and is_instance_valid(kmap_69._zone_name_lbl) and kmap_69._zone_name_lbl.text == "OCHRE BASIN"
+		and is_instance_valid(kmap_69._zone_name_lbl) and kmap_69._zone_name_lbl.text == "OCHRE TOWN"
 		and is_instance_valid(kmap_69._zone_subtitle_lbl) and kmap_69._zone_subtitle_lbl.text == "THE BASIN CROSSROADS"
 		and is_instance_valid(kmap_69._trial_card) and kmap_69._trial_card.visible
 		and is_instance_valid(kmap_69._trial_badge_lbl) and kmap_69._trial_badge_lbl.text == "TRIAL #1"
@@ -10677,7 +10677,7 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	GameState.set_flag(StoryFlags.FAST_TRAVEL_UNLOCKED, saved_ft_69, false)
 	_check(
 		hub1_sync_ok_69 and eras_ok_69 and ui_ok_69 and confirm_ok_69 and cancel_ok_69,
-		"Kindle Map Overhaul & Hub 1 Ochrebasin Name Sync: Illustrated Basin Map, Carved-Basalt UI, Era Filter Tabs, Warden Taro Trial #1 Card & Ptero Taxi Fast-Travel verified",
+		"Kindle Map Overhaul & Hub 1 Ochre Town Name Sync: Illustrated Basin Map, Carved-Basalt UI, Era Filter Tabs, Warden Monty Trial #1 Card & Ptero Taxi Fast-Travel verified",
 		"hub1=%s eras=%s ui=%s confirm=%s cancel=%s" % [
 			str(hub1_sync_ok_69), str(eras_ok_69), str(ui_ok_69), str(confirm_ok_69), str(cancel_ok_69)
 		]

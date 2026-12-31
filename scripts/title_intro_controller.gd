@@ -2,7 +2,7 @@ class_name TitleIntroController
 extends Control
 
 ## Pokémon Black 2 & White 2–style pixel-art Opening Cinematic -> Legendary Title Screen ->
-## Professor Von Valencius & Voltraptor Welcome -> Protagonist Select (Male/Female) ->
+## Professor von Valencius & Voltraptor Welcome -> Protagonist Select (Male/Female) ->
 ## Animated Starter Case Selection -> Transition into Fernhollow Camp (Overworld25D).
 
 enum Phase { CINEMATIC, TITLE, PROF_INTRO, PROTAGONIST_PICK, STARTER_PICK }
@@ -38,7 +38,7 @@ const CINEMATIC_BEATS: Array[Dictionary] = [
 ]
 
 const PROF_LINES: Array[String] = [
-	"Welcome, young Scout! I am Professor Von Valencius, Keeper of the Seven Strata.",
+	"Welcome, young Scout! I am Professor von Valencius, Keeper of the Seven Strata.",
 	"Beyond these mossy ruins lies Pangea Basin — where ancient fossils walk beside modern species!",
 	"With Amber DNA Splicers, partners fuse their strengths and clash in real-time arena battles!",
 	"First, tell me which Explorer represents you, then choose your Mesozoic partner!",
@@ -439,7 +439,7 @@ func _draw_prof_intro(font: Font) -> void:
 	_draw_bw2_camp_backdrop()
 	_draw_embers(Color(1.0, 0.92, 0.48, 0.55))
 
-	# Spotlight pedestal beneath Professor Von Valencius & Voltraptor
+	# Spotlight pedestal beneath Professor von Valencius & Voltraptor
 	draw_circle(Vector2(182, 146), 62.0, Color(0.06, 0.08, 0.12, 0.45))
 	draw_arc(Vector2(182, 146), 62.0, 0, TAU, 36, Color(1.0, 0.84, 0.32, 0.72), 1.5)
 

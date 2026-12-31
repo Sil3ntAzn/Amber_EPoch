@@ -4,7 +4,7 @@ extends CanvasLayer
 ## 8 Elemental Wardens Diagonal Slash-In Cut-In Director
 ## (res://scripts/battle/WardenIntroDirector.gd)
 ##
-## Brings all 8 Apex Trial Wardens up to the Superboss cinematic presentation bar:
+## Brings all 8 Warden Trial Wardens up to the Superboss cinematic presentation bar:
 ##  - Diagonal slash-in card ("WARDEN <NAME> // <ELEMENTAL TITLE>")
 ##  - Elemental pixel speedlines (TEXTURE_FILTER_NEAREST, zero blur)
 ##  - Crisp pixel Warden portrait in portrait_bezel_amber.png + unique pixel Apex Crest
@@ -18,10 +18,10 @@ const _CrestArt = preload("res://ui/trophy_crest_art.gd")
 const WARDEN_PROFILES: Dictionary = {
 	"trial_01_taro": {
 		"trial_num": 1,
-		"warden_name": "Warden Taro",
+		"warden_name": "Warden Monty",
 		"elemental_title": "BASALT FORGE WARDEN",
 		"emblem_name": "Basalt Emblem",
-		"location": "Ochre Basin",
+		"location": "Ochre Town",
 		"portrait_path": "res://assets/characters/bw2/portraits/taro_portrait.png",
 		"accent_hex": "#F06A28",
 		"ace_toast": "Good! Feel the bedrock answer your strike—Tectonic Brace, hold the line!",
@@ -29,21 +29,21 @@ const WARDEN_PROFILES: Dictionary = {
 	},
 	"trial_02_mirei": {
 		"trial_num": 2,
-		"warden_name": "Warden Mirei",
+		"warden_name": "Warden Winnie",
 		"elemental_title": "VOLT CONDUIT WARDEN",
 		"emblem_name": "Volt Emblem",
 		"location": "Fernhollow",
 		"portrait_path": "res://assets/portraits/mika.png",
 		"accent_hex": "#F6DC38",
-		"ace_toast": "Voltage maxed! Let's see your reflexes outrun a live Sparkcrag arc!",
+		"ace_toast": "Voltage maxed! Let's see your reflexes outrun a live Galvona arc!",
 		"outpost_unlock_note": "Volt Crest mounted in Trophy Room & Apex Crest Wall Rack unlocked!",
 	},
 	"trial_03_garrick": {
 		"trial_num": 3,
-		"warden_name": "Warden Garrick",
+		"warden_name": "Warden Hector",
 		"elemental_title": "CALDERA CRUCIBLE WARDEN",
 		"emblem_name": "Caldera Emblem",
-		"location": "Ashcradle",
+		"location": "Kilnwick",
 		"portrait_path": "res://assets/portraits/bram.png",
 		"accent_hex": "#E6782C",
 		"ace_toast": "Stoke the caldera! My ace doesn't buckle—brace for the eruption!",
@@ -51,21 +51,21 @@ const WARDEN_PROFILES: Dictionary = {
 	},
 	"trial_04_soren": {
 		"trial_num": 4,
-		"warden_name": "Warden Soren",
+		"warden_name": "Warden Agatha",
 		"elemental_title": "MIRE SPORE WARDEN",
 		"emblem_name": "Mire Emblem",
 		"location": "Bogstilt",
 		"portrait_path": "res://assets/portraits/ezra.png",
 		"accent_hex": "#58D47C",
 		"ace_toast": "Breathe deep—the bayou spores turn every misstep into my advantage!",
-		"outpost_unlock_note": "Mire Crest mounted in Trophy Room & Golden Worldhearth Statue unlocked!",
+		"outpost_unlock_note": "Mire Crest mounted in Trophy Room & Golden Caldera Statue unlocked!",
 	},
 	"trial_05_yara": {
 		"trial_num": 5,
-		"warden_name": "Warden Yara",
-		"elemental_title": "REEF TIDEGLASS WARDEN",
+		"warden_name": "Warden Marina",
+		"elemental_title": "REEF NAUTILUS WARDEN",
 		"emblem_name": "Reef Emblem",
-		"location": "Tideglass Cove",
+		"location": "Port Nautilus",
 		"portrait_path": "res://assets/portraits/juno.png",
 		"accent_hex": "#3AD4F4",
 		"ace_toast": "High tide is rising! Ride the current or get swept right off the reef!",
@@ -73,10 +73,10 @@ const WARDEN_PROFILES: Dictionary = {
 	},
 	"trial_06_cael": {
 		"trial_num": 6,
-		"warden_name": "Warden Cael",
-		"elemental_title": "GLACIER FROSTHEARTH WARDEN",
+		"warden_name": "Warden Ingrid",
+		"elemental_title": "GLACIER WHITECAP VILLAGE WARDEN",
 		"emblem_name": "Glacier Emblem",
-		"location": "Frosthearth",
+		"location": "Whitecap Village",
 		"portrait_path": "res://assets/portraits/lys.png",
 		"accent_hex": "#8EE0FF",
 		"ace_toast": "Absolute zero... Watch your footing as the permafrost locks you in!",
@@ -84,24 +84,24 @@ const WARDEN_PROFILES: Dictionary = {
 	},
 	"trial_07_orin": {
 		"trial_num": 7,
-		"warden_name": "Warden Orin",
+		"warden_name": "Warden Basil",
 		"elemental_title": "CANOPY SPIRE WARDEN",
 		"emblem_name": "Canopy Emblem",
-		"location": "Cycad Spire",
+		"location": "Cycadia",
 		"portrait_path": "res://assets/portraits/rowan.png",
 		"accent_hex": "#4EE268",
-		"ace_toast": "Ancient roots never snap! Witness the living heart of Cycad Spire!",
+		"ace_toast": "Ancient roots never snap! Witness the living heart of Cycadia!",
 		"outpost_unlock_note": "Canopy Crest mounted in Trophy Room & Paleodex Sanctuary records updated!",
 	},
 	"trial_08_draka": {
 		"trial_num": 8,
-		"warden_name": "Warden Draka",
+		"warden_name": "Warden Ramona",
 		"elemental_title": "APEX DRAGON WARDEN",
 		"emblem_name": "Apex Emblem",
-		"location": "Drakeperch",
+		"location": "Pteros Peak",
 		"portrait_path": "res://assets/portraits/odessa.png",
 		"accent_hex": "#FFD448",
-		"ace_toast": "Eight trials brought you here—now face the sovereign roar of Drakeperch!",
+		"ace_toast": "Eight trials brought you here—now face the sovereign roar of Pteros Peak!",
 		"outpost_unlock_note": "Final Apex Crest mounted — Epoch Citadel Championship unlocked!",
 	},
 }
@@ -144,7 +144,7 @@ static func get_warden_portrait(trial_id_or_name: String) -> Texture2D:
 
 
 static func enrich_trial_battle_context(battle_context: Dictionary) -> Dictionary:
-	## Ensures any Apex Trial battle context carries Warden portrait & Ace Toast dialogue.
+	## Ensures any Warden Trial battle context carries Warden portrait & Ace Toast dialogue.
 	var ctx := battle_context.duplicate(true)
 	var tid := str(ctx.get("trial_id", ctx.get("trainer_name", "")))
 	var prof := get_warden_profile(tid)
@@ -153,7 +153,7 @@ static func enrich_trial_battle_context(battle_context: Dictionary) -> Dictionar
 	if str(ctx.get("trainer_portrait_path", "")).strip_edges().is_empty():
 		ctx["trainer_portrait_path"] = str(prof.get("portrait_path", ""))
 	if str(ctx.get("trainer_title", "")).strip_edges().is_empty():
-		ctx["trainer_title"] = str(prof.get("elemental_title", "APEX WARDEN"))
+		ctx["trainer_title"] = str(prof.get("elemental_title", "WARDEN"))
 	ctx["is_apex_trial"] = true
 	return ctx
 
@@ -163,9 +163,9 @@ func play_cutin(trial_id: String, instant_showcase: bool = false, hold_sec: floa
 	var prof := get_warden_profile(trial_id)
 	var accent := Color(str(prof.get("accent_hex", "#F4A236")))
 	var trial_num := int(prof.get("trial_num", 1))
-	var w_name := str(prof.get("warden_name", "Warden Taro")).to_upper()
+	var w_name := str(prof.get("warden_name", "Warden Monty")).to_upper()
 	var e_title := str(prof.get("elemental_title", "BASALT FORGE WARDEN")).to_upper()
-	var loc := str(prof.get("location", "Ochre Basin")).to_upper()
+	var loc := str(prof.get("location", "Ochre Town")).to_upper()
 	var emb := str(prof.get("emblem_name", "Basalt Emblem")).to_upper()
 
 	for ch in get_children():
@@ -244,7 +244,7 @@ func play_cutin(trial_id: String, instant_showcase: bool = false, hold_sec: floa
 	kicker_row.add_child(crest_ico)
 
 	var kicker := Label.new()
-	kicker.text = "APEX TRIAL %d · %s · %s" % [trial_num, loc, emb]
+	kicker.text = "WARDEN TRIAL %d · %s · %s" % [trial_num, loc, emb]
 	kicker.add_theme_font_override("font", fnt)
 	kicker.add_theme_font_size_override("font_size", 5)
 	kicker.add_theme_color_override("font_color", accent.lightened(0.30))

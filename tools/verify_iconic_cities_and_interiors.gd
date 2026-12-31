@@ -164,32 +164,32 @@ func _run_all() -> void:
 	_assert(bool(wp_integ.get("ok", false)), "WorldProgression.validate_integrity() passes", str(wp_integ.get("errors", [])))
 	var af: Dictionary = WorldProgression.raw_data.get("antagonist_faction", {})
 	_assert(
-		str(af.get("display_name", "")) == "Obsidian Syndicate"
-		and str(af.get("alias", "")) == "Team Talon"
+		str(af.get("display_name", "")) == "Preservation Society"
+		and str(af.get("alias", "")) == "Preservation Society"
 		and str(af.get("leader_id", "")) == "director_vespera"
 		and str(af.get("regional_director", "")) == "director_kael",
-		"Antagonist faction unified (Obsidian Syndicate / Team Talon / Vespera + Kael)"
+		"Antagonist faction unified (Preservation Society / Preservation Society / March + Briggs)"
 	)
 	var bh_town: Dictionary = WorldProgression.get_town("basalt_haven")
 	_assert(int(bh_town.get("order", 0)) == 1, "Basalt Haven is canonical Town #1 (Starter Town)")
 	var r1: Dictionary = WorldProgression.get_route("route_1")
-	_assert(str(r1.get("from_id", "")) == "basalt_haven" and str(r1.get("to_id", "")) == "ochrebasin", "Route 1 connects Basalt Haven -> Ochre Basin")
+	_assert(str(r1.get("from_id", "")) == "basalt_haven" and str(r1.get("to_id", "")) == "ochrebasin", "Route 1 connects Basalt Haven -> Ochre Town")
 
 	# Part 2: Audit ALL 14 Towns & Cities Live!
 	var all_towns: Array[Dictionary] = [
 		{ "name": "Basalt Haven",      "scene": "res://scenes/overworld/basalt_haven.tscn",       "spawn": "BasaltHavenSpawn",    "hab": "cycad_trail",     "min_buildings": 8,  "min_npcs": 5 },
-		{ "name": "Ochre Basin",       "scene": "res://scenes/overworld/ochrebasin.tscn",         "spawn": "OchrebasinSpawn",     "hab": "amber_marsh",     "min_buildings": 6,  "min_npcs": 5 },
+		{ "name": "Ochre Town",       "scene": "res://scenes/overworld/ochrebasin.tscn",         "spawn": "OchrebasinSpawn",     "hab": "amber_marsh",     "min_buildings": 6,  "min_npcs": 5 },
 		{ "name": "Fernhollow",        "scene": "res://scenes/overworld/fernhollow.tscn",         "spawn": "FernhollowSpawn",     "hab": "fernhollow_camp", "min_buildings": 7,  "min_npcs": 4 },
-		{ "name": "Sparkcrag City",    "scene": "res://scenes/overworld/sparkcrag_city.tscn",     "spawn": "SparkcragSpawn",      "hab": "amber_marsh",     "min_buildings": 10, "min_npcs": 8 },
-		{ "name": "Amberlink Hub",     "scene": "res://scenes/overworld/amberlink_hub.tscn",      "spawn": "AmberlinkHubSpawn",   "hab": "sunlit_canopy",   "min_buildings": 7,  "min_npcs": 6 },
-		{ "name": "Ashcradle",         "scene": "res://scenes/overworld/ashcradle.tscn",          "spawn": "AshcradleSpawn",      "hab": "basalt_caldera",  "min_buildings": 6,  "min_npcs": 5 },
+		{ "name": "Galvona City",    "scene": "res://scenes/overworld/sparkcrag_city.tscn",     "spawn": "SparkcragSpawn",      "hab": "amber_marsh",     "min_buildings": 10, "min_npcs": 8 },
+		{ "name": "Central Station",     "scene": "res://scenes/overworld/amberlink_hub.tscn",      "spawn": "AmberlinkHubSpawn",   "hab": "sunlit_canopy",   "min_buildings": 7,  "min_npcs": 6 },
+		{ "name": "Kilnwick",         "scene": "res://scenes/overworld/ashcradle.tscn",          "spawn": "AshcradleSpawn",      "hab": "basalt_caldera",  "min_buildings": 6,  "min_npcs": 5 },
 		{ "name": "Bogstilt",          "scene": "res://scenes/overworld/bogstilt.tscn",           "spawn": "BogstiltSpawn",       "hab": "sunlit_canopy",   "min_buildings": 7,  "min_npcs": 4 },
-		{ "name": "Frosthearth",       "scene": "res://scenes/overworld/frosthearth.tscn",        "spawn": "FrosthearthSpawn",    "hab": "obsidian_peak",   "min_buildings": 7,  "min_npcs": 5 },
-		{ "name": "Tideglass Cove",    "scene": "res://scenes/overworld/tideglass_cove.tscn",     "spawn": "TideglassCoveSpawn",  "hab": "tidepool_coast",  "min_buildings": 7,  "min_npcs": 8 },
-		{ "name": "Cycad Spire",       "scene": "res://scenes/overworld/cycad_spire.tscn",        "spawn": "CycadSpireSpawn",     "hab": "sunlit_canopy",   "min_buildings": 6,  "min_npcs": 6 },
-		{ "name": "Drakeperch",        "scene": "res://scenes/overworld/drakeperch.tscn",         "spawn": "DrakeperchSpawn",     "hab": "obsidian_peak",   "min_buildings": 7,  "min_npcs": 5 },
-		{ "name": "Rimwatch Camp",     "scene": "res://scenes/overworld/rimwatch_camp.tscn",      "spawn": "RimwatchCampSpawn",   "hab": "obsidian_peak",   "min_buildings": 5,  "min_npcs": 6 },
-		{ "name": "Geyserwind Hall",   "scene": "res://scenes/overworld/geyserwind_hall.tscn",    "spawn": "GeyserwindHallSpawn", "hab": "obsidian_peak",   "min_buildings": 3,  "min_npcs": 4 },
+		{ "name": "Whitecap Village",       "scene": "res://scenes/overworld/frosthearth.tscn",        "spawn": "FrosthearthSpawn",    "hab": "obsidian_peak",   "min_buildings": 7,  "min_npcs": 5 },
+		{ "name": "Port Nautilus",    "scene": "res://scenes/overworld/tideglass_cove.tscn",     "spawn": "TideglassCoveSpawn",  "hab": "tidepool_coast",  "min_buildings": 7,  "min_npcs": 8 },
+		{ "name": "Cycadia",       "scene": "res://scenes/overworld/cycad_spire.tscn",        "spawn": "CycadSpireSpawn",     "hab": "sunlit_canopy",   "min_buildings": 6,  "min_npcs": 6 },
+		{ "name": "Pteros Peak",        "scene": "res://scenes/overworld/drakeperch.tscn",         "spawn": "DrakeperchSpawn",     "hab": "obsidian_peak",   "min_buildings": 7,  "min_npcs": 5 },
+		{ "name": "Camp Cretacea",     "scene": "res://scenes/overworld/rimwatch_camp.tscn",      "spawn": "RimwatchCampSpawn",   "hab": "obsidian_peak",   "min_buildings": 5,  "min_npcs": 6 },
+		{ "name": "Steamworks",   "scene": "res://scenes/overworld/geyserwind_hall.tscn",    "spawn": "GeyserwindHallSpawn", "hab": "obsidian_peak",   "min_buildings": 3,  "min_npcs": 4 },
 		{ "name": "Splice Port",       "scene": "res://scenes/overworld/fusion_splice_port.tscn", "spawn": "SplicePortSpawn",     "hab": "splice_port",     "min_buildings": 5,  "min_npcs": 4 },
 	]
 	for t in all_towns:
@@ -210,13 +210,13 @@ func _run_all() -> void:
 	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "tideglass_paleo_fan_club", "FAN CLUB")
 	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "ashcradle_herb_apothecary", "APOTHECARY")
 	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "frosthearth_alpine_teahouse", "TEA")
-	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "splice_ribbon_syndicate", "RIBBON SYNDICATE")
+	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "splice_ribbon_syndicate", "RIBBON SOCIETY")
 	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "splice_battle_cafe", "BATTLE CAFE")
 	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "fernhollow_player_house", "SCOUT LODGE")
 	await _verify_interior_boot("res://overworld/interiors/residence_workshop_interior.tscn", "cycad_treehouse_west", "TREEHOUSE")
-	await _verify_interior_boot("res://overworld/interiors/med_bay_interior.tscn", "ochrebasin_med_bay", "OCHRE BASIN")
+	await _verify_interior_boot("res://overworld/interiors/med_bay_interior.tscn", "ochrebasin_med_bay", "OCHRE TOWN")
 	await _verify_interior_boot("res://overworld/interiors/tech_mart_interior.tscn", "sparkcrag_commerce_tower_se", "COMMERCE")
-	await _verify_interior_boot("res://scenes/interiors/ObsidianSyndicateHQ.tscn", "obsidian_syndicate_hq", "OBSIDIAN SYNDICATE")
+	await _verify_interior_boot("res://scenes/interiors/ObsidianSyndicateHQ.tscn", "obsidian_syndicate_hq", "PRESERVATION SOCIETY")
 
 	print("----------------------------------------------------------------------")
 	print("ICONIC CITIES & INTERIORS VERIFICATION: %d PASSED, %d FAILED" % [_passed, _failed])

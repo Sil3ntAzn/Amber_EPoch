@@ -1,13 +1,13 @@
 {
   "professor": {
-    "name": "Professor Von Valencius",
+    "name": "Professor Arthur von Valencius",
     "role": "Paleo-Pokémon Professor",
     "color": "#52c48c",
     "voice_pitch": 0.96,
     "portrait": "professor"
   },
   "kael": {
-    "name": "Kael",
+    "name": "Rory",
     "role": "Rival • Strata Scout",
     "color": "#ef5350",
     "voice_pitch": 1.04,
@@ -21,15 +21,15 @@
     "portrait": "tala"
   },
   "orin": {
-    "name": "Sage Orin",
+    "name": "Sage Basil",
     "role": "Amber Chronicler",
     "color": "#d8a84a",
     "voice_pitch": 0.84,
     "portrait": "orin"
   },
   "vesper": {
-    "name": "Dr. Vesper",
-    "role": "Syndicate Director",
+    "name": "Dr. March",
+    "role": "Society Director",
     "color": "#9b6bff",
     "voice_pitch": 0.78,
     "portrait": "vesper"
@@ -77,8 +77,8 @@
     "portrait": "professor"
   },
   "grunt": {
-    "name": "Syndicate Grunt",
-    "role": "Stratigraphic Syndicate",
+    "name": "Society Grunt",
+    "role": "Stratigraphic Society",
     "color": "#a855f7",
     "voice_pitch": 0.88,
     "portrait": "talon_grunt"

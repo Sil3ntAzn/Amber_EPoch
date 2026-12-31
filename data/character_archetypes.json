@@ -142,7 +142,7 @@
       ]
     },
     "team_talon_grunt": {
-      "display_name": "Syndicate Grunt",
+      "display_name": "Society Grunt",
       "overworld_sprite_frames": "res://assets/characters/bw2/syndicate_grunt_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/main_characters/portraits/talon_grunt.png",
@@ -200,7 +200,7 @@
       ]
     },
     "professor": {
-      "display_name": "Professor Von Valencius",
+      "display_name": "Professor von Valencius",
       "overworld_sprite_frames": "res://assets/characters/bw2/professor_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/valencius_portrait.png",
@@ -218,7 +218,7 @@
       ]
     },
     "rival_vex": {
-      "display_name": "Rival Vex",
+      "display_name": "Rival Rory",
       "overworld_sprite_frames": "res://assets/characters/bw2/rival_vex_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/vex_portrait.png",
@@ -236,7 +236,7 @@
       ]
     },
     "warden_taro": {
-      "display_name": "Warden Taro",
+      "display_name": "Warden Monty",
       "overworld_sprite_frames": "res://assets/characters/bw2/taro_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/taro_portrait.png",
@@ -252,7 +252,7 @@
       ]
     },
     "director_vespera": {
-      "display_name": "Director Vespera",
+      "display_name": "Dr. Florence March",
       "overworld_sprite_frames": "res://assets/characters/bw2/vespera_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/vespera_portrait.png",
@@ -269,7 +269,7 @@
       ]
     },
     "admin_korr": {
-      "display_name": "Admin Korr",
+      "display_name": "Foreman Angus",
       "overworld_sprite_frames": "res://assets/characters/bw2/korr_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/korr_portrait.png",
@@ -285,7 +285,7 @@
       ]
     },
     "admin_sera": {
-      "display_name": "Admin Sera",
+      "display_name": "Dr. Bonnie Webb",
       "overworld_sprite_frames": "res://assets/characters/bw2/sera_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/sera_portrait.png",
@@ -301,7 +301,7 @@
       ]
     },
     "grand_warden_aurelius": {
-      "display_name": "Grand Warden Aurelius",
+      "display_name": "Grand Warden Ernest",
       "overworld_sprite_frames": "res://assets/characters/bw2/aurelius_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
@@ -405,7 +405,7 @@
       ]
     },
     "guild_clerk": {
-      "display_name": "Guild Clerk Lyra",
+      "display_name": "Guild Clerk Jean",
       "overworld_sprite_frames": "res://assets/characters/bw2/guild_clerk_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/guild_clerk_portrait.png",

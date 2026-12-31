@@ -1,11 +1,11 @@
 class_name WorldhearthCaldera
 extends LandmarkStageBase
 
-## Act 3 Climax — Worldhearth Caldera (res://scenes/landmarks/WorldhearthCaldera.tscn).
-## Volcanic basalt amphitheater surrounding the towering Obsidian Syndicate Rift-Capacitor!
+## Act 3 Climax — Great Caldera (res://scenes/landmarks/WorldhearthCaldera.tscn).
+## Volcanic basalt amphitheater surrounding the towering Preservation Society Grand Synchronizer!
 ## Houses the 3-Phase Act 3 Climax orchestrated by SyndicateStoryDirector:
-##   - Phase 1 (Step 4 -> 5): Confront & battle Director Kael (director_kael_climax)
-##   - Phase 2: Destabilized Rift-Capacitor unleashes the Act 3 Fossil Legendary (extinction_fossil)
+##   - Phase 1 (Step 4 -> 5): Confront & battle Chief Engineer Briggs (director_kael_climax)
+##   - Phase 2: Destabilized Grand Synchronizer unleashes the Act 3 Fossil Legendary (extinction_fossil)
 ##   - Phase 3 (Step 5 -> 6): 2.5s jagged violet-gold Sky-Breach cutscene -> rift_capacitor_shattered = true -> fractured_sky!
 
 signal kael_confrontation_started(battle_context: Dictionary)
@@ -30,8 +30,8 @@ var _base_cam_pos: Vector3 = Vector3(0.0, 4.6, 9.6)
 
 func _ready() -> void:
 	landmark_id = "worldhearth_caldera"
-	landmark_title = "WORLDHEARTH CALDERA"
-	landmark_subtitle = "RIFT-CAPACITOR CORE"
+	landmark_title = "GREAT CALDERA"
+	landmark_subtitle = "GRAND SYNCHRONIZER CORE"
 	super._ready()
 	_sync_persistent_caldera_state()
 	_refresh_caldera_hint_bar()
@@ -47,11 +47,11 @@ func _refresh_caldera_hint_bar() -> void:
 	if not get_undefeated_raid_grunt_ids().is_empty() and step < 5:
 		add_action_hint_bar("[E] BATTLE CALDERA ELITE GRUNTS  ·  [ESC] EXIT")
 	elif step < 5:
-		add_action_hint_bar("[E] CONFRONT DIRECTOR KAEL  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] CONFRONT CHIEF ENGINEER BRIGGS  ·  [ESC] EXIT")
 	elif not fossil_done:
-		add_action_hint_bar("[E] CONFRONT EXTINCTION SOVEREIGN  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] CONFRONT STRATODON  ·  [ESC] EXIT")
 	else:
-		add_action_hint_bar("[E] SHATTER RIFT-CAPACITOR  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] SHATTER GRAND SYNCHRONIZER  ·  [ESC] EXIT")
 
 
 func _try_resume_caldera_climax_phase() -> void:
@@ -108,7 +108,7 @@ func _build_landmark_geometry() -> void:
 	add_box(stage_root, Vector3(3.2, 0.14, 0.72), Vector3(0.0, 0.07, 3.20), dais_mat)
 	add_box(stage_root, Vector3(2.8, 0.24, 0.64), Vector3(0.0, 0.12, 2.55), dais_mat)
 
-	# Concentric Glowing Amber Accord Rings inlaid around the Rift-Capacitor
+	# Concentric Glowing Amber Accord Rings inlaid around the Grand Synchronizer
 	for rad: float in [4.75, 3.45]:
 		var tr := MeshInstance3D.new()
 		var tm := TorusMesh.new()
@@ -134,7 +134,7 @@ func _build_landmark_geometry() -> void:
 		add_brazier(stage_root, Vector3(sx, 0.0, 2.2), Color("#FF882A"), 1.45)
 		add_box(stage_root, Vector3(0.9, 0.22, 0.9), Vector3(sx, 0.11, 2.2), bronze_mat)
 
-	# 2. Centerpiece: Towering Obsidian & Amber Rift-Capacitor Prop
+	# 2. Centerpiece: Towering Obsidian & Amber Grand Synchronizer Prop
 	rift_capacitor = RIFT_CAPACITOR_SCENE.instantiate() as RiftCapacitorProp
 	rift_capacitor.name = "RiftCapacitorProp"
 	rift_capacitor.position = Vector3(0.0, 0.40, -2.65)
@@ -181,7 +181,7 @@ func _build_landmark_geometry() -> void:
 	_ember_particles.draw_pass_1 = qm
 	stage_root.add_child(_ember_particles)
 
-	# 5. Actors: Director Kael + 2 Syndicate Grunts confronting Player, Kindlony & Rival Vex on the caldera dais!
+	# 5. Actors: Chief Engineer Briggs + 2 Society Grunts confronting Player, Kindlony & Rival Rory on the caldera dais!
 	spawn_player_at(Vector3(0.0, 0.16, 2.25), 3)
 	follower_sprite = spawn_creature_3d("kindlony", Vector3(-1.35, 0.12, 2.45), 1.28, false, false, 0.04)
 	vex_sprite = spawn_character_3d("vex", Vector3(1.50, 0.12, 2.40), 3, 1.48)
@@ -361,7 +361,7 @@ func play_sky_breach_sequence(duration_sec: float = 2.5, keep_beam_visible_at_en
 
 func on_act3_fossil_climax_resolved(options: Dictionary = {}) -> Dictionary:
 	## Called immediately after the Act 3 Fossil Legendary climax resolves in WorldhearthCaldera.tscn:
-	## runs the 3-stage Rift-Capacitor Sky-Breach VFX and sets rift_capacitor_shattered = true & step = 6!
+	## runs the 3-stage Grand Synchronizer Sky-Breach VFX and sets rift_capacitor_shattered = true & step = 6!
 	if SyndicateStoryDirector != null:
 		return await SyndicateStoryDirector.play_act3_caldera_phase3_sky_breach(self, options)
 	await play_sky_breach_sequence(float(options.get("breach_duration_sec", 2.5)), bool(options.get("keep_beam_visible", false)))
@@ -390,7 +390,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	var live_sc := perform_scene_change or is_live_standalone_scene()
 	if GameState != null and GameState.rift_capacitor_shattered:
-		show_bronze_dialogue("WORLDHEARTH CALDERA", "[RIFT-CAPACITOR SHATTERED]", "The broken obsidian core rests cold. Report to Prof. Von Valencius at Worldhearth Observatory to seal the violet-gold sky breach!")
+		show_bronze_dialogue("GREAT CALDERA", "[GRAND SYNCHRONIZER SHATTERED]", "The broken obsidian core rests cold. Report to Prof. von Valencius at Caldera Observatory to seal the violet-gold sky breach!")
 		return
 	var step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
 	var fossil_done := GameState != null and bool(GameState.get_flag("act3_extinction_fossil_resolved", false))

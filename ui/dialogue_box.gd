@@ -87,20 +87,20 @@ const SPEAKER_PORTRAIT_ALIASES: Dictionary = {
 const SPEAKER_ROLE_MAP: Dictionary = {
 	"vex": { "role": "BASIN CHALLENGER", "col": Color("#FFB858"), "pitch": 1.05 },
 	"rival": { "role": "BASIN CHALLENGER", "col": Color("#FFB858"), "pitch": 1.05 },
-	"champion": { "role": "PRIME SOVEREIGN", "col": Color("#FFE668"), "pitch": 1.02 },
+	"champion": { "role": "EPOCH CHAMPION", "col": Color("#FFE668"), "pitch": 1.02 },
 	"valencius": { "role": "PALEO-RESEARCHER", "col": Color("#8CEEFF"), "pitch": 0.86 },
 	"professor": { "role": "PALEO-RESEARCHER", "col": Color("#8CEEFF"), "pitch": 0.86 },
 	"mom": { "role": "BASALT HAVEN", "col": Color("#FFC488"), "pitch": 1.10 },
 	"wren": { "role": "BASALT HAVEN", "col": Color("#FFC488"), "pitch": 1.10 },
-	"warden": { "role": "APEX TRIAL WARDEN", "col": Color("#FF9E58"), "pitch": 0.90 },
+	"warden": { "role": "WARDEN", "col": Color("#FF9E58"), "pitch": 0.90 },
 	"councilor": { "role": "EPOCH COUNCIL", "col": Color("#D8A6FF"), "pitch": 0.92 },
-	"vespera": { "role": "SYNDICATE SUPREME DIRECTOR", "col": Color("#E07CFF"), "pitch": 0.90 },
-	"kael": { "role": "CALDERA RIFT DIRECTOR", "col": Color("#E07CFF"), "pitch": 0.88 },
-	"petra": { "role": "SYNDICATE EXCAVATION", "col": Color("#F4A236"), "pitch": 0.96 },
-	"voss": { "role": "SYNDICATE STORM-GRID", "col": Color("#63E2FF"), "pitch": 0.90 },
-	"korr": { "role": "SYNDICATE STRIKE LEAD", "col": Color("#FF8852"), "pitch": 0.86 },
-	"sera": { "role": "SYNDICATE GENETICIST", "col": Color("#63E2FF"), "pitch": 1.02 },
-	"syndicate": { "role": "OBSIDIAN SYNDICATE", "col": Color("#E07CFF"), "pitch": 0.94 },
+	"vespera": { "role": "SOCIETY SUPREME DIRECTOR", "col": Color("#E07CFF"), "pitch": 0.90 },
+	"kael": { "role": "CHIEF ENGINEER", "col": Color("#E07CFF"), "pitch": 0.88 },
+	"petra": { "role": "SOCIETY EXCAVATION", "col": Color("#F4A236"), "pitch": 0.96 },
+	"voss": { "role": "SOCIETY STORM-GRID", "col": Color("#63E2FF"), "pitch": 0.90 },
+	"korr": { "role": "SOCIETY STRIKE LEAD", "col": Color("#FF8852"), "pitch": 0.86 },
+	"sera": { "role": "SOCIETY GENETICIST", "col": Color("#63E2FF"), "pitch": 1.02 },
+	"syndicate": { "role": "PRESERVATION SOCIETY", "col": Color("#E07CFF"), "pitch": 0.94 },
 	"tablet": { "role": "ANCIENT ACCORD LORE", "col": Color("#FFD274"), "pitch": 0.78 },
 	"chronicle": { "role": "ANCIENT ACCORD LORE", "col": Color("#FFD274"), "pitch": 0.78 },
 	"stele": { "role": "ANCIENT ACCORD LORE", "col": Color("#FFD274"), "pitch": 0.78 },
@@ -479,7 +479,7 @@ func _update_advance_prompt_label() -> void:
 
 
 func _resolve_speaker_role_meta(speaker_raw: String, explicit_id: String) -> Dictionary:
-	var probe := ("%s %s" % [speaker_raw, explicit_id]).strip_edges().to_lower()
+	var probe := ("%s %s" % [CharacterArchetypeRegistry.cast_key(speaker_raw), explicit_id]).strip_edges().to_lower()
 	if GameState != null:
 		var rlow := GameState.get_rival_name().strip_edges().to_lower()
 		if not rlow.is_empty() and (probe.contains(rlow) or probe.contains("vex")):
@@ -579,7 +579,7 @@ func _resolve_portrait_texture(speaker: String, explicit_id: String) -> Texture2
 		var direct_p := "res://assets/portraits/%s.png" % key
 		if ResourceLoader.exists(direct_p):
 			return load(direct_p) as Texture2D
-	var spk_l := speaker.strip_edges().to_lower()
+	var spk_l := CharacterArchetypeRegistry.cast_key(speaker)
 	if SPEAKER_PORTRAIT_ALIASES.has(spk_l):
 		var spk_p := str(SPEAKER_PORTRAIT_ALIASES[spk_l])
 		if ResourceLoader.exists(spk_p):

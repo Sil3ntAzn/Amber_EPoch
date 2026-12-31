@@ -925,7 +925,7 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"name": "Quetzalquaza",
 		"types": ["Dragon", "Flying"],
 		"base_stats": { "hp": 110, "atk": 145, "def": 95, "sp_atk": 145, "sp_def": 95, "spd": 110 },
-		"blurb": "Feathered emerald Sky-Sovereign of Pangea whose molten-gold plumage parted the Cretaceous ash clouds. Roosts atop the Sky-Spine Caldera Altar at Rimwatch Camp.",
+		"blurb": "Feathered emerald Sky-Sovereign of Pangea whose molten-gold plumage parted the Cretaceous ash clouds. Roosts atop the Sky-Spine Caldera Altar at Camp Cretacea.",
 	},
 ]
 
@@ -1086,7 +1086,7 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"types": ["Dragon", "Flying"],
 		"base_stats": { "hp": 110, "atk": 145, "def": 95, "sp_atk": 145, "sp_def": 95, "spd": 110 },
 		"is_legendary": true,
-		"habitat": "Rimwatch Camp — Sky-Spine Caldera Altar",
+		"habitat": "Camp Cretacea — Sky-Spine Caldera Altar",
 	},
 	"calderex": {
 		"display_name": "Calderex",
@@ -1789,7 +1789,7 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "marsh",
 		"weather_odds": { Weather.RAIN: 55, Weather.NONE: 45 },
 		"pool": [
-			# Original Amber Epoch (Lilypools & Ochrebasin Outskirts — smooth Lv. 6-9 ramp!)
+			# Original Amber Epoch (Lilypools & Ochre Town Outskirts — smooth Lv. 6-9 ramp!)
 			{ "species_id": "sapshell",    "min_lvl": 6,  "max_lvl": 9,  "weight": 16 },
 			{ "species_id": "ottebble",    "min_lvl": 6,  "max_lvl": 9,  "weight": 16 },
 			{ "species_id": "trilobug",    "min_lvl": 6,  "max_lvl": 9,  "weight": 14 },
@@ -1899,7 +1899,7 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		],
 	},
 	"drakeperch_spire": {
-		"display_name": "Drakeperch Spire",
+		"display_name": "Pteros Peak Spire",
 		"arena_theme": "ruins",
 		"weather_odds": { Weather.SANDSTORM: 35, Weather.SUN: 35, Weather.NONE: 30 },
 		"pool": [
@@ -1944,7 +1944,7 @@ const StoryFlags := preload("res://scripts/core/story_flags.gd")
 
 const VALID_LEGENDARY_STATES: Array[String] = ["unvisited", "unencountered", "calmed", "defeated", "caught", "captured"]
 
-# Strict zone lists for gating Amber Syndicate / villain cutscenes away from starter town & lab
+# Strict zone lists for gating Preservation Society / villain cutscenes away from starter town & lab
 const SAFE_STARTER_ZONES: PackedStringArray = [
 	"basalt_haven",
 	"valencius_lab_interior",
@@ -2285,14 +2285,14 @@ const EVOLUTION_RELICS: Dictionary = {
 	"water_stone":     { "display_name": "Water Stone",     "species_id": "ambree", "into": "maribreon",  "price": 2100, "bp_cost": 12, "desc": "Translucent tidal stone. Evolves Ambree into Maribreon (and Water-stone species)." },
 	"coral_fossil":    { "display_name": "Coral Fossil",    "species_id": "ambree", "into": "maribreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Panthalassic reef fossil. Evolves Ambree into Maribreon." },
 	"thunder_stone":   { "display_name": "Thunder Stone",   "species_id": "ambree", "into": "voltabreon", "price": 2100, "bp_cost": 12, "desc": "Crackling storm stone. Evolves Ambree into Voltabreon (and Thunder-stone species)." },
-	"storm_glass":     { "display_name": "Storm Glass",     "species_id": "ambree", "into": "voltabreon", "price": 2400, "bp_cost": 14, "desc": "Fulgurite shard from Sparkcrag. Evolves Ambree into Voltabreon." },
+	"storm_glass":     { "display_name": "Storm Glass",     "species_id": "ambree", "into": "voltabreon", "price": 2400, "bp_cost": 14, "desc": "Fulgurite shard from Galvona. Evolves Ambree into Voltabreon." },
 	"leaf_stone":      { "display_name": "Leaf Stone",      "species_id": "ambree", "into": "florabreon", "price": 2100, "bp_cost": 12, "desc": "Verdant fossilized leaf stone. Evolves Ambree into Florabreon (and Leaf-stone species)." },
 	"cycad_frond":     { "display_name": "Cycad Frond",     "species_id": "ambree", "into": "florabreon", "price": 2400, "bp_cost": 14, "desc": "Primeval amber-sealed cycad frond. Evolves Ambree into Florabreon." },
 	"ice_stone":       { "display_name": "Ice Stone",       "species_id": "ambree", "into": "cryobreon",  "price": 2100, "bp_cost": 12, "desc": "Glacial snowflake stone. Evolves Ambree into Cryobreon." },
-	"permafrost":      { "display_name": "Permafrost",      "species_id": "ambree", "into": "cryobreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Frosthearth cryo-core. Evolves Ambree into Cryobreon." },
+	"permafrost":      { "display_name": "Permafrost",      "species_id": "ambree", "into": "cryobreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Whitecap Village cryo-core. Evolves Ambree into Cryobreon." },
 	"hard_stone":      { "display_name": "Hard Stone",      "species_id": "ambree", "into": "lithobreon", "price": 2100, "bp_cost": 12, "desc": "Dense basalt evolution stone. Evolves Ambree into Lithobreon." },
 	"amber_fossil":    { "display_name": "Amber Fossil",    "species_id": "ambree", "into": "lithobreon", "price": 2400, "bp_cost": 14, "desc": "Crystallized resin fossil. Evolves Ambree into Lithobreon." },
-	"amber_core":      { "display_name": "Amber Core",      "species_id": "ambree", "into": "primebreon", "price": 0,    "bp_cost": 0,  "desc": "Primordial Worldhearth core. Awakens Ambree into Primebreon without being consumed." },
+	"amber_core":      { "display_name": "Amber Core",      "species_id": "ambree", "into": "primebreon", "price": 0,    "bp_cost": 0,  "desc": "Primordial Caldera core. Awakens Ambree into Primebreon without being consumed." },
 	"volcanic_core":   { "display_name": "Volcanic Core",   "species_id": "ambree", "into": "pyrobreon",  "price": 2400, "bp_cost": 14, "desc": "Molten subterranean core unearthed from fossil strata. Evolves Fire-stone species and Ambree into Pyrobreon." },
 	"moon_stone":      { "display_name": "Moon Stone",      "species_id": "",       "into": "",           "price": 2100, "bp_cost": 12, "desc": "Lunar mineral stone. Evolves Clefairy, Jigglypuff, Nidorina, and Nidorino." },
 	"sun_stone":       { "display_name": "Sun Stone",       "species_id": "",       "into": "",           "price": 2100, "bp_cost": 12, "desc": "Radiant solar stone. Evolves Gloom into Bellossom and Sunkern into Sunflora." },
@@ -2453,9 +2453,9 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"charred_relic":    { "display_name": "Charred Relic",    "price": 2800, "bp_cost": 18, "min_trials": 2, "desc": "Volcanic ash-forged relic that boosts Fire-type move power by +15%." },
 	"damp_amber_shard": { "display_name": "Damp Amber Shard", "price": 2800, "bp_cost": 18, "min_trials": 2, "desc": "Extends Tropical Rain benefits (+20% Water, Swift Swim, Storm Sail, wet slide) for the holder." },
 	"conductive_core":  { "display_name": "Conductive Core",  "price": 3000, "bp_cost": 20, "min_trials": 3, "desc": "Charged bronze-amber core that boosts Electric and Steel move power by +15%." },
-	"suppressor_plate": { "display_name": "Syndicate Suppressor Plate", "price": 4200, "bp_cost": 28, "min_trials": 3, "desc": "Reversible Obsidian Syndicate (Talon Unit) armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, Battle Armor crit immunity)." },
+	"suppressor_plate": { "display_name": "Society Suppressor Plate", "price": 4200, "bp_cost": 28, "min_trials": 3, "desc": "Reversible Preservation Society (Talon Unit) armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, Battle Armor crit immunity)." },
 	# --- 8 Signature Superboss Held Relics (res://data/held_relics.json) ---
-	"summit_crest":         { "display_name": "Summit Crest",          "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Forged atop Worldhearth Summit. +10% all damage, +15% Super-Effective damage, and +1 Crit Stage below 50% HP." },
+	"summit_crest":         { "display_name": "Summit Crest",          "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Forged atop Caldera Summit. +10% all damage, +15% Super-Effective damage, and +1 Crit Stage below 50% HP." },
 	"sinnoh_mythic_slate":  { "display_name": "Sinnoh Mythic Slate",   "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Ancient tablet decoded by Cynthia. +15% Dragon, Ground, Steel & Fairy power and +15% Primal Awakening charge." },
 	"monarchs_band":        { "display_name": "Monarch's Band",        "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Once per battle, endures any lethal hit at 1 HP and triggers a 10s Monarch Haste (-20% cooldowns, +20% Speed)." },
 	"meteorite_core":       { "display_name": "Meteorite Core",        "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Hoenn star-iron core prized by Steven. Reduces incoming damage by 16% and boosts Rock & Steel moves by +15%." },
@@ -2545,7 +2545,7 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"tidal_shell":   { "display_name": "Tidal Shell",   "price": 5200, "bp_cost": 0, "min_trials": 1, "desc": "Ancient ammonite shell (+20% Water power & 3% periodic HP recovery)." },
 	"focus_fossil":  { "display_name": "Focus Fossil",  "price": 5600, "bp_cost": 0, "min_trials": 2, "desc": "Endures one lethal hit from full HP and boosts Rock/Ground moves by 12%." },
 	# --- Classic Homage Signature Relics ---
-	"red_scale":        { "display_name": "Red Scale",        "price": 8000,  "bp_cost": 0, "min_trials": 4, "desc": "A gleaming crimson scale shed by the legendary red serpent of Tideglass Cove (+15% Water/Dragon power)." },
+	"red_scale":        { "display_name": "Red Scale",        "price": 8000,  "bp_cost": 0, "min_trials": 4, "desc": "A gleaming crimson scale shed by the legendary red serpent of Port Nautilus (+15% Water/Dragon power)." },
 	"sun_forged_relic": { "display_name": "Sun-Forged Relic", "price": 12000, "bp_cost": 0, "min_trials": 8, "desc": "Champion Alder's blazing keepsake (+15% Fire/Bug power and +12% Primal Charge)." },
 	# --- Ambree (#494) Held Evolution Items (+20% Type Power & Level 30 Evolution Catalyst) ---
 	"black_belt":    { "display_name": "Black Belt",    "price": 2200, "bp_cost": 12, "min_trials": 1, "desc": "+20% Fighting power. Evolves Ambree into Brawbreon at Level 30+." },
@@ -2659,7 +2659,7 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"amber_drive_sprocket": {
 		"display_name": "Amber-Drive Sprocket",
 		"flag": "syndicate_sprocket_recovered",
-		"desc": "Master Cog's precision amber-alloy drive gear recovered from Obsidian Syndicate grunts. Return it to Basalt Wheelworks!",
+		"desc": "Master Cog's precision amber-alloy drive gear recovered from Preservation Society grunts. Return it to Basalt Wheelworks!",
 	},
 	"amber_cutter": {
 		"display_name": "Amber-Edge Cutter",
@@ -2674,12 +2674,12 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"cliff_claw": {
 		"display_name": "Obsidian Cliff Claw",
 		"flag": "has_cliff_claw",
-		"desc": "Forged obsidian grappling claws for scaling sheer Cretaceous basalt walls to Drakeperch and The Worldhearth.",
+		"desc": "Forged obsidian grappling claws for scaling sheer Cretaceous basalt walls to Pteros Peak and The Caldera.",
 	},
 	"molten_core": {
 		"display_name": "Molten Core Relic",
 		"flag": "has_molten_core",
-		"desc": "A volcanic obsidian heart pulsing with Triassic mantle heat. Unseals the Worldhearth Magma Vault pedestal.",
+		"desc": "A volcanic obsidian heart pulsing with Triassic mantle heat. Unseals the Caldera Magma Vault pedestal.",
 	},
 	"ptero_whistle": {
 		"display_name": "Ptero-Whistle",
@@ -2692,24 +2692,24 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 		"desc": "Paleo-Tech psychic resonator that shields your squad inside the Basalt Chasm Chrono-Rift.",
 	},
 	"hive_mind_master_emblem": {
-		"display_name": "Hive Mind Master Emblem",
+		"display_name": "Synapse Medal",
 		"flag": "has_hive_mind_master_emblem",
 		"desc": "Mythic crest forged after conquering the Swarmlord inside the Basalt Chasm Chrono-Rift.",
 	},
 	"cryo_shard": {
 		"display_name": "Cryo Shard Relic",
 		"flag": "has_cryo_shard",
-		"desc": "A razor-cold prism crystallized in absolute-zero permafrost. Unseals the Frosthearth Permafrost Chasm.",
+		"desc": "A razor-cold prism crystallized in absolute-zero permafrost. Unseals the Whitecap Village Permafrost Chasm.",
 	},
 	"storm_glass_prism": {
 		"display_name": "Storm-Glass Prism",
 		"flag": "has_storm_glass_prism",
-		"desc": "An ozone-charged emerald crystal forged by sky-pillar lightning. Unseals Drakeperch's Sky-Spine Pillar.",
+		"desc": "An ozone-charged emerald crystal forged by sky-pillar lightning. Unseals Pteros Peak's Sky-Spine Pillar.",
 	},
 	"sun_plume_crest": {
 		"display_name": "Sun-Plume Crest",
 		"flag": "has_sun_plume_crest",
-		"desc": "A hammered-gold Cretaceous sun medallion inlaid with quetzal jade plumes, attuned at Cycad Spire's Ancient Sun-Dial Obelisk. Awakens Quetzalquaza atop the Solar-Amber Ziggurat.",
+		"desc": "A hammered-gold Cretaceous sun medallion inlaid with quetzal jade plumes, attuned at Cycadia's Ancient Sun-Dial Obelisk. Awakens Quetzalquaza atop the Solar-Amber Ziggurat.",
 	},
 	"apex_resonance_key": {
 		"display_name": "Apex Resonance Key",
@@ -2719,7 +2719,7 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"abyssal_tide_orb": {
 		"display_name": "Abyssal Tide Orb",
 		"flag": "has_abyssal_tide_orb",
-		"desc": "A bioluminescent sapphire relic pulled from Panthalassic trenches. Unseals Tideglass Cove's Abyssal Sea-Cave.",
+		"desc": "A bioluminescent sapphire relic pulled from Panthalassic trenches. Unseals Port Nautilus's Abyssal Sea-Cave.",
 	},
 	"bone_flute": {
 		"display_name": "Bone Flute",
@@ -2734,7 +2734,7 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"odd_keystone": {
 		"display_name": "Odd Keystone",
 		"flag": "has_odd_keystone",
-		"desc": "A weathered stone humming with 108 restless spirits. Fits neatly inside the Hallowed Cairn at Obsidian Ossuary.",
+		"desc": "A weathered stone humming with 108 restless spirits. Fits neatly inside the Hallowed Cairn at the Bone Cathedral.",
 	},
 	"cosmic_meteorite": {
 		"display_name": "Cosmic Meteorite",
@@ -2789,12 +2789,12 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"lunar_feather": {
 		"display_name": "Lunar Feather",
 		"flag": "has_lunar_feather",
-		"desc": "A radiant crescent-tinted plume resonant with Worldhearth Observatory's astrolabe. Calms nightmares and attunes the Roamer Radar to Cresselia.",
+		"desc": "A radiant crescent-tinted plume resonant with Caldera Observatory's astrolabe. Calms nightmares and attunes the Roamer Radar to Cresselia.",
 	},
 	"old_amber_chart": {
 		"display_name": "Old Amber Chart",
 		"flag": "has_old_amber_chart",
-		"desc": "Prof. Von Valencius's weathered field map pinpointing Fernhollow Clearing — a hidden cycad sanctuary frequented by the mythical Mew.",
+		"desc": "Prof. von Valencius's weathered field map pinpointing Fernhollow Clearing — a hidden cycad sanctuary frequented by the mythical Mew.",
 	},
 	"grand_accord_crown": {
 		"display_name": "Grand Accord Crown",
@@ -2867,7 +2867,7 @@ const RESEARCH_MILESTONES: Array[Dictionary] = [
 		"id": "bounty_revive_3_fossils",
 		"category": "bounty",
 		"title": "Revival Matrix Pioneer",
-		"description": "Revive 3 ancient fossils at Prof. Von Valencius's Revival Matrix.",
+		"description": "Revive 3 ancient fossils at Prof. von Valencius's Revival Matrix.",
 		"target": 3,
 		"reward_currency": 2000,
 		"reward_bp": 0,
@@ -2961,7 +2961,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"shortcut_ids": [],
 		"route_tags": ["R1 -> Basalt Haven"],
 		"facilities": ["LAB", "MED", "CAMP", "HOUSES", "PRESERVE"],
-		"facility_list": ["Prof. Von Valencius's Field Station", "Med-Bay & Battle Dojo", "Basalt Wheelworks", "Amber Preserve Sanctuary Gate", "Kindle Campfire Overlook"],
+		"facility_list": ["Prof. von Valencius's Field Station", "Med-Bay & Battle Dojo", "Basalt Wheelworks", "Amber Preserve Sanctuary Gate", "Kindle Campfire Overlook"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
 		"description": "Twin-bank river town housing Field Station, Med-Bay, Battle Dojo, Basalt Wheelworks & eastern trail gate to the secluded Amber Preserve Sanctuary.",
@@ -2986,18 +2986,18 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"skybridge_ids": [],
 		"ferry_ids": ["tideglass_cove"],
 		"shortcut_ids": [],
-		"route_tags": ["R1", "R2", "FERRY -> Tideglass Cove"],
+		"route_tags": ["R1", "R2", "FERRY -> Port Nautilus"],
 		"facilities": ["LAB", "HOME", "RIVAL", "TRAIL", "FERRY"],
-		"facility_list": ["Prof. Von Valencius's Lab", "Player's & Rival Vex's Houses", "Village Cottages & Fishing Pier", "Gilded Anomaly Outskirts Gate", "North Arch -> Route 1"],
+		"facility_list": ["Prof. von Valencius's Lab", "Player's & Rival Rory's Houses", "Village Cottages & Fishing Pier", "Gilded Anomaly Outskirts Gate", "North Arch -> Route 1"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Peaceful coastal starter village featuring Prof. Von Valencius's Lab, Player's & Rival Vex's Houses, unique cottages & the western Gilded Trail rumored to shimmer at dusk.",
+		"description": "Peaceful coastal starter village featuring Prof. von Valencius's Lab, Player's & Rival Rory's Houses, unique cottages & the western Gilded Trail rumored to shimmer at dusk.",
 	},
 	{
 		"zone_id": "ochrebasin",
 		"region_id": "mesozoic_basin",
-		"display_name": "Ochre Basin",
-		"short_label": "OCHRE BASIN",
+		"display_name": "Ochre Town",
+		"short_label": "OCHRE TOWN",
 		"subtitle": "The Basin Crossroads",
 		"node_kind": "trial_town",
 		"act": 1,
@@ -3018,14 +3018,14 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"facility_list": ["Basalt Stadium (Trial I)", "Paleo-Excavation Guildhouse", "Champion Steven Stone (Lv. 76-79)", "Chonk 2.0 Quarry & Oasis Berry Stall", "Apricorn Smithy, Med-Bay & Tech-Mart"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Primary Paleo-Tech crossroads hosting Warden Taro's Basalt Stadium (Trial I), Excavation Guildhouse, Apricorn Smithy, Chonk 2.0 & Hoenn Champion Steven Stone.",
+		"description": "Primary Paleo-Tech crossroads hosting Warden Monty's Basalt Stadium (Trial I), Excavation Guildhouse, Apricorn Smithy, Chonk 2.0 & Hoenn Champion Steven Stone.",
 	},
 	{
 		"zone_id": "sparkcrag",
 		"region_id": "mesozoic_basin",
-		"display_name": "Sparkcrag City",
-		"short_label": "SPARKCRAG",
-		"subtitle": "Storm-Glass Metropolis & Syndicate HQ",
+		"display_name": "Galvona City",
+		"short_label": "GALVONA",
+		"subtitle": "Storm-Glass Metropolis & Society HQ",
 		"node_kind": "trial_town",
 		"act": 1,
 		"era": "Triassic",
@@ -3040,18 +3040,18 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"skybridge_ids": [],
 		"ferry_ids": [],
 		"shortcut_ids": [],
-		"route_tags": ["R3", "R4 -> Ashcradle"],
+		"route_tags": ["R3", "R4 -> Kilnwick"],
 		"facilities": ["TRIAL", "HQ", "MART", "RELICS", "MED", "GUILD"],
-		"facility_list": ["Obsidian Syndicate HQ Tower", "Storm-Glass Arena (Trial II)", "Amber Exchange & Skyscraper District", "Sparkcrag Guildhall", "Trading Post (Held Relics)", "Sparkcrag Med-Bay"],
+		"facility_list": ["Preservation Society HQ Tower", "Storm-Glass Arena (Trial II)", "Amber Exchange & Skyscraper District", "Galvona Guildhall", "Trading Post (Held Relics)", "Galvona Med-Bay"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Bustling Storm-Glass skyscraper metropolis housing the towering Obsidian Syndicate HQ, Storm-Glass Arena, Sparkcrag Guildhall, Trading Post & Amber Exchange Tower.",
+		"description": "Bustling Storm-Glass skyscraper metropolis housing the towering Preservation Society HQ, Storm-Glass Arena, Galvona Guildhall, Trading Post & Amber Exchange Tower.",
 	},
 	{
 		"zone_id": "ashcradle",
 		"region_id": "mesozoic_basin",
-		"display_name": "Ashcradle",
-		"short_label": "ASHCRADLE",
+		"display_name": "Kilnwick",
+		"short_label": "KILNWICK",
 		"subtitle": "Inner West Caldera Foothills",
 		"node_kind": "trial_town",
 		"act": 1,
@@ -3072,7 +3072,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"facility_list": ["Caldera Arena (Trial III)", "World Monarch Ash (Lv. 80-84)", "Hot-Spring Med-Bay & Mineral Bath", "Lavaridge Herb Apothecary & Ember Smith"],
 		"legendary_id": "ignition_fossil",
 		"legendary_required_flag": "act1_korr_relay_cleared",
-		"description": "Volcanic forge town hosting Warden Garrick's Caldera Arena (Trial III), Hot-Spring Med-Bay, Ember Smith & World Monarch Ash on the central forge island.",
+		"description": "Volcanic forge town hosting Warden Hector's Caldera Arena (Trial III), Hot-Spring Med-Bay, Ember Smith & World Monarch Ash on the central forge island.",
 	},
 	# --- Act II (Jurassic Expanse — North & East Ring) ---
 	{
@@ -3105,8 +3105,8 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "tideglass_cove",
 		"region_id": "mesozoic_basin",
-		"display_name": "Tideglass Cove",
-		"short_label": "TIDEGLASS COVE",
+		"display_name": "Port Nautilus",
+		"short_label": "PORT NAUTILUS",
 		"subtitle": "Northeast Reef Harbor City",
 		"node_kind": "major_city",
 		"act": 2,
@@ -3132,8 +3132,8 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "frosthearth",
 		"region_id": "mesozoic_basin",
-		"display_name": "Frosthearth",
-		"short_label": "FROSTHEARTH",
+		"display_name": "Whitecap Village",
+		"short_label": "WHITECAP VILLAGE",
 		"subtitle": "Far North Glacial Ridge",
 		"node_kind": "trial_town",
 		"act": 2,
@@ -3160,8 +3160,8 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "cycad_spire",
 		"region_id": "mesozoic_basin",
-		"display_name": "Cycad Spire",
-		"short_label": "CYCAD SPIRE",
+		"display_name": "Cycadia",
+		"short_label": "CYCADIA",
 		"subtitle": "East Canopy Jungle Sanctuary",
 		"node_kind": "trial_town",
 		"act": 3,
@@ -3177,7 +3177,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"skybridge_ids": [],
 		"ferry_ids": [],
 		"shortcut_ids": [],
-		"route_tags": ["R8", "R9 -> Drakeperch", "Canopy Rest"],
+		"route_tags": ["R8", "R9 -> Pteros Peak", "Canopy Rest"],
 		"facilities": ["TRIAL", "CRUCIBLE", "RELICS", "N"],
 		"facility_list": ["Canopy Arena (Trial VII)", "Natural Harmonia N (Lv. 77-80)", "Fuse Crucible Splicer Lab", "Rare Relic Trader & Suspended Treehouses"],
 		"legendary_id": "conduit_fossil",
@@ -3187,8 +3187,8 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "drakeperch",
 		"region_id": "mesozoic_basin",
-		"display_name": "Drakeperch",
-		"short_label": "DRAKEPERCH",
+		"display_name": "Pteros Peak",
+		"short_label": "PTEROS PEAK",
 		"subtitle": "Southeast Citadel Cliffs",
 		"node_kind": "major_city",
 		"act": 3,
@@ -3204,7 +3204,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"skybridge_ids": ["rimwatch_camp"],
 		"ferry_ids": [],
 		"shortcut_ids": [],
-		"route_tags": ["R9", "R10 -> Rimwatch Camp"],
+		"route_tags": ["R9", "R10 -> Camp Cretacea"],
 		"facilities": ["TRIAL", "COLOSSEUM", "BLUE", "SHRINE", "MART"],
 		"facility_list": ["Apex Arena (Trial VIII) & Rayquaza Pillar", "Apex Battle Colosseum & Champion Blue (Lv. 76-79)", "Veteran Trainer Lodge & Elite Mart", "Citadel Med-Bay"],
 		"legendary_id": "extinction_fossil",
@@ -3214,8 +3214,8 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "rimwatch_camp",
 		"region_id": "mesozoic_basin",
-		"display_name": "Rimwatch Camp",
-		"short_label": "RIMWATCH CAMP",
+		"display_name": "Camp Cretacea",
+		"short_label": "CAMP CRETACEA",
 		"subtitle": "Caldera Rim Endgame Hub",
 		"node_kind": "endgame_hub",
 		"act": 3,
@@ -3231,7 +3231,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"skybridge_ids": ["drakeperch", "geyserwind_hall"],
 		"ferry_ids": [],
 		"shortcut_ids": ["ashcradle"],
-		"route_tags": ["R10", "R11 -> Summit", "PASS -> Ashcradle"],
+		"route_tags": ["R10", "R11 -> Summit", "PASS -> Kilnwick"],
 		"facilities": ["TOWER", "TOURNEY", "MED", "MART", "CAMP"],
 		"facility_list": ["Kindle Battle Tower", "Tournament Tent", "Expedition Med-Bay", "Supply Tent & Campfire"],
 		"legendary_id": "",
@@ -3241,9 +3241,9 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "geyserwind_hall",
 		"region_id": "mesozoic_basin",
-		"display_name": "The Worldhearth",
-		"short_label": "THE WORLDHEARTH",
-		"subtitle": "Geyserwind Hall · League Finale",
+		"display_name": "The Caldera",
+		"short_label": "THE CALDERA",
+		"subtitle": "Steamworks · League Finale",
 		"node_kind": "league_finale",
 		"act": 3,
 		"era": "Cretaceous",
@@ -3258,9 +3258,9 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"skybridge_ids": ["rimwatch_camp"],
 		"ferry_ids": [],
 		"shortcut_ids": [],
-		"route_tags": ["R11 (Worldhearth Ascent)"],
+		"route_tags": ["R11 (Caldera Ascent)"],
 		"facilities": ["LEAGUE", "ACCORD", "SHRINE", "RED"],
-		"facility_list": ["Apex League Chamber & Epoch Council", "PKMN Trainer Red (Lv. 80-88)", "Worldhearth Magma Vault (Groudon)", "The Accord Sanctum & Summit Healing Shrine"],
+		"facility_list": ["Apex League Chamber & Epoch Council", "PKMN Trainer Red (Lv. 80-88)", "Caldera Magma Vault (Groudon)", "The Accord Sanctum & Summit Healing Shrine"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
 		"description": "Volcanic imperial colonnade crowning the Apex League Chamber, Groudon Magma Vault, Accord Sanctum & Living Legend PKMN Trainer Red.",
@@ -3268,8 +3268,8 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "amberlink_hub",
 		"region_id": "mesozoic_basin",
-		"display_name": "Amberlink Hub",
-		"short_label": "AMBERLINK HUB",
+		"display_name": "Central Station",
+		"short_label": "CENTRAL STATION",
 		"subtitle": "Twin-Canal Skyrail & Broadcast Metropolis",
 		"node_kind": "major_city",
 		"act": 2,
@@ -3295,7 +3295,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "drakeperch_summit",
 		"region_id": "mesozoic_basin",
-		"display_name": "Drakeperch Pinnacle",
+		"display_name": "Pteros Peak Pinnacle",
 		"short_label": "PINNACLE",
 		"subtitle": "Battle Tower, Dojo & Dragon Master Peak",
 		"node_kind": "endgame_hub",
@@ -3335,7 +3335,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"linked_trial_id": "",
 		"connected_ids": ["prism_shoreline", "helix_atoll"],
 		"skybridge_ids": [],
-		"route_tags": ["FERRY -> Amberlink Hub", "Coral Atoll", "Verdant Hollow"],
+		"route_tags": ["FERRY -> Central Station", "Coral Atoll", "Verdant Hollow"],
 		"facilities": ["FERRY", "CRUCIBLE", "MED", "MART", "EXPEDITION"],
 		"facility_list": ["Grand Fusion Lab & Amber Splicer", "Amberlink Ferry Terminal & Dock", "Expedition Med-Bay & Tech-Mart", "Fusion Researcher Guild"],
 		"legendary_id": "",
@@ -3493,8 +3493,8 @@ const WORLD_MAP_REST_HOUSES: Array[Dictionary] = [
 		"map_pos": Vector2(0.33, 0.22),
 		"facilities": ["CAMP", "MED", "CHEF"],
 		"facility_list": ["Free Party Rest", "Kindle Campfire & Stew", "Marsh Storm Shelter"],
-		"route_tags": ["R6: Bogstilt <-> Frosthearth"],
-		"description": "Timber Campfire Cabin tucked midway along the Bogstilt -> Frosthearth northern trek. Free party healing, stew pot & storm shelter.",
+		"route_tags": ["R6: Bogstilt <-> Whitecap Village"],
+		"description": "Timber Campfire Cabin tucked midway along the Bogstilt -> Whitecap Village northern trek. Free party healing, stew pot & storm shelter.",
 	},
 	{
 		"rest_id": "rh_canopy_tent",
@@ -3511,8 +3511,8 @@ const WORLD_MAP_REST_HOUSES: Array[Dictionary] = [
 		"map_pos": Vector2(0.62, 0.30),
 		"facilities": ["CAMP", "MED", "RELICS"],
 		"facility_list": ["Free Party Rest", "Kindle Campfire & Stew", "Trail Supply Cache"],
-		"route_tags": ["R8: Frosthearth <-> Cycad Spire"],
-		"description": "Prehistoric Campfire Cabin along the Frosthearth -> Cycad Spire highland descent offering free healing, campfire cooking & field supplies.",
+		"route_tags": ["R8: Whitecap Village <-> Cycadia"],
+		"description": "Prehistoric Campfire Cabin along the Whitecap Village -> Cycadia highland descent offering free healing, campfire cooking & field supplies.",
 	},
 ]
 
@@ -3534,14 +3534,14 @@ const WORLD_MAP_ZONE_ALIASES: Dictionary = {
 	"route_1": "fernhollow",
 }
 
-# Eight Apex Trials across 3 Story Acts + Dynamic Level Caps (15 -> 22 -> 30 -> 38 -> 46 -> 54 -> 62 -> 70 -> 78, 100 post-Council)
+# Eight Warden Trials across 3 Story Acts + Dynamic Level Caps (15 -> 22 -> 30 -> 38 -> 46 -> 54 -> 62 -> 70 -> 78, 100 post-Council)
 const APEX_TRIALS: Array[Dictionary] = [
 	{
 		"trial_id": "trial_01_taro",
 		"alias_id": "fernhollow_trial",
 		"legacy_aliases": ["sparkcrag_trial"],
-		"warden_name": "Warden Taro",
-		"location": "Ochre Basin",
+		"warden_name": "Warden Monty",
+		"location": "Ochre Town",
 		"specialty": "Basalt · Rock / Fire",
 		"emblem_name": "Basalt Emblem",
 		"emblem_color": Color(1.0, 0.48, 0.22),
@@ -3556,7 +3556,7 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"trial_id": "trial_02_mirei",
 		"alias_id": "amber_marsh_trial",
 		"legacy_aliases": ["trial_02_maren", "obsidian_spire_trial", "trial_02_moss"],
-		"warden_name": "Warden Mirei",
+		"warden_name": "Warden Winnie",
 		"location": "Fernhollow",
 		"specialty": "Volt · Electric / Steel",
 		"emblem_name": "Volt Emblem",
@@ -3572,8 +3572,8 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"trial_id": "trial_03_garrick",
 		"alias_id": "sunlit_trial",
 		"legacy_aliases": ["trial_03_caelum", "caldera_flats_trial"],
-		"warden_name": "Warden Garrick",
-		"location": "Ashcradle",
+		"warden_name": "Warden Hector",
+		"location": "Kilnwick",
 		"specialty": "Caldera · Ground / Fire",
 		"emblem_name": "Caldera Emblem",
 		"emblem_color": Color(0.96, 0.56, 0.20),
@@ -3588,7 +3588,7 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"trial_id": "trial_04_soren",
 		"alias_id": "tidepool_trial",
 		"legacy_aliases": ["trial_04_nerissa", "amberlink_trial", "trial_04_volt"],
-		"warden_name": "Warden Soren",
+		"warden_name": "Warden Agatha",
 		"location": "Bogstilt",
 		"specialty": "Mire · Water / Poison",
 		"emblem_name": "Mire Emblem",
@@ -3604,8 +3604,8 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"trial_id": "trial_05_yara",
 		"alias_id": "caldera_trial",
 		"legacy_aliases": ["trial_05_ignis", "fernwood_trial"],
-		"warden_name": "Warden Yara",
-		"location": "Tideglass Cove",
+		"warden_name": "Warden Marina",
+		"location": "Port Nautilus",
 		"specialty": "Reef · Water / Marine",
 		"emblem_name": "Reef Emblem",
 		"emblem_color": Color(0.28, 0.84, 0.96),
@@ -3620,8 +3620,8 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"trial_id": "trial_06_cael",
 		"alias_id": "gorge_trial",
 		"legacy_aliases": ["trial_06_korr", "lattice_trial"],
-		"warden_name": "Warden Cael",
-		"location": "Frosthearth",
+		"warden_name": "Warden Ingrid",
+		"location": "Whitecap Village",
 		"specialty": "Glacier · Ice / Frost",
 		"emblem_name": "Glacier Emblem",
 		"emblem_color": Color(0.62, 0.88, 1.0),
@@ -3636,8 +3636,8 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"trial_id": "trial_07_orin",
 		"alias_id": "obsidian_trial",
 		"legacy_aliases": ["trial_07_nyx", "basalt_trench_trial", "trial_07_kane"],
-		"warden_name": "Warden Orin",
-		"location": "Cycad Spire",
+		"warden_name": "Warden Basil",
+		"location": "Cycadia",
 		"specialty": "Canopy · Grass / Verdant",
 		"emblem_name": "Canopy Emblem",
 		"emblem_color": Color(0.32, 0.92, 0.46),
@@ -3652,8 +3652,8 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"trial_id": "trial_08_draka",
 		"alias_id": "sanctum_trial",
 		"legacy_aliases": ["trial_08_sol", "crater_rim_trial"],
-		"warden_name": "Warden Draka",
-		"location": "Drakeperch",
+		"warden_name": "Warden Ramona",
+		"location": "Pteros Peak",
 		"specialty": "Apex · Dragon / Steel",
 		"emblem_name": "Apex Emblem",
 		"emblem_color": Color(1.0, 0.86, 0.30),
@@ -3876,7 +3876,7 @@ var active_grotto_id: String = ""
 # --- Paleo-Tech Field Traversal Gear (Modern HM Replacement) ---
 var unlocked_field_gear: PackedStringArray = PackedStringArray()
 
-# --- Von Valencius Research Board & Field Bounties ---
+# --- von Valencius Research Board & Field Bounties ---
 var claimed_research_rewards: PackedStringArray = PackedStringArray()
 var fossils_revived_count: int = 0
 var fossil_walls_excavated: int = 0
@@ -3924,7 +3924,7 @@ var nursery_egg_ready: Dictionary = {}
 
 # --- Overworld Habitat, Warp & Battle Return State ---
 var trainer_name: String = "SCOUT"
-var rival_name: String = "Vex"
+var rival_name: String = "Rory"
 var _re_rival_title: RegEx = null
 var _re_rival_upper: RegEx = null
 var trainer_style: String = "scout_a"
@@ -3932,19 +3932,19 @@ var trainer_style: String = "scout_a"
 
 func get_rival_name() -> String:
 	var clean := rival_name.strip_edges()
-	return "Vex" if clean.is_empty() else clean
+	return "Rory" if clean.is_empty() else clean
 
 
 func set_rival_name(raw_name: String) -> String:
 	var clean := raw_name.strip_edges()
 	if clean.length() > 12:
 		clean = clean.substr(0, 12).strip_edges()
-	rival_name = "Vex" if clean.is_empty() else clean
+	rival_name = "Rory" if clean.is_empty() else clean
 	return rival_name
 
 
 func format_story_text(raw_text: String) -> String:
-	## Dynamically substitutes canonical 'Vex' / 'VEX' / '{rival_name}' with the player's
+	## Dynamically substitutes canonical 'Rory' / 'RORY' / '{rival_name}' with the player's
 	## chosen rival name using strict whole-word boundaries (never alters snake_case IDs or words like 'convex').
 	if raw_text.is_empty():
 		return raw_text
@@ -3954,17 +3954,17 @@ func format_story_text(raw_text: String) -> String:
 		out = out.replace("{rival_name}", rname)
 	if out.contains("{RIVAL_NAME}"):
 		out = out.replace("{RIVAL_NAME}", rname.to_upper())
-	if rname == "Vex":
+	if rname == "Rory":
 		return out
-	if out.contains("Vex"):
+	if out.contains("Rory"):
 		if _re_rival_title == null:
 			_re_rival_title = RegEx.new()
-			_re_rival_title.compile("\\bVex\\b")
+			_re_rival_title.compile("\\bRory\\b")
 		out = _re_rival_title.sub(out, rname, true)
-	if out.contains("VEX"):
+	if out.contains("RORY"):
 		if _re_rival_upper == null:
 			_re_rival_upper = RegEx.new()
-			_re_rival_upper.compile("\\bVEX\\b")
+			_re_rival_upper.compile("\\bRORY\\b")
 		out = _re_rival_upper.sub(out, rname.to_upper(), true)
 	return out
 
@@ -4634,6 +4634,7 @@ func to_save_dict() -> Dictionary:
 		"playtime_seconds": playtime_seconds,
 		"world_time_hours": fposmod(world_time_hours, 24.0),
 		"trainer_name": trainer_name,
+		"cast_revision": 1,
 		"rival_name": get_rival_name(),
 		"trainer_style": trainer_style,
 		"trainer_gender": trainer_gender,
@@ -4856,7 +4857,8 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	trainer_name = str(data.get("trainer_name", "SCOUT")).strip_edges()
 	if trainer_name.is_empty():
 		trainer_name = "SCOUT"
-	set_rival_name(str(data.get("rival_name", "Vex")))
+	var saved_rival := str(data.get("rival_name", "Rory"))
+	set_rival_name("Rory" if saved_rival == "Vex" and not data.has("cast_revision") else saved_rival)
 	trainer_style = str(data.get("trainer_style", "scout_a")).strip_edges().to_lower()
 	if trainer_style.is_empty():
 		var saved_g := str(data.get("trainer_gender", "")).strip_edges().to_lower()
@@ -5545,6 +5547,17 @@ func from_save_dict(raw_data: Dictionary) -> void:
 		if tk.begins_with("tm_") and int(bag.get(tk, 0)) <= 0:
 			bag[tk] = 1
 	active_quests = (data.get("active_quests", {}) as Dictionary).duplicate(true) if data.get("active_quests") is Dictionary else {}
+	if not data.has("cast_revision") and QuestManager != null:
+		# Older journals stored the original NPC and town names with their progress.
+		for key in active_quests:
+			var definition := QuestManager.get_quest_data(str(key))
+			if definition == null or not active_quests[key] is Dictionary:
+				continue
+			var entry: Dictionary = active_quests[key]
+			entry["title"] = definition.title
+			entry["objective"] = definition.get_objective_text(int(entry.get("stage", 0)))
+			if entry.has("summary"):
+				entry["summary"] = definition.summary
 	completed_quests.clear()
 	if data.get("completed_quests") is Array:
 		for raw_cq in (data["completed_quests"] as Array):
@@ -6176,7 +6189,7 @@ func start_new_game_plus(
 	var prev_cycle: int = maxi(0, int(src_data.get("ng_plus_cycle", 0)))
 	var next_cycle: int = prev_cycle + 1
 	var inherited_trainer_name := str(src_data.get("trainer_name", "SCOUT")).strip_edges()
-	var inherited_rival_name := str(src_data.get("rival_name", "Vex")).strip_edges()
+	var inherited_rival_name := str(src_data.get("rival_name", "Rory")).strip_edges()
 	var inherited_trainer_style := str(src_data.get("trainer_style", "scout_a")).strip_edges().to_lower()
 
 	# Gather devolved Lv. 5 collection from Party + AmberBox (Pokémon Infinite Fusion style!) & salvage held items!
@@ -6396,7 +6409,7 @@ func get_save_preview(path: String = "") -> Dictionary:
 		"is_autosave": bool(data.get("is_autosave", false)),
 		"autosave_reason": str(data.get("autosave_reason", "")),
 		"trainer_name": t_name,
-		"rival_name": str(data.get("rival_name", "Vex")).strip_edges(),
+		"rival_name": str(data.get("rival_name", "Rory")).strip_edges(),
 		"trainer_style": str(data.get("trainer_style", "scout_a")),
 		"is_extinction_mode": is_ext,
 		"ruleset_mode": "extinction" if is_ext else "standard",
@@ -6433,14 +6446,14 @@ static func _resolve_save_location_display_name(zone_id: String, scene_path: Str
 			if not dname.is_empty():
 				return dname
 	var interior_names: Dictionary = {
-		"valencius_lab_interior": "Von Valencius Lab",
+		"valencius_lab_interior": "von Valencius Lab",
 		"med_bay_interior": "Amber-Core Med-Bay",
 		"medbay_1f": "Amber-Core Med-Bay",
 		"medbay_2f": "Med-Bay 2F Lounge",
 		"player_bedroom_interior": "Aurora's Room",
 		"player_house_1f": "Aurora's House",
 		"player_house": "Aurora's House",
-		"vex_house": "%s's House" % (GameState.get_rival_name() if GameState != null else "Vex"),
+		"vex_house": "%s's House" % (GameState.get_rival_name() if GameState != null else "Rory"),
 		"basalt_wheelworks": "Basalt Wheelworks",
 		"battle_dojo": "Basalt Battle Dojo",
 		"guild_hall": "Kindle Guild Hall",
@@ -6549,7 +6562,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 			if FileAccess.file_exists(rm_p):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(rm_p))
 	trainer_name = "SCOUT"
-	rival_name = "Vex"
+	rival_name = "Rory"
 	trainer_style = "scout_a"
 	ruleset_mode = "standard"
 	ng_plus_cycle = 0
@@ -7525,7 +7538,7 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true, ig
 		}
 
 	# Soft Level Cap enforcement (toggleable anytime in Options/NewGame):
-	# Dynamically caps XP to 1 XP once creature reaches next Apex Warden's ace level!
+	# Dynamically caps XP to 1 XP once creature reaches next Warden's ace level!
 	if soft_level_caps_enabled and cur_level >= DifficultyManager.get_active_soft_level_cap() and total_exp > 0:
 		var soft_cap := DifficultyManager.get_active_soft_level_cap()
 		var max_soft_exp := maxi(0, get_exp_for_next_level(cur_level) - 1)
@@ -7546,7 +7559,7 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true, ig
 			"notice": "SOFT CAP LV.%d (1 XP)" % soft_cap,
 		}
 
-	# Level-cap enforcement: clamp EXP at 1 point shy of the next level until next Apex Trial is cleared
+	# Level-cap enforcement: clamp EXP at 1 point shy of the next level until next Warden Trial is cleared
 	if cur_level >= effective_cap:
 		var max_capped_exp := maxi(0, get_exp_for_next_level(cur_level) - 1)
 		var next_exp := mini(max_capped_exp, maxi(0, int(member.get("exp", 0))) + total_exp)
@@ -7588,19 +7601,7 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true, ig
 			total_stat_gains[sg_k] = int(total_stat_gains[sg_k]) + int(stat_gains.get(sg_k, 0))
 		party_leveled_up.emit(party_index, cur_level, stat_gains)
 
-		# Check learnset moves at new level (supports both unfused & dual-half fused creatures)
-		var species_id: String = str(member.get("species_id", "")).to_lower()
-		var move_sources: Array[String] = []
-		if bool(member.get("is_fused", false)):
-			var fh := str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
-			var fb := str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
-			if not fh.is_empty():
-				move_sources.append(fh)
-			if not fb.is_empty() and fb != fh:
-				move_sources.append(fb)
-		else:
-			move_sources.append(species_id)
-
+		var move_sources := _move_source_species(member)
 		var will_evolve_now: bool = can_member_evolve_at_level(member, cur_level) and not has_everstone(party_index)
 		for src_sp in move_sources:
 			var new_moves := get_moves_learned_at_level(src_sp, cur_level)
@@ -7659,6 +7660,24 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true, ig
 # ==============================================================================
 # E. Level-Up Move Learning & Replacement Popup
 # ==============================================================================
+
+func _move_source_species(member: Dictionary) -> Array[String]:
+	# Level-up, relearning and party move management must use the same parents.
+	var sources: Array[String] = []
+	var ids: Array = []
+	if member.get("is_triple_fused", false) and member.get("triple_species_ids") is Array:
+		ids = member["triple_species_ids"]
+	elif member.get("is_fused", false):
+		ids = [member.get("head_species_id", member.get("head_id", "")),
+				member.get("body_species_id", member.get("body_id", ""))]
+	else:
+		ids = [member.get("species_id", "")]
+	for raw_id in ids:
+		var id := str(raw_id).strip_edges().to_lower()
+		if not id.is_empty() and not sources.has(id):
+			sources.append(id)
+	return sources
+
 
 func get_moves_learned_at_level(species_id: String, level: int) -> Array[String]:
 	var key := species_id.strip_edges().to_lower()
@@ -7912,25 +7931,7 @@ func get_relearnable_moves(party_index: int) -> Array[String]:
 	var level := int(member.get("level", 1))
 	var known_moves: Array = member.get("moves", [])
 
-	var species_keys: Array[String] = []
-	if bool(member.get("is_triple_fused", false)):
-		for tid_raw in (member.get("triple_species_ids", []) as Array):
-			var tid := str(tid_raw).strip_edges().to_lower()
-			if not tid.is_empty() and not species_keys.has(tid):
-				species_keys.append(tid)
-	elif bool(member.get("is_fused", false)):
-		var h_id := str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
-		var b_id := str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
-		if not h_id.is_empty():
-			species_keys.append(h_id)
-		if not b_id.is_empty() and not species_keys.has(b_id):
-			species_keys.append(b_id)
-	else:
-		var sp_k := str(member.get("species_id", "")).strip_edges().to_lower()
-		if not sp_k.is_empty():
-			species_keys.append(sp_k)
-
-	for sk in species_keys:
+	for sk in _move_source_species(member):
 		var learnset: Array = get_species_learnset(sk)
 		for entry in learnset:
 			if int(entry["level"]) <= level:
@@ -8001,7 +8002,7 @@ func rename_creature(index: int, new_nickname: String, from_box: bool = false, a
 
 func get_creature_manageable_move_pool(member: Dictionary) -> Array[Dictionary]:
 	## Returns all Learned & Relearnable moves available for on-the-fly swapping outside battle:
-	##  - All level-up learnset moves up to the creature's current level (both Head & Body if fused)
+	##  - All level-up learnset moves up to the creature's current level (all parents if fused)
 	##  - Previously learned moves retained in learned_move_history
 	##  - Unlocked TMs currently held in GameState.bag
 	var pool: Array[Dictionary] = []
@@ -8025,16 +8026,7 @@ func get_creature_manageable_move_pool(member: Dictionary) -> Array[Dictionary]:
 		})
 
 	# 1. Level-up learnset(s) up to current level
-	var species_ids: Array[String] = []
-	var base_sp := str(member.get("species_id", "")).strip_edges().to_lower()
-	if not base_sp.is_empty():
-		species_ids.append(base_sp)
-	if bool(member.get("is_fused", false)):
-		for fk in ["head_species_id", "head_id", "body_species_id", "body_id"]:
-			var fsp := str(member.get(fk, "")).strip_edges().to_lower()
-			if not fsp.is_empty() and not species_ids.has(fsp):
-				species_ids.append(fsp)
-	for sp_k in species_ids:
+	for sp_k in _move_source_species(member):
 		for entry in get_species_learnset(sp_k):
 			if int((entry as Dictionary).get("level", 1)) <= lv:
 				add_entry.call(str((entry as Dictionary).get("move_id", "")), "LV %d" % int((entry as Dictionary).get("level", 1)))
@@ -11082,11 +11074,11 @@ func compute_triple_fusion_stats(
 		var p_moves: Array = pm.get("moves", get_default_moves_for_level(sp_id, level)) as Array
 		for mv in p_moves:
 			var m_id := str(mv).strip_edges().to_lower()
-			if not m_id.is_empty() and MoveDatabase.has_move(m_id) and not move_pool.has(m_id):
+			if not m_id.is_empty() and MoveDatabase.has_move(m_id) and move_training_level(m_id) <= level and not move_pool.has(m_id):
 				move_pool.append(m_id)
 		for ls_mv in get_default_moves_for_level(sp_id, level):
 			var m_id := str(ls_mv).strip_edges().to_lower()
-			if not m_id.is_empty() and MoveDatabase.has_move(m_id) and not move_pool.has(m_id):
+			if not m_id.is_empty() and MoveDatabase.has_move(m_id) and move_training_level(m_id) <= level and not move_pool.has(m_id):
 				move_pool.append(m_id)
 
 		var p_ab := str(pm.get("ability", "")).strip_edges().to_lower()
@@ -11205,7 +11197,7 @@ func fuse_triple_party_members(
 	var final_moves: Array[String] = []
 	for raw_m in chosen_moves:
 		var ms := str(raw_m).strip_edges().to_lower()
-		if not ms.is_empty() and MoveDatabase.has_move(ms) and not final_moves.has(ms):
+		if not ms.is_empty() and move_pool.has(ms) and not final_moves.has(ms):
 			final_moves.append(ms)
 			if final_moves.size() >= MAX_MOVES:
 				break
@@ -11288,6 +11280,8 @@ func fuse_triple_party_members(
 		"nature_stat_override": tri_mint_ov,
 		"base_stats": (calc["base_stats"] as Dictionary).duplicate(true),
 		"moves": final_moves,
+		"learned_moves": move_pool.duplicate(),
+		"learned_move_history": move_pool.duplicate(),
 		"ivs": fused_ivs,
 		"evs": _ensure_member_evs(ordered_snaps[0]).duplicate(true),
 		"friendship": int(ordered_snaps[0].get("friendship", 70)),
@@ -11426,7 +11420,7 @@ func create_vespera_tricore_chimera(level: int = 62) -> Dictionary:
 	var calc := compute_triple_fusion_stats(["ignition_fossil", "conduit_fossil", "extinction_fossil"], lv)
 	var chimera: Dictionary = {
 		"species_id": "tricore_ignition_conduit_extinction",
-		"display_name": "Tri-Core Chimera",
+		"display_name": "Specimen Zero",
 		"is_nicknamed": true,
 		"is_fused": true,
 		"is_triple_fused": true,
@@ -11451,7 +11445,7 @@ func create_vespera_tricore_chimera(level: int = 62) -> Dictionary:
 		"selected_sprite_key": "procedural_tricore",
 	}
 	_recalculate_member_stats(chimera)
-	# Multi-segment raid boss durability boost for Vespera's Act 3 Climax Chimera
+	# Multi-segment raid boss durability boost for March's Act 3 Climax Chimera
 	chimera["max_hp"] = int(round(float(int(chimera.get("max_hp", 200))) * 1.35))
 	chimera["hp"] = int(chimera["max_hp"])
 	return chimera
@@ -12771,7 +12765,7 @@ func apply_amber_bottle_cap(
 	use_gold_cap: bool = false,
 	auto_save: bool = true
 ) -> Dictionary:
-	## Rimwatch Camp Hyper Training: spends an Amber Bottle Cap (1 IV -> 31) or
+	## Camp Cretacea Hyper Training: spends an Amber Bottle Cap (1 IV -> 31) or
 	## Gold Amber Bottle Cap (all 6 IVs -> 31), persists `hyper_trained_stats`, and recalculates stats!
 	if DifficultyManager.is_minimal_grinding_enabled():
 		return { "ok": false, "reason": "minimal_grinding_active" }
@@ -14313,7 +14307,7 @@ func is_non_holdable_key_or_tm(item_id: String) -> bool:
 
 
 func _apply_held_item_transition_hooks(mon: Dictionary, new_item: String, prev_item: String) -> Dictionary:
-	# Reversible Team Talon Suppressor Plate -> ARMORED variant & Battle Armor ability!
+	# Reversible Preservation Society Suppressor Plate -> ARMORED variant & Battle Armor ability!
 	if new_item == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
 		if str(mon.get("pre_armor_variant", "")).is_empty() and str(mon.get("anomaly_variant", "")) != AnomalyVariantDB.VARIANT_ARMORED:
 			mon["pre_armor_variant"] = str(mon.get("anomaly_variant", ""))
@@ -14449,7 +14443,7 @@ func get_item_bag_pocket_name(item_id: String) -> String:
 
 func can_use_escape_rope(scene_node: Node = null) -> Dictionary:
 	## Authentic Pokémon Escape Rope check: works strictly inside caves, ruins, grottos, sanctuaries,
-	## Syndicate HQ, and deep dungeons; blocked outdoors, in cozy town buildings, and in Elite Four / Gym gauntlets!
+	## Society HQ, and deep dungeons; blocked outdoors, in cozy town buildings, and in Elite Four / Gym gauntlets!
 	if int(bag.get("escape_rope", 0)) <= 0:
 		return { "ok": false, "reason": "no_item", "message": "You don't have an Escape Rope!" }
 	var cur: Node = scene_node
@@ -14463,7 +14457,7 @@ func can_use_escape_rope(scene_node: Node = null) -> Dictionary:
 			return {
 				"ok": false,
 				"reason": "not_dungeon",
-				"message": "Prof. Von Valencius's words echoed... You can only use an Escape Rope inside caves, ruins, or dungeons!",
+				"message": "Prof. von Valencius's words echoed... You can only use an Escape Rope inside caves, ruins, or dungeons!",
 			}
 	var is_escapable := false
 	if cur != null:
@@ -14480,7 +14474,7 @@ func can_use_escape_rope(scene_node: Node = null) -> Dictionary:
 		return {
 			"ok": false,
 			"reason": "outdoors",
-			"message": "Prof. Von Valencius's words echoed... You can only use an Escape Rope inside caves, ruins, or dungeons!",
+			"message": "Prof. von Valencius's words echoed... You can only use an Escape Rope inside caves, ruins, or dungeons!",
 		}
 	var target_scene: String = str(last_building_exit.get("scene_path", ""))
 	var target_l := target_scene.to_lower()
@@ -16601,7 +16595,7 @@ func collect_pickup(pickup_id: String, item_id: String, quantity: int = 1, auto_
 	return true
 
 
-# --- Warden Taro & Eight Apex Trials ---
+# --- Warden Monty & Eight Warden Trials ---
 
 func _resolve_canonical_trial_id(trial_id: String) -> String:
 	var key := trial_id.strip_edges().to_lower()
@@ -16639,7 +16633,7 @@ func get_current_story_act() -> int:
 	# Act 4 (Post-Game) once Project K-Pg is stopped
 	if bool(get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)):
 		return 4
-	# Act 3 (Cretaceous Storm) once Vespera's reveal is seen or Spire breached (or >= 6 trials)
+	# Act 3 (Cretaceous Storm) once March's reveal is seen or Spire breached (or >= 6 trials)
 	if (
 		bool(get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false))
 		or bool(get_flag(StoryFlags.ACT3_SPIRE_BREACHED, false))
@@ -16740,7 +16734,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 	# 1. Extinction Mode Permadeath Hook (non-simulated battles only)
 	var archived_fallen: Array[Dictionary] = commit_extinction_permadeath_on_exit(battle_context, false)
 
-	# 2. Apex Trial / Epoch Council / Champion Vex handoff — STRICTLY only for real Boss/Warden battles!
+	# 2. Warden Trial / Epoch Council / Champion Rory handoff — STRICTLY only for real Boss/Warden battles!
 	var is_boss_trial_battle: bool = (
 		bool(battle_context.get("is_apex_trial", false))
 		or bool(battle_context.get("is_epoch_council", false))
@@ -16763,7 +16757,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 	elif clean_outcome == "blackout" and citadel_run_active:
 		reset_citadel_run()
 
-	# 3. Syndicate story event / boss battle flag completion & Tri-Core Stabilizer Shards
+	# 3. Society story event / boss battle flag completion & Tri-Core Stabilizer Shards
 	if did_win and not bool(battle_context.get("no_story_side_effects", false)):
 		reduce_campfire_cooldowns_on_battle_win()
 		var was_birch_rescue_cleared_before := bool(get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false))
@@ -16823,8 +16817,8 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			set_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, true, false)
 			set_flag("battle_tutorial_complete", true, false)
 			set_flag("battle_tutorial_completed", true, false)
-			# Keep party alive (>=1 HP) without silent heal yet — Prof. Von Valencius visibly heals
-			# your Pokémon back at the Lab right before Rival Vex's challenge!
+			# Keep party alive (>=1 HP) without silent heal yet — Prof. von Valencius visibly heals
+			# your Pokémon back at the Lab right before Rival Rory's challenge!
 			for pi in range(party.size()):
 				if party[pi] is Dictionary:
 					var pm := party[pi] as Dictionary
@@ -16842,7 +16836,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 				var r_name := get_rival_name()
 				pending_post_battle_dialogue = {
 					"cutscene_id": "route1_birch_rescue_post_battle",
-					"speaker": "Prof. Von Valencius",
+					"speaker": "Prof. von Valencius",
 					"portrait_id": "valencius",
 					"accent_color": Color(1.0, 0.78, 0.30),
 					"jingle": "item_get",
@@ -16862,13 +16856,13 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			if not has_cutscene_played("fernhollow_bike_heist_post_battle"):
 				pending_post_battle_dialogue = {
 					"cutscene_id": "fernhollow_bike_heist_post_battle",
-					"speaker": "Obsidian Syndicate Grunts",
+					"speaker": "Preservation Society Grunts",
 					"portrait_id": "korr",
 					"accent_color": Color(1.0, 0.56, 0.24),
 					"jingle": "item_get",
 					"lines": PackedStringArray([
-						"Tch—fine, keep the scrap heap! You haven't seen the last of the Obsidian Syndicate!",
-						"The two Syndicate Talon-Unit Grunts dropped the stolen PALEO-BIKE and dashed off into the canyon!",
+						"Tch—fine, keep the scrap heap! You haven't seen the last of the Preservation Society!",
+						"The two Society Talon-Unit Grunts dropped the stolen PALEO-BIKE and dashed off into the canyon!",
 						"Return the recovered PALEO-BIKE to Master Cog at Basalt Wheelworks in Fernhollow!",
 					]),
 				}
@@ -16882,12 +16876,12 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			if not has_cutscene_played("vex_r1_post_battle"):
 				pending_post_battle_dialogue = {
 					"cutscene_id": "vex_r1_post_battle",
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"portrait_id": "vex",
 					"accent_color": Color(1.0, 0.56, 0.24),
 					"jingle": "heal",
 					"lines": PackedStringArray([
-						"Tch—a fluke tremor in the strata, %s! Enjoy that upset while it lasts—I'm heading north through Route 1 to claim Warden Taro's Trial in Ochrebasin first!" % get_player_display_name(),
+						"Tch—a fluke tremor in the strata, %s! Enjoy that upset while it lasts—I'm heading north through Route 1 to claim Warden Monty's Trial in Ochre Town first!" % get_player_display_name(),
 					]),
 				}
 		if ctx_trainer_id == "rival_vex_basalt_departure":
@@ -16899,13 +16893,13 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			if not has_cutscene_played("vex_basalt_departure_post_battle"):
 				pending_post_battle_dialogue = {
 					"cutscene_id": "vex_basalt_departure_post_battle",
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"portrait_id": "vex",
 					"accent_color": Color(1.0, 0.72, 0.28),
 					"jingle": "heal",
 					"lines": PackedStringArray([
 						"Tch... lucky crit-window, %s. Don't flatter yourself—one skirmish at the village gate doesn't make you an apex!" % get_player_display_name(),
-						"Catch—I patched up your squad so you can't blame fatigue when I bury you on Route 1. Try not to fossilize before Ochrebasin!",
+						"Catch—I patched up your squad so you can't blame fatigue when I bury you on Route 1. Try not to fossilize before Ochre Town!",
 					]),
 				}
 		if ctx_trainer_id == "rival_vex_sparkcrag_rematch":
@@ -16916,13 +16910,13 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			if not has_cutscene_played("vex_sparkcrag_rematch_post_battle"):
 				pending_post_battle_dialogue = {
 					"cutscene_id": "vex_sparkcrag_rematch_post_battle",
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"portrait_id": "vex",
 					"accent_color": Color(1.0, 0.72, 0.28),
 					"jingle": "heal",
 					"lines": PackedStringArray([
 						"Hmph... alright, %s—maybe that Basalt Emblem wasn't a total fluke after all. Still doesn't mean I'm letting you outpace me." % get_player_display_name(),
-						"Take the heal—beating a worn-out squad proves nothing. Watch your back around Obsidian Syndicate HQ; I'm heading for Caldera Flats first!",
+						"Take the heal—beating a worn-out squad proves nothing. Watch your back around Preservation Society HQ; I'm heading for Caldera Flats first!",
 					]),
 				}
 		if ctx_trainer_id == "rival_vex_route1_exit":
@@ -16935,13 +16929,13 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			if not has_cutscene_played("vex_route1_exit_post_battle"):
 				pending_post_battle_dialogue = {
 					"cutscene_id": "vex_route1_exit_post_battle",
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"portrait_id": "vex",
 					"accent_color": Color(1.0, 0.72, 0.28),
 					"jingle": "heal",
 					"lines": PackedStringArray([
 						"Tch—alright, %s, you've got sharper instincts than I gave you credit for... still a step behind me, though." % get_player_display_name(),
-						"I topped off your squad—don't make a habit of relying on charity. Go claim Warden Taro's Emblem in Ochrebasin if you want to stay in my era!",
+						"I topped off your squad—don't make a habit of relying on charity. Go claim Warden Monty's Emblem in Ochre Town if you want to stay in my era!",
 					]),
 				}
 		if str(battle_context.get("boss_id", "")).strip_edges().to_lower() == "director_vespera":
@@ -18464,7 +18458,7 @@ func _run_blackout_overlay_flow(
 
 
 func execute_blackout_respawn(details: Dictionary = {}, perform_scene_change: bool = true) -> Dictionary:
-	# 1. Reset transient run flags (Epoch Citadel, Amber Preserve, active Apex Trial, battle context)
+	# 1. Reset transient run flags (Epoch Citadel, Amber Preserve, active Warden Trial, battle context)
 	reset_citadel_run()
 	if preserve_active:
 		end_preserve_expedition("blackout", false)
@@ -18493,7 +18487,7 @@ func execute_blackout_respawn(details: Dictionary = {}, perform_scene_change: bo
 	_pending_respawn_position = last_heal_position
 	save_game()
 
-	# 4. Transition to last heal scene (defaulting to Basalt Haven / Von Valencius's Lab) & resume zone BGM
+	# 4. Transition to last heal scene (defaulting to Basalt Haven / von Valencius's Lab) & resume zone BGM
 	if perform_scene_change and is_inside_tree() and get_tree() != null:
 		get_tree().paused = false
 		if ResourceLoader.exists(target_scene):
@@ -19257,7 +19251,7 @@ func advance_roaming_fulguiraptor(prefer_adjacent: bool = true) -> String:
 
 func get_active_chrono_rifts() -> Array[Dictionary]:
 	## Returns active Chrono-Rift portal locations for WorldMapUI.gd:
-	##   - Landmark portals at Geyserwind Hall, The Worldhearth (Worldhearth Observatory), and Obsidian Ossuary
+	##   - Landmark portals at the Steamworks, The Caldera (Caldera Observatory), and Bone Cathedral
 	##   - Plus a rotating daily Chrono-Rift surge route with +2 bonus shiny rolls.
 	var rifts: Array[Dictionary] = []
 	var postgame_open: bool = (
@@ -19274,7 +19268,7 @@ func get_active_chrono_rifts() -> Array[Dictionary]:
 	rifts.append({
 		"rift_id": "rift_geyserwind_hall",
 		"zone_id": "geyserwind_hall",
-		"display_name": "Geyserwind Hall",
+		"display_name": "Steamworks",
 		"portal_title": "Tempest Chrono-Rift",
 		"species_hint": "Sky & Cosmic Distortions",
 		"bonus_shiny_rolls": 1,
@@ -19284,8 +19278,8 @@ func get_active_chrono_rifts() -> Array[Dictionary]:
 	rifts.append({
 		"rift_id": "rift_worldhearth",
 		"zone_id": "worldhearth_observatory",
-		"display_name": "The Worldhearth",
-		"portal_title": "Worldhearth Ultra-Chrono Breach",
+		"display_name": "The Caldera",
+		"portal_title": "Caldera Ultra-Chrono Breach",
 		"species_hint": "Ultra Beasts & Apex Anomalies",
 		"bonus_shiny_rolls": 1,
 		"is_daily_rift": false,
@@ -19294,7 +19288,7 @@ func get_active_chrono_rifts() -> Array[Dictionary]:
 	rifts.append({
 		"rift_id": "rift_obsidian_ossuary",
 		"zone_id": "obsidian_ossuary",
-		"display_name": "Obsidian Ossuary",
+		"display_name": "Bone Cathedral",
 		"portal_title": "Obsidian Chrono-Loom Archway",
 		"species_hint": "40 Mainline Legendaries & Mythicals",
 		"bonus_shiny_rolls": 1,
@@ -19410,7 +19404,7 @@ func field_objective(entry: Dictionary) -> Dictionary:
 		"operation_synapse":
 			if OperationSynapseManager.is_swarmlord_resolved() or OperationSynapseManager.can_synthesize_dampener():
 				zones = ["basalt_haven"]
-				detail = "Return to Prof. Von Valencius in Basalt Haven Lab for your emblem." if OperationSynapseManager.is_swarmlord_resolved() else "Ten forms recorded. Bring the survey to Basalt Haven Lab for the Dampener."
+				detail = "Return to Prof. von Valencius in Basalt Haven Lab for your emblem." if OperationSynapseManager.is_swarmlord_resolved() else "Ten forms recorded. Bring the survey to Basalt Haven Lab for the Dampener."
 			elif OperationSynapseManager.can_enter_chrono_rift():
 				zones = ["basalt_chasm_chrono_rift"]
 				var count := OperationSynapseManager.get_severed_spires().size()
@@ -19520,7 +19514,7 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 				"quest_id": "fractured_sky",
 				"zone_id": clean_z,
 				"title": "THE FRACTURED SKY (%d/4)" % fs_step,
-				"detail": str(info.get("objective", "Investigate the skylight breach at Worldhearth Observatory.")),
+				"detail": str(info.get("objective", "Investigate the skylight breach at Caldera Observatory.")),
 			})
 		var ea_step := SideStoryManager.get_step("echoes_of_the_accord")
 		if ea_step >= 1 and ea_step < 4 and clean_z == "obsidian_ossuary":
@@ -19529,7 +19523,7 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 				"quest_id": "echoes_of_the_accord",
 				"zone_id": clean_z,
 				"title": "ECHOES OF THE ACCORD (%d/4)" % ea_step,
-				"detail": str(info_ea.get("objective", "Investigate the Chrono-Rift Archway at Obsidian Ossuary.")),
+				"detail": str(info_ea.get("objective", "Investigate the Chrono-Rift Archway at the Bone Cathedral.")),
 			})
 		var sp_step := SideStoryManager.get_step("sun_plume_covenant")
 		if sp_step >= 1 and sp_step < 4 and clean_z == "cycad_spire":
@@ -19538,7 +19532,7 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 				"quest_id": "sun_plume_covenant",
 				"zone_id": clean_z,
 				"title": "THE SUN-PLUME COVENANT (%d/4)" % sp_step,
-				"detail": str(info_sp.get("objective", "Speak with Sun-Chronicler Itzel & attune Cycad Spire's Sun-Dial Obelisk.")),
+				"detail": str(info_sp.get("objective", "Speak with Sun-Chronicler Itzel & attune Cycadia's Sun-Dial Obelisk.")),
 			})
 
 	# 4. Triggered main-story beat if it targets this zone
@@ -19579,7 +19573,7 @@ func get_active_story_marker() -> Dictionary:
 	if asked and not get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false) and get_cleared_trials_count() == 0:
 		return {"zone_id":"route_1_triassic_basin", "title":"RESCUE THE PROFESSOR", "detail":"Return to the south end of Route 1 with your starter. Help the Professor escape Velorix."}
 
-	# 2. After picking starter & lab briefing -> Warden Taro's Trial (only once lab intro finished!)
+	# 2. After picking starter & lab briefing -> Warden Monty's Trial (only once lab intro finished!)
 	if not is_trial_cleared("trial_01_taro"):
 		var lab_briefed := (
 			bool(get_flag("act1_lab_sera_tremor_seen", false))
@@ -19589,8 +19583,8 @@ func get_active_story_marker() -> Dictionary:
 		if lab_briefed:
 			return {
 				"zone_id": "ochrebasin",
-				"title": "WARDEN TARO'S TRIAL",
-				"detail": "Challenge Warden Taro at Ochre Basin's Basalt Stadium to raise your Level Cap.",
+				"title": "WARDEN MONTY'S TRIAL",
+				"detail": "Challenge Warden Monty at Ochre Town's Basalt Stadium to raise your Level Cap.",
 			}
 		return {}
 
@@ -19614,13 +19608,13 @@ func get_active_story_marker() -> Dictionary:
 					"detail": objective.detail,
 				}
 
-	# 4. Triggered Act 1-3 Syndicate / Vespera story beats (ONLY once the prerequisite NPC/event has fired!)
+	# 4. Triggered Act 1-3 Society / March story beats (ONLY once the prerequisite NPC/event has fired!)
 	if not bool(get_flag(StoryFlags.ACT1_KORR_RELAY_CLEARED, false)):
 		if syndicate_story_step >= 1:
 			return {
 				"zone_id": "ashcradle",
-				"title": "ADMIN KORR'S RELAY RAID",
-				"detail": "Stop the Syndicate from tapping geothermal conduits at Ashcradle.",
+				"title": "FOREMAN ANGUS'S RELAY RAID",
+				"detail": "Stop the Society from tapping geothermal conduits at Kilnwick.",
 			}
 		return {}
 
@@ -19629,7 +19623,7 @@ func get_active_story_marker() -> Dictionary:
 			return {
 				"zone_id": "ashcradle",
 				"title": "IGNITION FOSSIL SURGE",
-				"detail": "Calm or capture the awakened Ignition Fossil at Ashcradle's volcanic dig site.",
+				"detail": "Calm or capture the awakened Ignition Fossil at Kilnwick's volcanic dig site.",
 			}
 		return {}
 
@@ -19638,7 +19632,7 @@ func get_active_story_marker() -> Dictionary:
 			return {
 				"zone_id": "bogstilt",
 				"title": "MARSH HUB LOCKDOWN",
-				"detail": "Break Admin Sera & Korr's lockdown across Bogstilt and Tideglass Cove.",
+				"detail": "Break Dr. Webb & Angus's lockdown across Bogstilt and Port Nautilus.",
 			}
 		return {}
 
@@ -19647,7 +19641,7 @@ func get_active_story_marker() -> Dictionary:
 			return {
 				"zone_id": "cycad_spire",
 				"title": "FREE THE CONDUIT FOSSIL",
-				"detail": "Rescue the cyber-restrained Conduit Fossil at Cycad Spire's Fuse Crucible.",
+				"detail": "Rescue the cyber-restrained Conduit Fossil at Cycadia's Fuse Crucible.",
 			}
 		return {}
 
@@ -19655,8 +19649,8 @@ func get_active_story_marker() -> Dictionary:
 		if bool(get_flag(StoryFlags.ACT2_CONDUIT_FOSSIL_FREED, false)):
 			return {
 				"zone_id": "frosthearth",
-				"title": "DIRECTOR VESPERA'S REVEAL",
-				"detail": "Intercept Director Vespera along Frosthearth's Glacial Ridge.",
+				"title": "DR. MARCH'S REVEAL",
+				"detail": "Intercept Dr. March along Whitecap Village's Glacial Ridge.",
 			}
 		return {}
 
@@ -19665,13 +19659,13 @@ func get_active_story_marker() -> Dictionary:
 			return {
 				"zone_id": "geyserwind_hall",
 				"title": "STOP PROJECT K-PG",
-				"detail": "Defeat Admin Korr, Admin Sera, and Director Vespera at The Worldhearth!",
+				"detail": "Defeat Foreman Angus, Dr. Webb, and Dr. March at The Caldera!",
 			}
 		if bool(get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false)) and get_cleared_trials_count() < 8:
 			return {
 				"zone_id": "drakeperch",
-				"title": "EIGHT APEX TRIALS (%d/8)" % get_cleared_trials_count(),
-				"detail": "Earn all 8 Apex Emblems through Drakeperch to unlock the Caldera Summit.",
+				"title": "EIGHT WARDEN TRIALS (%d/8)" % get_cleared_trials_count(),
+				"detail": "Earn all 8 Apex Emblems through Pteros Peak to unlock the Caldera Summit.",
 			}
 		return {}
 
@@ -19680,7 +19674,7 @@ func get_active_story_marker() -> Dictionary:
 			return {
 				"zone_id": "geyserwind_hall",
 				"title": "APEX LEAGUE CHAMBER",
-				"detail": "Ascend from Rimwatch Camp to challenge the Apex League at Geyserwind Hall.",
+				"detail": "Ascend from Camp Cretacea to challenge the Apex League at the Steamworks.",
 			}
 	return {}
 
@@ -19713,7 +19707,7 @@ func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary
 	if meta.is_empty():
 		meta = {
 			"trial_id": key,
-			"warden_name": "Apex Warden",
+			"warden_name": "Warden",
 			"emblem_name": key.replace("_", " ").capitalize(),
 			"emblem_color": Color(1.0, 0.78, 0.24),
 			"act": get_current_story_act(),
@@ -19817,7 +19811,7 @@ func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary
 		"ok": true,
 		"already_cleared": already_cleared,
 		"trial_id": key,
-		"warden_name": str(meta.get("warden_name", "Apex Warden")),
+		"warden_name": str(meta.get("warden_name", "Warden")),
 		"emblem": emblem_name,
 		"emblem_name": emblem_name,
 		"emblem_color": emblem_color,
@@ -19831,7 +19825,7 @@ func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary
 	}
 
 
-# --- Core Cast & Starter Intro Sequence (Prof. Von Valencia, Rival Vex, Warden Taro) ---
+# --- Core Cast & Starter Intro Sequence (Prof. von Valencius, Rival Rory, Warden Monty) ---
 
 func _normalize_starter_line(species_id: String) -> String:
 	match species_id.strip_edges().to_lower():
@@ -19931,7 +19925,7 @@ func select_starter(species_id: String, auto_save: bool = true) -> Dictionary:
 
 
 func get_rival_vex_roster(encounter_stage: int = 1) -> Array[Dictionary]:
-	# Always dynamically resolve Vex's type-advantaged counter starter against the player's starter!
+	# Always dynamically resolve Rory's type-advantaged counter starter against the player's starter!
 	var rival_base := resolve_rival_counter_starter()
 	rival_starter_id = rival_base
 	set_flag("rival_vex_starter", rival_base, false)
@@ -19983,7 +19977,7 @@ func get_rival_vex_roster(encounter_stage: int = 1) -> Array[Dictionary]:
 
 
 # ==============================================================================
-# V. Von Valencius's Research Board & Field Bounties
+# V. von Valencius's Research Board & Field Bounties
 # ==============================================================================
 
 func get_discovered_grottos_count() -> int:

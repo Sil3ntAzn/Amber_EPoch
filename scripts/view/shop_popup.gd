@@ -618,7 +618,7 @@ func _refresh_items() -> void:
 		var lock_txt: String = str(item_entry.get("lock_reason", ""))
 		var is_bp: bool = item_entry.has("bp")
 		var price: int = int(item_entry["bp"]) if is_bp else int(item_entry["price"])
-		var desc: String = str(item_entry["desc"]) if unlocked else (("%s — Advance Story Act / Crests to stock." % lock_txt) if not lock_txt.is_empty() else ("LOCKED — Clear %d Apex Trial(s) to stock." % req_trials))
+		var desc: String = str(item_entry["desc"]) if unlocked else (("%s — Advance Story Act / Crests to stock." % lock_txt) if not lock_txt.is_empty() else ("LOCKED — Clear %d Warden Trial(s) to stock." % req_trials))
 		var owned: int = int(GameState.bag.get(item_id, 0))
 		var can_afford: bool = unlocked and ((GameState.battle_points >= price) if is_bp else (GameState.wallet >= price))
 

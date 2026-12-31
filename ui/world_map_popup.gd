@@ -1141,11 +1141,11 @@ func _refresh_sidebar() -> void:
 		else:
 			_routes_pill.visible = false
 
-	# Dedicated Warden / Apex Trial Status Card with Framed Warden Portrait (or Bespoke Elemental Crest) + Trial # badge!
+	# Dedicated Warden / Warden Trial Status Card with Framed Warden Portrait (or Bespoke Elemental Crest) + Trial # badge!
 	if not trial_id.is_empty():
 		var t_meta := GameState.get_trial_data(trial_id)
 		var cleared := GameState.is_trial_cleared(trial_id)
-		var w_name := str(t_meta.get("warden_name", "Apex Warden")).to_upper()
+		var w_name := str(t_meta.get("warden_name", "Warden")).to_upper()
 		var spec_txt := str(t_meta.get("specialty", "")).to_upper()
 		var t_num: int = int(TRIAL_NUMBERS.get(trial_id, 1))
 		var t_col: Color = t_meta.get("emblem_color", COL_AMBER_GOLD) as Color
@@ -1590,7 +1590,7 @@ func _build_ui() -> void:
 	_routes_pill.add_child(_routes_lbl)
 	side_v.add_child(_routes_pill)
 
-	# Dedicated Warden / Apex Trial Status Card with Framed Warden Portrait!
+	# Dedicated Warden / Warden Trial Status Card with Framed Warden Portrait!
 	_trial_card = PanelContainer.new()
 	_trial_card.name = "WardenTrialCard"
 	_trial_card.visible = false
@@ -2425,7 +2425,7 @@ func _get_mini_icon(kind: String, tint: Color) -> ImageTexture:
 			plot.call([[1,1],[2,1],[3,1],[4,1],[5,1],[1,2],[5,2],[1,3],[5,3],[1,4],[5,4],[1,5],[2,5],[3,5],[4,5],[5,5]], tint)
 			plot.call([[2,2],[3,2],[4,2],[2,3],[3,3],[4,3],[2,4],[3,4],[4,4]], Color("#FFF6CC"))
 		"leg_league":
-			# Crowned caldera star-diamond matching Endgame / Worldhearth!
+			# Crowned caldera star-diamond matching Endgame / Caldera!
 			plot.call([[3,0],[2,1],[3,1],[4,1],[1,2],[2,2],[3,2],[4,2],[5,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[1,4],[2,4],[3,4],[4,4],[5,4],[2,5],[3,5],[4,5],[3,6]], tint)
 			plot.call([[3,2],[2,3],[3,3],[4,3],[3,4]], Color("#FFE882"))
 		"leg_ferry":
@@ -3044,7 +3044,7 @@ class _HoloAtlasCanvas extends Control:
 		else:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.16, 0.22, 1.0))
 
-		# 1A. Backtracking Sea Ferry Maritime Arc (Basalt Haven <-> Tideglass Cove) — only once BOTH ports visited!
+		# 1A. Backtracking Sea Ferry Maritime Arc (Basalt Haven <-> Port Nautilus) — only once BOTH ports visited!
 		if region_id == "mesozoic_basin" and GameState.is_zone_visited("basalt_haven") and GameState.is_zone_visited("tideglass_cove"):
 			var bh_n := GameState.get_world_map_node("basalt_haven")
 			var tc_n := GameState.get_world_map_node("tideglass_cove")
@@ -3270,7 +3270,7 @@ class _HoloAtlasCanvas extends Control:
 						dot_c.a = alpha
 						draw_circle(pos, radius, dot_c)
 
-			# Apex Trial Crest Triangle (top-right offset ▲) OR Superboss Champion Gold Star!
+			# Warden Trial Crest Triangle (top-right offset ▲) OR Superboss Champion Gold Star!
 			var trial_id := str(node.get("linked_trial_id", ""))
 			if not trial_id.is_empty():
 				var cleared := GameState.is_trial_cleared(trial_id)
@@ -3348,7 +3348,7 @@ class _HoloAtlasCanvas extends Control:
 			]
 			var deferred_selected_draw: Dictionary = {}
 
-			# Place The Worldhearth central peak first, then remaining settlements in stable canonical order
+			# Place The Caldera central peak first, then remaining settlements in stable canonical order
 			# so selecting any node NEVER causes neighboring town plaques to jump or collide!
 			var ordered_reqs: Array[Dictionary] = []
 			for rq in label_requests:
@@ -3406,7 +3406,7 @@ class _HoloAtlasCanvas extends Control:
 						"SW":
 							lx = pos.x - pw - rad * 0.4
 							ly = pos.y + rad + 2.5
-					# Separate FERNHOLLOW and RIMWATCH CAMP cleanly so the green starter town vs caldera camp are unmistakable!
+					# Separate FERNHOLLOW and CAMP CRETACEA cleanly so the green starter town vs caldera camp are unmistakable!
 					if rq_id == "fernhollow":
 						lx += 2.5
 						ly += 2.0
@@ -3440,7 +3440,7 @@ class _HoloAtlasCanvas extends Control:
 					var bg_c := Color(0.08, 0.09, 0.12, 0.88 * la)
 					var bd_c := Color(0.55, 0.38, 0.22, 0.85 * la) if vis else Color(0.34, 0.30, 0.26, 0.72 * la)
 					var tx_c := Color(0.95, 0.91, 0.80, la) if vis else Color(0.76, 0.72, 0.66, la)
-					# Subtle 1px connector tick linking FERNHOLLOW and RIMWATCH CAMP plaques unambiguously to their exact nodes!
+					# Subtle 1px connector tick linking FERNHOLLOW and CAMP CRETACEA plaques unambiguously to their exact nodes!
 					if rq_id == "fernhollow" or rq_id == "rimwatch_camp":
 						var tick_col := Color(0.46, 0.88, 0.56, 0.85 * la) if rq_id == "fernhollow" else Color(0.96, 0.68, 0.28, 0.85 * la)
 						var anchor_pt := Vector2(

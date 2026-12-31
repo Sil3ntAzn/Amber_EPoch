@@ -154,7 +154,7 @@ func _build_landmark_geometry() -> void:
 	amber_lift = DormantAmberLift.new()
 	amber_lift.name = "LiftCycadDrakeperch"
 	amber_lift.lift_id = "lift_cycad_drakeperch"
-	amber_lift.display_name = "Cycad–Drakeperch Cliff Lift"
+	amber_lift.display_name = "Cycad–Pteros Peak Cliff Lift"
 	amber_lift.destination_zone_id = "drakeperch"
 	amber_lift.position = Vector3(4.6, 0.0, 2.2)
 	stage_root.add_child(amber_lift)

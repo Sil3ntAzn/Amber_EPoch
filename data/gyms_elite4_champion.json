@@ -1,18 +1,18 @@
 {
   "game": "Pokemon: Amber Epoch",
   "story_twist_summary": {
-    "act_1_setup": "You set out from Basalt Haven with Prof. Arthur Von Valencius's Paleodex, a Mesozoic starter, and Rival Vex (custom-named), investigating Triassic conduit tremors caused by the Obsidian Syndicate's Talon Unit and Regional Director Kael.",
-    "act_2_escalation": "Across Ashcradle, Bogstilt, Tideglass Cove, and Frosthearth, you uncover Von Valencius's past with Supreme Director Vespera while Admins Petra, Voss, Korr, and Sera harvest Ignition and Conduit energy for Project K-Pg.",
-    "act_3_plot_twist": "THE TWIST: At Frosthearth / Canopy Basin, the Stranger in Obsidian drops her disguise as Supreme Director Vespera — co-founder of the Amber Grid alongside Von Valencius — revealing the Grid is decaying naturally and that Rival Vex's family partner was her first stasis test subject. At Stormcrest & Worldhearth Caldera, you team up with your Rival to stop Director Kael's Rift-Capacitor and shatter Vespera's unstable Tri-Core Chimera so all three Titans separate safely.",
-    "act_4_resolution": "After claiming all 8 Apex Emblems, you climb Geyserwind Hall to face the 4 Epoch Councilors (Kaelen, Lyra, Vance, Petra) and Champion Rival Vex at the Apex Observatory — unlocking the Fusion Archipelago, Fractured Sky, Operation Synapse, and 154 Canon Domains."
+    "act_1_setup": "You set out from Basalt Haven with Prof. Arthur von Valencius's Paleodex, a Mesozoic starter, and Rival Rory (custom-named), investigating Triassic conduit tremors caused by the Preservation Society's Talon Unit and Regional Chief Engineer Briggs.",
+    "act_2_escalation": "Across Kilnwick, Bogstilt, Port Nautilus, and Whitecap Village, you uncover von Valencius's past with Dr. Florence March while Dot, Watts, Angus, and Webb harvest Ignition and Conduit energy for Project K-Pg.",
+    "act_3_plot_twist": "THE TWIST: At Whitecap Village / Canopy Basin, the Stranger in Obsidian drops her disguise as Dr. Florence March — co-founder of the Amber Grid alongside von Valencius — revealing the Grid is decaying naturally and that Rival Rory's family partner was her first stasis test subject. At Stormcrest & Great Caldera, you team up with your Rival to stop Chief Engineer Briggs's Grand Synchronizer and shatter March's unstable Specimen Zero so all three Titans separate safely.",
+    "act_4_resolution": "After claiming all 8 Apex Emblems, you climb Steamworks to face the 4 Epoch Councilors (Magnus, Pearl, Hugo, Dot) and Champion Rory at the Apex Observatory — unlocking the Fusion Archipelago, Fractured Sky, Operation Synapse, and 154 Canon Domains."
   },
   "gyms": [
     {
       "number": 1,
       "trial_id": "trial_01_taro",
-      "city": "Ochre Basin",
+      "city": "Ochre Town",
       "gym_name": "Basalt Stadium (Triassic Quarry)",
-      "leader": "Warden Taro",
+      "leader": "Warden Monty",
       "sprite_id": "taro",
       "badge": "Basalt Emblem",
       "specialty": "Rock / Fire",
@@ -26,7 +26,7 @@
       "trial_id": "trial_02_mirei",
       "city": "Fernhollow",
       "gym_name": "North-Bank Hydro-Volt Arena",
-      "leader": "Warden Mirei",
+      "leader": "Warden Winnie",
       "sprite_id": "marla",
       "badge": "Volt Emblem",
       "specialty": "Electric / Steel",
@@ -38,9 +38,9 @@
     {
       "number": 3,
       "trial_id": "trial_03_garrick",
-      "city": "Ashcradle",
+      "city": "Kilnwick",
       "gym_name": "Caldera Forge Arena",
-      "leader": "Warden Garrick",
+      "leader": "Warden Hector",
       "sprite_id": "flint",
       "badge": "Caldera Emblem",
       "specialty": "Ground / Fire",
@@ -54,7 +54,7 @@
       "trial_id": "trial_04_soren",
       "city": "Bogstilt",
       "gym_name": "Cypress Mire Arena",
-      "leader": "Warden Soren",
+      "leader": "Warden Agatha",
       "sprite_id": "soren",
       "badge": "Mire Emblem",
       "specialty": "Water / Poison",
@@ -66,9 +66,9 @@
     {
       "number": 5,
       "trial_id": "trial_05_yara",
-      "city": "Tideglass Cove",
+      "city": "Port Nautilus",
       "gym_name": "Panthalassa Reef Arena",
-      "leader": "Warden Yara",
+      "leader": "Warden Marina",
       "sprite_id": "odessa",
       "badge": "Reef Emblem",
       "specialty": "Water / Marine",
@@ -80,9 +80,9 @@
     {
       "number": 6,
       "trial_id": "trial_06_cael",
-      "city": "Frosthearth",
+      "city": "Whitecap Village",
       "gym_name": "Permafrost Glacier Arena",
-      "leader": "Warden Cael",
+      "leader": "Warden Ingrid",
       "sprite_id": "aurora",
       "badge": "Glacier Emblem",
       "specialty": "Ice / Frost",
@@ -94,9 +94,9 @@
     {
       "number": 7,
       "trial_id": "trial_07_orin",
-      "city": "Cycad Spire",
+      "city": "Cycadia",
       "gym_name": "Mother-Cycad Canopy Arena",
-      "leader": "Warden Orin",
+      "leader": "Warden Basil",
       "sprite_id": "ezra",
       "badge": "Canopy Emblem",
       "specialty": "Grass / Verdant",
@@ -108,15 +108,15 @@
     {
       "number": 8,
       "trial_id": "trial_08_draka",
-      "city": "Drakeperch",
+      "city": "Pteros Peak",
       "gym_name": "Sovereign Dragon-Steel Keep",
-      "leader": "Warden Draka",
+      "leader": "Warden Ramona",
       "sprite_id": "aurora",
       "badge": "Apex Emblem",
       "specialty": "Dragon / Steel",
       "level_cap": 70,
       "exclusive_puzzle": "Ribcage Bridge Seals — Defeat the Dragon-Keep guardians to lower the obsidian drawbridge across the cliff spire.",
-      "battle_twist": "Caldera Vents: High-pressure Dragon/Steel titans test full squad synergy before Rimwatch Camp.",
+      "battle_twist": "Caldera Vents: High-pressure Dragon/Steel titans test full squad synergy before Camp Cretacea.",
       "signature_team": ["skarmory", "aggron", "haxorus", "dragonite", "spinosurge"]
     }
   ],
@@ -124,7 +124,7 @@
     {
       "rank": 1,
       "id": "kaelen",
-      "name": "Councilor Kaelen",
+      "name": "Councilor Magnus Booker",
       "sprite_id": "flint",
       "title": "Triassic Vanguard",
       "specialty": "Fire / Multi-Hit Rush",
@@ -135,7 +135,7 @@
     {
       "rank": 2,
       "id": "lyra",
-      "name": "Councilor Lyra",
+      "name": "Councilor Pearl Okafor",
       "sprite_id": "lys",
       "title": "Jurassic Sylvan",
       "specialty": "Grass / Decoy & Perish Chorus",
@@ -146,7 +146,7 @@
     {
       "rank": 3,
       "id": "vance",
-      "name": "Councilor Vance",
+      "name": "Councilor Hugo Bellamy",
       "sprite_id": "rowan",
       "title": "Cretaceous Tempest",
       "specialty": "Electric / Water Pivot & Sound",
@@ -157,22 +157,22 @@
     {
       "rank": 4,
       "id": "petra",
-      "name": "Councilor Petra",
+      "name": "Councilor Dolores",
       "sprite_id": "odessa",
       "title": "Tectonic Archon",
       "specialty": "Rock / Ground Haze & Baton Wall",
       "arena_theme": "Tectonic Pulses Vault",
-      "twist": "Haze strips stat sweeps while Baton Pass fortifies an unbreakable Mesozoic front line (not to be confused with Syndicate Admin Petra!).",
+      "twist": "Haze strips stat sweeps while Baton Pass fortifies an unbreakable Mesozoic front line (not to be confused with Society Excavator Dot!).",
       "level_cap": 76
     }
   ],
   "champion": {
-    "name": "Champion Rival Vex",
+    "name": "Champion Rory",
     "sprite_id": "vex",
-    "title": "Prime Sovereign of the Kindle Isles (Apex Observatory)",
-    "secret_rematch": "Grand Warden Aurelius & 8 Visiting Legendary Champions (Red, Cynthia, Ash, Steven, N, Blue, Lance, Alder & Wielder Volo!)",
+    "title": "Epoch Champion of the Kindle Isles (Apex Observatory)",
+    "secret_rematch": "Grand Warden Ernest & 8 Visiting Legendary Champions (Red, Cynthia, Ash, Steven, N, Blue, Lance, Alder & Wielder Volo!)",
     "arena_theme": "Apex Observatory — Glass-Domed Summit Overlooking All Three Eras",
     "level_cap": 80,
-    "twist": "Rival Vex (or your custom Rival name) claimed the throne minutes before you arrived, leading with their evolved counter-starter and a Primal-awakening ace in a full championship clash!"
+    "twist": "Rival Rory (or your custom Rival name) claimed the throne minutes before you arrived, leading with their evolved counter-starter and a Primal-awakening ace in a full championship clash!"
   }
 }

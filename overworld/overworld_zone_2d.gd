@@ -1174,10 +1174,10 @@ func _paint_tilemap_layers() -> void:
 
 
 func _paint_sparkcrag_city_layout(road_tile: Vector2i) -> void:
-	## Pokémon-Metropolis Paved Boulevard Grid for Sparkcrag City (50x34 tiles = 800x544px):
-	##  - Grand 4-tile North-South Avenue (South Route 1 -> Central Plaza -> North Ashcradle)
+	## Pokémon-Metropolis Paved Boulevard Grid for Galvona City (50x34 tiles = 800x544px):
+	##  - Grand 4-tile North-South Avenue (South Route 1 -> Central Plaza -> North Kilnwick)
 	##  - Wide East-West Metropolis Boulevard linking West Skyscraper District, Med-Bay, Plaza, Tech-Mart & Caldera Gate
-	##  - Ceremonial Paved Forecourts in front of Obsidian Syndicate HQ, Storm-Glass Arena, Guildhall & City Skyscrapers
+	##  - Ceremonial Paved Forecourts in front of Preservation Society HQ, Storm-Glass Arena, Guildhall & City Skyscrapers
 	for child in warps_root.get_children():
 		if child is OverworldWarp or child is ZoneTransitionPortal:
 			_carve_border_opening((child as Node2D).position, road_tile)
@@ -1193,7 +1193,7 @@ func _paint_sparkcrag_city_layout(road_tile: Vector2i) -> void:
 	paint_rect.call(2, 16, 47, 19)
 	# 2. Grand Central Metropolis Plaza surrounding SparkcragSpawn (400, 288 -> tile 25, 18)
 	paint_rect.call(19, 14, 31, 22)
-	# 3. Northern Skyscraper & Obsidian Syndicate HQ Concourse (y = 9..15)
+	# 3. Northern Skyscraper & Preservation Society HQ Concourse (y = 9..15)
 	paint_rect.call(5, 9, 46, 12)
 	paint_rect.call(18, 9, 23, 15) # Storm-Glass Arena ceremonial forecourt
 	paint_rect.call(29, 9, 36, 15) # Obsidian Syndicate HQ grand plaza forecourt
@@ -1209,8 +1209,8 @@ func _paint_sparkcrag_city_layout(road_tile: Vector2i) -> void:
 
 func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:
 	## Organic, Hand-Crafted Pokémon Starter Town Layout for Basalt Haven (44x32 tiles = 704x512px):
-	##  - Asymmetric winding cobblestone lanes connecting Player's House, Von Valencius Lab,
-	##    Basalt Med-Bay, Rival Vex's House, Route 1 Gate & Scenic Overlook
+	##  - Asymmetric winding cobblestone lanes connecting Player's House, von Valencius Lab,
+	##    Basalt Med-Bay, Rival Rory's House, Route 1 Gate & Scenic Overlook
 	##  - Solid Coastal Water Cove north of Overlook (tx 28..41, ty 0..5) + Western Spring Pond (tx 4..8, ty 13..16)
 	##  - Weathered 4-Tile Wooden Fishing Pier extending out over the NE Coastal Cove (tx 35..36, ty 2..5)!
 	for child in warps_root.get_children():
@@ -1229,7 +1229,7 @@ func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:
 	detail_layer.erase_cell(Vector2i(25, 20))
 	paint_road_rect.call(15, 16, 17, 17)
 	paint_road_rect.call(26, 18, 27, 19)
-	# 2. Direct Grand Avenue North to Von Valencius Lab door (352, 196 -> ty 12)
+	# 2. Direct Grand Avenue North to von Valencius Lab door (352, 196 -> ty 12)
 	paint_road_rect.call(21, 12, 22, 15)
 	# 3. Asymmetric West-East Main Lane (west side runs ty 17..18, east bends gently north ty 16..17!)
 	paint_road_rect.call(10, 17, 18, 18)
@@ -1244,7 +1244,7 @@ func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:
 	paint_road_rect.call(18, 26, 22, 27)
 	# 5b. Garden lane west to Mira's Cottage front porch (84, 180 -> tx 5..10, ty 10..11)
 	paint_road_rect.call(5, 10, 10, 11)
-	# 6. Staggered South-East Path to Rival Vex's House (544, 440) & Cartographer's Cottage (624, 348)
+	# 6. Staggered South-East Path to Rival Rory's House (544, 440) & Cartographer's Cottage (624, 348)
 	paint_road_rect.call(21, 26, 35, 27)
 	paint_road_rect.call(31, 17, 32, 22)
 	paint_road_rect.call(32, 21, 33, 26)
@@ -1311,7 +1311,7 @@ func _paint_fernhollow_layout() -> void:
 				ground_layer.set_cell(Vector2i(tx, wy), 0, ATLAS_TILE_WATER)
 				detail_layer.erase_cell(Vector2i(tx, wy))
 
-	# 2. North Bank Promenade (Ginkgo Lab -> Trial02 Mirei Arena -> Campfire Cabin) — ensure dry ground under road!
+	# 2. North Bank Promenade (Buckland Lab -> Trial02 Winnie Arena -> Campfire Cabin) — ensure dry ground under road!
 	for ntx in range(6, 45):
 		for nty in range(9, 12):
 			ground_layer.set_cell(Vector2i(ntx, nty), 0, ATLAS_TILE_GROUND)
@@ -1338,8 +1338,8 @@ func _paint_fernhollow_layout() -> void:
 
 
 func _paint_ochrebasin_layout() -> void:
-	## Split-Level Canyon Amphitheater & Desert Oasis Market for Ochrebasin (44x32 tiles = 704x512px):
-	##  - NW Canyon Mesa terrace for Warden Taro's Arena with diagonal sandstone ramp
+	## Split-Level Canyon Amphitheater & Desert Oasis Market for Ochre Town (44x32 tiles = 704x512px):
+	##  - NW Canyon Mesa terrace for Warden Monty's Arena with diagonal sandstone ramp
 	##  - L-shaped West Quarry Bazaar Terrace (Med-Bay + Excavation Guildhouse)
 	##  - Shimmering South-Central Turquoise Desert Oasis Pond (tx=19..24, ty=22..25)
 	##  - East Apricorn Smithy, Chonk Alcove & SE Berry/Appraiser Oasis Market
@@ -1370,7 +1370,7 @@ func _paint_ochrebasin_layout() -> void:
 	paint_rect.call(23, 10, 34, 12)
 	paint_rect.call(33, 12, 39, 17)
 	paint_rect.call(28, 16, 39, 20)  # East lane toward Chonk 2.0 & Smithy
-	# 3. West Quarry Bazaar L-Terrace (West Sparkcrag entry, Med-Bay, Excavation Guildhouse)
+	# 3. West Quarry Bazaar L-Terrace (West Galvona entry, Med-Bay, Excavation Guildhouse)
 	paint_rect.call(2, 15, 17, 17)
 	paint_rect.call(6, 16, 12, 27)
 	paint_rect.call(12, 25, 18, 27)
@@ -1388,7 +1388,7 @@ func _paint_ochrebasin_layout() -> void:
 
 
 func _paint_amberlink_hub_layout() -> void:
-	## Twin-Canal Futuristic Skyrail Metropolis for Amberlink Hub (52x36 tiles = 832x576px):
+	## Twin-Canal Futuristic Skyrail Metropolis for Central Station (52x36 tiles = 832x576px):
 	##  - Twin North-South glowing cyan canals (West Canal tx=16..18, East Canal tx=36..38)
 	##  - Four elevated bronze-lit skyrail footbridges linking 3 distinct urban island districts
 	##  - Central Skyscraper & Conduit Fountain Island + West Arcade/Med Island + East Arena/Ferry Pier
@@ -1437,7 +1437,7 @@ func _paint_amberlink_hub_layout() -> void:
 
 
 func _paint_ashcradle_layout() -> void:
-	## Crescent Magma-Moat Volcanic Forge Town for Ashcradle (50x36 tiles = 800x576px):
+	## Crescent Magma-Moat Volcanic Forge Town for Kilnwick (50x36 tiles = 800x576px):
 	##  - Glowing molten horseshoe magma moat surrounding the Central Obsidian Forge Island
 	##  - 3 Arched Basalt Bridges (South Main Forge Bridge, West Hot-Spring Bridge, East Foundry Bridge)
 	##  - NW Volcanic Caldera Arena Ridge + West Hot-Spring Terrace + East Foundry Quarter
@@ -1555,7 +1555,7 @@ func _paint_bogstilt_layout() -> void:
 
 
 func _paint_tideglass_cove_layout() -> void:
-	## Terraced Coastal Harbor, Sea-Glass Fountain & Lighthouse City for Tideglass Cove (54x36 tiles):
+	## Terraced Coastal Harbor, Sea-Glass Fountain & Lighthouse City for Port Nautilus (54x36 tiles):
 	##  - Curved seaside crescent promenade encircling the Central Sea-Glass Fountain Plaza
 	##  - Terraced spurs to Reef Arena, Dojo, Med-Bay, Maritime Museum, Harbor Mart & Ferry Quay
 	##  - Preserved Eastern Timber Harbor Boardwalk (tx=41..43), North Lookout Pier & South Ferry Pier
@@ -1614,7 +1614,7 @@ func _paint_tideglass_cove_layout() -> void:
 
 
 func _paint_frosthearth_layout() -> void:
-	## Nordic Frozen-Lake & Circular Bonfire-Ring Village for Frosthearth (52x36 tiles = 832x576px):
+	## Nordic Frozen-Lake & Circular Bonfire-Ring Village for Whitecap Village (52x36 tiles = 832x576px):
 	##  - Shimmering NW Glacial Ice Lake (tx=4..20, ty=4..13) with crystalline shoreline
 	##  - True Curved Circular Snowy Ring-Road looping around the Central Alpine Bonfire Hearth (27, 19)
 	##  - NE Glacier Arena Ridge + North Ice-Shore Council Outpost + Curved Nordic Longhouse Arc
@@ -1680,7 +1680,7 @@ func _paint_frosthearth_layout() -> void:
 
 
 func _paint_cycad_spire_layout() -> void:
-	## Fortree-Style Spiral Giant-Tree Canopy Skybridge Village for Cycad Spire (54x36 tiles):
+	## Fortree-Style Spiral Giant-Tree Canopy Skybridge Village for Cycadia (54x36 tiles):
 	##  - Asymmetric figure-8 & diagonal elevated timber canopy walkways orbiting the central
 	##    Hollow Mother-Cycad Trunk Hub (27, 20), with recessed jungle streams peeking underneath!
 	for child in warps_root.get_children():
@@ -1750,7 +1750,7 @@ func _paint_cycad_spire_layout() -> void:
 
 
 func _paint_drakeperch_layout() -> void:
-	## Fortified Cliff-Citadel & Twin-Arena Sovereign Ridge for Drakeperch (54x36 tiles = 864x576px):
+	## Fortified Cliff-Citadel & Twin-Arena Sovereign Ridge for Pteros Peak (54x36 tiles = 864x576px):
 	##  - Wide elevated fortress stone battlement terrace linking Twin North Sovereign Arenas
 	##    (NW Apex Arena & NE Apex Battle Colosseum) flanking the Colossal Ribcage Arch!
 	##  - Sunken Dragon-Crest Central Fortress Courtyard splitting West Garrison & East Merchant Wards
@@ -1791,7 +1791,7 @@ func _paint_drakeperch_layout() -> void:
 
 
 func _paint_rimwatch_camp_layout() -> void:
-	## Horseshoe Crater-Rim Expedition Basecamp for Rimwatch Camp (52x36 tiles = 832x576px):
+	## Horseshoe Crater-Rim Expedition Basecamp for Camp Cretacea (52x36 tiles = 832x576px):
 	##  - Elevated Northern Battle Ridge terrace beneath Battle Tower
 	##  - Wide Curved Horseshoe Trail encircling the Central Kindle Campfire (26, 21.5)
 	##  - Four perimeter camp tents/cabins hugging the outer crater palisades
@@ -1813,7 +1813,7 @@ func _paint_rimwatch_camp_layout() -> void:
 				if not blocked:
 					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
 
-	# 1. Northern Battle Ridge Terrace (NW Battle Tower + Wide-Open Grand Ascent to Geyserwind Hall!)
+	# 1. Northern Battle Ridge Terrace (NW Battle Tower + Wide-Open Grand Ascent to the Steamworks!)
 	paint_stone.call(12, 8, 22, 12)
 	paint_stone.call(15, 11, 20, 15)
 	paint_stone.call(23, 2, 28, 17)
@@ -1825,7 +1825,7 @@ func _paint_rimwatch_camp_layout() -> void:
 			var r := sqrt(dx * dx + dy * dy)
 			if (r >= 0.72 and r <= 1.05) or (Vector2(float(tx) - 26.0, float(ty) - 21.0).length() <= 5.4):
 				paint_stone.call(tx, ty, tx, ty)
-	# 3. West Caldera Pass & East Drakeperch Pass + Tent Aprons
+	# 3. West Caldera Pass & East Pteros Peak Pass + Tent Aprons
 	paint_stone.call(2, 17, 14, 19)
 	paint_stone.call(38, 17, 49, 19)
 	paint_stone.call(14, 15, 22, 18)  # Inner path keeping Specialist (328,224) & Orlo (254,232) paved!
@@ -1835,7 +1835,7 @@ func _paint_rimwatch_camp_layout() -> void:
 
 
 func _paint_geyserwind_hall_layout() -> void:
-	## Grand Imperial Colonnade & Twin Steaming Geyser Lagoons for Geyserwind Hall (48x34 tiles = 768x544px):
+	## Grand Imperial Colonnade & Twin Steaming Geyser Lagoons for Steamworks (48x34 tiles = 768x544px):
 	##  - Broad ceremonial obsidian-and-gold Processional Avenue leading straight north to ApexLeagueChamber
 	##  - Twin Steaming Turquoise Geyser Lagoons (West tx=13..19, East tx=28..34) split by island temple causeways
 	##  - Isolated West Accord Sanctum & East Summit Healing Shrine terraces rising out of geothermal pools!
@@ -1940,7 +1940,7 @@ func _paint_navigation_readability() -> void:
 	##  - Paints weathered stepping-stone ground wear (ATLAS_TILE_PATH_STEP) flanking major roads
 	##    and leading directly to Warden Arenas, Med-Bays/healers, Labs, and Shrines.
 	##  - Adds unmistakable habitat terrain signatures (stream + rope-bridge in Fernhollow,
-	##    glowing magma pockets & volcanic fissures in Ashcradle, Accord rune rings in Chrono-Ossuary).
+	##    glowing magma pockets & volcanic fissures in Kilnwick, Accord rune rings in Chrono-Ossuary).
 	var cx: int = map_tiles_w / 2
 	var cy: int = map_tiles_h / 2
 	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
@@ -2292,7 +2292,7 @@ func _decorate_modular_settlement_biome(
 			if is_clear_of_buildings_and_roads.call(fpt, false):
 				_spawn_ysort_prop(fpt, fern_tex, 24.0)
 
-	# Subtle reflection pond for Ashcradle / Rest Cabins
+	# Subtle reflection pond for Kilnwick / Rest Cabins
 	if pond_tex != null and zone_id in ["ashcradle", "route_rest_mirewatch", "route_rest_canopy"]:
 		var ppt := Vector2(116.0, map_px.y - 110.0)
 		if is_clear_of_buildings_and_roads.call(ppt, false):
@@ -2535,7 +2535,7 @@ func _build_map_boundaries() -> void:
 		# Strictly solid wooden side guardrails flanking the 4-tile NE Fishing Pier (player walks safely out to y=32, never into water!)
 		_add_rect_to_body(prop_body, Rect2(554.0, 32.0, 8.0, 62.0))
 		_add_rect_to_body(prop_body, Rect2(590.0, 32.0, 8.0, 62.0))
-		# Solid South garden fence lines flanking Player's House & Vex's House yards
+		# Solid South garden fence lines flanking Player's House & Rory's House yards
 		_add_rect_to_body(prop_body, Rect2(96.0, 428.0, 62.0, 12.0))
 		_add_rect_to_body(prop_body, Rect2(218.0, 428.0, 26.0, 12.0))
 		_add_rect_to_body(prop_body, Rect2(462.0, 428.0, 26.0, 12.0))
@@ -2553,7 +2553,7 @@ func _build_map_boundaries() -> void:
 		# Solid Wooden Supply Crates aligned 1:1 with 3D crates beside Lab West flank (18.4, 10.9) & Player's House SW yard (8.38, 25.18)
 		_add_rect_to_body(prop_body, Rect2(286.0, 168.0, 16.0, 12.0))
 		_add_rect_to_body(prop_body, Rect2(126.0, 396.0, 16.0, 12.0))
-		# Solid 2D Colliders matching Von Valencius Lab's East Greenhouse Wing, Exterior Dressing & Amber-Core Relay Box!
+		# Solid 2D Colliders matching von Valencius Lab's East Greenhouse Wing, Exterior Dressing & Amber-Core Relay Box!
 		_add_rect_to_body(prop_body, Rect2(396.0, 140.0, 42.0, 52.0))
 		_add_rect_to_body(prop_body, Rect2(374.0, 188.0, 20.0, 14.0))
 		# Tight trunk-only colliders for 3D Town Trees & major cliff-edge Basalt Outcrops (small ground rocks, ferns & pebbles are 100% passable!)
@@ -3367,7 +3367,7 @@ func _sync_world_state_and_audio() -> void:
 			GameState.last_saved_position = player.global_position
 	if not zone_id.is_empty():
 		GameState.mark_zone_visited(zone_id, true, false)
-		# Unlock Syndicate Story Zone flag ONLY when actually reaching deeper zones (never Basalt Haven!)
+		# Unlock Society Story Zone flag ONLY when actually reaching deeper zones (never Basalt Haven!)
 		if GameState.SYNDICATE_ALLOWED_ZONES.has(zone_id):
 			var ready_for_syndicate: bool = (
 				(bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false))
@@ -3421,7 +3421,7 @@ func _consume_pending_post_battle_dialogue() -> void:
 		if cid == "route1_birch_rescue_post_battle":
 			player.set_facing(Vector2.UP)
 
-	var speaker: String = str(pending.get("speaker", "Rival Vex"))
+	var speaker: String = str(pending.get("speaker", "Rival Rory"))
 	var portrait_id: String = str(pending.get("portrait_id", "vex"))
 	var jingle_id: String = str(pending.get("jingle", "")).strip_edges()
 	var transition_scene: String = str(pending.get("post_dialogue_transition_scene", "")).strip_edges()

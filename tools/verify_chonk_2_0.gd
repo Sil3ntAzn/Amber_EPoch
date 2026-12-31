@@ -468,7 +468,7 @@ func _run() -> void:
 		var chonk_sign := ob.find_child("ChonkNoticeSign", true, false) as DynamicLoreNPC
 		_assert_ok(
 			ob_chonk != null and ob_chonk.position == Vector2(606, 312) and hd2d_bb != null and hd2d_bb.visible and chonk_sign != null,
-			"Ochrebasin mounts relocated ChonkEncounterOchre & NOTICE sign with live 3D HD-2D billboard"
+			"Ochre Town mounts relocated ChonkEncounterOchre & NOTICE sign with live 3D HD-2D billboard"
 		)
 		ob.queue_free()
 		await get_tree().process_frame

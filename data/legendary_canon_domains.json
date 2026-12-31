@@ -2668,7 +2668,7 @@
     }
   },
   "fulguiraptor": {
-    "domain_name": "Sparkcrag Storm-Glass Spire",
+    "domain_name": "Galvona Storm-Glass Spire",
     "floor_layout": "narrow_bridge",
     "prop_kit": [
       "storm_glass_shards",
@@ -2691,7 +2691,7 @@
     }
   },
   "pyrotitan": {
-    "domain_name": "Worldhearth Mantle Crucible",
+    "domain_name": "Caldera Mantle Crucible",
     "floor_layout": "throne_hall",
     "prop_kit": [
       "obsidian_spires",
@@ -2737,7 +2737,7 @@
     }
   },
   "kretaclaw": {
-    "domain_name": "Ochrebasin Tectonic Fault",
+    "domain_name": "Ochre Town Tectonic Fault",
     "floor_layout": "ruined_pillars",
     "prop_kit": [
       "basalt_pillars",
@@ -2760,7 +2760,7 @@
     }
   },
   "glaciopleur": {
-    "domain_name": "Frosthearth Permafrost Trench",
+    "domain_name": "Whitecap Village Permafrost Trench",
     "floor_layout": "cavern_pier",
     "prop_kit": [
       "ice_stalagmites",
@@ -2829,7 +2829,7 @@
     }
   },
   "bronzolith": {
-    "domain_name": "Ashcradle First-Accord Foundry",
+    "domain_name": "Kilnwick First-Accord Foundry",
     "floor_layout": "throne_hall",
     "prop_kit": [
       "iron_pillars",
@@ -2852,7 +2852,7 @@
     }
   },
   "aetherwing": {
-    "domain_name": "Drakeperch Stratosphere Altar",
+    "domain_name": "Pteros Peak Stratosphere Altar",
     "floor_layout": "floating_islands",
     "prop_kit": [
       "star_pillars",
@@ -2875,7 +2875,7 @@
     }
   },
   "ochregeist": {
-    "domain_name": "Obsidian Ossuary Spirit Gallery",
+    "domain_name": "Bone Cathedral Spirit Gallery",
     "floor_layout": "floating_islands",
     "prop_kit": [
       "void_monoliths",
@@ -2967,7 +2967,7 @@
     }
   },
   "ignition_fossil": {
-    "domain_name": "Triassic Worldhearth Ignition Vein",
+    "domain_name": "Triassic Caldera Ignition Vein",
     "floor_layout": "throne_hall",
     "prop_kit": [
       "obsidian_spires",

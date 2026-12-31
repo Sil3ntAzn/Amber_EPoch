@@ -3,7 +3,7 @@ extends CanvasLayer
 
 ## Permanent Gen 5 (Black 2 & White 2) Paleo-Tech Tactical Field Guide.
 ## Accessible anytime from OverworldPauseMenu, TitleScreen (HOW TO PLAY), and
-## Professor Von Valencius's Lab Info Terminal.
+## Professor von Valencius's Lab Info Terminal.
 ## 5 scannable tabs with live animated procedural _draw() tactical diagrams and
 ## full keyboard/gamepad (ui_left/ui_right, ui_cancel) + mouse navigation.
 
@@ -63,7 +63,7 @@ const PAGES: Array[Dictionary] = [
 		"bullets": [
 			"• EV TRAINING: Use Vitamins (+10 EV, max 252/stat, 510 total) and EV-Reducing Berries (-10 EV) to optimize spreads.",
 			"• MOVE REMINDER: Restore any previously learned move anytime from the Party Summary tab or Specialist Workshop terminal.",
-			"• AMBERBOX & PRIMAL POWER: AmberBox preserves EVs, Relics, Moves & Shiny status. Conquer 8 Apex Trials to raise Level Caps & awaken Primal forms!",
+			"• AMBERBOX & PRIMAL POWER: AmberBox preserves EVs, Relics, Moves & Shiny status. Conquer 8 Warden Trials to raise Level Caps & awaken Primal forms!",
 		],
 	},
 ]

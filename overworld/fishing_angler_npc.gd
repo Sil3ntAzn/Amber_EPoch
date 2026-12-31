@@ -6,7 +6,7 @@ extends StaticBody2D
 ##  - Displays a bobbing '?' rod-gift cue until StoryFlags.HAS_OLD_ROD == true
 ##    (or until this dock's rod upgrade is claimed!).
 ##  - Primary Angler (Basalt Haven Pier): grants Old Paleo-Rod on first talk.
-##  - Backup Dock Anglers (Amberlink Hub Ferry Dock / Splice Port Harbor):
+##  - Backup Dock Anglers (Central Station Ferry Dock / Splice Port Harbor):
 ##    guarantees the player receives Old Paleo-Rod if somehow missed earlier,
 ##    AND rewards Good Paleo-Rod (>= 2 Emblems) / Super Paleo-Rod (Post-Game)!
 
@@ -98,7 +98,7 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 	if GameState != null and GameState.party.is_empty() and not bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false)):
 		lines = PackedStringArray([
 			"Whoa there, kid! The reef swimmers under this pier pack a real bite—don't cast a line without a partner dinosaur to back you up!",
-			"Go find Professor Von Valencius up on Route 1 and get your first companion, then come right back here for my spare Old Paleo-Rod!",
+			"Go find Professor von Valencius up on Route 1 and get your first companion, then come right back here for my spare Old Paleo-Rod!",
 		])
 	elif GameState != null and not bool(GameState.get_flag(GameState.StoryFlags.HAS_OLD_ROD, false)):
 		GameState.grant_fishing_rod("old_paleo_rod", false)
@@ -138,7 +138,7 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 			if AudioManager != null:
 				AudioManager.play_jingle("item_get")
 			lines = PackedStringArray([
-				"A Prime Sovereign standing on Splice Port's breakwater! You've earned the finest reel in the Archipelago.",
+				"A Epoch Champion standing on Splice Port's breakwater! You've earned the finest reel in the Archipelago.",
 				"Received the SUPER PALEO-ROD! Apex Spinosurge, Lapras, Milotic, and rare Amber Relics await beneath the waves!",
 			])
 		else:

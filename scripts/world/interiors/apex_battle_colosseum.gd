@@ -2,7 +2,7 @@ class_name ApexBattleColosseum
 extends HubInteriorBase
 
 ## Building 1: Apex Battle Colosseum (res://scenes/interiors/ApexBattleColosseum.tscn).
-## Grand Gen 5-style circular stone lobby anchored in Drakeperch with:
+## Grand Gen 5-style circular stone lobby anchored in Pteros Peak with:
 ##  - Left Desk: Battle Tower (BattleTowerManager endless streak + leaderboard plaque + BP Shop)
 ##  - Center Desk: Catch & Evolve Tournaments (bracketed 8-trainer registration desk)
 ##  - Right Desk: Battle Dojo (BattleDojoConsole EV/stat drills & boss rematches)
@@ -26,7 +26,7 @@ func _ready() -> void:
 	interior_id = "apex_battle_colosseum"
 	zone_id = "apex_battle_colosseum"
 	display_name = "APEX BATTLE COLOSSEUM"
-	habitat_subtitle = "DRAKEPERCH • TOWER, TOURNAMENTS & DOJO"
+	habitat_subtitle = "PTEROS PEAK • TOWER, TOURNAMENTS & DOJO"
 	habitat_id = "obsidian_badlands"
 	room_size = Vector2(384, 256)
 	wall_thickness = 40.0
@@ -51,7 +51,7 @@ func _sync_dynamic_return_portal() -> void:
 		exit_portal.set("target_scene_path", "res://scenes/overworld/rimwatch_camp.tscn")
 		exit_portal.set("target_zone_id", "rimwatch_camp")
 		exit_portal.set("target_spawn_id", "RimwatchCampSpawn")
-		exit_portal.set("zone_display_name", "RIMWATCH CAMP")
+		exit_portal.set("zone_display_name", "CAMP CRETACEA")
 		exit_portal.set("habitat_subtitle", "CALDERA RIM ENDGAME HUB")
 		exit_portal.set("target_habitat_id", "obsidian_peak")
 

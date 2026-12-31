@@ -22,7 +22,7 @@
       { "into": "Umbrabreon", "method": "Time", "condition": "Night Level 30 in Lunar Chasm" },
       { "into": "Ferrobreon", "method": "LevelWithItem", "condition": "Level 30 + Metal Coat" },
       { "into": "Sylphbreon", "method": "Friendship", "condition": "High Friendship + Fairy Move" },
-      { "into": "Primebreon", "method": "Special", "condition": "Amber Core Awakening at Worldhearth" }
+      { "into": "Primebreon", "method": "Special", "condition": "Amber Core Awakening at Caldera" }
     ]
   },
   "base": {
@@ -162,7 +162,7 @@
     },
     "friendship":   {
       "species_id": "primebreon", "name": "Primebreon", "type": "normal", "move": "hyper_voice",
-      "method": "Special", "condition": "Amber Core Awakening at Worldhearth",
+      "method": "Special", "condition": "Amber Core Awakening at Caldera",
       "items": ["amber_core", "prime_amber"], "min_level": 0, "time_of_day": "",
       "zones": ["worldhearth", "worldhearth_caldera", "worldhearth_descent", "shrine_worldhearth_groudon", "rimwatch_summit"],
       "requires_friendship": 220,

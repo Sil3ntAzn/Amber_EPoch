@@ -1,7 +1,7 @@
 class_name ObsidianOssuary
 extends LandmarkStageBase
 
-## Side-Mission POI #3 & Extinction Memorial Sanctuary — Obsidian Ossuary
+## Side-Mission POI #3 & Extinction Memorial Sanctuary — Bone Cathedral
 ## (res://scenes/pois/ObsidianOssuary.tscn).
 ##
 ## Features:
@@ -49,7 +49,7 @@ var _cairn_last_toast: String = ""
 
 func _ready() -> void:
 	landmark_id = "obsidian_ossuary"
-	landmark_title = "OBSIDIAN OSSUARY"
+	landmark_title = "BONE CATHEDRAL"
 	landmark_subtitle = "EXTINCTION MEMORIAL · TAR-PIT SANCTUARY" if ExtinctionManager.is_active() else "TAR-PIT GRAVEYARD"
 	super._ready()
 	if QuestManager != null:
@@ -64,7 +64,7 @@ func _ready() -> void:
 		GameState.homage_event_resolved.connect(_on_homage_resolved)
 	refresh_hallowed_cairn()
 	var rift_ready := is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible
-	var hint_str := "[E] CAIRN  ·  [R] CHRONO-RIFT  ·  [O] ORIN CALIBRATE  ·  [H] HEIRLOOM  ·  [M] MEMORIAL  ·  [ESC] EXIT" if rift_ready else "[E] CAIRN  ·  [O] ORIN  ·  [H] HEIRLOOM/PHANTOM  ·  [M] MEMORIAL  ·  [ESC] EXIT"
+	var hint_str := "[E] CAIRN  ·  [R] CHRONO-RIFT  ·  [O] BASIL CALIBRATE  ·  [H] HEIRLOOM  ·  [M] MEMORIAL  ·  [ESC] EXIT" if rift_ready else "[E] CAIRN  ·  [O] BASIL  ·  [H] HEIRLOOM/PHANTOM  ·  [M] MEMORIAL  ·  [ESC] EXIT"
 	add_action_hint_bar(hint_str)
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
@@ -119,7 +119,7 @@ func _get_default_env_colors() -> Dictionary:
 
 
 func _build_landmark_geometry() -> void:
-	## Handcrafted 16-bit HD-2D Tar-Pit Memorial Sanctuary matching Worldhearth Observatory &
+	## Handcrafted 16-bit HD-2D Tar-Pit Memorial Sanctuary matching Caldera Observatory &
 	## Basalt Chasm Chrono-Rift (curved circular obsidian dais, fluted memorial columns,
 	## eternal pixel-flame spirit braziers, weathered monolith cairns, and astral sky backdrop).
 	var dais_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_ancient_ruin.png", Color("#4C4462"), Vector3(4.5, 4.5, 1.0), 0.86)
@@ -332,7 +332,7 @@ func _build_chrono_rift_archway(tomb_mat: Material, bronze_mat: Material) -> voi
 
 	_chrono_vortex_light = add_omni(chrono_rift_archway, v_center + Vector3(0.0, 0.0, 0.45), Color("#BA6AFF"), 2.3, 7.6)
 
-	# Archivist Orin beside the Chrono-Rift Archway (arrives once Echoes of the Accord Step >= 1)
+	# Archivist Basil beside the Chrono-Rift Archway (arrives once Echoes of the Accord Step >= 1)
 	_orin_ossuary_sprite = spawn_character_3d("lorekeeper", Vector3(1.65, 0.12, -1.55), 0, 1.50)
 	_orin_ossuary_sprite.name = "ArchivistOrinOssuarySprite"
 	_orin_ossuary_sprite.visible = false
@@ -415,7 +415,7 @@ func refresh_chrono_rift_archway() -> bool:
 
 
 func play_echoes_of_the_accord_climax_cutscene(options: Dictionary = {}) -> Dictionary:
-	## Runs the post-Eternatus Obsidian Ossuary Climax cutscene via SideStoryManager:
+	## Runs the post-Eternatus Bone Cathedral Climax cutscene via SideStoryManager:
 	## pans to the Chrono-Rift Archway, fires the cyan-white-gold aura_pillar stabilization pulse,
 	## switches the archway into serene stabilized harmony + Corrupted Rift spark, unlocks the
 	## Final Accord Lore Tablet, records the West Alcove Museum Plaque, and awards +15 Relic Shards!
@@ -445,7 +445,7 @@ func play_echoes_of_the_accord_climax_cutscene(options: Dictionary = {}) -> Dict
 
 
 func run_orin_tier_calibration(tier_id: String = "", pin_banner: bool = false) -> Dictionary:
-	## Runs Archivist Orin's short shrine calibration event for a Chrono-Rift tier (2-3 lines of Orin lore)
+	## Runs Archivist Basil's short shrine calibration event for a Chrono-Rift tier (2-3 lines of Basil lore)
 	## and unlocks the next sequential tier in ChronoRiftUI.tscn!
 	if SideStoryManager == null:
 		return { "ok": false, "reason": "no_side_story_manager" }
@@ -460,7 +460,7 @@ func run_orin_tier_calibration(tier_id: String = "", pin_banner: bool = false) -
 		if not dlgs.is_empty() and dlgs[0] is Dictionary:
 			var first_d: Dictionary = dlgs[0] as Dictionary
 			show_bronze_dialogue(
-				str(first_d.get("speaker", "ARCHIVIST ORIN")),
+				str(first_d.get("speaker", "ARCHIVIST BASIL")),
 				str(first_d.get("title_tag", "CHRONO-RIFT CALIBRATED")),
 				str(first_d.get("text", "The archway's harmonic resonance has locked in!")),
 				orin_p
@@ -554,7 +554,7 @@ func _sync_extinction_hud_badge() -> void:
 
 
 func open_memorial_plaque_modal() -> CanvasLayer:
-	## Opens the Carved-Bronze Obsidian Ossuary Memorial Stone Plaque listing every fallen
+	## Opens the Carved-Bronze Bone Cathedral Memorial Stone Plaque listing every fallen
 	## Extinction Mode partner with sprite, nickname, level, location, and opponent of defeat.
 	close_memorial_plaque_modal()
 	var records := ExtinctionManager.get_memorial_records()
@@ -603,7 +603,7 @@ func open_memorial_plaque_modal() -> CanvasLayer:
 	hdr_bar.add_child(hdr_hb)
 
 	var hdr_title := Label.new()
-	hdr_title.text = "☠ OBSIDIAN OSSUARY — FALLEN PARTNERS MEMORIAL"
+	hdr_title.text = "☠ BONE CATHEDRAL — FALLEN PARTNERS MEMORIAL"
 	hdr_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr_title.add_theme_font_override("font", title_fnt)
 	hdr_title.add_theme_font_size_override("font_size", 7)
@@ -960,9 +960,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif SideStoryManager != null and not SideStoryManager.get_next_calibratable_tier().is_empty():
 				run_orin_tier_calibration("", false)
 			elif SideStoryManager != null and SideStoryManager.get_step(SideStoryManager.STORY_ECHOES_ACCORD) == 0:
-				show_bronze_dialogue("ARCHIVIST ORIN", "[ECHOES OF THE ACCORD]", "Earn at least 1 Accord Fusion Seal and speak with Archivist Orin at Kindle Museum to awaken the Chrono-Rift Archway!")
+				show_bronze_dialogue("ARCHIVIST BASIL", "[ECHOES OF THE ACCORD]", "Earn at least 1 Accord Fusion Seal and speak with Archivist Basil at Kindle Museum to awaken the Chrono-Rift Archway!")
 			else:
-				show_bronze_dialogue("ARCHIVIST ORIN", "[COSMIC & CROWN READY]", "All three harmonics are calibrated! Step through the Chrono-Rift Archway ([R]) and quell Eternatus in the Cosmic & Crown tier!")
+				show_bronze_dialogue("ARCHIVIST BASIL", "[COSMIC & CROWN READY]", "All three harmonics are calibrated! Step through the Chrono-Rift Archway ([R]) and quell Eternatus in the Cosmic & Crown tier!")
 			return
 		elif kc == KEY_H:
 			get_viewport().set_input_as_handled()

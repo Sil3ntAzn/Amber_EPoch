@@ -89,7 +89,7 @@ func _run() -> void:
 		HUDToastManager.dismiss_all()
 	var birch_a := r1a.ysort_entities.get_node_or_null("Route1BirchRescueEncounter") as Route1BirchRescueEncounter
 	var birch_a_3d := r1a.hd2d_stage.get_node_or_null("HD2DBirchRescue_Route1BirchRescueEncounter") as Node3D if is_instance_valid(r1a.hd2d_stage) else null
-	_ok(birch_a != null and birch_a.is_rescue_active(), "Pre-starter Route 1: Prof Von Valencius & wild Velorix ARE active & visible")
+	_ok(birch_a != null and birch_a.is_rescue_active(), "Pre-starter Route 1: Prof von Valencius & wild Velorix ARE active & visible")
 	_ok(birch_a_3d != null and birch_a_3d.visible, "Pre-starter Route 1: 3D HD-2D Prof + Velorix billboards visible")
 
 	var help_emitted := [false]
@@ -127,8 +127,8 @@ func _run() -> void:
 	if HUDToastManager != null:
 		HUDToastManager.dismiss_all()
 	var prof_hidden_3d := (lab1.hd2d_stage == null) or (lab1.hd2d_stage.prof_billboard == null) or (not lab1.hd2d_stage.prof_billboard.visible)
-	_ok(not lab1.valencius_npc.visible and prof_hidden_3d, "Lab during Route 1 help: Prof Von Valencius is ABSENT in 2D & 3D")
-	_ok(lab1.rival_vex_actor.visible and not lab1.is_exit_unlocked(), "Lab during Route 1 help: Rival Vex is waiting & exit requires picking starter")
+	_ok(not lab1.valencius_npc.visible and prof_hidden_3d, "Lab during Route 1 help: Prof von Valencius is ABSENT in 2D & 3D")
+	_ok(lab1.rival_vex_actor.visible and not lab1.is_exit_unlocked(), "Lab during Route 1 help: Rival Rory is waiting & exit requires picking starter")
 	await _snap("02_lab_pick_starter_no_prof.png")
 
 	var rival_fired_early := [false]
@@ -190,7 +190,7 @@ func _run() -> void:
 	)
 	_ok(
 		str(GameState.pending_post_battle_dialogue.get("post_dialogue_transition_scene", "")) == "res://overworld/valencius_lab_interior.tscn",
-		"Post-rescue thank-you dialogue queues seamless transition back to Von Valencius Lab"
+		"Post-rescue thank-you dialogue queues seamless transition back to von Valencius Lab"
 	)
 
 	GameState.pending_warp_spawn_id = "FromBasaltHaven"
@@ -229,8 +229,8 @@ func _run() -> void:
 	await _wait_frames(3)
 	var prof_visible_3d := is_instance_valid(lab2.hd2d_stage) and is_instance_valid(lab2.hd2d_stage.prof_billboard) and lab2.hd2d_stage.prof_billboard.visible
 	var rival_visible_3d := is_instance_valid(lab2.hd2d_stage) and is_instance_valid(lab2.hd2d_stage.rival_billboard) and lab2.hd2d_stage.rival_billboard.visible
-	_ok(lab2.valencius_npc.visible and prof_visible_3d, "Post-rescue Lab: Prof Von Valencius is BACK behind table in 2D & 3D")
-	_ok(lab2.rival_vex_actor.visible and rival_visible_3d, "Post-rescue Lab: Rival Vex is waiting in 2D & 3D")
+	_ok(lab2.valencius_npc.visible and prof_visible_3d, "Post-rescue Lab: Prof von Valencius is BACK behind table in 2D & 3D")
+	_ok(lab2.rival_vex_actor.visible and rival_visible_3d, "Post-rescue Lab: Rival Rory is waiting in 2D & 3D")
 	await _snap("05_lab_post_rescue_ceremony.png")
 
 	# Now fast-run the post-rescue ceremony and verify Prof heals starter BEFORE rival battle launches!
@@ -251,16 +251,16 @@ func _run() -> void:
 		wait_guard += 1
 
 	var r_ctx: Dictionary = rival_ctx_box[0] as Dictionary
-	_ok(not r_ctx.is_empty(), "Post-rescue Lab ceremony triggers Rival Vex challenge battle cleanly")
+	_ok(not r_ctx.is_empty(), "Post-rescue Lab ceremony triggers Rival Rory challenge battle cleanly")
 	_ok(
 		hp_at_rival_launch[0] == max_hp,
-		"Prof. Von Valencius HEALED starter to 100% HP BEFORE Rival Battle launched",
+		"Prof. von Valencius HEALED starter to 100% HP BEFORE Rival Battle launched",
 		"before=%d -> at_launch=%d/%d" % [injured_hp, hp_at_rival_launch[0], max_hp]
 	)
-	_ok(bool(GameState.get_flag("pokedex_obtained", false)), "Prof. Von Valencius gifted the Paleodex during post-rescue Lab ceremony")
+	_ok(bool(GameState.get_flag("pokedex_obtained", false)), "Prof. von Valencius gifted the Paleodex during post-rescue Lab ceremony")
 	_ok(GameState.bag.amber_orb == orbs_before_lab + 5 and GameState.bag.potion == potions_before_lab + 3, "Lab delivers all five Orbs and three Potions on top of existing supplies")
 	_ok(not lab2._give_scout_supplies() and GameState.bag.amber_orb == orbs_before_lab + 5 and GameState.bag.potion == potions_before_lab + 3, "Repeating the ceremony cannot duplicate supplies")
-	_ok(not BattleTutorialController.should_activate_for_battle(r_ctx), "NO duplicate battle tutorial fires during Rival Vex battle after Route 1 rescue")
+	_ok(not BattleTutorialController.should_activate_for_battle(r_ctx), "NO duplicate battle tutorial fires during Rival Rory battle after Route 1 rescue")
 	lab2.queue_free()
 	await _wait_frames(4)
 

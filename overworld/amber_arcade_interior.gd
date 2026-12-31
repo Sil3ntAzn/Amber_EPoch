@@ -2,7 +2,7 @@ class_name AmberArcadeInterior
 extends BuildingInterior
 
 ## The Amber Arcade — Gen 5 Paleo-Tech Game Corner Interior (res://overworld/amber_arcade_interior.gd).
-## Designed to drop cleanly into Obsidian Spire City (Act 1) or Amberlink Hub (Act 2).
+## Designed to drop cleanly into Obsidian Spire City (Act 1) or Central Station (Act 2).
 ## Extends BuildingInterior with:
 ##  - Procedural glowing neon amber (#FFB020) & cyan (#00E5FF) floor conduit strips
 ##  - Interactable Token Exchange Desk NPC -> ArcadeTokenDeskPopup
@@ -164,12 +164,12 @@ func _populate_preset_contents() -> void:
 		{
 			"name": "ArcadePatronMina", "id": "arcade_patron_mina", "display": "Card-Shark Mina",
 			"role": "villager_lass", "pos": Vector2(-34.0, 14.0), "facing": Vector2.RIGHT,
-			"lines": ["Try AMBER FLIP on the 5x5 board or DINO 21 CARDS with Dealer Vance at the emerald table — pure strategy, zero luck needed!"],
+			"lines": ["Try AMBER FLIP on the 5x5 board or DINO 21 CARDS with Dealer Lou at the emerald table — pure strategy, zero luck needed!"],
 		},
 		{
 			"name": "ArcadePatronTobi", "id": "arcade_patron_tobi", "display": "Arcade Kid Tobi",
 			"role": "youngster", "pos": Vector2(154.0, 14.0), "facing": Vector2.LEFT,
-			"lines": ["Dealer Vance let me double-up twice on HIGH-LOW after hitting 21! Saving my tokens for rare prizes at the northeast counter!"],
+			"lines": ["Dealer Lou let me double-up twice on HIGH-LOW after hitting 21! Saving my tokens for rare prizes at the northeast counter!"],
 		},
 	]
 	for pspec in patron_specs:
@@ -224,7 +224,7 @@ func _get_extra_diorama_refs() -> Dictionary:
 		p_anchor.set_meta("hd2d_y_offset", 0.30)
 		entities_layer.add_child(p_anchor)
 		npcs.append(p_anchor)
-	# Card Dealer Vance stationed cleanly right beside the Emerald-Felt Dino 21 Card Table (100% unobstructed!)
+	# Card Dealer Lou stationed cleanly right beside the Emerald-Felt Dino 21 Card Table (100% unobstructed!)
 	var d_anchor := Node2D.new()
 	d_anchor.name = "ArcadeCardDealerAnchor"
 	d_anchor.position = Vector2(138.0, -20.0)

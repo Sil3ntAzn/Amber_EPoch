@@ -163,7 +163,7 @@ func interact(host_node: Node = null, auto_save: bool = true) -> Dictionary:
 		return { "ok": false, "opened_modal": false, "reason": "missing_modal_scene" }
 
 	var modal := modal_ps.instantiate() as DeoxysFormModal
-	modal.configure(deoxys_idx, "WORLDHEARTH OBSERVATORY", auto_save)
+	modal.configure(deoxys_idx, "CALDERA OBSERVATORY", auto_save)
 	var mount_target: Node = host_node
 	if mount_target == null:
 		mount_target = get_tree().current_scene if get_tree() != null else self

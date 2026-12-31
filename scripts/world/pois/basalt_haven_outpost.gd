@@ -4,7 +4,7 @@ extends LandmarkStageBase
 ## Side-Mission POI #8 — Basalt Haven Outpost (res://scenes/pois/BasaltHavenOutpost.tscn).
 ## Customizable personal cabin synced with SecretBaseManager + GameState Paleodex & Apex Crest
 ## milestones: automatically unlocks cabin furniture, mounted fossil trophies, Apex Crest racks,
-## and visiting NPC guests (Prof. Ginkgo, Rival Vex, Warden Taro, Master Cog) as milestones are hit!
+## and visiting NPC guests (Prof. Buckland, Rival Rory, Warden Monty, Master Cog) as milestones are hit!
 
 signal outpost_milestones_synced(unlocked_items: Array[String], visitors: Array[String])
 
@@ -13,17 +13,17 @@ const MILESTONE_UNLOCKS: Array[Dictionary] = [
 	{ "id": "kindlony_plush", "label": "Starter Plush Shelf", "dex_req": 3, "crest_req": 0, "visitor": "prof_ginkgo" },
 	{ "id": "fossil_pedestal", "label": "Excavated Fossil Mount", "dex_req": 6, "crest_req": 1, "visitor": "warden_taro" },
 	{ "id": "trophy_plaque", "label": "Apex Crest Wall Rack", "dex_req": 10, "crest_req": 2, "visitor": "rival_vex" },
-	{ "id": "apex_legend_statue", "label": "Golden Worldhearth Statue", "dex_req": 15, "crest_req": 4, "visitor": "master_cog" },
+	{ "id": "apex_legend_statue", "label": "Golden Caldera Statue", "dex_req": 15, "crest_req": 4, "visitor": "master_cog" },
 ]
 
 const SUPERBOSS_OUTPOST_UNLOCKS: Array[Dictionary] = [
-	{ "id": "outpost_summit_lantern", "trainer_key": "red", "label": "Worldhearth Summit Lantern", "jukebox_track": "red_battle", "jukebox_label": "Red — Champion Summit Theme", "color": "#E63B3B", "pos": Vector3(-5.0, 0.0, -1.2) },
-	{ "id": "outpost_cynthia_piano", "trainer_key": "cynthia", "label": "Tideglass Grand Piano", "jukebox_track": "cynthia_encounter", "jukebox_label": "Cynthia — Seaside Villa Piano", "color": "#26232C", "pos": Vector3(-3.6, 0.0, -0.2) },
+	{ "id": "outpost_summit_lantern", "trainer_key": "red", "label": "Caldera Summit Lantern", "jukebox_track": "red_battle", "jukebox_label": "Red — Champion Summit Theme", "color": "#E63B3B", "pos": Vector3(-5.0, 0.0, -1.2) },
+	{ "id": "outpost_cynthia_piano", "trainer_key": "cynthia", "label": "Nautilus Grand Piano", "jukebox_track": "cynthia_encounter", "jukebox_label": "Cynthia — Seaside Villa Piano", "color": "#26232C", "pos": Vector3(-3.6, 0.0, -0.2) },
 	{ "id": "outpost_monarch_trophy", "trainer_key": "ash", "label": "World Monarch Cap Stand", "jukebox_track": "ash_battle", "jukebox_label": "Ash — World Monarch Theme", "color": "#3C9CFF", "pos": Vector3(5.0, 0.0, -1.2) },
 	{ "id": "outpost_meteorite_case", "trainer_key": "steven", "label": "Hoenn Star-Iron Display", "jukebox_track": "steven_battle", "jukebox_label": "Steven — Champion Theme", "color": "#8EC8EA", "pos": Vector3(3.6, 0.0, -0.2) },
 	{ "id": "outpost_ferris_prism", "trainer_key": "n", "label": "Harmonia Accord Prism Lamp", "jukebox_track": "n_battle", "jukebox_label": "N — Hero of Ideals Theme", "color": "#5AE6A0", "pos": Vector3(-5.0, 0.0, 1.1) },
 	{ "id": "outpost_kanto_banner", "trainer_key": "blue", "label": "Kanto Champion Pennant", "jukebox_track": "blue_battle", "jukebox_label": "Blue — Kanto Legend Theme", "color": "#D89A48", "pos": Vector3(-3.0, 2.2, -4.84) },
-	{ "id": "outpost_dragon_standard", "trainer_key": "lance", "label": "Drakeperch Dragon Standard", "jukebox_track": "lance_battle", "jukebox_label": "Lance — Dragon Master Theme", "color": "#D9383A", "pos": Vector3(3.0, 2.2, -4.84) },
+	{ "id": "outpost_dragon_standard", "trainer_key": "lance", "label": "Pteros Peak Dragon Standard", "jukebox_track": "lance_battle", "jukebox_label": "Lance — Dragon Master Theme", "color": "#D9383A", "pos": Vector3(3.0, 2.2, -4.84) },
 ]
 
 var unlocked_decor_ids: Array[String] = []
@@ -209,7 +209,7 @@ func _build_landmark_geometry() -> void:
 	HD2DEnvironment.add_quad_screen(plaque_root, Vector2(1.94, 1.06), Vector3(0.0, 0.0, 0.09), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/guild_crest_plaque.png"))
 	_decor_meshes["trophy_plaque"] = plaque_root
 
-	# (e) Golden Worldhearth Monument (stepped carved-masonry pedestal + radiant amber crystal & crown!)
+	# (e) Golden Caldera Monument (stepped carved-masonry pedestal + radiant amber crystal & crown!)
 	var stat_root := Node3D.new()
 	stat_root.name = "Decor_ApexLegendStatue"
 	stat_root.position = Vector3(4.2, 0.0, -3.4)

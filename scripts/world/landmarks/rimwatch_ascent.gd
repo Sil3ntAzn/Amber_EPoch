@@ -3,7 +3,7 @@ extends LandmarkStageBase
 
 ## Act 3 — Rimwatch Ascent (res://scenes/landmarks/RimwatchAscent.tscn).
 ## Jagged volcanic-rim trainer gauntlet leading into the open-air Circuit Amphitheater
-## overlooking the Kindle Isles archipelago, plus the Frosthearth–Rimwatch DormantAmberLift!
+## overlooking the Kindle Isles archipelago, plus the Whitecap Village–Rimwatch DormantAmberLift!
 
 signal gauntlet_trainer_challenged(trainer_index: int, battle_context: Dictionary)
 signal amphitheater_gate_entered(scene_path: String)
@@ -80,11 +80,11 @@ func _build_landmark_geometry() -> void:
 			for side: float in [-1.0, 1.0]:
 				add_brazier(stage_root, Vector3(side * 2.9, sy, sz - 1.0), Color("#FF922C"), 1.5)
 
-	# Dormant Amber-Lift #4 (Frosthearth <-> Rimwatch shortcut)
+	# Dormant Amber-Lift #4 (Whitecap Village <-> Rimwatch shortcut)
 	amber_lift = DormantAmberLift.new()
 	amber_lift.name = "LiftFrostRimwatch"
 	amber_lift.lift_id = "lift_frost_rimwatch"
-	amber_lift.display_name = "Frosthearth–Rimwatch Caldera Lift"
+	amber_lift.display_name = "Whitecap Village–Rimwatch Caldera Lift"
 	amber_lift.destination_zone_id = "frosthearth"
 	amber_lift.position = Vector3(-4.2, 0.0, 4.4)
 	stage_root.add_child(amber_lift)
@@ -214,7 +214,7 @@ func trigger_static_apex_encounter(species_id: String, do_scene_change: bool = f
 
 
 func challenge_gauntlet_trainer(trainer_idx: int, do_scene_change: bool = false) -> Dictionary:
-	var roster_names := ["Circuit Ace Kael", "Caldera Veteran Miri", "Apex Challenger Orin"]
+	var roster_names := ["Circuit Ace Rafael", "Caldera Veteran Miri", "Apex Challenger Amos"]
 	var tname: String = roster_names[clampi(trainer_idx, 0, roster_names.size() - 1)]
 	cleared_gauntlet_count = maxi(cleared_gauntlet_count, trainer_idx + 1)
 	if QuestManager != null:

@@ -7,7 +7,7 @@ extends RefCounted
 ##   - 6 LevelWithItem Evolutions (Level 30 + Held Type Item — also resonant with matching Plates)
 ##   - 4 Time / Location Evolutions (Sky Reach Day, Astrolabe Tower, Night + Spell Tag, Night Lunar Chasm)
 ##   - 1 Friendship + Fairy Move Evolution (Sylphbreon)
-##   - 1 Special Evolution (Primebreon — Amber Core Awakening at Worldhearth, plus >=220 Friendship fallback)
+##   - 1 Special Evolution (Primebreon — Amber Core Awakening at Caldera, plus >=220 Friendship fallback)
 ##   - All 17 Arceus Elemental Plates remain supported non-consumingly for backward compatibility.
 ## Loaded dynamically from res://data/ambree_evolutions.json.
 
@@ -168,7 +168,7 @@ static func _ensure_loaded() -> void:
 		"method": "",
 		"condition": "",
 		"is_evolution": false,
-		"blurb": "The Ancestor Pokémon — an amber-crested prehistoric dinosaur hatchling whose unstable fossil resonance branches into 18 dinosaur lineages via stones, held relics, time, friendship, and Worldhearth's Amber Core.",
+		"blurb": "The Ancestor Pokémon — an amber-crested prehistoric dinosaur hatchling whose unstable fossil resonance branches into 18 dinosaur lineages via stones, held relics, time, friendship, and Caldera's Amber Core.",
 	}
 	_entries_by_species[b_id] = _base
 	_all_ids.append(b_id)
@@ -216,7 +216,7 @@ static func _ensure_loaded() -> void:
 			pal_arr.append(str(hex_v))
 		var stats_norm := _normalize_stats(raw_entry.get("stats", {}) as Dictionary)
 		var blurb := (
-			"Ambree's awakened apex form born of Worldhearth's Amber Core, radiating primordial Mesozoic light and Hyper Voice."
+			"Ambree's awakened apex form born of Caldera's Amber Core, radiating primordial Mesozoic light and Hyper Voice."
 			if sid == "primebreon" else
 			"Evolved from Ambree (%s). Channels pure %s-type fossil energy into %s." % [
 				cond_str,
@@ -428,7 +428,7 @@ static func get_evolution_for_member(
 	##  3. Held Arceus Elemental Plate -> Plate evolution on level-up
 	##  4. Time + Held Item (Night Level 30 + Spell Tag -> Spectbreon)
 	##  5. LevelWithItem (Level 30 + Black Belt / Poison Barb / Soft Sand / Silver Powder / Dragon Scale / Metal Coat)
-	##  6. Special (Amber Core Awakening at Worldhearth -> Primebreon)
+	##  6. Special (Amber Core Awakening at Caldera -> Primebreon)
 	##  7. Time / Location (Level 30 Astrolabe Tower -> Psibreon; Night Lunar Chasm -> Umbrabreon; Day Sky Reach -> Aerobreon)
 	##  8. Friendship + Fairy Move (Friendship >= 220 + Fairy Move -> Sylphbreon)
 	##  9. High Friendship Fallback (Friendship >= 220 without Fairy Move -> Primebreon)
@@ -475,7 +475,7 @@ static func get_evolution_for_member(
 				var kind := "time_item" if not need_time.is_empty() else "level_with_item"
 				return _to_evo_descriptor(h_entry, kind, held)
 
-	# 5. Special: Amber Core Awakening at Worldhearth -> Primebreon
+	# 5. Special: Amber Core Awakening at Caldera -> Primebreon
 	var prime_ev := get_friendship_evolution()
 	if not prime_ev.is_empty():
 		var force_awaken := bool(context.get("amber_core_awakening", false))

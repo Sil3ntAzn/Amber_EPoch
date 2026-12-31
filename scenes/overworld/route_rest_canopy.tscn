@@ -19,7 +19,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "route_rest_canopy"
 display_name = "Route 8 — Canopy Rest Cabin"
-subtitle = "Frosthearth -> Cycad Spire Highland Campfire Cabin"
+subtitle = "Whitecap Village -> Cycadia Highland Campfire Cabin"
 era_theme = "Cretaceous"
 biome_palette = "jurassic_canopy"
 habitat_id = "sunlit_canopy"
@@ -101,7 +101,7 @@ npc_name = "REST CABIN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Canopy Campfire Cabin — Ranger rest house midway along the Frosthearth -> Cycad Spire highland descent."] }
+dialogue_by_act = { 1: ["Canopy Campfire Cabin — Ranger rest house midway along the Whitecap Village -> Cycadia highland descent."] }
 
 [node name="RouteRestCanopyDirectorySign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(264, 248)
@@ -113,7 +113,7 @@ npc_name = "ROUTE 8 — CANOPY REST CABIN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["ROUTE 8 — CANOPY REST CABIN — Frosthearth -> Cycad Spire Highland Campfire Cabin."] }
+dialogue_by_act = { 1: ["ROUTE 8 — CANOPY REST CABIN — Whitecap Village -> Cycadia Highland Campfire Cabin."] }
 
 [node name="CanopyRestCampfireSpot" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(412, 196)
@@ -132,7 +132,7 @@ character_role_hint = "scout_female"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["South leads straight into Cycad Spire's ancient jungle and the Fuse Crucible Lab!"] }
+dialogue_by_act = { 1: ["South leads straight into Cycadia's ancient jungle and the Fuse Crucible Lab!"] }
 
 [node name="Ambient_Microrapt" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(412, 260)

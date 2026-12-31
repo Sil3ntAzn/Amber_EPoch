@@ -218,7 +218,7 @@ func get_indoor_guard_message() -> String:
 	var lines: Variant = g.get("dialogue_lines", [])
 	if lines is Array and not (lines as Array).is_empty():
 		return str((lines as Array)[0])
-	return "Prof. Von Valencius's words echoed... There's a time and place for everything, but not inside here!"
+	return "Prof. von Valencius's words echoed... There's a time and place for everything, but not inside here!"
 
 
 func is_item_blocked_indoors(item_id: String) -> bool:
@@ -438,7 +438,7 @@ func _sync_active_vending_ui(res: Dictionary) -> void:
 			status_lbl.add_theme_color_override("font_color", Color("#F07474"))
 
 
-func open_lucky_vending_machine(player_node: OverworldPlayer = null, location_label: String = "Tideglass Cove") -> CanvasLayer:
+func open_lucky_vending_machine(player_node: OverworldPlayer = null, location_label: String = "Port Nautilus") -> CanvasLayer:
 	close_vending_machine()
 	_active_vending_player = player_node
 	if is_instance_valid(_active_vending_player):
@@ -1124,7 +1124,7 @@ func spawn_zone_gags(zone: OverworldZone2D) -> void:
 
 	match zid:
 		"basalt_haven":
-			# tech_is_incredible: Researcher Kip outside Prof. Ginkgo's Lab
+			# tech_is_incredible: Researcher Kip outside Prof. Buckland's Lab
 			_spawn_gag_npc(zone.ysort_entities, "GagNPC_TechIsIncredible", "tech_is_incredible",
 				"RESEARCHER KIP", "paleo_tech_guy", Vector2(382.0, 224.0))
 		"route_1":
@@ -1134,16 +1134,16 @@ func spawn_zone_gags(zone: OverworldZone2D) -> void:
 		"tideglass_cove":
 			# lucky_vending_machine: Clunky coastal vending machine
 			_spawn_vending_machine_prop(zone.ysort_entities, "GagProp_LuckyVendingTideglass",
-				Vector2(348.0, 268.0), "Tideglass Cove")
+				Vector2(348.0, 268.0), "Port Nautilus")
 		"geyserwind_hall":
 			# lucky_vending_machine beside East Summit Healing Shrine + post-game doppelganger overlook
 			_spawn_vending_machine_prop(zone.ysort_entities, "GagProp_LuckyVendingWorldhearth",
-				Vector2(596.0, 342.0), "The Worldhearth")
+				Vector2(596.0, 342.0), "The Caldera")
 			if GameState != null and (GameState.is_prime_sovereign or bool(GameState.get_flag("champion_cleared", false))):
 				_spawn_gag_npc(zone.ysort_entities, "GagNPC_MirrorDoppelganger", "mirror_match_doppelganger",
 					"???", "player_male", Vector2(456.0, 186.0))
 		"rimwatch_camp":
-			# cursed_fusion_fan_club outside Rimwatch Camp pavilion (also inside Rimwatch Interior!)
+			# cursed_fusion_fan_club outside Camp Cretacea pavilion (also inside Rimwatch Interior!)
 			_spawn_gag_npc(zone.ysort_entities, "GagNPC_CursedFusionClub", "cursed_fusion_fan_club",
 				"CLUB PRESIDENT ORLO", "splicer_geek", Vector2(254.0, 232.0))
 		"stormcrest_highlands", "storm_glass_lattice", "drakeperch_summit":
@@ -1166,7 +1166,7 @@ func spawn_interior_gags(interior: BuildingInterior) -> void:
 
 	var preset := interior.interior_preset.strip_edges().to_lower()
 	var sc_path := str(interior.scene_file_path).to_lower()
-	# Rimwatch Camp Interior / Workshop -> Cursed Fusion Fan Club collector!
+	# Camp Cretacea Interior / Workshop -> Cursed Fusion Fan Club collector!
 	if preset == "residence_workshop" or sc_path.contains("rimwatch"):
 		_spawn_gag_npc(interior.entities_layer, "GagNPC_CursedFusionClubInterior", "cursed_fusion_fan_club",
 			"CLUB PRESIDENT ORLO", "splicer_geek", Vector2(-64.0, -18.0))
@@ -1267,7 +1267,7 @@ class _GagNPCInteractable extends StaticBody2D:
 
 
 class _LuckyVendingMachineProp extends StaticBody2D:
-	var location_label: String = "Tideglass Cove"
+	var location_label: String = "Port Nautilus"
 	var _t: float = 0.0
 
 	func _ready() -> void:

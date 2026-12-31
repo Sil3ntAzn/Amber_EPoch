@@ -417,7 +417,7 @@ static func get_elemental_crest_texture(element_name: String) -> ImageTexture:
 			])
 			pal = { "1": Color("#2E6482"), "2": Color("#70C8EE"), "3": Color("#B8EEFF"), "4": Color("#F0FDFF") }
 		_:
-			# Rock / Ground — Carved Basalt & Amber-Gold Mountain Shield Crest (Warden Taro!)
+			# Rock / Ground — Carved Basalt & Amber-Gold Mountain Shield Crest (Warden Monty!)
 			rows = PackedStringArray([
 				"000111000",
 				"001332100",
@@ -472,7 +472,7 @@ func setup_banner(
 	if not is_gym_banner and WeatherManager != null and not WeatherManager.is_interior_muted:
 		active_weather = WeatherManager.current_weather
 		var cur_zid := str(GameState.current_zone_id).to_lower() if GameState != null else ""
-		var is_glacial_zone: bool = (cur_zid in ["frosthearth", "glacier_vault"]) or title_text.contains("FROSTHEARTH") or title_text.contains("GLACIER") or subtitle_text.contains("GLACIAL")
+		var is_glacial_zone: bool = (cur_zid in ["frosthearth", "glacier_vault"]) or title_text.contains("WHITECAP VILLAGE") or title_text.contains("GLACIER") or subtitle_text.contains("GLACIAL")
 		if active_weather == "tropical_rain" and is_glacial_zone:
 			active_weather = "glacial_snow"
 	var weather_tex := null if is_gym_banner else get_weather_icon_texture(active_weather)

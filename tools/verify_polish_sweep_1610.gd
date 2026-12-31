@@ -46,7 +46,7 @@ func _run() -> void:
 	_check(pyr_ok, "TriCoreRegistry tri_epoch_sovereign sprite path exists")
 
 	var orin_walk_ok := ResourceLoader.exists("res://assets/characters/bw2/archetype_campfire_lorekeeper_walk.png")
-	_check(orin_walk_ok, "Obsidian Syndicate Archivist Orin walk sheet exists")
+	_check(orin_walk_ok, "Preservation Society Archivist Basil walk sheet exists")
 
 	# Verify Superboss & Triple Boss official BGM alias routing preserves last_requested_bgm_path
 	var cyn_ok := AudioManager.play_bgm_file("res://assets/audio/superboss/bgm/cynthia_battle.ogg", "battle_champion", 0.0)
@@ -62,11 +62,11 @@ func _run() -> void:
 		{ "mode": "trainer", "is_champion_battle": true, "trainer_id": "superboss_red", "trainer_name": "PKMN Trainer Red" },
 		{ "mode": "trainer", "is_champion_battle": true, "trainer_id": "superboss_blue", "trainer_name": "Champion Blue" },
 		{ "mode": "trainer", "is_champion_battle": true, "trainer_id": "superboss_n", "trainer_name": "N" },
-		{ "mode": "trainer", "trainer_id": "rival_vex_1", "trainer_name": "Rival Vex" },
-		{ "mode": "trainer", "is_apex_trial": true, "trainer_id": "warden_taro", "trainer_name": "Warden Taro" },
-		{ "mode": "trainer", "is_syndicate_boss": true, "trainer_id": "director_vespera", "trainer_name": "Director Vespera" },
-		{ "mode": "trainer", "is_syndicate_boss": true, "trainer_id": "admin_korr", "trainer_name": "Admin Korr" },
-		{ "mode": "trainer", "is_syndicate_boss": true, "trainer_id": "admin_sera", "trainer_name": "Admin Sera" },
+		{ "mode": "trainer", "trainer_id": "rival_vex_1", "trainer_name": "Rival Rory" },
+		{ "mode": "trainer", "is_apex_trial": true, "trainer_id": "warden_taro", "trainer_name": "Warden Monty" },
+		{ "mode": "trainer", "is_syndicate_boss": true, "trainer_id": "director_vespera", "trainer_name": "Dr. March" },
+		{ "mode": "trainer", "is_syndicate_boss": true, "trainer_id": "admin_korr", "trainer_name": "Foreman Angus" },
+		{ "mode": "trainer", "is_syndicate_boss": true, "trainer_id": "admin_sera", "trainer_name": "Dr. Webb" },
 		{ "mode": "trainer", "trainer_id": "volo_museum", "trainer_name": "Wielder Volo" },
 		{ "mode": "trainer", "trainer_id": "alder_cottage", "trainer_name": "Champion Alder" },
 	]
@@ -100,7 +100,7 @@ func _run() -> void:
 	ov_vex.configure_from_context({
 		"mode": "trainer",
 		"trainer_id": "rival_vex_1",
-		"trainer_name": "Rival Vex",
+		"trainer_name": "Rival Rory",
 	})
 	add_child(ov_vex)
 	ov_vex._progress = 0.72

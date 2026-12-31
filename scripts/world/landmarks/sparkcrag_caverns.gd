@@ -1,10 +1,10 @@
 class_name SparkcragCaverns
 extends LandmarkStageBase
 
-## Act 1 — Sparkcrag Storm-Glass Caverns (res://scenes/landmarks/SparkcragCaverns.tscn).
+## Act 1 — Galvona Storm-Glass Caverns (res://scenes/landmarks/SparkcragCaverns.tscn).
 ## Glowing crystal dungeon with 3 MagnetBoulder chasm-bridging puzzles along glowing magnetic
-## rails leading to Team Talon's illegal excavation rig + Admin Korr boss battle, plus the
-## Basalt–Sparkcrag DormantAmberLift shortcut!
+## rails leading to Preservation Society's illegal excavation rig + Foreman Angus boss battle, plus the
+## Basalt–Galvona DormantAmberLift shortcut!
 ## Target Capture: _visual_check/80a_sparkcrag_magnet_puzzle.png
 
 signal bridge_completed
@@ -25,7 +25,7 @@ var _crystal_onix_light: OmniLight3D = null
 
 func _ready() -> void:
 	landmark_id = "sparkcrag_caverns"
-	landmark_title = "SPARKCRAG STORM-GLASS CAVERNS"
+	landmark_title = "GALVONA STORM-GLASS CAVERNS"
 	landmark_subtitle = "MAGNETIC CRYSTAL CHASM"
 	super._ready()
 	if QuestManager != null:
@@ -48,7 +48,7 @@ func _refresh_caverns_hint_bar() -> void:
 	elif GameState != null and bool(GameState.get_flag("sparkcrag_caverns_korr_defeated", false)):
 		add_action_hint_bar("[E] INSPECT RIG  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
 	else:
-		add_action_hint_bar("[E] CONFRONT ADMIN KORR  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] CONFRONT FOREMAN ANGUS  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
 
 
 func _try_auto_roamer_cutscene() -> void:
@@ -95,7 +95,7 @@ func _build_landmark_geometry() -> void:
 	add_box(stage_root, Vector3(1.0, 12.0, 26.0), Vector3(-11.2, 3.2, -1.0), cliff_mat)
 	add_box(stage_root, Vector3(1.0, 12.0, 26.0), Vector3(11.2, 3.2, -1.0), cliff_mat)
 
-	# South Ledge (Player side) & North Ledge (Team Talon Excavation Rig side)
+	# South Ledge (Player side) & North Ledge (Preservation Society Excavation Rig side)
 	add_box(stage_root, Vector3(16.0, 2.6, 7.2), Vector3(0.0, -1.3, 4.6), stone_mat)
 	add_box(stage_root, Vector3(16.0, 2.6, 7.8), Vector3(0.0, -1.3, -6.4), stone_mat)
 	# Carved bronze chasm lip railings
@@ -141,7 +141,7 @@ func _build_landmark_geometry() -> void:
 		stage_root.add_child(mb)
 		magnet_boulders.append(mb)
 
-	# Team Talon Illegal Bronze-and-Iron Excavation Drill Rig across the north chasm!
+	# Preservation Society Illegal Bronze-and-Iron Excavation Drill Rig across the north chasm!
 	var rig_root := Node3D.new()
 	rig_root.name = "TeamTalonExcavationRig"
 	rig_root.position = Vector3(0.0, 0.0, -5.6)
@@ -157,11 +157,11 @@ func _build_landmark_geometry() -> void:
 	_drill_rig_bit = add_cyl(rig_root, 0.68, 0.14, 2.3, 8, Vector3(0.0, 1.75, -0.4), crystal_amber)
 	add_omni(rig_root, Vector3(0.0, 2.2, 0.8), Color("#FF7424"), 2.2, 8.5)
 
-	# Dormant Amber-Lift #1 (Basalt <-> Sparkcrag shortcut) on the east platform!
+	# Dormant Amber-Lift #1 (Basalt <-> Galvona shortcut) on the east platform!
 	amber_lift = DormantAmberLift.new()
 	amber_lift.name = "LiftBasaltSparkcrag"
 	amber_lift.lift_id = "lift_basalt_sparkcrag"
-	amber_lift.display_name = "Basalt–Sparkcrag Thermal Lift"
+	amber_lift.display_name = "Basalt–Galvona Thermal Lift"
 	amber_lift.destination_zone_id = "basalt_haven"
 	amber_lift.position = Vector3(5.6, 0.0, 3.6)
 	stage_root.add_child(amber_lift)
@@ -172,7 +172,7 @@ func _build_landmark_geometry() -> void:
 	# Overworld Relic Chest: Conductive Core on the southeast storm-glass ledge!
 	spawn_relic_chest("conductive_core", "chest_sparkcrag_conductive_core", Vector3(3.4, 0.0, 4.1))
 
-	# Actors: Player + Follower Kindlony on south ledge, Admin Korr + Talon Grunt guarding the Rig!
+	# Actors: Player + Follower Kindlony on south ledge, Foreman Angus + Talon Grunt guarding the Rig!
 	spawn_player_at(Vector3(-0.9, 0.0, 4.4), 3)
 	follower_sprite = spawn_creature_3d("kindlony", Vector3(-2.4, 0.0, 4.8), 1.35, false, false, 0.04)
 	_admin_korr_sprite = spawn_character_3d("team_talon_admin", Vector3(0.0, 0.0, -3.4), 0, 1.56)
@@ -252,7 +252,7 @@ func trigger_crystal_onix_encounter(do_scene_change: bool = false) -> Dictionary
 		"arena_theme": "storm_glass_deck",
 		"battle_bgm": "battle_apex_warden",
 		"landmark_id": landmark_id,
-		"static_location": "Sparkcrag Crystal Alcove",
+		"static_location": "Galvona Crystal Alcove",
 	}
 	crystal_onix_encounter_started.emit(bctx.duplicate(true))
 	return launch_landmark_battle(bctx, do_scene_change)
@@ -285,15 +285,15 @@ func strike_boulder(index: int, instant: bool = false) -> bool:
 
 func trigger_admin_korr_battle(do_scene_change: bool = false) -> Dictionary:
 	show_bronze_dialogue(
-		"ADMIN KORR",
-		"[OBSIDIAN SYNDICATE EXCAVATION RIG]",
+		"FOREMAN ANGUS",
+		"[PRESERVATION SOCIETY EXCAVATION RIG]",
 		"You bridged the storm-glass chasm?! No matter—our rig's already tapped the amber vein! Prepare to get crushed!"
 	)
 	var bctx := {
 		"mode": "trainer",
 		"is_trainer_battle": true,
 		"trainer_id": "talon_admin_korr_sparkcrag",
-		"trainer_name": "Obsidian Syndicate Admin Korr",
+		"trainer_name": "Preservation Society Foreman Angus",
 		"arena_theme": "storm_glass_deck",
 		"battle_bgm": "battle_syndicate",
 		"party_roster": [
@@ -355,7 +355,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_refresh_caverns_hint_bar()
 			return
 		if GameState != null and bool(GameState.get_flag("sparkcrag_caverns_korr_defeated", false)):
-			show_bronze_dialogue("EXCAVATION RIG", "[RIG SHUT DOWN]", "The Obsidian Syndicate's illegal amber drill stands silent. Sparkcrag's crystal caverns hum peacefully once more.")
+			show_bronze_dialogue("EXCAVATION RIG", "[RIG SHUT DOWN]", "The Preservation Society's illegal amber drill stands silent. Galvona's crystal caverns hum peacefully once more.")
 			return
 		trigger_admin_korr_battle(live_sc)
 		_refresh_caverns_hint_bar()

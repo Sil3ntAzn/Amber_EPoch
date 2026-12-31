@@ -20,7 +20,7 @@ func _ready() -> void:
 	await _run("5. Event D: Paleodex Boatman Gate & Amber Preserve Shiny Haxorus", _test_paleodex_haxorus)
 	await _run("6. Event E: Ancient Ruin Volcarona (Lv.35 -> Flee/KO -> Lv.65 Post-League Respawn -> Catch)", _test_ruin_volcarona)
 	await _run("7. Event F: Sleeping Snorlax & Amber Flute", _test_sleeping_snorlax)
-	await _run("8. Event G: Odd Keystone Pickup & Obsidian Ossuary Hallowed Cairn (Spiritomb)", _test_spiritomb_cairn)
+	await _run("8. Event G: Odd Keystone Pickup & Bone Cathedral Hallowed Cairn (Spiritomb)", _test_spiritomb_cairn)
 	await _run("9. Event H: AmbushItemBall.tscn (3D) & 3 Overworld Ambush Balls Auto-Hide", _test_ambush_balls)
 	await _run("10. Save/Reload Persistence & Clean reset_new_game() Reset", _test_persistence_and_reset)
 

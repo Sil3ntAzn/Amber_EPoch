@@ -8,14 +8,14 @@ extends StaticBody2D
 ## Strictly gated:
 ##  - Active ONLY on Route 1 (`route_1`) when StoryFlags.HAS_STARTER == true
 ##    AND StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE == false.
-##  - Shows Prof. Von Valencius visibly chased in lively loops by an agitated
+##  - Shows Prof. von Valencius visibly chased in lively loops by an agitated
 ##    wild Lv. 3 Velorix right above the southern Route 1 entrance (`FromBasaltHaven`),
 ##    synced 1:1 to live 3D billboards in HD2DOverworldStage (zero blocky geometry!).
 ##  - Unmissable trigger corridor across the southern trail (`y: 446..504, x <= 448`)
-##    OR `[E]` interact — cleanly clear of `FromBasaltHaven` (y=512), Scout Kian (y=424),
+##    OR `[E]` interact — cleanly clear of `FromBasaltHaven` (y=512), Scout Toby (y=424),
 ##    and the eastern Marsh Pool (x=466) so zero existing QA suites are disrupted.
 ##  - Launches a scripted, non-losable wild battle (`is_birch_rescue_tutorial = true`)
-##    with Prof. Von Valencius's step-by-step interactive coaching on Movement, Moves [1-4],
+##    with Prof. von Valencius's step-by-step interactive coaching on Movement, Moves [1-4],
 ##    Dodge [SPACE/Q], Guard/Parry [SHIFT/G/RMB], and Weakening & Catching [T] with
 ##    Amber Orbs, followed by a post-rescue full heal, Scout Kit gift, and controls recap!
 
@@ -97,7 +97,7 @@ func is_chaser_visible() -> bool:
 
 
 func get_interact_prompt() -> String:
-	return "Help Prof. Von Valencius!"
+	return "Help Prof. von Valencius!"
 
 
 func _ready() -> void:
@@ -119,7 +119,7 @@ func _ready() -> void:
 	prof_2d_pos = position
 	chaser_2d_pos = position + Vector2(20.0, 4.0)
 
-	# 2D Professor Von Valencius sprite (mirrored by HD2DOverworldStage in 3D!)
+	# 2D Professor von Valencius sprite (mirrored by HD2DOverworldStage in 3D!)
 	prof_sprite_2d = BW2CharacterSprite.new()
 	prof_sprite_2d.name = "BirchRescueProf2D"
 	prof_sprite_2d.target_height_px = 28.0
@@ -142,7 +142,7 @@ func _ready() -> void:
 	add_child(chaser_sprite_2d)
 
 	# Full-width Southern Route 1 Rescue Corridor (covers the entire trail & Fossil Nursery approach
-	# so players can NEVER bypass Prof. Von Valencius to slip straight into the Nursery house!)
+	# so players can NEVER bypass Prof. von Valencius to slip straight into the Nursery house!)
 	trigger_area = Area2D.new()
 	trigger_area.name = "BirchRescueTriggerArea"
 	trigger_area.collision_layer = 0
@@ -229,7 +229,7 @@ func _physics_process(delta: float) -> void:
 			prof_facing = p_vel.normalized()
 		prof_is_walking = true
 
-		# Wild Velorix chases ~0.75 rad behind Prof. Von Valencius with eager hops!
+		# Wild Velorix chases ~0.75 rad behind Prof. von Valencius with eager hops!
 		var c_ang := p_ang - 0.85
 		var prev_c := chaser_2d_pos
 		var c_off := Vector2(cos(c_ang) * 20.0, sin(c_ang * 2.0) * 6.5 - 2.0)
@@ -300,7 +300,7 @@ func _begin_rescue_sequence(player_node: OverworldPlayer) -> void:
 		if is_instance_valid(_zone) and is_instance_valid(_zone.hd2d_stage) and is_instance_valid(_zone.hd2d_stage.player_billboard):
 			_director.spawn_emote_above_3d(_zone.hd2d_stage.player_billboard, "!", 0.70 if fast_qa else 1.10, 1.88)
 
-	# Snap Prof. Von Valencius & wild Velorix into dramatic stand-off positions facing the player!
+	# Snap Prof. von Valencius & wild Velorix into dramatic stand-off positions facing the player!
 	prof_2d_pos = position + Vector2(-12.0, -8.0)
 	prof_facing = Vector2.DOWN
 	prof_is_walking = false
@@ -355,7 +355,7 @@ func _begin_rescue_sequence(player_node: OverworldPlayer) -> void:
 	_active_hd2d_dlg = HD2DDialogueBox.instantiate_in(self)
 	_active_hd2d_dlg.layer = 84
 	var on_done := Callable(self, "_finish_dialogue_and_launch_battle") if has_starter else Callable(self, "_finish_help_request_and_step_back")
-	_active_hd2d_dlg.open_dialogue("Prof. Von Valencius", packed_lines, on_done, null, "valencius", null, null)
+	_active_hd2d_dlg.open_dialogue("Prof. von Valencius", packed_lines, on_done, null, "valencius", null, null)
 
 
 func _finish_help_request_and_step_back() -> void:

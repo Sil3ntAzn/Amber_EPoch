@@ -682,7 +682,7 @@ func _gauntlet_07_pb_ranked_1v1_2v2_combat_torture() -> void:
 		"is_doubles": true,
 		"battle_format": "doubles_2v2",
 		"trainer_id": "human_duo_test",
-		"trainer_name": "Syndicate Duo",
+		"trainer_name": "Society Duo",
 		"habitat_id": "route_1",
 		"party_roster": [
 			GameState.create_creature("ashenmaw", 20),

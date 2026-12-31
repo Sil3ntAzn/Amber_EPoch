@@ -112,7 +112,7 @@ func _run_all() -> void:
 			r8_11_hits += 1
 	_check(
 		r4_hits >= 5 and r5_hits >= 15 and r6_hits >= 15 and r7_hits >= 15 and r8_11_hits >= 20 and synapse_leaks_pre_act1 == 0,
-		"Live tall-grass rolls genuinely spawn Route 4-11, Observatory & Drakeperch ported species (0 pre-postgame Synapse leaks)",
+		"Live tall-grass rolls genuinely spawn Route 4-11, Observatory & Pteros Peak ported species (0 pre-postgame Synapse leaks)",
 		"r4=%d r5=%d r6=%d r7=%d r8_11=%d syn_leaks=%d" % [r4_hits, r5_hits, r6_hits, r7_hits, r8_11_hits, synapse_leaks_pre_act1]
 	)
 

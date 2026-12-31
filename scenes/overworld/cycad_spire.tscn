@@ -23,8 +23,8 @@ size = Vector2(56, 24)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "cycad_spire"
-display_name = "Cycad Spire"
-subtitle = "East Canopy Jungle Sanctuary • Trial VII: Warden Orin"
+display_name = "Cycadia"
+subtitle = "East Canopy Jungle Sanctuary • Trial VII: Warden Basil"
 era_theme = "Cretaceous"
 biome_palette = "jurassic_canopy"
 habitat_id = "sunlit_canopy"
@@ -120,7 +120,7 @@ npc_name = "CANOPY ARENA SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Canopy Arena — Apex Trial VII led by Warden Orin (Canopy / Grass-Verdant)."] }
+dialogue_by_act = { 1: ["Canopy Arena — Warden Trial VII led by Warden Basil (Canopy / Grass-Verdant)."] }
 
 [node name="FuseCrucibleLab" parent="YSortEntities" instance=ExtResource("pf_2")]
 position = Vector2(176, 168)
@@ -215,7 +215,7 @@ npc_name = "TREEHOUSE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Canopy Lookout Treehouse — Watches over the Talonshear cliff path to Drakeperch."] }
+dialogue_by_act = { 1: ["Canopy Lookout Treehouse — Watches over the Talonshear cliff path to Pteros Peak."] }
 
 [node name="CycadSpireDirectorySign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(360, 328)
@@ -223,17 +223,17 @@ z_index = 0
 script = ExtResource("lore")
 npc_id = "cycad_spire_directory_sign"
 dialogue_id = "cycad_spire_directory_sign"
-npc_name = "CYCAD SPIRE SIGN"
+npc_name = "CYCADIA SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["CYCAD SPIRE — East Canopy Jungle Sanctuary • Trial VII: Warden Orin."] }
+dialogue_by_act = { 1: ["CYCADIA — East Canopy Jungle Sanctuary • Trial VII: Warden Basil."] }
 
 [node name="CycadSpireResearchBoard" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(514, 274)
 z_index = 0
 script = ExtResource("research")
-kiosk_title = "CYCAD SPIRE CANOPY QUEST BOARD"
+kiosk_title = "CYCADIA CANOPY QUEST BOARD"
 
 [node name="CycadSplicerDr" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(274, 224)
@@ -259,7 +259,7 @@ character_role_hint = "nursery_caretaker"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Warden Orin's Canopy Arena blooms with spore mist—keep Fire and Flying moves ready!"] }
+dialogue_by_act = { 1: ["Warden Basil's Canopy Arena blooms with spore mist—keep Fire and Flying moves ready!"] }
 
 [node name="Ambient_Cycylo" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(364, 380)

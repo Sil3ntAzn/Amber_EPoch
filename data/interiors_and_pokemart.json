@@ -27,7 +27,7 @@
       ]
     },
     "fernhollow_lab": {
-      "title": "Prof. Von Valencius's Paleo-Tech Lab",
+      "title": "Prof. von Valencius's Paleo-Tech Lab",
       "theme": "lab",
       "width": 16,
       "height": 11,
@@ -37,7 +37,7 @@
         "Center Starter Research Table holding Triceroot, Pyroraptor, and Spinosurge amber capsules",
         "Wall-mounted Stratigraphic Holo-Monitors & Amber DNA Sequencer racks",
         "Glass Fossil Display Cases with readable Mesozoic lore plaques",
-        "Prof. Von Valencius & Lab Aide Maya offering Field Survey quests & IV analysis"
+        "Prof. von Valencius & Lab Aide Maya offering Field Survey quests & IV analysis"
       ]
     },
     "fernhollow_home": {
@@ -90,7 +90,7 @@
       "features": [
         "Classic BW2 Poké Mart stocked aisles with colorful amber & herb displays",
         "Merchant Tomas blue checkout counter (full Poké Mart buy/sell UI)",
-        "Dr. Soren's Paleo-Tech Fossil Regeneration Chamber on the east wing"
+        "Dr. Agatha's Paleo-Tech Fossil Regeneration Chamber on the east wing"
       ]
     },
     "caldera_gym": {
@@ -127,7 +127,7 @@
       ]
     },
     "sparkcrag_guildhall": {
-      "title": "Sparkcrag Guildhall",
+      "title": "Galvona Guildhall",
       "scene_path": "res://scenes/interiors/SparkcragGuildhall.tscn",
       "entrance_hub": "res://scenes/overworld/sparkcrag_city.tscn",
       "theme": "guildhall",
@@ -135,13 +135,13 @@
       "height": 14,
       "floor_style": "bw2_timber_obsidian_workshop",
       "npcs": [
-        { "id": "elder_kael", "name": "Elder Kael", "role": "Move Relearner", "dialogue": "Every ancient technique sleeps within memory. Show me a partner and I will restore its forgotten moves." },
-        { "id": "appraiser_sera", "name": "Sera", "role": "Relic & Plate Appraiser", "dialogue": "Bring me Held Relics or Arceus Multitype Plates—I can appraise their resonance and preview Judgment's spectrum." },
+        { "id": "elder_kael", "name": "Elder Morris", "role": "Move Relearner", "dialogue": "Every ancient technique sleeps within memory. Show me a partner and I will restore its forgotten moves." },
+        { "id": "appraiser_sera", "name": "Webb", "role": "Relic & Plate Appraiser", "dialogue": "Bring me Held Relics or Arceus Multitype Plates—I can appraise their resonance and preview Judgment's spectrum." },
         { "id": "name_rater_bram", "name": "Bram", "role": "Name Rater", "dialogue": "A great name seals a trainer's bond! Pick any partner in your party to give it a fitting title." }
       ],
       "features": [
-        "Move Relearner (Elder Kael) picker for any party member's level-up moveset",
-        "Relic & Plate Appraiser (Sera) showcasing Held Relics and all 17 Arceus Plates with Type + Judgment color preview",
+        "Move Relearner (Elder Morris) picker for any party member's level-up moveset",
+        "Relic & Plate Appraiser (Webb) showcasing Held Relics and all 17 Arceus Plates with Type + Judgment color preview",
         "Name Rater (Bram) for renaming any caught creature in the party"
       ]
     },
@@ -169,7 +169,7 @@
       "height": 15,
       "floor_style": "bw2_marble_bronze_gallery",
       "npcs": [
-        { "id": "hall_curator_mina", "name": "Curator Mina", "role": "Hall of Epochs Curator", "dialogue": "Archivist Orin dedicated this side wing to the ten Triple Fusion Accord Seals and the Grand Accord Pedestal." }
+        { "id": "hall_curator_mina", "name": "Curator Mina", "role": "Hall of Epochs Curator", "dialogue": "Archivist Basil dedicated this side wing to the ten Triple Fusion Accord Seals and the Grand Accord Pedestal." }
       ],
       "features": [
         "10 interactive Triple Fusion Boss Trophy Room plaques opening TrophyPlaqueModal",

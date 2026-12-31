@@ -101,8 +101,8 @@ static func get_bark(dialogue_id: String) -> String:
 			return "Enjoy your fluke—next era belongs to me."
 		"basalt_town_scout":
 			if not _has_starter():
-				return "Saw Prof. Von Valencius hurry north toward Route 1!"
-			return "Mom heals your team at home—Ochrebasin north has the first Med-Bay!"
+				return "Saw Prof. von Valencius hurry north toward Route 1!"
+			return "Mom heals your team at home—Ochre Town north has the first Med-Bay!"
 		"basalt_botanist":
 			return "Fresh Oran-Sap Berries and Sweet Amber-Honey!"
 		"basalt_old_angler":
@@ -116,11 +116,11 @@ static func get_bark(dialogue_id: String) -> String:
 		"route1_syndicate_grunt":
 			if GameState != null and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)):
 				return "The siphon rigs are shut down for good..."
-			return "Move along, kid—Obsidian Syndicate extraction in progress."
+			return "Move along, kid—Preservation Society extraction in progress."
 		"route1_vex_warning":
 			if not _defeated_vex_r1():
-				return "Scavengers in Syndicate coats—beneath real Apex trainers."
-			return "Keep digging—I'll beat you to Ochrebasin's Trial!"
+				return "Scavengers in Society coats—beneath real Apex trainers."
+			return "Keep digging—I'll beat you to Ochre Town's Trial!"
 		_:
 			return ""
 
@@ -132,10 +132,10 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 		"rival_vex":
 			if not _has_starter():
 				var met_prof := GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
-				var vex_pre_line := "Professor Von Valencius sent you back to the Lab, huh? Hurry up and claim your starter—I'll take the apex counter." if met_prof else "Heard Professor Von Valencius rushed north onto Route 1. Go see what he needs before I beat you to the Lab."
+				var vex_pre_line := "Professor von Valencius sent you back to the Lab, huh? Hurry up and claim your starter—I'll take the apex counter." if met_prof else "Heard Professor von Valencius rushed north onto Route 1. Go see what he needs before I beat you to the Lab."
 				return {
 					"id": key,
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"role_hint": "rival",
 					"stage": "pre_starter",
 					"allow_bark": true,
@@ -147,7 +147,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			if not _defeated_vex_r1():
 				return {
 					"id": key,
-					"speaker": "Rival Vex",
+					"speaker": "Rival Rory",
 					"role_hint": "rival",
 					"stage": "challenge_r1",
 					"allow_bark": true,
@@ -163,10 +163,10 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 				"Tch—lucky tremor, %s. Enjoy it while it lasts; I'm heading deeper into the Kindle Isles to claim the first Apex Emblem ahead of you." % _player_display_name(),
 			])
 			if trials_done >= 1:
-				post_lines.append("Already cleared %d Apex Trial%s? Good—crushing a worthy rival feels far better than swatting fossil-bait." % [trials_done, "" if trials_done == 1 else "s"])
+				post_lines.append("Already cleared %d Warden Trial%s? Good—crushing a worthy rival feels far better than swatting fossil-bait." % [trials_done, "" if trials_done == 1 else "s"])
 			return {
 				"id": key,
-				"speaker": "Rival Vex",
+				"speaker": "Rival Rory",
 				"role_hint": "rival",
 				"stage": "post_r1_battle",
 				"allow_bark": true,
@@ -193,12 +193,12 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 
 		"basalt_town_scout":
 			var elena_lines := PackedStringArray([
-				"If your partner gets tired on Route 1, Mom always heals your whole team for free at home! Once you reach Ochrebasin up north, you'll find the first Med-Bay, Berry Stall, and Apricorn Smithy.",
+				"If your partner gets tired on Route 1, Mom always heals your whole team for free at home! Once you reach Ochre Town up north, you'll find the first Med-Bay, Berry Stall, and Apricorn Smithy.",
 			])
 			if not _has_starter():
 				var met_p := GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
 				elena_lines = PackedStringArray([
-					"Professor Von Valencius asked you to grab a partner at the Lab? Hurry right in—the wild creatures on Route 1 won't wait!" if met_p else "Looking for Professor Von Valencius? I saw him rushing up the northwest arch toward Route 1—stay clear of the tall grass until you have a partner of your own!",
+					"Professor von Valencius asked you to grab a partner at the Lab? Hurry right in—the wild creatures on Route 1 won't wait!" if met_p else "Looking for Professor von Valencius? I saw him rushing up the northwest arch toward Route 1—stay clear of the tall grass until you have a partner of your own!",
 				])
 			return {
 				"id": key,
@@ -218,7 +218,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			])
 			if not _has_starter():
 				tala_lines = PackedStringArray([
-					"Morning, %s! Once Professor Von Valencius trusts you with your very first companion, stop back by—I'll show you how Oran-Sap Berries keep a partner healthy!" % _player_display_name(),
+					"Morning, %s! Once Professor von Valencius trusts you with your very first companion, stop back by—I'll show you how Oran-Sap Berries keep a partner healthy!" % _player_display_name(),
 				])
 			return {
 				"id": key,
@@ -238,7 +238,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			])
 			if not _has_starter():
 				bram_lines = PackedStringArray([
-					"Easy there, kid! The reef swimmers under this pier pack a real bite—go find Professor Von Valencius and get your first dinosaur partner before you try fishing!",
+					"Easy there, kid! The reef swimmers under this pier pack a real bite—go find Professor von Valencius and get your first dinosaur partner before you try fishing!",
 				])
 			return {
 				"id": key,
@@ -259,7 +259,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			if not _has_starter():
 				var met_p2 := GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
 				leo_lines = PackedStringArray([
-					"Whoa, you're about to pick your first dinosaur partner at the Lab?! Come show me which one you choose!" if met_p2 else "You haven't gotten your first partner yet, right? I saw Professor Von Valencius heading north toward Route 1—go check what he needs!",
+					"Whoa, you're about to pick your first dinosaur partner at the Lab?! Come show me which one you choose!" if met_p2 else "You haven't gotten your first partner yet, right? I saw Professor von Valencius heading north toward Route 1—go check what he needs!",
 				])
 			return {
 				"id": key,
@@ -284,7 +284,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 				"triggers_battle": false,
 				"battle_id": "",
 				"lines": PackedStringArray([
-					"Von Valencius Paleo-Research Lab — Fossil Revival & Amber-Grid Studies.",
+					"von Valencius Paleo-Research Lab — Fossil Revival & Amber-Grid Studies.",
 				]),
 			}
 
@@ -322,11 +322,11 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			var act := GameState.get_current_story_act() if GameState != null else 1
 			var dir_lines := PackedStringArray([
 				"BASALT HAVEN — A Peaceful Starter Village Where Ancient Sparks Awaken.",
-				"North: Von Valencius Lab | NW: Route 1 Arch | NE: Coastal Fishing Pier | South: Player's & Vex's Homes.",
+				"North: von Valencius Lab | NW: Route 1 Arch | NE: Coastal Fishing Pier | South: Player's & Rory's Homes.",
 			])
 			if act == 2:
 				dir_lines = PackedStringArray([
-					"BASALT HAVEN — Bring newly excavated fossils back to Von Valencius's Revival Matrix anytime!",
+					"BASALT HAVEN — Bring newly excavated fossils back to von Valencius's Revival Matrix anytime!",
 				])
 			elif act >= 3:
 				dir_lines = PackedStringArray([
@@ -355,7 +355,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 				"triggers_battle": false,
 				"battle_id": "",
 				"lines": PackedStringArray([
-					"ROUTE 1 — Triassic Trail: South to Basalt Haven | North to Sparkcrag City.",
+					"ROUTE 1 — Triassic Trail: South to Basalt Haven | North to Galvona City.",
 					"Trainer Tip: Press [E] near Berry Trees or Soil Plots to harvest and plant berries!",
 				]),
 			}
@@ -364,12 +364,12 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			var stopped := GameState != null and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false))
 			var act_g := GameState.get_current_story_act() if GameState != null else 1
 			var g_lines := PackedStringArray([
-				"Hands off the drill, kid! Admin Sera wants the amber around these tracks left in one piece.",
+				"Hands off the drill, kid! Dr. Webb wants the amber around these tracks left in one piece.",
 				"See the little prints inside the big ones? Two animals, walking in step. We need the whole trail.",
 			])
 			if stopped:
 				g_lines = PackedStringArray([
-					"The siphon rigs are dead. Guess Vespera's 'mercy' ended up hurting more than it saved...",
+					"The siphon rigs are dead. Guess March's 'mercy' ended up hurting more than it saved...",
 				])
 			elif act_g >= 2:
 				g_lines = PackedStringArray([
@@ -377,7 +377,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 				])
 			return {
 				"id": key,
-				"speaker": "Syndicate Siphoner",
+				"speaker": "Society Siphoner",
 				"role_hint": "grunt",
 				"stage": "postgame" if stopped else "active",
 				"allow_bark": true,
@@ -391,7 +391,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 			var act_v := GameState.get_current_story_act() if GameState != null else 1
 			var v_lines := PackedStringArray([
 				"Three taps. My old partner used to knock like that to get me out of bed. Silly, huh? It's just a drill.",
-				"Last one north to Warden Taro's Trial in Ochrebasin gets to clean both our boots!",
+				"Last one north to Warden Monty's Trial in Ochre Town gets to clean both our boots!",
 			])
 			if act_v >= 2:
 				v_lines = PackedStringArray([
@@ -399,7 +399,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 				])
 			return {
 				"id": key,
-				"speaker": "Rival Vex",
+				"speaker": "Rival Rory",
 				"role_hint": "vex",
 				"stage": "act_%d" % act_v,
 				"allow_bark": true,

@@ -32,7 +32,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "fernhollow"
 display_name = "Fernhollow"
-subtitle = "Triassic River Hub • Apex Trial #2 (Warden Mirei)"
+subtitle = "Triassic River Hub • Warden Trial #2 (Warden Winnie)"
 era_theme = "Triassic"
 biome_palette = "triassic_town"
 habitat_id = "fernhollow_camp"
@@ -114,7 +114,7 @@ position = Vector2(392, 144)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "fernhollow_trial_02_moss"
-building_title = "APEX TRIAL #2: WARDEN MIREI"
+building_title = "WARDEN TRIAL #2: WARDEN WINNIE"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_02_mirei"
 hologram_icon = "arena"
@@ -148,7 +148,7 @@ script = ExtResource("gate")
 gate_id = "fernhollow_trial2_gate"
 required_flag = "apex_trial_2_cleared"
 required_trials_count = 2
-blocked_message = "Earn Warden Mirei's Trial #2 Volt Emblem in Fernhollow before venturing further east!"
+blocked_message = "Earn Warden Winnie's Trial #2 Volt Emblem in Fernhollow before venturing further east!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/BogstiltTrial2Gate"]
 shape = SubResource("Rect_Gate")
@@ -161,7 +161,7 @@ dialogue_id = "fernhollow_town_guide"
 npc_name = "Fernhollow Canopy Guide"
 prop_style = "holo_kiosk"
 enable_ambient_bark = false
-dialogue_by_act = { 1: ["FERNHOLLOW — Trial #2 Hub! Challenge Warden Mirei at the North-Bank Hydro-Volt Arena, train at the Battle Dojo, and visit Master Cog's Basalt Wheelworks on the central plaza!"], 2: ["With the Amber-Drive Paleo-Bike and Warden Mirei's Volt Emblem, you're ready for Sparkcrag, Ashcradle, and the Jurassic Basin!"], 3: ["Warden Mirei and Master Cog are rooting for you all the way to the Epoch Council!"] }
+dialogue_by_act = { 1: ["FERNHOLLOW — Trial #2 Hub! Challenge Warden Winnie at the North-Bank Hydro-Volt Arena, train at the Battle Dojo, and visit Master Cog's Basalt Wheelworks on the central plaza!"], 2: ["With the Amber-Drive Paleo-Bike and Warden Winnie's Volt Emblem, you're ready for Galvona, Kilnwick, and the Jurassic Basin!"], 3: ["Warden Winnie and Master Cog are rooting for you all the way to the Epoch Council!"] }
 
 [node name="CinderPechaTreeFernhollow" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(84, 392)
@@ -297,7 +297,7 @@ npc_name = "RIVER LODGE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["RANGER ROWAN'S RIVER LODGE — Basecamp for river-patrol scouts and Rival Vex's Triassic sparring logs."] }
+dialogue_by_act = { 1: ["RANGER ROWAN'S RIVER LODGE — Basecamp for river-patrol scouts and Rival Rory's Triassic sparring logs."] }
 
 [node name="FernhollowCampfireCabin" parent="YSortEntities" instance=ExtResource("campfire_cabin_prefab")]
 position = Vector2(676, 152)

@@ -1,7 +1,7 @@
 class_name TradingPostShopPopup
 extends CanvasLayer
 
-## Gen 5 Paleo-Tech Sparkcrag Trading Post Shop UI (res://ui/shop_popup.gd).
+## Gen 5 Paleo-Tech Galvona Trading Post Shop UI (res://ui/shop_popup.gd).
 ## Dark storm-glass Buy / Sell / BP Exchange terminal whose inventory tiers scale
 ## dynamically with GameState.cleared_apex_trials.size():
 ##  - Recovery items, Catch Orbs, Vitamins, EV-Reducing Berries, Primal/Tech Relics,
@@ -11,7 +11,7 @@ signal closed
 signal transaction_completed(kind: String, item_id: String, quantity: int)
 
 @export var pixel_font: Font
-@export var shop_title: String = "OCHRE BASIN TECH-MART"
+@export var shop_title: String = "OCHRE TOWN TECH-MART"
 
 const MODES: Array[String] = ["BUY", "SELL", "BP EXCHANGE"]
 const BUY_CATEGORIES: Array[String] = ["ALL", "RECOVERY", "ORBS", "EVS", "RELICS", "TMS"]
@@ -578,7 +578,7 @@ func _populate_buy_list(trials: int) -> void:
 		info.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
-		desc_lbl.text = str(entry["desc"]) if unlocked else ("LOCKED — Clear 1 Apex Trial to unlock." if req == 1 else "LOCKED — Clear %d Apex Trials to unlock." % req)
+		desc_lbl.text = str(entry["desc"]) if unlocked else ("LOCKED — Clear 1 Warden Trial to unlock." if req == 1 else "LOCKED — Clear %d Warden Trials to unlock." % req)
 		_configure_row_desc_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.68, 0.44, 0.44))
 		info.add_child(desc_lbl)
 

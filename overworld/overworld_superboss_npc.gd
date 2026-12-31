@@ -164,7 +164,7 @@ func interact(player: OverworldPlayer = null, instant_showcase: bool = false) ->
 	if trainer_key == "first_accord_champion":
 		var fac := SecretSuperbossManager.interact_with_champion()
 		if not bool(fac.get("ok", false)):
-			HD2DDialogueBox.show_quick_dialogue(self, "WORLDHEARTH SUMMIT", str(fac.get("message", "Win the Apex League first.")), "", player)
+			HD2DDialogueBox.show_quick_dialogue(self, "CALDERA SUMMIT", str(fac.get("message", "Win the Apex League first.")), "", player)
 			return fac
 		var fctx: Dictionary = (fac.get("battle_context", {}) as Dictionary).duplicate(true)
 		var ret_s := "res://scenes/overworld/geyserwind_hall.tscn"

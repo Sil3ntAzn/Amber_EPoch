@@ -677,18 +677,18 @@ func _collect_all_game_trainers() -> Array[Dictionary]:
 		w_npc.trial_id = tid
 		var w_ctx: Dictionary = w_npc.build_warden_battle_context(false)
 		w_npc.free()
-		_add.call("warden_" + tid, "Apex Warden: %s" % str(w_ctx.get("trainer_name", tid)), w_ctx, "warden")
+		_add.call("warden_" + tid, "Warden: %s" % str(w_ctx.get("trainer_name", tid)), w_ctx, "warden")
 
 	# 4. All 5 Obsidian Syndicate Bosses/Admins + All 12 Raid Grunts!
 	if SyndicateStoryDirector != null:
 		for st_id in SyndicateStoryDirector.get_all_trainer_ids():
 			var s_ctx := SyndicateStoryDirector.build_syndicate_battle_context(st_id)
 			if not s_ctx.is_empty():
-				_add.call(st_id, "Syndicate Boss: %s" % str(s_ctx.get("trainer_name", st_id)), s_ctx, "syndicate")
+				_add.call(st_id, "Society Boss: %s" % str(s_ctx.get("trainer_name", st_id)), s_ctx, "syndicate")
 		for rg_id in SyndicateStoryDirector.get_all_raid_grunt_ids():
 			var rg_ctx := SyndicateStoryDirector.build_raid_grunt_battle_context(rg_id)
 			if not rg_ctx.is_empty():
-				_add.call(rg_id, "Syndicate Grunt: %s" % str(rg_ctx.get("trainer_name", rg_id)), rg_ctx, "syndicate_grunt")
+				_add.call(rg_id, "Society Grunt: %s" % str(rg_ctx.get("trainer_name", rg_id)), rg_ctx, "syndicate_grunt")
 
 	# 5. Act 3 Spire Climax 2v2 Doubles (Korr & Sera)!
 	var k_s_roster: Array[Dictionary] = [
@@ -697,10 +697,10 @@ func _collect_all_game_trainers() -> Array[Dictionary]:
 		GameState.create_creature("garchomp", 64),
 		GameState.create_creature("hydreigon", 64),
 	]
-	_add.call("act3_korr_sera_doubles", "Act 3 Spire 2v2 Doubles: Admins Korr & Sera", {
+	_add.call("act3_korr_sera_doubles", "Act 3 Spire 2v2 Doubles: Foreman Angus & Dr. Webb", {
 		"mode": "trainer", "is_trainer_battle": true,
 		"format": "2v2", "is_doubles": true,
-		"trainer_id": "act3_korr_sera_doubles", "trainer_name": "Admins Korr & Sera",
+		"trainer_id": "act3_korr_sera_doubles", "trainer_name": "Foreman Angus & Dr. Webb",
 		"party_roster": k_s_roster, "prize_money": 6400,
 	}, "story_doubles")
 
@@ -719,9 +719,9 @@ func _collect_all_game_trainers() -> Array[Dictionary]:
 	var obs := ApexObservatoryScript.new()
 	var champ_roster: Array[Dictionary] = obs.build_champion_vex_roster()
 	obs.free()
-	_add.call("champion_vex", "Champion Rival Vex", {
+	_add.call("champion_vex", "Champion Rival Rory", {
 		"mode": "trainer", "is_trainer_battle": true, "is_champion_battle": true,
-		"trainer_id": "champion_vex", "trainer_name": "Champion Rival Vex",
+		"trainer_id": "champion_vex", "trainer_name": "Champion Rival Rory",
 		"party_roster": champ_roster, "prize_money": 15000,
 	}, "champion")
 
@@ -738,7 +738,7 @@ func _collect_all_game_trainers() -> Array[Dictionary]:
 	_add.call("volo", "Homage Boss: Wielder Volo (+ Phase-2 Giratina!)", ClassicHomagePayloads.build_volo_sanctum_payload(), "postgame_boss")
 	var orin_ctx: Dictionary = SecretSuperbossManagerScript.build_superboss_battle_context()
 	if not orin_ctx.is_empty():
-		_add.call("first_accord_champion", "Secret Superboss: First Accord Champion Orin", orin_ctx, "postgame_boss")
+		_add.call("first_accord_champion", "Secret Superboss: First Accord Champion Basil", orin_ctx, "postgame_boss")
 
 	for fmid in PostgameEncounterManagerScript.get_all_fusion_master_ids():
 		var fm_meta: Dictionary = PostgameEncounterManagerScript.get_fusion_master_metadata(fmid)
@@ -770,7 +770,7 @@ func _collect_all_game_trainers() -> Array[Dictionary]:
 	if not dojo_ctx.is_empty():
 		_add.call("dojo_drill_ev_atk", "Battle Dojo Drill: Primal Power Spar", dojo_ctx, "facility")
 	if not aurelius_ctx.is_empty():
-		_add.call("dojo_superboss_aurelius", "Battle Dojo Superboss: Grand Warden Aurelius", aurelius_ctx, "postgame_boss")
+		_add.call("dojo_superboss_aurelius", "Battle Dojo Superboss: Grand Warden Ernest", aurelius_ctx, "postgame_boss")
 	if not valeria_ctx.is_empty():
 		_add.call("dojo_champion_valeria", "Battle Dojo Rematch: Epoch Champion Valeria", valeria_ctx, "facility")
 
@@ -814,7 +814,7 @@ func _phase_s2_beat_all_trainers(mode_id: String) -> void:
 				"S2.VOLO Wielder Volo 6-mon roster -> Chained Phase-2 Giratina defeated cleanly", "steps=%d" % int(res["steps"]))
 		elif tid == "act3_korr_sera_doubles":
 			_check(bool(res["won"]) and arena._trainer_next_reserve_idx >= 4,
-				"S2.DOUBLES Act 3 Spire 2v2 Doubles (4-mon Korr & Sera) beaten cleanly without ghost resurrection", "steps=%d" % int(res["steps"]))
+				"S2.DOUBLES Act 3 Spire 2v2 Doubles (4-mon Angus & Webb) beaten cleanly without ghost resurrection", "steps=%d" % int(res["steps"]))
 
 		if bool(res["won"]):
 			beaten += 1

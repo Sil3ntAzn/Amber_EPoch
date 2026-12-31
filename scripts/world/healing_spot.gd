@@ -169,7 +169,7 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 	var prompt_lbl := Label.new()
 	prompt_lbl.name = "NursePromptLabel"
 	if party_count == 0:
-		prompt_lbl.text = "Welcome! Visit Prof. Von Valencius at his Lab for your first partner—bring your team back anytime for a free heal!"
+		prompt_lbl.text = "Welcome! Visit Prof. von Valencius at his Lab for your first partner—bring your team back anytime for a free heal!"
 	elif already_healthy:
 		prompt_lbl.text = "Welcome! Restore your party? (Already in top shape!)"
 	else:

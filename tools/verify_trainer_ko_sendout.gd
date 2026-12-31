@@ -73,7 +73,7 @@ func _run() -> void:
 	GameState.pending_battle_context = {
 		"mode": "trainer",
 		"trainer_id": "qa_ko_sendout_trainer",
-		"trainer_name": "Scout Kian",
+		"trainer_name": "Scout Toby",
 		"arena_theme": "meadow_clearing",
 		"no_story_side_effects": true,
 		"party_roster": [e1, e2],

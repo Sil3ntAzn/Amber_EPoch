@@ -1,7 +1,7 @@
 class_name ProfessorIntro
 extends Node2D
 
-## Atmospheric HD-2D Spotlight Theater — New Journey Intro Cinematic (Professor Von Valencius).
+## Atmospheric HD-2D Spotlight Theater — New Journey Intro Cinematic (Professor von Valencius).
 ## Features:
 ##  - Strict Audio Isolation: stops all lingering SFX/ambient/weather/battle channels on _ready(),
 ##    fades in the warm Intro Theme smoothly on BGM (1.2s at -4 dB), and fires ONLY curated
@@ -10,7 +10,7 @@ extends Node2D
 ##  - HD-2D Theater Stage: deep warm obsidian-to-amber radial spotlight backdrop, slowly rotating
 ##    translucent Amber-Helix & Fossil Ammonite Crest watermark, real 3D GPUParticles3D golden
 ##    amber dust motes, warm elliptical floor spotlight pool, and smooth cinematic letterbox bars.
-##  - Crisp Integer-Scaled Pixel-Art Presentation: Professor Von Valencius (128x128 @ 1.0x) and
+##  - Crisp Integer-Scaled Pixel-Art Presentation: Professor von Valencius (128x128 @ 1.0x) and
 ##    ArchaeoPlume (96x96 @ 1.0x) with TEXTURE_FILTER_NEAREST, 1px dark outlines, zero halos.
 ##  - Ornate Hammered-Gold Filigree NinePatchRect Dialogue Box with speaker nameplate & bobbing ▾.
 ##  - 6-Beat Punchy Script + sleek Obsidian & Gold Trainer Name & Avatar Picker (pre-filled "Aurora").
@@ -60,13 +60,13 @@ const AVATAR_STYLES: Array[Dictionary] = [
 ]
 
 const QUICK_NAME_PRESETS: Array[String] = ["Kai", "Bram", "Aurora", "Wren"]
-const QUICK_RIVAL_PRESETS: Array[String] = ["Vex", "Blue", "Silver", "Kael"]
+const QUICK_RIVAL_PRESETS: Array[String] = ["Rory", "Blue", "Silver", "Briggs"]
 
 # 7 Strong, Concise Pokémon-Style Opening Beats (with Paleodex mission & Rival Naming!)
 const SCRIPT_BEAT_1: String = "Hello there! Welcome to the Kindle Isles—a living world where ancient Triassic, Jurassic, and Cretaceous titans roam side by side."
-const SCRIPT_BEAT_2: String = "My name is Professor Von Valencius. People around here call me the Amber Professor!"
+const SCRIPT_BEAT_2: String = "My name is Professor von Valencius. People around here call me the Amber Professor!"
 const SCRIPT_BEAT_3: String = "This world is inhabited by extraordinary creatures—Pokémon! Some fight beside us as partners; others await revival in golden amber."
-const SCRIPT_BEAT_4: String = "I'm recruiting a young Trainer to carry my PALEODEX, conquer the eight Apex Trials, and uncover the secrets of Primal Awakening!"
+const SCRIPT_BEAT_4: String = "I'm recruiting a young Trainer to carry my PALEODEX, conquer the eight Warden Trials, and uncover the secrets of Primal Awakening!"
 const SCRIPT_BEAT_5: String = "First, tell me about yourself! Are you a boy or a girl—and what is your name?"
 const SCRIPT_BEAT_6_RIVAL: String = "And this is your childhood rival from Basalt Haven! Remind me—what is his name again?"
 const SCRIPT_BEAT_6_FMT: String = "%s! Your adventure begins right now in Basalt Haven. Rival %s is already racing to my Lab—come find me for your first partner and Paleodex!"
@@ -705,7 +705,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 
 
 func _build_rival_picker_panel(parent: Control) -> void:
-	## Sleek Obsidian & Hammered-Gold Rival Naming Panel (pre-filled with "Vex" + classic quick presets!)
+	## Sleek Obsidian & Hammered-Gold Rival Naming Panel (pre-filled with "Rory" + classic quick presets!)
 	_rival_holder = Control.new()
 	_rival_holder.name = "RivalPickerHolder"
 	_rival_holder.position = Vector2(142.0, 22.0)
@@ -757,7 +757,7 @@ func _build_rival_picker_panel(parent: Control) -> void:
 	_style_label(sub_lbl, 5, COL_MUTED_GOLD, Color(0.03, 0.03, 0.05, 0.92), 1)
 	vbox.add_child(sub_lbl)
 
-	# Rival Name LineEdit (pre-filled with "Vex" for quick confirm or custom entry!)
+	# Rival Name LineEdit (pre-filled with "Rory" for quick confirm or custom entry!)
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 5)
 	vbox.add_child(name_row)
@@ -770,7 +770,7 @@ func _build_rival_picker_panel(parent: Control) -> void:
 
 	_rival_name_input = LineEdit.new()
 	_rival_name_input.name = "RivalNameInput"
-	_rival_name_input.text = "Vex"
+	_rival_name_input.text = "Rory"
 	_rival_name_input.max_length = 12
 	_rival_name_input.placeholder_text = "Enter Rival Name"
 	_rival_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -864,7 +864,7 @@ func _resolve_rival_tex() -> Texture2D:
 
 
 # ==============================================================================
-# 7-Beat Charismatic Professor Von Valencius Choreography
+# 7-Beat Charismatic Professor von Valencius Choreography
 # ==============================================================================
 
 func start_intro() -> void:
@@ -1119,7 +1119,7 @@ func _sync_trainer_id_preview() -> void:
 		else:
 			_ruleset_btn.text = "RULESET: STANDARD"
 			_ruleset_btn.add_theme_color_override("font_color", COL_AMBER_FOCUS)
-			_ruleset_desc_label.text = "Balanced Mesozoic adventure & Apex Trials"
+			_ruleset_desc_label.text = "Balanced Mesozoic adventure & Warden Trials"
 
 
 func confirm_trainer_id() -> void:
@@ -1206,7 +1206,7 @@ func confirm_rival_name() -> void:
 	if not _is_rival_setup_active:
 		return
 	_is_rival_setup_active = false
-	var raw_rival := _rival_name_input.text.strip_edges() if is_instance_valid(_rival_name_input) else "Vex"
+	var raw_rival := _rival_name_input.text.strip_edges() if is_instance_valid(_rival_name_input) else "Rory"
 	var chosen_rival := GameState.set_rival_name(raw_rival)
 	_play_intro_ui_advance()
 	rival_name_confirmed.emit(chosen_rival)

@@ -610,7 +610,7 @@ func _begin_gen8_shake_session(player: OverworldPlayer) -> void:
 	if not _has_usable_party_pokemon():
 		if AudioManager != null:
 			AudioManager.play_ui_sfx("cancel")
-		_show_berry_banner("It's unsafe to shake Berry Trees without a partner Pokémon—wild creatures lurk in the canopy! Visit Prof. Von Valencius's Lab first.", Color(0.96, 0.54, 0.24))
+		_show_berry_banner("It's unsafe to shake Berry Trees without a partner Pokémon—wild creatures lurk in the canopy! Visit Prof. von Valencius's Lab first.", Color(0.96, 0.54, 0.24))
 		if is_instance_valid(player):
 			player.set_movement_locked(false)
 		return

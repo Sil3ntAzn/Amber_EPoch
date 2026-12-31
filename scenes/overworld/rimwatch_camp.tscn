@@ -30,7 +30,7 @@ size = Vector2(96, 16)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "rimwatch_camp"
-display_name = "Rimwatch Camp"
+display_name = "Camp Cretacea"
 subtitle = "Caldera Rim Endgame Hub • Battle Tower & Tournament"
 era_theme = "Cretaceous"
 biome_palette = "citadel_obsidian"
@@ -164,7 +164,7 @@ npc_name = "MED-BAY SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Expedition Med-Bay — Final healing & AmberBox prep before Geyserwind Hall."] }
+dialogue_by_act = { 1: ["Expedition Med-Bay — Final healing & AmberBox prep before Steamworks."] }
 
 [node name="ExpeditionSupplyTent" parent="YSortEntities" instance=ExtResource("pf_4")]
 position = Vector2(192, 460)
@@ -210,11 +210,11 @@ z_index = 0
 script = ExtResource("lore")
 npc_id = "rimwatch_camp_directory_sign"
 dialogue_id = "rimwatch_camp_directory_sign"
-npc_name = "RIMWATCH CAMP SIGN"
+npc_name = "CAMP CRETACEA SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["RIMWATCH CAMP — Caldera Rim Endgame Hub • Battle Tower & Tournament."] }
+dialogue_by_act = { 1: ["CAMP CRETACEA — Caldera Rim Endgame Hub • Battle Tower & Tournament."] }
 
 [node name="RimwatchCampResearchBoard" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(528, 268)
@@ -239,7 +239,7 @@ character_role_hint = "relic_appraiser"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Welcome to Rimwatch Camp! Challenge the Battle Tower, enter the Tournament Tent, or march north to Geyserwind Hall!"] }
+dialogue_by_act = { 1: ["Welcome to Camp Cretacea! Challenge the Battle Tower, enter the Tournament Tent, or march north to the Steamworks!"] }
 
 [node name="RimwatchScout" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(496, 336)
@@ -252,7 +252,7 @@ character_role_hint = "ranger"
 prop_style = "npc"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["West down Caldera Ridge Pass is a swift backtracking shortcut straight back to Ashcradle!"] }
+dialogue_by_act = { 1: ["West down Caldera Ridge Pass is a swift backtracking shortcut straight back to Kilnwick!"] }
 
 [node name="Ambient_Pyrodon" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(476, 384)
@@ -285,7 +285,7 @@ script = ExtResource("gate")
 gate_id = "rimwatch_geyserwind_8_emblem_gate"
 required_flag = ""
 required_trials_count = 8
-blocked_message = "Halt! The Accord League Gate to Geyserwind Hall requires all 8 Apex Emblems!"
+blocked_message = "Halt! The Accord League Gate to the Steamworks requires all 8 Apex Emblems!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/GeyserwindLeague8EmblemGate"]
 shape = SubResource("Rect_Gate_League")
@@ -300,8 +300,8 @@ npc_name = "League Inspector Hal"
 character_role_hint = "ranger"
 prop_style = "npc"
 enable_ambient_bark = false
-flag_override_dialogue = { "epoch_citadel_unlocked": ["All eight Apex Emblems verified—including Warden Draka's Apex Crest! Step proudly up the Imperial Colonnade into Geyserwind Hall!"], "is_prime_sovereign": ["Prime Sovereign! The Accord Gate stands permanently open in your honor—Geyserwind Hall welcomes your return anytime!"] }
-dialogue_by_act = { 1: ["Hold it, challenger! Only trainers carrying all 8 Kindle Isles Apex Emblems may ascend to Geyserwind Hall and face the Epoch Council!"], 2: ["Earn all 8 Apex Emblems—ending with Warden Draka in Drakeperch—then present them here at the Accord League Gate!"], 3: ["Check your emblems! Once you hold all 8 Apex Emblems, this Accord Gate unlocks straight into Geyserwind Hall!"] }
+flag_override_dialogue = { "epoch_citadel_unlocked": ["All eight Apex Emblems verified—including Warden Ramona's Apex Crest! Step proudly up the Imperial Colonnade into the Steamworks!"], "is_prime_sovereign": ["Epoch Champion! The Accord Gate stands permanently open in your honor—Steamworks welcomes your return anytime!"] }
+dialogue_by_act = { 1: ["Hold it, challenger! Only trainers carrying all 8 Kindle Isles Apex Emblems may ascend to the Steamworks and face the Epoch Council!"], 2: ["Earn all 8 Apex Emblems—ending with Warden Ramona in Pteros Peak—then present them here at the Accord League Gate!"], 3: ["Check your emblems! Once you hold all 8 Apex Emblems, this Accord Gate unlocks straight into the Steamworks!"] }
 
 [node name="RivalVexRimwatchDuel" type="Area2D" parent="YSortEntities"]
 position = Vector2(416, 140)
