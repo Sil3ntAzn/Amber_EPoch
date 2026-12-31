@@ -156,6 +156,8 @@ func _count_regular_map_spawns() -> int:
 
 
 func populate_initial_spawns() -> void:
+	# Reserve one visible encounter on arrival while the survey has local gaps.
+	var survey_lead := OperationSynapseManager.get_current_act() >= 1
 	var map_cap := MAX_REGULAR_SPAWNS_PER_MAP + (2 if (GameState != null and GameState.is_amber_lure_active()) else 0)
 	for hz in encounter_zones:
 		if not is_instance_valid(hz):
@@ -167,7 +169,9 @@ func populate_initial_spawns() -> void:
 		for _i in range(maxi(0, target_cnt - existing)):
 			if _count_regular_map_spawns() >= map_cap:
 				break
-			_spawn_random_creature_in_zone(hz, false)
+			_spawn_random_creature_in_zone(hz, false, false, survey_lead)
+			if not hz.use_postgame_encounters:
+				survey_lead = false
 
 
 func _on_mass_outbreak_changed(outbreak: Dictionary, _announcement: String) -> void:
@@ -455,7 +459,7 @@ func can_spawn_random_wild_alpha(hab_id: String = "", ignore_cooldown_for_debug:
 	return true
 
 
-func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool = false, force_alpha: bool = false) -> OverworldWildCreature:
+func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool = false, force_alpha: bool = false, survey_lead: bool = false) -> OverworldWildCreature:
 	if zone_ref == null or zone_ref.ysort_entities == null or not is_instance_valid(hz):
 		return null
 	var rect: Rect2 = _zone_rects.get(hz.get_instance_id(), _compute_zone_rect(hz)) as Rect2
@@ -470,6 +474,8 @@ func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool 
 	var combo_exp: float = CatchComboManager.get_exp_multiplier()
 
 	var enc: Dictionary = {}
+	if survey_lead and not hz.use_postgame_encounters:
+		enc = HabitatEncounterTables.roll_synapse_anomaly_encounter(_pool_id(hab_id), GameState.BASE_SHINY_ODDS, force_shiny, -1.0, true)
 	# Rare Route Spawn unlock (Catch Combo 21+ OR Amber Lure rare boost)
 	var rare_chance: float = (0.28 if combo_rare else 0.0) + (0.22 if lure_on else 0.0)
 	if enc.is_empty() and (not hz.use_postgame_encounters) and rare_chance > 0.0 and randf() < rare_chance:

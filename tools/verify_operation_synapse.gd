@@ -190,12 +190,15 @@ func _run_all() -> void:
 	var first_contact := {"mode": "wild", "encounter": preview}
 	OperationSynapseManager.register_wild_contact(first_contact)
 	_check(first_contact.get("expansion") == "operation_synapse" and OperationSynapseManager.get_current_act() == 2, "Contact advances the field survey and enables biomass drops")
+	var lead := HabitatEncounterTables.roll_synapse_anomaly_encounter("cycad_trail", 4096, false, -1.0, true)
+	_check(not lead.is_empty() and lead.species_id != preview.species_id and OperationSynapseManager.get_registered_swarm_count() == 1, "Visible survey lead offers an unseen local form without crediting it")
 	for s in sample_10:
 		if OperationSynapseManager.get_registered_swarm_count() >= 10:
 			break
 		GameState.mark_species_caught(s, false, false)
 	_check(OperationSynapseManager.get_registered_swarm_count() == 10 and OperationSynapseManager.can_synthesize_dampener(), "Registering 10 Swarm bio-forms enables Synapse Dampener synthesis")
 
+	_check(HabitatEncounterTables.roll_synapse_anomaly_encounter("mossy_gorge", 4096, false, -1.0, true).is_empty(), "No reserved encounter after the survey target")
 	# Test Chrono-Rift gate BEFORE Synapse Dampener -> blocked!
 	var rift_ps := load("res://scenes/landmarks/BasaltChasmChronoRift.tscn") as PackedScene
 	var rift := rift_ps.instantiate() as BasaltChasmChronoRift
@@ -213,6 +216,12 @@ func _run_all() -> void:
 
 	# Act III: Enter Chrono-Rift & sever all 3 Synapse Spires -> unlock Rift Heart & #093 Swarmlord (Lv. 85)
 	_check(rift.try_enter_inner_chambers(), "Synapse Dampener grants access to BasaltChasmChronoRift inner chambers")
+	var haven := preload("res://scenes/overworld/basalt_haven.tscn").instantiate()
+	var landing := haven.get_node_or_null("SpawnMarkers/" + rift.EXIT_SPAWN_ID) as Marker2D
+	_check(landing != null and landing.position.distance_to(Vector2(108, 212)) < 64, "Leave the Rift near its entrance")
+	haven.free()
+	var venues := preload("res://scripts/hd2d/battle_venue.gd")
+	_check(venues.choose({"return_scene_path": "res://scenes/landmarks/BasaltChasmChronoRift.tscn"}, "")[0] == "rift_heart" and venues.choose({"expansion": "operation_synapse"}, "caldera_flats")[0] == "caldera", "Survey encounters stay local and spire battles keep the Rift floor")
 	await _capture_png("res://_visual_check/synapse_gauntlet.png")
 	_check(not rift.trigger_swarmlord_boss().ok, "Rift Heart cannot be challenged early")
 	if is_instance_valid(rift.dialogue_box):

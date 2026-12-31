@@ -714,6 +714,14 @@ func _text(at: Vector2, value: String, color: Color, width: float, pt := 10) -> 
 	draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, width, pt, color)
 
 
+func _fit_label(label: String, width: float) -> String:
+	if font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x <= width:
+		return label
+	while label.length() > 1 and font.get_string_size(label + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > width:
+		label = label.left(-1)
+	return label + "…"
+
+
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 384, 240), Color(0.02, 0.04, 0.08, 0.65))
 	draw_rect(Rect2(10, 10, 364, 220), INK)
@@ -722,7 +730,14 @@ func _draw() -> void:
 	var location_name := zone.display_name.strip_edges()
 	if location_name.is_empty():
 		location_name = str(OverworldManager.get_map_node(origin).get("display_name", origin.capitalize()))
-	_text(Vector2(24, 34), "FIELD KIT   /   " + ("NAUTILUS" if page == "reef" else location_name.to_upper()), GOLD, 256, 12)
+	var place := "NAUTILUS" if page == "reef" else location_name.to_upper()
+	var heading := "FIELD KIT   /   " + place
+	# Keep both halves of a long map name clear of the emblem count.
+	if font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 242:
+		_text(Vector2(24, 25), "FIELD KIT", MINT, 242, 9)
+		_text(Vector2(24, 38), _fit_label(place, 242), GOLD, 242)
+	else:
+		_text(Vector2(24, 34), heading, GOLD, 242, 12)
 	_text(Vector2(275, 33), "%d / 8  EMBLEMS" % GameState.get_cleared_trials_count(), MINT, 92)
 	if not transit.is_empty():
 		_draw_transit()
@@ -733,11 +748,7 @@ func _draw() -> void:
 	for i in range(_scroll(), mini(rows.size(), _scroll() + VISIBLE_ROWS)):
 		var y := 54 + ROW_HEIGHT * (i - _scroll())
 		draw_rect(Rect2(21, y, 158, ROW_HEIGHT - 2), GOLD if index == i else Color("#203444"))
-		var label := str(rows[i][1])
-		if font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > 145:
-			while label.length() > 1 and font.get_string_size(label + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > 145:
-				label = label.left(-1)
-			label += "…"
+		var label := _fit_label(str(rows[i][1]), 145)
 		_text(Vector2(28, y+12), label, INK if i == index else PALE, 147)
 	if rows.is_empty():
 		_text(Vector2(27, 76), "See field notes" if page in ["cup", "pupils", "journal"] else "No departures", GOLD, 146)

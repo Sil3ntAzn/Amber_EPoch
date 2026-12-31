@@ -19,6 +19,8 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 	if League.SEATS.has(key):
 		var seat: Dictionary = League.SEATS[key]
 		return ["league_" + key, seat.theme, seat.light]
+	if zone == "basalt_chasm_chrono_rift" or str(ctx.get("return_scene_path", "")).ends_with("/BasaltChasmChronoRift.tscn"):
+		return ["rift_heart", "kpg_crater", "NIGHT_ECLIPSE"]
 	if ctx.get("legendary_species_id") == "quetzalquaza":
 		return GYMS[8]
 	var id := str(ctx.get("trainer_id", ""))
@@ -49,6 +51,9 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 
 static func dress(root: Node3D, venue: String) -> void:
 	if venue.is_empty():
+		return
+	if venue == "rift_heart":
+		_dress_rift(root)
 		return
 	if venue.begins_with("league_"):
 		var key := venue.trim_prefix("league_")
@@ -111,3 +116,32 @@ static func dress(root: Node3D, venue: String) -> void:
 		HD2DEnvironment.add_box(root, Vector3(15, 0.085, 0.08), Vector3(0, 2.98, -9.08), blue if venue == "skyrail" else gold, false)
 	elif venue in ["quarry", "summit", "caldera"]:
 		root.add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(0, 0, -10.8), 5.6, 3.5))
+
+
+static func _rift_material(path: String, tint := Color.WHITE) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = HD2DEnvironment.load_pixel_tex(path)
+	mat.albedo_color = tint
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.disable_fog = true
+	return mat
+
+
+static func _dress_rift(root: Node3D) -> void:
+	# Continue the chamber's altar across the camera cut into combat.
+	var sky := _rift_material(BasaltChasmChronoRift.BG_RIFT_PATH, Color("#ADA2CC"))
+	var altar := _rift_material(BasaltChasmChronoRift.ALTAR_RIFT_PATH, Color("#9B90AB"))
+	var spire := _rift_material(BasaltChasmChronoRift.MONOLITH_PROP_PATH)
+	HD2DEnvironment.add_quad_screen(root, Vector2(28, 15.75), Vector3(0, -2.5, -9.4), sky)
+	HD2DEnvironment.add_quad_screen(root, Vector2(14, 14), Vector3(0, 0.063, 0), altar, Vector3(-90, 0, 0))
+	for side in [-1.0, 1.0]:
+		for i in 3:
+			var height := 2.5 + 0.85 * i
+			var p := Vector3(side * (4.4 + 1.64 * i), height * 0.5, -7.5 + 0.52 * i)
+			if spire.albedo_texture == null:
+				break
+			var ratio := spire.albedo_texture.get_size().aspect()
+			HD2DEnvironment.add_quad_screen(root, Vector2(height * ratio, height), p, spire)
+		HD2DEnvironment.add_omni_glow(root, Vector3(side * 4.8, 2.1, -5.8), Color("#B065FF"), 1.4, 5.6)

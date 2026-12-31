@@ -17,7 +17,7 @@ signal spire_severed(spire_id: String, severed_count: int)
 signal swarmlord_encounter_triggered(payload: Dictionary)
 
 const EXIT_SCENE_PATH: String = "res://scenes/overworld/basalt_haven.tscn"
-const EXIT_SPAWN_ID: String = "FromPlayerHouse"
+const EXIT_SPAWN_ID: String = "FromBasaltChasm"
 
 const BG_RIFT_PATH: String = "res://assets/tiles/legendary_domains/bg_basalt_chasm_rift.png"
 const ALTAR_RIFT_PATH: String = "res://assets/tiles/legendary_domains/altar_basalt_chasm_rift.png"

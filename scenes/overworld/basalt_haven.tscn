@@ -66,6 +66,9 @@ effect_area_size = Vector2(704, 512)
 [node name="BasaltHavenSpawn" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(352, 296)
 
+[node name="FromBasaltChasm" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(160, 192)
+
 [node name="FromPlayerHouse" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(176, 434)
 
