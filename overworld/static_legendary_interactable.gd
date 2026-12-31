@@ -215,6 +215,14 @@ func interact(player_node: Node = null) -> Dictionary:
 		sealed_inscription_shown.emit(encounter_data)
 		return { "ok": false, "reason": "missing_key_item", "required_key_item": str(encounter_data.get("required_key_item")) }
 
+	# This is also the sole interaction target when mounted on a sanctuary pedestal.
+	if is_instance_valid(owner_chamber) and owner_chamber.has_method("can_access_sanctuary"):
+		var access: Dictionary = owner_chamber.call("can_access_sanctuary")
+		if not access.get("allowed",false):
+			_show_carved_bronze_inscription("SEALED PASSAGE", str(access.reason), Color("#F4A236"))
+			sealed_inscription_shown.emit(encounter_data)
+			return {"ok":false, "reason":"locked", "access":access}
+
 	# Ask before rolling the encounter. Declining must not cost a roll or a save.
 	if perform_scene_change and player_node is OverworldPlayer:
 		var highest := 0

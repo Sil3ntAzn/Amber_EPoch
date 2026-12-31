@@ -165,6 +165,7 @@ func _ready() -> void:
 	if not GameState.legendary_state_changed.is_connected(_on_legendary_state_changed):
 		GameState.legendary_state_changed.connect(_on_legendary_state_changed)
 	_mount_hd2d_shrine_stage()
+	_shape_approach()
 	_mount_encounter_director_and_interactable()
 	refresh_sanctuary_state()
 	evaluate_soft_reset_deja_vu()
@@ -338,6 +339,53 @@ func _mount_hd2d_shrine_stage() -> void:
 	)
 
 
+# Each side of the walk is a chain of convex rock faces. Both simulation and
+# rendering use the surveyed banks, including the return to the south exit.
+func _shape_approach() -> void:
+	var form := hd2d_shrine_stage.terrain
+	var ledges := StaticBody2D.new()
+	ledges.name = "ApproachBanks"
+	ledges.collision_layer = 2
+	ledges.collision_mask = 0
+	entities_layer.add_child(ledges)
+	var rows: Array[Vector3] = form.road.duplicate()
+	rows.push_front(Vector3(-2,2,8))
+	rows.append(Vector3(-2.6,2.6,-0.3))
+	rows.append(Vector3(-2.6,2.6,-1.3))
+	for i in range(1,rows.size()):
+		var a := rows[i-1]
+		var b := rows[i]
+		for side in 2:
+			var outside := -10.0 if side == 0 else 10.0
+			var wall := CollisionPolygon2D.new()
+			wall.polygon = PackedVector2Array([Vector2(a[side],a.z),Vector2(b[side],b.z),
+				Vector2(outside,b.z),Vector2(outside,a.z)])
+			wall.scale = Vector2(24,24)
+			wall.position.y = -31.2
+			ledges.add_child(wall)
+	_add_wall_segment(ledges, Rect2(-190,-165,380,105))
+	var tablet := Vector3(-1.75,0.66,0.0)
+	var sprite := Sprite3D.new()
+	sprite.name = "WatcherStele"
+	sprite.texture = preload("res://assets/tiles/legendary_domains/prop_faraway_moss_tablet.png")
+	sprite.position = tablet + Vector3.UP*0.55
+	sprite.pixel_size = 1.1/sprite.texture.get_height()
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	hd2d_shrine_stage.add_child(sprite)
+	deja_vu_stele_node.position = Vector2(-42,-31)
+	var twin := entities_layer.get_node_or_null("GagNPC_MirrorDoppelganger") as Node2D
+	if twin != null:
+		var reflection := HD2DSpriteBillboard.new()
+		reflection.set_character_role(OverworldPlayer.resolve_active_player_role(false), 1.16)
+		reflection.position = Vector3(twin.position.x/24.0,0.68,twin.position.y/24.0+1.3)
+		reflection.set_facing_dir(Vector2.DOWN)
+		hd2d_shrine_stage.add_child(reflection)
+	if is_instance_valid(player):
+		var edges := form.banks(player.position.y/24.0 + 1.3)
+		if player.position.x < edges.x*24 or player.position.x > edges.y*24 or player.position.y < -54:
+			player.position = entry_spawn.position
+
+
 func _start_shrine_audio() -> void:
 	if AudioManager == null:
 		return
@@ -371,7 +419,7 @@ func _populate_preset_contents() -> void:
 	ambient_particles.z_index = 4
 	add_child(ambient_particles)
 
-	# 2. Authoritative 2D Interactable Pedestal Collider (aligned to the 3D Aged-Bronze Relic Pedestal!)
+	# The fallback artwork shares its origin with the single encounter collider.
 	pedestal_node = _SanctuaryPedestal.new()
 	pedestal_node.name = "SanctuaryPedestal"
 	pedestal_node.owner_chamber = self
@@ -534,7 +582,7 @@ func _mount_encounter_director_and_interactable() -> void:
 	if StaticInteractableScene != null and is_instance_valid(entities_layer):
 		static_interactable = StaticInteractableScene.instantiate()
 		static_interactable.name = "StaticLegendaryInteractable"
-		static_interactable.position = Vector2(0.0, -34.0)
+		static_interactable.position = pedestal_node.position
 		entities_layer.add_child(static_interactable)
 		if static_interactable.has_method("configure"):
 			static_interactable.call("configure", encounter_data, self, hd2d_shrine_stage, is_instance_valid(hd2d_shrine_stage))
@@ -1047,7 +1095,7 @@ func _show_notice(title: String, body: String, border: Color) -> void:
 # Authoritative 2D Pedestal Interactable (synced 1:1 to 3D Aged-Bronze Pedestal)
 # ==============================================================================
 
-class _SanctuaryPedestal extends StaticBody2D:
+class _SanctuaryPedestal extends Node2D:
 	var owner_chamber: LegendarySanctuaryChamber = null
 	var accent_color: Color = Color(0.78, 0.44, 1.0)
 	var secondary_color: Color = Color(0.24, 0.96, 1.0)
@@ -1057,29 +1105,12 @@ class _SanctuaryPedestal extends StaticBody2D:
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		add_to_group("interactables")
-		var col := CollisionShape2D.new()
-		var shape := RectangleShape2D.new()
-		shape.size = Vector2(36.0, 20.0)
-		col.shape = shape
-		add_child(col)
-
-	func get_interact_prompt() -> String:
-		if not boss_present:
-			return "EXAMINE ANCIENT ALTAR"
-		if access_locked:
-			return "INSPECT SEALED RELIC PEDESTAL"
-		return "AWAKEN ANCIENT LEGENDARY"
 
 	func _process(delta: float) -> void:
 		_t += delta
 		if owner_chamber != null and is_instance_valid(owner_chamber.boss_sprite_node) and boss_present:
 			owner_chamber.boss_sprite_node.position.y = -24.0 + sin(_t * 3.2) * 3.0
 		queue_redraw()
-
-	func interact(player_node: OverworldPlayer = null) -> void:
-		if owner_chamber != null:
-			owner_chamber.trigger_sanctuary_encounter(player_node)
 
 	func _draw() -> void:
 		if owner_chamber != null and is_instance_valid(owner_chamber.hd2d_shrine_stage):

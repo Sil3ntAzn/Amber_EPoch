@@ -1167,13 +1167,13 @@ func spawn_interior_gags(interior: BuildingInterior) -> void:
 	var preset := interior.interior_preset.strip_edges().to_lower()
 	var sc_path := str(interior.scene_file_path).to_lower()
 	# Camp Cretacea Interior / Workshop -> Cursed Fusion Fan Club collector!
-	if preset == "residence_workshop" or sc_path.contains("rimwatch"):
+	if preset == "residence_workshop" and interior._resolve_active_building_id() == "tideglass_paleo_fan_club":
 		_spawn_gag_npc(interior.entities_layer, "GagNPC_CursedFusionClubInterior", "cursed_fusion_fan_club",
-			"CLUB PRESIDENT ORLO", "splicer_geek", Vector2(-64.0, -18.0))
+			"CLUB PRESIDENT ORLO", "splicer_geek", Vector2(-33, -3))
 	# Post-Game Misty Ruin / Sanctuary Distortion Spire / Apex Observatory -> Silent Mirror-Match Doppelganger
 	if sc_path.contains("sanctuary_distortion_spire") or sc_path.contains("apex_observatory"):
 		_spawn_gag_npc(interior.entities_layer, "GagNPC_MirrorDoppelganger", "mirror_match_doppelganger",
-			"???", "player_male", Vector2(68.0, 14.0))
+			"???", "player_male", Vector2(24,-30) if sc_path.contains("sanctuary_distortion_spire") else Vector2(68,14))
 
 
 func _spawn_gag_npc(parent: Node2D, node_name: String, gag_id: String, speaker: String, role: String, pos: Vector2) -> Node2D:
@@ -1184,6 +1184,7 @@ func _spawn_gag_npc(parent: Node2D, node_name: String, gag_id: String, speaker: 
 	npc.gag_id = gag_id
 	npc.speaker_name = speaker
 	npc.sprite_role = role
+	npc.set_meta("character_role",role)
 	npc.position = pos
 	parent.add_child(npc)
 	return npc

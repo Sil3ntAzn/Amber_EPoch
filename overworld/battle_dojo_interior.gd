@@ -48,6 +48,8 @@ func _populate_preset_contents() -> void:
 	var master := _DojoMasterNPC.new()
 	master.name = "DojoMasterKenji"
 	master.pixel_font = pixel_font
+	var plan := ServicePlan.school(_resolve_active_building_id())
+	_build_local_display(props_root, plan)
 	master.position = Vector2(0.0, -70.0)
 	master.set_meta("character_role", "dojo_master")
 	master.set_meta("base_facing", Vector2.DOWN)
@@ -61,7 +63,7 @@ func _populate_preset_contents() -> void:
 			"name": "DojoApprenticeRen",
 			"title": "APPRENTICE REN",
 			"role": "rowan",
-			"pos": Vector2(-88.0, 18.0),
+			"pos": plan.ren,
 			"facing": Vector2.RIGHT,
 			"lines": PackedStringArray([
 				"Master Kenji drilled us on 0.5s Manual Parries all morning — nail the timing on impact and your Guard resets instantly!",
@@ -72,7 +74,7 @@ func _populate_preset_contents() -> void:
 			"name": "DojoApprenticeKira",
 			"title": "APPRENTICE KIRA",
 			"role": "scout_female",
-			"pos": Vector2(88.0, 18.0),
+			"pos": plan.kira,
 			"facing": Vector2.LEFT,
 			"lines": PackedStringArray([
 				"Check the Tactical Chalkboard on the west wall! Pairing EV drills with Amber-Strain Pokérus doubles stat growth!",
@@ -99,7 +101,7 @@ func _populate_preset_contents() -> void:
 	p1.display_name = "Sparring Velorix"
 	p1.behavior = "sniff"
 	p1.sprite_height_m = 0.92
-	p1.position = Vector2(-68.0, 38.0)
+	p1.position = plan.first
 	p1.flavor_lines = PackedStringArray([
 		"Apprentice Ren's Velorix bounces on its toes beside the tatami mat, eager for the next sparring bell!",
 	])
@@ -113,7 +115,7 @@ func _populate_preset_contents() -> void:
 	p2.behavior = "sniff"
 	p2.sprite_height_m = 0.88
 	p2.facing_flip_h = true
-	p2.position = Vector2(68.0, 38.0)
+	p2.position = plan.second
 	p2.flavor_lines = PackedStringArray([
 		"Apprentice Kira's Finnyx splashes a crisp mist arc across its whiskers, staying cool between drills!",
 	])
@@ -204,6 +206,7 @@ func _setup_hd2d_interior_diorama(_room_kind_arg: String = "") -> void:
 	add_child(_trial_hd2d_stage)
 	_trial_hd2d_stage.setup_room("battle_dojo", player, null, {
 		"follower": follower,
+		"residence_id": _resolve_active_building_id(),
 		"assistants": apprentice_npcs,
 		"ambient_creatures": partner_creatures,
 	})

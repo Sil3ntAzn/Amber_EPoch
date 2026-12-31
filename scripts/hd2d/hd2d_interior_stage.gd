@@ -10,6 +10,7 @@ extends Node3D
 
 const PX_TO_M: float = 1.0 / 32.0
 const ORIGIN_2D: Vector2 = Vector2(192.0, 144.0)
+const ServicePlan = preload("res://scripts/hd2d/service_plan.gd")
 const ResidencePlan = preload("res://scripts/hd2d/residence_plan.gd")
 const ExtendedRooms = preload("res://scripts/hd2d/hd2d_extended_rooms.gd")
 const GymArenas = preload("res://scripts/hd2d/hd2d_gym_arenas.gd")
@@ -347,7 +348,7 @@ func setup_room(
 		if not nurse_billboard.set_character_role("nurse", 1.44):
 			if not nurse_billboard.set_character_role("lab_assistant_f", 1.44):
 				nurse_billboard.set_character_role("mom", 1.44)
-		nurse_billboard.position = Vector3(0.0, 0.44, -1.48)
+		nurse_billboard.position = Vector3(0.0, 0.44, -1.48) + _map_2d_to_3d(ServicePlan.clinic(_residence_id).shift)
 		nurse_billboard.set_facing_dir(Vector2.DOWN)
 		add_child(nurse_billboard)
 
@@ -366,9 +367,9 @@ func setup_room(
 				clerk_billboard.set_character_role("lab_assistant_m", 1.40)
 		var cp := _map_2d_to_3d(_clerk_2d.position)
 		if kind == "med_bay":
-			# Left-Wing Move Relearner & Name Rater Specialist stands behind the carved walnut codex desk facing right (+X)
-			clerk_billboard.position = Vector3(cp.x - 0.68, 0.36, cp.z - 0.04)
-			clerk_billboard.set_facing_dir(Vector2.RIGHT)
+			# The tutor stands behind the desk, facing the aisle.
+			clerk_billboard.position = Vector3(cp.x + signf(cp.x)*0.68, 0.36, cp.z - 0.04)
+			clerk_billboard.set_facing_dir(Vector2.RIGHT if cp.x<0 else Vector2.LEFT)
 		elif kind == "tech_mart":
 			clerk_billboard.position = Vector3(cp.x, 0.24, cp.z - 0.44)
 			clerk_billboard.set_facing_dir(Vector2.DOWN)
@@ -2908,7 +2909,19 @@ func _district_finish(base: Color, wall: bool = false) -> Color:
 	return base.lerp(tint, 0.70 if wall else 0.55)
 
 
+func _fixture(section: String, shift: Vector2) -> Node3D:
+	var group := Node3D.new()
+	group.name = section
+	group.position = Vector3(shift.x, 0, shift.y) * PX_TO_M
+	add_child(group)
+	return group
+
+
 func _build_med_bay_diorama() -> void:
+	var plan := ServicePlan.clinic(_residence_id)
+	_build_bay(plan.divider, plan.dye, plan.focus, plan.display)
+	var reception := _fixture("Reception", plan.shift)
+	var waiting := _fixture("Waiting", plan.bench - Vector2(76,22))
 	## Cozy Pokémon Center × Paleo-Tech HD-2D Amber-Core Med-Bay 1F:
 	##  - Warm sandstone & cedar floor with circular Amber-Core / Poké-Ball rug leading from entrance to counter
 	##  - North-Center: Curved beveled horseshoe reception desk with recessed glowing amber-coral cross/crest,
@@ -2946,12 +2959,13 @@ func _build_med_bay_diorama() -> void:
 	window_sun.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	var pendant_glow := HD2DEnvironment.make_emissive_mat(Color(1.0, 0.84, 0.48), 1.30)
 
+	_finish_wing(plan,4.46,3.04,cedar_dark,brass_mat)
 	# 1. Floor, Circular Amber-Core Rug Inlay & Entrance Welcome Mat
 	HD2DEnvironment.add_box(self, Vector3(9.4, 0.24, 6.8), Vector3(0.0, -0.12, 0.0), floor_tile)
 	HD2DEnvironment.add_box(self, Vector3(9.5, 0.04, 0.22), Vector3(0.0, 0.02, -3.15), floor_trim, false)
 
 	# Crisp Woven Pokéball Medallion Floor Rug right in center of Med-Bay!
-	HD2DFurnitureKit.make_hd2d_flat_rug(self, "rug_pokeball_woven.png", Vector3(0.0, 0.022, 0.72), Vector2(2.85, 2.85), "MedBayCenterPokeballRug")
+	HD2DFurnitureKit.make_hd2d_flat_rug(self, "rug_pokeball_woven.png", Vector3(0.0, 0.022, 0.86), Vector2(2.03, 2.03), "MedBayCenterPokeballRug")
 
 	var mat_mi := MeshInstance3D.new()
 	var mat_qm := QuadMesh.new()
@@ -3065,7 +3079,7 @@ func _build_med_bay_diorama() -> void:
 		var seg_root := Node3D.new()
 		seg_root.position = Vector3(arc_center.x + sin(rad) * arc_radius, 0.0, arc_center.z + cos(rad) * arc_radius)
 		seg_root.rotation_degrees.y = ang_deg
-		add_child(seg_root)
+		reception.add_child(seg_root)
 		# Dark cedar recessed toe-kick
 		HD2DEnvironment.add_box(seg_root, Vector3(0.76, 0.14, 0.42), Vector3(0.0, 0.07, -0.02), cedar_dark)
 		# Warm sandstone front curved body
@@ -3090,7 +3104,7 @@ func _build_med_bay_diorama() -> void:
 		drum.position = Vector3(sx, 0.41, sz)
 		drum.material_override = stone_counter
 		drum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		add_child(drum)
+		reception.add_child(drum)
 		var cap := MeshInstance3D.new()
 		var ccyl := CylinderMesh.new()
 		ccyl.top_radius = 0.305
@@ -3100,14 +3114,14 @@ func _build_med_bay_diorama() -> void:
 		cap.mesh = ccyl
 		cap.position = Vector3(sx, 0.86, sz)
 		cap.material_override = cedar_dark
-		add_child(cap)
+		reception.add_child(cap)
 	# Recessed glowing Amber-Coral Cross/Crest Emblem centered on the front face of the curved desk!
 	var crest_z := arc_center.z + arc_radius + 0.245
-	HD2DEnvironment.add_box(self, Vector3(0.54, 0.48, 0.05), Vector3(0.0, 0.44, crest_z), brass_mat)
-	HD2DEnvironment.add_box(self, Vector3(0.46, 0.40, 0.055), Vector3(0.0, 0.44, crest_z + 0.01), obsidian_recess)
-	HD2DEnvironment.add_box(self, Vector3(0.11, 0.30, 0.06), Vector3(0.0, 0.44, crest_z + 0.02), cross_emissive, false)
-	HD2DEnvironment.add_box(self, Vector3(0.30, 0.11, 0.06), Vector3(0.0, 0.44, crest_z + 0.02), cross_emissive, false)
-	HD2DEnvironment.add_omni_glow(self, Vector3(0.0, 0.48, crest_z + 0.30), Color("#F0764E"), 0.42, 2.2)
+	HD2DEnvironment.add_box(reception, Vector3(0.54, 0.48, 0.05), Vector3(0.0, 0.44, crest_z), brass_mat)
+	HD2DEnvironment.add_box(reception, Vector3(0.46, 0.40, 0.055), Vector3(0.0, 0.44, crest_z + 0.01), obsidian_recess)
+	HD2DEnvironment.add_box(reception, Vector3(0.11, 0.30, 0.06), Vector3(0.0, 0.44, crest_z + 0.02), cross_emissive, false)
+	HD2DEnvironment.add_box(reception, Vector3(0.30, 0.11, 0.06), Vector3(0.0, 0.44, crest_z + 0.02), cross_emissive, false)
+	HD2DEnvironment.add_omni_glow(reception, Vector3(0.0, 0.48, crest_z + 0.30), Color("#F0764E"), 0.42, 2.2)
 
 	# 3b. REUSABLE 6-SLOT HEALING TRAY (HealingTray.tscn) — starts EMPTY at idle until player heals!
 	var tray_ps := ResourceLoader.load("res://scenes/props/HealingTray.tscn") as PackedScene
@@ -3118,7 +3132,7 @@ func _build_med_bay_diorama() -> void:
 	medbay_healing_tray.name = "MedBayHealingTray"
 	medbay_healing_tray.position = Vector3(-1.56, 0.0, -2.14)
 	medbay_healing_tray.rotation_degrees = Vector3(0.0, 12.0, 0.0)
-	add_child(medbay_healing_tray)
+	reception.add_child(medbay_healing_tray)
 	medbay_healing_tray.clear_tray()
 	# Mirror orb shell nodes into _medbay_heal_slots so existing QA hooks inspect real colored orb nodes
 	_medbay_heal_slots.clear()
@@ -3135,21 +3149,23 @@ func _build_med_bay_diorama() -> void:
 	medbay_healing_tray.bind_secondary_vital_monitor(_medbay_wall_monitor_mat)
 
 	# 4. LEFT WING — MOVE RELEARNER & NAME RATER SPECIALIST DESK (Replaces redundant Tech-Mart counter!)
-	var spec_p := Vector3(-2.75, 0.0, 0.375)
+	var side_desk := _fixture("TutorWing", Vector2.ZERO)
+	side_desk.scale.x = plan.side
+	var spec_p := _map_2d_to_3d(Vector2(-absf(plan.tutor.x),plan.tutor.y))
 	var emerald_trim := HD2DEnvironment.make_velvet_mat(true, Vector3(1.5, 1.5, 1.0))
 	var parchment_mat := StandardMaterial3D.new()
 	parchment_mat.albedo_color = Color("#F5EAD0")
 	parchment_mat.roughness = 0.85
 	var lamp_glow := HD2DEnvironment.make_emissive_mat(Color("#4EE8A8"), 1.35)
 	# Carved walnut & sandstone scholar desk facing +X (completely open overhead so the 2F Stairs shine clearly!)
-	HD2DEnvironment.add_box(self, Vector3(0.62, 0.14, 1.66), Vector3(spec_p.x, 0.07, spec_p.z), cedar_dark)
-	HD2DEnvironment.add_box(self, Vector3(0.68, 0.72, 1.72), Vector3(spec_p.x, 0.48, spec_p.z), stone_counter)
-	HD2DEnvironment.add_box(self, Vector3(0.70, 0.14, 1.74), Vector3(spec_p.x, 0.65, spec_p.z), emerald_trim)
-	HD2DEnvironment.add_box(self, Vector3(0.71, 0.045, 1.75), Vector3(spec_p.x, 0.56, spec_p.z), brass_mat)
-	HD2DEnvironment.add_box(self, Vector3(0.78, 0.09, 1.82), Vector3(spec_p.x, 0.89, spec_p.z), cedar_dark)
+	HD2DEnvironment.add_box(side_desk, Vector3(0.62, 0.14, 1.66), Vector3(spec_p.x, 0.07, spec_p.z), cedar_dark)
+	HD2DEnvironment.add_box(side_desk, Vector3(0.68, 0.72, 1.72), Vector3(spec_p.x, 0.48, spec_p.z), stone_counter)
+	HD2DEnvironment.add_box(side_desk, Vector3(0.70, 0.14, 1.74), Vector3(spec_p.x, 0.65, spec_p.z), emerald_trim)
+	HD2DEnvironment.add_box(side_desk, Vector3(0.71, 0.045, 1.75), Vector3(spec_p.x, 0.56, spec_p.z), brass_mat)
+	HD2DEnvironment.add_box(side_desk, Vector3(0.78, 0.09, 1.82), Vector3(spec_p.x, 0.89, spec_p.z), cedar_dark)
 	# Open Amber Move-Codex Ledger & Brass Feather-Quill Inkwell on counter
-	HD2DEnvironment.add_box(self, Vector3(0.32, 0.04, 0.42), Vector3(spec_p.x + 0.04, 0.955, spec_p.z + 0.16), emerald_trim)
-	HD2DEnvironment.add_box(self, Vector3(0.28, 0.024, 0.38), Vector3(spec_p.x + 0.04, 0.985, spec_p.z + 0.16), parchment_mat, false)
+	HD2DEnvironment.add_box(side_desk, Vector3(0.32, 0.04, 0.42), Vector3(spec_p.x + 0.04, 0.955, spec_p.z + 0.16), emerald_trim)
+	HD2DEnvironment.add_box(side_desk, Vector3(0.28, 0.024, 0.38), Vector3(spec_p.x + 0.04, 0.985, spec_p.z + 0.16), parchment_mat, false)
 	# Vintage Brass & Emerald Glass Banker's Lamp on north end of specialist desk
 	var bl_stem := MeshInstance3D.new()
 	var bl_c := CylinderMesh.new()
@@ -3160,24 +3176,24 @@ func _build_med_bay_diorama() -> void:
 	bl_stem.mesh = bl_c
 	bl_stem.position = Vector3(spec_p.x + 0.02, 1.06, spec_p.z - 0.54)
 	bl_stem.material_override = brass_mat
-	add_child(bl_stem)
-	HD2DEnvironment.add_box(self, Vector3(0.16, 0.09, 0.24), Vector3(spec_p.x + 0.04, 1.20, spec_p.z - 0.54), lamp_glow, false)
+	side_desk.add_child(bl_stem)
+	HD2DEnvironment.add_box(side_desk, Vector3(0.16, 0.09, 0.24), Vector3(spec_p.x + 0.04, 1.20, spec_p.z - 0.54), lamp_glow, false)
 	# Sculpted 3D Move-Tutor Tome Bookshelf along West Wall behind Specialist Maren!
-	HD2DFurnitureKit.build_bookshelf_3d(self, Vector3(-4.24, 0.0, spec_p.z), 1.48, 1.62, 0.54, wainscot_oak, cedar_dark, 0, 90.0)
+	HD2DFurnitureKit.build_bookshelf_3d(side_desk, Vector3(-4.24, 0.0, spec_p.z), 1.48, 1.62, 0.54, wainscot_oak, cedar_dark, 0, 90.0)
 	# Warm cozy reading light illuminating Maren's Move Codex & bookshelf
-	HD2DEnvironment.add_omni_glow(self, Vector3(spec_p.x - 0.36, 1.54, spec_p.z + 0.05), Color(0.82, 1.0, 0.88), 0.78, 3.4)
+	HD2DEnvironment.add_omni_glow(side_desk, Vector3(spec_p.x - 0.36, 1.54, spec_p.z + 0.05), Color(0.82, 1.0, 0.88), 0.78, 3.4)
 
 	# 5. RIGHT WING — SCULPTED HD-2D WALL-MOUNTED POKÉMON PC (flush against North Wall beside Nurse!) + COZY WAITING NOOK
 	_amberbox_pc_mat = _make_amberbox_pc_screen_mat()
 	HD2DFurnitureKit.build_wall_pc_terminal(self, Vector3(2.56, 0.0, -2.56), 0.0, _amberbox_pc_mat)
 
 	# Cozy Waiting Nook on Right Wing (Ornate Woven Tapestry Rug + HD-2D Velvet Waiting Couch + Carved Walnut Coffee Table with Teapot!)
-	HD2DFurnitureKit.make_hd2d_flat_rug(self, "rug_tapestry_ornate.png", Vector3(2.48, 0.020, 0.92), Vector2(2.74, 2.14), "MedBayLoungeTapestryRug")
-	HD2DFurnitureKit.build_lounge_bench(self, Vector3(2.375, 0.0, 0.6875), 1.32, 0.52, 0.0, cedar_dark, cushion_red)
-	HD2DFurnitureKit.build_coffee_table(self, Vector3(2.375, 0.0, 1.48), Vector2(1.02, 0.54), 0.36, floor_trim, cedar_dark)
+	HD2DFurnitureKit.make_hd2d_flat_rug(waiting, "rug_tapestry_ornate.png", Vector3(2.375, 0.020, 0.98), Vector2(1.94, 1.68), "MedBayLoungeTapestryRug")
+	HD2DFurnitureKit.build_lounge_bench(waiting, Vector3(2.375, 0.0, 0.6875), 1.32, 0.52, 0.0, cedar_dark, cushion_red)
+	HD2DFurnitureKit.build_coffee_table(waiting, Vector3(2.375, 0.0, 1.48), Vector2(1.02, 0.54), 0.36, floor_trim, cedar_dark)
 
 	# Sculpted 3D Care Bookshelf along the East Wall beside Waiting Nook
-	HD2DFurnitureKit.build_bookshelf_3d(self, Vector3(4.24, 0.0, -0.25), 1.08, 1.56, 0.54, wainscot_oak, cedar_dark, 0, -90.0)
+	HD2DFurnitureKit.build_bookshelf_3d(self, Vector3(4.24*plan.side, 0.0, -0.25), 1.08, 1.56, 0.54, wainscot_oak, cedar_dark, 0, -90.0*plan.side)
 
 	# Infinite Fusion-Style Med-Bay Town Quest Board mounted cleanly on the East Wall beside AmberBox PC!
 	var qb_mat := StandardMaterial3D.new()
@@ -3528,6 +3544,94 @@ func _spawn_potted_fern_sprite(pos: Vector3, height_m: float = 1.05) -> void:
 	add_child(sp)
 
 
+# Let the work surface and light distinguish a workshop from its living quarters.
+# Heights stay below the woven rugs. The wall pier lands on the end of the screen.
+func _finish_wing(plan: Dictionary, half: float, back: float, wood: Material, metal: Material) -> void:
+	var dye: Color = plan.dye
+	var district := _residence_id.get_slice("_",0)
+	var civic := district in ["drakeperch","worldhearth","citadel","rimwatch","splice"]
+	var technical := district in ["amberlink","sparkcrag","stormcrest","fusion"]
+	var volcanic := district in ["ashcradle","ochrebasin"]
+	var wall_end := signf(plan.divider.get_center().x)
+	var z: float = plan.divider.get_center().y*PX_TO_M
+	var wing_width: float = plan.divider.size.x*PX_TO_M
+	var mid := wall_end*(half-wing_width*0.5)
+	var border := HD2DEnvironment.make_interior_wood_mat(dye.darkened(0.26),Vector3(1.2,2.1,1))
+	var glow := HD2DEnvironment.make_emissive_mat(dye, 0.84 if technical else 0.44)
+	var tex := "lab_center_stone_tile" if technical or civic or volcanic else "house_soft_oak_floor"
+	var inset := HD2DEnvironment.make_pixel_mat("res://assets/interiors/"+tex+".png",dye.lerp(Color.WHITE,0.36),Vector3(2,3,1),0.87,true)
+	HD2DEnvironment.add_box(self,Vector3(wing_width,0.008,back+z),Vector3(mid,0.004,(z-back)*0.5),inset,false)
+	for sign_x: float in [-1,1]:
+		var edge: float = mid + sign_x*(wing_width*0.5-0.04)
+		HD2DEnvironment.add_box(self,Vector3(0.055,0.012,back+z),Vector3(edge,0.006,(z-back)*0.5),metal,false)
+	var pier := Vector3(wall_end*(half-0.055),0,z)
+	HD2DEnvironment.add_box(self,Vector3(0.16,3.0,0.18),pier+Vector3.UP*1.50,wood)
+	for y in [0.82,2.64,2.85]:
+		HD2DEnvironment.add_box(self,Vector3(0.26,0.075,0.23),pier+Vector3.UP*y,metal)
+	# Different north elevations for relay stations, civic halls and timber lodges.
+	if technical:
+		for y in [2.72,2.9]:
+			HD2DEnvironment.add_box(self,Vector3(half*2,0.105,0.14),Vector3(0,y,-back+0.025),border)
+			HD2DEnvironment.add_box(self,Vector3(half*2,0.026,0.15),Vector3(0,y+0.02,-back+0.028),glow,false)
+	elif civic or volcanic:
+		for x in [-half+0.18,half-0.18]:
+			HD2DEnvironment.add_box(self,Vector3(0.26,3.10,0.32),Vector3(x,1.55,-back+0.10),border)
+			for y in [1.14,2.32,2.84]:
+				HD2DEnvironment.add_box(self,Vector3(0.36,0.095,0.40),Vector3(x,y,-back+0.10),metal)
+			var brace := HD2DEnvironment.add_box(self,Vector3(1.24,0.15,0.22),Vector3(x-signf(x)*0.42,2.71,-back+0.20),wood)
+			brace.rotation.z = -signf(x)*0.67
+	else:
+		HD2DEnvironment.add_box(self,Vector3(half*2.0,0.14,0.25),Vector3(0,2.86,-back+0.08),wood)
+		for x in [-half+0.12,half-0.12]:
+			HD2DEnvironment.add_box(self,Vector3(0.18,2.86,0.22),Vector3(x,1.43,-back+0.08),wood)
+			for i in 3:
+				HD2DEnvironment.add_box(self,Vector3(0.76-0.19*i,0.14,0.30),Vector3(x-signf(x)*0.14,2.71-0.13*i,-back+0.10),border)
+	if room_kind == "med_bay":
+		var pad := HD2DEnvironment.make_pixel_mat("res://assets/interiors/lab_center_stone_tile.png", dye.lerp(Color.WHITE,0.55),Vector3(4,2,1),0.72,true)
+		var pos := _map_2d_to_3d(plan.shift) + Vector3(0,0.007,-1.86)
+		HD2DEnvironment.add_box(self,Vector3(4.04,0.014,2.19),pos,pad,false)
+		for x in [-1.99,1.99]:
+			HD2DEnvironment.add_box(self,Vector3(0.05,0.018,2.23),pos+Vector3.RIGHT*x,metal,false)
+		if civic:
+			HD2DFurnitureKit.make_hd2d_flat_rug(self,"rug_grand_crimson_carpet.png",Vector3(0,0.019,0.87),Vector2(2.4,3.48),"CeremonyCarpet")
+		elif technical:
+			for x in [-1.15,1.15]:
+				for i in 6:
+					HD2DEnvironment.add_box(self,Vector3(0.06,0.024,0.30),Vector3(x,0.012,-0.1+i*0.45),glow,false)
+
+
+# A cutaway screen keeps the walkable side of the bay visible from the door.
+func _build_bay(box: Rect2, dye: Color, motif: String, focus: Vector2, radius: float = 1.05) -> void:
+	var p := _map_2d_to_3d(box.get_center())
+	var width := box.size.x * PX_TO_M
+	var oak := HD2DEnvironment.make_interior_wood_mat(dye.darkened(0.61), Vector3(2, 1, 1))
+	var piping := HD2DEnvironment.make_interior_wood_mat(Color("#edbe7e"), Vector3.ONE)
+	var screen := HD2DEnvironment.make_quilt_mat(dye)
+	var light := HD2DEnvironment.make_emissive_mat(dye.lightened(0.34), 1.35)
+	var base := Node3D.new()
+	base.name = "Bay_" + _residence_id
+	add_child(base)
+	base.position = p
+	HD2DEnvironment.add_box(base, Vector3(width, 0.53, 0.13), Vector3(0,0.27,0), screen)
+	for y in [0.07, 0.52]:
+		HD2DEnvironment.add_box(base, Vector3(width, 0.08, 0.2), Vector3(0,y,0), oak)
+		HD2DEnvironment.add_box(base, Vector3(width, 0.018, 0.212), Vector3(0,y+0.023,0), piping, false)
+	var panels := maxi(2,roundi(width / 0.43))
+	for i in range(panels+1):
+		var x := width * (float(i)/panels - 0.5)
+		HD2DEnvironment.add_box(base, Vector3(0.065,0.60,0.19), Vector3(x,0.3,0), oak)
+		if i == 0 or i == panels:
+			for y in [0.58, 0.83]:
+				HD2DEnvironment.add_box(base, Vector3(0.22,0.06,0.22), Vector3(x,y,0), piping)
+			HD2DEnvironment.add_box(base, Vector3(0.145,0.22,0.145), Vector3(x,0.70,0), light, false)
+		else:
+			HD2DEnvironment.add_box(base, Vector3(0.12,0.12,0.04), Vector3(x,0.29,0.10), piping, false).rotation.z = PI/4
+	var stand := _map_2d_to_3d(focus)
+	HD2DFurnitureKit.make_hd2d_flat_rug(self, "rug_tapestry_ornate.png", stand+Vector3.UP*0.032, Vector2(radius+0.22,0.88), "TradeMat")
+	HD2DFurnitureKit.make_hd2d_prop_sprite(self, motif, stand, radius, 1.22, -6, false, Vector2(radius*0.9,0.55), 0.33, "LocalCraft")
+	HD2DEnvironment.add_omni_glow(self, stand + Vector3(0,0.94,0.30), dye, 0.52, 2.15)
+
+
 func _build_residence_diorama() -> void:
 	## Lived-in Warm HD-2D Town Residence / NPC Home with 12 Distinct Pokémon-City Interior Personalities:
 	##  - Core 6: botanist_cottage, fossil_researcher, fisherman_cottage, cartographer_studio, hearth_bakery, trainer_home
@@ -3641,7 +3745,19 @@ func _build_residence_diorama() -> void:
 	var res_full_pal := ExtendedRooms._palette()
 	HD2DEnvironment.add_box(self, Vector3(7.6, 0.24, 5.8), Vector3(0.0, -0.12, 0.0), floor_oak)
 	HD2DEnvironment.add_box(self, Vector3(2.2, 0.018, 1.45), Vector3(2.05, 0.009, -1.96), kitchen_tile, false)
-	if exhibits or station:
+	if plan.has("divider"):
+		var screen: Rect2 = plan.divider
+		if screen.position.x>0 and screen.position.y<0:
+			screen.size.x -= 15
+		_build_bay(screen, plan.dye, plan.focus, plan.display)
+		_finish_wing(plan,3.60,2.63,walnut,brass)
+		var is_runner: bool = absf(plan.rest.x) > 50 and plan.desk.y < 0
+		var size := Vector2(1.28, 3.25) if is_runner else Vector2(2.80, 1.40)
+		var center := Vector3(0, 0, 0.18) if is_runner else Vector3(plan.host.x*0.012, 0, 0.65)
+		ExtendedRooms._add_woven_rug(self, center, size, res_full_pal, plan.rug)
+		var bed_bay := _map_2d_to_3d(plan.rest)
+		HD2DFurnitureKit.make_hd2d_flat_rug(self, "rug_emerald_runner.png", bed_bay+Vector3.UP*0.03, Vector2(1.55,1.05), "RestBay")
+	elif exhibits or station:
 		ExtendedRooms._add_woven_rug(self, Vector3(0, 0, 0.24), Vector2(1.26, 3.68), res_full_pal, "teal")
 	elif plan.rug == "crimson":
 		ExtendedRooms._add_woven_rug(self, Vector3(0, 0, 0.35), Vector2(3.15, 2.05), res_full_pal, "crimson", "res://assets/sprites/furniture_hd2d/rug_tapestry_ornate.png")
@@ -3690,13 +3806,13 @@ func _build_residence_diorama() -> void:
 
 	# 3. Hand-Crafted HD-2D Furnished Props Synced 1:1 with BuildingInterior's Colliders + Simmering Hearth Stove!
 	if exhibits:
-		HD2DFurnitureKit.build_fossil_vitrine(self, Vector3(-2.70, 0, -1.58), 1.68, "CollectionCase")
+		HD2DFurnitureKit.build_fossil_vitrine(self, _map_2d_to_3d(plan.get("shelf", Vector2(-84, -48))), 1.68, "CollectionCase")
 	elif station or _residence_id == "amberlink_radio_tower":
-		HD2DFurnitureKit.build_lab_server_rack(self, Vector3(-2.70, 0, -1.62), 1.80)
+		HD2DFurnitureKit.build_lab_server_rack(self, _map_2d_to_3d(plan.get("shelf", Vector2(-84, -48))), 1.80)
 	elif apothecary:
-		HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_medicine_shelf.png", Vector3(-2.65, 0, -1.55), 1.16, 1.52, -8, false, Vector2(1.02, 0.50), 0.36, "ApothecaryShelf")
+		HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_medicine_shelf.png", _map_2d_to_3d(plan.get("shelf", Vector2(-84, -48))), 1.16, 1.52, -8, false, Vector2(1.02, 0.50), 0.36, "ApothecaryShelf")
 	else:
-		HD2DFurnitureKit.build_bookshelf_3d(self, Vector3(-2.625, 0.0, -1.50), 1.02, 1.54, 0.50, wainscot, walnut, 2, 0.0)
+		HD2DFurnitureKit.build_bookshelf_3d(self, _map_2d_to_3d(plan.get("shelf", Vector2(-84, -48))), 1.02, 1.54, 0.50, wainscot, walnut, 2, 0.0)
 	if office or theme_key in ["fossil_researcher", "cartographer_studio"]:
 		HD2DFurnitureKit.build_bedroom_pc_desk(self, _map_2d_to_3d(plan.desk), 1.15, 0.62)
 	else:
@@ -3713,9 +3829,9 @@ func _build_residence_diorama() -> void:
 	ExtendedRooms._add_wall_sconce(self, Vector3(-3.62, 1.92, 1.25), 90.0, res_full_pal, Color("#FFD074"), true)
 	ExtendedRooms._add_wall_sconce(self, Vector3(3.62, 1.92, 1.55), -90.0, res_full_pal, Color("#FFD074"), true)
 	if _residence_id in ["basalt_cottage_green", "frosthearth_alpine_teahouse", "splice_battle_cafe"]:
-		HD2DFurnitureKit.build_pedestal_cafe_table(self, Vector3(2.125, 0, -0.75), 0.5, 0.66, wainscot, walnut)
+		HD2DFurnitureKit.build_pedestal_cafe_table(self, _map_2d_to_3d(plan.get("gift", Vector2(68, -24))), 0.5, 0.66, wainscot, walnut)
 	else:
-		HD2DFurnitureKit.build_nightstand(self, Vector3(2.125, 0.0, -0.75), 0.58, 0.54, 0.54, wainscot, walnut)
+		HD2DFurnitureKit.build_nightstand(self, _map_2d_to_3d(plan.get("gift", Vector2(68, -24))), 0.58, 0.54, 0.54, wainscot, walnut)
 	if exhibits or apothecary or station:
 		for side in [-1, 1]:
 			HD2DFurnitureKit.build_plush_sofa(self, _map_2d_to_3d(plan.rest) + Vector3(0.42 * side, 0, 0), 0.69, 0.68, 0, walnut, quilt_amber, pillow_cream, 1)
@@ -4075,6 +4191,8 @@ func _build_med_bay_2f_diorama() -> void:
 
 
 func _build_battle_dojo_diorama() -> void:
+	var plan := ServicePlan.school(_residence_id)
+	_build_bay(plan.divider, plan.dye, plan.focus, plan.display)
 	## Authentic Martial & Tactical HD-2D Battle Dojo Training Hall (Octopath × Pokémon Scarlet & Violet):
 	##  1. Center Sparring Mat: Woven pixel-art tatami mat with crisp arena boundary lines & overhead warm lanterns.
 	##  2. Equipment & Study Perimeter: Tactical Chalkboard (Type Triangle + EV/Pokérus charts), carved oak
@@ -4126,25 +4244,19 @@ func _build_battle_dojo_diorama() -> void:
 	mat_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mat_mi)
 
-	# 2. CENTER SPARRING TATAMI MAT (Crisp Pixel-Art Woven Tatami with Arena Lines & Overhead Lanterns!)
-	HD2DEnvironment.add_box(self, Vector3(5.26, 0.035, 3.56), Vector3(0.0, 0.017, 0.12), walnut, false)
-	var tatami_mi := MeshInstance3D.new()
-	var tqm := QuadMesh.new()
-	tqm.size = Vector2(5.04, 3.36)
-	tatami_mi.mesh = tqm
-	tatami_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	tatami_mi.position = Vector3(0.0, 0.038, 0.12)
-	var tmat := StandardMaterial3D.new()
-	var ttex := HD2DEnvironment.load_pixel_tex("res://assets/sprites/furniture_hd2d/rug_dojo_tatami_arena.png")
-	if ttex == null:
-		ttex = HD2DEnvironment.load_pixel_tex("res://assets/interiors/dojo_tatami_mat.png")
-	if ttex != null:
-		tmat.albedo_texture = ttex
-	tmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	tmat.roughness = 0.90
-	tatami_mi.material_override = tmat
-	tatami_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(tatami_mi)
+	# Each school trains in a different formation.
+	var mat := "rug_dojo_tatami_arena.png"
+	if _residence_id == "tideglass_battle_dojo":
+		for sign_x in [-1,1]:
+			HD2DFurnitureKit.make_hd2d_flat_rug(self, mat, Vector3(sign_x * 1.43,0.032,-0.35),Vector2(2.55,2.7),"TideRing")
+	elif _residence_id == "rimwatch_tournament_tent":
+		HD2DFurnitureKit.make_hd2d_flat_rug(self, "rug_pokeball_woven.png", Vector3(0,0.032,0.08),Vector2(4.05,4.05),"FinalRing")
+	else:
+		var angle := -0.22 if _residence_id == "fernhollow_battle_dojo" else 0.22
+		var ring := _fixture("DrillLane", Vector2.ZERO)
+		ring.rotation.y = -angle
+		HD2DEnvironment.add_box(ring, Vector3(5.24,0.035,2.82), Vector3(0,0.017,0), walnut, false)
+		HD2DFurnitureKit.make_hd2d_flat_rug(ring, mat, Vector3(0,0.04,0),Vector2(5.16,2.74),"SparringMat")
 
 	# Warm Hanging Paper-and-Brass Overhead Dojo Lanterns framing the Sparring Mat!
 	for lx in [-1.85, 1.85]:
@@ -4259,6 +4371,9 @@ func _build_battle_dojo_diorama() -> void:
 
 
 func _build_tech_mart_diorama() -> void:
+	var plan := ServicePlan.market(_residence_id)
+	_build_bay(plan.divider, plan.dye, plan.focus, plan.display)
+	var till := _fixture("Till", plan.clerk - Vector2(-56,-30))
 	## Authentic Pokémon Scarlet & Violet × Octopath HD-2D Trading Post / Tech-Mart Interior:
 	##  - Softened honey-oak floor planks, golden-hour curtained windows with warm sunlight shafts,
 	##    baked pixel-art Trading Post Crest plaque (ZERO Label3Ds!), woven welcome mat, and
@@ -4279,6 +4394,7 @@ func _build_tech_mart_diorama() -> void:
 	var slate_board := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color("#1C242C"), Vector3.ONE, 0.86, false)
 	var curt_win := _make_curtained_sunset_window_mat()
 
+	_finish_wing(plan,3.98,2.76,walnut,brass)
 	# 1. Softened Floor, Cutaway Walls, Curtained Sunset Windows & Woven Welcome Mat
 	HD2DEnvironment.add_box(self, Vector3(8.4, 0.24, 6.2), Vector3(0.0, -0.12, 0.0), floor_wood)
 	HD2DEnvironment.add_box(self, Vector3(8.6, 3.25, 0.26), Vector3(0.0, 1.62, -2.95), wall_cream)
@@ -4312,13 +4428,13 @@ func _build_tech_mart_diorama() -> void:
 	add_child(mat_mi)
 
 	# 2. Left Checkout Counter (TechMartClerk at (-56, -30) -> (-1.75, -0.94))
-	HD2DEnvironment.add_box(self, Vector3(2.25, 0.78, 0.56), Vector3(-1.75, 0.39, -0.78), wainscot)
-	HD2DEnvironment.add_box(self, Vector3(2.34, 0.08, 0.64), Vector3(-1.75, 0.82, -0.78), walnut)
-	HD2DEnvironment.add_box(self, Vector3(2.28, 0.12, 0.58), Vector3(-1.75, 0.62, -0.78), teal_trim)
+	HD2DEnvironment.add_box(till, Vector3(2.25, 0.78, 0.56), Vector3(-1.75, 0.39, -0.78), wainscot)
+	HD2DEnvironment.add_box(till, Vector3(2.34, 0.08, 0.64), Vector3(-1.75, 0.82, -0.78), walnut)
+	HD2DEnvironment.add_box(till, Vector3(2.28, 0.12, 0.58), Vector3(-1.75, 0.62, -0.78), teal_trim)
 	# Brass Shop Register & Sculpted Brass Banker's Counter Lamp + Classic Cobalt & Cream Shop Counter Awning!
-	HD2DEnvironment.add_box(self, Vector3(0.36, 0.24, 0.28), Vector3(-1.25, 0.98, -0.78), brass)
+	HD2DEnvironment.add_box(till, Vector3(0.36, 0.24, 0.28), Vector3(-1.25, 0.98, -0.78), brass)
 	var mart_pal := { "walnut": walnut, "brass": brass }
-	ExtendedRooms._add_brass_desk_lamp(self, Vector3(-2.45, 0.86, -0.78), mart_pal, Color("#FFD274"))
+	ExtendedRooms._add_brass_desk_lamp(till, Vector3(-2.45, 0.86, -0.78), mart_pal, Color("#FFD274"))
 	# Slim brass awning stanchions + striped cobalt-and-cream shop canopy framing the checkout clerk!
 	for apx in [-2.78, -0.72]:
 		var pst := MeshInstance3D.new()
@@ -4330,46 +4446,44 @@ func _build_tech_mart_diorama() -> void:
 		pst.mesh = pcyl
 		pst.position = Vector3(apx, 1.38, -0.56)
 		pst.material_override = brass
-		add_child(pst)
+		till.add_child(pst)
 	for asi in range(6):
 		var ax := -2.62 + float(asi) * 0.35
 		var amat := teal_trim if (asi % 2 == 0) else cream_awning
-		var slp := HD2DEnvironment.add_box(self, Vector3(0.34, 0.07, 0.58), Vector3(ax, 1.94, -0.74), amat)
+		var slp := HD2DEnvironment.add_box(till, Vector3(0.34, 0.07, 0.58), Vector3(ax, 1.94, -0.74), amat)
 		slp.rotation_degrees.x = 16.0
-		HD2DEnvironment.add_box(self, Vector3(0.34, 0.12, 0.06), Vector3(ax, 1.82, -0.46), amat, false)
+		HD2DEnvironment.add_box(till, Vector3(0.34, 0.12, 0.06), Vector3(ax, 1.82, -0.46), amat, false)
 	# Framed "Daily Specials" Chalkboard Menu mounted cleanly on the West Wall beside the checkout counter!
 	HD2DEnvironment.add_box(self, Vector3(0.06, 0.64, 0.92), Vector3(-4.00, 1.82, -1.62), walnut)
 	HD2DEnvironment.add_box(self, Vector3(0.07, 0.52, 0.80), Vector3(-3.98, 1.82, -1.62), slate_board, false)
 	for ch_y in [1.94, 1.82, 1.70]:
 		HD2DEnvironment.add_box(self, Vector3(0.08, 0.04, 0.54), Vector3(-3.97, ch_y, -1.62), cream_awning, false)
-	HD2DEnvironment.add_omni_glow(self, Vector3(-1.75, 1.55, -0.35), Color("#FFD27C"), 0.72, 4.2)
+	HD2DEnvironment.add_omni_glow(till, Vector3(-1.75, 1.55, -0.35), Color("#FFD27C"), 0.72, 4.2)
 
-	# 3. SECTION A (BACK): HD-2D MEDICINE, POTION & BERRY RETAIL SHELF (tall unit cleanly behind glass showcase!)
-	HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_medicine_shelf.png", Vector3(1.78, 0.0, -1.28), 2.10, 1.76, -8.0, false, Vector2(2.10, 0.84), 0.42, "MartMedicineShelfHD2D")
+	# 3. SECTION A: HD-2D MEDICINE, POTION & BERRY RETAIL SHELF (tall unit cleanly behind glass showcase!)
+	HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_medicine_shelf.png", _map_2d_to_3d(plan.med), 2.10, 1.76, -8.0, false, Vector2(2.10, 0.84), 0.42, "MartMedicineShelfHD2D")
 
-	# 4. SECTION B (FRONT): HD-2D ILLUMINATED CAPTURE ORB GLASS SHOWCASE (low glass case in foreground — zero occlusion!)
-	HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_orb_showcase.png", Vector3(1.75, 0.0, 0.48), 2.10, 1.28, -12.0, false, Vector2(2.12, 0.86), 0.42, "MartOrbShowcaseHD2D")
-	HD2DEnvironment.add_omni_glow(self, Vector3(1.75, 1.28, 0.68), Color("#B8E6FF"), 0.56, 3.2)
+	# 4. SECTION B: HD-2D ILLUMINATED CAPTURE ORB GLASS SHOWCASE (low glass case in foreground — zero occlusion!)
+	HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_orb_showcase.png", _map_2d_to_3d(plan.orb), 2.10, 1.28, -12.0, false, Vector2(2.12, 0.86), 0.42, "MartOrbShowcaseHD2D")
+	HD2DEnvironment.add_omni_glow(self, _map_2d_to_3d(plan.orb) + Vector3(0,1.28,0.20), Color("#B8E6FF"), 0.56, 3.2)
 
 	# 5. SECTION C: HD-2D EXPEDITION FIELD GEAR RACK ((-84, 26) -> (-2.74, 0.92))!
-	HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_field_gear_rack.png", Vector3(-2.74, 0.0, 0.94), 1.56, 1.52, -10.0, false, Vector2(1.52, 0.78), 0.42, "MartFieldGearRackHD2D")
-	HD2DEnvironment.add_omni_glow(self, Vector3(-2.74, 1.48, 1.15), Color("#FFC85E"), 0.56, 3.0)
+	HD2DFurnitureKit.make_hd2d_prop_sprite(self, "mart_field_gear_rack.png", _map_2d_to_3d(plan.gear), 1.56, 1.52, -10.0, false, Vector2(1.52, 0.78), 0.42, "MartFieldGearRackHD2D")
+	HD2DEnvironment.add_omni_glow(self, _map_2d_to_3d(plan.gear) + Vector3(0,1.48,0.20), Color("#FFC85E"), 0.56, 3.0)
 
 	# 6. Cozy Shopper Runner Rug, Framed Side-Wall Posters & Warm Brass Wall Sconces!
 	var mart_full_pal := ExtendedRooms._palette()
 	ExtendedRooms._add_woven_rug(self, Vector3(-0.08, 0.0, 0.82), Vector2(1.18, 2.35), mart_full_pal, "teal")
 	ExtendedRooms._add_framed_art(self, Vector3(-4.00, 1.92, -0.45), Vector2(1.08, 0.78), "res://assets/interiors/house_2f/map_kindle_isles.png", mart_full_pal, 90.0)
-	ExtendedRooms._add_framed_art(self, Vector3(4.00, 1.92, -0.45), Vector2(1.08, 0.78), "res://assets/interiors/lab_paleo_chart.png", mart_full_pal, -90.0)
+	ExtendedRooms._add_framed_art(self, Vector3(4.00, 1.92, -0.45), Vector2(1.08, 0.78), _poster_path_override if not _poster_path_override.is_empty() else "res://assets/interiors/lab_paleo_chart.png", mart_full_pal, -90.0)
 	ExtendedRooms._add_wall_sconce(self, Vector3(-4.00, 1.96, 1.25), 90.0, mart_full_pal, Color("#FFD074"), true)
 	ExtendedRooms._add_wall_sconce(self, Vector3(4.00, 1.96, 1.25), -90.0, mart_full_pal, Color("#FFD074"), true)
 
 	# Corner HD-2D Potted Prehistoric Ferns + Cozy Wooden Tasting Cafe Table + Pendulum Wall Clock!
 	HD2DFurnitureKit.build_potted_plant(self, Vector3(-3.55, 0.0, 2.25), 0, 1.02)
 	HD2DFurnitureKit.build_potted_plant(self, Vector3(3.55, 0.0, 2.25), 1, 1.02)
-	HD2DFurnitureKit.build_pedestal_cafe_table(self, Vector3(2.85, 0.0, 1.62), 0.40, 0.56, walnut, wainscot)
 	# HD-2D Carved Pendulum Wall Clock mounted cleanly on the East Wall!
 	HD2DFurnitureKit.make_hd2d_wall_prop(self, "wall_clock_pendulum.png", Vector3(3.98, 2.24, 0.68), 0.56, -90.0, "TechMartWallClock")
-	add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(-3.45, 0.0, -1.95), 14.0))
 	var pen_cols: Array[Color] = [Color("#2CA6B8"), Color("#E89B34"), Color("#D44A42"), Color("#48B872")]
 	for pni in range(7):
 		var px_p: float = -2.70 + float(pni) * 0.90

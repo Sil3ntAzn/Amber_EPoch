@@ -1003,419 +1003,20 @@ func _build_hd2d_panoramic_backdrop() -> void:
 	_backdrop_mesh = mi
 
 
+const Landform = preload("res://scripts/world/legendary_landform.gd")
+var terrain: Landform
+
+
 func _build_floor_layout(layout_id: String) -> void:
-	var floor_tint := _pal_color("floor_tint", Color("#5A5668"))
 	var accent := _pal_color("accent_glow", Color("#FFBE3B"))
-	var sky_bot := _pal_color("sky_bottom", Color("#221C34"))
-
-	var stone_mat := _make_pixel_mat("slate_cracked_tiles", floor_tint, Vector3(1.2, 1.2, 1.0))
-	var trim_mat := _make_pixel_mat("bronze_riveted_band", floor_tint.lerp(Color("#D0A65E"), 0.55), Vector3(1.0, 1.0, 1.0), true)
-	var dais_mat := _make_pixel_mat("star_chart_floor", floor_tint.lightened(0.10), Vector3(1.6, 1.6, 1.0))
-	_boss_dais_y = 0.28
-
-	var flagship_altar := str(preload("res://scripts/world/legendary_backdrops.gd").FLOOR_ART.get(active_species_id, ""))
-	var altar_tint := Color.WHITE
-	match active_species_id:
-		"zekrom": altar_tint = Color("#B8CCEA")
-		"regigigas": altar_tint = Color("#C8E0F0")
-		"tapu_koko": altar_tint = Color("#FFE8A6")
-		"tapu_lele": altar_tint = Color("#FFD4E8")
-		"tapu_bulu": altar_tint = Color("#F6C892")
-		"tapu_fini": altar_tint = Color("#B8E6FF")
-		"glastrier": altar_tint = Color("#C8ECFF")
-		"spectrier": altar_tint = Color("#C6A8F0")
-		"koraidon": altar_tint = Color("#FFE2BE")
-		"miraidon": altar_tint = Color("#B8E6FF")
-		"wo_chien": altar_tint = Color("#B8E2B4")
-		"chien_pao": altar_tint = Color("#B8E4FF")
-		"ting_lu": altar_tint = Color("#E8C496")
-		"chi_yu": altar_tint = Color("#D8A6B8")
-		"raikou": altar_tint = Color("#FFF0A6")
-		"entei": altar_tint = Color("#FFB894")
-		"tornadus": altar_tint = Color("#B8F2CE")
-		"thundurus": altar_tint = Color("#B6DCFF")
-		"articuno_galar": altar_tint = Color("#E4B6FF")
-		"zapdos_galar": altar_tint = Color("#FFCEA0")
-		"moltres_galar": altar_tint = Color("#F0A0B8")
-		"poipole", "naganadel": altar_tint = Color("#D8A6FF")
-		"pecharunt": altar_tint = Color("#D8A2F4")
-		"walking_wake": altar_tint = Color("#A8ECFF")
-		"gouging_fire": altar_tint = Color("#FFD0A6")
-		"raging_bolt": altar_tint = Color("#FFF0A8")
-		"iron_leaves": altar_tint = Color("#B2F8CA")
-		"iron_boulder": altar_tint = Color("#F2C2A8")
-		"iron_crown": altar_tint = Color("#AEE6FF")
-
-	var archetype := _resolve_visual_domain_archetype(layout_id)
-	var use_stepping_tiles := (layout_id in ["floating_islands", "glass_staircase"])
-
-	match archetype:
-		"jungle_clearing":
-			# --- AUTHENTIC POKÉMON JUNGLE / FOREST CLEARING (Faraway Island, Ilex Forest, Flower Paradise, Slumbering Weald) ---
-			_boss_dais_y = 0.08
-			var grass_tint := Color("#88B872") if active_species_id in ["zacian", "zamazenta", "ogerpon", "wo_chien"] else Color("#A6D48A")
-			var grass_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", grass_tint, Vector3(16.0, 16.0, 1.0))
-			var path_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#C4CCA8"), Vector3(1.0, 1.0, 1.0))
-			var ruin_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#9CA494"), Vector3(1.0, 1.0, 1.0))
-			# Continuous grounded lush clearing grass terrain (NO floating discs!)
-			_add_tiled_plane(geometry_root, Vector2(52.0, 52.0), Vector3(0.0, 0.0, -1.0), grass_mat)
-			# Weathered mossy cobblestone footpath leading from South Ruins Entrance straight to the Clearing Plaza
-			_add_beveled_slab(geometry_root, Vector3(3.6, 0.08, 12.6), Vector3(0.0, -0.02, 2.8), path_mat)
-			# South mossy stone gateway piers framing the player's entrance (Faraway Island entrance!)
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(0.92, 1.48, 0.92), Vector3(side * 2.85, 0.74, 7.6), ruin_mat)
-				_add_beveled_slab(geometry_root, Vector3(1.12, 0.18, 1.12), Vector3(side * 2.85, 1.54, 7.6), path_mat)
-				_spawn_world_prop_sprite(geometry_root, "res://assets/props/hd2d_architecture/carved_stone_lantern_body.png", Vector3(side * 2.55, 0.0, 5.2), 1.30)
-				_spawn_world_prop_sprite(geometry_root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_a.png", Vector3(side * 3.95, 0.0, 6.4), 1.25, Color.WHITE, side > 0.0)
-				_spawn_world_prop_sprite(geometry_root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_b.png", Vector3(side * 4.45, 0.0, 1.8), 1.40, Color.WHITE, side < 0.0)
-			# Flush weathered ancient sandstone flagstones inlaid naturally into the mossy path
-			if use_stepping_tiles:
-				var j_steps: Array[float] = [4.6, 3.0, 1.4, -0.2, -1.8]
-				for i in range(j_steps.size()):
-					var sz_val := j_steps[i]
-					var st_root := Node3D.new()
-					st_root.name = "SteppingIsland_%d" % i
-					var start_hidden := (i >= 2)
-					st_root.position = Vector3(0.0, -0.12 if start_hidden else 0.025, sz_val)
-					st_root.scale = Vector3(0.65, 0.65, 0.65) if start_hidden else Vector3.ONE
-					st_root.visible = not start_hidden
-					geometry_root.add_child(st_root)
-					var rune_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#D8DFC0"), Vector3(1.0, 1.0, 1.0), Color("#A8E89A"), 0.09)
-					_add_beveled_slab(st_root, Vector3(2.15, 0.06, 0.86), Vector3(0.0, 0.0, 0.0), rune_mat)
-					_stepping_tiles.append({ "node": st_root, "z": sz_val, "target_y": 0.025, "materialized": not start_hidden })
-			# Grounded Mossy Ancient Clearing Plaza at BOSS_DAIS_Z (flush with the jungle floor!)
-			_add_cyl(geometry_root, 4.35, 4.65, 0.16, 48, Vector3(0.0, 0.0, BOSS_DAIS_Z), ruin_mat)
-			_add_cyl(geometry_root, 3.92, 4.08, 0.16, 48, Vector3(0.0, 0.01, BOSS_DAIS_Z), path_mat)
-			if not flagship_altar.is_empty():
-				_add_circular_altar_disc(geometry_root, flagship_altar, 3.85, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-			else:
-				_add_glow_ring(geometry_root, 3.30, 3.45, Vector3(0.0, _boss_dais_y + 0.02, BOSS_DAIS_Z), accent)
-			# Authentic Pokémon Tall Grass, Ferns & Wildflowers lining BOTH sides of the clearing (like Emerald's Faraway Island!)
-			var foliage_spots: Array[Array] = [
-				[-2.4, 4.2, "meadow_ferns_a.png", 0.95], [2.4, 4.0, "meadow_ferns_b.png", 0.95],
-				[-3.1, 2.5, "meadow_grass_tuft_a.png", 0.85], [3.1, 2.3, "meadow_grass_tuft_b.png", 0.85],
-				[-2.6, 0.8, "meadow_ferns_b.png", 1.00], [2.6, 0.6, "meadow_ferns_a.png", 1.00],
-				[-3.6, -0.6, "meadow_wildflowers_a.png", 0.78], [3.6, -0.8, "meadow_wildflowers_b.png", 0.78],
-				[-4.3, -2.6, "meadow_ferns_a.png", 1.10], [4.3, -2.6, "meadow_ferns_b.png", 1.10],
-				[-4.9, -4.8, "meadow_grass_tuft_a.png", 0.95], [4.9, -4.8, "meadow_grass_tuft_b.png", 0.95],
-				[-3.4, -8.2, "meadow_ferns_b.png", 1.05], [3.4, -8.2, "meadow_ferns_a.png", 1.05],
-				[0.0, -9.2, "meadow_wildflowers_a.png", 0.88],
-			]
-			for fs in foliage_spots:
-				_spawn_world_prop_sprite(geometry_root, "res://assets/props/meadow_scatter/" + str(fs[2]), Vector3(float(fs[0]), 0.0, float(fs[1])), float(fs[3]), Color.WHITE, float(fs[0]) > 0.0)
-			# Dense Layered HD-2D Jungle/Forest Perimeter Enclosure (Tropical Palms for Faraway Island, Broadleaf/Pines for Forest Shrines!)
-			var is_tropical := active_species_id in ["mew", "tapu_lele", "tapu_bulu", "buzzwole", "zarude"]
-			var tree_ring: Array[Array] = [
-				[-5.8, 6.2, "palm" if is_tropical else "broadleaf", 1.15],
-				[5.8, 6.2, "palm" if is_tropical else "broadleaf", 1.15],
-				[-5.2, 2.8, "broadleaf", 1.18], [5.2, 2.8, "broadleaf", 1.18],
-				[-6.4, -0.4, "palm" if is_tropical else "pine", 1.25],
-				[6.4, -0.4, "palm" if is_tropical else "pine", 1.25],
-				[-6.2, -4.2, "broadleaf", 1.28], [6.2, -4.2, "broadleaf", 1.28],
-				[-5.4, -7.8, "palm" if is_tropical else "broadleaf", 1.32],
-				[5.4, -7.8, "palm" if is_tropical else "broadleaf", 1.32],
-				[-2.6, -10.2, "broadleaf", 1.35], [2.6, -10.2, "broadleaf", 1.35],
-				[0.0, -11.4, "palm" if is_tropical else "pine", 1.42],
-				[-8.2, -9.5, "pine", 1.38], [8.2, -9.5, "pine", 1.38],
-			]
-			var canopy_tint := Color("#B8E6A4") if is_tropical else (Color("#A4C8A8") if active_species_id in ["zacian", "zamazenta"] else Color.WHITE)
-			for tr in tree_ring:
-				_spawn_hd2d_tree(geometry_root, Vector3(float(tr[0]), 0.0, float(tr[1])), str(tr[2]), float(tr[3]), canopy_tint, float(tr[0]) > 0.0)
-			# Ancient mossy stone ruin wall / tablet pillars tucked into the north treeline
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(2.2, 1.55, 0.72), Vector3(side * 3.8, 0.75, BOSS_DAIS_Z - 4.4), ruin_mat, Vector3(0.0, side * -14.0, 0.0))
-
-		"hall_of_origin":
-			# --- AUTHENTIC POKÉMON HALL OF ORIGIN / AZURE FLUTE GLASS STAIRCASE ---
-			var marble_col := Color("#F2ECE0") if active_species_id == "arceus" else floor_tint.lightened(0.18)
-			var marble_mat := _make_pixel_mat("limestone_floor_tiles", marble_col, Vector3(1.6, 1.6, 1.0))
-			var gold_trim := _make_pixel_mat("bronze_riveted_band", Color("#E4B64C"), Vector3(1.5, 1.0, 1.0), true, Color("#FFE082"), 0.25)
-			var crystal_tint := Color("#A2E4FF") if active_species_id == "arceus" else accent.lightened(0.42)
-			var crystal_emit := Color("#74D4FF") if active_species_id == "arceus" else accent
-			var crystal_step_mat := _make_pixel_mat("limestone_floor_tiles", crystal_tint, Vector3(1.2, 1.2, 1.0), false, crystal_emit, 0.42, 0.86)
-
-			# 1. Grounded Spear Pillar Alabaster Entry Landing (PLAYER_START_Z) + flanking marble columns & crisp stone curbs
-			_add_beveled_slab(geometry_root, Vector3(6.2, 0.42, 4.0), Vector3(0.0, -0.21, PLAYER_START_Z + 0.6), marble_mat)
-			_add_beveled_slab(geometry_root, Vector3(6.42, 0.10, 4.22), Vector3(0.0, -0.40, PLAYER_START_Z + 0.6), gold_trim)
-			for side: float in [-1.0, 1.0]:
-				_add_hd2d_prop_sprite(geometry_root, "prop_marble_pillar.png", Vector3(side * 2.85, 1.80, PLAYER_START_Z - 0.65), 3.65, Color.WHITE, BaseMaterial3D.BILLBOARD_DISABLED)
-				_add_beveled_slab(geometry_root, Vector3(0.32, 0.42, 3.8), Vector3(side * 2.98, 0.21, PLAYER_START_Z + 0.6), marble_mat)
-				_add_beveled_slab(geometry_root, Vector3(0.38, 0.08, 3.9), Vector3(side * 2.98, 0.44, PLAYER_START_Z + 0.6), gold_trim)
-
-			# 2. Iconic Continuous Translucent Azure-Gold Crystalline Staircase (10 wide beveled rectangular steps!)
-			var stair_count := 10
-			for si in range(stair_count):
-				var frac := float(si + 1) / float(stair_count)
-				var sz_val := lerpf(5.2, -1.75, frac)
-				var sy_val := frac * 1.00
-				var st_root := Node3D.new()
-				st_root.name = "GlassStair_%d" % si
-				var start_hidden := (si >= 4)
-				st_root.position = Vector3(0.0, sy_val - 0.65 if start_hidden else sy_val, sz_val)
-				st_root.visible = not start_hidden
-				geometry_root.add_child(st_root)
-				_add_beveled_slab(st_root, Vector3(3.65, 0.14, 0.78), Vector3(0.0, -0.07, 0.0), crystal_step_mat)
-				# Luminous gilded crystal edge trims on left & right of each tread
-				for side: float in [-1.0, 1.0]:
-					_add_beveled_slab(st_root, Vector3(0.14, 0.18, 0.80), Vector3(side * 1.84, -0.05, 0.0), gold_trim)
-				_stepping_tiles.append({ "node": st_root, "z": sz_val, "target_y": sy_val, "materialized": not start_hidden })
-
-			# 3. Grand Monumental Tiered Ivory-Marble Sanctuary Colonnade at the Summit
-			_boss_dais_y = 1.05
-			_add_cyl(geometry_root, 5.15, 5.55, 0.36, 64, Vector3(0.0, _boss_dais_y - 0.36, BOSS_DAIS_Z), marble_mat)
-			_add_cyl(geometry_root, 4.72, 4.92, 0.24, 64, Vector3(0.0, _boss_dais_y - 0.13, BOSS_DAIS_Z), gold_trim)
-			_add_cyl(geometry_root, 4.55, 4.62, 0.08, 64, Vector3(0.0, _boss_dais_y - 0.03, BOSS_DAIS_Z), marble_mat)
-			if not flagship_altar.is_empty():
-				_add_circular_altar_disc(geometry_root, flagship_altar, 4.18, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-			else:
-				var outer_ring := _add_glow_ring(geometry_root, 3.85, 4.05, Vector3(0.0, _boss_dais_y + 0.025, BOSS_DAIS_Z), accent)
-				_animated_props.append({ "node": outer_ring, "kind": "spin", "base_y": outer_ring.position.y, "phase": 0.0, "speed": 0.32 })
-			# Semicircular Hall of Origin Colonnade ringing the marble summit plaza!
-			for col_pos: Vector3 in [
-				Vector3(-4.55, _boss_dais_y + 1.88, BOSS_DAIS_Z - 1.45),
-				Vector3(4.55, _boss_dais_y + 1.88, BOSS_DAIS_Z - 1.45),
-				Vector3(-2.95, _boss_dais_y + 1.88, BOSS_DAIS_Z - 3.85),
-				Vector3(2.95, _boss_dais_y + 1.88, BOSS_DAIS_Z - 3.85),
-			]:
-				var cp := _add_hd2d_prop_sprite(geometry_root, "prop_marble_pillar.png", col_pos, 3.85)
-				if cp != null:
-					cp.flip_h = (col_pos.x > 0.0)
-
-		"temple_summit":
-			# --- AUTHENTIC POKÉMON TEMPLE SUMMIT / SPEAR PILLAR / SKY PILLAR COURTYARD ---
-			var lime_tint := Color("#78887C") if active_species_id == "rayquaza" else (Color("#E4DFD4") if active_species_id in ["dialga", "palkia", "solgaleo", "lunala"] else floor_tint.lightened(0.08))
-			var court_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", lime_tint, Vector3(1.0, 1.0, 1.0))
-			var paver_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", lime_tint.lightened(0.12), Vector3(1.0, 1.0, 1.0))
-			var border_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/temple_wall_bw2.png", lime_tint.darkened(0.18), Vector3(1.0, 1.0, 1.0))
-			# Full continuous grounded Temple Courtyard Deck (NO floating mini-discs!)
-			_add_beveled_slab(geometry_root, Vector3(15.6, 0.65, 22.0), Vector3(0.0, -0.34, 0.6), court_mat)
-			# Carved low temple parapet ledges framing left, right & north perimeter edges
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(0.75, 0.72, 21.8), Vector3(side * 7.45, 0.34, 0.6), border_mat)
-			_add_beveled_slab(geometry_root, Vector3(15.6, 0.84, 0.80), Vector3(0.0, 0.40, -10.2), border_mat)
-			# Ceremonial inlaid flagstone processional walkway + 3 wide carved temple stairs up to the Summit Dais
-			_add_beveled_slab(geometry_root, Vector3(3.8, 0.08, 10.6), Vector3(0.0, 0.02, 4.0), paver_mat)
-			for si in range(3):
-				var sy := 0.08 + float(si) * 0.08
-				var sz := -0.6 - float(si) * 0.55
-				_add_beveled_slab(geometry_root, Vector3(4.6, 0.10, 0.65), Vector3(0.0, sy, sz), paver_mat)
-			# Raised Monumental Summit Altar Dais
-			_add_cyl(geometry_root, 4.65, 4.95, 0.42, 48, Vector3(0.0, _boss_dais_y - 0.21, BOSS_DAIS_Z), border_mat)
-			_add_cyl(geometry_root, 4.25, 4.42, 0.20, 48, Vector3(0.0, _boss_dais_y - 0.09, BOSS_DAIS_Z), paver_mat)
-			if not flagship_altar.is_empty():
-				_add_circular_altar_disc(geometry_root, flagship_altar, 4.05, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-			else:
-				_add_glow_ring(geometry_root, 3.55, 3.72, Vector3(0.0, _boss_dais_y + 0.02, BOSS_DAIS_Z), accent)
-			# Authentic Spear Pillar / Sky Pillar Colonnade flanking the courtyard runway!
-			var col_tex := "prop_sky_pillar_col.png" if active_species_id == "rayquaza" else ("prop_marble_pillar.png" if active_species_id in ["dialga", "palkia", "solgaleo", "lunala", "regigigas"] else "prop_spear_broken_col.png")
-			for side: float in [-1.0, 1.0]:
-				for cz: float in [5.6, 1.8, -2.0]:
-					var cp := _add_hd2d_prop_sprite(geometry_root, col_tex, Vector3(side * 4.35, 1.80, cz), 3.70)
-					if cp != null:
-						cp.flip_h = (side > 0.0)
-				_spawn_world_prop_sprite(geometry_root, "res://assets/props/carved_basalt_brazier.png", Vector3(side * 2.55, 0.0, 4.6), 1.25)
-				_spawn_world_prop_sprite(geometry_root, "res://assets/props/carved_basalt_brazier.png", Vector3(side * 2.55, 0.0, 1.2), 1.25)
-
-		"subterranean_cavern":
-			# --- AUTHENTIC POKÉMON SUBTERRANEAN CAVERN (Cerulean Cave, Seafoam Islands, Whirl Islands, Marine Cave, Giant Chasm) ---
-			var is_glacial := active_species_id in ["articuno", "regice", "kyurem", "uxie", "glaciopleur"]
-			var water_tint := Color("#8CE6FF") if is_glacial else (Color("#3C8AC4") if active_species_id in ["kyogre", "lugia", "manaphy", "phione", "keldeo", "suicune", "tapu_fini", "walking_wake"] else Color("#4A5C9E"))
-			var water_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/water_bw2.png", water_tint, Vector3(18.0, 18.0, 1.0), water_tint.lightened(0.18), 0.18)
-			var cliff_tint := Color("#9CC4DE") if is_glacial else (Color("#645E88") if active_species_id == "mewtwo" else floor_tint.lightened(0.08))
-			var cliff_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", cliff_tint, Vector3(1.0, 1.0, 1.0))
-			var slate_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/ancient_basalt_arena.png", cliff_tint.lightened(0.24), Vector3(1.0, 1.0, 1.0))
-
-			# 1. Continuous subterranean cavern water / ice lake basin
-			_add_tiled_plane(geometry_root, Vector2(54.0, 54.0), Vector3(0.0, -0.38, -2.0), water_mat)
-			# 2. Solid grounded rocky land causeway peninsula rising cleanly from the cavern water
-			_add_beveled_slab(geometry_root, Vector3(4.0, 0.64, 12.2), Vector3(0.0, -0.32, 3.4), slate_mat)
-			_add_beveled_slab(geometry_root, Vector3(4.8, 0.28, 12.4), Vector3(0.0, -0.38, 3.4), cliff_mat)
-			# 3. Wide rugged rocky cavern battle island at BOSS_DAIS_Z
-			_add_cyl(geometry_root, 4.75, 5.45, 0.92, 32, Vector3(0.0, _boss_dais_y - 0.46, BOSS_DAIS_Z), cliff_mat)
-			_add_cyl(geometry_root, 4.30, 4.55, 0.24, 32, Vector3(0.0, _boss_dais_y - 0.11, BOSS_DAIS_Z), slate_mat)
-			if not flagship_altar.is_empty():
-				_add_circular_altar_disc(geometry_root, flagship_altar, 3.98, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-			else:
-				_add_glow_ring(geometry_root, 3.35, 3.52, Vector3(0.0, _boss_dais_y + 0.02, BOSS_DAIS_Z), accent)
-			# 4. Rugged 3D terraced cavern cliff walls & rock formations enclosing the chamber sides & back!
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(5.4, 3.2, 24.0), Vector3(side * 9.8, 1.15, -1.5), cliff_mat)
-				_add_beveled_slab(geometry_root, Vector3(3.2, 1.65, 22.0), Vector3(side * 6.8, 0.38, -1.8), cliff_mat)
-				_spawn_world_prop_sprite(geometry_root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_a.png", Vector3(side * 3.8, -0.25, 5.2), 1.45, cliff_tint.lightened(0.25), side > 0.0)
-				_spawn_world_prop_sprite(geometry_root, "res://assets/props/hd2d_architecture/mossy_basalt_boulder_b.png", Vector3(side * 4.5, -0.25, 1.2), 1.65, cliff_tint.lightened(0.20), side < 0.0)
-				if is_glacial:
-					_add_hd2d_prop_sprite(geometry_root, "prop_glacial_iceberg.png", Vector3(side * 5.6, 1.15, 2.6), 2.85)
-				else:
-					_add_hd2d_prop_sprite(geometry_root, "prop_amethyst_cluster.png", Vector3(side * 5.4, 0.95, 3.2), 2.25, accent.lerp(Color.WHITE, 0.35))
-			# North cavern cliff back-wall (tall & wide to enclose the subterranean chamber cleanly!)
-			_add_beveled_slab(geometry_root, Vector3(32.0, 7.2, 4.4), Vector3(0.0, 3.1, -13.2), cliff_mat)
-			_add_beveled_slab(geometry_root, Vector3(22.0, 2.4, 3.2), Vector3(0.0, 0.75, -10.8), cliff_mat)
-
-		"volcanic_bridge":
-			# --- AUTHENTIC POKÉMON VOLCANIC CALDERA / INDUSTRIAL BRIDGE (Cave of Origin Magma, Stark Mountain, Mt. Ember, Power Plant) ---
-			var is_electric := active_species_id in ["zapdos", "fulguiraptor", "conduit_fossil", "thundurus_incarnate", "sandy_shocks", "raging_bolt", "zeraora"]
-			var sea_mat: StandardMaterial3D
-			if is_electric:
-				sea_mat = _make_bw2_tile_mat("res://assets/tiles/bw2/lab_obsidian_deck.png", Color("#1C243A"), Vector3(16.0, 16.0, 1.0), Color("#3868A8"), 0.18)
-			else:
-				sea_mat = _make_bw2_tile_mat("res://assets/tiles/bw2/lava_fissure_hd2d.png", Color("#FF8844"), Vector3(14.0, 14.0, 1.0), Color("#FF5A1A"), 0.72)
-			var cliff_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color("#3C3444") if is_electric else Color("#4A2C26"), Vector3(1.0, 1.0, 1.0))
-			var bridge_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/ancient_basalt_arena.png", Color("#565C74") if is_electric else Color("#58423C"), Vector3(1.0, 1.0, 1.0))
-
-			# 1. Continuous molten magma sea / subterranean turbine floor
-			_add_tiled_plane(geometry_root, Vector2(54.0, 54.0), Vector3(0.0, -0.46, -2.0), sea_mat)
-			# 2. Sturdy continuous carved volcanic stone causeway bridge with bronze guard curbs
-			_add_beveled_slab(geometry_root, Vector3(3.8, 0.72, 12.6), Vector3(0.0, -0.36, 3.2), bridge_mat)
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(0.32, 0.28, 12.6), Vector3(side * 1.92, 0.10, 3.2), trim_mat)
-				for bz: float in [6.2, 3.4, 0.6]:
-					_spawn_world_prop_sprite(geometry_root, "res://assets/props/carved_basalt_brazier.png", Vector3(side * 2.05, 0.14, bz), 1.25)
-			# 3. Wide volcanic basalt battle plateau at BOSS_DAIS_Z
-			_add_cyl(geometry_root, 4.75, 5.45, 0.96, 16, Vector3(0.0, _boss_dais_y - 0.48, BOSS_DAIS_Z), cliff_mat)
-			_add_cyl(geometry_root, 4.30, 4.55, 0.22, 16, Vector3(0.0, _boss_dais_y - 0.10, BOSS_DAIS_Z), bridge_mat)
-			if not flagship_altar.is_empty():
-				_add_circular_altar_disc(geometry_root, flagship_altar, 4.02, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-			else:
-				_add_circular_altar_disc(geometry_root, "altar_terra_cave.png" if not is_electric else "altar_power_plant.png", 3.85, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), Color("#FF9B5A") if not is_electric else Color("#A8E6FF"))
-			# 4. Surrounding 3D caldera cliffs framing left, right, and north horizon
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(6.4, 4.2, 26.0), Vector3(side * 10.6, 1.60, -1.5), cliff_mat)
-				_add_beveled_slab(geometry_root, Vector3(3.4, 1.8, 22.0), Vector3(side * 7.4, 0.40, -2.2), cliff_mat)
-			_add_beveled_slab(geometry_root, Vector3(32.0, 7.2, 4.4), Vector3(0.0, 3.0, -13.0), cliff_mat)
-
-		"ocean_island":
-			# --- AUTHENTIC POKÉMON COASTAL / MYTHICAL ISLAND (Birth Island, Southern Island, Fullmoon/Newmoon, Wishmaker Hill) ---
-			_boss_dais_y = 0.22
-			var sea_tint := Color("#1E3056") if active_species_id in ["darkrai", "cresselia", "jirachi"] else Color("#3688C4")
-			var sea_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/water_bw2.png", sea_tint, Vector3(22.0, 22.0, 1.0), sea_tint.lightened(0.18), 0.12)
-			var dock_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/bridge_planks_bw2.png", Color("#B89872"), Vector3(1.0, 1.0, 1.0))
-			var land_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/ancient_basalt_arena.png", Color("#4A4C58"), Vector3(1.0, 1.0, 1.0)) if active_species_id == "deoxys" else _make_bw2_tile_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#98CC86") if active_species_id in ["latias", "latios", "victini"] else Color("#668A7A"), Vector3(2.2, 2.2, 1.0))
-			var cliff_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color("#565864") if active_species_id == "deoxys" else Color("#787464"), Vector3(1.0, 1.0, 1.0))
-
-			# 1. Expansive shimmering open ocean
-			_add_tiled_plane(geometry_root, Vector2(64.0, 64.0), Vector3(0.0, -0.34, -2.0), sea_mat)
-			# 2. Grounded timber/stone arrival pier extending from PLAYER_START_Z onto the island
-			_add_beveled_slab(geometry_root, Vector3(3.4, 0.36, 10.6), Vector3(0.0, -0.16, 4.0), dock_mat)
-			if use_stepping_tiles:
-				var isl_steps: Array[float] = [4.6, 3.0, 1.4, -0.2, -1.8]
-				for i in range(isl_steps.size()):
-					var sz_val := isl_steps[i]
-					var st_root := Node3D.new()
-					st_root.name = "SteppingIsland_%d" % i
-					var start_hidden := (i >= 2)
-					st_root.position = Vector3(0.0, -0.14 if start_hidden else 0.03, sz_val)
-					st_root.scale = Vector3(0.65, 0.65, 0.65) if start_hidden else Vector3.ONE
-					st_root.visible = not start_hidden
-					geometry_root.add_child(st_root)
-					var rune_m := _make_bw2_tile_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#DCE4EC"), Vector3(1.0, 1.0, 1.0), accent, 0.25)
-					_add_beveled_slab(st_root, Vector3(2.15, 0.07, 0.88), Vector3(0.0, 0.0, 0.0), rune_m)
-					_stepping_tiles.append({ "node": st_root, "z": sz_val, "target_y": 0.03, "materialized": not start_hidden })
-			# 3. Grounded Island Plateau
-			if active_species_id == "deoxys":
-				# Birth Island: Iconic large grounded dark-slate triangular island rising from the sea!
-				var tri_plinth := _add_cyl(geometry_root, 6.2, 6.8, 0.62, 3, Vector3(0.0, _boss_dais_y - 0.31, BOSS_DAIS_Z + 0.35), cliff_mat, Vector3(0.0, 180.0, 0.0))
-				tri_plinth.name = "BirthIslandTriangularPlinth"
-				_add_cyl(geometry_root, 5.55, 5.75, 0.14, 3, Vector3(0.0, _boss_dais_y - 0.06, BOSS_DAIS_Z + 0.35), land_mat, Vector3(0.0, 180.0, 0.0))
-				if not flagship_altar.is_empty():
-					_add_circular_altar_disc(geometry_root, flagship_altar, 4.18, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z))
-			else:
-				_add_cyl(geometry_root, 6.4, 7.2, 0.62, 48, Vector3(0.0, _boss_dais_y - 0.31, BOSS_DAIS_Z), cliff_mat)
-				_add_cyl(geometry_root, 5.9, 6.1, 0.16, 48, Vector3(0.0, _boss_dais_y - 0.06, BOSS_DAIS_Z), land_mat)
-				if not flagship_altar.is_empty():
-					_add_circular_altar_disc(geometry_root, flagship_altar, 3.85, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-				for side: float in [-1.0, 1.0]:
-					_spawn_hd2d_tree(geometry_root, Vector3(side * 4.8, _boss_dais_y, BOSS_DAIS_Z - 1.6), "palm" if active_species_id in ["latias", "latios"] else "pine", 1.15, Color.WHITE, side > 0.0)
-					_spawn_world_prop_sprite(geometry_root, "res://assets/props/hd2d_architecture/carved_stone_lantern_body.png", Vector3(side * 2.1, 0.02, 5.2), 1.25)
-
-		"pagoda_rooftop":
-			# --- AUTHENTIC POKÉMON BELL TOWER SUNSET PAGODA ROOFTOP (Ho-Oh) ---
-			var wood_mat := _make_pixel_mat("wood_plank_grain", Color("#8C3A28") if active_species_id == "ho_oh" else Color("#4C2A3E"), Vector3(2.8, 2.8, 1.0))
-			var roof_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/terracotta_roof_hd2d.png", Color("#C88A38") if active_species_id == "ho_oh" else Color("#5A3E68"), Vector3(1.5, 1.5, 1.0))
-			var gold_trim_mat := _make_pixel_mat("bronze_riveted_band", Color("#D8A642"), Vector3(2.0, 1.0, 1.0), true)
-			# Sprawling lacquered wood pagoda rooftop deck + sloped shingle roof eaves on both sides!
-			_add_beveled_slab(geometry_root, Vector3(11.6, 0.54, 21.0), Vector3(0.0, -0.27, 0.6), wood_mat)
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(3.8, 0.34, 22.0), Vector3(side * 7.2, -0.65, 0.6), roof_mat, Vector3(0.0, 0.0, side * -18.0))
-				_add_beveled_slab(geometry_root, Vector3(0.28, 0.85, 20.6), Vector3(side * 5.65, 0.42, 0.6), gold_trim_mat)
-				for lz: float in [5.4, 1.8, -1.8]:
-					_spawn_world_prop_sprite(geometry_root, "res://assets/props/hd2d_architecture/carved_stone_lantern_body.png", Vector3(side * 3.1, 0.0, lz), 1.40)
-			# Raised golden Bell Tower Perch Dais
-			_add_cyl(geometry_root, 4.55, 4.95, 0.56, 48, Vector3(0.0, _boss_dais_y - 0.28, BOSS_DAIS_Z), gold_trim_mat)
-			if not flagship_altar.is_empty():
-				_add_circular_altar_disc(geometry_root, flagship_altar, 4.18, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-			else:
-				_add_glow_ring(geometry_root, 3.25, 3.42, Vector3(0.0, _boss_dais_y + 0.02, BOSS_DAIS_Z), accent)
-
-		"interior_sanctum":
-			# --- AUTHENTIC POKÉMON INDOOR SANCTUARY / LAB / TOWER CHAMBER (Dragonspiral, Old Chateau, P2 Lab, Aether Lab, Team Flare HQ) ---
-			var is_wood := active_species_id in ["rotom", "meloetta", "magearna"]
-			var is_lab := active_species_id in ["genesect", "type_null", "silvally", "xerneas", "yveltal", "eternatus", "armored_mewtwo"]
-			var floor_mat: StandardMaterial3D
-			var wall_mat: StandardMaterial3D
-			if is_wood:
-				floor_mat = _make_pixel_mat("wood_plank_grain", Color("#644430"), Vector3(4.0, 4.0, 1.0))
-				wall_mat = _make_bw2_tile_mat("res://assets/tiles/bw2/temple_wall_bw2.png", Color("#4E3A34"), Vector3(1.0, 1.0, 1.0))
-			elif is_lab:
-				floor_mat = _make_bw2_tile_mat("res://assets/tiles/bw2/lab_obsidian_deck.png", floor_tint.lightened(0.28), Vector3(3.0, 3.0, 1.0))
-				wall_mat = _make_bw2_tile_mat("res://assets/tiles/bw2/lab_obsidian_deck.png", floor_tint.darkened(0.12), Vector3(1.5, 1.5, 1.0))
-			else:
-				floor_mat = _make_bw2_tile_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", floor_tint.lightened(0.15), Vector3(2.0, 2.0, 1.0))
-				wall_mat = _make_bw2_tile_mat("res://assets/tiles/bw2/temple_wall_bw2.png", floor_tint.darkened(0.10), Vector3(1.0, 1.0, 1.0))
-
-			# Continuous enclosed chamber floor + real 3D perimeter interior walls!
-			_add_beveled_slab(geometry_root, Vector3(15.2, 0.50, 22.0), Vector3(0.0, -0.25, 0.4), floor_mat)
-			_add_beveled_slab(geometry_root, Vector3(16.0, 4.8, 0.85), Vector3(0.0, 2.35, -10.4), wall_mat)
-			_add_beveled_slab(geometry_root, Vector3(15.6, 0.26, 0.95), Vector3(0.0, 0.14, -9.95), trim_mat)
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(0.85, 4.8, 22.4), Vector3(side * 7.65, 2.35, 0.4), wall_mat)
-				_add_beveled_slab(geometry_root, Vector3(0.95, 0.24, 22.0), Vector3(side * 7.20, 0.12, 0.4), trim_mat)
-				for pz: float in [5.4, 1.6, -2.2]:
-					_add_cyl(geometry_root, 0.34, 0.40, 4.6, 12, Vector3(side * 6.75, 2.30, pz), trim_mat)
-			# Ceremonial carpet runner + wide steps onto the raised Boss Chamber Dais
-			var carpet_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", accent.darkened(0.45), Vector3(1.0, 1.0, 1.0))
-			_add_beveled_slab(geometry_root, Vector3(3.4, 0.05, 10.4), Vector3(0.0, 0.02, 3.8), carpet_mat)
-			_add_beveled_slab(geometry_root, Vector3(4.2, 0.12, 0.72), Vector3(0.0, 0.12, -0.9), trim_mat)
-			_add_cyl(geometry_root, 4.45, 4.85, 0.56, 48, Vector3(0.0, _boss_dais_y - 0.28, BOSS_DAIS_Z), floor_mat if is_wood else dais_mat)
-			if not flagship_altar.is_empty():
-				_add_circular_altar_disc(geometry_root, flagship_altar, 4.10, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-			else:
-				_add_glow_ring(geometry_root, 3.20, 3.38, Vector3(0.0, _boss_dais_y + 0.02, BOSS_DAIS_Z), accent)
-
-		_:
-			# --- AUTHENTIC POKÉMON DISTORTION WORLD / COSMIC VOID ("distortion_void") ---
-			# Faceted polygonal dark-obsidian rock ledges (NOT smooth pink-ringed cartoon pancakes!)
-			var basalt_mat := _make_bw2_tile_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", floor_tint.darkened(0.08), Vector3(1.2, 1.2, 1.0))
-			var obsidian_top := _make_bw2_tile_mat("res://assets/tiles/bw2/ancient_basalt_arena.png", floor_tint.lightened(0.14), Vector3(1.2, 1.2, 1.0))
-			var crack_trim := _make_pixel_mat("crystal_faceted_amber", accent, Vector3.ONE, false, accent, 0.85)
-			# Grounded entry basalt plateau with subtle crystalline obelisk markers (no floating curved fence arcs!)
-			_add_cyl(geometry_root, 2.75, 2.05, 0.68, 8, Vector3(0.0, -0.34, PLAYER_START_Z + 0.5), basalt_mat, Vector3(0.0, 22.5, 0.0))
-			_add_cyl(geometry_root, 2.50, 2.60, 0.12, 8, Vector3(0.0, -0.04, PLAYER_START_Z + 0.5), obsidian_top, Vector3(0.0, 22.5, 0.0))
-			for side: float in [-1.0, 1.0]:
-				_add_beveled_slab(geometry_root, Vector3(0.36, 0.95, 0.36), Vector3(side * 2.05, 0.46, PLAYER_START_Z - 0.15), basalt_mat, Vector3(0.0, 22.5, 0.0))
-				_add_beveled_slab(geometry_root, Vector3(0.24, 0.16, 0.24), Vector3(side * 2.05, 1.00, PLAYER_START_Z - 0.15), crack_trim, Vector3(0.0, 45.0, 0.0))
-			# Faceted stepping basalt slabs materializing out of the void ahead of the player
-			var d_steps: Array[float] = [4.6, 3.0, 1.4, -0.2, -1.8]
-			for i in range(d_steps.size()):
-				var sz_val := d_steps[i]
-				var st_root := Node3D.new()
-				st_root.name = "SteppingIsland_%d" % i
-				var start_hidden := (i >= 2)
-				st_root.position = Vector3(sin(float(i) * 0.9) * 0.35, -1.5 if start_hidden else 0.0, sz_val)
-				st_root.scale = Vector3(0.30, 0.30, 0.30) if start_hidden else Vector3.ONE
-				st_root.visible = not start_hidden
-				geometry_root.add_child(st_root)
-				_add_beveled_slab(st_root, Vector3(2.45, 0.42, 1.22), Vector3(0.0, -0.21, 0.0), basalt_mat)
-				_add_beveled_slab(st_root, Vector3(2.15, 0.08, 0.98), Vector3(0.0, 0.02, 0.0), obsidian_top)
-				for side: float in [-1.0, 1.0]:
-					_add_beveled_slab(st_root, Vector3(0.10, 0.10, 1.04), Vector3(side * 1.12, 0.02, 0.0), crack_trim)
-				_stepping_tiles.append({ "node": st_root, "z": sz_val, "target_y": 0.0, "materialized": not start_hidden })
-			# Monumental faceted 8-sided Distortion Sanctuary Plateau at BOSS_DAIS_Z
-			_add_cyl(geometry_root, 4.65, 3.45, 1.05, 8, Vector3(0.0, _boss_dais_y - 0.53, BOSS_DAIS_Z), basalt_mat, Vector3(0.0, 22.5, 0.0))
-			_add_cyl(geometry_root, 4.25, 4.45, 0.22, 8, Vector3(0.0, _boss_dais_y - 0.11, BOSS_DAIS_Z), obsidian_top, Vector3(0.0, 22.5, 0.0))
-			if not flagship_altar.is_empty():
-				_add_circular_altar_disc(geometry_root, flagship_altar, 3.92, Vector3(0.0, _boss_dais_y + 0.015, BOSS_DAIS_Z), altar_tint)
-			else:
-				_add_glow_ring(geometry_root, 3.30, 3.46, Vector3(0.0, _boss_dais_y + 0.02, BOSS_DAIS_Z), accent)
+	terrain = Landform.new(active_species_id, accent, false, layout_id == "glass_staircase")
+	_boss_dais_y = terrain.rise
+	terrain.build(geometry_root, _stepping_tiles, layout_id in ["glass_staircase", "floating_islands"])
+	var emblem := str(preload("res://scripts/world/legendary_backdrops.gd").FLOOR_ART.get(active_species_id, ""))
+	if not emblem.is_empty():
+		_add_circular_altar_disc(geometry_root, emblem, 2.26, Vector3(0, _boss_dais_y + 0.018, BOSS_DAIS_Z))
+	else:
+		_add_glow_ring(geometry_root, 1.86, 1.94, Vector3(0, _boss_dais_y + 0.02, BOSS_DAIS_Z), accent)
 
 
 # ==============================================================================
@@ -3763,9 +3364,14 @@ func _process(delta: float) -> void:
 	var is_moving := move_2d.length_squared() > 0.01
 	if is_moving:
 		move_2d = move_2d.normalized()
-		_player_pos.x = clampf(_player_pos.x + move_2d.x * PLAYER_WALK_SPEED * delta, -1.65, 1.65)
-		_player_pos.z = clampf(_player_pos.z + move_2d.y * PLAYER_WALK_SPEED * delta, TRIGGER_FINAL_TILE_Z - 0.1, RETURN_PORTAL_Z + 0.2)
-		_player_pos.y = _compute_walkway_y(_player_pos.z)
+		var previous := _player_pos
+		var z := clampf(previous.z + move_2d.y * PLAYER_WALK_SPEED * delta, TRIGGER_FINAL_TILE_Z - 0.1, RETURN_PORTAL_Z + 0.2)
+		var span := terrain.banks(z)
+		# Follow the bends with forward input. Strafe freely between the two edges.
+		var before := terrain.banks(previous.z)
+		var x := previous.x + move_2d.x * PLAYER_WALK_SPEED * delta + (span.x+span.y-before.x-before.y)*0.5
+		_player_pos = Vector3(clampf(x,span.x+0.3,span.y-0.3), _compute_walkway_y(z), z)
+		move_2d = Vector2(_player_pos.x-previous.x, z-previous.z).normalized()
 		if is_instance_valid(player_actor):
 			player_actor.position = _player_pos
 			player_actor.update_walk(move_2d, true, false, delta)
@@ -3780,10 +3386,7 @@ func _process(delta: float) -> void:
 
 
 func _compute_walkway_y(z_pos: float) -> float:
-	if floor_layout == "glass_staircase":
-		var u := clampf((5.2 - z_pos) / 7.2, 0.0, 1.0)
-		return u * 0.92
-	return 0.0
+	return terrain.elevation(z_pos)
 
 
 func _check_stepping_tile_materialization() -> void:
@@ -3809,7 +3412,7 @@ func _check_stepping_tile_materialization() -> void:
 func _update_camera_follow(weight: float) -> void:
 	if not is_instance_valid(camera):
 		return
-	var goal := Vector3(_player_pos.x * 0.35, _player_pos.y + _cam_base_offset.y, _player_pos.z + _cam_base_offset.z)
+	var goal := Vector3(_player_pos.x * 0.59, _player_pos.y + _cam_base_offset.y, _player_pos.z + _cam_base_offset.z)
 	camera.position = camera.position.lerp(goal, clampf(weight, 0.0, 1.0))
 	camera.rotation_degrees = Vector3(_cam_pitch_deg, 0.0, 0.0)
 

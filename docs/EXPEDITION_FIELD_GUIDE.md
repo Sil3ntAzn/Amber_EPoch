@@ -40,6 +40,10 @@ Rest at the Med-Bay before crossing the river. Winnie's gym sits between the two
 | --- | --- |
 | ![Home in Basalt Haven](field/home.png) | ![Amber Exchange office](field/exchange.png) |
 
+| Bogstilt’s boardwalk Med-Bay | The Kindle Paleo-Fan Club in Port Nautilus |
+| --- | --- |
+| ![Waiting room and recovery counter in Bogstilt](field/bogstilt.png) | ![The chairman’s fossil collection and club seating](field/fan-club.png) |
+
 ## Legendary habitats
 
 Open **H → Legendary habitats** outdoors. **On foot nearby** gives directions from where you stand to local entrances. Follow the directions to the sign and press **E**. Some sites need a relic or story milestone. Come back as Champion to scan a marked fossil if the entrance asks for a scan.
@@ -59,6 +63,13 @@ Walk with **WASD** or the arrow keys. Inspect either gold light with **E**. Foll
 ![Frozen crossing at Seafoam Islands](field/seafoam.png)
 
 ![Following a live cable at the power plant](field/plant.png)
+
+Beyond the lookout, hold **W** or **↑** to follow the bends. Use **A** and **D** to step sideways. The last stretch starts the encounter. If you need supplies, walk back to the return circle before you reach the far end.
+
+| Seafoam Islands · Articuno | Sky Pillar · Rayquaza |
+| --- | --- |
+| ![Ice shelves along the approach to Articuno](field/seafoam-shelf.png) | ![The winding path above the clouds](field/sky-pillar.png) |
+| ![Articuno’s ice cavern battle floor](field/seafoam-arena.png) | ![Rayquaza’s open-air battle floor](field/sky-arena.png) |
 
 ## Three mysteries
 

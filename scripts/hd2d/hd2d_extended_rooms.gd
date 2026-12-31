@@ -1248,10 +1248,14 @@ static func _build_council_chamber_lyra(stage: Node3D, anims: Array[Dictionary],
 	# Twin glowing bioluminescent reflection pools flanking a lush mossy stone walkway!
 	HD2DEnvironment.add_box(stage, Vector3(10.8, 0.24, 7.8), Vector3(0.0, -0.34, 0.0), pool_water, false)
 	HD2DEnvironment.add_box(stage, Vector3(10.6, 0.34, 1.95), Vector3(0.0, -0.17, 2.85), mossy_floor)
-	HD2DEnvironment.add_box(stage, Vector3(3.20, 0.34, 5.40), Vector3(0.0, -0.17, -0.15), mossy_floor)
 	HD2DEnvironment.add_box(stage, Vector3(10.6, 0.34, 2.45), Vector3(0.0, -0.17, -2.55), mossy_floor)
-	for sx: float in [-1.64, 1.64]:
-		HD2DEnvironment.add_box(stage, Vector3(0.14, 0.10, 3.30), Vector3(sx, 0.05, 0.25), brass)
+	# Twin raised walks circle the living fossil bed in Pearl's conservatory.
+	for side: float in [-1,1]:
+		HD2DEnvironment.add_box(stage, Vector3(1.82,0.34,3.2), Vector3(side*1.40,-0.17,0.275), mossy_floor)
+		for edge: float in [0.52,2.31]:
+			HD2DEnvironment.add_box(stage, Vector3(0.10,0.10,3.2), Vector3(side*edge,0.05,0.275), brass)
+	_add_cyl(stage,0.58,0.64,0.39,10,Vector3(0,-0.05,0.58),wood_dado)
+	stage.add_child(HD2DEnvironment.build_3d_fern_or_tree(Vector3(0,0.14,0.58),false,0.96))
 	anims.append({ "kind": "pulse_emissive", "mat": pool_water, "base": 0.50, "amp": 0.16, "speed": 2.2, "phase": 0.0 })
 
 	# Living Timber & Amber-Root Dais for Lyra at (0, -56)
@@ -1274,10 +1278,10 @@ static func _build_council_chamber_lyra(stage: Node3D, anims: Array[Dictionary],
 		stage.add_child(HD2DEnvironment.build_hd2d_tree("cycad", Vector3(side * 4.45, 0.0, 2.35), 0.88, 3 if side < 0.0 else 4))
 		stage.add_child(HD2DEnvironment.build_flower_bed(Vector3(side * 2.60, 0.02, -2.45), Vector2(1.5, 0.9)))
 		for lz: float in [-1.10, 1.50]:
-			_add_cyl(stage, 0.12, 0.15, 1.05, 8, Vector3(side * 1.95, 0.525, lz), wood_dado)
-			var sp_orb := _add_cyl(stage, 0.20, 0.14, 0.28, 8, Vector3(side * 1.95, 1.20, lz), spore_glow, false)
+			_add_cyl(stage, 0.12, 0.15, 1.05, 8, Vector3(side * 2.41, 0.525, lz), wood_dado)
+			var sp_orb := _add_cyl(stage, 0.20, 0.14, 0.28, 8, Vector3(side * 2.41, 1.20, lz), spore_glow, false)
 			anims.append({ "kind": "bob_node", "node": sp_orb, "base_y": 1.20, "amp": 0.04, "speed": 2.8, "phase": lz + side })
-			HD2DEnvironment.add_omni_glow(stage, Vector3(side * 1.95, 1.32, lz), Color("#6CFCA8"), 0.95, 4.2)
+			HD2DEnvironment.add_omni_glow(stage, Vector3(side * 2.41, 1.32, lz), Color("#6CFCA8"), 0.95, 4.2)
 	_add_framed_art(stage, Vector3(0.0, 2.58, -3.56), Vector2(1.42, 0.94), "res://assets/interiors/posters/poster_jurassic_canopy.png", pal)
 
 
@@ -1320,7 +1324,7 @@ static func _build_council_chamber_vance(stage: Node3D, anims: Array[Dictionary]
 	for side: float in [-1.0, 1.0]:
 		for ci in range(3):
 			var cz := -1.85 + float(ci) * 1.95
-			var cp := Vector3(side * 3.75, 0.0, cz)
+			var cp := Vector3(side * (2.54 if ci==1 else 3.75), 0.0, cz)
 			HD2DEnvironment.add_box(stage, Vector3(0.92, 0.26, 0.92), cp + Vector3(0.0, 0.13, 0.0), steel_dado)
 			_add_cyl(stage, 0.24, 0.30, 1.95, 10, cp + Vector3(0.0, 1.20, 0.0), copper)
 			for ry: float in [0.78, 1.28, 1.78]:
@@ -1359,7 +1363,7 @@ static func _build_council_chamber_petra(stage: Node3D, anims: Array[Dictionary]
 	# Four Hovering Golden Rune-Stone Monolith Obelisks & Twin Petroglyph Columns!
 	var ob_pts: Array[Vector3] = [
 		Vector3(-3.35, 0.0, -1.65), Vector3(3.35, 0.0, -1.65),
-		Vector3(-3.35, 0.0, 1.45),  Vector3(3.35, 0.0, 1.45),
+		Vector3(-1.86, 0.0, 1.45),  Vector3(1.86, 0.0, 1.45),
 	]
 	for oi in range(ob_pts.size()):
 		var op := ob_pts[oi]

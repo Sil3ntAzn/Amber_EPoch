@@ -205,7 +205,7 @@ static func _dress_domain(root: Node3D, venue: String) -> void:
 	var source := str(image.get("file", "bg_" + str(props[0]) + ".png"))
 	var tint: Color = Color("#AE6455") if hq else Color(image.get("tint",Color.WHITE)) * Color("#B2BACB")
 	var sky := _rift_material(Trail.ART + source, tint)
-	HD2DEnvironment.add_quad_screen(root, Vector2(32,11.5), Vector3(0, 2.55, -11.0), sky)
+	HD2DEnvironment.add_quad_screen(root, Vector2(43,15.5), Vector3(0, 2.55, -11.0), sky)
 	var tile := "res://assets/tiles/bw2/" + str(colors[0]) + ".png"
 	var ground := _rift_material(tile, Color.from_string(colors[2], Color.WHITE).lerp(Color("#7085A6"),0.52))
 	ground.albedo_color = ground.albedo_color.darkened(0.26)
@@ -221,8 +221,12 @@ static func _dress_domain(root: Node3D, venue: String) -> void:
 	var disc := "altar_" + str(fallback[kind]) + ".png"
 	if not hq:
 		disc = preload("res://scripts/world/legendary_backdrops.gd").FLOOR_ART.get(species,disc)
+	var form = null
+	if not hq:
+		form = preload("res://scripts/world/legendary_landform.gd").new(species, accent)
+		form.battle_floor(root)
 	var seal := _rift_material(Trail.ART + disc, Color("#777D95") if ultra else Color("#9194AB"))
-	HD2DEnvironment.add_quad_screen(root, Vector2(17,17),Vector3(0,0.022,0),seal,Vector3(-90,0,0))
+	HD2DEnvironment.add_quad_screen(root, Vector2(17,17) if hq else Vector2(10,10),Vector3(0,0.03,0),seal,Vector3(-90,0,0))
 	var rim := _rift_material("res://assets/tiles/bw2/stone_ruin_bw2.png",accent)
 	var stone := _rift_material("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#685D77"))
 	var built := kind in ["lab","turbine","foundry","tower","vault"]
@@ -239,9 +243,15 @@ static func _dress_domain(root: Node3D, venue: String) -> void:
 				art = "glacial_iceberg" if i != 1 else "psychic_rock_shard"
 			elif kind == "tower":
 				art = "sky_pillar_col" if i != 1 else "sky_dragon_balustrade"
+			if form != null and i == 0 and side * (form.road[2].x+form.road[2].y) < 0:
+				art = form.landmark
 			var prop := _rift_material(Trail.ART + "prop_" + art + ".png", Color("#D1D2E0"))
 			var height := (3.2 if built else 2.3) * (0.58 if i == 1 else 1.0)
 			var pos := Vector3(side * (4.1+2.45*i), 0.0, -7.5+0.4*i)
+			if form != null:
+				var edge: Vector3 = form.road[2+i]
+				pos.x += (edge.x + edge.y) * 0.42
+				pos.z -= 0.42 * (edge.y-edge.x-3.0) * side
 			if built:
 				HD2DEnvironment.add_box(root, Vector3(1.48,0.36,1.5),pos+Vector3.UP*0.18,stone)
 				HD2DEnvironment.add_box(root, Vector3(1.51,0.048,1.53),pos+Vector3.UP*0.23,rim,false)

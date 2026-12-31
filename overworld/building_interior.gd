@@ -1,6 +1,7 @@
 class_name BuildingInterior
 extends Node2D
 
+const ServicePlan = preload("res://scripts/hd2d/service_plan.gd")
 const ResidencePlan = preload("res://scripts/hd2d/residence_plan.gd")
 const GymArenas = preload("res://scripts/hd2d/hd2d_gym_arenas.gd")
 
@@ -356,7 +357,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 		clerk_node = entities_layer.get_node_or_null("PresetProps/TechMartClerk") as Node2D
 	var spec_node: Node2D = entities_layer.get_node_or_null("PresetProps/WorkshopSpecialist") as Node2D if is_instance_valid(entities_layer) else null
 	var extra_npcs: Array[Node] = []
-	for cand_name in ["PresetProps/MedBayWaitingNPC", "PresetProps/MedBayPatronNPC", "PresetProps/MartBrowserNPC", "PresetProps/MartSecondShopperNPC"]:
+	for cand_name in ["GagNPC_CursedFusionClubInterior","GagNPC_MirrorDoppelganger","PresetProps/MedBayWaitingNPC", "PresetProps/MedBayPatronNPC", "PresetProps/MartBrowserNPC", "PresetProps/MartSecondShopperNPC"]:
 		var npc_c := entities_layer.get_node_or_null(cand_name) if is_instance_valid(entities_layer) else null
 		if is_instance_valid(npc_c):
 			extra_npcs.append(npc_c)
@@ -2596,6 +2597,13 @@ func _setup_player_and_follower() -> void:
 			var saved_pos := snap.get("position", Vector2.ZERO) as Vector2
 			var safe_rect := get_room_rect().grow(-8.0)
 			if safe_rect.has_point(saved_pos) and saved_pos.y < (get_room_rect().end.y - 16.0):
+				# An older save can now be inside a relocated desk, bank or partition.
+				# Recover at this room's entrance without changing the rest of the save.
+				if interior_preset in ["residence_workshop","tech_mart","battle_dojo","med_bay"] or scene_file_path.contains("/chambers/"):
+					var landing := player.global_transform
+					landing.origin = saved_pos
+					if player.test_move(landing, Vector2.ZERO, null, 0.01, true):
+						saved_pos = entry_spawn.global_position
 				player.global_position = saved_pos
 				var saved_dir := snap.get("facing_dir", Vector2.DOWN) as Vector2
 				if saved_dir.length_squared() > 0.01:
@@ -2819,9 +2827,10 @@ func _mount_contextual_wall_poster(parent: Node2D) -> void:
 	frame.poster_title = str(info.get("title", "FRAMED ARTWORK"))
 	frame.poster_flavor = str(info.get("flavor", "A finely framed Mesozoic artwork."))
 	frame.pixel_font = pixel_font
-	# Place cleanly on the upper-left north wall panel clear of central counters & terminals
-	var px: float = -rect.size.x * 0.28 if interior_preset != "tech_mart" else rect.size.x * 0.26
+	var px: float = -rect.size.x * 0.28
 	frame.position = Vector2(px, rect.position.y + wall_thickness * 0.56)
+	if interior_preset == "tech_mart":
+		frame.position = Vector2(118,-15)
 	parent.add_child(frame)
 
 
@@ -2869,13 +2878,25 @@ func _build_paleo_lab_preset(parent: Node2D) -> void:
 	parent.add_child(right_console)
 
 
+func _build_local_display(parent: Node2D, plan: Dictionary) -> void:
+	var display := StaticBody2D.new()
+	display.name = "DistrictDisplay"
+	display.collision_layer = 2
+	display.collision_mask = 0
+	parent.add_child(display)
+	_add_wall_segment(display, plan.divider)
+	_add_wall_segment(display, Rect2(plan.display - Vector2(14,9), Vector2(28,18)))
+
+
 func _build_med_bay_preset(parent: Node2D) -> void:
+	var plan := ServicePlan.clinic(_resolve_active_building_id())
+	_build_local_display(parent, plan)
 	# 1. North-Center Curved Healing Counter, 6-Slot Healing Tray & Med-Bay Nurse (HealingSpot)
 	var machine_vis := _CryoHealingMachineVisual.new()
 	machine_vis.name = "CryoHealingMachine"
 	machine_vis.accent = accent_color
 	machine_vis.secondary = secondary_accent
-	machine_vis.position = Vector2(-42.0, -56.0)
+	machine_vis.position = Vector2(-42,-56) + plan.shift
 	parent.add_child(machine_vis)
 
 	var mprof := _resolve_city_medbay_profile()
@@ -2886,7 +2907,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	healer.use_medbay_nurse_dialogue = true
 	healer.respawn_offset = Vector2(0.0, 26.0)
 	healer.callout_font = pixel_font
-	healer.position = Vector2(0.0, -32.0)
+	healer.position = Vector2(0,-32) + plan.shift
 	_attach_box_collider(healer, Vector2(74.0, 22.0))
 	_attach_counter_visual(healer, 62.0, 18.0, accent_color, secondary_accent, "MED-BAY HEAL")
 	parent.add_child(healer)
@@ -2897,7 +2918,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	med_props.collision_layer = 2
 	med_props.collision_mask = 0
 	parent.add_child(med_props)
-	for mbox in [
+	for mbox: Rect2 in [
 		Rect2(-52.0, -64.0, 18.0, 38.0),  # Curved counter left wing
 		Rect2(34.0, -64.0, 18.0, 38.0),   # Curved counter right wing
 		Rect2(-46.0, -86.0, 92.0, 26.0),  # Back nurse enclosure behind counter
@@ -2909,13 +2930,19 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 		Rect2(-137.0, 66.0, 16.0, 16.0),  # SW potted fern
 		Rect2(121.0, 66.0, 16.0, 16.0),   # SE potted fern
 	]:
+		if mbox.position.y in [-64.0,-86.0,-82.0]:
+			mbox.position += plan.shift
+		elif mbox.position.x == -148:
+			mbox.position = plan.tutor - Vector2(60 if plan.side == 1 else -10,30)
+		elif mbox.position.x == 60:
+			mbox.position = plan.bench + Vector2(-16,17)
 		_add_wall_segment(med_props, mbox)
 
-	# 2. Left Wing — Move Relearner & Name Rater Specialist Counter (replaces redundant Tech-Mart Clerk!)
+	# The local tutor faces the central aisle from the work side of the room.
 	var specialist_desk := _MedBayMoveNameSpecialist.new()
 	specialist_desk.name = "MedBayMoveNameSpecialist"
 	specialist_desk.pixel_font = pixel_font
-	specialist_desk.position = Vector2(-88.0, 12.0)
+	specialist_desk.position = plan.tutor
 	specialist_desk.set_meta("character_role", "relic_appraiser")
 	parent.add_child(specialist_desk)
 
@@ -2932,10 +2959,10 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	var lounge_bench := BenchInteractable.new()
 	lounge_bench.name = "MedBayLoungeBench"
 	lounge_bench.bench_id = "med_bay_lounge_bench"
-	lounge_bench.position = Vector2(76.0, 22.0)
+	lounge_bench.position = plan.bench
 	lounge_bench.bench_size = Vector2(38.0, 16.0)
 	lounge_bench.seat_facing = Vector2.DOWN
-	lounge_bench.stand_up_offset = Vector2(-28.0, 4.0)
+	lounge_bench.stand_up_offset = Vector2(-plan.side*29, 4)
 	lounge_bench.follower_seat_offset = Vector2(-28.0, 12.0)
 	lounge_bench.draw_2d_bench = true
 	parent.add_child(lounge_bench)
@@ -2945,7 +2972,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	waiting_npc.pixel_font = pixel_font
 	waiting_npc.speaker_name_override = str(mprof.get("scout_name", "Resting Scout"))
 	waiting_npc.custom_line_override = str(mprof.get("scout_line", ""))
-	waiting_npc.position = Vector2(114.0, 38.0)
+	waiting_npc.position = Vector2(plan.side*116,plan.bench.y + 21)
 	waiting_npc.set_meta("character_role", str(mprof.get("scout_role", "villager_lass")))
 	waiting_npc.set_meta("base_facing", Vector2.LEFT)
 	parent.add_child(waiting_npc)
@@ -2958,10 +2985,10 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	patron_npc.pixel_font = pixel_font
 	patron_npc.speaker_name_override = "Traveling Ace Rafael" if wait_role != "ranger" else "Trail Ranger Bryn"
 	patron_npc.custom_line_override = "Need a forgotten move back or a fresh nickname? Specialist Maren at the left counter handles Move Relearning & Name Rating — or climb the lit 2F Stairs in the back-left!"
-	patron_npc.position = Vector2(-46.0, 40.0)
+	patron_npc.position = Vector2(-34*plan.side,24)
 	patron_npc.enable_stroll = true
 	patron_npc.stroll_axis = Vector2.DOWN
-	patron_npc.stroll_dist_px = 14.0
+	patron_npc.stroll_dist_px = 7.0
 	patron_npc.set_meta("character_role", patron_role)
 	patron_npc.set_meta("base_facing", Vector2.LEFT)
 	parent.add_child(patron_npc)
@@ -2986,7 +3013,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	lounge_pet.display_name = "Resting %s" % med_pet_sp.capitalize()
 	lounge_pet.behavior = "nap"
 	lounge_pet.sprite_height_m = 0.78
-	lounge_pet.position = Vector2(46.0, 20.0)
+	lounge_pet.position = plan.bench + Vector2(-24*plan.side,27)
 	lounge_pet.flavor_lines = PackedStringArray([
 		"A freshly healed %s snoozes peacefully beside the Med-Bay lounge bench!" % med_pet_sp.capitalize(),
 		"%s stretches happily after its Amber-Core recovery session!" % med_pet_sp.capitalize(),
@@ -2998,7 +3025,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	care_shelf.name = "MedBayCareBookshelf"
 	care_shelf.prop_kind = "bookshelf"
 	care_shelf.speaker_title = "MED-BAY FIELD MANUALS"
-	care_shelf.position = Vector2(134.0, -8.0)
+	care_shelf.position = Vector2(134*plan.side, -8.0)
 	care_shelf.collider_size = Vector2(18.0, 26.0)
 	care_shelf.pixel_font = pixel_font
 	care_shelf.draw_2d_prop = true
@@ -3018,6 +3045,8 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 
 
 func _build_tech_mart_preset(parent: Node2D) -> void:
+	var plan := ServicePlan.market(_resolve_active_building_id())
+	_build_local_display(parent, plan)
 	# 1. Tech-Mart / Trading Post Clerk Counter wired directly to ShopPopup (city-aware!)
 	var tprof := _resolve_city_techmart_profile()
 	var clerk := _TechMartClerk.new()
@@ -3028,17 +3057,17 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	clerk.accent = accent_color
 	clerk.secondary = secondary_accent
 	clerk.pixel_font = pixel_font
-	clerk.position = Vector2(-56.0, -30.0)
+	clerk.position = plan.clerk
 	parent.add_child(clerk)
 
 	# 2. Three Distinct Interactive Stocked Sections:
-	#    (a) Capture Orb Display (color-coded orb tiers behind glass)
+	#    (a) Pokeball display behind glass
 	#    (b) Medicine & Berry Counter (potions, revives, fresh fruit crates)
 	#    (c) Field Gear Corner (Amber Lures, Repels, camping packs)
 	var orb_shelf := FlavorPropInteractable.new()
 	orb_shelf.name = "MartOrbDisplayShelf"
 	orb_shelf.prop_kind = "mart_orbs"
-	orb_shelf.position = Vector2(56.0, -40.0)
+	orb_shelf.position = plan.orb
 	orb_shelf.collider_size = Vector2(64.0, 18.0)
 	orb_shelf.pixel_font = pixel_font
 	parent.add_child(orb_shelf)
@@ -3046,7 +3075,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	var med_shelf := FlavorPropInteractable.new()
 	med_shelf.name = "MartMedicineBerryShelf"
 	med_shelf.prop_kind = "mart_medicine"
-	med_shelf.position = Vector2(56.0, 12.0)
+	med_shelf.position = plan.med
 	med_shelf.collider_size = Vector2(64.0, 18.0)
 	med_shelf.pixel_font = pixel_font
 	parent.add_child(med_shelf)
@@ -3054,7 +3083,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	var gear_shelf := FlavorPropInteractable.new()
 	gear_shelf.name = "MartFieldGearCorner"
 	gear_shelf.prop_kind = "mart_gear"
-	gear_shelf.position = Vector2(-84.0, 26.0)
+	gear_shelf.position = plan.gear
 	gear_shelf.collider_size = Vector2(44.0, 20.0)
 	gear_shelf.pixel_font = pixel_font
 	parent.add_child(gear_shelf)
@@ -3065,7 +3094,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	browser.pixel_font = pixel_font
 	browser.speaker_name_override = str(tprof.get("shopper_name", "Traveling Shopper"))
 	browser.custom_line_override = str(tprof.get("shopper_line", ""))
-	browser.position = Vector2(42.0, 43.0)
+	browser.position = Vector2(36,39)
 	browser.enable_stroll = true
 	browser.stroll_axis = Vector2.DOWN
 	browser.stroll_dist_px = 8.0
@@ -3080,10 +3109,10 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	shopper2.pixel_font = pixel_font
 	shopper2.speaker_name_override = "Rookie Shopper Pip" if second_role == "youngster" else "Field Scout Talia"
 	shopper2.custom_line_override = "If you buy 10 Pokeballs at once or check the Field Gear shelves, you'll never get caught short when a Shiny pops up!"
-	shopper2.position = Vector2(-40.0, 48.0)
+	shopper2.position = Vector2(-36,40)
 	shopper2.enable_stroll = true
 	shopper2.stroll_axis = Vector2.RIGHT
-	shopper2.stroll_dist_px = 8.0
+	shopper2.stroll_dist_px = 4.0
 	shopper2.set_meta("character_role", second_role)
 	shopper2.set_meta("base_facing", Vector2.LEFT)
 	parent.add_child(shopper2)
@@ -3094,7 +3123,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	mart_pet.display_name = "Shop Trilobug"
 	mart_pet.behavior = "sniff"
 	mart_pet.sprite_height_m = 0.72
-	mart_pet.position = Vector2(92.0, 50.0)
+	mart_pet.position = Vector2(83,46) if plan.gear.x < 0 and plan.display.x < 60 else Vector2(-85,42)
 	mart_pet.flavor_lines = PackedStringArray([
 		"The shopkeeper's cheerful Trilobug wiggles its antennae near the freshly polished Pokeball display!",
 	])
@@ -3182,7 +3211,7 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	resident.pixel_font = pixel_font
 	var res_pos: Vector2 = prof.get("resident_pos", Vector2(8.0, -32.0)) as Vector2
 	var res_face: Vector2 = prof.get("resident_facing", Vector2.DOWN) as Vector2
-	resident.position = res_pos
+	resident.position = plan.get("host", res_pos)
 	resident.set_meta("character_role", res_role)
 	resident.set_meta("base_facing", res_face)
 	var dlg_map: Dictionary = prof.get("dialogue_by_act", {
@@ -3209,7 +3238,7 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 		pet.display_name = str(prof.get("pet_name", pet_sp.capitalize()))
 		pet.behavior = "nap"
 		pet.sprite_height_m = 0.78
-		pet.position = prof.get("pet_pos", Vector2(26.0, -16.0)) as Vector2
+		pet.position = plan.get("pet", prof.get("pet_pos", Vector2(26.0, -16.0)))
 		var plines := PackedStringArray()
 		for pl in (prof.get("pet_lines", []) as Array):
 			plines.append(str(pl))
@@ -3225,7 +3254,7 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	pod.item_id = str(prof.get("pickup_item", workshop_pickup_item_id))
 	pod.quantity = maxi(1, int(prof.get("pickup_qty", workshop_pickup_quantity)))
 	pod.callout_font = pixel_font
-	pod.position = Vector2(68.0, -24.0)
+	pod.position = plan.get("gift", Vector2(68, -24))
 	_attach_box_collider(pod, Vector2(16.0, 14.0))
 	_attach_supply_pod_visual(pod, secondary_accent, accent_color)
 	parent.add_child(pod)
@@ -3264,7 +3293,7 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 		for s in custom_shelf_lines:
 			sl.append(str(s))
 		shelf.custom_lines = sl
-	shelf.position = Vector2(-84.0, -48.0)
+	shelf.position = plan.get("shelf", Vector2(-84, -48))
 	shelf.collider_size = Vector2(26.0, 14.0)
 	shelf.pixel_font = pixel_font
 	shelf.draw_2d_prop = true
@@ -3292,6 +3321,11 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	res_props.collision_layer = 2
 	res_props.collision_mask = 0
 	parent.add_child(res_props)
+	if plan.has("divider"):
+		_add_wall_segment(res_props, plan.divider)
+		_add_wall_segment(res_props, Rect2(plan.display - Vector2(14,9), Vector2(28,18)))
+		_add_wall_segment(res_props, Rect2(plan.gift - Vector2(9,8), Vector2(18,16)))
+		_add_wall_segment(res_props, Rect2(plan.desk - Vector2(17,9), Vector2(34,18)))
 	for rbox in [
 		Rect2(-112.0, -78.0, 16.0, 16.0), # NW potted fern
 		Rect2(96.0, 57.0, 16.0, 16.0),    # SE potted fern

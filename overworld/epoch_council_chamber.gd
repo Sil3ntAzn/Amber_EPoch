@@ -164,6 +164,29 @@ func _populate_preset_contents() -> void:
 	councilor_npc.position = Vector2(0.0, -56.0)
 	props.add_child(councilor_npc)
 
+	var banks := StaticBody2D.new()
+	banks.name = "HallFootprint"
+	banks.collision_layer = 2
+	banks.collision_mask = 0
+	props.add_child(banks)
+	for side: float in [-1,1]:
+		match councilor_id:
+			"lyra":
+				_add_wall_segment(banks,Rect2(74 if side>0 else -168,-42,94,102))
+				_add_wall_segment(banks,Rect2(side*139-16,60,32,34))
+			"vance":
+				for i in 3:
+					var x := side * (81 if i==1 else 120)
+					_add_wall_segment(banks,Rect2(x-15,-74+i*62,30,30))
+			"petra":
+				_add_wall_segment(banks,Rect2(side*107-14,-67,28,28))
+				_add_wall_segment(banks,Rect2(side*60-14,32,28,28))
+			_:
+				_add_wall_segment(banks,Rect2(50 if side>0 else -168,-42,118,102))
+				_add_wall_segment(banks,Rect2(side*72-10,61,20,20))
+	if councilor_id == "lyra":
+		_add_wall_segment(banks,Rect2(-16,-28,32,88))
+
 	_lock_seal_visual = _DoorLockSealVisual.new()
 	_lock_seal_visual.name = "EntryDoorLockSeal"
 	_lock_seal_visual.position = Vector2(0.0, get_room_rect().end.y - 6.0)
