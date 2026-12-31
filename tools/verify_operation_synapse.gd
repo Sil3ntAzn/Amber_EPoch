@@ -176,6 +176,10 @@ func _run_all() -> void:
 	await _tick(4)
 	_check(OperationSynapseManager.get_current_act() == 1, "Completing Act I briefing sets quest_synapse_act = 1")
 
+	GameState.is_prime_sovereign = true
+	QuestManager.start_quest("msq_act1_sparkcrag_caverns")
+	var marker := GameState.get_active_story_marker()
+	_check(marker.get("title") == "OPERATION SYNAPSE" and str(marker.get("detail")).contains("0/10"), "Champion follows the survey even with an unfinished facility puzzle")
 	GameState.set_flag(GameState.TRACKED_QUEST, OperationSynapseManager.QUEST_ID, false)
 	var tracked := GameState.tracked_field_objective()
 	_check(tracked.get("zones", []).size() == 7 and str(tracked.get("detail", "")).contains("0/10"), "Survey pin identifies the seven active anomaly zones")

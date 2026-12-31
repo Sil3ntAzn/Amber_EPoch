@@ -19547,7 +19547,7 @@ func field_objective(entry: Dictionary) -> Dictionary:
 			elif OperationSynapseManager.can_enter_chrono_rift():
 				zones = ["basalt_chasm_chrono_rift"]
 				var count := OperationSynapseManager.get_severed_spires().size()
-				detail = "Enter the Rift Heart in Basalt Chasm. Catch or defeat the Lv.85 Swarmlord." if count >= 3 else "Basalt Chasm • %d/3 spires silent. Catch or defeat both guardians at each spire." % count
+				detail = "Enter the Rift Heart in Basalt Chasm. Catch or defeat the Lv.85 Swarmlord." if count >= 3 else "Rift west of Basalt Haven's plaza • %d/3 spires silent. Catch or defeat both guardians at each spire." % count
 			elif OperationSynapseManager.get_current_act() >= 1:
 				zones = []
 				var sites: Array[String] = []
@@ -19701,6 +19701,17 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 func get_active_story_marker() -> Dictionary:
 	## Strictly returns a story marker ONLY AFTER the player has talked to the quest-giver
 	## NPC or triggered the story event that assigns that objective. Returns {} otherwise.
+	# After the coronation, unfinished facility puzzles remain in the journal.
+	# They can still be pinned, but should not displace the current expedition.
+	if is_prime_sovereign:
+		if OperationSynapseManager.has_hive_mind_master_emblem():
+			return {}
+		var survey := field_objective({"quest_id": "operation_synapse"})
+		return {
+			"zone_id": survey.zone_id, "title": "OPERATION SYNAPSE",
+			"detail": survey.detail if OperationSynapseManager.get_current_act() >= 1 else "Visit Professor von Valencius at the lab in Basalt Haven for the Swarm survey.",
+		}
+
 	# The first meeting happens outside town. Only the second visit needs the lab.
 	var asked := bool(get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
 	if not bool(get_flag(StoryFlags.HAS_STARTER, false)):

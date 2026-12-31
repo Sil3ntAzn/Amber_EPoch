@@ -923,6 +923,10 @@ func open_starter_popup(species_id: String, interacting_player: OverworldPlayer 
 		return
 
 	if bool(GameState.get_flag("starter_chosen", false)):
+		# The starter display sits between the visitor and the professor.
+		if OperationSynapseManager.is_unlocked():
+			OperationSynapseManager.run_valencius_lab_briefing(self, interacting_player if is_instance_valid(interacting_player) else player)
+			return
 		if bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)):
 			show_lab_banner(
 				"PROF. VON VALENCIUS",
