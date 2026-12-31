@@ -97,6 +97,9 @@ static func load_fusion_sprite(
 	variant_index: int = 0,
 	allow_base_fallback: bool = true
 ) -> Texture2D:
+	if FusionSpriteBuilder.is_jurassic_pair(head_ref, body_ref):
+		_last_source_path = ""
+		return FusionSpriteBuilder.build_procedural_composite_texture(str(head_ref), str(body_ref), false, variant)
 	var path := resolve_fusion_path(head_ref, body_ref, variant, variant_index)
 	if not path.is_empty():
 		_last_source_path = path

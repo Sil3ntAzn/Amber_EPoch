@@ -221,7 +221,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"defeat": ["You rode that wave cleanly! Turn the SW Sluice to raise the western coral bridge."],
 			},
 			{
-				"id": "gym5_reef_swimmer_marina", "name": "Lagoon Ace Marina", "role": "ace_trainer",
+				"id": "gym5_reef_swimmer_marina", "name": "Lagoon Ace Della", "role": "ace_trainer",
 				"pos": Vector2(92.0, 96.0), "facing": Vector2.LEFT, "sight": 58.0, "prize": 1680,
 				"roster": [{ "species_id": "starmie", "level": 42 }, { "species_id": "vaporeon", "level": 43 }],
 				"intro": ["Warden Marina trained us beneath these marble arches — let's test your surf form!"],

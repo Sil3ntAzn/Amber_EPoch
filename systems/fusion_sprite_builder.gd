@@ -1,6 +1,11 @@
 class_name FusionSpriteBuilder
 extends RefCounted
 
+const FossilArt := preload("res://systems/jurassic_fusion_art.gd")
+
+static func is_jurassic_pair(head: Variant, body: Variant) -> bool:
+	return FossilArt.supports(_normalize_species_slug(head), _normalize_species_slug(body))
+
 ## Multi-Variant Infinite Fusion 2 Sprite Builder (res://systems/fusion_sprite_builder.gd).
 ## Supports Original×Original, Original×Ported, and Ported×Ported pairs in both Forward (A+B)
 ## and Reversed (B+A) orientations across selectable "badass" (Apex) & "reference" (Easter-Egg)
@@ -322,6 +327,8 @@ static func get_reference_theme_info(head_ref: Variant, body_ref: Variant) -> Di
 	_ensure_themes_loaded()
 	var h_slug := _normalize_species_slug(head_ref)
 	var b_slug := _normalize_species_slug(body_ref)
+	if FossilArt.supports(h_slug, b_slug):
+		return FossilArt.theme(h_slug, b_slug)
 	var pair_key := "%s_%s" % [h_slug, b_slug]
 	var archetypes: Dictionary = _cached_themes_data.get("reference_archetypes", {}) as Dictionary
 	var overrides: Dictionary = _cached_themes_data.get("pair_overrides", {}) as Dictionary
@@ -359,6 +366,15 @@ static func build_reversed_pair(head_ref: Variant, body_ref: Variant) -> Diction
 
 static func get_available_variants(head_ref: Variant, body_ref: Variant) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
+	if is_jurassic_pair(head_ref, body_ref):
+		var theme := get_reference_theme_info(head_ref, body_ref)
+		for style in [VARIANT_BADASS, VARIANT_REFERENCE]:
+			slots.append({
+				"variant": style, "index": 0, "is_custom": false,
+				"path": "procedural_%s_shader" % style,
+				"label": "APEX • RAZORBACK" if style == VARIANT_BADASS else "MYTH • %s" % theme["label"],
+			})
+		return slots
 	var pair_k := "%s.%s" % [_normalize_species_slug(head_ref), _normalize_species_slug(body_ref)]
 	var badass_paths: Array[String] = []
 	if SpriteRegistry.has_manifest_entry(pair_k):
@@ -448,6 +464,8 @@ static func build_fusion_visual(
 	variant_index: int = 0
 ) -> Dictionary:
 	var clean_var := normalize_variant(variant)
+	if is_jurassic_pair(head_ref, body_ref):
+		return _build_procedural_fusion_visual(head_ref, body_ref, is_shiny, clean_var)
 	var clean_idx := maxi(0, variant_index)
 	var head_col: Color = _resolve_species_primary_color(head_ref)
 	var body_col: Color = _resolve_species_primary_color(body_ref)
@@ -761,6 +779,13 @@ static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 		var h_id := str(creature.get("head_species_id", creature.get("head_id", ""))).strip_edges().to_lower()
 		var b_id := str(creature.get("body_species_id", creature.get("body_id", ""))).strip_edges().to_lower()
 
+		if is_jurassic_pair(h_id, b_id):
+			for slot in get_available_variants(h_id, b_id):
+				options.append({
+					"key": "procedural_%s" % slot.variant, "label": slot.label,
+					"category": str(slot.variant).to_upper(), "texture_path": "", "artist": "Amber Epoch",
+				})
+			return options
 		# 0. Ported Infinite Fusion Manifest primary + custom alts (a/b/c/d) via SpriteRegistry
 		var pair_k := "%s.%s" % [_normalize_species_slug(h_id), _normalize_species_slug(b_id)]
 		if SpriteRegistry.has_manifest_entry(pair_k):
@@ -853,6 +878,14 @@ static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 
 
 static func resolve_effective_sprite_key(mon: Dictionary) -> String:
+	var key := _saved_sprite_key(mon)
+	if not key.is_empty() and bool(mon.get("is_fused", false)) and not bool(mon.get("is_triple_fused", false)):
+		if is_jurassic_pair(mon.get("head_species_id", mon.get("head_id", "")), mon.get("body_species_id", mon.get("body_id", ""))):
+			return "procedural_reference" if key.contains("reference") else "procedural_badass"
+	return key
+
+
+static func _saved_sprite_key(mon: Dictionary) -> String:
 	var explicit_key := str(mon.get("selected_sprite_key", "")).strip_edges().to_lower()
 	if not explicit_key.is_empty():
 		return explicit_key
@@ -2544,6 +2577,11 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 			if px.a8 < 128:
 				continue
 			out_img.set_pixel(x, y, _remap_body_pixel_v4(px, skin_stops, head_acc_col, body_cdf_stats, is_shiny))
+
+	if FossilArt.supports(h_id, b_id):
+		out_img = FossilArt.render(out_img, b_bb, h_id, b_id, use_ref_theme, skin_stops, head_acc_col)
+		bw = out_img.get_width()
+		bh = out_img.get_height()
 
 	# 2. Crisp 1px dark-ink outer silhouette outline pass ONLY on exterior transparent boundary
 	var c_outline: Color = skin_stops[0].darkened(0.72)
