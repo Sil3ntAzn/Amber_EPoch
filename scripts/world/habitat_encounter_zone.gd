@@ -128,7 +128,8 @@ func trigger_encounter(player_node: Node = null, force_shiny: bool = false) -> D
 	elif GameState.is_prime_sovereign and not GameState.get_outbreak_for_zone(effective_zone).is_empty() and randf() < 0.35:
 		encounter = PostgameEncounterManager.roll_outbreak_encounter(effective_zone, force_shiny)
 	else:
-		encounter = GameState.roll_habitat_encounter(effective_zone, GameState.BASE_SHINY_ODDS, force_shiny)
+		var field := HabitatEncounterTables.field_pool_id(effective_zone, GameState.current_zone_id)
+		encounter = GameState.roll_habitat_encounter(field, GameState.BASE_SHINY_ODDS, force_shiny)
 
 	# Scent / Super / Max Repel suppression: silently skip wild encounters below lead party member's level!
 	if not encounter.is_empty() and EncounterQoL.should_repel_suppress_encounter(int(encounter.get("level", 5))):

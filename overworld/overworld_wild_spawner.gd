@@ -211,7 +211,7 @@ func _sync_mass_outbreak_cluster_for_zone() -> Array[OverworldWildCreature]:
 		)
 		if zone_ref.is_point_blocked_for_creature_spawn(spos):
 			spos = zone_ref.find_nearest_walkable_ground_pos(spos, null, 144.0, rect)
-		var sample_enc := HabitatEncounterTables.roll_habitat_encounter(hab_id, GameState.BASE_SHINY_ODDS, false)
+		var sample_enc := HabitatEncounterTables.roll_habitat_encounter(_pool_id(hab_id), GameState.BASE_SHINY_ODDS, false)
 		var lv := clampi(int(sample_enc.get("level", randi_range(5, 8))), 2, GameState.MAX_LEVEL)
 		var enc := GameState.create_creature(sp_id, lv)
 		enc["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
@@ -366,6 +366,62 @@ func _find_nearest_grass_zone(pos_2d: Vector2, max_dist: float) -> HabitatEncoun
 	return best
 
 
+func _pool_id(habitat: String) -> String:
+	return HabitatEncounterTables.field_pool_id(habitat, zone_ref.zone_id)
+
+
+func place_route_roamers() -> void:
+	if not is_instance_valid(zone_ref) or not is_instance_valid(zone_ref.player):
+		return
+	var roamers := RoamingLegendaryManager.get_roamers_on_route(zone_ref.zone_id)
+	if roamers.is_empty():
+		return
+	# A trainer may enter through the two-tile warp margin or a doorway,
+	# both excluded from the creature navigation grid.
+	var center := zone_ref.find_nearest_walkable_ground_pos(zone_ref.player.global_position)
+	var taken: Array[Vector2] = []
+	var present: Array[String] = []
+	for creature in active_creatures:
+		if is_instance_valid(creature):
+			taken.append(creature.global_position)
+			if creature.encounter_dict.get("is_roamer", false):
+				present.append(creature.species_id)
+	for state in roamers:
+		var species := str(state.get("species_id", ""))
+		if species.is_empty() or species in present:
+			continue
+		var point := _nearby_roamer_position(center, taken)
+		if not point.is_finite():
+			continue
+		var encounter := RoamingLegendaryManager.build_roamer_encounter_dict(species)
+		if encounter.is_empty():
+			continue
+		var habitat := zone_ref.canonical_habitat_id
+		encounter["habitat_id"] = habitat
+		var territory := Rect2(point - Vector2(20, 20), Vector2(40, 40))
+		_instantiate_creature(null, encounter, territory, point, habitat)
+		taken.append(point)
+		present.append(species)
+
+
+func _nearby_roamer_position(center: Vector2, occupied: Array[Vector2]) -> Vector2:
+	# Look for open ground on the same side of walls and water as the trainer.
+	for radius in [64, 88, 48]:
+		for i in range(16):
+			var offset := Vector2.RIGHT.rotated(i * TAU / 16.0) * float(radius)
+			var point := center + offset
+			if occupied.any(func(p: Vector2) -> bool: return p.distance_to(point) < 28.0):
+				continue
+			var clear := true
+			for step in range(2, 9):
+				if zone_ref.is_point_blocked_for_creature_spawn(center + offset * (step / 8.0)):
+					clear = false
+					break
+			if clear:
+				return point
+	return Vector2.INF
+
+
 func _get_effective_zone_key(hab_id: String = "") -> String:
 	var zk := zone_ref.zone_id.strip_edges().to_lower() if is_instance_valid(zone_ref) else ""
 	if zk.is_empty():
@@ -414,14 +470,6 @@ func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool 
 	var combo_exp: float = CatchComboManager.get_exp_multiplier()
 
 	var enc: Dictionary = {}
-	# Roaming Legendary 35% Route Encounter Roll (preserves persistent HP, status, shiny & IVs!)
-	if RoamingLegendaryManager != null and not hz.use_postgame_encounters:
-		var r_zone_key := _get_effective_zone_key(hab_id)
-		var roamer_enc := RoamingLegendaryManager.roll_wild_encounter_roamer(r_zone_key, false)
-		if not roamer_enc.is_empty():
-			enc = roamer_enc
-			enc["habitat_id"] = hab_id
-
 	# Rare Route Spawn unlock (Catch Combo 21+ OR Amber Lure rare boost)
 	var rare_chance: float = (0.28 if combo_rare else 0.0) + (0.22 if lure_on else 0.0)
 	if enc.is_empty() and (not hz.use_postgame_encounters) and rare_chance > 0.0 and randf() < rare_chance:
@@ -431,7 +479,7 @@ func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool 
 				valid_rares.append(rsp)
 		if not valid_rares.is_empty():
 			var chosen_r := valid_rares[randi() % valid_rares.size()]
-			var sample_rare := HabitatEncounterTables.roll_habitat_encounter(hab_id, GameState.BASE_SHINY_ODDS, false)
+			var sample_rare := HabitatEncounterTables.roll_habitat_encounter(_pool_id(hab_id), GameState.BASE_SHINY_ODDS, false)
 			var rare_lv := clampi(int(sample_rare.get("level", randi_range(5, 8))), 2, GameState.MAX_LEVEL)
 			enc = GameState.prepare_wild_encounter(chosen_r, rare_lv, GameState.BASE_SHINY_ODDS, force_shiny)
 			enc["habitat_id"] = hab_id
@@ -442,7 +490,7 @@ func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool 
 			PostgameEncounterManager.ensure_loaded()
 			enc = PostgameEncounterManager.roll_fusion_region_encounter(hab_id, force_shiny)
 		else:
-			enc = HabitatEncounterTables.roll_habitat_encounter(hab_id, GameState.BASE_SHINY_ODDS, force_shiny)
+			enc = HabitatEncounterTables.roll_habitat_encounter(_pool_id(hab_id), GameState.BASE_SHINY_ODDS, force_shiny)
 
 	# Hard safety guard: NEVER spawn starters in regular tall grass!
 	var sp_id := str(enc.get("species_id", "microrapt")).strip_edges().to_lower()
@@ -598,7 +646,7 @@ func _instantiate_creature(
 	creature.configure_from_encounter(enc, rect, validated_pos, hab_id)
 	# Auto-persist EVERY overworld Shiny in GameState immediately upon spawning so it stays
 	# across warps, save/load, other battles, flees, and blackouts until caught or defeated!
-	if creature.is_shiny and GameState != null:
+	if creature.is_shiny and GameState != null and not bool(enc.get("is_roamer", false)):
 		var zkey := _get_effective_zone_key(hab_id)
 		var existing_uid := creature.persistent_shiny_uid
 		if existing_uid.is_empty() or not GameState.has_persistent_overworld_shiny(existing_uid):
@@ -644,7 +692,7 @@ func spawn_shaking_grass(hz: HabitatEncounterZone = null, pos_2d: Vector2 = Vect
 	if node == null:
 		node = ShakingGrassNode.new()
 	node.name = "ActiveShakingGrassPhenomenon"
-	node.habitat_id = target_hz.zone_id.strip_edges().to_lower()
+	node.habitat_id = _pool_id(target_hz.zone_id.strip_edges().to_lower())
 	node.position = spawn_pos
 	node.phenomenon_cleared.connect(func(_n: ShakingGrassNode) -> void:
 		if active_shaking_grass == _n:

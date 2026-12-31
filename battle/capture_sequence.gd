@@ -652,7 +652,7 @@ func _run_sequence() -> void:
 	if _showcase_frozen:
 		return
 	var ball_name := get_ball_display_name(_orb_id)
-	var sp_name := _target_species_id.replace("_", " ").capitalize()
+	var sp_name := GameState.get_species_default_display_name({"species_id": _target_species_id})
 	var trail_col: Color = _vfx_profile.get("trail", Color("#FF5648")) as Color
 	var rest_pos := Vector2(_impact_px.x, _impact_px.y + 18.0)
 	_shadow_ground_y = _start_px.y + 8.0

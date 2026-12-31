@@ -254,6 +254,9 @@ func _ready() -> void:
 	OverworldVisualPolisher2D.enhance_zone(self)
 	_mount_hd2d_stage_if_enabled()
 	_sync_world_state_and_audio()
+	# Roamers move at zone entry. Place them only after the new route has been recorded.
+	if is_instance_valid(wild_spawner):
+		wild_spawner.place_route_roamers()
 	call_deferred("_consume_pending_post_battle_dialogue")
 
 	zone_ready.emit(zone_id)
@@ -321,7 +324,8 @@ func _setup_wild_spawner() -> void:
 			has_grass_zone = true
 			break
 	var has_persisted_shiny := GameState != null and GameState.has_persistent_overworld_shinies_for_zone(zone_id)
-	if not has_grass_zone and not has_persisted_shiny:
+	var on_route := not RoamingLegendaryManager.canonicalize_route_id(zone_id).is_empty()
+	if not has_grass_zone and not has_persisted_shiny and not on_route:
 		return
 	wild_spawner = OverworldWildSpawner.new()
 	wild_spawner.name = "OverworldWildSpawner"
@@ -3109,7 +3113,8 @@ func _refresh_ecosystem_hud_pills() -> void:
 		if _combo_pill.visible:
 			var mult := CatchComboManager.get_shiny_roll_multiplier(c_cnt)
 			var mult_tag := (" - %dx" % mult) if mult > 1 else ""
-			_combo_pill_lbl.text = "COMBO x%d %s%s" % [c_cnt, c_sp.to_upper().left(9), mult_tag]
+			var label := GameState.get_species_default_display_name({"species_id": c_sp})
+			_combo_pill_lbl.text = "COMBO x%d %s%s" % [c_cnt, label.to_upper().left(9), mult_tag]
 	if is_instance_valid(_lure_pill) and is_instance_valid(_lure_pill_lbl):
 		_lure_pill.visible = (not modal_active) and GameState.active_lure_steps > 0
 		if _lure_pill.visible:

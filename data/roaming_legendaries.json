@@ -21,7 +21,7 @@
       "from_id": "basalt_haven",
       "to_id": "ochrebasin",
       "adjacent": ["route_1", "route_3"],
-      "zone_aliases": ["route_2", "basalt_valley"]
+      "zone_aliases": ["route_2", "basalt_valley", "basalt_haven"]
     },
     "route_3": {
       "display_name": "Route 3 — Amber Spine Pass",
@@ -29,7 +29,7 @@
       "from_id": "ochrebasin",
       "to_id": "sparkcrag",
       "adjacent": ["route_2", "route_4"],
-      "zone_aliases": ["route_3", "amber_spine_pass"]
+      "zone_aliases": ["route_3", "amber_spine_pass", "ochrebasin"]
     },
     "route_4": {
       "display_name": "Route 4 — Cinder Foothill Switchbacks",
@@ -45,7 +45,7 @@
       "from_id": "ashcradle",
       "to_id": "bogstilt",
       "adjacent": ["route_4", "route_6"],
-      "zone_aliases": ["route_5", "siltwater_marshway"]
+      "zone_aliases": ["route_5", "siltwater_marshway", "bogstilt"]
     },
     "route_6": {
       "display_name": "Route 6 — Mire-to-Glacier Trek",
@@ -61,7 +61,7 @@
       "from_id": "frosthearth",
       "to_id": "tideglass_cove",
       "adjacent": ["route_6", "route_8"],
-      "zone_aliases": ["route_7", "tideglass_seaboard"]
+      "zone_aliases": ["route_7", "tideglass_seaboard", "tideglass_cove"]
     },
     "route_8": {
       "display_name": "Route 8 — Verdant Highland & Canopy Trek",
@@ -77,7 +77,7 @@
       "from_id": "cycad_spire",
       "to_id": "drakeperch",
       "adjacent": ["route_8", "route_10"],
-      "zone_aliases": ["route_9", "talonshear_crags"]
+      "zone_aliases": ["route_9", "talonshear_crags", "drakeperch"]
     },
     "route_10": {
       "display_name": "Route 10 — Caldera Rim Approach",
@@ -85,7 +85,7 @@
       "from_id": "drakeperch",
       "to_id": "rimwatch_camp",
       "adjacent": ["route_9", "route_11"],
-      "zone_aliases": ["route_10", "epoch_citadel_approach"]
+      "zone_aliases": ["route_10", "epoch_citadel_approach", "epoch_citadel"]
     },
     "route_11": {
       "display_name": "Route 11 — Caldera Summit Ascent",
@@ -93,7 +93,7 @@
       "from_id": "rimwatch_camp",
       "to_id": "geyserwind_hall",
       "adjacent": ["route_10"],
-      "zone_aliases": ["route_11", "worldhearth_ascent"]
+      "zone_aliases": ["route_11", "worldhearth_ascent", "kpg_central_spire"]
     },
     "route_12_storm_atoll": {
       "display_name": "North Atoll — Tempest Reef",
@@ -101,7 +101,7 @@
       "from_id": "storm_crest_dock",
       "to_id": "shrine_sparkcrag_birds",
       "adjacent": ["route_5", "route_6", "route_7", "route_13_cinder_chain", "route_15_obsidian_reach"],
-      "zone_aliases": ["route_12_storm_atoll", "storm_crest_atoll", "stormcrest_highlands"]
+      "zone_aliases": ["route_12_storm_atoll", "storm_crest_atoll", "stormcrest_highlands", "storm_glass_lattice"]
     },
     "route_13_cinder_chain": {
       "display_name": "East Crags — Magma Causeway",
@@ -109,7 +109,7 @@
       "from_id": "cinder_crag_dock",
       "to_id": "shrine_worldhearth_groudon",
       "adjacent": ["route_9", "route_7", "route_8", "route_12_storm_atoll", "route_14_fernhollow_cay"],
-      "zone_aliases": ["route_13_cinder_chain", "cinder_crag_chain"]
+      "zone_aliases": ["route_13_cinder_chain", "cinder_crag_chain", "caldera_arch"]
     },
     "route_14_fernhollow_cay": {
       "display_name": "South Cay — Canopy Shoals",
@@ -117,7 +117,7 @@
       "from_id": "fernhollow_cay_dock",
       "to_id": "fernhollow_clearing",
       "adjacent": ["route_1", "route_10", "route_13_cinder_chain", "route_15_obsidian_reach"],
-      "zone_aliases": ["route_14_fernhollow_cay", "fernhollow_cay"]
+      "zone_aliases": ["route_14_fernhollow_cay", "fernhollow_cay", "prism_shoreline"]
     },
     "route_15_obsidian_reach": {
       "display_name": "West Reach — Obsidian Bridge",
@@ -125,7 +125,7 @@
       "from_id": "obsidian_reach_dock",
       "to_id": "obsidian_ossuary",
       "adjacent": ["route_3", "route_2", "route_12_storm_atoll", "route_14_fernhollow_cay"],
-      "zone_aliases": ["route_15_obsidian_reach", "obsidian_reach"]
+      "zone_aliases": ["route_15_obsidian_reach", "obsidian_reach", "umbra_crypt"]
     }
   },
   "roamers": [

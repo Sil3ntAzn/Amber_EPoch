@@ -79,6 +79,7 @@ const ZONE_ID_ALIASES: Dictionary = {
 	"the_worldhearth": "basalt_caldera",
 	"obsidian_ossuary": "obsidian_peak",
 	"stormcrest_highlands": "obsidian_peak",
+	"drakeperch_summit": "obsidian_peak",
 	"storm_glass_lattice": "storm_caverns",
 	"kpg_central_spire": "drakeperch_spire",
 	"epoch_citadel": "obsidian_peak",
@@ -552,7 +553,23 @@ static func get_nocturnal_held_item_bonus(hours_override: float = -1.0) -> float
 ## Late-game Act 2/3 zone level band overrides so late routes bridge Gyms 5–8 and the
 ## Epoch Council (Lv. 74–80) smoothly instead of stalling at obsidian_peak's Lv. 33–42 band.
 ## Leaves stormcrest_highlands & obsidian_peak untouched at Lv. 33–42!
+# The physical routes share species with earlier biomes, but sit beside
+# Wardens 4–5, 6–7 and 8 respectively. Do not increase early biome levels.
+static func field_pool_id(habitat: String, map_id: String) -> String:
+	match map_id:
+		"fernwood_canopy":
+			if habitat == "sunlit_canopy": return "canopy_basin"
+		"storm_glass_lattice":
+			if habitat == "obsidian_peak": return "stormcrest_highlands"
+		"kpg_central_spire":
+			if habitat == "obsidian_peak": return "drakeperch_summit"
+	return habitat
+
+
 const LATE_ZONE_LEVEL_BANDS: Dictionary = {
+	"canopy_basin": Vector2i(31, 38),
+	"stormcrest_highlands": Vector2i(47, 54),
+	"drakeperch_summit": Vector2i(61, 66),
 	"route_7": Vector2i(42, 50),
 	"route_7_storm_glass_caverns": Vector2i(42, 50),
 	"cycad_spire": Vector2i(44, 52),
