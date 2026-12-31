@@ -39,6 +39,12 @@ func shot(id: String) -> void:
 func _run() -> void:
 	GameState.reset_for_new_game(false)
 	ZoneManager.auto_launch_roamer_battles = false
+	var intros: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/triple_boss_intros.json"))
+	for spec in intros.bosses.values():
+		var targets: Array = TripleFusionBossController.BOSS_TEMPLATES[spec.canonical_id].heads
+		for slot in 3:
+			check(spec.head_species[slot] == targets[slot].head_id and spec.head_labels[slot] == str(targets[slot].species_name).to_upper(),
+				"%s intro matches battle target %d" % [spec.canonical_id, slot])
 	GameState.party = [GameState.create_creature("kindlony", 10)]
 	for i in 8:
 		var view := Chamber.new()
