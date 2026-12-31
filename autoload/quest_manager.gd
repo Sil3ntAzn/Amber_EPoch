@@ -391,15 +391,16 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"act_number": 4,
 		"landmark_id": "obsidian_ossuary",
 		"scene_path": "res://scenes/pois/ObsidianOssuary.tscn",
-		"summary": "Through Bone Cathedral's 154 Canon Legendary Domains, ascend Megalo Tower Summit and defeat Lv. 85 Ultra Necrozma to claim its form-change relics and unlock catchable base Necrozma.",
+		"summary": "At Megalo Tower the light has a heartbeat. Win the first encounter, then return for the creature behind it.",
 		"objectives": [
-			"Enter Megalo Tower Summit via Bone Cathedral and defeat Ultra Necrozma (Lv. 85).",
-			"Claim N-Solarizer, N-Lunarizer & Ultranecrozium Z and return to catch base Necrozma.",
+			"Enter Megalo Tower Summit through Bone Cathedral and defeat Ultra Necrozma (Lv. 85).",
+			"Return to Megalo Tower Summit and catch Necrozma in its base form.",
 		],
 		"target_count": 2,
 		"reward_credits": 12000,
-		"reward_items": { "n_solarizer": 1, "n_lunarizer": 1, "ultranecrozium_z": 1 },
-		"reward_label": "N-Solarizer + N-Lunarizer + Ultranecrozium Z",
+		# The boss drops the prism kit during battle. Never grant it twice.
+		"reward_items": {},
+		"reward_label": "₽12,000",
 		"next_quest_id": "",
 	},
 	{
@@ -409,16 +410,17 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"act_number": 2,
 		"landmark_id": "tideglass_cove",
 		"scene_path": "res://scenes/overworld/tideglass_cove.tscn",
-		"summary": "Investigate whispered legends across the archipelago: a slumbering giant blocking Route 1, a crimson tempest churning Port Nautilus, a dark-armored guardian deep in Amber Preserve, and a mysterious scholar studying ancient plates in Kindle Museum.",
+		"summary": "A blocked bridge, a crimson lagoon and two travelers with a score to settle. Follow the rumors from Route 1 to Kindle Museum.",
 		"objectives": [
-			"Investigate the melody said to wake the slumbering giant on Route 1.",
-			"Investigate the crimson tempest off Port Nautilus and visit the seaside cottage nearby.",
-			"Seek out the traveling scholar studying ancient stone plates in Kindle Museum's East Wing.",
+			"Play the Amber Flute at the sleeping giant on the east bridge of Route 1. Catch it or win the battle.",
+			"Investigate the crimson lagoon in Port Nautilus. Catch the red Gyarados or win the battle.",
+			"Win the battle at the seaside cottage in Port Nautilus.",
+			"After the trials, challenge the scholar in the east wing of Kindle Museum and win both battles.",
 		],
-		"target_count": 3,
+		"target_count": 4,
 		"reward_credits": 15000,
 		"reward_items": { "ultra_ball": 10 },
-		"reward_label": "Red Scale + Sun-Forged Relic + Superboss Honors",
+		"reward_label": "₽15,000 + 10 Ultra Balls",
 		"next_quest_id": "",
 	},
 ]
@@ -475,9 +477,60 @@ var _toast_tween: Tween = null
 func _ready() -> void:
 	_build_catalog()
 	GameState.trainer_defeated.connect(_on_cup_result)
+	GameState.story_flag_changed.connect(_on_journal_flag)
+	GameState.paleodex_updated.connect(_on_journal_species)
+	GameState.game_loaded.connect(_restore_journal)
 	if TimeOfDayManager != null and TimeOfDayManager.has_signal("day_rolled_over"):
 		if not TimeOfDayManager.day_rolled_over.is_connected(_on_day_rolled_over):
 			TimeOfDayManager.day_rolled_over.connect(_on_day_rolled_over)
+
+
+const CHRONICLE := "side_classic_homage_chronicle"
+const SPIRE := "postgame_ultra_necrozma"
+
+
+func _on_journal_flag(key: String, value: Variant) -> void:
+	match key:
+		"has_amber_flute", "red_gyarados_spotted", "sleeping_snorlax_resolved", "red_gyarados_resolved", "alder_cottage_defeated", "volo_sanctum_defeated":
+			if value:
+				_sync_chronicle(true)
+		"ultra_necrozma_defeated":
+			if value:
+				_sync_spire(true)
+
+
+func _on_journal_species(species: String, entry: Dictionary) -> void:
+	if species == "necrozma" and entry.get("caught", false):
+		_sync_spire(true)
+
+
+func _restore_journal(_path: String) -> void:
+	_sync_chronicle(false)
+	_sync_spire(false)
+
+
+func _sync_chronicle(notify: bool) -> void:
+	if is_quest_completed(CHRONICLE):
+		return
+	# These encounters can be found in any order. Always point to an unfinished one.
+	var done := [GameState.sleeping_snorlax_resolved, GameState.red_gyarados_resolved,
+		GameState.alder_cottage_defeated, GameState.volo_sanctum_defeated]
+	var count := done.count(true)
+	if count == 0 and not (GameState.has_amber_flute or GameState.get_flag("red_gyarados_spotted", false)):
+		return
+	if count == done.size():
+		complete_quest(CHRONICLE, notify)
+	else:
+		set_quest_progress(CHRONICLE, count, done.find(false), notify)
+
+
+func _sync_spire(notify: bool) -> void:
+	if is_quest_completed(SPIRE) or not GameState.get_flag("ultra_necrozma_defeated", false):
+		return
+	if GameState.is_species_caught("necrozma"):
+		complete_quest(SPIRE, notify)
+	else:
+		set_quest_progress(SPIRE, 1, 1, notify)
 
 
 func _on_cup_result(trainer_id: String) -> void:

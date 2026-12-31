@@ -12,7 +12,7 @@ extends Node3D
 
 const GROUNDED_AMBER_CRYSTAL_TEX_PATH: String = "res://assets/props/grounded_amber_crystal_cluster.png"
 const STARTER_CONTACT_SHADOW_TEX_PATH: String = "res://assets/props/starter_contact_shadow.png"
-const TITLE_SUNSET_PANORAMA_TEX_PATH: String = "res://assets/ui/title_vista/title_sunset_panorama.png"
+const TITLE_SUNSET_PANORAMA_TEX_PATH: String = "res://assets/ui/cinematic/kindle_dusk.png"
 const TITLE_WATERFALL_STRIP_TEX_PATH: String = "res://assets/ui/title_vista/title_waterfall_strip.png"
 const TITLE_PTEROSAUR_SHEET_TEX_PATH: String = "res://assets/ui/title_vista/title_pterosaur_sheet.png"
 const WATERFALL_SCROLL_SHADER_PATH: String = "res://shaders/vfx/pixel_waterfall_scroll.gdshader"
@@ -598,7 +598,7 @@ func _build_parallax_sunset_vista_layers(parent: Node3D) -> void:
 	vista_root.name = "ZeroBlurParallaxSunsetVista"
 	parent.add_child(vista_root)
 
-	var pano_w: float = 50.0
+	var pano_w: float = 45.0
 	var pano_h: float = 28.125
 	var pano_center := Vector3(0.0, -0.15, -35.2)
 
@@ -632,8 +632,8 @@ func _build_parallax_sunset_vista_layers(parent: Node3D) -> void:
 
 	# 2. VOLCANO CRATER GLOW & LIVE RISING PIXEL SMOKE PLUME (aligned to panorama caldera at u=0.588, v=0.44)
 	var caldera_world := Vector3(
-		pano_center.x + (0.588 - 0.5) * pano_w,
-		pano_center.y + (0.5 - 0.44) * pano_h,
+		pano_center.x + (0.322 - 0.5) * pano_w,
+		pano_center.y + (0.5 - 0.454) * pano_h,
 		pano_center.z + 0.65
 	)
 	var glow_tex := _make_radial_amber_halo_tex()
@@ -715,12 +715,12 @@ func _build_parallax_sunset_vista_layers(parent: Node3D) -> void:
 	if ResourceLoader.exists(WATERFALL_SCROLL_SHADER_PATH):
 		wf_shader = ResourceLoader.load(WATERFALL_SCROLL_SHADER_PATH) as Shader
 
-	# Normalized UV slots matching left & right twin waterfall tiers in title_sunset_panorama.png
+	# Use the painted lips of the falls as anchors, in panorama UV space.
 	var waterfall_slots: Array[Dictionary] = [
-		{"name": "LeftWaterfallUpper", "u": 0.114, "v": 0.475, "w": 2.35, "h": 5.85, "speed": 0.62, "tilt": -4.0},
-		{"name": "LeftWaterfallLower", "u": 0.158, "v": 0.695, "w": 2.85, "h": 4.90, "speed": 0.70, "tilt": -3.0},
-		{"name": "RightWaterfallUpper", "u": 0.892, "v": 0.460, "w": 2.40, "h": 6.10, "speed": 0.65, "tilt": 4.5},
-		{"name": "RightWaterfallLower", "u": 0.842, "v": 0.688, "w": 3.00, "h": 5.10, "speed": 0.72, "tilt": 3.5},
+		{"name": "LeftWaterfallUpper", "u": 0.353, "v": 0.643, "w": 1.2, "h": 1.45, "speed": 0.62, "tilt": -3.0},
+		{"name": "LeftWaterfallLower", "u": 0.391, "v": 0.723, "w": 1.0, "h": 1.52, "speed": 0.70, "tilt": -2.0},
+		{"name": "RightWaterfallUpper", "u": 0.573, "v": 0.612, "w": 0.48, "h": 1.48, "speed": 0.65, "tilt": 1.0},
+		{"name": "RightWaterfallLower", "u": 0.786, "v": 0.659, "w": 0.56, "h": 1.56, "speed": 0.72, "tilt": 1.0},
 	]
 	if wf_tex != null and wf_shader != null:
 		for wf in waterfall_slots:
@@ -747,8 +747,8 @@ func _build_parallax_sunset_vista_layers(parent: Node3D) -> void:
 
 	# Plunge-pool pixel waterfall mist sparkles at left & right basins
 	for splash_spec in [
-		{"name": "LeftWaterfallSplash", "u": 0.162, "v": 0.785},
-		{"name": "RightWaterfallSplash", "u": 0.838, "v": 0.780},
+		{"name": "LeftWaterfallSplash", "u": 0.391, "v": 0.748},
+		{"name": "RightWaterfallSplash", "u": 0.786, "v": 0.687},
 	]:
 		var sp_gpu := GPUParticles3D.new()
 		sp_gpu.name = str(splash_spec["name"])
@@ -801,10 +801,10 @@ func _build_parallax_sunset_vista_layers(parent: Node3D) -> void:
 	# Pulsing glowing amber crystal halos perched on the 4 mid-ground ridge crystal clusters
 	_ridge_crystal_glints.clear()
 	var ridge_crystals: Array[Vector2] = [
-		Vector2(0.156, 0.330),
-		Vector2(0.222, 0.560),
-		Vector2(0.854, 0.308),
-		Vector2(0.758, 0.558),
+		Vector2(0.062, 0.652),
+		Vector2(0.151, 0.741),
+		Vector2(0.934, 0.345),
+		Vector2(0.786, 0.544),
 	]
 	for rc_idx in range(ridge_crystals.size()):
 		var uv := ridge_crystals[rc_idx]

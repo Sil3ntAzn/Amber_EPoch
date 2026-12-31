@@ -283,6 +283,21 @@ func _sync_screen_space_position() -> void:
 			return
 		py = maxf(py, tracker_safe.end.y + 2.0)
 
+	# Reserve the trainer's silhouette and let earlier speakers finish
+	# before another nearby walker covers the same screen space.
+	var candidate := Rect2(Vector2(px, py), pill_sz)
+	if candidate.intersects(Rect2(173, 96, 38, 41)):
+		py = 90.0 - pill_sz.y
+		candidate.position.y = py
+	if is_inside_tree():
+		for other in get_tree().get_nodes_in_group("visible_bark_bubbles"):
+			if other == self or not is_instance_valid(other._hud_layer) or not other._hud_layer.visible:
+				continue
+			if candidate.grow(4).intersects(other.get_clamped_screen_rect()):
+				_hud_layer.visible = false
+				return
+		if not is_in_group("visible_bark_bubbles"):
+			add_to_group("visible_bark_bubbles")
 	_pill_panel.position = Vector2(roundf(px), roundf(py))
 	_last_screen_rect = Rect2(_pill_panel.position, pill_sz)
 

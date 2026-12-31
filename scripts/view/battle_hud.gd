@@ -4420,6 +4420,8 @@ func set_field_effect(field_id: String, show_rules: bool = false) -> void:
 	var bg_col: Color = (meta.get("bg", Color(0.11, 0.08, 0.07, 0.95)) as Color).lerp(Color(0.085, 0.092, 0.125, 0.96), 0.35)
 	var acc_col: Color = meta.get("accent", Color("#E4A846")) as Color
 	_field_effect_btn.icon = get_field_mini_icon(_active_field_id, acc_col)
+	# Badge starts as a text button. Keep the pixel icon crisp once assigned.
+	_field_effect_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var tab_sb := StyleBoxFlat.new()
 	tab_sb.bg_color = bg_col
 	tab_sb.border_color = acc_col.lerp(Color(0.84, 0.66, 0.34), 0.35)

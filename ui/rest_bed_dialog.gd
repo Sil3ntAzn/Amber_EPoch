@@ -38,6 +38,9 @@ var _style_coral_normal: StyleBox = null
 var _style_coral_focus: StyleBox = null
 
 
+var rest_prompt := "Rest in bed?"
+
+
 func _ready() -> void:
 	layer = 84
 	if MesozoicUIStyle != null:
@@ -60,7 +63,7 @@ func refresh_header_clock(override_clock: String = "", override_phase: String = 
 	if phase_str.is_empty():
 		phase_str = TimeOfDayManager.get_phase_display_label() if TimeOfDayManager != null else "DAY"
 	if is_instance_valid(header_label):
-		header_label.text = "Rest in bed? (%s - %s)" % [clock_str, phase_str.to_upper()]
+		header_label.text = "%s (%s - %s)" % [rest_prompt, clock_str, phase_str.to_upper()]
 	if is_instance_valid(bottom_bar_label):
 		bottom_bar_label.text = bottom_hint_text
 

@@ -60,9 +60,9 @@ const BIRCH_CALLOUT_SPECS: Dictionary = {
 	},
 	"birch_weaken_catch": {
 		"index": 4,
-		"title": "WEAKEN & CATCH [T] AMBER ORB",
-		"body": "Great hit—Velorix is weakened! Press [T] (or click BALL) to throw an Amber Orb! Use [V] to cycle Balls or [B] for Bag.",
-		"hint": "[ENTER / T] THROW AMBER ORB",
+		"title": "CATCH VELORIX [T]",
+		"body": "Velorix is weak! Press [T] or click the Poké Ball to throw it. [V] changes balls and [B] opens your Bag.",
+		"hint": "[ENTER / T] THROW POKÉ BALL",
 		"highlight_rect": Rect2(328.0, 204.0, 32.0, 34.0),
 		"highlight_button": "catch",
 		"card_pos": Vector2(18.0, 92.0),
@@ -160,6 +160,7 @@ var _battle_hud: BattleHUD = null
 var _arena_env: ArenaEnvironment = null
 var _action_buttons: Dictionary = {} # "dodge" | "guard" | "catch" -> Control
 var _pending_queue: Array[String] = []
+var capture_in_progress := false
 var _is_showing_callout: bool = false
 var _saved_time_scale: float = 1.0
 var _anim_t: float = 0.0
@@ -355,7 +356,7 @@ func _on_enemy_hp_changed(cur_hp: int, max_hp_v: int) -> void:
 	if ratio <= 0.78 and completed_steps.has("birch_guard") and not completed_steps.has("birch_weaken_catch"):
 		_trigger_step("birch_weaken_catch")
 	elif ratio <= 0.55 and completed_steps.has("birch_welcome_moves") and not completed_steps.has("birch_weaken_catch"):
-		# Fast-killing player -> jump straight to teaching Amber Orb catching before Velorix faints!
+		# Fast-killing player -> jump straight to teaching Poké Ball catching before Velorix faints!
 		_trigger_step("birch_weaken_catch")
 
 
@@ -396,7 +397,17 @@ func _on_player_primal_changed(charge: float, is_awakened: bool) -> void:
 
 func _trigger_step(step_id: String) -> void:
 	var specs := _active_specs()
-	if not is_active or not specs.has(step_id):
+	if not is_active or capture_in_progress or not specs.has(step_id):
+		return
+	# A quick hit can unlock the catch lesson before either defensive lesson.
+	# Never rewind the lesson order, including telegraphs queued during a prompt.
+	if step_id == "birch_weaken_catch":
+		_pending_queue.erase("birch_dodge")
+		_pending_queue.erase("birch_guard")
+	elif step_id in ["birch_dodge", "birch_guard"] and (
+		current_step_id == "birch_weaken_catch" or _pending_queue.has("birch_weaken_catch")
+		or completed_steps.has("birch_weaken_catch")
+	):
 		return
 	if completed_steps.has(step_id) or current_step_id == step_id or _pending_queue.has(step_id):
 		return
@@ -631,7 +642,7 @@ func _process(delta: float) -> void:
 		return
 
 	# Live step pacing during Prof. Birch-style Rescue Tutorial (never interrupts mid-pause!)
-	if is_active and is_birch_rescue_mode:
+	if is_active and is_birch_rescue_mode and not capture_in_progress:
 		if is_inside_tree() and get_tree() != null and get_tree().paused:
 			return
 		_birch_step_elapsed += delta

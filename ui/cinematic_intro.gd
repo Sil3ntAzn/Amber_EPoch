@@ -303,7 +303,7 @@ func _ensure_scene_structure() -> void:
 		_skip_hint = Label.new()
 		_skip_hint.name = "SkipHintLabel"
 		ui_root.add_child(_skip_hint)
-	_skip_hint.text = "[E / SPACE / ENTER] SKIP"
+	_skip_hint.text = "[ENTER]  SKIP"
 	_skip_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_skip_hint.position = Vector2(VIEW_W - 134.0, VIEW_H - 16.0)
 	_skip_hint.size = Vector2(126.0, 14.0)
@@ -429,7 +429,7 @@ func start_cinematic() -> void:
 	_apex_surge.surge_progress = 0.0
 	_set_apex_warning_visible(false)
 	_flash_overlay.color = Color(COL_BASALT_DARK.r, COL_BASALT_DARK.g, COL_BASALT_DARK.b, 1.0)
-	_caption_label.text = "BEFORE MEMORY, AN ANCIENT SPARK LIT THE AMBER..."
+	_caption_label.text = "BEFORE DAWN, THE GRID WENT DARK."
 
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.set_cinematic_beat(1)
@@ -451,7 +451,7 @@ func start_cinematic() -> void:
 		if is_instance_valid(_vista_badge_label):
 			_vista_badge_label.text = "BASALT HAVEN · HARBOR LIGHTS"
 		if is_instance_valid(_caption_label):
-			_caption_label.text = "FROM CALDERA'S CALDERA TO BASALT HAVEN'S SHORES..."
+			_caption_label.text = "THREE KNOCKS CAME FROM INSIDE THE AMBER."
 	)
 	_timeline_tween.tween_interval(1.90)
 	_timeline_tween.tween_property(_vista_badge, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
@@ -489,7 +489,7 @@ func _begin_beat_2() -> void:
 	_vista_badge.visible = true
 	_vista_badge.modulate.a = 0.0
 	_vista_badge_label.text = "KINDLE ISLES · CALDERA"
-	_caption_label.text = "KINDLE ISLES — WHERE VOLCANIC FIRE MEETS PREHISTORIC DAWN"
+	_caption_label.text = "ACROSS THE ISLES, SOMEONE KNOCKED BACK."
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.set_cinematic_beat(2)
 	beat_started.emit(2)
@@ -506,9 +506,9 @@ func _begin_beat_3_starters() -> void:
 
 
 const STARTER_FLAVOR_CAPTIONS: Dictionary = {
-	"kindlony": "BORN FROM THE CALDERA'S EMBERS...",
-	"finnyx": "SWIFT AS THE NAUTILUS CURRENT...",
-	"cycylo": "ROOTED IN THE ANCIENT CANOPY...",
+	"kindlony": "ONE FROM THE ASH.",
+	"finnyx": "ONE FROM THE REEF.",
+	"cycylo": "ONE FROM THE FERNS.",
 }
 
 
@@ -534,7 +534,7 @@ func _begin_beat_3_apex() -> void:
 	_apex_surge.surge_progress = 0.0
 	_apex_surge.set_apex_texture(_load_apex_legendary_tex())
 	_set_apex_warning_visible(true)
-	_caption_label.text = "APEX ANOMALY RESONANCE DETECTED — AWAKENING!"
+	_caption_label.text = "THEN THE MOUNTAIN ANSWERED."
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.trigger_legendary_roar(0.36)
 	if AudioManager != null:
@@ -559,11 +559,11 @@ func set_showcase_frame(beat_idx: int, sub_mode: String = "apex", progress: floa
 		_ancient_spark_layer.modulate.a = 1.0
 		_ancient_spark_layer.seal_progress = progress
 		_ancient_spark_layer.advance(0.65)
-		_caption_label.text = "BEFORE MEMORY, AN ANCIENT SPARK LIT THE AMBER..."
+		_caption_label.text = "BEFORE DAWN, THE GRID WENT DARK."
 	elif beat_idx == 2:
 		_vista_badge.modulate.a = 1.0
 		_vista_badge_label.text = "KINDLE ISLES · CALDERA"
-		_caption_label.text = "FROM CALDERA'S CALDERA TO BASALT HAVEN'S SHORES..."
+		_caption_label.text = "THREE KNOCKS CAME FROM INSIDE THE AMBER."
 	else:
 		if is_starter_mode:
 			if sub_mode == "starter_finnyx":
@@ -577,7 +577,7 @@ func set_showcase_frame(beat_idx: int, sub_mode: String = "apex", progress: floa
 			_apex_surge.set_apex_texture(_load_apex_legendary_tex())
 			_apex_surge.surge_progress = progress
 			_apex_surge.advance(0.016)
-			_caption_label.text = "APEX ANOMALY RESONANCE DETECTED — AWAKENING!"
+			_caption_label.text = "THEN THE MOUNTAIN ANSWERED."
 
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.set_cinematic_showcase(beat_idx, progress)

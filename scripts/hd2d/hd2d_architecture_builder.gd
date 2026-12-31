@@ -452,14 +452,14 @@ static func _add_roof_dormer(
 	_add_box(droot, Vector3(0.12, 0.12, d + 0.42), Vector3(0.0, h + d_ridge + 0.04, 0.06), trim_mat, true)
 	# Front gable triangle infill + glowing mullioned dormer window
 	_add_box(droot, Vector3(w * 0.62, d_ridge * 0.68, 0.12), Vector3(0.0, h + d_ridge * 0.34, d * 0.5 - 0.04), wall_mat, false)
-	var win_m := _emissive_mat(glow_col, 1.35)
+	var win_m := _window_glass(glow_col, false)
 	var wsx := w * 0.64
 	var wsy := h * 0.66
 	_add_box(droot, Vector3(wsx + 0.10, wsy + 0.10, 0.07), Vector3(0.0, h * 0.52, d * 0.5 + 0.01), trim_mat, false)
 	_add_box(droot, Vector3(wsx, wsy, 0.09), Vector3(0.0, h * 0.52, d * 0.5 + 0.02), win_m, false)
 	_add_box(droot, Vector3(0.04, wsy + 0.02, 0.10), Vector3(0.0, h * 0.52, d * 0.5 + 0.03), trim_mat, false)
 	_add_box(droot, Vector3(wsx + 0.16, 0.06, 0.14), Vector3(0.0, h * 0.52 - wsy * 0.5 - 0.04, d * 0.5 + 0.05), trim_mat, false)
-	_register_flicker_window(ctx, win_m, null, 0.72, 2.05)
+	_register_flicker_window(ctx, win_m, null, 0.26, 1.36)
 
 
 static func _add_chamfered_quoins(parent: Node3D, w: float, d: float, base_y: float, h: float, quoin_mat: Material, q_sz: float = 0.28) -> void:
@@ -692,6 +692,49 @@ static func _register_flicker_window(ctx: Dictionary, mat: StandardMaterial3D, l
 	reg["flicker_windows"] = win_list
 
 
+# A warm room behind curtains or cool reflected sky over an office partition.
+# Share the pixels across facades, keeping flicker energy local to each building.
+static var _panes: Dictionary = {}
+
+
+static func _window_glass(tint: Color, office: bool) -> StandardMaterial3D:
+	if not _panes.has(office):
+		var img := Image.create(20, 24, false, Image.FORMAT_RGBA8)
+		for y in range(24):
+			for x in range(20):
+				var edge := mini(x, 19 - x)
+				var shade := Color("#416383").lerp(Color("#cce6ec"), float(y) / 23.0) if office else Color("#925540").lerp(Color("#ffdfa1"), float(y) / 19.0)
+				if office:
+					if x + y in [12, 13, 14, 17, 28]:
+						shade = shade.lightened(0.33)
+					if y > 16 + (x / 5) % 3:
+						shade = Color("#375473")
+					if y == 6 or x == 13:
+						shade = Color("#193148")
+				else:
+					if edge < maxi(2, 6 - y / 3) or (edge < 4 and y > 16):
+						shade = Color("#98513e") if edge % 2 == 0 else Color("#c77853")
+					if y == 14 and edge < 4:
+						shade = Color("#efb655")
+					if y > 18 and (x in [7, 8, 9, 12, 13] or y == 23):
+						shade = Color("#774739")
+				if edge == 0 or y == 0 or y == 23:
+					shade = Color("#32293c")
+				img.set_pixel(x, y, shade)
+		_panes[office] = ImageTexture.create_from_image(img)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = _panes[office]
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_color = Color("#c4d5e0") if office else Color("#dcbfa8")
+	mat.roughness = 0.41
+	mat.emission_enabled = true
+	mat.emission_texture = _panes[office]
+	mat.emission = tint
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission_energy_multiplier = 0.28
+	return mat
+
+
 static func _add_mullioned_window(
 	ctx: Dictionary,
 	pos: Vector3,
@@ -712,7 +755,7 @@ static func _add_mullioned_window(
 	wnode.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
 	parent.add_child(wnode)
 
-	var win_mat := _emissive_mat(glow_col, 1.35)
+	var win_mat := _window_glass(glow_col, false)
 	# Frame surround, emissive glass pane, cross mullions & protruding windowsill
 	_add_box(wnode, Vector3(sz.x + 0.16, sz.y + 0.16, 0.10), Vector3(0.0, 0.0, 0.0), frame_mat, false)
 	_add_box(wnode, Vector3(sz.x, sz.y, 0.12), Vector3(0.0, 0.0, 0.01), win_mat, false)
@@ -748,7 +791,7 @@ static func _add_mullioned_window(
 	var wlight: OmniLight3D = null
 	if add_spill_light:
 		wlight = HD2DEnvironment.add_omni_glow(wnode, Vector3(0.0, 0.0, 0.52), glow_col, 0.32, 3.6)
-	_register_flicker_window(ctx, win_mat, wlight, 0.72, 2.25)
+	_register_flicker_window(ctx, win_mat, wlight, 0.26, 1.36)
 
 
 static var _doorway_opening_albedo_tex: ImageTexture = null
@@ -1877,7 +1920,10 @@ static func _build_guild_workshop(ctx: Dictionary, is_smithy: bool) -> void:
 	_add_box(root, Vector3(w, 2.18, d), Vector3(0.0, 0.36 + 1.09, 0.0), wall)
 	_add_corner_pilasters(root, w, d, 0.36, 2.26, timber, 0.30)
 	_add_pitched_roof(root, w, d, 2.54, 1.04, roof, wall, bronze, 0.48, 0.46)
-	_add_chimney_with_smoke(ctx, Vector3(w * 0.34, 0.36, -d * 0.24), 4.05, basalt)
+	# The guild's east chimney used to project directly over the HQ entrance.
+	var guild: OverworldBuilding = ctx.building
+	var stack_x := -0.34 if guild.building_id == "sparkcrag_guildhall" else 0.34
+	_add_chimney_with_smoke(ctx, Vector3(w * stack_x, 0.36, -d * 0.24), 4.05, basalt)
 
 	# Roof Emblem: Pokéball Anvil Crest for Smithy, Carved Amber Fossil Disc for Excavation Guild
 	if is_smithy:
@@ -2067,14 +2113,8 @@ static func _add_skyscraper_window_band(
 	var root := ctx["root"] as Node3D
 	var glass_mat: StandardMaterial3D = shared_glass_mat
 	if glass_mat == null:
-		glass_mat = StandardMaterial3D.new()
-		glass_mat.albedo_color = win_col
-		glass_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		glass_mat.roughness = 0.24
-		glass_mat.emission_enabled = true
-		glass_mat.emission = win_col
-		glass_mat.emission_energy_multiplier = 0.56
-		_register_flicker_window(ctx, glass_mat, null, 0.54, 1.38)
+		glass_mat = _window_glass(win_col, true)
+		_register_flicker_window(ctx, glass_mat, null, 0.24, 1.22)
 
 	var usable_w := w * 0.80
 	if distant_ribbon:
@@ -2196,14 +2236,8 @@ static func _build_city_skyscraper(ctx: Dictionary, kind: String) -> void:
 	# Vertical Art-Deco Corner & Center Pilasters framing the tower height
 	for px in [-sw * 0.48, -sw * 0.16, sw * 0.16, sw * 0.48]:
 		_add_box(root, Vector3(0.22, shaft_h + 0.12, 0.18), Vector3(px, shaft_base_y + shaft_h * 0.5, sd * 0.5 + 0.01), bronze, true)
-	var tower_win_mat := StandardMaterial3D.new()
-	tower_win_mat.albedo_color = win_col
-	tower_win_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	tower_win_mat.roughness = 0.24
-	tower_win_mat.emission_enabled = true
-	tower_win_mat.emission = win_col
-	tower_win_mat.emission_energy_multiplier = 0.56
-	_register_flicker_window(ctx, tower_win_mat, null, 0.54, 1.38)
+	var tower_win_mat := _window_glass(win_col, true)
+	_register_flicker_window(ctx, tower_win_mat, null, 0.24, 1.22)
 	for fi in range(mid_floors):
 		var fy := shaft_base_y + (float(fi) + 0.52) * floor_h
 		_add_skyscraper_window_band(ctx, sw, sd, fy, 4, 0.78, bronze, win_col, true, tower_win_mat, false)
@@ -2398,7 +2432,7 @@ static func build_skyline_skyscraper(
 	sky_win_mat.emission_enabled = true
 	sky_win_mat.emission = win_col
 	sky_win_mat.emission_energy_multiplier = 0.56
-	_register_flicker_window(ctx, sky_win_mat, null, 0.54, 1.38)
+	_register_flicker_window(ctx, sky_win_mat, null, 0.24, 1.22)
 	var cols := clampi(int(round(width_m * 0.72)), 3, 5)
 	for fi in range(maxi(3, floors)):
 		var fy := 1.40 + (float(fi) + 0.52) * floor_h

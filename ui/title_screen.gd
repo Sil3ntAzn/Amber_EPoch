@@ -513,7 +513,7 @@ func _build_logo_block(parent: Control) -> void:
 	_logo_rect.texture = default_logo if default_logo != null else _generate_procedural_logo_texture()
 	_logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var logo_sz := Vector2(236.0, 64.0)
+	var logo_sz := Vector2(248.0, 68.0)
 	_logo_rect.size = logo_sz
 	_logo_rect.position = -logo_sz * 0.5
 	_logo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -566,7 +566,7 @@ func _build_logo_block(parent: Control) -> void:
 		_logo_subtitle = Label.new()
 		_logo_subtitle.name = "LogoSubtitle"
 		_logo_anchor.add_child(_logo_subtitle)
-	_logo_subtitle.text = "MESOZOIC PALEO-TECH EDITION"
+	_logo_subtitle.text = "T H E   K I N D L E   I S L E S"
 	_logo_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_logo_subtitle.position = Vector2(-152.0, 23.0)
 	_logo_subtitle.size = Vector2(304.0, 14.0)
@@ -577,14 +577,15 @@ func _build_logo_block(parent: Control) -> void:
 	_logo_subtitle.add_theme_constant_override("shadow_offset_y", 1)
 
 	# Warm ivory dedication line centered cleanly beneath the subtitle
-	_logo_dedication = _logo_anchor.get_node_or_null("LogoDedication") as Label
+	_logo_dedication = parent.get_node_or_null("LogoDedication") as Label
 	if _logo_dedication == null:
 		_logo_dedication = Label.new()
 		_logo_dedication.name = "LogoDedication"
-		_logo_anchor.add_child(_logo_dedication)
+		parent.add_child(_logo_dedication)
 	_logo_dedication.text = 'Dedicated to Mary who said "I love herms"'
 	_logo_dedication.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_logo_dedication.position = Vector2(-176.0, 35.0)
+	_logo_dedication.position = Vector2(16.0, 226.0)
+	_logo_dedication.z_index = 5
 	_logo_dedication.size = Vector2(352.0, 14.0)
 	_logo_dedication.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_logo_dedication.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -627,8 +628,8 @@ func _build_press_start_prompt(parent: Control) -> void:
 		_press_start_pill = PanelContainer.new()
 		_press_start_pill.name = "PressStartPill"
 		parent.add_child(_press_start_pill)
-	_press_start_pill.position = Vector2(98.0, 200.0)
-	_press_start_pill.size = Vector2(188.0, 24.0)
+	_press_start_pill.position = Vector2(120.0, 202.0)
+	_press_start_pill.size = Vector2(144.0, 22.0)
 	_press_start_pill.z_index = 14
 	_press_start_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_press_start_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -640,7 +641,7 @@ func _build_press_start_prompt(parent: Control) -> void:
 		_press_start_label = Label.new()
 		_press_start_label.name = "PressStartLabel"
 		_press_start_pill.add_child(_press_start_label)
-	_press_start_label.text = "PRESS [ENTER] OR [E]"
+	_press_start_label.text = "PRESS ANY KEY"
 	_press_start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_press_start_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_press_start_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -963,7 +964,7 @@ func _sync_postgame_title_decor() -> void:
 			_logo_subtitle.text = "★ EPOCH CHAMPION · FUSION HELIX ★"
 			_logo_subtitle.add_theme_color_override("font_color", COL_AMBER_BRIGHT)
 		else:
-			_logo_subtitle.text = "MESOZOIC PALEO-TECH EDITION"
+			_logo_subtitle.text = "T H E   K I N D L E   I S L E S"
 			_logo_subtitle.add_theme_color_override("font_color", Color("#F6CF82"))
 	if is_instance_valid(mascot_stage):
 		mascot_stage.prime_sovereign_active = is_sov
@@ -1893,6 +1894,9 @@ func get_primary_menu_buttons() -> Array[Button]:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_logo_dedication):
+		_logo_dedication.visible = _press_start_pill.visible
+		_logo_dedication.modulate.a = _press_start_pill.modulate.a
 	_elapsed += delta
 
 	# Gentle ±3px sine-wave vertical idle float on the centered AMBER EPOCH crest
@@ -1925,7 +1929,7 @@ func _process(delta: float) -> void:
 		cspr.modulate = Color(1.0, lerpf(0.64, 0.80, cpulse), lerpf(0.20, 0.36, cpulse), ca)
 		cspr.scale = base_sc * csc
 
-	# Breathing golden-white pulse on "PRESS [ENTER] OR [E]" pill
+	# Breathing golden-white pulse on "PRESS ANY KEY" pill
 	if _state == ScreenState.PRESS_START and is_instance_valid(_press_start_pill):
 		if _transition_tween == null or not _transition_tween.is_valid():
 			var pulse := 0.5 + 0.5 * sin(_elapsed * 2.8)
@@ -2374,7 +2378,7 @@ class _MascotHaloStage extends Node2D:
 
 
 class _PaleoTechPlaqueTrim extends Node2D:
-	## Ornate carved-bronze flanking diamond finials & inner gilded trim for the PRESS [ENTER] OR [E] plaque.
+	## Ornate carved-bronze flanking diamond finials & inner gilded trim for the PRESS ANY KEY plaque.
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		var p := get_parent() as Control

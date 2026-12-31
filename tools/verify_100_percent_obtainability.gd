@@ -182,7 +182,11 @@ func _run_all() -> void:
 	)
 
 	# Test WorldMapUI direct entry into BasaltChasmChronoRift.tscn & all 5 Mythic Rift Echoes!
-	OperationSynapseManager.resolve_swarmlord_encounter(true)
+	for sid in ["synapse_spire_alpha", "synapse_spire_beta", "synapse_spire_gamma"]:
+		for wave in range(2):
+			var guardian := OperationSynapseManager.next_guardian(sid)
+			_check(OperationSynapseManager.resolve_guardian(sid, str(guardian.get("species_id", ""))), "%s guardian %d" % [sid, wave + 1])
+	_check(OperationSynapseManager.resolve_swarmlord_encounter(true).get("ok", false), "Rift Heart capture after all spires")
 	var map_ps := load("res://ui/WorldMapUI.tscn") as PackedScene
 	var map_ui := map_ps.instantiate() as WorldMapUI
 	map_ui.perform_scene_change = false

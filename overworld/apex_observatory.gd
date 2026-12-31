@@ -17,15 +17,15 @@ signal champion_battle_launched(battle_context: Dictionary)
 signal champion_ceremony_opened(popup: HallOfEpochsPopup, completion_result: Dictionary)
 
 const AURELIUS_REVEAL_LINES: Array[String] = [
-	"Look at the scorched conduits around us. The smoke hasn't even cleared.",
-	"Minutes ago, your rival Rory stood where you stand—and defeated me cleanly.",
-	"For the first time since the caldera incident, Rory didn't fight out of anger. They fought for a future worth keeping.",
+	"See the scorch mark at your feet? That's where my last attack landed.",
+	"Your rival Rory saw it coming. By the time I turned around, he'd beaten me.",
+	"Our new Epoch Champion had one request. A phone. He wanted to call his sister.",
 ]
 
 const VEX_FINAL_LINES: Array[String] = [
-	"Late as ever. While you were still climbing the Epoch Council steps, I claimed the Epoch Champion throne cleanly.",
-	"Watching you shatter March's Chimera proved one thing: stagnation is for museum pieces—only living evolution writes the fossil record.",
-	"Epoch Champion to challenger—show me if you've actually earned the right to share my epoch!",
+	"Took you long enough. I beat Ernest, took the title and still had time to call home.",
+	"Kaia held the phone to the window. Three taps. First time I've heard that sound at home since March took our partner.",
+	"I used to look back to see how far behind you were. Lately I look because I need you there. Now get over here and try to take my title!",
 ]
 
 @export_group("Observatory Flow")

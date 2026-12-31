@@ -598,21 +598,21 @@ static func _get_volumetric_godray_shader() -> Shader:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 
 uniform vec4 ray_color : source_color = vec4(1.0, 0.93, 0.78, 0.14);
 
 void fragment() {
 	// AAA Octopath II Volumetric Light Shaft: dual-frequency animated god-ray beams + drifting dust shimmer!
 	float edge_x = sin(clamp(UV.x, 0.0, 1.0) * 3.14159265);
-	edge_x = pow(edge_x, 1.45);
+	edge_x = pow(max(edge_x, 0.0), 1.45);
 	float top_fade = smoothstep(0.0, 0.16, UV.y);
 	float bot_fade = pow(clamp(1.0 - UV.y, 0.0, 1.0), 1.25);
 	float beam_a = 0.70 + 0.30 * sin(UV.x * 16.0 + TIME * 0.38);
 	float beam_b = 0.80 + 0.20 * cos(UV.x * 32.0 - TIME * 0.52 + UV.y * 2.4);
 	float mote_shimmer = 0.88 + 0.18 * sin(UV.y * 26.0 - TIME * 1.15 + UV.x * 12.0);
 	float a = edge_x * top_fade * bot_fade * beam_a * beam_b * mote_shimmer * ray_color.a;
-	ALBEDO = ray_color.rgb * 1.18;
+	ALBEDO = ray_color.rgb;
 	ALPHA = clamp(a, 0.0, 0.42);
 }
 """

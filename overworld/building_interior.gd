@@ -1,6 +1,7 @@
 class_name BuildingInterior
 extends Node2D
 
+const ResidencePlan = preload("res://scripts/hd2d/residence_plan.gd")
 const GymArenas = preload("res://scripts/hd2d/hd2d_gym_arenas.gd")
 
 ## Standardized Gen 5 (Black 2 & White 2) Paleo-Tech interior base scene script.
@@ -393,6 +394,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 		"ambient_creatures": _preset_ambient_creatures.duplicate(),
 		"poster_path": str(poster_info.get("path", "")),
 		"residence_theme": resolved_theme,
+		"residence_id": _resolve_active_building_id(),
 		"trial_id": _resolve_active_trial_id(),
 	}
 	var extra_sub := _get_extra_diorama_refs()
@@ -656,15 +658,18 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Oh, hey! Looking for my brother Rory? He bolted straight for Professor von Valencius's Lab bragging he'd claim the strongest partner first.",
-				"Don't let his smug attitude fool you—he stayed up all night polishing those trophy cups. Go humble him for me, okay?",
+				"Rory left for the lab in his best boots. He polished the soles. Who's going to see those?",
+				"Our old partner used to tap three times on that window for breakfast. My brother still sets out a bowl.",
 			],
 			2: [
-				"Rory actually wrote home from Route 1! Half the letter was excuses about why your battle was 'just a warm-up.' Classic Rory!",
-				"If he left spare Poké Balls in his supply pod over there, go right ahead and take them!",
+				"Rory sent me a shipping label from Galvona. See those numbers? They're on our old partner's collar.",
+				"He said you can have his spare Poké Balls. He also said to tell you I stole them.",
 			],
 			3: [
-				"He won't admit it out loud, but Rory trains twice as hard because of you. Give him a match to remember at the Citadel!",
+				"Rory calls every night. He makes me tap the phone three times before he'll hang up. Says it's how he'll know the line works.",
+			],
+			4: [
+				"Three taps at breakfast. I dropped the soup. Our partner came home, and the first thing it did was lick the floor clean.",
 			],
 		},
 		"pet_species": "microrapt",
@@ -677,10 +682,10 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_id": "basalt_vex_house_stash",
 		"pickup_item": "poke_ball",
 		"pickup_qty": 2,
-		"bookshelf_title": "RORY'S PB RANKED NOTEBOOK",
+		"bookshelf_title": "RORY'S MATCH BOOK",
 		"bookshelf_lines": [
-			"Rory's Scrawl: 'Rule #1: Time Guard [G] on impact for a 0s-cooldown Perfect Parry. Rule #2: Never lose to the neighbor!'",
-			"Highlighted Margin: 'Use [SPACE] Dodge i-frames to slip right through slow heavy beams, then counter!'",
+			"‘Watch what they send out when they're in trouble. Next time, save a counter for that one.’",
+			"A page of your battle habits. Underneath, a drawing of a little snout pressed to a window. Three tiny marks on the glass.",
 		],
 		"hearth_title": "FAMILY HEARTH",
 		"hearth_lines": [
@@ -935,14 +940,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Welcome to Amber Exchange Tower—Galvona City's bustling financial floor! Every Relic Shard traded on the Kindle Isles clears right here.",
-				"Keep your guard up near that dark obsidian tower across the north boulevard—the Preservation Society bought out all eight floors overnight!",
+				"This used to be a fish auction. Stand on the red mat and whisper a price. I can hear it up here.",
+				"Last night the Preservation Society bought eight floors across the square. Paid in shards. Every one bore the same little tooth.",
 			],
 			2: [
-				"Grid futures are swinging wildly since the Society tapped the caldera relays. Good thing scouts like you are pushing back!",
+				"We sold them light for a clinic. The meter says they draw enough to run a city. Evelyn keeps a second meter in Sky Tower, east of their HQ.",
 			],
 			3: [
-				"Markets are rallying across Galvona City—everyone's cheering for your Apex Cup run!",
+				"I bought the old auction bell back. At noon the fishmongers ring it, and at twelve oh one my Meowth tries to sell it.",
 			],
 		},
 		"pet_species": "meowth",
@@ -960,7 +965,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		],
 		"hearth_title": "AMBER TICKER CONSOLE",
 		"hearth_lines": [
-			"Live amber-grid energy quotes scroll across brass-framed storm-glass displays.",
+			"A receipt is stuck under the ticker. Eight floors. One clinic. The buyer signed with a three-toed stamp.",
 		],
 	},
 	"sparkcrag_stormglass_tower_ne": {
@@ -974,14 +979,15 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.LEFT,
 		"dialogue_by_act": {
 			1: [
-				"From our upper observation deck you can see all the way from Basalt Haven's cove to Kilnwick's glowing caldera!",
-				"We engineered Galvona's skyline with flexible basalt-titanium frames so even geothermal tremors can't shake our towers.",
+				"The wind used to make this floor sway. I copied the ribs of a fossil fish. Now my tea stays in its cup.",
+				"See the dark tower next door? The Society asked me for a floor with no windows. Then they asked for seven more.",
 			],
 			2: [
-				"Notice how Preservation Society HQ draws massive storm-glass power straight from the downtown grid? Regional Chief Engineer Briggs reports directly to Dr. Florence March.",
+				"Three dips in the power, all a heartbeat apart. Hollis has the bills at the Exchange, west of the arena.",
+				"Briggs signed for the new relay. Dr. Florence March sent it straight to the Society headquarters next door.",
 			],
 			3: [
-				"Our skyline floodlights turn gold whenever a hometown challenger climbs toward the Caldera!",
+				"Tonight I'm turning off our beacon for a minute. Watch the ridge. The Pteravolt have their own lights.",
 			],
 		},
 		"pet_species": "pteravolt",
@@ -999,7 +1005,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		],
 		"hearth_title": "WEATHER TELEMETRY DESK",
 		"hearth_lines": [
-			"Barometric needles measure storm-glass static rolling off Galvona's tallest spires.",
+			"A strip of paper curls out of the recorder. Three black spikes line up with a note in pencil. ‘Check the Exchange meter.’",
 		],
 	},
 	"sparkcrag_condo_tower_sw": {
@@ -1013,14 +1019,14 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
 			1: [
-				"Welcome to Galvona Trainer Condos! Just like Celadon and Castelia, half the league challengers on the Isles rent a loft right here!",
-				"Pro tip: step into Galvona Guildhall across South Avenue if you want to optimize Natures, moves, or Held Relics.",
+				"We put the cheap flats over the rail line. Nobody slept until Eevee started humming along with the trains.",
+				"If your partner forgets a trick, try the desk on the left. For new tricks, visit the Guildhall east of here.",
 			],
 			2: [
-				"Did you spot that mysterious woman in obsidian examining the boulevard monument? Gave everyone in the lobby chills...",
+				"Eevee woke me up scratching at the wall. Three taps. Then the lights on the Society tower went red.",
 			],
 			3: [
-				"Everyone in the building is placing friendly wagers on whether you or Rory takes the Champion throne!",
+				"I took down the rent sign. The first floor's a bunk room now. Everybody deserves a soft place to land after a tough match.",
 			],
 		},
 		"pet_species": "eevee",
@@ -2277,7 +2283,7 @@ const CITY_TECHMART_PROFILES: Dictionary = {
 		"subtitle": "PALEO-TECH METROPOLIS OUTLET",
 		"shopper_name": "Executive Buyer Dale",
 		"shopper_role": "relic_appraiser",
-		"shopper_line": "Welcome to Galvona Commerce Plaza! Just like Goldenrod and Celadon Department Stores, trainers stock up here for the whole region!",
+		"shopper_line": "When the Society rented that tower, they bought every blackout curtain in the shop. Eight floors of them. I still have the receipt.",
 	},
 	"amberlink_tech_mart": {
 		"title": "AMBERLINK SKYRAIL MART",
@@ -3140,6 +3146,7 @@ func _build_trial_arena_preset(parent: Node2D) -> void:
 func _build_residence_workshop_preset(parent: Node2D) -> void:
 	var prof := _resolve_residence_profile()
 	_residence_partner = null
+	var plan := ResidencePlan.for_room(_resolve_residence_theme(), _resolve_active_building_id())
 
 	# 1. Move Reminder Specialist Terminal (opens MoveReminderPopup)
 	var reminder := _MoveReminderStation.new()
@@ -3147,7 +3154,7 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	reminder.accent = accent_color
 	reminder.secondary = secondary_accent
 	reminder.pixel_font = pixel_font
-	reminder.position = Vector2(-56.0, -34.0)
+	reminder.position = plan.desk
 	parent.add_child(reminder)
 
 	# 2. Unique Resident NPC (DynamicLoreNPC with unique sprite, portrait, and Act-reactive personality!)
@@ -3215,11 +3222,11 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	var rest_bed := BedInteractable.new()
 	rest_bed.name = "ResidenceRestBed"
 	rest_bed.bed_id = "residence_rest_bed_" + str(prof.get("resident_id", "default"))
-	rest_bed.bed_title = "REST CABIN BED"
-	rest_bed.position = Vector2(-76.0, 24.0)
+	rest_bed.bed_title = "STAFF SOFA" if plan.office else "REST CABIN BED"
+	rest_bed.position = plan.rest
 	rest_bed.bed_size = Vector2(36.0, 24.0)
 	rest_bed.sleep_pos_offset = Vector2(0.0, -2.0)
-	rest_bed.wake_pos_offset = Vector2(30.0, 0.0)
+	rest_bed.wake_pos_offset = plan.wake
 	rest_bed.draw_2d_bed = true
 	rest_bed.pixel_font = pixel_font
 	parent.add_child(rest_bed)
@@ -3227,10 +3234,10 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	var indoor_bench := BenchInteractable.new()
 	indoor_bench.name = "ResidenceIndoorBench"
 	indoor_bench.bench_id = "residence_bench"
-	indoor_bench.position = Vector2(68.0, 26.0)
+	indoor_bench.position = plan.seat
 	indoor_bench.bench_size = Vector2(24.0, 10.0)
 	indoor_bench.seat_facing = Vector2.UP
-	indoor_bench.stand_up_offset = Vector2(0.0, -16.0)
+	indoor_bench.stand_up_offset = plan.stand
 	indoor_bench.follower_seat_offset = Vector2(-22.0, -4.0)
 	indoor_bench.draw_2d_bench = true
 	parent.add_child(indoor_bench)

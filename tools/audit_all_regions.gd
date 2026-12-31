@@ -229,6 +229,8 @@ func _audit_scene(section: String, spath: String) -> void:
 			var btitle := str(b.building_title)
 			if btitle.contains("Rory") or btitle.contains("RORY"):
 				vex_leak_labels.append("Building(%s):'%s'" % [b.name, btitle])
+		if n is InteriorManager and n.has_method("exit_to_overworld"):
+			has_exit = true # Legacy 3D room scenes expose their return signal through this child.
 		if n is ZoneTransitionPortal:
 			var zp := n as ZoneTransitionPortal
 			portals.append(zp)
@@ -313,7 +315,7 @@ func _audit_scene(section: String, spath: String) -> void:
 		has_exit = true # LandmarkStageBase has ESC/Return exit wired by base class
 	if (section in ["OVERWORLD_INTERIORS", "SCENES_INTERIORS", "PLAYER_HOUSE", "LEAGUE_CHAMBERS", "SANCTUARIES"]) and not has_exit:
 		# Check if script defines an exit method or ESC return handler
-		var has_exit_method := inst.has_method("exit_interior") or inst.has_method("return_to_overworld") or inst.has_method("_exit_to_overworld") or inst.has_method("exit_sanctuary") or inst.has_method("exit_domain")
+		var has_exit_method := inst.has_method("exit_to_overworld") or inst.has_method("request_recall") or inst.has_method("exit_interior") or inst.has_method("return_to_overworld") or inst.has_method("_exit_to_overworld") or inst.has_method("exit_sanctuary") or inst.has_method("exit_domain")
 		if not has_exit_method:
 			_warn(section, spath, "Interior/Sanctuary has no obvious ExitPad/Warp or exit method (check for soft-lock!)")
 

@@ -148,32 +148,23 @@ func _run_all() -> void:
 	var g1 := ApexTrial1Script.new()
 	add_child(g1)
 	await get_tree().process_frame
-	# Path A: Partial progress (1/3) resets on re-entry
+	# Path A: Partial progress (1/3) persists on re-entry
 	g1.activate_pressure_plate("plate_center")
 	var partial_solved: bool = bool(GameState.get_flag(StoryFlags.get_gym_puzzle_solved_flag("trial_01_taro"), false))
 	g1.queue_free()
 	await get_tree().process_frame
-	if not partial_solved:
-		GameState.set_flag(StoryFlags.get_gym_puzzle_flag("trial_01_taro"), {}, false)
-		GameState.set_flag("apex_trial_1_puzzle_solved", false, false)
 	var g1_partial_re := ApexTrial1Script.new()
 	add_child(g1_partial_re)
 	await get_tree().process_frame
-	var partial_reset_ok: bool = (not g1_partial_re.is_puzzle_solved) and (g1_partial_re.get_activated_plate_count() == 0)
+	var partial_kept: bool = (not g1_partial_re.is_puzzle_solved) and (g1_partial_re.get_activated_plate_count() == 1) and not partial_solved
 
 	# Path B: Completed puzzle (3/3) persists across exit & re-entry even BEFORE defeating Warden!
-	g1_partial_re.activate_pressure_plate("plate_center")
 	g1_partial_re.activate_pressure_plate("plate_west")
 	g1_partial_re.activate_pressure_plate("plate_east")
 	var solved_flag: bool = bool(GameState.get_flag(StoryFlags.get_gym_puzzle_solved_flag("trial_01_taro"), false))
 	g1_partial_re.queue_free()
 	await get_tree().process_frame
 
-	# Simulate OverworldBuilding door entry guard: only reset if NOT solved & NOT cleared!
-	var should_keep: bool = GameState.is_trial_cleared("trial_01_taro") or bool(GameState.get_flag(StoryFlags.get_gym_puzzle_solved_flag("trial_01_taro"), false)) or bool(GameState.get_flag("apex_trial_1_puzzle_solved", false))
-	if not should_keep:
-		GameState.set_flag(StoryFlags.get_gym_puzzle_flag("trial_01_taro"), {}, false)
-		GameState.set_flag("apex_trial_1_puzzle_solved", false, false)
 	var g1_solved_re := ApexTrial1Script.new()
 	add_child(g1_solved_re)
 	await get_tree().process_frame
@@ -182,10 +173,10 @@ func _run_all() -> void:
 		if not bool(b.get("is_locked")):
 			all_locked = false
 	_check(
-		partial_reset_ok and solved_flag and should_keep and g1_solved_re.is_puzzle_solved and all_locked and g1_solved_re.get_activated_plate_count() == 3,
-		"Pillar 3: Completed gym boulders stay permanently locked on re-entry; partial puzzles still reset",
-		"partial_reset=%s solved_flag=%s reenter_solved=%s locked=%s plates=%d/3" % [
-			str(partial_reset_ok), str(solved_flag), str(g1_solved_re.is_puzzle_solved), str(all_locked), g1_solved_re.get_activated_plate_count()
+		partial_kept and solved_flag and g1_solved_re.is_puzzle_solved and all_locked and g1_solved_re.get_activated_plate_count() == 3,
+		"Pillar 3: Completed gym boulders stay permanently locked on re-entry; partial progress persists",
+		"partial_kept=%s solved_flag=%s reenter_solved=%s locked=%s plates=%d/3" % [
+			str(partial_kept), str(solved_flag), str(g1_solved_re.is_puzzle_solved), str(all_locked), g1_solved_re.get_activated_plate_count()
 		]
 	)
 	g1_solved_re.queue_free()

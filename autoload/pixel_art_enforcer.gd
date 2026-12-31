@@ -135,6 +135,10 @@ func _walk_and_enforce(node: Node) -> void:
 		_walk_and_enforce(child)
 
 
+func uses_native_text_filter(node: Node) -> bool:
+	return node is Label or node is RichTextLabel or node is LineEdit or node is TextEdit or node is TabBar or (node is Button and node.icon == null)
+
+
 func _enforce_on_node(node: Node) -> void:
 	# 0. Keep pixel-snap CanvasLayers <= 1 and protected UI CanvasLayers >= 10
 	if node is CanvasLayer:
@@ -157,9 +161,7 @@ func _enforce_on_node(node: Node) -> void:
 	#    pure native-DPI text nodes (Label, RichTextLabel, LineEdit, TextEdit, TabBar, and text-only
 	#    Buttons with no pixel-art icon) smooth linear glyph sampling so antialiased TrueType
 	#    typography stays razor-crisp at 720p/1080p/4K without pixel shimmer or blurring pixel icons.
-	if node is Label or node is RichTextLabel or node is LineEdit or node is TextEdit or node is TabBar:
-		(node as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	elif node is Button and (node as Button).icon == null:
+	if uses_native_text_filter(node):
 		(node as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	elif node is CanvasItem:
 		(node as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

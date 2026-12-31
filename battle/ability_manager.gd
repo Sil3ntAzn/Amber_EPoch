@@ -1708,7 +1708,7 @@ static func on_before_hit(
 			result["damage_mult"] = float(result["damage_mult"]) * float(d_def.get("resist_mult", 0.5))
 			if bool(hit_ctx.get("apply_visuals", false)):
 				defender._emit_callout("THICK FAT (-50%)!", Color("#E8B84B"), Vector2(0, -14))
-				emit_ability_proc(defender, "thick_fat", "-50% %s" % elem_lower.to_upper())
+				emit_ability_proc(defender, "thick_fat", "-50%% %s" % elem_lower.to_upper())
 
 		# Fluffy: halves incoming contact move damage, doubles incoming Fire move damage
 		if defender.has_ability("fluffy"):

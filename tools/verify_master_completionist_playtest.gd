@@ -150,7 +150,7 @@ func _audit_tree_graphics(root_node: Node, scene_label: String, forbid_box_mesh:
 		var cur: Node = stack.pop_back()
 		if cur is CanvasItem:
 			var ci := cur as CanvasItem
-			if ci.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR or ci.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+			if ci.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS or (ci.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR and not PixelArtEnforcer.uses_native_text_filter(ci)):
 				linear_hits.append(str(ci.name))
 		if cur is Sprite3D:
 			var sp3 := cur as Sprite3D
@@ -401,10 +401,14 @@ func _phase2_complete_all_quests_side_stories_and_events() -> void:
 	await _tick(8)
 	_audit_tree_graphics(rift, "BasaltChasmChronoRift", true, true)
 	await _snap("09_basalt_chasm_chrono_rift.png")
-	rift.interact_spire("synapse_spire_alpha")
-	rift.interact_spire("synapse_spire_beta")
-	rift.interact_spire("synapse_spire_gamma")
-	await _tick(3)
+	_check(not OperationSynapseManager.resolve_swarmlord_encounter(true).get("ok", false), "Rift Heart stays locked until the spires are silent")
+	for sid in ["synapse_spire_alpha", "synapse_spire_beta", "synapse_spire_gamma"]:
+		for wave in range(2):
+			var info: Dictionary = rift.interact_spire(sid)
+			var payload: Dictionary = info.get("payload", {})
+			_check(info.get("ok", false) and OperationSynapseManager.resolve_guardian(sid, str(payload.get("enemy_species_id", ""))), "%s guardian %d cleared" % [sid, wave + 1])
+	_check(OperationSynapseManager.is_rift_heart_unlocked(), "Six guardians unlock the Rift Heart")
+
 	var sw_res: Dictionary = rift.trigger_swarmlord_boss()
 	_check(bool(sw_res.get("ok", false)), "Operation Synapse: All 3 Spires severed & #093 Swarmlord boss triggered")
 	OperationSynapseManager.resolve_swarmlord_encounter(true)
@@ -464,6 +468,10 @@ func _phase2_complete_all_quests_side_stories_and_events() -> void:
 		if g_idx == int(AmberEpochGagInteractable.GagType.DEFINITELY_JUST_A_ROCK):
 			for _p in range(5):
 				await gag.interact(null)
+		elif g_idx == int(AmberEpochGagInteractable.GagType.SHADY_FOSSIL_SALESMAN):
+			var before := int(GameState.gold)
+			gag._handle_fossil_salesman("decline")
+			_check(int(GameState.gold) == before, "Declining the salesman costs nothing")
 		else:
 			await gag.interact(null)
 		_check(not gag.get_last_toast().is_empty(), "Overworld Comedy Gag #%d executed cleanly" % g_idx)

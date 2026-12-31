@@ -295,7 +295,9 @@ func open_dialogue(
 	var resolved_tex := portrait_override if portrait_override != null else _resolve_portrait_texture(spk_raw, portrait_id)
 	if is_instance_valid(portrait_holder) and is_instance_valid(portrait_rect):
 		if resolved_tex != null:
-			portrait_rect.texture = resolved_tex
+			portrait_rect.texture = _frame_portrait(resolved_tex)
+			portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			portrait_holder.visible = true
 		else:
 			portrait_rect.texture = null
@@ -569,8 +571,37 @@ func _restore_hidden_hud_layers() -> void:
 	_hidden_hud_layers.clear()
 
 
+# Trim real transparent padding once per speaker. A face should fill the same
+# bronze inset whether supplied as a padded sprite or a tightly framed bust.
+var _portrait_cache := {}
+
+
+func _frame_portrait(source: Texture2D) -> Texture2D:
+	if source is AtlasTexture or not (source is CompressedTexture2D or source is ImageTexture):
+		return source
+	if _portrait_cache.has(source):
+		return _portrait_cache[source]
+	var img := source.get_image()
+	if img == null or img.is_empty():
+		return source
+	if img.is_compressed() and img.decompress() != OK:
+		return source
+	var bounds := img.get_used_rect()
+	if bounds.has_area() and bounds.size != img.get_size():
+		var framed := AtlasTexture.new()
+		framed.atlas = source
+		framed.region = Rect2(bounds)
+		framed.filter_clip = true
+		_portrait_cache[source] = framed
+	else:
+		_portrait_cache[source] = source
+	return _portrait_cache[source]
+
+
 func _resolve_portrait_texture(speaker: String, explicit_id: String) -> Texture2D:
 	var key := explicit_id.strip_edges().to_lower()
+	if key == "portrait_rival_vex" and not speaker.to_lower().contains("twins"):
+		key = "vex"
 	if not key.is_empty():
 		if SPEAKER_PORTRAIT_ALIASES.has(key):
 			var alias_p := str(SPEAKER_PORTRAIT_ALIASES[key])

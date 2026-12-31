@@ -224,6 +224,8 @@ func _ready() -> void:
 	if chosen.is_empty():
 		chosen = fallback_legendary_id.strip_edges().to_lower()
 	assemble_domain(chosen)
+	if _is_ultra_necrozma_boss_pending():
+		QuestManager.start_quest(QuestManager.SPIRE)
 
 
 func _exit_tree() -> void:

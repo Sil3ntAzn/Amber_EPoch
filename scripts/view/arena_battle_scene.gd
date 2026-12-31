@@ -3953,6 +3953,8 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 	var is_trainer_mode := str(_battle_context.get("mode", "wild")).strip_edges().to_lower() == "trainer"
 	var opp_trainer_name := str(_battle_context.get("trainer_name", "")).strip_edges()
 	var defeated_sp_name := enemy_battler.display_name if is_instance_valid(enemy_battler) else str(_battle_context.get("species_id", "Opponent")).capitalize()
+	if not is_trainer_mode and defeated_sp_name.to_lower().begins_with("wild "):
+		defeated_sp_name = defeated_sp_name.substr(5).strip_edges()
 	var v_header := ("★ YOU DEFEATED %s! ★" % opp_trainer_name.to_upper()) if (is_trainer_mode and not opp_trainer_name.is_empty()) else ("★ WILD %s FAINTED! ★" % defeated_sp_name.to_upper())
 	var loot_lines: Array[String] = []
 	var msg_parts: Array[String] = []
@@ -7317,7 +7319,11 @@ func throw_capture_orb(preferred_orb_id: String = "") -> void:
 
 
 var _preferred_throw_orb_id: String = ""
-var _capture_throw_in_progress: bool = false
+var _capture_throw_in_progress: bool = false:
+	set(value):
+		_capture_throw_in_progress = value
+		if is_instance_valid(battle_tutorial_controller):
+			battle_tutorial_controller.capture_in_progress = value
 var _capture_completed_this_battle: bool = false
 
 

@@ -35,6 +35,8 @@ var _is_sealed: bool = false
 var _is_captured: bool = false
 var _is_busy: bool = false
 var _inscription_layer: CanvasLayer = null
+var _asking_challenge := false
+var _accept_challenge := false
 var _active_director: Node = null
 
 
@@ -135,6 +137,27 @@ func close_inscription() -> void:
 		inscription_closed.emit()
 
 
+func _input(event: InputEvent) -> void:
+	if not _asking_challenge or not is_inscription_open():
+		return
+	var accept := false
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode not in [KEY_ENTER, KEY_KP_ENTER, KEY_E, KEY_SPACE, KEY_ESCAPE]:
+			return
+		accept = event.keycode in [KEY_ENTER, KEY_KP_ENTER]
+	elif event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
+		accept = event.button_index == JOY_BUTTON_A
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		accept = event.button_index == MOUSE_BUTTON_LEFT
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	if Time.get_ticks_msec() - _inscription_opened_msec < 180:
+		return
+	_accept_challenge = accept
+	close_inscription()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(_inscription_layer):
 		return
@@ -191,6 +214,30 @@ func interact(player_node: Node = null) -> Dictionary:
 		_show_carved_bronze_inscription(ins_title, ins_body, Color("#F4A236"))
 		sealed_inscription_shown.emit(encounter_data)
 		return { "ok": false, "reason": "missing_key_item", "required_key_item": str(encounter_data.get("required_key_item")) }
+
+	# Ask before rolling the encounter. Declining must not cost a roll or a save.
+	if perform_scene_change and player_node is OverworldPlayer:
+		var highest := 0
+		for member in GameState.party:
+			if not member.get("is_egg", false) and int(member.get("hp", 0)) > 0:
+				highest = maxi(highest, int(member.get("level", 1)))
+		var boss_level := int(encounter_data.get("level"))
+		if boss_level >= highest + 10:
+			_is_busy = true
+			var was_locked: bool = player_node.is_input_locked()
+			player_node.set_movement_locked(true)
+			_accept_challenge = false
+			_asking_challenge = true
+			_show_carved_bronze_inscription(
+				"%s   LV. %d" % [str(encounter_data.call("get_resolved_display_name")).to_upper(), boss_level],
+				"Your strongest ready partner is Lv. %d. Wake the guardian?\n[Enter / A / Click] Battle    [Esc / B / E] Leave it resting" % highest, Color("#FFD477"))
+			await inscription_closed
+			_asking_challenge = false
+			_is_busy = false
+			if is_instance_valid(player_node):
+				player_node.set_movement_locked(was_locked)
+			if not _accept_challenge or not is_instance_valid(player_node):
+				return { "ok": false, "reason": "declined" }
 
 	# 3. Trigger full 5-beat Switch-era Legendary Encounter Cinematic via LegendaryEncounterDirector!
 	_is_busy = true
@@ -363,7 +410,8 @@ func _show_carved_bronze_inscription(title_text: String, body_text: String, titl
 	bl.add_theme_constant_override("line_spacing", 2)
 	vb.add_child(bl)
 
-	MesozoicUIStyle.attach_pulsing_continue_caret(panel, fnt, "[E]", 6, 10.0, 8.0)
+	if not _asking_challenge:
+		MesozoicUIStyle.attach_pulsing_continue_caret(panel, fnt, "[E]", 6, 10.0, 8.0)
 	_inscription_opened_msec = Time.get_ticks_msec()
 	if MesozoicUIStyle != null and is_instance_valid(_inscription_layer):
 		MesozoicUIStyle.register_active_dialogue(_inscription_layer)

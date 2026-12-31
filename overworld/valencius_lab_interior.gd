@@ -103,7 +103,9 @@ func _ready() -> void:
 		GameState.pending_warp_spawn_id = ""
 
 	super._ready()
-	if GameState != null and GameState.last_building_exit.is_empty():
+	# A blackout in a gym or crypt can leave its exit bookmarked. This lab
+	# only has one exterior, so never send a recovered party to a different town.
+	if GameState != null and GameState.last_building_exit.get("scene_path", "") != "res://scenes/overworld/basalt_haven.tscn":
 		GameState.set_last_building_exit(
 			"res://scenes/overworld/basalt_haven.tscn",
 			Vector2(352.0, 240.0),
@@ -1080,7 +1082,7 @@ func _give_scout_supplies() -> bool:
 func _run_post_rescue_lab_ceremony() -> void:
 	## Classic Post-Rescue Lab Ceremony:
 	##   1. Prof. von Valencius thanks you for rescuing him on Route 1 & officially entrusts your starter
-	##   2. Hands you the Paleodex + 5 Amber Orbs + 3 Potions
+	##   2. Hands you the Paleodex + 5 Poké Balls + 3 Potions
 	##   3. Rival Rory (waiting in the Lab) claims the counter-starter Poké Ball & challenges you
 	##   4. Prof. von Valencius steps in and HEALS your Pokémon to 100% HP FIRST before the battle!
 	##   5. Launches Rival Rory's Lv. 5 Lab Battle cleanly.
@@ -1123,7 +1125,7 @@ func _run_post_rescue_lab_ceremony() -> void:
 		AudioManager.play_jingle("item_get")
 	await show_lab_dialogue_and_wait(
 		"PROF. VON VALENCIUS",
-		"Here's your Paleodex, five Amber Orbs and three Potions. See that first entry? You and Velorix wrote it together." if gave_supplies else "Keep that Paleodex close. Our first clue was a sound the Grid couldn't hear.",
+		"Here's your Paleodex, five Poké Balls and three Potions. See that first entry? You and Velorix wrote it together." if gave_supplies else "Keep that Paleodex close. Our first clue was a sound the Grid couldn't hear.",
 		accent_color,
 		"valencius",
 		false
@@ -1151,14 +1153,14 @@ func _run_post_rescue_lab_ceremony() -> void:
 
 	await show_lab_dialogue_and_wait(
 		"RIVAL RORY",
-		"So you're the rookie who bailed the Professor out on Route 1? %s? Predictable—then I'll claim %s for the apex counter-matchup!" % [p_starter_name, r_starter_name],
+		"You picked %s. Knew you would. That's why I saved this Poké Ball for %s." % [p_starter_name, r_starter_name],
 		Color(1.0, 0.52, 0.24),
 		"vex",
 		false
 	)
 	await show_lab_dialogue_and_wait(
 		"RIVAL RORY",
-		"Now that we both have partners, let's test them right here—battle me, %s!" % p_disp,
+		"You ran toward that cry without a partner, %s. Reckless. Let's see what you can do with one." % p_disp,
 		Color(1.0, 0.52, 0.24),
 		"vex",
 		false
@@ -1167,7 +1169,7 @@ func _run_post_rescue_lab_ceremony() -> void:
 	# 4. Prof. von Valencius steps in and HEALS your Pokémon FIRST before the Rival Battle!
 	await show_lab_dialogue_and_wait(
 		"PROF. VON VALENCIUS",
-		"Hold on a moment, %s! %s's team just battled a wild Velorix on Route 1—let me heal your Pokémon back to full health first so this is a fair match!" % [r_disp, p_disp],
+		"Easy, %s. Give me a moment to heal %s's team after that Velorix. I want a fair match." % [r_disp, p_disp],
 		accent_color,
 		"valencius",
 		false
@@ -1534,7 +1536,7 @@ func is_blocking_pause_menu() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Allow hovering & clicking directly on any of the 3 Starter Amber Orbs on the Lab Table with the mouse!
+	# Allow hovering & clicking directly on any of the 3 Starter Poké Balls on the Lab Table with the mouse!
 	if _is_choreography_running or is_instance_valid(active_starter_popup):
 		_hovered_starter_id = ""
 		return

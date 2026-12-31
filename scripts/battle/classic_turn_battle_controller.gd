@@ -1500,10 +1500,12 @@ func _refresh_move_grid() -> void:
 	for eb in _get_active_enemy_battlers():
 		if is_instance_valid(eb) and eb.hp > 0:
 			alive_enemies += 1
-	var show_tgt_btn := alive_enemies >= 2
+	var trio := _active_trio()
+	var show_tgt_btn := alive_enemies >= 2 or (trio != null and trio.get_living_head_count() > 1)
 	if is_instance_valid(_target_cycle_btn):
 		_target_cycle_btn.visible = show_tgt_btn
-		_target_cycle_btn.text = "T%d" % (_selected_target_enemy_slot + 1)
+		_target_cycle_btn.text = "H%d" % (trio.active_target_index + 1) if trio != null else "T%d" % (_selected_target_enemy_slot + 1)
+		_target_cycle_btn.tooltip_text = "Tab   Change head" if trio != null else "Tab   Change target"
 
 	# Mega Evolution / Ultra Burst / Primal Awakening toggle button (Turn-1 ready for all 45 Mega Stones & Ultranecrozium Z!)
 	if is_instance_valid(_primal_toggle_btn):
@@ -1585,7 +1587,12 @@ func _refresh_move_inspector(slot_idx: int) -> void:
 		extras.insert(0, "DISABLED")
 	if extras.is_empty() and mv.category != MoveVFXData.Category.STATUS and pb.has_type(eff_t):
 		extras.append("STAB ×1.5")
-	_info_extra_lbl.text = " · ".join(extras)
+	var trio := _active_trio()
+	if trio != null:
+		var weak := mv.category != MoveVFXData.Category.STATUS and trio.get_effectiveness_against_head(eff_t) > 1.0
+		_info_extra_lbl.text = "%s H%d  %s" % [trio.get_active_head_element_type().to_upper(), trio.active_target_index + 1, "BREAK ×1.5" if weak else "[TAB]"]
+	else:
+		_info_extra_lbl.text = " · ".join(extras)
 
 
 func _on_primal_toggle_pressed() -> void:
@@ -1598,7 +1605,21 @@ func _on_primal_toggle_pressed() -> void:
 	_refresh_move_grid()
 
 
+func _active_trio() -> TripleFusionBossController:
+	if not is_instance_valid(arena_scene):
+		return null
+	var boss: TripleFusionBossController = arena_scene.triple_boss_controller
+	return boss if is_instance_valid(boss) and boss.is_active() else null
+
+
 func _cycle_target_enemy() -> void:
+	var boss := _active_trio()
+	if boss != null:
+		boss.cycle_target_head()
+		_play_ui_sfx("ui_cursor")
+		_refresh_move_grid()
+		_refresh_move_inspector(_move_cursor)
+		return
 	var list := _get_active_enemy_battlers()
 	if list.size() <= 1:
 		return
@@ -1819,6 +1840,20 @@ func _open_party_menu(forced: bool, custom_title: String = "") -> void:
 # INPUT HANDLING (KEYBOARD, MOUSE & GAMEPAD)
 # ==============================================================================
 
+# Intercept target cycling before GUI focus traversal consumes Tab.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB):
+		return
+	if not active or not visible or menu_state != MenuState.FIGHT:
+		return
+	if not is_instance_valid(arena_scene) or arena_scene._battle_over or arena_scene.is_battle_paused():
+		return
+	if (BugReporter != null and BugReporter.is_open()) or not is_instance_valid(_target_cycle_btn) or not _target_cycle_btn.visible:
+		return
+	get_viewport().set_input_as_handled()
+	_cycle_target_enemy()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not active or not visible:
 		return
@@ -1911,9 +1946,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 				KEY_R:
 					_on_primal_toggle_pressed()
-					get_viewport().set_input_as_handled()
-				KEY_TAB:
-					_cycle_target_enemy()
 					get_viewport().set_input_as_handled()
 				KEY_ESCAPE, KEY_BACKSPACE:
 					_play_ui_sfx("ui_cancel")
@@ -2618,6 +2650,13 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var atk_label := _format_battler_label(attacker, is_p)
 	var tgt_label := _format_battler_label(target, not is_p)
 
+	# Breaking a head interrupts the next boss action, even if the boss moved
+	# first this round. Consume it once, before PP or a queued attack is spent.
+	if not is_p and bs.get("head_stagger", false) and _active_trio() != null:
+		bs.erase("head_stagger")
+		await _show_turn_message("%s lost its footing as the head broke!" % atk_label)
+		return
+
 	# Authentic Gen 2-9 Destiny Bond: persists across end-of-turn until the user's NEXT move attempt!
 	if bool(bs.get("destiny_bond", false)):
 		bs["destiny_bond"] = false
@@ -2815,10 +2854,16 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 		var tbc: Variant = arena_scene.triple_boss_controller
 		var raw_boss_dealt: int = int(res.get("damage", 0))
 		if raw_boss_dealt > 0:
+			# Classic has no timed parry. Exploiting the selected head's weakness
+			# earns the same break bonus once, even after a live mode change.
+			if not tbc.is_tri_broken and mv.category != MoveVFXData.Category.STATUS and tbc.get_effectiveness_against_head(attacker.get_effective_move_type(mv)) > 1.0:
+				raw_boss_dealt = roundi(raw_boss_dealt * TripleFusionBossController.TRI_BREAK_DAMAGE_MULT)
 			var hres: Dictionary = tbc.apply_damage_to_targeted_head(raw_boss_dealt, mv)
 			res["damage"] = int(hres.get("damage", raw_boss_dealt))
 			res["head_index"] = int(hres.get("head_index", tbc.active_target_index))
 			res["head_broken"] = bool(hres.get("head_broken", false))
+			if res["head_broken"] and tbc.is_active():
+				_get_bstate(target)["head_stagger"] = true
 			res["was_tri_broken"] = bool(hres.get("was_tri_broken", false))
 			res["apex_overdrive"] = bool(hres.get("apex_overdrive", false))
 		target.max_hp = tbc.get_total_max_hp()

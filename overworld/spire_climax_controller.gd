@@ -138,7 +138,7 @@ func start_korr_sera_doubles_battle(player_node: OverworldPlayer = null) -> Dict
 
 	_show_comms_toast(
 		"RIVAL RORY",
-		"Don't hold back—I've got your flank! Angus holds the line while Webb locks our cooldowns. Break them together!",
+		"I'll draw Angus. Shut down Webb before she traps us. We've got this. ...Yeah, I said ‘we’.",
 		Color(1.0, 0.56, 0.22),
 		"vex"
 	)

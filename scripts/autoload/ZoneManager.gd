@@ -346,7 +346,10 @@ func transition_to_zone(
 		dest_player.set_input_locked(false)
 
 	# 9. Slide in compact carved-bronze top-left Location Banner for 2.2s
-	if HUDToastManager != null:
+	# A furnished room can already be showing its own named ribbon.
+	# Do not cover it with the scene filename or an outdoor habitat label.
+	var local_ribbon := dest_scene.find_child("ZoneLocationRibbon", true, false) as ZoneBannerRibbon if is_instance_valid(dest_scene) else null
+	if HUDToastManager != null and not (is_instance_valid(local_ribbon) and local_ribbon.is_visible_in_tree()):
 		HUDToastManager.show_zone_banner(dest_display_name, habitat_subtitle_final, habitat_accent, BANNER_HOLD_SEC)
 
 	transition_count += 1

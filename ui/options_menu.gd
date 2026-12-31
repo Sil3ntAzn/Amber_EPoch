@@ -535,7 +535,7 @@ func _rebuild_tab_rows() -> void:
 			)
 		Tab.GAMEPLAY:
 			_add_extinction_status_row()
-			_add_cycle_row("battle_style", "Battle Style", "Real-Time Arena (PB Ranked) or Classic Pokémon Turn-Based (FIGHT / BAG / POKéMON / RUN)", ["Real-Time", "Classic Turn-Based"], func() -> int:
+			_add_cycle_row("battle_style", "Battle Style", "Choose real-time or turn-based combat", ["Real-Time", "Classic Turn-Based"], func() -> int:
 				return 1 if TrainerSettings.is_turn_based_battle() else 0
 			, func(idx: int) -> void:
 				var bs := "turn_based" if idx == 1 else "realtime"
@@ -609,33 +609,35 @@ func _rebuild_tab_rows() -> void:
 				option_changed.emit("exp_share", v)
 			)
 		Tab.BATTLE:
-			_add_cycle_row("battle_style_tab", "Battle Style", "Switch between Real-Time Arena and Classic Pokémon Turn-Based battles (can also toggle in battle!)", ["Real-Time", "Classic Turn-Based"], func() -> int:
+			_add_cycle_row("battle_style_tab", "Battle Style", "Choose real-time or turn-based combat", ["Real-Time", "Classic Turn-Based"], func() -> int:
 				return 1 if TrainerSettings.is_turn_based_battle() else 0
 			, func(idx: int) -> void:
 				var bs := "turn_based" if idx == 1 else "realtime"
 				TrainerSettings.set_battle_style(bs, true)
 				option_changed.emit("battle_style", bs)
+				call_deferred("_rebuild_tab_rows")
 			)
 			_add_toggle_row("battle_animations", "Battle Animations", "Full move VFX, elemental sparks & impact flashes in combat", func() -> bool: return TrainerSettings.battle_animations_enabled, func(v: bool) -> void:
 				TrainerSettings.set_battle_animations_enabled(v, true)
 				option_changed.emit("battle_animations", v)
 			)
-			_add_toggle_row("start_in_manual", "Start Battles in Manual", "Begin PB Ranked fights in Manual steering", func() -> bool: return TrainerSettings.start_in_manual, func(v: bool) -> void:
-				TrainerSettings.set_start_in_manual(v, true)
-				option_changed.emit("start_in_manual", v)
-			)
-			_add_toggle_row("auto_attacks", "Auto Attacks for Me", "Partner casts ready moves automatically", func() -> bool: return TrainerSettings.auto_attacks_enabled, func(v: bool) -> void:
-				TrainerSettings.set_auto_attacks_enabled(v, true)
-				option_changed.emit("auto_attacks", v)
-			)
-			_add_toggle_row("auto_guard", "Auto Guard for Me", "AI triggers timed Guard vs incoming hits", func() -> bool: return TrainerSettings.auto_guard_enabled, func(v: bool) -> void:
-				TrainerSettings.set_auto_guard_enabled(v, true)
-				option_changed.emit("auto_guard", v)
-			)
-			_add_toggle_row("dont_queue", "Don't Queue Presses", "Ignore move presses while on cooldown", func() -> bool: return TrainerSettings.dont_queue_presses, func(v: bool) -> void:
-				TrainerSettings.set_dont_queue_presses(v, true)
-				option_changed.emit("dont_queue", v)
-			)
+			if not TrainerSettings.is_turn_based_battle():
+				_add_toggle_row("start_in_manual", "Start Battles in Manual", "Begin PB Ranked fights in Manual steering", func() -> bool: return TrainerSettings.start_in_manual, func(v: bool) -> void:
+					TrainerSettings.set_start_in_manual(v, true)
+					option_changed.emit("start_in_manual", v)
+				)
+				_add_toggle_row("auto_attacks", "Auto Attacks for Me", "Partner casts ready moves automatically", func() -> bool: return TrainerSettings.auto_attacks_enabled, func(v: bool) -> void:
+					TrainerSettings.set_auto_attacks_enabled(v, true)
+					option_changed.emit("auto_attacks", v)
+				)
+				_add_toggle_row("auto_guard", "Auto Guard for Me", "AI triggers timed Guard vs incoming hits", func() -> bool: return TrainerSettings.auto_guard_enabled, func(v: bool) -> void:
+					TrainerSettings.set_auto_guard_enabled(v, true)
+					option_changed.emit("auto_guard", v)
+				)
+				_add_toggle_row("dont_queue", "Don't Queue Presses", "Ignore move presses while on cooldown", func() -> bool: return TrainerSettings.dont_queue_presses, func(v: bool) -> void:
+					TrainerSettings.set_dont_queue_presses(v, true)
+					option_changed.emit("dont_queue", v)
+				)
 			_add_toggle_row("calm_camera", "Calm Camera (No Shake/Zoom)", "Disable hit-stop, screen shake & battle zoom", func() -> bool: return TrainerSettings.calm_camera, func(v: bool) -> void:
 				TrainerSettings.set_calm_camera(v, true)
 				option_changed.emit("calm_camera", v)

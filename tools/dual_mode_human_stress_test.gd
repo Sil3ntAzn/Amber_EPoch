@@ -45,6 +45,8 @@ const PostgameEncounterManagerScript := preload("res://systems/postgame_encounte
 const BattleDojoScript := preload("res://scripts/core/battle_dojo.gd")
 const BattleTowerManagerScript := preload("res://scripts/core/battle_tower_manager.gd")
 
+var _deadline_ms: int
+var _trainers_only := false
 var _target_modes: Array[String] = []
 var _passed: int = 0
 var _failed: int = 0
@@ -57,6 +59,7 @@ var _saved_settings: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	AudioServer.set_bus_mute(0, true)
+	_trainers_only = "--trainers-only" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--mode="):
 			var m := a.substr(7).strip_edges().to_lower()
@@ -66,17 +69,21 @@ func _ready() -> void:
 		_target_modes = ["realtime", "turn_based"]
 	if TrainerSettings != null:
 		_saved_settings = TrainerSettings.to_dict()
-	# Watchdog safety timer (480s max per mode)
-	get_tree().create_timer(480.0).timeout.connect(func() -> void:
-		printerr("WATCHDOG TIMEOUT in dual_mode_human_stress_test (mode=%s)" % _active_mode_tag)
-		get_tree().quit(2)
-	)
+	# An accelerated run can simulate hundreds of seconds in a few real
+	# seconds. Use a wall-clock deadline per mode, independent of hit stop.
+	_deadline_ms = Time.get_ticks_msec() + 1800000 * _target_modes.size()
 	call_deferred("_run_all")
 
 
 # ==============================================================================
 # VIRTUAL HUMAN MOUSE & KEYBOARD INPUT HELPERS
 # ==============================================================================
+
+func _process(_delta: float) -> void:
+	if Time.get_ticks_msec() >= _deadline_ms:
+		printerr("WATCHDOG TIMEOUT in dual_mode_human_stress_test (mode=%s)" % _active_mode_tag)
+		get_tree().quit(2)
+
 
 func _tick(frames: int = 2) -> void:
 	for _i in range(frames):
@@ -260,10 +267,12 @@ func _run_single_mode_stress_test(mode_id: String) -> void:
 	await _phase_s2_beat_all_trainers(mode_id)
 
 	# S3: Catch EVERY SINGLE POKÉMON species in Amber Epoch via live ArenaBattleScene + KBM capture!
-	await _phase_s3_catch_all_pokemon(mode_id)
+	if not _trainers_only:
+		await _phase_s3_catch_all_pokemon(mode_id)
 
 	# S4: Extreme KBM Chaos Storm, Bag Consumables, Faint-Switch, Whiteout, Live TB<->RT Toggle & Save/Load Parity
-	await _phase_s4_chaos_items_faint_whiteout_and_save(mode_id, save_path)
+	if not _trainers_only:
+		await _phase_s4_chaos_items_faint_whiteout_and_save(mode_id, save_path)
 
 	# Cleanup isolated temp save files (never touches user's real save!)
 	for p in [save_path, save_path + ".bak", GameState.get_backup_save_path(save_path)]:
@@ -345,6 +354,10 @@ func _phase_s1_human_kbm_overworld_and_menus(mode_id: String) -> void:
 		await _click_control(bs_btn)
 		await _tick(2)
 		var toggled_style := TrainerSettings.battle_style
+		# The Battle tab rebuilds its controls when the mode changes.
+		bs_btn = opt.find_child("Cycle_battle_style_tab", true, false) as Button
+		var show_guard := opt.find_child("Cycle_auto_guard", true, false) != null
+		_check(show_guard == (toggled_style == "realtime"), "Battle options match the current mode")
 		await _click_control(bs_btn)
 		await _tick(2)
 		_check(toggled_style != orig_style and TrainerSettings.battle_style == mode_id,
@@ -484,6 +497,8 @@ func _fight_trainer_to_victory(arena: ArenaBattleScene, mode_id: String, label: 
 				var best_slot := -1
 				var best_score := -999.0
 				var tgt := ctrl._current_target_enemy()
+				var trio := ctrl._active_trio()
+				var best_head := -1
 				for mi in range(ctrl._move_buttons.size()):
 					if ctrl._move_buttons[mi].disabled:
 						continue
@@ -493,6 +508,19 @@ func _fight_trainer_to_victory(arena: ArenaBattleScene, mode_id: String, label: 
 					var sc := 5.0
 					if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(sel_pb):
 						var eff_t := sel_pb.get_effective_move_type(mv)
+						if trio != null:
+							for head in trio.get_living_head_indices():
+								var factor := trio.get_effectiveness_against_head(eff_t, head)
+								var score := float(maxi(20, mv.power)) * factor
+								if factor > 1.0:
+									score *= TripleFusionBossController.TRI_BREAK_DAMAGE_MULT
+								if sel_pb.types.has(eff_t):
+									score *= 1.5
+								if score > best_score:
+									best_score = score
+									best_head = head
+									best_slot = mi
+							continue
 						var mult := sel_pb.get_type_effectiveness(eff_t, tgt) if is_instance_valid(tgt) else 1.0
 						sc = float(maxi(20, mv.power)) * mult
 						if mult <= 0.01:
@@ -500,6 +528,13 @@ func _fight_trainer_to_victory(arena: ArenaBattleScene, mode_id: String, label: 
 					if sc > best_score:
 						best_score = sc
 						best_slot = mi
+				if best_head >= 0:
+					for _step in range(2):
+						if trio.active_target_index == best_head:
+							break
+						await _key_tap(KEY_TAB, 1, 1)
+					if trio.active_target_index != best_head:
+						push_error("Classic head selection failed for " + label)
 				if best_slot < 0:
 					best_slot = 0
 				if use_mouse_this_fight and best_slot < ctrl._move_buttons.size():
@@ -807,6 +842,7 @@ func _phase_s2_beat_all_trainers(mode_id: String) -> void:
 		var use_mouse := (idx % 3 == 0) or (cat in ["warden", "champion", "story_doubles", "postgame_boss"])
 		var res := await _fight_trainer_to_victory(arena, mode_id, lbl, use_mouse)
 
+		print("[%s] Trainer %d/%d %s | %s" % [_active_mode_tag, idx + 1, trainers.size(), tid, "won" if res["won"] else "lost"])
 		# Verify Volo actually triggered his Chained Phase-2 Giratina!
 		if tid == "volo":
 			var chained_done := bool(arena._battle_context.get("_chained_encounter_triggered", false))

@@ -82,6 +82,8 @@ func interact(player: OverworldPlayer = null) -> void:
 func _open_choice_prompt() -> void:
 	_close_choice_prompt()
 	var dlg := RestBedDialog.instantiate_in(self, pixel_font)
+	if bed_title == "STAFF SOFA":
+		dlg.rest_prompt = "Rest on the sofa?"
 	dlg.bottom_hint_text = bottom_hint_text
 	dlg.refresh_header_clock()
 	dlg.morning_selected.connect(func() -> void:

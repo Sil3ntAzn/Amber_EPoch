@@ -408,9 +408,9 @@ static func _build_interactive_puzzle_props(stage: Node3D, anims: Array[Dictiona
 # GYM #2: GALVONA VOLT CIRCUIT GYM (15m x 17m — Mauville/Sunyshore Laser Labyrinth!)
 # ==============================================================================
 static func _build_gym_02_volt_circuit(stage: Node3D, anims: Array[Dictionary]) -> void:
-	var deck_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3E4C68"), Vector3(7.5, 8.5, 1.0), 0.54, true)
-	var steel_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#465470"), Vector3(6.0, 2.4, 1.0), 0.64, true)
-	var dark_steel := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#283248"), Vector3(4.0, 4.0, 1.0), 0.50, true)
+	var deck_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3E4C68"), Vector3.ONE * 0.84, 0.54, true)
+	var steel_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#465470"), Vector3.ONE * 0.84, 0.64, true)
+	var dark_steel := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#283248"), Vector3.ONE * 0.84, 0.50, true)
 	var copper := _make_copper_mat()
 	var brass := _make_brass_mat()
 	var volt_gold := HD2DEnvironment.make_emissive_mat(Color("#F8C02C"), 0.64)
@@ -472,8 +472,8 @@ static func _build_gym_02_volt_circuit(stage: Node3D, anims: Array[Dictionary]) 
 # GYM #3: KILNWICK CALDERA FORGE GYM (15m x 17m — Volcanic Magma Islands & Drawbridges!)
 # ==============================================================================
 static func _build_gym_03_caldera_forge(stage: Node3D, anims: Array[Dictionary]) -> void:
-	var magma_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#624A44"), Vector3(6.5, 7.5, 1.0), 0.84, true)
-	var basalt_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#523A36"), Vector3(6.0, 2.4, 1.0), 0.88, true)
+	var magma_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#624A44"), Vector3.ONE * 0.84, 0.84, true)
+	var basalt_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#523A36"), Vector3.ONE * 0.84, 0.88, true)
 	var pillar_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/pillar_fluted_petroglyph.png", Color("#86685E"), Vector3(2.0, 2.4, 1.0), 0.82, true)
 	var lava_lake := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/magma_lake_seamless.png", Color("#FF6A20"), Vector3(5.5, 8.2, 1.0), 0.32, false, Color("#E84A12"), 0.86, false)
 	var lava_fall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/lava_cascade_flow.png", Color("#FF7824"), Vector3(1.2, 2.4, 1.0), 0.30, false, Color("#E85414"), 0.78, false)
@@ -527,9 +527,9 @@ static func _build_gym_03_caldera_forge(stage: Node3D, anims: Array[Dictionary])
 # ==============================================================================
 static func _build_gym_04_mire_bayou(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var mire_water := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/water_bw2.png", Color("#1C4C3E"), Vector3(8.5, 9.5, 1.0), 0.22, false, Color("#247C5C"), 0.56, false)
-	var boardwalk := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/bridge_planks_bw2.png", Color("#8C7258"), Vector3(3.6, 7.8, 1.0), 0.88, true)
+	var boardwalk := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/bridge_planks_bw2.png", Color("#8C7258"), Vector3.ONE * 0.84, 0.88, true)
 	var dock_rail := HD2DEnvironment.make_interior_wood_mat(Color("#4E3A28"), Vector3(2.4, 1.6, 1.0))
-	var bayou_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#3A5248"), Vector3(6.0, 2.4, 1.0), 0.90, true)
+	var bayou_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#3A5248"), Vector3.ONE * 0.84, 0.90, true)
 	var spore_emerald := HD2DEnvironment.make_emissive_mat(Color("#48E47C"), 0.62)
 	var venom_violet := HD2DEnvironment.make_emissive_mat(Color("#B258F4"), 0.64)
 	var brass := _make_brass_mat()
@@ -582,8 +582,8 @@ static func _build_gym_04_mire_bayou(stage: Node3D, anims: Array[Dictionary]) ->
 # ==============================================================================
 static func _build_gym_05_tideglass_lagoon(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var pool_water := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/water_bw2.png", Color("#229AD0"), Vector3(8.5, 9.5, 1.0), 0.16, false, Color("#24B4F0"), 0.58, false)
-	var pearl_marble := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_sky_pillar.png", Color("#DCEEF4"), Vector3(5.0, 6.0, 1.0), 0.58, true)
-	var reef_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#467692"), Vector3(6.0, 2.4, 1.0), 0.76, true)
+	var pearl_marble := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_sky_pillar.png", Color("#DCEEF4"), Vector3.ONE * 0.84, 0.58, true)
+	var reef_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#467692"), Vector3.ONE * 0.84, 0.76, true)
 	var fluted_col := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/pillar_fluted_petroglyph.png", Color("#CFE2EA"), Vector3(1.8, 2.6, 1.0), 0.66, true)
 	var aqua_glow := HD2DEnvironment.make_emissive_mat(Color("#1CC8F8"), 0.54)
 	var pearl_gold := _make_brass_mat()
@@ -635,8 +635,8 @@ static func _build_gym_05_tideglass_lagoon(stage: Node3D, anims: Array[Dictionar
 # ==============================================================================
 static func _build_gym_06_frosthearth_glacier(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var ice_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_permafrost_chasm.png", Color("#90DCFA"), Vector3(6.5, 7.5, 1.0), 0.12, true, Color("#36A8E4"), 0.22, false)
-	var snow_ledge := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_sky_pillar.png", Color("#E4F4FC"), Vector3(5.5, 6.5, 1.0), 0.78, true)
-	var glacier_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#56789A"), Vector3(6.0, 2.4, 1.0), 0.72, true)
+	var snow_ledge := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_sky_pillar.png", Color("#E4F4FC"), Vector3.ONE * 0.84, 0.78, true)
+	var glacier_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#56789A"), Vector3.ONE * 0.84, 0.72, true)
 	var ice_crystal := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/ice_monolith_faceted.png", Color("#9EF0FF"), Vector3(1.6, 2.4, 1.0), 0.12, true, Color("#4CC8F4"), 0.44, false)
 	var frost_bronze := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/pillar_frosted_bronze.png", Color("#A2C4D4"), Vector3(1.5, 2.0, 1.0), 0.42, true)
 	var aurora_glow := HD2DEnvironment.make_emissive_mat(Color("#42CCF4"), 0.56)
@@ -690,10 +690,10 @@ static func _build_gym_06_frosthearth_glacier(stage: Node3D, anims: Array[Dictio
 # GYM #7: CYCAD CONSERVATORY GYM (15m x 17m — Celadon/Eterna Living Hedge Labyrinth!)
 # ==============================================================================
 static func _build_gym_07_cycad_conservatory(stage: Node3D, anims: Array[Dictionary]) -> void:
-	var garden_grass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#5C9A4C"), Vector3(7.5, 8.5, 1.0), 0.90, true)
-	var hedge_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#2D6830"), Vector3(3.0, 2.0, 1.0), 0.92, true)
-	var mossy_path := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#A49A82"), Vector3(3.6, 8.2, 1.0), 0.88, true)
-	var stone_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#6C7A62"), Vector3(6.0, 2.4, 1.0), 0.88, true)
+	var garden_grass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#5C9A4C"), Vector3.ONE * 0.84, 0.90, true)
+	var hedge_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#2D6830"), Vector3.ONE * 0.84, 0.92, true)
+	var mossy_path := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#A49A82"), Vector3.ONE * 0.84, 0.88, true)
+	var stone_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#6C7A62"), Vector3.ONE * 0.84, 0.88, true)
 	var timber := HD2DEnvironment.make_interior_wood_mat(Color("#543A22"), Vector3(2.4, 1.8, 1.0))
 	var brass := _make_brass_mat()
 	var emerald_glow := HD2DEnvironment.make_emissive_mat(Color("#52E068"), 0.58)
@@ -745,10 +745,10 @@ static func _build_gym_07_cycad_conservatory(stage: Node3D, anims: Array[Diction
 # GYM #8: PTEROS PEAK APEX VAULT GYM (15m x 17m — Split-Wing Dragon Cathedral & Epoch Warp Pads!)
 # ==============================================================================
 static func _build_gym_08_apex_dragon_vault(stage: Node3D, anims: Array[Dictionary]) -> void:
-	var vault_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#4E465E"), Vector3(7.0, 8.5, 1.0), 0.56, true)
+	var vault_floor := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#4E465E"), Vector3.ONE * 0.84, 0.56, true)
 	var chasm_void := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/magma_lake_seamless.png", Color("#22122E"), Vector3(5.0, 8.0, 1.0), 0.30, false, Color("#561C68"), 0.48, false)
 	var gold_inlay := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/floor_solar_ziggurat.png", Color("#D8AA4C"), Vector3(2.8, 6.4, 1.0), 0.44, true)
-	var obsidian_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#423A52"), Vector3(6.0, 2.4, 1.0), 0.72, true)
+	var obsidian_wall := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#423A52"), Vector3.ONE * 0.84, 0.72, true)
 	var basalt_col := HD2DEnvironment.make_pixel_mat("res://assets/tiles/legendary_shrines/pillar_fluted_petroglyph.png", Color("#726682"), Vector3(1.8, 2.6, 1.0), 0.66, true)
 	var crimson_carpet := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#98222C"), Vector3(2.0, 6.5, 1.0), 0.86, false)
 	var brass := _make_brass_mat()

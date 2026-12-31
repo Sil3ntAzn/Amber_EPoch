@@ -17,7 +17,7 @@ extends StaticBody2D
 ##  - Launches a scripted, non-losable wild battle (`is_birch_rescue_tutorial = true`)
 ##    with Prof. von Valencius's step-by-step interactive coaching on Movement, Moves [1-4],
 ##    Dodge [SPACE/Q], Guard/Parry [SHIFT/G/RMB], and Weakening & Catching [T] with
-##    Amber Orbs, followed by a post-rescue full heal, Scout Kit gift, and controls recap!
+##    Poké Balls, followed by a post-rescue full heal, Scout Kit gift, and controls recap!
 
 signal help_requested
 signal rescue_started
@@ -374,7 +374,7 @@ func _finish_help_request_and_step_back() -> void:
 
 
 func build_birch_rescue_battle_context() -> Dictionary:
-	# Guarantee player has plenty of Amber Orbs to try catching during the tutorial!
+	# Guarantee player has plenty of Poké Balls to try catching during the tutorial!
 	if GameState != null and int(GameState.bag.get("amber_orb", 0)) < 5:
 		GameState.bag["amber_orb"] = 5
 	var wild_mon := GameState.create_creature(CHASER_SPECIES_ID, CHASER_LEVEL) if GameState != null else {

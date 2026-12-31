@@ -4,21 +4,21 @@
       "speaker": "Rival Rory",
       "portrait_id": "portrait_rival_vex",
       "pre_battle": [
-        "Still babysitting your lab starter? The Basin doesn't wait for rookies.",
-        "Let's see if your timing holds up when Finnyx starts weaving through your cooldowns!"
+        "I was here first. You got first pick. Call it even?",
+        "Kidding. I picked the one that beats yours."
       ],
       "mid_battle": {
-        "on_player_super_effective": "Tch—lucky read! Don't think you'll catch that angle twice.",
-        "on_enemy_low_hp": "Alright, you've got nerve. Finnyx, kick into overdrive!",
-        "on_player_perfect_guard": "You actually parried that?! Okay, now I'm paying attention."
+        "on_player_super_effective": "You saw the opening. Took you long enough.",
+        "on_enemy_low_hp": "Still standing? Good. So are we.",
+        "on_player_perfect_guard": "You caught that? Fine. I'll stop going easy."
       },
-      "in_battle_defeat": "Gah—clean finish! You read my cooldown window down to the last tenth of a second!",
+      "in_battle_defeat": "I had the matchup. You had the better read.",
       "post_battle_win": [
-        "Hmph... fine. You've got sharper instincts than I gave you credit for.",
-        "Don't get comfortable—Warden Monty's Trial in Ochre Town hits ten times harder than I do."
+        "That last move. Did you call it, or did your partner just know?",
+        "Forget I asked. North to Ochre Town. Last one there cleans both pairs of boots."
       ],
       "post_battle_loss": [
-        "Too slow on the dodge. Patch up at the Med-Bay and come back when you can read my wind-ups."
+        "You're watching me. Watch your partner. Try again."
       ]
     },
     "warden_taro_trial_01": {
@@ -84,42 +84,42 @@
       "speaker": "Rival Rory",
       "portrait_id": "portrait_rival_vex",
       "pre_battle": [
-        "March froze my family's old partner inside a stasis rig—and I'm done waiting for adults to clean it up.",
-        "If we're storming the Society's conduits, show me your team can keep pace with mine!"
+        "See the reflection in that shop window? Two Society coats. Still watching.",
+        "Give them a show."
       ],
       "mid_battle": {
-        "on_player_super_effective": "Nice angle! You actually read my pivot!",
-        "on_enemy_low_hp": "Don't blink now—this is where real battles start!",
-        "on_player_perfect_guard": "Clean parry! Yeah—now you're fighting like a Basin contender!"
+        "on_player_super_effective": "That was for real, wasn't it?",
+        "on_enemy_low_hp": "Come on. They're starting to stare.",
+        "on_player_perfect_guard": "Next time I'll make you guess."
       },
-      "in_battle_defeat": "Hah... you really are the only scout who can match my tempo!",
+      "in_battle_defeat": "Ow. You could've pulled that one.",
       "post_battle_win": [
-        "Alright, I'll admit it—you're sharper than I was at this stage.",
-        "Watch my flank when we hit the Society's Foundry. Nobody traps a living world in amber."
+        "They're gone. Those crates went into HQ on the north boulevard.",
+        "I heard three taps through the lid. I'm getting in there."
       ],
       "post_battle_loss": [
-        "Not fast enough yet. Sharpen your tag-ins at the Med-Bay and meet me back on the boulevard."
+        "Heal up at the Med-Bay. Meet me back on the boulevard."
       ]
     },
     "rival_vex_champion_04": {
       "speaker": "Champion Rory",
       "portrait_id": "portrait_rival_vex",
       "pre_battle": [
-        "From two rookies arguing outside Prof. Valencius's lab to the summit of the Apex Observatory.",
-        "I claimed this throne first so I'd be the final wall standing in your way. Give me everything you've got!"
+        "I practiced a whole speech for this. Then you walked in with that same stupid grin.",
+        "One last race, from here to the Hall of Epochs. Winner signs first."
       ],
       "mid_battle": {
-        "on_player_super_effective": "That's the spark that broke March's Chimera—keep coming!",
-        "on_enemy_low_hp": "Last bar standing! One final clash for the Epoch Champion title!",
-        "on_player_perfect_guard": "Parried my ace?! You've got ice in your veins!"
+        "on_player_super_effective": "There it is. That look you get when you see the opening.",
+        "on_enemy_low_hp": "Look at us. Still fighting over who goes first.",
+        "on_player_perfect_guard": "Read me like a book. I hate that."
       },
-      "in_battle_defeat": "Incredible... from Basalt Haven to the sky, you never stopped growing. The crown is yours!",
+      "in_battle_defeat": "You got here second. You go in first.",
       "post_battle_win": [
-        "Heh... Epoch Champion suits you better than I'd ever admit back on Route 1.",
-        "Don't think I'm retiring, though—next time we meet at the Observatory, I'm taking that title right back!"
+        "Hand me that pen. I'm writing your name on the first line myself.",
+        "Champion. ...Yeah. Sounds right."
       ],
       "post_battle_loss": [
-        "That's why I climbed up here first. Regroup, tune your squad, and come knock me off this throne!"
+        "The door stays open. Come back when you're ready. I'll be right here."
       ]
     },
     "warden_mirei_trial_02": {

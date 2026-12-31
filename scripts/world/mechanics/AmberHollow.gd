@@ -159,6 +159,10 @@ func get_effective_ha_species_pool() -> Array[String]:
 		var clean := str(sid).strip_edges().to_lower()
 		if not clean.is_empty() and not combined.has(clean):
 			combined.append(clean)
+	# The beginner hollow has its own Lv. 8 pool. Keep rare evolved
+	# encounters in the later hollows, where players have trained teams.
+	if hollow_id == "hollow_route_1":
+		return combined
 	for r_sid in _get_route_amber_hollow_species():
 		if not combined.has(r_sid):
 			combined.append(r_sid)

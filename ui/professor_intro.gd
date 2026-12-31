@@ -29,7 +29,7 @@ const FILIGREE_9PATCH_PATH: String = "res://assets/ui/dialogue_filigree_9patch.p
 const WATERMARK_CREST_PATH: String = "res://assets/ui/amber_helix_crest_watermark.png"
 
 # Unified Obsidian & Hammered-Gold Palette (matching amber_hd2d_theme.tres)
-const COL_OBSIDIAN_BG: Color = Color(0.068, 0.075, 0.106, 0.94)
+const COL_OBSIDIAN_BG: Color = Color("#0e1b30")
 const COL_HAMMERED_GOLD: Color = Color(0.784, 0.608, 0.294, 0.95)
 const COL_AMBER_FOCUS: Color = Color(1.0, 0.755, 0.320, 1.0)
 const COL_IVORY_TEXT: Color = Color(0.965, 0.942, 0.885, 1.0)
@@ -63,13 +63,13 @@ const QUICK_NAME_PRESETS: Array[String] = ["Kai", "Bram", "Aurora", "Wren"]
 const QUICK_RIVAL_PRESETS: Array[String] = ["Rory", "Blue", "Silver", "Briggs"]
 
 # 7 Strong, Concise Pokémon-Style Opening Beats (with Paleodex mission & Rival Naming!)
-const SCRIPT_BEAT_1: String = "Hello there! Welcome to the Kindle Isles—a living world where ancient Triassic, Jurassic, and Cretaceous titans roam side by side."
-const SCRIPT_BEAT_2: String = "My name is Professor von Valencius. People around here call me the Amber Professor!"
-const SCRIPT_BEAT_3: String = "This world is inhabited by extraordinary creatures—Pokémon! Some fight beside us as partners; others await revival in golden amber."
-const SCRIPT_BEAT_4: String = "I'm recruiting a young Trainer to carry my PALEODEX, conquer the eight Warden Trials, and uncover the secrets of Primal Awakening!"
-const SCRIPT_BEAT_5: String = "First, tell me about yourself! Are you a boy or a girl—and what is your name?"
-const SCRIPT_BEAT_6_RIVAL: String = "And this is your childhood rival from Basalt Haven! Remind me—what is his name again?"
-const SCRIPT_BEAT_6_FMT: String = "%s! Your adventure begins right now in Basalt Haven. Rival %s is already racing to my Lab—come find me for your first partner and Paleodex!"
+const SCRIPT_BEAT_1: String = "Hello there! Welcome to the Kindle Isles. Did you hear those three knocks? I nearly dropped my tea."
+const SCRIPT_BEAT_2: String = "I'm Professor von Valencius. I study fossils. Until last night, I'd never had one ask to come out."
+const SCRIPT_BEAT_3: String = "Meet my partner! A Pokémon can spend ages in amber. This one won't spend five minutes in a Poké Ball."
+const SCRIPT_BEAT_4: String = "Eight Wardens watch over these islands. Take my Paleodex to each one. Let's find out what woke the mountain."
+const SCRIPT_BEAT_5: String = "Before we head out, I'll need your name and a picture for your field pass. Hold still... There!"
+const SCRIPT_BEAT_6_RIVAL: String = "Your friend left a note. ‘First one to the lab gets first pick!’ There's jam on the signature. Who wrote it?"
+const SCRIPT_BEAT_6_FMT: String = "%s, if you hear a cry on Route 1, go see who's calling. Ah! He signed it ‘Rival %s’. Underlined ‘Rival’ twice."
 
 @export_group("Flow & Transitions")
 @export_file("*.tscn") var target_lab_scene_path: String = "res://scenes/interiors/player_bedroom_interior.tscn"
@@ -573,7 +573,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	margin.add_child(vbox)
 
 	var header := Label.new()
-	header.text = "TRAINER REGISTRY"
+	header.text = "01    /    TRAINER FIELD PASS"
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(header, 8, COL_AMBER_FOCUS, Color(0.03, 0.03, 0.05, 0.95), 1)
 	vbox.add_child(header)
@@ -613,7 +613,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	# Live Overworld Walk Sprite Preview Badge (clear above nameplate & beside spotlight!)
 	_overworld_preview_panel = PanelContainer.new()
 	_overworld_preview_panel.name = "OverworldSpritePreviewBadge"
-	_overworld_preview_panel.position = Vector2(92.0, 102.0)
+	_overworld_preview_panel.position = Vector2(94.0, 102.0)
 	_overworld_preview_panel.custom_minimum_size = Vector2(40.0, 44.0)
 	_overworld_preview_panel.visible = false
 	_overworld_preview_panel.z_index = 22
@@ -625,7 +625,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	_overworld_preview_panel.add_child(ow_vb)
 
 	var ow_tag := Label.new()
-	ow_tag.text = "SPRITE"
+	ow_tag.text = "FIELD"
 	ow_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(ow_tag, 4, COL_MUTED_GOLD, Color(0.02, 0.02, 0.04, 0.92), 1)
 	ow_vb.add_child(ow_tag)
@@ -685,7 +685,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 		preset_row.add_child(p_btn)
 
 	# 4. Compact Ruleset Toggle
-	_ruleset_btn = _make_gold_button("RULESET: STANDARD", false)
+	_ruleset_btn = _make_gold_button("STANDARD MODE", false)
 	_ruleset_btn.custom_minimum_size = Vector2(0.0, 14.0)
 	_ruleset_btn.pressed.connect(_toggle_ruleset)
 	vbox.add_child(_ruleset_btn)
@@ -696,7 +696,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	vbox.add_child(_ruleset_desc_label)
 
 	# 5. Primary Hammered-Gold Confirm Button
-	_confirm_id_btn = _make_gold_button("NEXT: RIVAL  ▶", true)
+	_confirm_id_btn = _make_gold_button("MEET YOUR RIVAL  ▶", true)
 	_confirm_id_btn.custom_minimum_size = Vector2(0.0, 16.0)
 	_confirm_id_btn.pressed.connect(confirm_trainer_id)
 	vbox.add_child(_confirm_id_btn)
@@ -741,7 +741,7 @@ func _build_rival_picker_panel(parent: Control) -> void:
 	margin.add_child(vbox)
 
 	var header := Label.new()
-	header.text = "RIVAL REGISTRY"
+	header.text = "02    /    YOUR RIVAL"
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(header, 8, COL_AMBER_FOCUS, Color(0.03, 0.03, 0.05, 0.95), 1)
 	vbox.add_child(header)
@@ -752,7 +752,7 @@ func _build_rival_picker_panel(parent: Control) -> void:
 	vbox.add_child(rule)
 
 	var sub_lbl := Label.new()
-	sub_lbl.text = "CHILDHOOD RIVAL · BASALT HAVEN"
+	sub_lbl.text = "BASALT HAVEN    /    NEXT DOOR"
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(sub_lbl, 5, COL_MUTED_GOLD, Color(0.03, 0.03, 0.05, 0.92), 1)
 	vbox.add_child(sub_lbl)
@@ -1113,13 +1113,13 @@ func _sync_trainer_id_preview() -> void:
 		_overworld_preview_sprite.set_facing_dir(Vector2.DOWN)
 	if is_instance_valid(_ruleset_btn):
 		if _selected_ruleset == "extinction":
-			_ruleset_btn.text = "RULESET: EXTINCTION"
+			_ruleset_btn.text = "EXTINCTION MODE"
 			_ruleset_btn.add_theme_color_override("font_color", Color(1.0, 0.56, 0.38))
-			_ruleset_desc_label.text = "Hardcore permadeath & 1 catch per route"
+			_ruleset_desc_label.text = "Permanent fainting and one catch per route"
 		else:
-			_ruleset_btn.text = "RULESET: STANDARD"
+			_ruleset_btn.text = "STANDARD MODE"
 			_ruleset_btn.add_theme_color_override("font_color", COL_AMBER_FOCUS)
-			_ruleset_desc_label.text = "Balanced Mesozoic adventure & Warden Trials"
+			_ruleset_desc_label.text = "Fainted partners recover at a Med-Bay"
 
 
 func confirm_trainer_id() -> void:
@@ -1376,6 +1376,12 @@ func advance_dialogue() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Use shoulder buttons to preview either appearance without moving input focus.
+	if _is_id_setup_active and not _is_completing and not _name_input.has_focus():
+		if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+			_cycle_avatar_style(-1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
+			get_viewport().set_input_as_handled()
+
 	if _is_id_setup_active or _is_rival_setup_active or _is_completing:
 		return
 	var pressed := event.is_action_pressed("ui_accept")
@@ -1453,7 +1459,7 @@ func _make_gold_button(text: String, is_primary: bool) -> Button:
 	if pixel_font != null:
 		btn.add_theme_font_override("font", pixel_font)
 	btn.add_theme_font_size_override("font_size", 7)
-	var bg := Color(0.20, 0.145, 0.085, 0.96) if is_primary else Color(0.095, 0.102, 0.138, 0.92)
+	var bg := Color("#145366") if is_primary else Color("#16263b")
 	var border := COL_HAMMERED_GOLD if is_primary else Color(0.56, 0.44, 0.25, 0.68)
 	btn.add_theme_stylebox_override("normal", _make_obsidian_style(3, 2, border, 5, bg))
 	btn.add_theme_stylebox_override("hover", _make_obsidian_style(3, 2, COL_AMBER_FOCUS, 5, bg.lightened(0.14)))
@@ -1508,9 +1514,11 @@ class _SpotlightTheaterBackdrop extends Node2D:
 	var spotlight_radius_x: float = 112.0
 	var crest_texture: Texture2D = null
 	var _radial_glow_tex: GradientTexture2D = null
+	var vista: Texture2D
 	var _t: float = 0.0
 
 	func _ready() -> void:
+		vista = HD2DEnvironment.load_pixel_tex(HD2DFrontendStage.TITLE_SUNSET_PANORAMA_TEX_PATH)
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 0.24, 0.52, 0.78, 1.0])
 		g.colors = PackedColorArray([
@@ -1536,8 +1544,20 @@ class _SpotlightTheaterBackdrop extends Node2D:
 		var pulse := 0.90 + 0.10 * sin(_t * 1.9)
 		var sx := spotlight_center_x
 
-		# 1. Deep Warm Obsidian Base + Silky-Smooth Radial Obsidian-to-Amber Spotlight Gradient (Zero Banding!)
-		draw_rect(Rect2(0.0, 0.0, VIEW_W, VIEW_H), Color(0.036, 0.038, 0.058, 1.0))
+		# Observation deck. The same caldera and rail line lead into the field pass.
+		draw_rect(Rect2(0, 0, VIEW_W, VIEW_H), Color("#0c1729"))
+		if vista:
+			draw_texture_rect(vista, Rect2(0, -37, VIEW_W, 193), false, Color("#beb3cb"))
+		draw_rect(Rect2(0, 0, VIEW_W, 132), Color("#0c183a56"))
+		for x in [8, 90, 290, 372]:
+			draw_rect(Rect2(x, 0, 5, 132), Color("#192538"))
+			draw_rect(Rect2(x + 1, 0, 1, 132), Color("#a47352"))
+			draw_rect(Rect2(x + 3, 0, 1, 132), Color("#508899"))
+		for rail in [[122, 3, "#151832"], [123, 1, "#ffd691"], [127, 15, "#23384a"], [128, 1, "#5cb7bf"], [142, 1, "#866449"]]:
+			draw_rect(Rect2(0, rail[0], VIEW_W, rail[1]), Color(rail[2]))
+		for x in range(3, 384, 16):
+			draw_rect(Rect2(x, 132, 10, 3), Color("#101b2d"))
+			draw_rect(Rect2(x, 132, 6, 1), Color("#6be3dd") if x % 48 == 3 else Color("#577281"))
 
 		if _radial_glow_tex != null and spotlight_strength > 0.01:
 			var gw := 420.0
@@ -1568,7 +1588,7 @@ class _SpotlightTheaterBackdrop extends Node2D:
 		draw_line(Vector2(0.0, 144.0), Vector2(VIEW_W, 144.0), Color(0.784, 0.608, 0.294, 0.26 * spotlight_strength), 1.0)
 
 		if spotlight_strength > 0.02:
-			var floor_c := Vector2(sx, 151.0)
+			var floor_c := Vector2(sx, 148.0)
 			for layer in [
 				[spotlight_radius_x * 1.12, 24.0, Color(0.68, 0.44, 0.16, 0.20 * spotlight_strength)],
 				[spotlight_radius_x * 0.86, 17.5, Color(0.92, 0.64, 0.24, 0.26 * spotlight_strength * pulse)],

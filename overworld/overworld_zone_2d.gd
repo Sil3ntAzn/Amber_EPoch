@@ -1191,20 +1191,27 @@ func _paint_sparkcrag_city_layout(road_tile: Vector2i) -> void:
 	# 1. Grand North-South Avenue & Wide East-West Metropolis Boulevard (Saffron / Castelia / Jubilife Grid!)
 	paint_rect.call(23, 2, 26, 31)
 	paint_rect.call(2, 16, 47, 19)
-	# 2. Grand Central Metropolis Plaza surrounding SparkcragSpawn (400, 288 -> tile 25, 18)
-	paint_rect.call(19, 14, 31, 22)
-	# 3. Northern Skyscraper & Preservation Society HQ Concourse (y = 9..15)
-	paint_rect.call(5, 9, 46, 12)
-	paint_rect.call(18, 9, 23, 15) # Storm-Glass Arena ceremonial forecourt
-	paint_rect.call(29, 9, 36, 15) # Obsidian Syndicate HQ grand plaza forecourt
-	paint_rect.call(11, 13, 17, 16) # Med-Bay & Wind-Wheel promenade
-	paint_rect.call(5, 14, 11, 18)  # Wind-Wheel Generator terrace
-	paint_rect.call(38, 12, 43, 16) # Trading Post promenade
-	# 4. Southern Skyscraper, Department Plaza & Guildhall Promenade (y = 24..28)
-	paint_rect.call(8, 25, 43, 28)
-	paint_rect.call(27, 22, 33, 27) # Sparkcrag Guildhall cultural courtyard
-	paint_rect.call(15, 20, 19, 27) # SW Trainer Condo Boulevard connector
-	paint_rect.call(38, 20, 42, 27) # SE Commerce Department Plaza connector
+	# Chamfer the square. Keep the west/east gates and north transit spine clear.
+	paint_rect.call(20, 14, 29, 21)
+	paint_rect.call(18, 15, 31, 20)
+	# Two arcades with a gap for the northbound avenue, a compact HQ forecourt,
+	# and side streets to the power station and clinic. Leave gardens between.
+	paint_rect.call(5, 9, 45, 11)
+	paint_rect.call(18, 10, 21, 15)
+	paint_rect.call(30, 10, 35, 15)
+	paint_rect.call(12, 13, 16, 16)
+	paint_rect.call(6, 12, 8, 16)
+	paint_rect.call(8, 15, 12, 16)
+	paint_rect.call(39, 12, 42, 16)
+	# Residential crescent, guild steps, east market and a quieter garden walk.
+	paint_rect.call(9, 25, 41, 27)
+	paint_rect.call(28, 23, 32, 26)
+	paint_rect.call(16, 20, 18, 26)
+	paint_rect.call(36, 20, 38, 26)
+	paint_rect.call(9, 26, 12, 28)
+	paint_rect.call(39, 26, 41, 28)
+	paint_rect.call(19, 22, 22, 23)
+	paint_rect.call(26, 21, 28, 22)
 
 
 func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:
@@ -1253,7 +1260,14 @@ func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:
 	paint_road_rect.call(32, 15, 39, 16)
 	paint_road_rect.call(28, 11, 29, 17)
 	paint_road_rect.call(29, 8, 30, 12)
-	paint_road_rect.call(28, 6, 39, 9)
+	paint_road_rect.call(28, 7, 39, 8)
+	paint_road_rect.call(34, 6, 37, 9)
+	# Step down from the pier past the east cottages and back to the lab.
+	paint_road_rect.call(37, 9, 38, 12)
+	paint_road_rect.call(36, 12, 37, 15)
+	# Pond-side footpath from the lane to the garden cottage.
+	paint_road_rect.call(9, 11, 10, 14)
+	paint_road_rect.call(9, 14, 11, 15)
 
 	# 8. Solid North-East Coastal Water Cove (ty 0..5, tx 28..41) looking north to Epoch Citadel!
 	for wy in range(0, 6):
@@ -1372,11 +1386,14 @@ func _paint_ochrebasin_layout() -> void:
 	paint_rect.call(28, 16, 39, 20)  # East lane toward Chonk 2.0 & Smithy
 	# 3. West Quarry Bazaar L-Terrace (West Galvona entry, Med-Bay, Excavation Guildhouse)
 	paint_rect.call(2, 15, 17, 17)
-	paint_rect.call(6, 16, 12, 27)
+	paint_rect.call(7, 16, 10, 27)
+	paint_rect.call(10, 23, 12, 27)
+	paint_rect.call(10, 18, 12, 19)
 	paint_rect.call(12, 25, 18, 27)
 	# 4. South Route 1 Loop skirting cleanly around the Turquoise Oasis Pond!
 	paint_rect.call(16, 20, 18, 29)  # West Oasis Bank
-	paint_rect.call(25, 20, 31, 28)  # East Oasis Berry Market Bank (BotanistBerryStall @ 458, 412)
+	paint_rect.call(26, 20, 29, 25)
+	paint_rect.call(25, 25, 31, 28)  # East Oasis Berry Market Bank (BotanistBerryStall @ 458, 412)
 	paint_rect.call(16, 27, 39, 29)  # South Canyon Promenade (Appraiser & Shady Salesman)
 	paint_rect.call(21, 27, 23, 29)  # South Warp to Route 1 (352, 496)
 
@@ -1418,15 +1435,23 @@ func _paint_amberlink_hub_layout() -> void:
 
 	# 2. Central Skyscraper Concourse Island (tx=19..35)
 	paint_rect.call(24, 2, 27, 33)   # Grand North-South Skyrail Spine
-	paint_rect.call(20, 10, 34, 15)  # Northern Twin-Tower Forecourt & Rotom/TriCore Terrace
-	paint_rect.call(20, 15, 34, 23)  # Central Conduit Fountain Plaza (fountain at 26, 18)
+	paint_rect.call(20, 10, 32, 12)
+	paint_rect.call(21, 13, 23, 16)
+	paint_rect.call(29, 13, 31, 16)  # Northern Twin-Tower Forecourt & Rotom/TriCore Terrace
+	paint_rect.call(20, 16, 32, 22)
+	paint_rect.call(22, 15, 30, 23)  # Central Conduit Fountain Plaza (fountain at 26, 18)
 	paint_rect.call(21, 25, 34, 28)  # South Expedition Promenade
 	# 3. West Canal Island (Arcade -> Med-Bay -> Tech-Mart canal embankment)
-	paint_rect.call(6, 10, 14, 30)
-	paint_rect.call(12, 11, 15, 29)
+	paint_rect.call(8, 10, 11, 30)
+	paint_rect.call(6, 18, 12, 21)
+	paint_rect.call(7, 27, 12, 30)
+	paint_rect.call(12, 11, 15, 13)
+	paint_rect.call(12, 19, 15, 21)
 	# 4. East Skyrail Pier Island (Trial03 Arena -> Conduit Ferry Terminal -> Amber-Wave Radio Tower)
-	paint_rect.call(40, 10, 47, 30)
-	paint_rect.call(39, 16, 46, 24)
+	paint_rect.call(42, 10, 45, 30)
+	paint_rect.call(40, 10, 46, 13)
+	paint_rect.call(40, 28, 46, 30)
+	paint_rect.call(39, 17, 46, 21)
 
 	# 5. Four Elevated Bronze-Lit Skyrail Footbridges crossing both canals!
 	for br_x_range in [[15, 19], [35, 39]]:

@@ -175,7 +175,7 @@ ambient_bark_text = "Check the Med-Bay Quest Board for fresh quarry bounties!"
 dialogue_by_act = {
 	1: [
 		"Welcome to Ochre Town! Our Med-Bay has a full heal tray and a Town Quest Board with starter bounties.",
-		"Stock up on Amber Orbs, Potions, Antidotes, and Repels at the Tech-Mart before facing Warden Monty!",
+		"Stock up on Poké Balls, Potions, Antidotes, and Repels at the Tech-Mart before facing Warden Monty!",
 	],
 	2: ["You earned the Basalt Emblem! The northern road to Amber Spine Pass is wide open."],
 	3: ["Ochre Town's quarry crews still cheer whenever your name comes up!"],

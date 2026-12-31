@@ -277,12 +277,12 @@ func _build_dialogue_lines() -> void:
 		{
 			"speaker": "Rival Rory",
 			"accent": Color("#FFB84D"),
-			"text": "Still crawling through Cycad Trail, %s? I've already charted the ridge into Ochre Town while you were busy chasing bugs." % p_name,
+			"text": "Nice of you to join me, %s. I had time to reach Ochre Town, turn around and come back." % p_name,
 		},
 		{
 			"speaker": "Rival Rory",
 			"accent": Color("#FF8E3C"),
-			"text": "My %s just mastered its first elemental surge. Step up—let's see if you're actually Trial-worthy or just more Triassic fossil-bait!" % vex_name,
+			"text": "My %s kept looking back for you. Don't flatter yourself. It wants a rematch." % vex_name,
 		},
 	]
 

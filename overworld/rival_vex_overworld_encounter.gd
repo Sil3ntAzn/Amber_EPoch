@@ -464,12 +464,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Rory",
 					"accent": Color("#FFB84D"),
-					"text": "Still thawing out, %s? That amber tremor rattled half the Basin an hour ago—thought you went extinct!" % p_name,
+					"text": "Morning, %s. I timed you from the first tremor. A fossil would've been out of bed faster." % p_name,
 				},
 				{
 					"speaker": "Rival Rory",
 					"accent": Color("#FF8E3C"),
-					"text": "I already checked the Lab, and Prof. von Valencius isn't even there—his aides say he rushed north onto ROUTE 1! I'll wait at the Lab while you go track him down!",
+					"text": "Von Valencius bolted north to Route 1. Find him. I'll cover the lab. And if anyone asks, I got here first.",
 				},
 			]
 		"basalt_departure_battle":
@@ -477,12 +477,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Rory",
 					"accent": Color("#FFB84D"),
-					"text": "Hold it, %s. Strutting toward Route 1 with %s like you already own the Basin?" % [p_name, p_starter],
+					"text": "%s. Your %s watches your hands before you call a move. I can read you from across the road." % [p_name, p_starter],
 				},
 				{
 					"speaker": "Rival Rory",
 					"accent": Color("#FF8E3C"),
-					"text": "My family's old partner vanished when the conduits first cracked. If I'm tracking the Society down, I need a rival worth sharpening against—show me what you've got!",
+					"text": "My partner did that, too. Before the conduits cracked. ...Quit looking at me like that. Show me what else you've got.",
 				},
 			]
 		"sparkcrag_boulevard_rematch":
@@ -490,12 +490,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Rory",
 					"accent": Color("#FFB84D"),
-					"text": "Took you long enough, %s. I already cleared Warden Monty's ring—and I just caught Society scouts hauling stasis crates into that tower." % p_name,
+					"text": "Keep walking, %s. Two Society coats behind us. I followed their crates to the dark tower on the north boulevard." % p_name,
 				},
 				{
 					"speaker": "Rival Rory",
 					"accent": Color("#FF8E3C"),
-					"text": "If you're marching into Galvona's storm with me, prove your squad won't crumble when March's enforcers strike!",
+					"text": "One of those crates knocked back. If they see us talking, we're done. Smile like you think you can beat me. Battle!",
 				},
 			]
 		"rimwatch_pre_league":
@@ -503,12 +503,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Rory",
 					"accent": Color("#FFB84D"),
-					"text": "Eight Apex Emblems, %s—and we actually broke March's Specimen Zero without losing a single soul. I owe you one." % p_name,
+					"text": "Eight emblems, %s. I kept track. You were ahead for eleven minutes. Drove me mad." % p_name,
 				},
 				{
 					"speaker": "Rival Rory",
 					"accent": Color("#FF8E3C"),
-					"text": "No Society left. No stasis cages. Just you, me, and the road to the Epoch Council—let's see who claims the Epoch Champion crown first!",
+					"text": "You held the line long enough for me to get everyone out. I owe you. You still don't get a head start. Race you to the Council.",
 				},
 			]
 	return []
@@ -521,7 +521,7 @@ func _build_ambient_chat_lines() -> Array[Dictionary]:
 			{
 				"speaker": "Rival Rory",
 				"accent": Color("#FFB84D"),
-				"text": "Don't waste time dawdling at camp—heal at Expedition Med-Bay and meet me at the top of Steamworks!",
+				"text": "Med-Bay first. Then the top of Steamworks. If you drag a hurt partner up there, I'll carry you both back down.",
 			},
 		]
 	if encounter_mode == "sparkcrag_boulevard_rematch":
@@ -529,16 +529,16 @@ func _build_ambient_chat_lines() -> Array[Dictionary]:
 			{
 				"speaker": "Rival Rory",
 				"accent": Color("#FFB84D"),
-				"text": "Hmph... don't let one lucky match go to your head. Keep digging—I'll be an era ahead of you by Caldera Flats.",
+				"text": "Good. They stopped watching. Check the meter in Sky Tower, east of HQ. And wipe that grin off your face.",
 			},
 		]
 	var txt := "Route 1 leads north to Ochre Town's Med-Bay and Warden Monty's forge. Try not to go extinct before I lap you!"
 	if act >= 4:
-		txt = "Basalt Haven looks smaller from the top of the Epoch Citadel. Whenever you think you can take my crown again, climb back up."
+		txt = "I tried saying ‘Champion’ to the mirror this morning. Still sounds better with your name. Give me a week."
 	elif act == 3:
 		txt = "Nobody locks a living world in amber and calls it mercy. Meet me at Stormcrest—you're the only other scout fast enough to watch my flank."
 	elif act == 2:
-		txt = "The Preservation Society thinks they're the apex of these Isles. Let's remind them who actually owns this epoch."
+		txt = "They call it preservation. Funny how the crates all lock from the outside."
 	return [
 		{
 			"speaker": "Rival Rory",

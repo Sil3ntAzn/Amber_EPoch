@@ -30,7 +30,7 @@ const COLOR_ALERT := Color(1.0, 0.32, 0.28)
 
 static func get_bedroom_tv_alert_lines() -> PackedStringArray:
 	return PackedStringArray([
-		"PALEO-NET • A tremor shook Triassic Crater at dawn. Residents heard three knocks before the lights went out.",
+		"PALEO-NET • A tremor shook Triassic Crater before dawn. In the dark, people heard three knocks.",
 		"The Grid was offline for eleven minutes. A fossil in the museum kept tapping the whole time.",
 		"Prof. von Valencius asks anyone with a recording to bring it to Basalt Haven.",
 	])
@@ -85,7 +85,7 @@ static func get_act2_vespera_twist_dialogue() -> Array[Dictionary]:
 			"speaker": "RIVAL RORY",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
-			"text": "Dr. Florence March? You were the woman in Galvona! You run the Society? Wait. How do you know Professor von Valencius?",
+			"text": "March. That was your seal on the crates in Galvona. How do you know Professor von Valencius?",
 		},
 		{
 			"speaker": "DR. MARCH",
@@ -109,7 +109,7 @@ static func get_act2_vespera_twist_dialogue() -> Array[Dictionary]:
 			"speaker": "RIVAL RORY",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
-			"text": "...You froze it on purpose?! You trapped an apex creature inside glass like a museum trophy and called it MERCY?!",
+			"text": "You heard it knocking. You stood right there, heard it asking to come home, and you left it in there?",
 		},
 		{
 			"speaker": "DR. WEBB",
@@ -144,7 +144,7 @@ static func get_act3_chimera_climax_dialogue() -> Array[Dictionary]:
 			"speaker": "RIVAL RORY",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
-			"text": "That thing is tearing itself apart, March! You didn't create an apex—you built an abomination! Don't get in my way—actually, scratch that... flank me and let's shatter it!",
+			"text": "Three taps! That's our partner. The return line still works! I'll open the cells. Keep Zero off that switch for me!",
 		},
 		{
 			"speaker": "DR. MARCH",
@@ -346,7 +346,7 @@ static func _populate_route_1(zone: OverworldZone2D) -> int:
 		COLOR_VEX,
 		{
 			1: [
-				"Three taps. My old partner used to knock like that to get me out of bed. Silly, huh? It's just a drill.",
+				"Three taps. My old partner used to do that against my window. I left it open last night. Force of habit.",
 				"Last one north to Warden Monty's Trial in Ochre Town gets to clean both our boots!",
 			],
 			2: [
@@ -620,11 +620,11 @@ static func _populate_stormcrest_highlands(zone: OverworldZone2D) -> int:
 		COLOR_VEX,
 		{
 			3: [
-				"Hmph... after what March admitted in the Canopy, I almost stormed the Spire solo. Nobody puts a crown on stagnation and gets away with it.",
-				"Angus and Webb are blocking the Tri-Splicer bridge ahead. Don't get the wrong idea—I'm letting you watch my flank only because you're the one scout on these Isles fast enough to keep up.",
+				"I got halfway up the Spire alone. Then I heard those three taps and my hands wouldn't stop shaking.",
+				"Angus and Webb have the bridge. Take the left. I'll take the right. And... I'm glad it's you.",
 			],
 			4: [
-				"We broke March's Tri-Splicer cleanly. Climb to the Epoch Citadel when you're ready—I'll claim the throne first and wait for you there.",
+				"The Tri-Splicer's scrap. I owe you a thank-you and a fight. You just got the thank-you. See you at the Citadel.",
 			],
 		},
 		{},

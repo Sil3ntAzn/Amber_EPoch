@@ -667,7 +667,7 @@ func _open_paleodex_eval_modal() -> void:
 	elif caught >= 20:
 		rating = "Promising start, scout! Keep catching new species in tall grass, caves, and fishing spots to fill out your Paleodex!"
 	else:
-		rating = "Your journey has only just begun! Toss Amber Orbs at wild creatures across Route 1 and beyond to expand your Paleodex!"
+		rating = "Your journey has only just begun! Toss Poké Balls at wild creatures across Route 1 and beyond to expand your Paleodex!"
 
 	_sub_modal_layer = CanvasLayer.new()
 	_sub_modal_layer.name = "PCPaleodexEvalLayer"
