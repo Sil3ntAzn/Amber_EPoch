@@ -550,9 +550,6 @@ static func get_nocturnal_held_item_bonus(hours_override: float = -1.0) -> float
 	return NIGHT_HELD_ITEM_BONUS if is_night_time(hours_override) else 0.0
 
 
-## Late-game Act 2/3 zone level band overrides so late routes bridge Gyms 5–8 and the
-## Epoch Council (Lv. 74–80) smoothly instead of stalling at obsidian_peak's Lv. 33–42 band.
-## Leaves stormcrest_highlands & obsidian_peak untouched at Lv. 33–42!
 # The physical routes share species with earlier biomes, but sit beside
 # Wardens 4–5, 6–7 and 8 respectively. Do not increase early biome levels.
 static func field_pool_id(habitat: String, map_id: String) -> String:
@@ -664,6 +661,10 @@ static func get_route_encounter_pool_for_zone(raw_zone_id: String, resolved_habi
 	var data := _get_route_encounters_data()
 	var seen: Dictionary = {}
 	var valid_ported: Array[String] = []
+	for sid in preload("res://systems/field_species.gd").residents(rz):
+		if not is_starter_species(sid) and GameState.has_species(sid):
+			seen[sid] = true
+			valid_ported.append(sid)
 	for rk_v in keys:
 		var rk := str(rk_v).strip_edges().to_lower()
 		var pool_raw: Variant = data.get(rk, [])

@@ -831,6 +831,9 @@ func _set_type_pills(raw_types: Array) -> void:
 
 static func get_where_to_catch(species_id: String, fallback: String = "Kindle Isles") -> String:
 	var key := species_id.strip_edges().to_lower()
+	var field_location := preload("res://systems/field_species.gd").location(key)
+	if not field_location.is_empty():
+		return field_location
 	if _locations_cache.is_empty() and FileAccess.file_exists(POKEMON_LOCATIONS_PATH):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(POKEMON_LOCATIONS_PATH))
 		if parsed is Dictionary:

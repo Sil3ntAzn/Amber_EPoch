@@ -488,7 +488,7 @@ func _spawn_random_creature_in_zone(hz: HabitatEncounterZone, force_shiny: bool 
 	if enc.is_empty():
 		if hz.use_postgame_encounters:
 			PostgameEncounterManager.ensure_loaded()
-			enc = PostgameEncounterManager.roll_fusion_region_encounter(hab_id, force_shiny)
+			enc = PostgameEncounterManager.roll_fusion_region_encounter(hab_id, false, force_shiny)
 		else:
 			enc = HabitatEncounterTables.roll_habitat_encounter(_pool_id(hab_id), GameState.BASE_SHINY_ODDS, force_shiny)
 

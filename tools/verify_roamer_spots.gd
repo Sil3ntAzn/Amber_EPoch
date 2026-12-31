@@ -71,8 +71,26 @@ func _run() -> void:
 					var roll := HabitatEncounterTables.roll_habitat_encounter(pool,4096,false,hour,"clear")
 					if roll.level < row[2] or roll.level > row[3]: errors.append("Level %s on %s" % [roll.level,pool])
 	print("GRASS CENSUS: ",pool_ids.size()," ids, registry ",GameState.ported_species_db.size())
-	var dump := FileAccess.open("user://grass.json",FileAccess.WRITE)
-	dump.store_string(JSON.stringify([pool_ids.keys(), GameState.ported_species_db.keys()]))
-	dump.close()
+	var domains: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/legendary_canon_domains.json"))
+	for zone_id in PostgameEncounterManager.get_all_fusion_habitat_ids():
+		for sid in preload("res://systems/field_species.gd").residents(zone_id):
+			pool_ids[sid] = true
+		for j in range(16):
+			var wild := PostgameEncounterManager.roll_fusion_region_encounter(zone_id, false, true)
+			if not wild.get("is_shiny", false):
+				errors.append("Lost island shiny " + zone_id)
+	for field in preload("res://systems/field_species.gd").AREAS.values():
+		for id in field.species:
+			if not GameState.has_species(id) or domains.has(id) or not pool_ids.has(id) or GameState.get_pokemon_location(id) != field.location:
+				errors.append("Bad field record " + id)
+	var regular := 0
+	for sid in GameState.ported_species_db:
+		if domains.has(sid):
+			if pool_ids.has(sid): errors.append("Legendary in common pool " + sid)
+			continue
+		regular += 1
+		if not pool_ids.has(sid):
+			errors.append("Missing " + sid)
+	print("REGISTRY: ",regular," regular entries, ",GameState.ported_species_db.size() - regular," domain entries")
 	print("ROAMER SPOTS: ",spotted.size()," routes. Errors ",errors.size(), " ",errors.slice(0,12))
 	get_tree().quit(0 if errors.is_empty() else 1)

@@ -349,7 +349,7 @@ func _ensure_sight_ray() -> void:
 func _effective_sight_range_px() -> float:
 	if sight_range_px <= 0.0:
 		return 0.0
-	if trainer_id.begins_with("trainer_r1_"):
+	if trainer_id.begins_with("trainer_r1_") or trainer_id.begins_with("gym"):
 		return sight_range_px
 	return maxf(sight_range_px, 112.0)
 

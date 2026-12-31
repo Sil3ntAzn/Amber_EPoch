@@ -8425,6 +8425,9 @@ func get_pokemon_location(species_id: String) -> String:
 	var key := species_id.strip_edges().to_lower()
 	if key.is_empty():
 		return ""
+	var field_location := preload("res://systems/field_species.gd").location(key)
+	if not field_location.is_empty():
+		return field_location
 	if _pokemon_locations_cache.is_empty() and FileAccess.file_exists("res://data/pokemon_locations.json"):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/pokemon_locations.json"))
 		if parsed is Dictionary:

@@ -124,7 +124,7 @@ func trigger_encounter(player_node: Node = null, force_shiny: bool = false) -> D
 		is_fusion_zone = not PostgameEncounterManager.get_habitat_table(effective_zone).is_empty()
 
 	if is_fusion_zone:
-		encounter = PostgameEncounterManager.roll_fusion_region_encounter(effective_zone, force_shiny)
+		encounter = PostgameEncounterManager.roll_fusion_region_encounter(effective_zone, false, force_shiny)
 	elif GameState.is_prime_sovereign and not GameState.get_outbreak_for_zone(effective_zone).is_empty() and randf() < 0.35:
 		encounter = PostgameEncounterManager.roll_outbreak_encounter(effective_zone, force_shiny)
 	else:

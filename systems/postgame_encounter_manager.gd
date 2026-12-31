@@ -180,6 +180,10 @@ static func roll_fusion_region_encounter(
 			encounter_mon = create_fused_creature(primary_species, secondary_species, rolled_lvl, is_shiny, true)
 
 	if encounter_mon.is_empty():
+		# Keep distortion odds and the hand-picked fusion donors unchanged.
+		var residents := preload("res://systems/field_species.gd").residents(key)
+		if not residents.is_empty() and randf() < 0.50:
+			primary_species = residents.pick_random()
 		encounter_mon = _build_unfused_creature(primary_species, rolled_lvl, is_shiny)
 
 	encounter_mon["origin_zone"] = key
