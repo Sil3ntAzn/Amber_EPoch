@@ -313,6 +313,7 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 		"mode": "trainer",
 		"trainer_id": "warden_" + canon_id,
 		"trainer_name": _get_warden_name(),
+		"trainer_role": str(preload("res://scripts/hd2d/hd2d_gym_arenas.gd").get_trial_profile(canon_id).warden_role),
 		"is_apex_trial": true,
 		"trial_id": canon_id,
 		"is_rematch": is_rematch,
@@ -401,15 +402,27 @@ func _show_warden_dialogue_and_wait(speaker: String, lines: Variant, accent: Col
 	add_child(layer)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(12.0, 174.0)
-	panel.size = Vector2(360.0, 56.0)
+	panel.position = Vector2(10.0, 157.0)
+	panel.size = Vector2(364.0, 75.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0))
 	layer.add_child(panel)
 
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	panel.add_child(row)
+	var face := WardenIntroDirector.get_warden_portrait(trial_id)
+	if face != null:
+		var portrait := TextureRect.new()
+		portrait.texture = face
+		portrait.custom_minimum_size = Vector2(56,56)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(portrait)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	panel.add_child(vb)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 1)
+	row.add_child(vb)
 
 	var sp_lbl := Label.new()
 	sp_lbl.text = speaker.to_upper()
@@ -420,7 +433,7 @@ func _show_warden_dialogue_and_wait(speaker: String, lines: Variant, accent: Col
 	var txt_lbl := Label.new()
 	txt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	txt_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	txt_lbl.add_theme_font_size_override("font_size", 7)
+	txt_lbl.add_theme_font_size_override("font_size", 9)
 	txt_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 	vb.add_child(txt_lbl)
 

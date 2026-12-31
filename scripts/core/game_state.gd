@@ -4185,6 +4185,7 @@ var _overworld_poison_step_accum: int = 0
 const OVERWORLD_POISON_STEP_INTERVAL: int = 4
 
 # --- White-Out & Respawn Tracking ---
+var _heal_exit: Dictionary = {}
 var last_heal_scene_path: String = ""
 var last_heal_position: Vector2 = Vector2.ZERO
 var last_heal_hub_name: String = "SAFETY"
@@ -4732,6 +4733,7 @@ func to_save_dict() -> Dictionary:
 		"player_position": _vec2_to_json(last_saved_position),
 		"player_facing": _vec2_to_json(norm_facing),
 		"last_heal_point": {
+			"door": _heal_exit.duplicate(true),
 			"scene_path": last_heal_scene_path,
 			"position": _vec2_to_json(last_heal_position),
 			"hub_name": last_heal_hub_name,
@@ -5026,9 +5028,12 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	var loaded_facing := _vec2_from_json(data.get("player_facing", null), Vector2.DOWN)
 	player_facing = loaded_facing.normalized() if loaded_facing.length_squared() > 0.01 else Vector2.DOWN
 
+	_heal_exit = {}
 	var raw_heal: Variant = data.get("last_heal_point", null)
 	if raw_heal is Dictionary:
 		var hd: Dictionary = raw_heal as Dictionary
+		if hd.get("door") is Dictionary:
+			_heal_exit = hd.door.duplicate(true)
 		last_heal_scene_path = str(hd.get("scene_path", ""))
 		last_heal_position = _vec2_from_json(hd.get("position", null), Vector2.ZERO)
 		last_heal_hub_name = str(hd.get("hub_name", "SAFETY"))
@@ -6808,6 +6813,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 	clear_last_building_exit()
 	pending_battle_context.clear()
 	_clear_new_game_explicit_flags()
+	_heal_exit = {}
 	last_heal_scene_path = ""
 	last_heal_position = Vector2.ZERO
 	last_heal_hub_name = "SAFETY"
@@ -7076,12 +7082,27 @@ func heal_full_party(auto_save: bool = true) -> void:
 # ==============================================================================
 
 func set_last_healing_hub(scene_path: String, respawn_pos: Vector2, hub_name: String = "", auto_save: bool = true) -> void:
+	# Med-Bays share an interior scene. Keep the exact nurse's door separately
+	# so that entering a gym later cannot move the return point.
+	_heal_exit = {}
+	if scene_path.ends_with("/med_bay_interior.tscn") and has_last_building_exit():
+		_heal_exit = _serialize_building_exit()
+		_heal_exit["zone_id"] = current_zone_id
 	last_heal_scene_path = scene_path
 	last_heal_position = respawn_pos
 	if not hub_name.strip_edges().is_empty():
 		last_heal_hub_name = hub_name.strip_edges()
 	if auto_save:
 		save_game()
+
+
+func _bookmark_recovery(target_scene: String) -> void:
+	last_saved_scene_path = target_scene
+	last_saved_position = last_heal_position
+	player_facing = Vector2.DOWN
+	if target_scene == last_heal_scene_path and not _heal_exit.is_empty():
+		_deserialize_building_exit(_heal_exit)
+		current_zone_id = str(_heal_exit.get("zone_id", current_zone_id))
 
 
 func is_party_wiped() -> bool:
@@ -7189,6 +7210,7 @@ func trigger_white_out(fallback_scene_path: String = "", banner_font: Font = nul
 	heal_full_party(false)
 	_has_pending_respawn = true
 	_pending_respawn_position = last_heal_position
+	_bookmark_recovery(target_scene)
 	save_game()
 	white_out_triggered.emit()
 
@@ -18541,6 +18563,7 @@ func execute_blackout_respawn(details: Dictionary = {}, perform_scene_change: bo
 	var target_scene: String = get_default_heal_scene_path()
 	_has_pending_respawn = true
 	_pending_respawn_position = last_heal_position
+	_bookmark_recovery(target_scene)
 	save_game()
 
 	# 4. Transition to last heal scene (defaulting to Basalt Haven / von Valencius's Lab) & resume zone BGM

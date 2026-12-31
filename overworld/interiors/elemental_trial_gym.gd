@@ -429,6 +429,37 @@ var _subgate_cols: Dictionary = {} # subgate_id -> CollisionShape2D
 var _subgate_specs_list: Array = []
 var _puzzle_barrier_body: StaticBody2D = null
 var _puzzle_barrier_col: CollisionShape2D = null
+const WARDEN_WELCOME := {
+	"trial_02_mirei": [
+		"Hear that hum? You just put the lights back on over both bridges.",
+		"My Pteravolt learned to fly between those wires. Let's see if you can bring it down.",
+	],
+	"trial_03_garrick": [
+		"My first hammer's in that wall. The head flew off and I was too embarrassed to ask for it back.",
+		"Grip steady. Eyes up. Tell me what your first mistake taught you.",
+	],
+	"trial_04_soren": [
+		"Bogstilt rule. If the mud takes a boot, let it. My apprentice lost a perfectly good pair trying to save one.",
+		"Same goes for a bad matchup. Know when to switch.",
+	],
+	"trial_05_yara": [
+		"I used to swim beside the night ferry. One foggy evening Lapras carried me home to the wrong island.",
+		"Best mistake either of us ever made. Ready to race the tide?",
+	],
+	"trial_06_cael": [
+		"Put your ear to the ice. That tapping is a nursery of Cryodon under our feet.",
+		"We finish before they wake up. Believe me, you want that.",
+	],
+	"trial_07_orin": [
+		"That fern was a brown smear in a fossil when I was your age. Yesterday it stole my lunch.",
+		"Stay off the roots. Everything else is fair game.",
+	],
+	"trial_08_draka": [
+		"I watched your rival climb the last flight twice. Once for the view, once to carry a tired partner.",
+		"Seven emblems got you here. Let's see what you do when the wind turns.",
+	],
+}
+
 var _elemental_trainers: Array[OverworldTrainer] = []
 var _lobby_visitor_npc: DynamicLoreNPC = null
 var _lobby_mascot_critter: AmbientTownCreature = null
@@ -539,6 +570,8 @@ func _populate_preset_contents() -> void:
 	var warden_nd := props.get_node_or_null("ApexTrialWarden") as Node2D
 	if is_instance_valid(warden_nd):
 		warden_nd.position = Vector2(0.0, -214.0)
+		if warden_nd is ApexWardenNPC and WARDEN_WELCOME.has(trial_id):
+			warden_nd.pre_battle_lines = PackedStringArray(WARDEN_WELCOME[trial_id])
 
 	# 1. Zone 1 — Spacious Classic Pokémon Gym Entrance Lobby (Y = +206..+212px)
 	build_trial_guide_npc(Vector2(-160.0, 206.0), props)
@@ -639,7 +672,7 @@ func _populate_preset_contents() -> void:
 		tr.facing_dir = ts["facing"] as Vector2
 		tr.sight_range_px = float(ts.get("sight", 56.0))
 		tr.prize_money = int(ts.get("prize", 900))
-		tr.set_meta("character_role", str(ts.get("role", "ace_trainer")))
+		tr.set_gym_role(str(ts.get("role", "ace_trainer")))
 		tr.set_meta("base_facing", ts["facing"] as Vector2)
 		var r_arr: Array[Dictionary] = []
 		for rm in (ts.get("roster", []) as Array):

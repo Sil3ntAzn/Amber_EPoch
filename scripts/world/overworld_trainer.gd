@@ -423,6 +423,15 @@ func is_defeated() -> bool:
 	return GameState.is_trainer_defeated(trainer_id)
 
 
+func set_gym_role(role: String) -> void:
+	set_meta("character_role", role)
+	# Names like "Coil Ace" are titles. Use the actual actor's portrait.
+	var aliases := {"scout_female":"storm_chaser","scout_male":"field_scout","scientist":"lab_assistant_m","ranger":"field_scout"}
+	var actor := str(aliases.get(role, role))
+	if actor in CharacterArchetypeRegistry.get_all_archetype_ids():
+		trainer_archetype = actor
+
+
 func get_resolved_archetype_id() -> String:
 	var hint := trainer_archetype if not trainer_archetype.strip_edges().is_empty() else ("%s %s" % [display_name, trainer_id])
 	return CharacterArchetypeRegistry.resolve_archetype_id(hint, "", display_name)
@@ -639,6 +648,7 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 		"trainer_archetype": str(stage3.get("archetype", eff_arch)),
 		"archetype_id": eff_arch,
 		"trainer_battle_sprite": CharacterArchetypeRegistry.get_battle_sprite_path(eff_arch),
+		"trainer_role": str(get_meta("character_role", "")),
 		"in_battle_defeat_line": active_defeat,
 		"post_battle_lines": active_post,
 		"party_roster": roster_out,

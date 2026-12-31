@@ -600,6 +600,15 @@ func _apply_pending_spawn_or_return() -> void:
 		global_position = respawn_pos as Vector2
 		return
 
+	# BuildingInterior validates the saved position against the room and sets
+	# the gym's restored flag after its children are ready. Leave it the snapshot.
+	if not GameState.return_overworld_state.is_empty():
+		var room := get_parent()
+		while room != null:
+			if room is BuildingInterior and room.scene_file_path == GameState.return_overworld_state.get("scene_path", ""):
+				return
+			room = room.get_parent()
+
 	# 2. Battle return-coordinate restoration (win, catch, flee) — strictly validate scene path!
 	var cur_scene_p := str(get_tree().current_scene.scene_file_path) if (get_tree() != null and get_tree().current_scene != null) else ""
 	var ret_state: Dictionary = GameState.consume_overworld_return_state(cur_scene_p)

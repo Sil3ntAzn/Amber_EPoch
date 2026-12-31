@@ -35,7 +35,7 @@ const WARDEN_PROFILES: Dictionary = {
 		"location": "Fernhollow",
 		"portrait_path": "res://assets/portraits/mika.png",
 		"accent_hex": "#F6DC38",
-		"ace_toast": "Voltage maxed! Let's see your reflexes outrun a live Galvona arc!",
+		"ace_toast": "Watch the bridge lights. When they flicker, Fulgurops is ready!",
 		"outpost_unlock_note": "Volt Crest mounted in Trophy Room & Apex Crest Wall Rack unlocked!",
 	},
 	"trial_03_garrick": {

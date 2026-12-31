@@ -3238,7 +3238,10 @@ func _start_new_encounter() -> void:
 		hd2d_stage.clear_battle_scars()
 		hd2d_stage.set_arena_presentation(show_stadium_crowd, resolved_arena_mode)
 		hd2d_stage.apply_arena_theme(resolved_theme, resolved_light)
-		hd2d_stage.setup_trainers(mode == "trainer", str(_battle_context.get("trainer_name", "rival_vex")), show_stadium_crowd)
+		var sideline_role := str(_battle_context.get("trainer_role", ""))
+		if sideline_role.is_empty():
+			sideline_role = str(_battle_context.get("trainer_name", "rival_vex"))
+		hd2d_stage.setup_trainers(mode == "trainer", sideline_role, show_stadium_crowd)
 
 		# Sync Dynamic Overworld WeatherManager into outdoor battles + PB Ranked hazards!
 		var is_outdoor_battle := resolved_theme in ["meadow_clearing", "waterfront_shoreline", "triassic_stadium", "jurassic_canopy"]
