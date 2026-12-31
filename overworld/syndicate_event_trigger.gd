@@ -311,6 +311,14 @@ func build_boss_roster() -> Array[Dictionary]:
 	# Signature default tactical villain rosters (ZERO player starters!)
 	PortedDexLoader.ensure_loaded()
 	var cap := maxi(18, GameState.get_current_level_cap())
+	# Route encounters sit between two Wardens. Tie each team to its story
+	# chapter so later emblems and the postgame never raise a missed boss.
+	if required_trials_count > 0 and required_trials_count < GameState.LEVEL_CAP_BY_TRIALS.size():
+		var entry: int = GameState.LEVEL_CAP_BY_TRIALS[required_trials_count - 1]
+		var exit: int = GameState.LEVEL_CAP_BY_TRIALS[required_trials_count]
+		var ace_offset := 4 if boss_id == "director_vespera" else (2 if boss_id == "admin_sera" else 1)
+		var midpoint := roundi((entry + exit) * 0.5)
+		cap = clampi(midpoint + DifficultyManager.get_warden_level_offset(), entry, exit - ace_offset)
 	match boss_id:
 		"admin_korr":
 			var wall := GameState.create_creature("bastiodon", cap, "impish")

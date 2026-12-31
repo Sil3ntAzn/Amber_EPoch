@@ -117,6 +117,18 @@ func _run_all() -> void:
 			if not bool(ace.get("is_unstable_chimera", false)):
 				boss_bad.append("vespera:missing_chimera_ace")
 
+	for chapter in {"admin_korr": 1, "admin_sera": 3, "director_vespera": 6}:
+		var gate := SyndicateEventTrigger.new()
+		gate.boss_id = chapter
+		gate.required_trials_count = {"admin_korr": 1, "admin_sera": 3, "director_vespera": 6}[chapter]
+		var roster := gate.build_boss_roster()
+		var floor_lv: int = GameState.LEVEL_CAP_BY_TRIALS[gate.required_trials_count - 1]
+		var ceiling_lv: int = GameState.LEVEL_CAP_BY_TRIALS[gate.required_trials_count]
+		for member in roster:
+			var lv := int(member["level"])
+			_check(lv >= floor_lv and lv <= ceiling_lv, "%s Lv.%d within chapter" % [chapter, lv])
+		gate.free()
+
 	# Spire Climax Korr & Sera 2v2 Doubles
 	var spire := SpireClimaxController.new()
 	spire.auto_launch_battle = false

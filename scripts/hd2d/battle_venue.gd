@@ -6,7 +6,7 @@ const GYMS := [
 	["quarry", "triassic_stadium", "AFTERNOON_GOLDEN"],
 	["substation", "storm_glass_deck", "EVENING_STORM"],
 	["foundry", "volcanic_cavern", "CAVERN_VOLCANIC"],
-	["bog", "jurassic_canopy", "NIGHT_ECLIPSE"],
+	["bog", "jurassic_canopy", "NIGHT_CITADEL"],
 	["reef", "waterfront_shoreline", "DAYLIGHT_MORNING"],
 	["glacier", "storm_glass_deck", "DAYLIGHT_MORNING"],
 	["grove", "jurassic_canopy", "CANOPY_DAPPLED"],
