@@ -104,6 +104,12 @@ static func candidates(town: String, flying: bool) -> Array:
 
 
 func _journey() -> String:
+	var tracked := GameState.tracked_field_objective()
+	if not tracked.is_empty():
+		return "%s • %s" % [tracked.title, tracked.detail]
+	var story := GameState.get_active_story_marker()
+	if not story.is_empty() and (GameState.party.is_empty() or story.title == "RESCUE THE PROFESSOR" or GameState.get_cleared_trials_count() == 8):
+		return story.detail
 	if GameState.party.is_empty():
 		return "Walk north to Route 1. Find the Professor, then return to his lab in Basalt Haven."
 	for trial in GameState.APEX_TRIALS:
@@ -112,6 +118,9 @@ func _journey() -> String:
 			return "%s in %s. Earn %s and learn %s from Lv.%d." % [trial.warden_name, trial.location, trial.emblem_name, move.capitalize(), GameState.move_training_level(move)]
 	if not GameState.is_prime_sovereign:
 		return "Eight emblems. Take the north road to Rimwatch Camp for the Council."
+	if OperationSynapseManager.has_hive_mind_master_emblem():
+		var left := OperationSynapseManager.get_mythic_rift_echoes(false).size()
+		return "The Rift is quiet. %d optional echoes remain in Basalt Chasm." % left if left > 0 else "All five echoes are at rest. Ask the people of Basalt Haven what they heard."
 	return "Champion • Visit Valencius in Basalt Haven for the Swarm survey. Look for amber footprints on unread tablets."
 
 
@@ -122,7 +131,14 @@ func show_page(next: String, message := "") -> void:
 	rows = []
 	match page:
 		"home":
-			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["notes", "Field stories"]]
+			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["notes", "Field stories"], ["journal", "Quest journal"]]
+		"journal":
+			var selected := str(GameState.get_flag(GameState.TRACKED_QUEST, ""))
+			for entry in GameState.field_journal():
+				var tag := "* " if entry.quest_id == selected else ""
+				rows.append([entry.quest_id, tag + str(entry.title), entry])
+			if rows.is_empty():
+				note = "No active quests. Look for an amber footprint by a tablet or ask Pip about the ferry in Bogstilt."
 		"cup":
 			Cup.sync_progress()
 			var i := Cup.stage()
@@ -180,6 +196,9 @@ func show_page(next: String, message := "") -> void:
 func details() -> String:
 	if not note.is_empty():
 		return note
+	if page == "journal":
+		var task: Dictionary = rows[index][2]
+		return "%d/%d  •  %s" % [task.progress, task.target, task.detail]
 	if page == "notes":
 		return [
 			"Basalt Haven • Kindlony sleeps with its coal under one foot. On cold mornings the baker borrows the footprint to start her oven.",
@@ -189,7 +208,7 @@ func details() -> String:
 			"Cycad Spire • Fruit ripens a day before it flowers. Orin makes jam on Tuesday and picks the berries on Wednesday.",
 		][index]
 	if page == "home":
-		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Tideglass Cove with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Old stories, odd sightings, and a job for a swimmer."][index]
+		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Tideglass Cove with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Old stories, odd sightings, and a job for a swimmer.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen."][index]
 	return "No reachable destination right now."
 
 
@@ -222,6 +241,10 @@ func choose() -> void:
 					show_page("reef")
 			else:
 				show_page(key)
+		"journal":
+			var pin := "" if key == GameState.get_flag(GameState.TRACKED_QUEST, "") else str(key)
+			GameState.set_flag(GameState.TRACKED_QUEST, pin, false)
+			show_page("home")
 		"cup":
 			if key == "cancel":
 				show_page("home")
@@ -358,7 +381,7 @@ func _input(event: InputEvent) -> void:
 		if pos.y >= 209:
 			_back()
 		elif page != "reef" and pos.x < 182 and pos.y >= 54:
-			var row := int((pos.y - 54) / 20) + _scroll()
+			var row := int((pos.y - 54) / ROW_HEIGHT) + _scroll()
 			if row < rows.size() and pos.y < 198:
 				index = row
 				choose()
@@ -394,8 +417,12 @@ func _back() -> void:
 		show_page("home")
 
 
+const ROW_HEIGHT := 18
+const VISIBLE_ROWS := 8
+
+
 func _scroll() -> int:
-	return clampi(index - 5, 0, maxi(0, rows.size() - 7))
+	return clampi(index - VISIBLE_ROWS + 2, 0, maxi(0, rows.size() - VISIBLE_ROWS))
 
 
 func _text(at: Vector2, value: String, color: Color, width: float, pt := 10) -> void:
@@ -415,16 +442,24 @@ func _draw() -> void:
 	if page == "reef":
 		_draw_reef()
 		return
-	for i in range(_scroll(), mini(rows.size(), _scroll() + 7)):
-		var y := 54 + 20 * (i - _scroll())
-		draw_rect(Rect2(21, y, 158, 18), GOLD if index == i else Color("#203444"))
-		_text(Vector2(28, y+13), str(rows[i][1]), INK if i == index else PALE, 147)
+	for i in range(_scroll(), mini(rows.size(), _scroll() + VISIBLE_ROWS)):
+		var y := 54 + ROW_HEIGHT * (i - _scroll())
+		draw_rect(Rect2(21, y, 158, ROW_HEIGHT - 2), GOLD if index == i else Color("#203444"))
+		var label := str(rows[i][1])
+		if font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > 145:
+			while label.length() > 1 and font.get_string_size(label + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x > 145:
+				label = label.left(-1)
+			label += "…"
+		_text(Vector2(28, y+12), label, INK if i == index else PALE, 147)
 	if rows.is_empty():
-		_text(Vector2(27, 76), "See field notes" if page in ["cup", "pupils"] else "No departures", GOLD, 146)
+		_text(Vector2(27, 76), "See field notes" if page in ["cup", "pupils", "journal"] else "No departures", GOLD, 146)
 	draw_rect(Rect2(189, 54, 1, 142), Color("#375260"))
-	_text(Vector2(201, 66), ("NEXT STOP" if page == "home" else page.to_upper()) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>7 else ""), MINT, 155)
+	_text(Vector2(201, 66), ("NEXT STOP" if page == "home" else page.to_upper()) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>VISIBLE_ROWS else ""), MINT, 155)
 	draw_multiline_string(font, Vector2(201, 86), details(), HORIZONTAL_ALIGNMENT_LEFT, 154, 10, 8, PALE)
-	_text(Vector2(22, 219), "↑ ↓  Select     E  Confirm     Esc  Back", GOLD, 338)
+	var action := "Confirm"
+	if page == "journal" and not rows.is_empty():
+		action = "Unpin" if rows[index][0] == GameState.get_flag(GameState.TRACKED_QUEST, "") else "Pin quest"
+	_text(Vector2(22, 219), "↑ ↓  Select     E  %s     Esc  Back" % action, GOLD, 338)
 
 
 func _draw_reef() -> void:

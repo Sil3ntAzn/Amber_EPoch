@@ -28,6 +28,8 @@ func _tick(n: int = 4) -> void:
 
 
 func _capture_png(out_path: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	var vp := get_viewport()
 	if vp == null or vp.get_texture() == null:
@@ -174,6 +176,9 @@ func _run_all() -> void:
 	await _tick(4)
 	_check(OperationSynapseManager.get_current_act() == 1, "Completing Act I briefing sets quest_synapse_act = 1")
 
+	GameState.set_flag(GameState.TRACKED_QUEST, OperationSynapseManager.QUEST_ID, false)
+	var tracked := GameState.tracked_field_objective()
+	_check(tracked.get("zones", []).size() == 7 and str(tracked.get("detail", "")).contains("0/10"), "Survey pin identifies the seven active anomaly zones")
 	# Act II: Register 10 distinct Swarm bio-forms -> synthesize Synapse Dampener
 	var sample_10 := ["hormite", "termite", "genestealth", "ravenite", "gargoyl", "warriarch", "lictoris", "zoanthrope", "biovore", "carnifex"]
 	var preview := HabitatEncounterTables.roll_synapse_anomaly_encounter("cycad_trail")
@@ -197,7 +202,9 @@ func _run_all() -> void:
 		rift.dialogue_box.close_dialogue(false)
 
 	# Synthesize Synapse Dampener -> Act III unlocked!
+	_check(GameState.tracked_field_objective().get("zone_id", "") == "basalt_haven", "Completed survey sends player back to the lab")
 	var damp_res := OperationSynapseManager.try_synthesize_synapse_dampener()
+	_check(GameState.tracked_field_objective().get("zone_id", "") == "basalt_chasm_chrono_rift", "Dampener moves pin to the Rift")
 	_check(bool(damp_res.get("ok", false)) and OperationSynapseManager.has_synapse_dampener() and OperationSynapseManager.get_current_act() == 3, "Act II synthesizes Synapse Dampener & unlocks Act III")
 
 	# Act III: Enter Chrono-Rift & sever all 3 Synapse Spires -> unlock Rift Heart & #093 Swarmlord (Lv. 85)
@@ -233,6 +240,7 @@ func _run_all() -> void:
 					rift.dialogue_box.close_dialogue(false)
 				_check(str(OperationSynapseManager.next_guardian(spire_id).species_id) != sid, "Second guardian retained")
 		_check(not rift.interact_spire(spire_id).ok, "Cannot farm a severed spire")
+	_check(str(GameState.tracked_field_objective().get("detail", "")).contains("Swarmlord"), "Third spire points to the Swarmlord")
 	var boss_res := rift.trigger_swarmlord_boss()
 	var payload: Dictionary = boss_res.get("payload", {}) as Dictionary
 	_check(
@@ -244,7 +252,9 @@ func _run_all() -> void:
 
 	# Act IV: Resolve Swarmlord -> complete epilogue -> Hive Mind Master Emblem + 5 Mythic Rift Echoes
 	OperationSynapseManager.resolve_swarmlord_encounter(true)
+	_check(GameState.tracked_field_objective().get("zone_id", "") == "basalt_haven", "Swarmlord sends player back to the lab")
 	var ep_res := OperationSynapseManager.complete_act4_epilogue()
+	_check(GameState.tracked_field_objective().is_empty(), "Epilogue clears tracking without mandatory echo hunts")
 	OperationSynapseManager.complete_act4_epilogue()
 	_check(int(GameState.bag.get("hive_mind_master_emblem", 0)) == 1, "Epilogue grants exactly one emblem")
 	_check(

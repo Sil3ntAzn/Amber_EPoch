@@ -215,6 +215,8 @@ func _run() -> void:
 	# 6. Back at the Lab: Prof present, Rival waiting, Prof HEALS FIRST -> Rival Battle!
 	# ------------------------------------------------------------------
 	GameState.pending_warp_spawn_id = "PostRescueLabReturn"
+	var orbs_before_lab := int(GameState.bag.get("amber_orb", 0))
+	var potions_before_lab := int(GameState.bag.get("potion", 0))
 	var lab2 := (load("res://overworld/valencius_lab_interior.tscn") as PackedScene).instantiate() as ValenciusLabInterior
 	lab2.auto_advance_for_qa = false
 	lab2.auto_launch_battle = false
@@ -256,6 +258,8 @@ func _run() -> void:
 		"before=%d -> at_launch=%d/%d" % [injured_hp, hp_at_rival_launch[0], max_hp]
 	)
 	_ok(bool(GameState.get_flag("pokedex_obtained", false)), "Prof. Von Valencius gifted the Paleodex during post-rescue Lab ceremony")
+	_ok(GameState.bag.amber_orb == orbs_before_lab + 5 and GameState.bag.potion == potions_before_lab + 3, "Lab delivers all five Orbs and three Potions on top of existing supplies")
+	_ok(not lab2._give_scout_supplies() and GameState.bag.amber_orb == orbs_before_lab + 5 and GameState.bag.potion == potions_before_lab + 3, "Repeating the ceremony cannot duplicate supplies")
 	_ok(not BattleTutorialController.should_activate_for_battle(r_ctx), "NO duplicate battle tutorial fires during Rival Vex battle after Route 1 rescue")
 	lab2.queue_free()
 	await _wait_frames(4)

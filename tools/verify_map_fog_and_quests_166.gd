@@ -95,8 +95,10 @@ func _run() -> void:
 	MissionManager.accept_mission(MissionManager.MISSION_WAKE_CHONK, false)
 
 	var mom_marker := GameState.get_active_story_marker()
-	_check(str(mom_marker.get("zone_id", "")) == "basalt_haven" and not str(mom_marker.get("title", "")).is_empty(),
-		"After talking to Mom, Basalt Haven Lab quest activates cleanly", str(mom_marker))
+	_check(str(mom_marker.get("zone_id", "")) == "basalt_haven" and str(mom_marker.get("detail", "")).contains("Route 1"),
+		"Mom sends the player north to find the Professor on Route 1", str(mom_marker))
+	GameState.set_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, true, false)
+	_check(GameState.get_active_story_marker().detail.contains("lab"), "Professor sends player back to the lab for a partner")
 
 	var wmp2 := WorldMapPopup.new()
 	wmp2.perform_scene_change = false

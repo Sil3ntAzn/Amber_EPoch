@@ -19379,10 +19379,80 @@ const QUEST_TO_MAP_ZONES: Dictionary = {
 
 const MISSION_TO_MAP_ZONES: Dictionary = {
 	"mission_wake_chonk": ["route_1", "route_1_triassic_basin", "basalt_haven"],
-	"mission_paleo_bike": ["sparkcrag", "route_1", "route_1_triassic_basin"],
+	"mission_paleo_bike": ["fernhollow"],
 	"mission_spiritomb_cairn": ["obsidian_ossuary"],
 	"mission_sun_plume_covenant": ["cycad_spire"],
 }
+
+
+const TABLET_STOPS := ["basalt_haven", "ochrebasin", "tideglass_cove", "ashcradle", "frosthearth", "cycad_spire"]
+const TRACKED_QUEST := "field_kit_tracked_quest"
+
+
+# Resolve from the live stage on each visit. Only the quest ID belongs in the save.
+func field_objective(entry: Dictionary) -> Dictionary:
+	var id := str(entry.get("quest_id", entry.get("id", "")))
+	var stage := int(entry.get("stage", 0))
+	var zones: Array = QUEST_TO_MAP_ZONES.get(id, MISSION_TO_MAP_ZONES.get(id, []))
+	var detail := str(entry.get("current_objective", entry.get("objective", entry.get("description", ""))))
+	match id:
+		"side_mover_cup":
+			var stages: Array = preload("res://scripts/quests/mover_cup.gd").STAGES
+			if stage >= 0 and stage < stages.size():
+				zones = [stages[stage][0]]
+		"side_last_ferry":
+			zones = ["bogstilt" if stage >= 1 else "tideglass_cove"]
+		"side_fourth_footprint":
+			if stage >= 0 and stage < TABLET_STOPS.size():
+				zones = [TABLET_STOPS[stage]]
+		"mission_paleo_bike":
+			detail = MissionManager.get_paleo_bike_stage_objective()
+		"operation_synapse":
+			if OperationSynapseManager.is_swarmlord_resolved() or OperationSynapseManager.can_synthesize_dampener():
+				zones = ["basalt_haven"]
+				detail = "Return to Prof. Von Valencius in Basalt Haven Lab for your emblem." if OperationSynapseManager.is_swarmlord_resolved() else "Ten forms recorded. Bring the survey to Basalt Haven Lab for the Dampener."
+			elif OperationSynapseManager.can_enter_chrono_rift():
+				zones = ["basalt_chasm_chrono_rift"]
+				var count := OperationSynapseManager.get_severed_spires().size()
+				detail = "Enter the Rift Heart in Basalt Chasm. Catch or defeat the Lv.85 Swarmlord." if count >= 3 else "Basalt Chasm • %d/3 spires silent. Catch or defeat both guardians at each spire." % count
+			elif OperationSynapseManager.get_current_act() >= 1:
+				zones = []
+				var sites: Array[String] = []
+				for area in OperationSynapseManager.get_anomaly_zones():
+					for sid in area.species_pool:
+						var record: Dictionary = paleodex.get(sid, {})
+						if not record.get("seen", false) and not record.get("caught", false):
+							zones.append(area.map_zone_key)
+							sites.append(area.display_name)
+							break
+				detail = "%d/10 Swarm forms recorded. Look for violet markers near %s." % [OperationSynapseManager.get_registered_swarm_count(), ", ".join(sites.slice(0, 2))]
+			else:
+				zones = ["basalt_haven"]
+	return {
+		"quest_id": id, "title": str(entry.get("title", id.capitalize())), "detail": detail,
+		"zones": zones, "zone_id": str(zones[0]) if not zones.is_empty() else "",
+		"progress": int(entry.get("progress", entry.get("current", 0))), "target": int(entry.get("target", 1)),
+	}
+
+
+func field_journal() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var seen := {}
+	for entry in QuestManager.get_active_quests() + MissionManager.get_active_missions() + MissionManager.get_ready_missions():
+		var objective := field_objective(entry)
+		if not seen.has(objective.quest_id):
+			seen[objective.quest_id] = true
+			result.append(objective)
+	return result
+
+
+func tracked_field_objective() -> Dictionary:
+	var id := str(get_flag(TRACKED_QUEST, ""))
+	if not id.is_empty():
+		for objective in field_journal():
+			if objective.quest_id == id:
+				return objective
+	return {}
 
 
 func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
@@ -19403,7 +19473,8 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 			var qid := str(qd.get("quest_id", "")).strip_edges().to_lower()
 			if qid == "operation_synapse" and OperationSynapseManager.get_current_act() < 1:
 				continue
-			var mapped: Array = QUEST_TO_MAP_ZONES.get(qid, []) as Array
+			var objective := field_objective(qd)
+			var mapped: Array = objective.zones
 			var matched := false
 			for mz in mapped:
 				var mzs := str(mz).to_lower()
@@ -19415,12 +19486,12 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 					"quest_id": qid,
 					"zone_id": clean_z,
 					"title": str(qd.get("title", qid)).to_upper(),
-					"detail": str(qd.get("current_objective", qd.get("summary", ""))),
+					"detail": objective.detail,
 				})
 
 	# 2. Active MissionManager missions explicitly accepted via NPC / obstacle trigger
 	if MissionManager != null and MissionManager.has_method("get_active_missions"):
-		for m_raw in MissionManager.get_active_missions():
+		for m_raw in MissionManager.get_active_missions() + MissionManager.get_ready_missions():
 			if not (m_raw is Dictionary):
 				continue
 			var md: Dictionary = m_raw as Dictionary
@@ -19437,7 +19508,7 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 					"quest_id": mid,
 					"zone_id": clean_z,
 					"title": str(md.get("title", mid)).to_upper(),
-					"detail": str(md.get("hint", md.get("description", ""))),
+					"detail": MissionManager.get_paleo_bike_stage_objective() if mid == "mission_paleo_bike" else str(md.get("hint", md.get("description", ""))),
 				})
 
 	# 3. Triggered SideStoryManager arcs (step 1..3 ONLY after player triggers the arc)
@@ -19483,21 +19554,30 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 			if not dup:
 				out.append(active_story)
 
+	# Keep the chosen job at the top of the map's two-line card.
+	var pin := str(get_flag(TRACKED_QUEST, ""))
+	if not pin.is_empty():
+		for i in out.size():
+			if out[i].get("quest_id", "") == pin:
+				var chosen: Dictionary = out.pop_at(i)
+				out.push_front(chosen)
+				break
 	return out
 
 
 func get_active_story_marker() -> Dictionary:
 	## Strictly returns a story marker ONLY AFTER the player has talked to the quest-giver
 	## NPC or triggered the story event that assigns that objective. Returns {} otherwise.
-	# 1. Mom tells the player to visit Prof. Von Valencius's Lab in Basalt Haven
-	if not bool(get_flag("starter_chosen", false)):
-		if bool(get_flag("mom_intro_seen", false)):
-			return {
-				"zone_id": "basalt_haven",
-				"title": "VISIT VON VALENCIUS'S LAB",
-				"detail": "Mom said Prof. Von Valencius needs scouts at his Paleo-Research Lab in Basalt Haven.",
-			}
+	# The first meeting happens outside town. Only the second visit needs the lab.
+	var asked := bool(get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
+	if not bool(get_flag(StoryFlags.HAS_STARTER, false)):
+		if asked:
+			return {"zone_id":"basalt_haven", "title":"CHOOSE YOUR PARTNER", "detail":"Return to the lab in Basalt Haven. Choose a starter, then go back to Route 1."}
+		if bool(get_flag("mom_intro_seen", false)) or bool(get_flag(StoryFlags.ACT1_MOM_GEAR_GIVEN, false)):
+			return {"zone_id":"basalt_haven", "title":"FIND THE PROFESSOR", "detail":"Leave Basalt Haven by the north road. Find the Professor at the entrance to Route 1."}
 		return {}
+	if asked and not get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false) and get_cleared_trials_count() == 0:
+		return {"zone_id":"route_1_triassic_basin", "title":"RESCUE THE PROFESSOR", "detail":"Return to the south end of Route 1 with your starter. Help the Professor escape Velorix."}
 
 	# 2. After picking starter & lab briefing -> Warden Taro's Trial (only once lab intro finished!)
 	if not is_trial_cleared("trial_01_taro"):
@@ -19523,12 +19603,15 @@ func get_active_story_marker() -> Dictionary:
 			var qid := str(qd.get("quest_id", "")).strip_edges().to_lower()
 			if qid == "operation_synapse" and OperationSynapseManager.get_current_act() < 1:
 				continue
-			var mapped: Array = QUEST_TO_MAP_ZONES.get(qid, []) as Array
+			if qd.get("category", "") != "MAIN_STORY" and qid != "operation_synapse":
+				continue
+			var objective := field_objective(qd)
+			var mapped: Array = objective.zones
 			if not mapped.is_empty():
 				return {
 					"zone_id": str(mapped[0]),
 					"title": str(qd.get("title", qid)).to_upper(),
-					"detail": str(qd.get("current_objective", qd.get("summary", ""))),
+					"detail": objective.detail,
 				}
 
 	# 4. Triggered Act 1-3 Syndicate / Vespera story beats (ONLY once the prerequisite NPC/event has fired!)

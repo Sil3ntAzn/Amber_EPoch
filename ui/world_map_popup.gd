@@ -1214,7 +1214,7 @@ func _refresh_sidebar() -> void:
 		_objective_lbl.max_lines_visible = 2
 		_objective_lbl.add_theme_color_override("font_color", COL_AMBER_BRIGHT)
 		_objective_lbl.text = "★ %s\n%s" % [str(q_top.get("title", "ACTIVE MISSION")), q_det]
-	elif (not _trial_card.visible) and (not _outbreak_card.visible):
+	elif GameState.get_flag(StoryFlags.HAS_STARTER, false) and not _trial_card.visible and not _outbreak_card.visible:
 		var z_desc := str(node.get("description", "")).strip_edges()
 		if not z_desc.is_empty():
 			_objective_card.visible = true

@@ -35,6 +35,9 @@ func _run() -> void:
 	await get_tree().physics_frame
 	var kit := Kit.new()
 	kit.open(z)
+	kit.show_page("journal")
+	check(kit.rows.is_empty(), "Journal keeps unaccepted quests hidden")
+	kit.show_page("home")
 	await shot("home")
 	var stops := Kit.candidates("tideglass_cove", false)
 	check(not stops.is_empty() and Kit.candidates("route_1",false).is_empty(), "Mover requires a town")
@@ -65,6 +68,14 @@ func _run() -> void:
 	var joss := TownWalkerNPC.new()
 	joss.name = "BogstiltBoardwalkStroller"
 	var first_line := joss._neighbor_story()
+	kit.origin = "bogstilt"
+	kit.show_page("coach")
+	kit.show_page("journal")
+	check(kit.rows.size() == 1 and kit.rows[0][0] == Kit.BELL, "Ferry appears after talking to Pip")
+	await shot("journal")
+	await kit.choose()
+	check(GameState.tracked_field_objective().get("zone_id", "") == "tideglass_cove", "Pin targets the dive")
+	kit.origin = "tideglass_cove"
 	kit.show_page("home")
 	kit.index = 2
 	await kit.choose()
@@ -85,17 +96,24 @@ func _run() -> void:
 	route.reverse()
 	for d in route: kit.swim(-d)
 	check(kit.page == "home" and GameState.get_flag("ferry_bell_found",false),"Bell recovered and surfaced")
+	check(GameState.tracked_field_objective().get("zone_id", "") == "bogstilt", "Pin follows the bell home")
+	check(GameState.get_triggered_map_quests_for_zone("bogstilt").any(func(q): return q.get("quest_id") == Kit.BELL), "Map shows ferry return")
+	check(not GameState.get_triggered_map_quests_for_zone("tideglass_cove").any(func(q): return q.get("quest_id") == Kit.BELL), "Old ferry marker cleared")
 	kit.origin = "bogstilt"
 	var before := GameState.wallet
 	kit.show_page("coach")
 	kit.show_page("coach")
 	check(GameState.wallet == before+2400 and QuestManager.is_quest_completed(Kit.BELL),"One reward on return")
+	check(GameState.tracked_field_objective().is_empty(), "Completed job releases pin")
 	check(first_line != joss._neighbor_story(), "Ferry changes local dialogue")
 	joss.free()
 	kit.origin = "ochrebasin"
 	kit.show_page("cup")
 	await shot("cup")
 	check(kit.rows.size()==2 and Kit.Cup.context("bogstilt").is_empty(), "Cup invitation only at the next stop")
+	kit.show_page("journal")
+	await kit.choose()
+	check(GameState.tracked_field_objective().get("zone_id","") == "ochrebasin", "Cup starts in Ochrebasin")
 	kit.close()
 	await get_tree().process_frame
 	check(not get_tree().paused, "Kit restores input")
@@ -139,6 +157,13 @@ func _run() -> void:
 		before = GameState.wallet
 		GameState.mark_trainer_defeated(battle.trainer_id, false)
 		Kit.Cup.sync_progress()
+		if i == 0:
+			var path := "user://qa_mover_journey.json"
+			check(GameState.save_game(path), "Save after first match")
+			GameState.reset_for_new_game(false)
+			check(GameState.load_game(path), "Load expedition progress")
+			check(GameState.tracked_field_objective().get("zone_id","") == "fernhollow", "Saved pin follows Cup to Ivo")
+			check(QuestManager.is_quest_completed(Kit.BELL), "Ferry stays complete after reload")
 		check(Kit.Cup.stage() == i+1, "Cup progress %d" % i)
 	check(QuestManager.is_quest_completed(Kit.Cup.QUEST) and GameState.wallet == before + 9000, "One Cup reward")
 	for trial in GameState.APEX_TRIALS:
@@ -153,5 +178,11 @@ func _run() -> void:
 				learned = await GameState.teach_tm_or_tutor_move(0,tm,null,"",-1)
 				break
 		check(learned and GameState.bag.get(tm,0)==1, "Reusable manual " + tm)
+	DynamicLoreNPC.record_tablet_scan("tablet_03_panthalassa_tide")
+	DynamicLoreNPC.record_tablet_scan("tablet_01_accord_genesis")
+	var tablet := GameState.field_objective(QuestManager.get_quest_state("side_fourth_footprint"))
+	check(tablet.zone_id == "ochrebasin" and tablet.progress == 2, "Out-of-order scans target first unread tablet")
+	MissionManager.start_paleo_bike_mission(false)
+	check(GameState.get_triggered_map_quests_for_zone("fernhollow").any(func(q): return q.get("quest_id") == "mission_paleo_bike"), "Bike marker points to Wheelworks")
 	print("FIELD KIT SUMMARY: ",errors," failures")
 	get_tree().quit(1 if errors else 0)

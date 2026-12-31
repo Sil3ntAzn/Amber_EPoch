@@ -56,7 +56,7 @@ func _run() -> void:
 	var arena_ps := load("res://scenes/arena_battle.tscn") as PackedScene
 
 	# ------------------------------------------------------------------
-	# 1. PRE-STARTER GATING: Birch Rescue hidden before choosing starter
+	# 1. PRE-STARTER GATING: Professor asks for help before choosing a starter
 	# ------------------------------------------------------------------
 	GameState.reset_new_game(false)
 	var r1_pre := r1_ps.instantiate() as OverworldZone2D
@@ -64,8 +64,8 @@ func _run() -> void:
 	await _wait_phys(4)
 	var b_pre := r1_pre.ysort_entities.get_node_or_null("Route1BirchRescueEncounter") as Route1BirchRescueEncounter
 	var b_pre_3d := r1_pre.hd2d_stage.get_node_or_null("HD2DBirchRescue_Route1BirchRescueEncounter") as Node3D if is_instance_valid(r1_pre.hd2d_stage) else null
-	_assert_ok(b_pre != null and not b_pre.is_rescue_active(), "Pre-starter Route 1: Birch Rescue actor is hidden in 2D")
-	_assert_ok(b_pre_3d != null and not b_pre_3d.visible, "Pre-starter Route 1: Birch Rescue 3D billboards are hidden")
+	_assert_ok(b_pre != null and b_pre.is_rescue_active() and b_pre.is_chaser_visible(), "Pre-starter Professor and chaser appear before the lab visit")
+	_assert_ok(b_pre_3d != null and b_pre_3d.visible, "Pre-starter Professor is visible in 3D")
 	r1_pre.queue_free()
 	await _wait_frames(3)
 
@@ -224,6 +224,7 @@ func _run() -> void:
 	# Simulate player slightly bruised, then throw Amber Orb -> guaranteed tutorial catch!
 	arena.player_battler.hp = maxi(1, arena.player_battler.max_hp - 5)
 	GameState.party[0]["hp"] = arena.player_battler.hp
+	var injured_hp := arena.player_battler.hp
 	var orbs_before := int(GameState.bag.get("amber_orb", 0))
 	var pots_before := int(GameState.bag.get("potion", 0))
 	arena._on_catch_orb_pressed()
@@ -237,18 +238,15 @@ func _run() -> void:
 	var post_dlg := GameState.pending_post_battle_dialogue
 	_assert_ok(caught_velorix, "Throwing Amber Orb during Birch Rescue cleanly catches wild Velorix into party")
 	_assert_ok(bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)), "ACT1_PROF_BIRCH_RESCUE_DONE flag set on resolution")
-	_assert_ok(int(GameState.party[0].get("hp", 0)) == int(GameState.party[0].get("max_hp", 1)), "Prof. Von Valencius heals starter to 100% HP post-rescue")
-	_assert_ok(
-		int(GameState.bag.get("amber_orb", 0)) == orbs_before - 1 + 5
-		and int(GameState.bag.get("potion", 0)) == pots_before + 3,
-		"Scout Welcome Kit awards +5 Amber Orbs and +3 Potions post-rescue",
-		"orbs=%d->%d pots=%d->%d" % [orbs_before, int(GameState.bag.get("amber_orb", 0)), pots_before, int(GameState.bag.get("potion", 0))]
-	)
+	_assert_ok(int(GameState.party[0].get("hp", 0)) == injured_hp, "Rescue preserves battle damage until the lab ceremony")
+	_assert_ok(GameState.bag.amber_orb == orbs_before - 1 and GameState.bag.potion == pots_before, "No extra Scout supplies before the lab")
 	_assert_ok(
 		str(post_dlg.get("cutscene_id", "")) == "route1_birch_rescue_post_battle"
-		and str(post_dlg.get("speaker", "")) == "Prof. Von Valencius"
-		and (post_dlg.get("lines", PackedStringArray()) as PackedStringArray).size() >= 4,
-		"Post-rescue celebration dialogue & Controls Recap queued for Route 1 return"
+		and post_dlg.get("speaker") == "Prof. Von Valencius"
+		and post_dlg.get("post_dialogue_transition_spawn") == "PostRescueLabReturn"
+		and post_dlg.get("post_dialogue_transition_scene") == "res://overworld/valencius_lab_interior.tscn"
+		and post_dlg.lines.size() >= 2,
+		"Thank-you dialogue queues the lab ceremony"
 	)
 
 	arena.queue_free()
@@ -257,6 +255,8 @@ func _run() -> void:
 	# ------------------------------------------------------------------
 	# 4. POST-RESCUE RELOAD & NEW-GAME RESET VERIFICATION
 	# ------------------------------------------------------------------
+	# The on-screen thank-you pose lasts until the queued dialogue is consumed.
+	GameState.pending_post_battle_dialogue.clear()
 	var r1_after := r1_ps.instantiate() as OverworldZone2D
 	add_child(r1_after)
 	await _wait_phys(4)

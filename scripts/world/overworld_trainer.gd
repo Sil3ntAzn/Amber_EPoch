@@ -388,8 +388,12 @@ func _has_clear_line_of_sight(target_pos: Vector2, player: OverworldPlayer) -> b
 	return hit.is_empty()
 
 
+func _waiting_for_rescue() -> bool:
+	return trainer_id.begins_with("trainer_r1_") and not GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false) and GameState.get_cleared_trials_count() == 0
+
+
 func can_spot_player(player: OverworldPlayer) -> bool:
-	if not is_instance_valid(player) or player.movement_locked or not visible:
+	if _waiting_for_rescue() or not is_instance_valid(player) or player.movement_locked or not visible:
 		return false
 	if GameState != null and GameState.is_pause_menu_open:
 		return false
@@ -495,6 +499,9 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(player) and can_spot_player(player):
 		trigger_sight_challenge(player)
 		return
+	# The ray can touch a player collider outside the introductory sight range.
+	if trainer_id.begins_with("trainer_r1_"):
+		return
 	# Fallback legacy RayCast2D hit check
 	if not is_instance_valid(_sight_ray):
 		return
@@ -509,6 +516,10 @@ func _physics_process(delta: float) -> void:
 
 
 func interact(player: OverworldPlayer = null) -> void:
+	if _waiting_for_rescue():
+		var hint := "The Professor needs help! Follow the south path." if not GameState.party.is_empty() else "Find the Professor near the south entrance before we battle."
+		_spawn_callout(hint, Color("#ffdb86"))
+		return
 	if _is_challenging:
 		return
 	if is_instance_valid(player):

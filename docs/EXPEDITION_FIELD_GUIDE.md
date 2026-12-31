@@ -6,6 +6,8 @@ The Grid went silent for eleven minutes. Something under Basalt Haven kept knock
 
 Press **H** outside for the Field Kit. Use the arrows, **E** to confirm and **Esc** to back out. Highlight **Jurassic Mover** for your next Warden. Open it in a town to take your entire party to a previously visited stop. The Mover has eleven stops including Basalt Haven and Sparkcrag City.
 
+Open **Quest journal** to review accepted jobs. Press **E** to pin a quest to the home screen or to unpin it. The marker moves with your objective. A map marker never unlocks a destination for travel.
+
 | Destination | Warden | Reusable battle manual | Optional Cup match |
 | --- | --- | --- | --- |
 | Ochrebasin | Taro | Rock Slide | Miller Bea · 10 |

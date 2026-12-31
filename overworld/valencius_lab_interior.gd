@@ -1067,6 +1067,16 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 	await _run_post_rescue_lab_ceremony()
 
 
+func _give_scout_supplies() -> bool:
+	# Prevent repeat handouts if the ceremony resumes after saving or a lost duel.
+	if GameState.get_flag("field_scout_supplies_given", false) or GameState.get_flag(StoryFlags.ACT1_LAB_POST_RESCUE_DONE, false):
+		return false
+	GameState.set_flag("field_scout_supplies_given", true, false)
+	GameState.bag["amber_orb"] = int(GameState.bag.get("amber_orb", 0)) + 5
+	GameState.bag["potion"] = int(GameState.bag.get("potion", 0)) + 3
+	return true
+
+
 func _run_post_rescue_lab_ceremony() -> void:
 	## Classic Post-Rescue Lab Ceremony:
 	##   1. Prof. Von Valencius thanks you for rescuing him on Route 1 & officially entrusts your starter
@@ -1108,15 +1118,12 @@ func _run_post_rescue_lab_ceremony() -> void:
 	GameState.set_flag("pokedex_obtained", true, false)
 	GameState.set_flag("has_paleodex", true, false)
 	GameState.set_flag("prof_valencia_intro_done", true, false)
-	if int(GameState.bag.get("amber_orb", 0)) < 5:
-		GameState.bag["amber_orb"] = 5
-	if int(GameState.bag.get("potion", 0)) < 3:
-		GameState.bag["potion"] = 3
+	var gave_supplies := _give_scout_supplies()
 	if AudioManager != null:
 		AudioManager.play_jingle("item_get")
 	await show_lab_dialogue_and_wait(
 		"PROF. VON VALENCIUS",
-		"And take this—the PALEODEX, plus 5 Amber Orbs and 3 Potions! It automatically logs every species you meet or catch across the Kindle Isles.",
+		"Here's your Paleodex, five Amber Orbs and three Potions. See that first entry? You and Velorix wrote it together." if gave_supplies else "Keep that Paleodex close. Our first clue was a sound the Grid couldn't hear.",
 		accent_color,
 		"valencius",
 		false

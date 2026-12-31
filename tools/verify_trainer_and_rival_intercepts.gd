@@ -25,7 +25,7 @@ func _wait_phys(n: int = 4) -> void:
 
 
 func _ready() -> void:
-	print("=== AMBER EPOCH v1.5.1 VERIFICATION: UNSKIPPABLE TRAINERS, RIVALS & INTERCEPTS ===")
+	print("=== AMBER EPOCH v1.5.1 VERIFICATION: BEGINNER TRAINERS, RIVALS & INTERCEPTS ===")
 	var bh_ps := load("res://scenes/overworld/basalt_haven.tscn") as PackedScene
 	var r1_ps := load("res://scenes/overworld/route_1.tscn") as PackedScene
 	var sc_ps := load("res://scenes/overworld/sparkcrag_city.tscn") as PackedScene
@@ -59,8 +59,8 @@ func _ready() -> void:
 	# 2. BASALT HAVEN: Prof. Von Valencius Route 1 Intercept (far-west & far-east flanks)
 	# ------------------------------------------------------------------
 	for attempt in [
-		{ "label": "Prof. Intercept stops player hugging WEST edge of Route 1 exit", "pos": Vector2(96.0, 96.0) },
-		{ "label": "Prof. Intercept stops player hugging EAST edge of Route 1 exit", "pos": Vector2(264.0, 96.0) },
+		{ "label": "Route 1 rescue opening lets player pass the WEST edge of town", "pos": Vector2(96.0, 96.0) },
+		{ "label": "Route 1 rescue opening lets player pass the EAST edge of town", "pos": Vector2(264.0, 96.0) },
 	]:
 		GameState.reset_new_game(false)
 		GameState.set_flag(StoryFlags.ACT1_VEX_TOWN_GREETING_DONE, true, false)
@@ -75,7 +75,7 @@ func _ready() -> void:
 		bh.player.global_position = attempt["pos"] as Vector2
 		bh.player.set_movement_locked(false)
 		await _wait_phys(5)
-		_assert_ok(fired[0], str(attempt["label"]), "pos=%s" % str(attempt["pos"]))
+		_assert_ok(not gate.is_gate_active() and not fired[0] and not bh.player.movement_locked, str(attempt["label"]), "pos=%s" % str(attempt["pos"]))
 		bh.queue_free()
 		await _wait_phys(2)
 
@@ -96,6 +96,9 @@ func _ready() -> void:
 		await _wait_phys(4)
 		var dep := bh.ysort_entities.get_node_or_null("StoryNPC_VexBasaltHaven") as RivalVexOverworldEncounter
 		dep.auto_launch_battle = false
+		_assert_ok(not dep.is_walkup_trigger_active(), "Vex waits for the Professor rescue")
+		GameState.set_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, true, false)
+		_assert_ok(dep.is_walkup_trigger_active(), "Rescue enables departure encounter if no lab duel")
 		var fired := [false]
 		dep.encounter_started.connect(func(_m: String) -> void: fired[0] = true)
 		bh.player.global_position = attempt["pos"] as Vector2
@@ -123,19 +126,28 @@ func _ready() -> void:
 
 	var kian_spotted := [false]
 	kian.sight_triggered.connect(func(_p: OverworldPlayer) -> void: kian_spotted[0] = true)
-	# Center of Route 1 main trail (x=384, 80px east of Kian at 304, 416 — old 68px hairline ray missed this!)
-	r1.player.global_position = Vector2(384.0, 424.0)
-	r1.player.set_movement_locked(false)
-	await _wait_phys(5)
-	_assert_ok(kian_spotted[0], "Route 1 Scout Kian stops player walking down center of trail (80px east, 8px offset)")
-
-	# Close-quarters brush-past check on Mira (walking 18px south of Mira's shoulder)
 	var mira_spotted := [false]
 	mira.sight_triggered.connect(func(_p: OverworldPlayer) -> void: mira_spotted[0] = true)
-	r1.player.global_position = Vector2(356.0, 282.0) # 124px west of Mira at (480, 272)
+	r1.player.global_position = Vector2(352, 416)
 	r1.player.set_movement_locked(false)
-	await _wait_phys(5)
-	_assert_ok(mira_spotted[0], "Route 1 Ranger Mira stops player walking up mid-route trail (124px west, 10px offset)")
+	_assert_ok(not kian.can_spot_player(r1.player), "No trainer ambush during the rescue")
+	r1.player.global_position = Vector2(384,360)
+	GameState.set_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, true, false)
+	await _wait_phys(3)
+	for pair in [[kian, kian_spotted, 384], [mira, mira_spotted, 356]]:
+		var trainer := pair[0] as OverworldTrainer
+		var spotted: Array = pair[1]
+		spotted[0] = false
+		r1.player.global_position = Vector2(pair[2], trainer.global_position.y + 8)
+		r1.player.set_movement_locked(false)
+		await _wait_phys(5)
+		_assert_ok(not spotted[0] and not trainer.can_spot_player(r1.player), trainer.display_name + " leaves the outer lane open")
+		r1.player.global_position = trainer.global_position + trainer.facing_dir * 44
+		r1.player.set_movement_locked(false)
+		await _wait_phys(5)
+		_assert_ok(spotted[0], trainer.display_name + " challenges in the near lane")
+		GameState.mark_trainer_defeated(trainer.trainer_id, false)
+		await _wait_phys(5)
 
 	# Defeated trainer must NOT stop player
 	GameState.mark_trainer_defeated("trainer_r1_kian")
@@ -239,6 +251,6 @@ func _ready() -> void:
 	await _wait_phys(2)
 
 	print("----------------------------------------------------------------------")
-	print("ZERO-BYPASS INTERCEPT VERIFICATION: %d passed | %d failed" % [_passed, _failed])
+	print("STORY AND SIGHTLINE VERIFICATION: %d passed | %d failed" % [_passed, _failed])
 	print("RESULT: %s" % ("PASSED" if _failed == 0 else "FAILED"))
 	get_tree().quit(0 if _failed == 0 else 1)
