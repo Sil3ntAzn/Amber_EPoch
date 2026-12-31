@@ -684,8 +684,11 @@ func finish_harvest_stop() -> Dictionary:
 	if GameState != null:
 		GameState.bag[active_bid] = int(GameState.bag.get(active_bid, 0)) + total_qty
 		sap_dropped = GameState.roll_rare_tree_sap_drop(plot_id)
-		GameState.clear_berry_plot_after_harvest(plot_id, berry_id, auto_save_on_harvest)
+		# Save the cleared plot, berries and Guild credit in the same snapshot.
+		GameState.clear_berry_plot_after_harvest(plot_id, berry_id, false)
 		GameState.berry_harvested.emit(plot_id, active_bid, total_qty, was_watered_tree)
+		if auto_save_on_harvest:
+			GameState.save_game()
 
 	_shake_session_active = false
 	_close_modal_ui(true)

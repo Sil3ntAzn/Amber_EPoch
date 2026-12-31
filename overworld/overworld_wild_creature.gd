@@ -548,6 +548,7 @@ func trigger_contact_encounter(player_node: Node = null, perform_scene_launch: b
 			"opening_stun_sec": 1.5 if is_back_strike else 0.0,
 			"bonus_exp_multiplier": combo_exp_mult,
 		}
+		GameState.apply_wild_encounter_weather(context)
 		GameState.launch_battle(context, player_node, battle_scene_path)
 	else:
 		if is_instance_valid(player_node) and player_node.has_method("set_movement_locked"):

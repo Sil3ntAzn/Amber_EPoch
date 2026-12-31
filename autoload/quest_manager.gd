@@ -41,8 +41,8 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		],
 		"target_count": 3,
 		"reward_credits": 1800,
-		"reward_items": { "amber_ball": 5, "super_potion": 3 },
-		"reward_label": "₽1,800 + 5x Amber Ball + Crucible Telemetry",
+		"reward_items": { "poke_ball": 5, "super_potion": 3 },
+		"reward_label": "₽1,800 + 5 Poké Balls + 3 Super Potions + Crucible Telemetry",
 		"next_quest_id": "msq_act1_sparkcrag_caverns",
 	},
 	{
@@ -243,8 +243,8 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		],
 		"target_count": 2,
 		"reward_credits": 2500,
-		"reward_items": { "amber_ball": 5 },
-		"reward_label": "Rare Gilded Encounter + ₽2,500",
+		"reward_items": { "poke_ball": 5 },
+		"reward_label": "Rare Gilded Encounter + ₽2,500 + 5 Poké Balls",
 		"next_quest_id": "",
 	},
 	{

@@ -148,6 +148,7 @@ func trigger_encounter(player_node: Node = null, force_shiny: bool = false) -> D
 			"weather": int(encounter.get("weather", GameState.current_overworld_weather)),
 			"time_phase": str(encounter.get("time_phase", TimeOfDayManager.current_phase if TimeOfDayManager != null else "day")),
 		}
+		GameState.apply_wild_encounter_weather(context)
 		GameState.launch_battle(context, p_node, battle_scene_path)
 	else:
 		_encounter_in_progress = false

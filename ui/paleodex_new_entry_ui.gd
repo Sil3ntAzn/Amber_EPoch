@@ -640,13 +640,17 @@ static func _resolve_species_dex_meta(sp_id: String, caught_mon: Dictionary) -> 
 
 	if GameState != null:
 		era = GameState.get_species_era(key)
-		var sp_row: Dictionary = GameState.get_species_data(key)
+		var sp_row: Dictionary = GameState.get_species_data(key).duplicate()
+		# The regional catalog holds the field notes and numbers for the original species.
+		sp_row.merge(GameState.get_paleodex_catalog_entry(key), false)
 		if not sp_row.is_empty():
 			if d_name.is_empty():
 				d_name = str(sp_row.get("display_name", key.capitalize()))
 			if types.is_empty() and sp_row.get("types") is Array:
 				types = sp_row["types"] as Array
-			if sp_row.has("dex_number") and int(sp_row["dex_number"]) > 0:
+			if int(sp_row.get("dex_no", 0)) > 0:
+				dex_num = int(sp_row.dex_no)
+			elif sp_row.has("dex_number") and int(sp_row["dex_number"]) > 0:
 				dex_num = int(sp_row["dex_number"])
 			elif sp_row.has("dex_id") and int(sp_row["dex_id"]) > 0:
 				dex_num = int(sp_row["dex_id"])

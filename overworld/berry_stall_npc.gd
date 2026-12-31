@@ -351,12 +351,12 @@ func blend_recipe(output_item_id: String, auto_save: bool = false) -> Dictionary
 		GameState.bag.erase("sweet_amber_honey")
 
 	GameState.bag[out_id] = int(GameState.bag.get(out_id, 0)) + 1
+	GameState.botany_item_crafted.emit(out_id, 1)
 	if auto_save:
 		GameState.save_game()
 	if AudioManager != null:
 		AudioManager.play_world_sfx("blend_chime")
 	stall_transaction_completed.emit("blend", out_id, 1)
-	GameState.botany_item_crafted.emit(out_id, 1)
 	return { "ok": true, "output_item_id": out_id }
 
 

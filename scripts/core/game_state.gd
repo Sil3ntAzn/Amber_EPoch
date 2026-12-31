@@ -4954,7 +4954,11 @@ func from_save_dict(raw_data: Dictionary) -> void:
 		for raw_k in (loaded_bag as Dictionary).keys():
 			var qty: int = int((loaded_bag as Dictionary)[raw_k])
 			if qty > 0:
-				bag[str(raw_k).strip_edges().to_lower()] = qty
+				# Old Crucible and Gilded rewards used an item that the bag could not throw.
+				var bag_key := str(raw_k).strip_edges().to_lower()
+				if bag_key == "amber_ball":
+					bag_key = "poke_ball"
+				bag[bag_key] = int(bag.get(bag_key, 0)) + qty
 
 	var loaded_charm := bool(data.get("has_shiny_charm", data.get("shiny_charm_awarded", false)))
 	shiny_charm_awarded = loaded_charm or bool(data.get("shiny_charm_awarded", false))
@@ -16200,6 +16204,18 @@ func set_current_habitat(habitat_id: String, weather: int = -1) -> void:
 	else:
 		current_overworld_weather = roll_habitat_weather(key)
 	habitat_changed.emit(current_habitat_id, current_overworld_weather)
+
+
+# Keep the sky used by a wild roll through the scene transition, including
+# in volcanic areas where the stage normally suppresses outdoor weather.
+func apply_wild_encounter_weather(context: Dictionary) -> void:
+	var encounter: Dictionary = context.get("encounter", {})
+	var sky := WeatherManager.sanitize_weather(str(encounter.get("overworld_weather", WeatherManager.current_weather)))
+	if WeatherManager.is_interior_muted or sky == "clear":
+		return
+	# A second, independent habitat roll can cast Sunny Day in tropical rain.
+	context.overworld_weather = sky
+	context.weather = Weather.NONE
 
 
 func roll_habitat_encounter(zone_id: String = "", shiny_odds: int = BASE_SHINY_ODDS, force_shiny: bool = false, hours_override: float = -1.0) -> Dictionary:

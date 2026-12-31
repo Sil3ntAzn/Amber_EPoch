@@ -170,6 +170,13 @@ func _run() -> void:
 	wm3.queue_free()
 	await _wait_frames(2)
 
+	var registered := PaleodexNewEntryUI._resolve_species_dex_meta("microrapt", {"types": ["Grass", "Flying"]})
+	var original := GameState.get_paleodex_catalog_entry("microrapt")
+	_check(registered.dex_num == original.dex_no and registered.lore == original.blurb, "Local raptors show their regional number and field notes on capture")
+	var wild_rain := {"encounter": {"overworld_weather": "tropical_rain"}, "weather": GameState.Weather.SUN}
+	GameState.apply_wild_encounter_weather(wild_rain)
+	_check(wild_rain.weather == GameState.Weather.NONE and wild_rain.get("overworld_weather") == "tropical_rain", "The encounter's rain supersedes the independent sunny roll")
+
 	# Contract locations share a habitat, so use the encounter's actual map.
 	MissionManager.accept_mission("route1_disruption")
 	var wild := {"zone_id": "route_2", "habitat_id": "cycad_trail", "encounter": {"species_id": "microrapt"}}
@@ -189,6 +196,11 @@ func _run() -> void:
 	_check(MissionManager.is_mission_ready("ancient_infusion"), "Recognize a revival relic with an empty held slot")
 
 	print("======================================================================")
+	var legacy := GameState.to_save_dict()
+	legacy.bag = {"amber_ball": 10, "poke_ball": 5}
+	GameState.from_save_dict(legacy)
+	GameState.from_save_dict(GameState.to_save_dict())
+	_check(GameState.bag.get("poke_ball") == 15 and not GameState.bag.has("amber_ball"), "Convert old Crucible and Gilded rewards into usable Poké Balls exactly once")
 	print("MAP FOG-OF-WAR & TRIGGERED-QUESTS VERIFICATION: %d passed | %d failed" % [_passed, _failed])
 	print("RESULT: %s" % ("PASSED" if _failed == 0 else "FAILED"))
 	get_tree().quit(0 if _failed == 0 else 1)
