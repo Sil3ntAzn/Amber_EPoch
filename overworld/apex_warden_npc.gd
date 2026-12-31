@@ -61,7 +61,7 @@ func check_pending_trial_victory() -> Dictionary:
 	if GameState.is_trial_cleared(canon_self):
 		return {}
 
-	var reward := GameState.complete_apex_trial(canon_self, true)
+	var reward := GameState.complete_apex_trial(canon_self, true, true)
 	var modal_scene := load("res://ui/WardenRewardModal.tscn") as PackedScene
 	var modal := modal_scene.instantiate() as WardenRewardModal if modal_scene != null else WardenRewardModal.new()
 	active_warden_reward_modal = modal

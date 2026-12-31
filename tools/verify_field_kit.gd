@@ -23,6 +23,16 @@ func shot(id: String) -> void:
 func _run() -> void:
 	GameState.reset_for_new_game(false)
 	GameState.select_starter("finnyx", false)
+	for trial in GameState.APEX_TRIALS:
+		var manual: Dictionary = TMDistributionDB.get_entry(trial.reward_item_id)
+		check(manual.get("source_id") == trial.trial_id, "Warden TM " + str(trial.trial_id))
+		var before := GameState.wallet
+		GameState.award_battle_prize(trial.reward_currency, false)
+		GameState.complete_apex_trial(trial.trial_id, false, true)
+		check(GameState.wallet == before + int(trial.reward_currency), "Single prize " + str(trial.trial_id))
+		check(GameState.has_tm(trial.reward_item_id), "Received " + str(trial.reward_item_id))
+	GameState.reset_for_new_game(false)
+	GameState.select_starter("finnyx", false)
 	ZoneManager.auto_launch_roamer_battles = false
 	for i in 4:
 		GameState.complete_apex_trial(GameState.APEX_TRIALS[i].trial_id, false)

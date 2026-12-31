@@ -3948,7 +3948,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		if bool(_battle_context.get("is_apex_trial", false)) and GameState.active_trial_id.is_empty():
 			var tr_id := str(_battle_context.get("trial_id", ""))
 			if not tr_id.is_empty():
-				GameState.complete_apex_trial(tr_id, true)
+				GameState.complete_apex_trial(tr_id, true, int(prize_res.get("total", 0)) > 0)
 	if _used_tactical_swap_this_battle and _player_kos_this_battle == 0:
 		EpochMedalManager.notify_event("perfect_pivot_win", {
 			"used_tactical_swap": true,

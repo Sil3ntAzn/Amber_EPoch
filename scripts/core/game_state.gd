@@ -2088,16 +2088,16 @@ const TM_CATALOG: Dictionary = {
 	"tm_rock_slide":     { "code": "TM01", "move_id": "rock_slide",     "price": 1500, "bp_cost": 8,  "min_trials": 1, "unlock_act": 1, "source_type": "warden",            "tag": "OFFENSE" },
 	"tm_protect":        { "code": "TM02", "move_id": "protect",        "price": 1800, "bp_cost": 10, "min_trials": 0, "unlock_act": 1, "source_type": "shop",              "tag": "SHIELD" },
 	"tm_volt_switch":    { "code": "TM03", "move_id": "volt_switch",    "price": 2000, "bp_cost": 12, "min_trials": 2, "unlock_act": 1, "source_type": "warden",            "tag": "PIVOT" },
-	"tm_u_turn":         { "code": "TM04", "move_id": "u_turn",         "price": 2000, "bp_cost": 12, "min_trials": 5, "unlock_act": 2, "source_type": "warden",            "tag": "PIVOT" },
+	"tm_u_turn":         { "code": "TM04", "move_id": "u_turn",         "price": 2000, "bp_cost": 12, "min_trials": 7, "unlock_act": 3, "source_type": "bp_exchange",            "tag": "PIVOT" },
 	"tm_bullet_seed":    { "code": "TM05", "move_id": "bullet_seed",    "price": 2000, "bp_cost": 12, "min_trials": 1, "unlock_act": 1, "source_type": "shop",              "tag": "MULTI-HIT" },
-	"tm_leaf_blade":     { "code": "TM06", "move_id": "leaf_blade",     "price": 2200, "bp_cost": 12, "min_trials": 1, "unlock_act": 1, "source_type": "shop",              "tag": "HIGH CRIT" },
-	"tm_taunt":          { "code": "TM07", "move_id": "taunt",          "price": 2200, "bp_cost": 14, "min_trials": 6, "unlock_act": 2, "source_type": "warden",            "tag": "DISRUPT" },
-	"tm_haze":           { "code": "TM08", "move_id": "haze",           "price": 2200, "bp_cost": 14, "min_trials": 8, "unlock_act": 3, "source_type": "warden",            "tag": "RESET" },
+	"tm_leaf_blade":     { "code": "TM06", "move_id": "leaf_blade",     "price": 2200, "bp_cost": 12, "min_trials": 7, "unlock_act": 3, "source_type": "warden",              "tag": "HIGH CRIT" },
+	"tm_taunt":          { "code": "TM07", "move_id": "taunt",          "price": 2200, "bp_cost": 14, "min_trials": 1, "unlock_act": 1, "source_type": "shop",            "tag": "DISRUPT" },
+	"tm_haze":           { "code": "TM08", "move_id": "haze",           "price": 2200, "bp_cost": 14, "min_trials": 4, "unlock_act": 2, "source_type": "warden",            "tag": "RESET" },
 	"tm_rock_blast":     { "code": "TM09", "move_id": "rock_blast",     "price": 2200, "bp_cost": 14, "min_trials": 2, "unlock_act": 2, "source_type": "shop",              "tag": "MULTI-HIT" },
 	"tm_substitute":     { "code": "TM10", "move_id": "substitute",     "price": 2400, "bp_cost": 16, "min_trials": 2, "unlock_act": 2, "source_type": "shop",              "tag": "DECOY" },
-	"tm_hyper_voice":    { "code": "TM11", "move_id": "hyper_voice",    "price": 2600, "bp_cost": 18, "min_trials": 4, "unlock_act": 2, "source_type": "warden",            "tag": "SOUND" },
+	"tm_hyper_voice":    { "code": "TM11", "move_id": "hyper_voice",    "price": 2600, "bp_cost": 18, "min_trials": 5, "unlock_act": 3, "source_type": "shop",            "tag": "SOUND" },
 	"tm_bug_buzz":       { "code": "TM12", "move_id": "bug_buzz",       "price": 2600, "bp_cost": 18, "min_trials": 3, "unlock_act": 2, "source_type": "shop",              "tag": "SOUND" },
-	"tm_icicle_spear":   { "code": "TM13", "move_id": "icicle_spear",   "price": 2400, "bp_cost": 16, "min_trials": 7, "unlock_act": 3, "source_type": "warden",            "tag": "MULTI-HIT" },
+	"tm_icicle_spear":   { "code": "TM13", "move_id": "icicle_spear",   "price": 2400, "bp_cost": 16, "min_trials": 6, "unlock_act": 2, "source_type": "warden",            "tag": "MULTI-HIT" },
 	"tm_parting_shot":   { "code": "TM14", "move_id": "parting_shot",   "price": 2800, "bp_cost": 20, "min_trials": 4, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "SOUND/PIVOT" },
 	"tm_earthquake":     { "code": "TM15", "move_id": "earthquake",     "price": 3500, "bp_cost": 24, "min_trials": 3, "unlock_act": 1, "source_type": "warden",            "tag": "APEX POWER" },
 	"tm_ice_beam":       { "code": "TM16", "move_id": "ice_beam",       "price": 4000, "bp_cost": 24, "min_trials": 3, "unlock_act": 2, "source_type": "shop",              "tag": "COVERAGE" },
@@ -2117,9 +2117,9 @@ const TM_CATALOG: Dictionary = {
 	"tm_psychic":        { "code": "TM30", "move_id": "psychic",        "price": 3400, "bp_cost": 24, "min_trials": 4, "unlock_act": 2, "source_type": "poi_reward",        "tag": "POI REWARD" },
 	"tm_close_combat":   { "code": "TM31", "move_id": "close_combat",   "price": 0,    "bp_cost": 32, "min_trials": 6, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "APEX BP" },
 	"tm_nasty_plot":     { "code": "TM32", "move_id": "nasty_plot",     "price": 0,    "bp_cost": 28, "min_trials": 6, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "SETUP +2" },
-	"tm_dragon_dance":   { "code": "TM33", "move_id": "dragon_dance",   "price": 0,    "bp_cost": 36, "min_trials": 7, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "APEX SETUP" },
+	"tm_dragon_dance":   { "code": "TM33", "move_id": "dragon_dance",   "price": 0,    "bp_cost": 36, "min_trials": 8, "unlock_act": 3, "source_type": "warden",       "tag": "APEX SETUP" },
 	"tm_draco_meteor":   { "code": "TM34", "move_id": "draco_meteor",   "price": 0,    "bp_cost": 48, "min_trials": 8, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "MASTER BP" },
-	"tm_surf":           { "code": "TM35", "move_id": "surf",           "price": 4200, "bp_cost": 26, "min_trials": 5, "unlock_act": 3, "source_type": "shop",              "tag": "COVERAGE" },
+	"tm_surf":           { "code": "TM35", "move_id": "surf",           "price": 4200, "bp_cost": 26, "min_trials": 5, "unlock_act": 2, "source_type": "warden",              "tag": "COVERAGE" },
 }
 
 const RECOVERY_ITEMS: Dictionary = {
@@ -3632,7 +3632,7 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"unlocks_gear": "",
 		"level_cap_after": 46,
 		"reward_currency": 2600,
-		"reward_item_id": "tm_hyper_voice",
+		"reward_item_id": "tm_haze",
 	},
 	{
 		"trial_id": "trial_05_yara",
@@ -3648,7 +3648,7 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"unlocks_gear": "conduit_grapple",
 		"level_cap_after": 54,
 		"reward_currency": 3200,
-		"reward_item_id": "tm_u_turn",
+		"reward_item_id": "tm_surf",
 	},
 	{
 		"trial_id": "trial_06_cael",
@@ -3664,7 +3664,7 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"unlocks_gear": "",
 		"level_cap_after": 62,
 		"reward_currency": 3800,
-		"reward_item_id": "tm_taunt",
+		"reward_item_id": "tm_icicle_spear",
 	},
 	{
 		"trial_id": "trial_07_orin",
@@ -3680,7 +3680,7 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"unlocks_gear": "",
 		"level_cap_after": 70,
 		"reward_currency": 4500,
-		"reward_item_id": "tm_icicle_spear",
+		"reward_item_id": "tm_leaf_blade",
 	},
 	{
 		"trial_id": "trial_08_draka",
@@ -3697,7 +3697,7 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"opens_epoch_citadel": true,
 		"level_cap_after": 80,
 		"reward_currency": 6000,
-		"reward_item_id": "tm_haze",
+		"reward_item_id": "tm_dragon_dance",
 	},
 ]
 const BASE_LEVEL_CAP: int = 15
@@ -5585,6 +5585,13 @@ func from_save_dict(raw_data: Dictionary) -> void:
 		var tk := str(raw_tk).strip_edges().to_lower()
 		if tk.begins_with("tm_") and int(bag.get(tk, 0)) <= 0:
 			bag[tk] = 1
+	# Earlier saves keep their original manuals. Fill only the missing
+	# themed rewards, without replaying a ceremony or a currency grant.
+	for trial in APEX_TRIALS:
+		var tid := str(trial["trial_id"])
+		var tm := str(trial["reward_item_id"])
+		if tid in cleared_apex_trials and tm.begins_with("tm_") and not has_tm(tm):
+			grant_tm(tm, "warden", tid, false, true)
 	active_quests = (data.get("active_quests", {}) as Dictionary).duplicate(true) if data.get("active_quests") is Dictionary else {}
 	if not data.has("cast_revision") and QuestManager != null:
 		# Older journals stored the original NPC and town names with their progress.
@@ -9270,7 +9277,7 @@ func is_tm_capsule_collected(capsule_id_or_tm_id: String) -> bool:
 	return false
 
 
-func grant_tm(tm_id: String, source_tag: String = "overworld_capsule", capsule_id: String = "", auto_save: bool = true) -> Dictionary:
+func grant_tm(tm_id: String, source_tag: String = "overworld_capsule", capsule_id: String = "", auto_save: bool = true, silent: bool = false) -> Dictionary:
 	## Grants a reusable TM cleanly (idempotent — enforces reusable modern Pokémon TMs with bag qty = 1).
 	var key := tm_id.strip_edges().to_lower()
 	if not key.begins_with("tm_"):
@@ -9297,7 +9304,7 @@ func grant_tm(tm_id: String, source_tag: String = "overworld_capsule", capsule_i
 	if not capsule_id.strip_edges().is_empty():
 		poi_state_flags["tm_capsule_%s" % capsule_id.strip_edges().to_lower()] = true
 
-	if not already_owned:
+	if not already_owned and not silent:
 		tm_obtained.emit(key, code, mv_name, source_tag)
 		if source_tag.strip_edges().to_lower() != "shop" and _should_show_item_obtained_banner():
 			HUDToastManager.show_item_obtained(key, 1, "obtained", true, "%s %s" % [code, mv_name])
@@ -19786,7 +19793,7 @@ func get_current_level_cap() -> int:
 	return clampi(cap, BASE_LEVEL_CAP, MAX_LEVEL)
 
 
-func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary:
+func complete_apex_trial(trial_id: String, auto_save: bool = true, prize_already_paid: bool = false) -> Dictionary:
 	var key := _resolve_canonical_trial_id(trial_id)
 	if key.is_empty():
 		return { "ok": false, "reason": "invalid_trial" }
@@ -19818,7 +19825,7 @@ func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary
 			trial_emblems.append(emblem_name)
 		if not badges.has(emblem_name):
 			badges.append(emblem_name)
-		if reward_currency > 0:
+		if reward_currency > 0 and not prize_already_paid:
 			wallet += reward_currency
 			wallet_changed.emit(wallet)
 		if not reward_item_id.is_empty():
