@@ -165,6 +165,7 @@ const MIN_MOVE_COOLDOWN_SEC: float = 0.85
 var pb_ranked_rules_enabled: bool = false
 var turn_based_mode: bool = false
 var is_simulated_match: bool = false
+var classic_move_multiplier: float = 1.0
 var pb_damage_multiplier: float = 1.0 # Ramps up to 4.0x during Sudden Death
 var pb_guard_active: bool = false     # True during 0.5s Balanced Guard brace window (-65% dmg)
 var pb_perfect_parry_active: bool = false # True on exact <=0.18s Perfect Parry (0 dmg, blocks unblockables)
@@ -4708,7 +4709,10 @@ func _calculate_move_damage(
 		damage = maxi(1, int(round(float(damage) * mult)))
 
 	# The arena's damage ramp and timed defenses apply only in Real-Time.
-	if not turn_based_mode:
+	if turn_based_mode:
+		if not is_equal_approx(classic_move_multiplier, 1.0) and damage > 0:
+			damage = maxi(1, roundi(damage * classic_move_multiplier))
+	else:
 		if pb_damage_multiplier > 1.001 or pb_damage_multiplier < 0.999:
 			damage = maxi(1, int(round(float(damage) * pb_damage_multiplier)))
 		if target != null and target.pb_perfect_parry_active:

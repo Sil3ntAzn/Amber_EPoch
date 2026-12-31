@@ -253,6 +253,20 @@ func _test_classic_protect_and_realtime_state() -> void:
 	_check(arena._plain_battle_quote("[mood=surprised]Ack!") == "Ack!", "Results strip portrait cues from trainer quotes")
 	var attacker := arena.player_battler
 	var defender := arena.enemy_battler
+	for signature in ["shadow_force", "dragon_ascent"]:
+		var played: bool = arena.hd2d_stage.play_cinematic_signature_vfx(signature, Vector2.ZERO, Vector2.ONE, Vector2.RIGHT, Color.WHITE, "", false, defender)
+		_check(played and not defender.is_untargetable(), signature + " release does not leave the opponent invulnerable")
+	arena.is_roamer_battle = true
+	arena._on_enemy_hp_changed_phase_check(25, 100)
+	_check(not arena.roamer_escape_telegraph_active and not arena.start_roamer_escape_telegraph(), "Classic roamer has no real-time countdown or parry instructions")
+	arena.classic_turn_controller.turn_number = 3
+	arena.classic_turn_controller._finish_classic_round()
+	_check(arena.classic_turn_controller._default_prompt_text().contains("flee") and not arena._battle_over, "Roamer grants a last action before escape")
+	defender.status = ArenaBattler.StatusCondition.SLEEP
+	arena.classic_turn_controller._finish_classic_round()
+	_check(not arena._battle_over and not arena.classic_turn_controller._roamer_warned, "Sleep cancels the escape")
+	defender.status = ArenaBattler.StatusCondition.NONE
+	arena.is_roamer_battle = false
 	var move := MoveDatabase.get_move("water_gun")
 	var baseline := attacker._calculate_move_damage(move, defender, false, 1.0)
 	attacker.pb_damage_multiplier = 3.0
@@ -261,6 +275,22 @@ func _test_classic_protect_and_realtime_state() -> void:
 	defender.pb_whiff_counter_active = true
 	var classic_damage := attacker._calculate_move_damage(move, defender, false, 1.0)
 	_check(baseline > 0 and classic_damage == baseline, "Classic damage ignores Real-Time Guard, Parry, whiff and Sudden Death")
+	var saved_mode := GameState.difficulty_mode
+	var ctrl := arena.classic_turn_controller
+	GameState.difficulty_mode = "STORY"
+	_check(is_equal_approx(ctrl.classic_move_scale(defender, false), 0.60), "Story wild damage")
+	arena._battle_context.mode = "trainer"
+	_check(is_equal_approx(ctrl.classic_move_scale(defender, false), 0.82), "Story trainer damage")
+	_check(is_equal_approx(ctrl.classic_move_scale(defender, true), 0.82 * 0.75), "Story spread scales once")
+	GameState.difficulty_mode = "STANDARD"
+	_check(is_equal_approx(ctrl.classic_move_scale(defender, false), 1.0), "Standard trainer damage")
+	GameState.difficulty_mode = "HARD_MODE"
+	_check(is_equal_approx(ctrl.classic_move_scale(defender, false), 1.08), "Hard trainer damage")
+	GameState.difficulty_mode = saved_mode
+	arena._battle_context.mode = "wild"
+	attacker.classic_move_multiplier = ctrl.classic_move_scale(attacker, true)
+	_check(attacker._calculate_move_damage(move, defender, false, 1.0) == maxi(1, roundi(0.75 * baseline)), "Player spread reduced independently of guard")
+	attacker.classic_move_multiplier = 1.0
 	_check(defender.try_activate_protect(MoveDatabase.get_move("protect")), "Classic can select the Protect move")
 	var result := attacker.use_move(move, defender)
 	_check(bool(result.get("blocked_by_protect", false)) and not bool(result.get("perfect_parry", false)) and int(result.get("damage", -1)) == 0, "Classic Protect blocks the move without resolving a parry")

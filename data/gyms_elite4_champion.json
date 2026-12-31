@@ -127,9 +127,11 @@
       "name": "Councilor Magnus Booker",
       "sprite_id": "flint",
       "title": "Triassic Vanguard",
-      "specialty": "Fire / Multi-Hit Rush",
-      "arena_theme": "Caldera Vents Chamber",
-      "twist": "Blazing multi-hit combos under active Caldera Vents.",
+      "specialty": "Fire / Volcanic rush",
+      "arena_theme": "Kiln of Echoes",
+      "signature_partner": "Ashenmaw",
+      "fusion_partner": "Arcarix",
+      "twist": "Arcarix builds speed with Flame Charge. Ashenmaw follows with Pyroclastic Drift in the sun.",
       "level_cap": 76
     },
     {
@@ -138,9 +140,11 @@
       "name": "Councilor Pearl Okafor",
       "sprite_id": "lys",
       "title": "Jurassic Sylvan",
-      "specialty": "Grass / Decoy & Perish Chorus",
-      "arena_theme": "Canopy Spores Conservatory",
-      "twist": "Decoy illusions and Perish Song pressure amidst Canopy Spores.",
+      "specialty": "Grass / Bug • Canopy speed control",
+      "arena_theme": "Lantern Grove",
+      "signature_partner": "Amberglow",
+      "fusion_partner": "Floradart",
+      "twist": "Floradart raises a Tailwind through the canopy. Amberglow lays Sticky Web and lights the grove with Amber Lantern.",
       "level_cap": 76
     },
     {
@@ -149,9 +153,11 @@
       "name": "Councilor Hugo Bellamy",
       "sprite_id": "rowan",
       "title": "Cretaceous Tempest",
-      "specialty": "Electric / Water Pivot & Sound",
-      "arena_theme": "Storm Conduits Spire",
-      "twist": "Sonic attacks bypass decoys while rapid pivots control arena tempo.",
+      "specialty": "Electric / Water • Rain",
+      "arena_theme": "Storm Harp",
+      "signature_partner": "Monsoodon",
+      "fusion_partner": "Pteralore",
+      "twist": "Pteralore draws lightning into the cables. Monsoodon makes the most of the rain with Deluge Fang.",
       "level_cap": 76
     },
     {
@@ -160,9 +166,11 @@
       "name": "Councilor Dolores",
       "sprite_id": "odessa",
       "title": "Tectonic Archon",
-      "specialty": "Rock / Ground Haze & Baton Wall",
-      "arena_theme": "Tectonic Pulses Vault",
-      "twist": "Haze strips stat sweeps while Baton Pass fortifies an unbreakable Mesozoic front line (not to be confused with Society Excavator Dot!).",
+      "specialty": "Rock / Ground • Fault lines",
+      "arena_theme": "Fault Vault",
+      "signature_partner": "Ankylith",
+      "fusion_partner": "Flytrike",
+      "twist": "Flytrike floats above the fault with Levitate. Ankylith carries a Weakness Policy and answers with Earthquake.",
       "level_cap": 76
     }
   ],
@@ -171,8 +179,10 @@
     "sprite_id": "vex",
     "title": "Epoch Champion of the Kindle Isles (Apex Observatory)",
     "secret_rematch": "Grand Warden Ernest & 8 Visiting Legendary Champions (Red, Cynthia, Ash, Steven, N, Blue, Lance, Alder & Wielder Volo!)",
-    "arena_theme": "Apex Observatory — Glass-Domed Summit Overlooking All Three Eras",
+    "arena_theme": "Crown of Hours",
+    "signature_partner": "Evolved counter-starter",
+    "fusion_partner": "Spinogron",
     "level_cap": 80,
-    "twist": "Rival Rory (or your custom Rival name) claimed the throne minutes before you arrived, leading with their evolved counter-starter and a Primal-awakening ace in a full championship clash!"
+    "twist": "Your rival reached the observatory minutes before you. Get past Spinogron to face the partner they chose the day you met."
   }
 }

@@ -6615,7 +6615,7 @@ func _on_enemy_hp_changed_phase_check(cur_hp: int, max_hp_val: int) -> void:
 	var hp_ratio := float(cur_hp) / float(max_hp_val)
 
 	# Roaming Legendary immediate Escape Telegraph on crossing 75% / 50% / 25% HP thresholds!
-	if is_roamer_battle and not _battle_over and not roamer_escape_telegraph_active:
+	if is_roamer_battle and not is_turn_based_mode() and not _battle_over and not roamer_escape_telegraph_active:
 		for th: int in [75, 50, 25]:
 			if not bool(_roamer_hp_thresholds_fired.get(th, false)) and hp_ratio <= float(th) / 100.0:
 				_roamer_hp_thresholds_fired[th] = true
@@ -12506,7 +12506,7 @@ func _tick_roamer_escape(delta: float) -> void:
 
 
 func start_roamer_escape_telegraph(_trigger_reason: String = "cooldown") -> bool:
-	if not is_roamer_battle or _battle_over or roamer_escape_telegraph_active or not is_instance_valid(enemy_battler):
+	if is_turn_based_mode() or not is_roamer_battle or _battle_over or roamer_escape_telegraph_active or not is_instance_valid(enemy_battler):
 		return false
 	if not enemy_battler.get_trapping_ability_name().is_empty():
 		return false
@@ -13273,8 +13273,18 @@ func apply_battle_style_mode(use_turn_based: bool, initial_message: String = "")
 			b.pb_perfect_parry_active = false
 			b.pb_whiff_counter_active = false
 			b._swap_invuln_timer = 0.0
+			b._untargetable_timer = 0.0
+			b._untargetable_move_id = ""
+			b._pending_erupt_move = null
+			b._pending_erupt_target = null
+			b.modulate.a = 1.0
 
 	if use_turn_based:
+		if roamer_escape_telegraph_active:
+			roamer_escape_telegraph_active = false
+			roamer_escape_telegraph_remaining = 0.0
+			roamer_escape_cooldown = ROAMER_ESCAPE_COOLDOWN_BASE
+			_hide_roamer_escape_banner()
 		_clear_switch_pause()
 		_apply_combat_freeze_state(false)
 		_drag_active = false

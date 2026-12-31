@@ -684,9 +684,9 @@ func play_fractured_sky_climax(
 		await cam3_back.finished
 
 	var beat3_lines: Array = [
-		{ "speaker": "RIVAL RORY", "text": "Whoa... Look at that. Clear skies over the caldera again." },
+		{ "speaker": "RIVAL RORY", "text": "Huh. You can see the stars again. I forgot how many there were." },
 		{ "speaker": "PROF. VON VALENCIUS", "text": "The atmosphere is stable. Briggs's Grand Synchronizer damage is officially sealed—and your Ultra Beast data is priceless." },
-		{ "speaker": "RIVAL RORY", "text": "Archivist Basil said he was carving a spot in the Kindle Museum for this. Go check out the Trophy Wing when you're back in Basalt Haven." },
+		{ "speaker": "RIVAL RORY", "text": "Basil saved you a spot in the Trophy Wing at Kindle Museum. Central Station, east tower. Try to look surprised." },
 	]
 	if SyndicateStoryDirector != null:
 		await SyndicateStoryDirector._play_dialogue_lines(beat3_lines, hold, false, fast)

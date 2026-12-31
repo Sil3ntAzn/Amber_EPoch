@@ -622,6 +622,8 @@ func refresh_fractured_sky_visuals() -> void:
 	if SideStoryManager == null:
 		return
 	var step := SideStoryManager.get_step(SideStoryManager.STORY_FRACTURED_SKY)
+	if is_instance_valid(_cosmic_sprite):
+		_cosmic_sprite.visible = cosmic_unlocked and step not in [2, 3] and not GameState.is_species_caught("jirachi")
 	if is_instance_valid(_vex_sprite):
 		_vex_sprite.visible = (step == 2)
 	if is_instance_valid(_guzzlord_summit_sprite):
@@ -867,7 +869,7 @@ func _refresh_shard_visuals() -> void:
 		if is_instance_valid(_shard_pedestal_orbs[i]):
 			_shard_pedestal_orbs[i].visible = (i < meteorite_shards_collected)
 	if is_instance_valid(_cosmic_sprite):
-		_cosmic_sprite.visible = cosmic_unlocked
+		_cosmic_sprite.visible = cosmic_unlocked and not GameState.is_species_caught("jirachi") and not (is_instance_valid(_guzzlord_summit_sprite) and _guzzlord_summit_sprite.visible)
 	if is_instance_valid(_meteor_orb):
 		_meteor_orb.visible = not cosmic_unlocked
 

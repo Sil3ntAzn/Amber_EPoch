@@ -2536,7 +2536,9 @@ func play_cinematic_signature_vfx(
 	# Brief untargetable vanish beat for Shadow Force / Dragon Ascent / Spectral Thief
 	if bool(prof.get("vanish", false)) and is_instance_valid(caster_f):
 		spawn_dodge_afterimage_trail(caster_f, -d_norm, c2, 3)
-		if is_instance_valid(attacker_battler) and "_untargetable_timer" in attacker_battler:
+		# Classic locks the target for the charge turn only. Its clock
+		# cannot expire a real-time dodge timer after the release.
+		if attacker_battler is ArenaBattler and not attacker_battler.turn_based_mode:
 			attacker_battler.set("_untargetable_timer", maxf(float(attacker_battler.get("_untargetable_timer")), 0.26))
 		caster_f.visible = false
 		var vtw := create_tween()

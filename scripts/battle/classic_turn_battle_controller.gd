@@ -61,6 +61,7 @@ const CLASSIC_PP_BY_ID: Dictionary = {
 var arena_scene: Node = null
 var active: bool = false
 var menu_state: int = MenuState.HIDDEN
+var _roamer_warned := false
 var turn_number: int = 1
 var is_executing_turn: bool = false
 var instant_turn_pacing: bool = false
@@ -700,7 +701,27 @@ func _format_battler_label(b: ArenaBattler, is_player_side: bool) -> String:
 	return ("Wild " + nm) if is_wild else ("Foe " + nm)
 
 
+func _roamer_can_leave() -> bool:
+	if not is_instance_valid(arena_scene) or not arena_scene.is_roamer_battle:
+		return false
+	var foe: ArenaBattler = arena_scene.enemy_battler
+	return is_instance_valid(foe) and foe.hp > 0 and foe.get_trapping_ability_name().is_empty() and foe.status not in [ArenaBattler.StatusCondition.SLEEP, ArenaBattler.StatusCondition.FREEZE]
+
+
+func _finish_classic_round() -> void:
+	turn_completed.emit(turn_number)
+	if turn_number >= 4 and _roamer_can_leave() and _roamer_warned:
+		_set_menu_state(MenuState.EXECUTING)
+		arena_scene.execute_roamer_escape()
+		return
+	turn_number += 1
+	_roamer_warned = turn_number >= 4 and _roamer_can_leave()
+	_begin_next_turn(_default_prompt_text())
+
+
 func _default_prompt_text() -> String:
+	if _roamer_warned and _roamer_can_leave():
+		return "It will flee after this turn! Throw a ball or trap it."
 	if turn_number % 4 == 0 and is_instance_valid(arena_scene) and is_instance_valid(arena_scene.triple_boss_controller):
 		var guardian: TripleFusionBossController = arena_scene.triple_boss_controller
 		if guardian.is_active():
@@ -2162,9 +2183,7 @@ func _perform_forced_switch_and_continue(party_idx: int) -> void:
 		_forced_faint_slot = next_faint_slot
 		_open_party_menu(true)
 		return
-	turn_completed.emit(turn_number)
-	turn_number += 1
-	_begin_next_turn(_default_prompt_text())
+	_finish_classic_round()
 
 
 func _on_run_command_pressed() -> void:
@@ -2309,6 +2328,19 @@ func _build_enemy_actions() -> Array[Dictionary]:
 			"two_turn_release": two_turn_rel,
 		})
 	return out
+
+
+# Scale only the current cast. Real-time timers, guards and damage ramps never enter this path.
+func classic_move_scale(attacker: ArenaBattler, spread: bool) -> float:
+	var mult := 0.75 if spread else 1.0
+	if attacker.is_player or not is_instance_valid(arena_scene):
+		return mult
+	var ctx: Dictionary = arena_scene._battle_context
+	if ctx.get("is_pvp", false):
+		return mult
+	var trainer := str(ctx.get("mode", "wild")) == "trainer" or bool(ctx.get("is_trainer_battle", false))
+	var major: bool = trainer or attacker.is_alpha or bool(ctx.get("is_legendary", false)) or arena_scene._is_major_boss_battle()
+	return mult * DifficultyManager.get_enemy_damage_multiplier(major, not major)
 
 
 func _choose_enemy_classic_move(eb: ArenaBattler, target: ArenaBattler, slot_idx: int) -> MoveVFXData:
@@ -2582,9 +2614,7 @@ func _execute_full_turn() -> void:
 		_open_party_menu(true)
 		return
 
-	turn_completed.emit(turn_number)
-	turn_number += 1
-	_begin_next_turn(_default_prompt_text())
+	_finish_classic_round()
 
 
 func _begin_next_turn(prompt_txt: String) -> void:
@@ -2831,9 +2861,6 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				if rmv_tc != null and rmv_tc.category != MoveVFXData.Category.STATUS:
 					thunderclap_interrupt = true
 					break
-	var prev_spread_mult := attacker.pb_damage_multiplier
-	if is_multi_spread:
-		attacker.pb_damage_multiplier = prev_spread_mult * 0.75
 	var is_triple_boss_target: bool = (
 		is_p
 		and not target.is_player
@@ -2847,7 +2874,11 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 	var prev_tgt_windup := target._is_winding_up_attack
 	if thunderclap_interrupt:
 		target._is_winding_up_attack = true
+	var previous_scale := attacker.classic_move_multiplier
+	var cast_scale := classic_move_scale(attacker, is_multi_spread)
+	attacker.classic_move_multiplier = cast_scale
 	var res: Dictionary = attacker.use_move(mv, target)
+	attacker.classic_move_multiplier = previous_scale
 	target._is_winding_up_attack = prev_tgt_windup
 	target._suppress_faint_for_triple_boss = prev_tb_supp
 	if is_triple_boss_target:
@@ -2878,8 +2909,6 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 			target._handle_faint(attacker)
 	if mv.category == MoveVFXData.Category.STATUS and attacker.has_ability("thermal_updraft") and attacker.hp > 0:
 		attacker._thermal_updraft_timer = 1.0
-	if is_multi_spread:
-		attacker.pb_damage_multiplier = prev_spread_mult
 	var dealt := int(res.get("damage", 0))
 	var eff := float(res.get("effectiveness", 1.0))
 	var is_crit := bool(res.get("crit", false))
@@ -2903,12 +2932,12 @@ func _resolve_move_action(action: Dictionary, all_actions: Array[Dictionary], ac
 				var sp_slot_i := opp_list.find(sp_tgt)
 				if sp_slot_i >= 0 and sp_slot_i < dst_arr_s.size() and is_instance_valid(dst_arr_s[sp_slot_i]):
 					sp_dst_xz = dst_arr_s[sp_slot_i].arena_pos_xz
-			attacker.pb_damage_multiplier = prev_spread_mult * 0.75
+			attacker.classic_move_multiplier = cast_scale
 			var prev_once_supp := attacker._suppress_attacker_once_per_cast
 			attacker._suppress_attacker_once_per_cast = true
 			var sp_res: Dictionary = attacker.use_move(mv, sp_tgt)
 			attacker._suppress_attacker_once_per_cast = prev_once_supp
-			attacker.pb_damage_multiplier = prev_spread_mult
+			attacker.classic_move_multiplier = previous_scale
 			var sp_dmg := int(sp_res.get("damage", 0))
 			if sp_dmg > 0 or bool(sp_res.get("blocked_by_protect", false)):
 				arena_scene._on_pb_attack_landed(is_p, mv, sp_res, sp_dst_xz, bool(sp_res.get("blocked_by_protect", false)), attacker, sp_tgt, orig_xz)
