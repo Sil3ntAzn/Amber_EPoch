@@ -546,7 +546,7 @@ func _open_water_soil_modal(player: OverworldPlayer) -> void:
 	if GameState == null or not GameState.has_amber_gourd_pail():
 		if AudioManager != null:
 			AudioManager.play_ui_sfx("cursor")
-		_show_berry_banner("A young %s %s is growing here. Visit Gardener Tala in Basalt Haven for the Amber-Gourd Pail!" % [b_name, stg_lbl], Color(0.52, 0.86, 0.50))
+		_show_berry_banner("A young %s %s is growing here. Ask Tala in Fernhollow or Ochre Town for the Amber-Gourd Pail." % [b_name, stg_lbl], Color(0.52, 0.86, 0.50))
 		return
 
 	if _is_watered:

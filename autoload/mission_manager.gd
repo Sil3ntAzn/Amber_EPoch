@@ -84,9 +84,9 @@ const MISSION_CATALOG: Dictionary = {
 		"id": "route1_disruption",
 		"title": "Route 1 Disruption",
 		"category": "BOUNTY",
-		"description": "Defeat a rogue wild raptor on Route 1 (Cycad Trail).",
-		"hint": "HINT: Search Route 1's tall cycad grass east of Basalt Haven and defeat a wild Velorix, Kindlony, or raptor.",
-		"progress_label": "Rogue Raptor Defeated",
+		"description": "Catch or defeat a wild raptor on Route 1 (Cycad Trail).",
+		"hint": "HINT: A Microrapt has been guarding the berry trees. Search the tall grass on Route 1, east of Basalt Haven.",
+		"progress_label": "Raptor Caught or Defeated",
 		"target": 1,
 		"reward_credits": 1400,
 		"reward_items": { "ultra_orb": 3 },
@@ -1008,8 +1008,10 @@ func _on_battle_completed_detail(outcome: String, battle_context: Dictionary) ->
 		enemy_sp = str((battle_context["encounter"] as Dictionary).get("species_id", "")).strip_edges().to_lower()
 	if enemy_sp.is_empty() and battle_context.get("enemy_creature") is Dictionary:
 		enemy_sp = str((battle_context["enemy_creature"] as Dictionary).get("species_id", "")).strip_edges().to_lower()
-	if (zone_id == "route_1" or zone_id == "route_1_triassic_basin" or hab_id == "cycad_trail") and str(battle_context.get("mode", "wild")) == "wild":
-		if enemy_sp in ["velorix", "kindlony", "pyroraptor", "voltraptor", "nectaraptor"] or bool(battle_context.get("is_rogue_raptor", false)):
+	# Route 2 and Fernhollow share the same habitat but are outside the contract.
+	var on_route_one := zone_id in ["route_1", "route_1_triassic_basin", "cycad_trail"] or (zone_id.is_empty() and hab_id == "cycad_trail")
+	if on_route_one and str(battle_context.get("mode", "wild")) == "wild" and not bool(battle_context.get("is_trainer_battle", false)):
+		if enemy_sp in ["microrapt", "velorix", "kindlony", "pyroraptor", "voltraptor", "nectaraptor"] or bool(battle_context.get("is_rogue_raptor", false)):
 			record_progress("route1_disruption", 1, true)
 	if bool(battle_context.get("is_trainer_battle", false)) or str(battle_context.get("mode", "")) == "trainer":
 		record_progress("apex_sparring", 1, true)
@@ -1019,7 +1021,9 @@ func _on_battle_completed_detail(outcome: String, battle_context: Dictionary) ->
 
 func _on_fossil_revived(_fossil_item_id: String, creature: Dictionary, _destination: String) -> void:
 	record_progress("relic_excavator", 1, true)
-	var relic := str(creature.get("held_item", creature.get("revival_relic", ""))).strip_edges().to_lower()
+	var relic := str(creature.get("held_item", "")).strip_edges()
+	if relic.is_empty():
+		relic = str(creature.get("revival_relic", "")).strip_edges()
 	if not relic.is_empty():
 		record_progress("ancient_infusion", 1, true)
 

@@ -170,6 +170,24 @@ func _run() -> void:
 	wm3.queue_free()
 	await _wait_frames(2)
 
+	# Contract locations share a habitat, so use the encounter's actual map.
+	MissionManager.accept_mission("route1_disruption")
+	var wild := {"zone_id": "route_2", "habitat_id": "cycad_trail", "encounter": {"species_id": "microrapt"}}
+	GameState.battle_completed_detail.emit("win", wild)
+	_check(not MissionManager.is_mission_ready("route1_disruption"), "Route 2 shares the habitat but does not complete Route 1")
+	wild["zone_id"] = "route_1"
+	wild["is_trainer_battle"] = true
+	GameState.battle_completed_detail.emit("win", wild)
+	_check(not MissionManager.is_mission_ready("route1_disruption"), "Trainer teams don't count as wild raptors")
+	wild["is_trainer_battle"] = false
+	GameState.battle_completed_detail.emit("catch", wild)
+	_check(MissionManager.is_mission_ready("route1_disruption"), "Catching a local Microrapt completes Route 1")
+	MissionManager.accept_mission("ancient_infusion")
+	GameState.fossil_revived.emit("amber_claw_fossil", {"held_item": ""}, "storage_box")
+	_check(not MissionManager.is_mission_ready("ancient_infusion"), "An ordinary revival does not count as an infusion")
+	GameState.fossil_revived.emit("amber_claw_fossil", {"held_item": "", "revival_relic": "chrono_capacitor"}, "storage_box")
+	_check(MissionManager.is_mission_ready("ancient_infusion"), "Recognize a revival relic with an empty held slot")
+
 	print("======================================================================")
 	print("MAP FOG-OF-WAR & TRIGGERED-QUESTS VERIFICATION: %d passed | %d failed" % [_passed, _failed])
 	print("RESULT: %s" % ("PASSED" if _failed == 0 else "FAILED"))

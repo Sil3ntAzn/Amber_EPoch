@@ -17506,7 +17506,7 @@ func can_use_catch_orb_in_battle(battle_context: Dictionary) -> Dictionary:
 			"notice": "ULTRA NECROZMA'S BLINDING AURA DEFLECTS ALL POKÉ BALLS! DEFEAT IT FIRST!",
 		}
 	if bool(battle_context.get("uncatchable", false)) or (battle_context.has("allow_catch") and not bool(battle_context.get("allow_catch", true))):
-		return { "allowed": false, "reason": "uncatchable_boss", "notice": "A dark distortion repels your Catch Orb!" }
+		return { "allowed": false, "reason": "uncatchable_boss", "notice": "A distortion deflects your Poké Ball!" }
 	var mode := str(battle_context.get("mode", "wild")).strip_edges().to_lower()
 	var is_legendary := bool(battle_context.get("is_legendary", false)) or bool(battle_context.get("is_legendary_encounter", false))
 	if mode != "wild" and not is_legendary:
@@ -19710,8 +19710,9 @@ func get_active_story_marker() -> Dictionary:
 			return {}
 		var survey := field_objective({"quest_id": "operation_synapse"})
 		return {
-			"zone_id": survey.zone_id, "title": "OPERATION SYNAPSE",
-			"detail": survey.detail if OperationSynapseManager.get_current_act() >= 1 else "Visit Professor von Valencius at the lab in Basalt Haven for the Swarm survey.",
+			"zone_id": survey.zone_id,
+			"title": "OPERATION SYNAPSE" if OperationSynapseManager.get_current_act() >= 1 else "A CALL FROM THE LAB",
+			"detail": survey.detail if OperationSynapseManager.get_current_act() >= 1 else "Professor von Valencius needs you back at the lab in Basalt Haven.",
 		}
 
 	# The first meeting happens outside town. Only the second visit needs the lab.
