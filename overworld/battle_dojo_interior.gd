@@ -50,6 +50,8 @@ func _populate_preset_contents() -> void:
 	master.pixel_font = pixel_font
 	var plan := ServicePlan.school(_resolve_active_building_id())
 	_build_local_display(props_root, plan)
+	if gallery:
+		gallery.furnish(props_root, pixel_font)
 	master.position = Vector2(0.0, -70.0)
 	master.set_meta("character_role", "dojo_master")
 	master.set_meta("base_facing", Vector2.DOWN)
@@ -207,6 +209,7 @@ func _setup_hd2d_interior_diorama(_room_kind_arg: String = "") -> void:
 	_trial_hd2d_stage.setup_room("battle_dojo", player, null, {
 		"follower": follower,
 		"residence_id": _resolve_active_building_id(),
+		"gallery": gallery,
 		"assistants": apprentice_npcs,
 		"ambient_creatures": partner_creatures,
 	})

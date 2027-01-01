@@ -66,6 +66,40 @@ func dispose(s):
 	get_tree().paused = false
 
 
+# Keep the actor still and frame the building instead of triggering story volumes.
+func frontage(zone, house, bid, sc):
+	var cam = zone.get_viewport().get_camera_3d()
+	if not is_instance_valid(cam):
+		errors += 1
+		push_error("No camera at "+bid)
+		return
+	var stage = cam.get_parent()
+	var previous = cam.global_transform
+	var optics = cam.attributes
+	var active = stage.is_processing()
+	var physics = stage.is_physics_processing()
+	stage.set_process(false)
+	stage.set_physics_process(false)
+	var layers = []
+	for layer in get_tree().root.find_children("*","CanvasLayer",true,false):
+		if layer.visible:
+			layer.visible = false
+			layers.append(layer)
+	var at = house.global_position / 16.0
+	var height = 4.8 if ("tower" in bid or "syndicate_hq" in bid or "arcade" in bid) else 2.1
+	var focus = Vector3(at.x,height,at.y-0.85)
+	cam.attributes = CameraAttributesPractical.new()
+	cam.global_position = focus + Vector3(2.45,6.1,10.1) * (1.57 if height>3 else 1.0)
+	cam.look_at(focus,Vector3.UP)
+	await take("Facades",bid,sc)
+	for layer in layers:
+		if is_instance_valid(layer):layer.visible = true
+	cam.attributes = optics
+	cam.global_transform = previous
+	stage.set_process(active)
+	stage.set_physics_process(physics)
+
+
 func overview(s, cat, id, sc):
 	var c = s.get_viewport().get_camera_3d()
 	if not is_instance_valid(c): return
@@ -90,6 +124,9 @@ func overview(s, cat, id, sc):
 	elif cat == "Homes": zoom = 8.3
 	elif cat == "Shops": zoom = 10.1
 	elif cat == "Sanctuaries": zoom = 17.3
+	if s is BuildingInterior and s.gallery:
+		target.x = s.gallery.lot[0]/64.0
+		zoom = max(zoom, s.get_room_rect().size.x/49.0 + 0.85)
 	c.attributes = CameraAttributesPractical.new()
 	c.projection = Camera3D.PROJECTION_ORTHOGONAL
 	c.size = zoom
@@ -117,7 +154,7 @@ func room(cat, id, sc, home = "", trial = ""):
 		print("Unwired scene without a game camera ", sc)
 		await dispose(s)
 		return
-	await wait(16)
+	await wait(28)
 	await take(cat, id, sc)
 	if cat in ["Gyms","Homes","Shops","Sanctuaries","Chambers"]:
 		await overview(s, cat, id + "__plan", sc)
@@ -138,6 +175,13 @@ func capture():
 	TimeOfDayManager.is_paused = true
 	TimeOfDayManager.set_world_time(11.5, true)
 	WeatherManager.set_weather("clear", true)
+	if args.has("branches"):
+		for bid in ValenciusLabInterior.BRANCH_EXITS:
+			await room("Buildings", bid,"res://overworld/valencius_lab_interior.tscn",ValenciusLabInterior.BRANCH_EXITS[bid])
+		printout.close()
+		print("DONE LABS ",visited.size())
+		get_tree().quit(1 if errors else 0)
+		return
 	if args.has("domains"):
 		var path = "res://scenes/overworld/CanonLegendaryDomain.tscn"
 		for species in CanonDomainAssembler.load_all_domain_blueprints(true):
@@ -172,6 +216,8 @@ func capture():
 					if bid == "":
 						bid = str(b.name)
 					buildings[bid] = [sc, b.interior_scene_path]
+					if args.has("facades"):
+						await frontage(s,b,bid,sc)
 			if SIGHTS.has(id):
 				s.player.global_position = SIGHTS[id]
 				await wait(36)
@@ -218,7 +264,7 @@ func capture():
 		if "/interiors/" in sc and ("residence_" in sc or "tech_mart" in sc or "med_bay" in sc or "battle_dojo" in sc):
 			await room("Homes" if "residence_" in sc else "Shops", id, sc, buildings[id][0])
 			handled[sc] = true
-		elif sc not in handled:
+		elif sc not in handled or id in ["fernhollow_ginkgo_lab", "cycad_fuse_crucible_lab", "basalt_valencius_lab", "worldhearth_geyserwind_hall", "epoch_citadel_grand_hub", "rimwatch_battle_tower","drakeperch_apex_colosseum"]:
 			await room("Buildings", id, sc, buildings[id][0])
 			handled[sc] = true
 	for id in BuildingInterior.RESIDENCE_PROFILES:

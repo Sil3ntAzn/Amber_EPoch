@@ -18,10 +18,12 @@ const HIT_SHAKE_AMP_M: float = 0.075 # ~2px horizontal recoil in HD-2D diorama s
 const WARM_WHITE_FLASH: Color = Color(2.30, 2.18, 1.96, 1.0)
 
 const AGILE_SPECIES: Array[String] = [
+	"glimray", "tuftalon", "galehook",
 	"kindlony", "finnyx", "cycylo", "microrapt", "velorix", "archaoplume",
 	"nectaraptor", "amberglow", "cycadwing", "pteravolt", "voltaeryx", "voltraptor",
 ]
 const HEAVY_SPECIES: Array[String] = [
+	"mantalume", "kilncoil",
 	"pyrodon", "tidalyx", "verdalo", "fulgurops", "monsoodon", "gildodon",
 	"spinosurge", "tricerock", "ankylith", "ankylosteel", "cryodon", "glaciomast",
 	"ashenmaw", "resinmaw", "ignition_fossil", "conduit_fossil", "extinction_fossil",

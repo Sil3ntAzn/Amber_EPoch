@@ -177,7 +177,7 @@ func _audit_species_and_learnsets(errors: Array[String], warnings: Array[String]
 		var f_meta: Dictionary = GameState.FOSSIL_CATALOG[raw_fid] as Dictionary
 		var sp_id := str(f_meta.get("species_id", "")).strip_edges().to_lower()
 		checks += 1
-		if sp_id.is_empty() or not species_db.has(sp_id):
+		if sp_id.is_empty() or GameState.get_species_data(sp_id).is_empty():
 			errors.append("[ERROR] FOSSIL_CATALOG['%s'] references unknown species_id '%s'" % [str(raw_fid), sp_id])
 
 	# 3. HIDDEN_GROTTO_TABLES rare creatures & bonus moves

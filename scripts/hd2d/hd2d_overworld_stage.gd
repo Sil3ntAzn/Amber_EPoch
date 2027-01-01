@@ -1305,6 +1305,7 @@ func _build_buildings_and_world_props() -> void:
 					med_ext.show_side_bench = true
 					med_ext.show_side_signpost = true
 					add_child(med_ext)
+					ArchBuilder.add_gallery_front(med_ext,b,5.65,4.16)
 					medbay_exteriors.append(med_ext)
 					_mount_survey_beacon(bpos)
 					# Sync 3D animated sliding glass doors cleanly to OverworldBuilding's proximity & warp hooks!
@@ -1350,6 +1351,7 @@ func _build_buildings_and_world_props() -> void:
 					add_child(ArchBuilder.build_building_3d(b, bpos, _arch_anim_registry))
 				else:
 					var b3d := HD2DEnvironment.build_3d_building(b.building_preset, bpos, "", b, _arch_anim_registry)
+					ArchBuilder.add_gallery_front(b3d,b,clampf(b.footprint_size.x*PX_TO_M,4.0,8.2),clampf(b.footprint_size.y*PX_TO_M,2.8,5.2))
 					add_child(b3d)
 			elif ch is DynamicLoreNPC:
 				var lore := ch as DynamicLoreNPC
@@ -1411,6 +1413,19 @@ func _build_buildings_and_world_props() -> void:
 					glint_light.omni_range = 3.2
 					glint_light.position = Vector3(0.0, 0.72, 0.45)
 					wall_root.add_child(glint_light)
+					var local := FossilExcavation.specimen_for(fdig.dig_wall_site_id)
+					if not local.is_empty():
+						glint_light.light_color = local.color
+						var tag := Sprite3D.new()
+						tag.name = "SurveyTag"
+						tag.texture = FossilExcavation._build_fallback_item_texture(local)
+						tag.pixel_size = 0.013
+						tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+						tag.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+						tag.position = Vector3(0, 1.48, 0.17)
+						wall_root.add_child(tag)
+					wall_root.visible = fdig.can_excavate()
+					fdig.fossil_excavated.connect(func(_id, _item): wall_root.hide())
 				else:
 					add_child(HD2DEnvironment.build_hex_basalt_cluster(dpos, 0.65, zone_ref.zone_id != "basalt_haven"))
 			elif ch is OverworldPickup:

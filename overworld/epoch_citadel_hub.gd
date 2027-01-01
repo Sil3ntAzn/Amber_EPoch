@@ -122,6 +122,7 @@ func _populate_preset_contents() -> void:
 	plaza.y_sort_enabled = true
 	plaza.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	entities_layer.add_child(plaza)
+	preload("res://scripts/hd2d/branch_exhibits.gd").place(plaza, _resolve_active_building_id(), pixel_font)
 
 	# Keep the central red carpet open, with service counters off both sides.
 	for side in [-1, 1]:

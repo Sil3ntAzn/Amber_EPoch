@@ -168,6 +168,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
+	elif event.is_action_pressed("ui_page_up") or event.is_action_pressed("ui_page_down"):
+		get_viewport().set_input_as_handled()
+		var scroll := _fossil_list_box.get_parent() as ScrollContainer
+		var step := maxi(1, int(scroll.size.y) - 16)
+		scroll.scroll_vertical += step if event.is_action_pressed("ui_page_down") else -step
 	elif event.is_action_pressed("ui_up") and not _owned_fossils.is_empty():
 		get_viewport().set_input_as_handled()
 		select_fossil_index(_selected_fossil_idx - 1)
@@ -222,15 +227,15 @@ func _refresh_fossils() -> void:
 
 func _rebuild_fossil_buttons() -> void:
 	for child in _fossil_list_box.get_children():
+		_fossil_list_box.remove_child(child)
 		child.queue_free()
 
 	if _owned_fossils.is_empty():
 		var empty := Label.new()
-		empty.text = "NO FOSSILS IN BAG.\nExcavate glowing basalt veins in the overworld!"
+		empty.text = "NO FOSSILS IN BAG.\nLook for marked rocks at these sites."
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_style_label(empty, 6, Color(0.62, 0.72, 0.84))
 		_fossil_list_box.add_child(empty)
-		return
 
 	for i in range(_owned_fossils.size()):
 		var f_id := _owned_fossils[i]
@@ -253,6 +258,31 @@ func _rebuild_fossil_buttons() -> void:
 		)
 		btn.pressed.connect(select_fossil_index.bind(i))
 		_fossil_list_box.add_child(btn)
+		if is_sel:
+			_reveal_selected.call_deferred(btn)
+
+	var guide := Label.new()
+	guide.text = "DIG SITES   [PGUP/PGDN]"
+	_style_label(guide, 6, MesozoicUIStyle.COL_AMBER_GOLD)
+	_fossil_list_box.add_child(guide)
+	for meta: Dictionary in GameState.FOSSIL_CATALOG.values():
+		if not meta.has("deposit"):
+			continue
+		var note := Label.new()
+		var recovered := GameState.is_pickup_collected("dig_" + str(meta.deposit))
+		note.text = "%s%s • %s\n%s" % ["✓ " if recovered else "", meta.display_name, meta.district, meta.hint]
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_style_label(note, 6, meta.accent_color.lightened(0.36))
+		var inset := MarginContainer.new()
+		inset.add_theme_constant_override("margin_right", 9)
+		inset.add_child(note)
+		_fossil_list_box.add_child(inset)
+
+
+func _reveal_selected(row: Button) -> void:
+	# A fast second selection can replace all buttons before the deferred layout pass.
+	if is_instance_valid(row) and is_instance_valid(_fossil_list_box) and row.get_parent() == _fossil_list_box:
+		(_fossil_list_box.get_parent() as ScrollContainer).ensure_control_visible(row)
 
 
 func _refresh_chamber_preview() -> void:
@@ -272,7 +302,7 @@ func _refresh_chamber_preview() -> void:
 		return
 	var meta: Dictionary = GameState.FOSSIL_CATALOG[f_id] as Dictionary
 	var sp_id := str(meta["species_id"])
-	var sp_data: Dictionary = GameState.SPECIES_BASE_DATA.get(sp_id, {}) as Dictionary
+	var sp_data: Dictionary = GameState.get_species_data(sp_id)
 	var sp_name := str(sp_data.get("display_name", sp_id.capitalize())).to_upper()
 	var types_arr: Array = sp_data.get("types", ["Normal"])
 	var lv := GameState.get_fossil_revive_level(f_id)

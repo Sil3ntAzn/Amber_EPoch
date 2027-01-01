@@ -162,6 +162,12 @@ const FIELD_GEAR_CATALOG: Dictionary = {
 }
 
 const SPECIES_STANDARD_ABILITIES: Dictionary = {
+	"galehook": ["technician", "rock_head"],
+	"tuftalon": ["technician", "rock_head"],
+	"kilncoil": ["sturdy", "flash_fire"],
+	"cindlet": ["sturdy", "flash_fire"],
+	"mantalume": ["volt_absorb", "water_absorb"],
+	"glimray": ["volt_absorb", "water_absorb"],
 	"audino": ["regenerator"],
 	"kindlony":          ["blaze", "flash_fire"],
 	"pyrodon":           ["blaze", "tough_claws"],
@@ -212,6 +218,12 @@ const SPECIES_STANDARD_ABILITIES: Dictionary = {
 }
 
 const SPECIES_HIDDEN_ABILITIES: Dictionary = {
+	"galehook": "moxie",
+	"tuftalon": "moxie",
+	"kilncoil": "rock_head",
+	"cindlet": "rock_head",
+	"mantalume": "lightning_rod",
+	"glimray": "lightning_rod",
 	"kindlony":          "drought",
 	"pyrodon":           "magic_guard",
 	"finnyx":            "drizzle",
@@ -274,6 +286,12 @@ const OLD_JURASSIC_NAMES := {
 }
 
 const SPECIES_ERA_MAP: Dictionary = {
+	"galehook": "Cretaceous",
+	"tuftalon": "Cretaceous",
+	"kilncoil": "Triassic",
+	"cindlet": "Triassic",
+	"mantalume": "Jurassic",
+	"glimray": "Jurassic",
 	"kindlony":          "Triassic",
 	"pyrodon":           "Triassic",
 	"finnyx":            "Triassic",
@@ -662,6 +680,12 @@ const EV_BERRIES: Dictionary = {
 }
 
 const SPECIES_EV_YIELDS: Dictionary = {
+	"galehook": {"spd": 2},
+	"tuftalon": {"spd": 1},
+	"kilncoil": {"def": 2},
+	"cindlet": {"def": 1},
+	"mantalume": {"sp_atk": 2},
+	"glimray": {"sp_atk": 1},
 	"kindlony":          { "sp_atk": 1 },
 	"pyrodon":           { "sp_atk": 2 },
 	"finnyx":            { "hp": 1 },
@@ -964,6 +988,30 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 ]
 
 const SPECIES_BASE_DATA: Dictionary = {
+	"galehook": {
+		"display_name": "Galehook", "types": ["Rock", "Flying"],
+		"base_stats": {"hp": 75, "atk": 112, "def": 77, "sp_atk": 60, "sp_def": 71, "spd": 115},
+	},
+	"tuftalon": {
+		"display_name": "Tuftalon", "types": ["Rock", "Flying"],
+		"base_stats": {"hp": 48, "atk": 68, "def": 46, "sp_atk": 35, "sp_def": 47, "spd": 75},
+	},
+	"kilncoil": {
+		"display_name": "Kilncoil", "types": ["Rock", "Fire"],
+		"base_stats": {"hp": 84, "atk": 80, "def": 124, "sp_atk": 99, "sp_def": 85, "spd": 32},
+	},
+	"cindlet": {
+		"display_name": "Cindlet", "types": ["Rock", "Fire"],
+		"base_stats": {"hp": 52, "atk": 50, "def": 82, "sp_atk": 55, "sp_def": 49, "spd": 25},
+	},
+	"mantalume": {
+		"display_name": "Mantalume", "types": ["Water", "Electric"],
+		"base_stats": {"hp": 86, "atk": 55, "def": 77, "sp_atk": 108, "sp_def": 91, "spd": 88},
+	},
+	"glimray": {
+		"display_name": "Glimray", "types": ["Water", "Electric"],
+		"base_stats": {"hp": 55, "atk": 36, "def": 46, "sp_atk": 69, "sp_def": 55, "spd": 59},
+	},
 	"kindlony": {
 		"display_name": "Kindlony",
 		"types": ["Fire"],
@@ -1248,6 +1296,88 @@ const SPECIES_BASE_DATA: Dictionary = {
 
 # Map species_id -> Array of { "level": int, "move_id": String } sorted by level
 const SPECIES_LEARNSETS: Dictionary = {
+	"galehook": [
+		{ "level": 1, "move_id": "scratch" },
+		{ "level": 1, "move_id": "growl" },
+		{ "level": 5, "move_id": "quick_attack" },
+		{ "level": 9, "move_id": "rock_throw" },
+		{ "level": 15, "move_id": "aerial_ace" },
+		{ "level": 20, "move_id": "taunt" },
+		{ "level": 25, "move_id": "slash" },
+		{ "level": 30, "move_id": "tailwind" },
+		{ "level": 35, "move_id": "rock_slide" },
+		{ "level": 41, "move_id": "u_turn" },
+		{ "level": 47, "move_id": "stone_edge" },
+		{ "level": 54, "move_id": "brave_bird" },
+	],
+	"tuftalon": [
+		{ "level": 1, "move_id": "scratch" },
+		{ "level": 1, "move_id": "growl" },
+		{ "level": 5, "move_id": "quick_attack" },
+		{ "level": 9, "move_id": "rock_throw" },
+		{ "level": 15, "move_id": "aerial_ace" },
+		{ "level": 20, "move_id": "taunt" },
+		{ "level": 25, "move_id": "slash" },
+		{ "level": 30, "move_id": "tailwind" },
+		{ "level": 35, "move_id": "rock_slide" },
+		{ "level": 41, "move_id": "u_turn" },
+		{ "level": 47, "move_id": "stone_edge" },
+		{ "level": 54, "move_id": "brave_bird" },
+	],
+	"kilncoil": [
+		{ "level": 1, "move_id": "tackle" },
+		{ "level": 1, "move_id": "ember" },
+		{ "level": 6, "move_id": "rock_throw" },
+		{ "level": 10, "move_id": "leer" },
+		{ "level": 15, "move_id": "incinerate" },
+		{ "level": 20, "move_id": "protect" },
+		{ "level": 25, "move_id": "ancient_power" },
+		{ "level": 29, "move_id": "iron_defense" },
+		{ "level": 34, "move_id": "power_gem" },
+		{ "level": 40, "move_id": "flamethrower" },
+		{ "level": 46, "move_id": "earth_power" },
+		{ "level": 54, "move_id": "shell_smash" },
+	],
+	"cindlet": [
+		{ "level": 1, "move_id": "tackle" },
+		{ "level": 1, "move_id": "ember" },
+		{ "level": 6, "move_id": "rock_throw" },
+		{ "level": 10, "move_id": "leer" },
+		{ "level": 15, "move_id": "incinerate" },
+		{ "level": 20, "move_id": "protect" },
+		{ "level": 25, "move_id": "ancient_power" },
+		{ "level": 29, "move_id": "iron_defense" },
+		{ "level": 34, "move_id": "power_gem" },
+		{ "level": 40, "move_id": "flamethrower" },
+		{ "level": 46, "move_id": "earth_power" },
+		{ "level": 54, "move_id": "shell_smash" },
+	],
+	"mantalume": [
+		{ "level": 1, "move_id": "tackle" },
+		{ "level": 1, "move_id": "water_gun" },
+		{ "level": 6, "move_id": "thunder_shock" },
+		{ "level": 10, "move_id": "thunder_wave" },
+		{ "level": 15, "move_id": "water_pulse" },
+		{ "level": 21, "move_id": "volt_switch" },
+		{ "level": 26, "move_id": "rain_dance" },
+		{ "level": 31, "move_id": "discharge" },
+		{ "level": 37, "move_id": "surf" },
+		{ "level": 44, "move_id": "thunderbolt" },
+		{ "level": 51, "move_id": "hydro_pump" },
+	],
+	"glimray": [
+		{ "level": 1, "move_id": "tackle" },
+		{ "level": 1, "move_id": "water_gun" },
+		{ "level": 6, "move_id": "thunder_shock" },
+		{ "level": 10, "move_id": "thunder_wave" },
+		{ "level": 15, "move_id": "water_pulse" },
+		{ "level": 21, "move_id": "volt_switch" },
+		{ "level": 26, "move_id": "rain_dance" },
+		{ "level": 31, "move_id": "discharge" },
+		{ "level": 37, "move_id": "surf" },
+		{ "level": 44, "move_id": "thunderbolt" },
+		{ "level": 51, "move_id": "hydro_pump" },
+	],
 	"kindlony": [
 		{ "level": 1,  "move_id": "scratch" },
 		{ "level": 1,  "move_id": "growl" },
@@ -1761,6 +1891,18 @@ const SPECIES_LEARNSETS: Dictionary = {
 }
 
 const SPECIES_EVOLUTIONS: Dictionary = {
+	"tuftalon": {
+		"level": 34, "into": "galehook", "display_name": "Galehook",
+		"base_stats": {"hp": 75, "atk": 112, "def": 77, "sp_atk": 60, "sp_def": 71, "spd": 115},
+	},
+	"cindlet": {
+		"level": 32, "into": "kilncoil", "display_name": "Kilncoil",
+		"base_stats": {"hp": 84, "atk": 80, "def": 124, "sp_atk": 99, "sp_def": 85, "spd": 32},
+	},
+	"glimray": {
+		"level": 30, "into": "mantalume", "display_name": "Mantalume",
+		"base_stats": {"hp": 86, "atk": 55, "def": 77, "sp_atk": 108, "sp_def": 91, "spd": 88},
+	},
 	"kindlony": {
 		"level": 16,
 		"into": "pyrodon",
@@ -2012,6 +2154,171 @@ const SYNDICATE_ALLOWED_ZONES: PackedStringArray = [
 
 # Collectible Ancient Fossils & Primal/Tech Infusion Relics
 const FOSSIL_CATALOG: Dictionary = {
+	"frond_fossil": {
+		"display_name": "Frond Fossil",
+		"species_id": "tropius",
+		"era": "Cretaceous",
+		"accent_color": Color("#8dd256"),
+		"lore_blurb": "The stalk bears a muscle scar. This was a wing, long before the forest grew over it.",
+		"deposit": "orchard_loam",
+		"hint": "Outside the Med-Bay, a few paces southeast.",
+		"district": "Verdant Hollow",
+		"strata": [[0, 1, 0], [1, 1, 1], [0, 1, 1]],
+	},
+	"lace_fossil": {
+		"display_name": "Lace Fossil",
+		"species_id": "yanma",
+		"era": "Cretaceous",
+		"accent_color": Color("#c1d767"),
+		"lore_blurb": "A pair of fine wings lies in amber. Count the veins and you can hear how fast Yanma beat them.",
+		"deposit": "lagoon_resin",
+		"hint": "Between the amber lanterns west of the lagoon.",
+		"district": "Canopy Basin",
+		"strata": [[1, 0, 1], [1, 1, 1], [1, 0, 1]],
+	},
+	"scale_fossil": {
+		"display_name": "Scale Fossil",
+		"species_id": "relicanth",
+		"era": "Jurassic",
+		"accent_color": Color("#c9ab8f"),
+		"lore_blurb": "Under the bridge, a fish scale left a mark in soft chalk. Living Relicanth still wear the same armor.",
+		"deposit": "bridge_chalk",
+		"hint": "South of the Bellwick sign at the west end.",
+		"district": "Whaleback Viaduct",
+		"strata": [[0, 1, 0], [1, 1, 1], [1, 1, 0]],
+	},
+	"quill_fossil": {
+		"display_name": "Quill Fossil",
+		"species_id": "tuftalon",
+		"era": "Cretaceous",
+		"accent_color": Color("#a3d9fa"),
+		"lore_blurb": "Slate preserves a hooked quill and the groove left by one small talon. The birds took off into the wind.",
+		"deposit": "windcut_slate",
+		"hint": "Below the western arena, east of the berry tree.",
+		"district": "Stormcrest Highlands",
+		"strata": [[0, 1, 1], [1, 1, 0], [1, 0, 0]],
+	},
+	"kiln_fossil": {
+		"display_name": "Kiln Fossil",
+		"species_id": "cindlet",
+		"era": "Triassic",
+		"accent_color": Color("#ff8842"),
+		"lore_blurb": "This little spiral is lined with glass. A sleeping Cindlet could turn whole banks of ash into pottery.",
+		"deposit": "pumice_lens",
+		"hint": "Just uphill of the southeast magma vent.",
+		"district": "Basalt Isles",
+		"strata": [[1, 1, 0], [1, 0, 1], [1, 1, 1]],
+	},
+	"lamp_fossil": {
+		"display_name": "Lamp Fossil",
+		"species_id": "glimray",
+		"era": "Jurassic",
+		"accent_color": Color("#46e4ee"),
+		"lore_blurb": "A sting tipped with light organs. These tiny pits once flashed in pairs to help young Glimray find each other.",
+		"deposit": "lantern_silt",
+		"hint": "Northwest of the deep dive pool, above the ice pillar.",
+		"district": "Abyssal Trench",
+		"strata": [[1, 0, 1], [1, 1, 1], [0, 1, 0]],
+	},
+	"helix_fossil": {
+		"display_name": "Helix Fossil",
+		"species_id": "omanyte",
+		"era": "Jurassic",
+		"accent_color": Color("#c4c5ef"),
+		"lore_blurb": "The chambers hold grains of blue lighthouse sand. Omanyte rose through the water by filling each chamber with gas.",
+		"deposit": "lighthouse_marl",
+		"hint": "South of the lighthouse, by the market crates.",
+		"district": "Port Nautilus",
+		"strata": [[0, 1, 1], [1, 1, 1], [1, 1, 0]],
+	},
+	"dome_fossil": {
+		"display_name": "Dome Fossil",
+		"species_id": "kabuto",
+		"era": "Triassic",
+		"accent_color": Color("#e09b53"),
+		"lore_blurb": "The cast bears paired tracks. Each low tide, Kabuto followed the nursery shoals over the mud.",
+		"deposit": "nursery_mudbank",
+		"hint": "On the mudflat west of Rib Pier.",
+		"district": "Bellwick",
+		"strata": [[0, 1, 0], [1, 1, 1], [1, 0, 1]],
+	},
+	"old_amber": {
+		"display_name": "Old Amber",
+		"species_id": "aerodactyl",
+		"era": "Cretaceous",
+		"accent_color": Color("#ffac45"),
+		"lore_blurb": "A torn flight membrane sealed in resin. The same updrafts still lift gliders over the cliffs of Petros Peak.",
+		"deposit": "resin_bluff",
+		"hint": "On the ledge west of the sky gate.",
+		"district": "Petros Peak",
+		"strata": [[0, 1, 0], [1, 1, 1], [0, 1, 1]],
+	},
+	"root_fossil": {
+		"display_name": "Root Fossil",
+		"species_id": "lileep",
+		"era": "Triassic",
+		"accent_color": Color("#dc8dbf"),
+		"lore_blurb": "A root holdfast still grips an ancient reef. Fine grooves point toward the current that brought Lileep its food.",
+		"deposit": "reef_limestone",
+		"hint": "Search the west lip of the tidal pool.",
+		"district": "Coral Atoll",
+		"strata": [[1, 0, 1], [1, 1, 1], [0, 1, 0]],
+	},
+	"claw_fossil": {
+		"display_name": "Claw Fossil",
+		"species_id": "anorith",
+		"era": "Triassic",
+		"accent_color": Color("#89cec2"),
+		"lore_blurb": "Two jointed hooks lie in the silt beneath the stilts. Anorith used them to rake the bed of an inland sea.",
+		"deposit": "brackish_shale",
+		"hint": "By the angler on the western walk.",
+		"district": "Bogstilt",
+		"strata": [[0, 0, 1], [0, 1, 1], [1, 1, 0]],
+	},
+	"skull_fossil": {
+		"display_name": "Skull Fossil",
+		"species_id": "cranidos",
+		"era": "Cretaceous",
+		"accent_color": Color("#91b2eb"),
+		"lore_blurb": "A rounded brow with a healed fracture. Cracks like this one taught quarry crews which rock would split cleanly.",
+		"deposit": "quarry_caprock",
+		"hint": "At the southwest foot of the quarry gym.",
+		"district": "Ochre Town",
+		"strata": [[1, 1, 0], [1, 1, 1], [0, 1, 0]],
+	},
+	"armor_fossil": {
+		"display_name": "Armor Fossil",
+		"species_id": "shieldon",
+		"era": "Cretaceous",
+		"accent_color": Color("#c0bc87"),
+		"lore_blurb": "A fern frond is pressed into this shield. The herd sheltered its young in the deep shade of a floodplain forest.",
+		"deposit": "fernstone_cut",
+		"hint": "In the fern bed west of the gym.",
+		"district": "Fernhollow",
+		"strata": [[1, 1, 1], [1, 1, 1], [0, 1, 0]],
+	},
+	"jaw_fossil": {
+		"display_name": "Jaw Fossil",
+		"species_id": "tyrunt",
+		"era": "Cretaceous",
+		"accent_color": Color("#e48051"),
+		"lore_blurb": "Ash preserved a row of growing teeth. A bent copper survey pin in the rock nearby is a much more recent addition.",
+		"deposit": "cinder_bed",
+		"hint": "Beside the vent east of the hot springs.",
+		"district": "Kilnwick",
+		"strata": [[1, 0, 1], [1, 0, 1], [1, 1, 1]],
+	},
+	"sail_fossil": {
+		"display_name": "Sail Fossil",
+		"species_id": "amaura",
+		"era": "Cretaceous",
+		"accent_color": Color("#87ddff"),
+		"lore_blurb": "Ice carried this delicate sail down from the glacier. Under cold light, its ridges catch the colors of an aurora.",
+		"deposit": "glacier_moraine",
+		"hint": "At the south edge of the frozen pool.",
+		"district": "Whitecap Village",
+		"strata": [[0, 1, 1], [1, 1, 0], [1, 0, 0]],
+	},
 	"amber_claw_fossil": {
 		"display_name": "Amber Claw Fossil",
 		"species_id": "pyrodon",
@@ -19122,6 +19429,35 @@ func _authored_learnset(species_id: String) -> Array:
 	return []
 
 
+# Index the excavation supplement separately so existing collection numbers and rewards stay intact.
+const EXCAVATION_SPECIES := {
+	"glimray": {
+		"habitat": "Abyssal Trench - Lamp Fossil",
+		"blurb": "It flicks its bright tail against the seabed. Divers once mistook the trail of sparks for a line of runway lamps.",
+	},
+	"mantalume": {
+		"habitat": "Evolve Glimray at Lv. 30",
+		"blurb": "Its fin edges pulse in sequence. A whole school can guide a lost submarine home without surfacing.",
+	},
+	"cindlet": {
+		"habitat": "Basalt Isles - Kiln Fossil",
+		"blurb": "Each new ring on its shell records an eruption. The black seams glow when it sleeps.",
+	},
+	"kilncoil": {
+		"habitat": "Evolve Cindlet at Lv. 32",
+		"blurb": "It spins wet ash into a spiral furnace. Potters still search the isles for the blue glaze it leaves behind.",
+	},
+	"tuftalon": {
+		"habitat": "Stormcrest Highlands - Quill Fossil",
+		"blurb": "It hooks one claw into a crack before spreading its wings. Its first flight can last a whole afternoon.",
+	},
+	"galehook": {
+		"habitat": "Evolve Tuftalon at Lv. 34",
+		"blurb": "Hunters once followed the whistle of its long crest to shelter. It senses an avalanche before the snow moves.",
+	},
+}
+
+
 func get_basin_paleodex_catalog() -> Array[Dictionary]:
 	var combined: Array[Dictionary] = []
 	for native in PALEODEX_CATALOG:
@@ -19243,6 +19579,14 @@ func get_basin_paleodex_catalog() -> Array[Dictionary]:
 			"is_legendary": bool(mx_d.get("is_legendary", false)),
 			"is_mythical": bool(mx_d.get("is_mythical", false)),
 		})
+		next_dex += 1
+	for entry in combined:
+		next_dex = maxi(next_dex, int(entry.get("dex_no",0))+1)
+	for id in EXCAVATION_SPECIES:
+		var specimen := get_species_data(id).duplicate(true)
+		specimen.merge(EXCAVATION_SPECIES[id])
+		specimen.merge({"id":id, "name":specimen.display_name, "era_tag":SPECIES_ERA_MAP[id], "dex_no":next_dex})
+		combined.append(specimen)
 		next_dex += 1
 	return combined
 

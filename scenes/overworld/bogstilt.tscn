@@ -1,5 +1,6 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
+[ext_resource type="PackedScene" path="res://overworld/FossilDigSpot.tscn" id="deposit"]
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
@@ -48,6 +49,14 @@ z_index = -5
 y_sort_enabled = true
 z_index = 0
 texture_filter = 1
+
+[node name="BrackishShale" parent="YSortEntities" instance=ExtResource("deposit")]
+position = Vector2(224, 342)
+dig_spot_id = "dig_brackish_shale"
+fossil_item_id = "claw_fossil"
+use_underground_minigame = true
+dig_wall_site_id = "brackish_shale"
+is_repeatable_postgame = true
 
 [node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
 texture_filter = 1

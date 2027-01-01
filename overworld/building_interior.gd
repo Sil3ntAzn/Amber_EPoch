@@ -136,6 +136,8 @@ var pause_menu: OverworldPauseMenu = null
 var _void_backdrop: ColorRect = null
 var _room_visual: _InteriorRoomVisual = null
 var _exit_pad_visual: _ExitPadVisual = null
+const Gallery = preload("res://scripts/hd2d/window_gallery.gd")
+var gallery: Gallery
 var _boundary_walls: StaticBody2D = null
 var _floor_base: Color = Color(0.14, 0.17, 0.22)
 var _floor_alt: Color = Color(0.17, 0.21, 0.27)
@@ -158,6 +160,9 @@ func _ready() -> void:
 		GameState.set_riding_bicycle(false)
 
 	_resolve_preset_defaults()
+	var address := _resolve_active_building_id()
+	if interior_preset in ["med_bay","residence_workshop","tech_mart","battle_dojo"] and Gallery.LOTS.has(address):
+		gallery = Gallery.new(address, room_size)
 	_build_base_layers()
 	_build_perimeter_walls()
 	_build_exit_pad_and_spawn()
@@ -396,6 +401,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 		"poster_path": str(poster_info.get("path", "")),
 		"residence_theme": resolved_theme,
 		"residence_id": _resolve_active_building_id(),
+		"gallery": gallery,
 		"trial_id": _resolve_active_trial_id(),
 	}
 	var extra_sub := _get_extra_diorama_refs()
@@ -2478,6 +2484,14 @@ func _resolve_preset_defaults() -> void:
 
 
 func get_room_rect() -> Rect2:
+	var bounds := _main_room()
+	if gallery:
+		for p in gallery.edge:
+			bounds = bounds.expand(p)
+	return bounds
+
+
+func _main_room() -> Rect2:
 	return Rect2(-room_size * 0.5, room_size)
 
 
@@ -2529,16 +2543,20 @@ func _build_perimeter_walls() -> void:
 	for child in _boundary_walls.get_children():
 		child.queue_free()
 
-	var rect := get_room_rect()
+	var rect := _main_room()
 	var t := 16.0
 	var pad_half := exit_pad_width * 0.5
 
 	# North wall (solid across back wall fascia)
 	_add_wall_segment(_boundary_walls, Rect2(rect.position.x - t, rect.position.y - t, rect.size.x + t * 2.0, wall_thickness + t))
 	# West & East walls
-	_add_wall_segment(_boundary_walls, Rect2(rect.position.x - t, rect.position.y, t, rect.size.y + t))
-	_add_wall_segment(_boundary_walls, Rect2(rect.end.x, rect.position.y, t, rect.size.y + t))
-	# South wall flanking illuminated exit alcove
+	if gallery == null or gallery.side > 0:
+		_add_wall_segment(_boundary_walls, Rect2(rect.position.x - t, rect.position.y, t, rect.size.y + t))
+	if gallery == null or gallery.side < 0:
+		_add_wall_segment(_boundary_walls, Rect2(rect.end.x, rect.position.y, t, rect.size.y + t))
+	if gallery:
+		gallery.build_bounds(self, _boundary_walls)
+	# Lower wall and door
 	var side_w := maxf(8.0, (rect.size.x - exit_pad_width) * 0.5)
 	_add_wall_segment(_boundary_walls, Rect2(rect.position.x, rect.end.y, side_w, t))
 	_add_wall_segment(_boundary_walls, Rect2(pad_half, rect.end.y, side_w, t))
@@ -2556,7 +2574,7 @@ func _add_wall_segment(parent_body: StaticBody2D, bounds: Rect2) -> void:
 
 
 func _build_exit_pad_and_spawn() -> void:
-	var rect := get_room_rect()
+	var rect := _main_room()
 
 	exit_pad = get_node_or_null("ExitPad") as Area2D
 	if exit_pad == null:
@@ -2842,6 +2860,8 @@ func _populate_preset_contents() -> void:
 			_build_residence_workshop_preset(props_root)
 
 	# Mount unique scene-specific framed wall artwork (inspectable with [E]!) on the north wall
+	if gallery:
+		gallery.furnish(props_root, pixel_font)
 	_mount_contextual_wall_poster(props_root)
 	_connect_story_npc_dialogues(props_root)
 
@@ -2850,7 +2870,7 @@ func _mount_contextual_wall_poster(parent: Node2D) -> void:
 	if interior_preset == "trial_arena":
 		return
 	var info := get_active_wall_poster_info()
-	var rect := get_room_rect()
+	var rect := _main_room()
 	var frame := _WallPosterFrame.new()
 	frame.name = "ContextualWallPoster"
 	frame.poster_path = str(info.get("path", ""))

@@ -487,6 +487,27 @@ func _move_cursor_cell(dx: int, dy: int) -> void:
 # WALL GENERATION & 2D BOOLEAN MASK ROTATION
 # ==============================================================================
 
+## Regional walls draw one guaranteed specimen and ordinary supplies. Other
+## walls retain the existing treasure table and RNG sequence.
+static func specimen_for(site: String) -> Dictionary:
+	for key in GameState.FOSSIL_CATALOG:
+		var meta: Dictionary = GameState.FOSSIL_CATALOG[key]
+		if not meta.has("deposit") or meta.deposit != site:
+			continue
+		var accent: Color = meta.accent_color
+		return {
+			"item_id": key,
+			"name": meta.display_name,
+			"short_name": meta.display_name.trim_suffix(" Fossil"),
+			"category": "fossil",
+			"mask": meta.strata,
+			"color": accent,
+			"accent": accent.lightened(0.49),
+			"regional": true,
+		}
+	return {}
+
+
 func generate_wall(site_id: String = "amber_spine_pass", seed_val: int = 0) -> Dictionary:
 	wall_site_id = site_id.strip_edges().to_lower()
 	if wall_site_id.is_empty():
@@ -542,13 +563,21 @@ func generate_wall(site_id: String = "amber_spine_pass", seed_val: int = 0) -> D
 	var target_cnt := _rng.randi_range(2, 4)
 	var occupied: Dictionary = {}
 	var used_ids: Dictionary = {}
+	var local := specimen_for(wall_site_id)
 	var fossil_pool: Array[Dictionary] = []
+	var supplies: Array[Dictionary] = []
 	for entry in TREASURE_CATALOG:
 		if str(entry["category"]) == "fossil":
 			fossil_pool.append(entry)
+		else:
+			supplies.append(entry)
+	if not local.is_empty():
+		fossil_pool.assign([local])
 
 	for ti in range(target_cnt):
 		var base_pool: Array[Dictionary] = fossil_pool if ti == 0 else TREASURE_CATALOG
+		if ti > 0 and not local.is_empty():
+			base_pool = supplies
 		var pool: Array[Dictionary] = []
 		for cand in base_pool:
 			if not used_ids.has(str(cand["item_id"])):
@@ -612,7 +641,7 @@ func generate_wall(site_id: String = "amber_spine_pass", seed_val: int = 0) -> D
 			break
 
 		if not placed and ti == 0:
-			var fallback_mask := _rotate_mask(fossil_pool[0]["mask"] as Array, 0)
+			var fallback_mask := _rotate_mask(chosen["mask"] as Array, 0)
 			var fh := fallback_mask.size()
 			var fw := (fallback_mask[0] as Array).size()
 			var fcells: Array[Vector2i] = []
@@ -623,21 +652,23 @@ func generate_wall(site_id: String = "amber_spine_pass", seed_val: int = 0) -> D
 						fcells.append(Vector2i(1 + ox, 1 + oy))
 						(grid_layers[1 + oy] as Array)[1 + ox] = LAYER_SHALE
 			hidden_treasures.append({
-				"item_id": "amber_claw_fossil",
-				"name": "Raptor Claw Fossil",
-				"short_name": "Raptor Claw",
+				"item_id": chosen.item_id,
+				"name": chosen.name,
+				"short_name": chosen.short_name,
 				"category": "fossil",
-				"texture_file": "item_raptor_claw.png",
+				"texture_file": chosen.get("texture", ""),
 				"rect": Rect2i(1, 1, fw, fh),
 				"mask": fallback_mask,
 				"cells": fcells,
 				"rotation_steps": 0,
-				"color": Color(0.92, 0.68, 0.28),
-				"accent": Color(1.0, 0.92, 0.62),
+				"color": chosen.color,
+				"accent": chosen.accent,
 				"excavated": false,
 			})
 
 	# 3. Place 4–7 indestructible Layer 4 Obsidian / Iron Veins ONLY outside treasure rects
+	if not local.is_empty() and is_inside_tree() and not _item_textures.has(local.item_id):
+		_item_textures[local.item_id] = _build_fallback_item_texture(local)
 	var obsidian_cnt := _rng.randi_range(4, 7)
 	var placed_obs := 0
 	for _oa in range(60):
@@ -1114,7 +1145,11 @@ func _load_or_build_textures() -> void:
 
 	# 2. Buried loot items (checks exact res://assets/art/excavation/loot_*.png hot-swap names FIRST!)
 	_item_textures.clear()
-	for entry in TREASURE_CATALOG:
+	var entries := TREASURE_CATALOG.duplicate()
+	var local := specimen_for(wall_site_id)
+	if not local.is_empty():
+		entries.append(local)
+	for entry in entries:
 		var iid := str(entry["item_id"])
 		var candidates: Array[String] = []
 		var hot_name := str(entry.get("hot_swap_texture", "")).strip_edges()
@@ -1313,6 +1348,88 @@ static func _build_fallback_dust_puff_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+# Four pixels of the engraving occupy one excavation cell. The survey
+# markers use the same drawing, so a find can be recognised before digging.
+const IMPRESSIONS := {
+	"frond_fossil": [
+		"....*###*...", "...*####*...", "..*+##+##*..", ".*#+###+#*..",
+		".##++#*##...", ".+##*###+...", "..+###*.....", "...+##......",
+		"....##......", ".....##.....", "......##....", "............"],
+	"lace_fossil": [
+		"............", ".........**.", ".***....*##.", "*##**..*#+#.",
+		"#++##*##+#+.", "+##++###++..", "..+##*##*...", ".+##+#*##*..",
+		".###++#*##..", ".++...##++..", ".......+....", "............"],
+	"scale_fossil": [
+		".....*......", "...*###*....", "..*#++##*...", ".*#*###*#*..",
+		"*#*#+++##**.", "##+#####*##.", ".#+#+++##*..", ".+#######+..",
+		"..+#####+...", "...+###+....", ".....+......", "............"],
+	"quill_fossil": [
+		"........**..", "......*###..", "....*####*..", "...*##+##*..",
+		"..###*###...", "..##+###*...", ".##+####....", ".#*###......",
+		".+##........", ".*#.........", "#...........", "............"],
+	"kiln_fossil": [
+		"....*#**....", "...*####*...", "..*#+++##*..", ".###*##+##..",
+		".##+#+#*##..", ".##+#++*##..", ".##+####+#..", ".##*++++#+..",
+		".+######+...", ".##+##+#....", ".##+##......", "..+........."],
+	"lamp_fossil": [
+		"............", "....**......", ".*..##..**..", ".##*##*##*..",
+		".########*..", "..#++++#*...", "...####*....", "....++###...",
+		".......##...", "........##*.", "........*##.", ".........*.."],
+	"helix_fossil": [
+		".....****...", "....*####*..", "....##++##*.", "....++++###.",
+		"..***##+###.", ".*######+##.", "*##++*##+##.", "##+*#+##+#..",
+		"##+##+##....", "+##++###....", ".+####+.....", "..++++......"],
+	"dome_fossil": [
+		".....**.....", "....*##*....", "....*###....", "....####....",
+		"..**####**..", ".*###++###*.", "*##+####+##*", "###++++++###",
+		"###+....+###", "##+......+##", "+#........#+", "+..........+"],
+	"old_amber": [
+		"......*.....", ".....*#*....", "....*###....", "....*###....",
+		"..**###*#*..", ".*###+##*#*.", "*##++#+###*.", "+###+#++##+.",
+		"....##+###+.", "....+####+..", ".....+##+...", "......++...."],
+	"root_fossil": [
+		".**......**.", ".##......##.", "..##....##..", "..##....##..",
+		"..*#*..*#*..", "...*####*...", "..##+##+##..", ".##..##..##.",
+		"....*##.....", "....##+.....", ".....##.....", "......+....."],
+	"claw_fossil": [
+		"..........*.", ".........*#.", "........*##.", "........##+.",
+		"......**##..", ".....*###+..", "....*###+#..", "....###+....",
+		"..**###+....", ".*####+.....", "*##++.......", "++.........."],
+	"skull_fossil": [
+		"..****......", ".*####*.....", "*######*....", "####+###....",
+		"##++#+##**..", "##+..+####*.", ".##++#+###+.", "..++++#++#+.",
+		"....###.....", "....#++#....", ".....##+....", "......+....."],
+	"armor_fossil": [
+		"..**....**..", ".*###**###*.", "*####++####*", "##+######+##",
+		"##+#*##*#+##", "##++####++##", ".##+#++#+##.", "..+######+..",
+		"....####....", "....+##+....", ".....##.....", ".....++....."],
+	"jaw_fossil": [
+		".*........*.", ".##......##.", ".##*....*##.", ".##+....+##.",
+		".##......##.", ".##*....*##.", ".##+....+##.", ".+#......#+.",
+		"..##*..*##..", "..+##**##+..", "...+####+...", "....++++...."],
+	"sail_fossil": [
+		"........***.", "......**##+.", ".....*##+...", "....*##+....",
+		"..**##+.....", ".*##+##.....", "*##+..#+....", "##+....+....",
+		"###+........", "+##.........", ".##.........", ".+.........."],
+}
+
+static func _engrave(img: Image, key: String, body: Color, tip: Color) -> void:
+	var drawing: Array = IMPRESSIONS[key]
+	for y in drawing.size():
+		var row: String = drawing[y]
+		for x in row.length():
+			if row[x] == ".":
+				continue
+			var ink := body
+			if row[x] == "*":
+				ink = tip
+			elif row[x] == "+":
+				ink = body.darkened(0.43)
+			var start := Vector2i(x, y) * 4
+			img.fill_rect(Rect2i(start, Vector2i(4, 4)), ink)
+			img.fill_rect(Rect2i(start, Vector2i(4, 1)), ink.lightened(0.17))
+
+
 static func _build_fallback_item_texture(entry: Dictionary) -> ImageTexture:
 	## Detailed procedural pixel-art fossil & relic silhouettes matching exact multi-cell masks!
 	var mask: Array = entry["mask"] as Array
@@ -1327,7 +1444,9 @@ static func _build_fallback_item_texture(entry: Dictionary) -> ImageTexture:
 	var acc_c: Color = entry.get("accent", Color(1.0, 0.92, 0.62)) as Color
 	var sh_c := base_c.darkened(0.38)
 
-	if iid == "amber_claw_fossil" and w == 32 and h == 48:
+	if IMPRESSIONS.has(iid):
+		_engrave(img, iid, base_c, acc_c)
+	elif iid == "amber_claw_fossil" and w == 32 and h == 48:
 		for step in range(140):
 			var t := float(step) / 140.0
 			var cx := (8.5 - sin((t / 0.55) * PI) * 2.4) if t < 0.55 else (8.5 + ((t - 0.55) / 0.45) * 17.0)
@@ -2190,6 +2309,13 @@ func _show_haul_summary_modal() -> void:
 	var title_font := _get_title_font()
 	var body_font := _get_body_font()
 	var shown_rows := 0
+	var local := specimen_for(wall_site_id)
+	if not local.is_empty():
+		if local.item_id in excavated_loot:
+			sub.text = "%s secured! Visit the Revival Matrix in Basalt Haven." % local.name
+		else:
+			sub.text = "%s still buried. Return to this vein to try again." % local.name
+
 	if excavated_loot.is_empty():
 		var empty_lbl := Label.new()
 		empty_lbl.text = "No specimens fully unearthed this dig."

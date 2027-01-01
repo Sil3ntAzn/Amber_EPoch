@@ -84,6 +84,13 @@ var _banner_hint_pulse_t: float = 0.0
 var _hovered_starter_id: String = ""
 
 
+const BRANCH_EXITS := {
+	"basalt_valencius_lab":"res://scenes/overworld/basalt_haven.tscn",
+	"fernhollow_ginkgo_lab":"res://scenes/overworld/fernhollow.tscn",
+	"cycad_fuse_crucible_lab":"res://scenes/overworld/cycad_spire.tscn",
+}
+
+
 func _ready() -> void:
 	interior_preset = "custom"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
@@ -102,16 +109,17 @@ func _ready() -> void:
 	if escorted_to_table or post_rescue_return:
 		GameState.pending_warp_spawn_id = ""
 
-	super._ready()
-	# A blackout in a gym or crypt can leave its exit bookmarked. This lab
-	# only has one exterior, so never send a recovered party to a different town.
-	if GameState != null and GameState.last_building_exit.get("scene_path", "") != "res://scenes/overworld/basalt_haven.tscn":
+	# Validate both halves of the bookmark before choosing exhibits or saving.
+	# A blackout in an unrelated interior still recovers at the original lab.
+	var origin := _resolve_active_building_id()
+	if not BRANCH_EXITS.has(origin) or GameState.last_building_exit.get("scene_path", "") != BRANCH_EXITS[origin]:
 		GameState.set_last_building_exit(
 			"res://scenes/overworld/basalt_haven.tscn",
 			Vector2(352.0, 240.0),
 			Vector2.DOWN,
 			"basalt_valencius_lab"
 		)
+	super._ready()
 	_build_lab_dialogue_banner()
 	_sync_pedestal_and_rival_states()
 	var needs_post_rescue_ceremony: bool = (
@@ -200,6 +208,7 @@ func _setup_hd2d_lab_diorama() -> void:
 		"pedestals": pedestals,
 		"assistants": lab_assistants,
 		"lab_ref": self,
+		"residence_id": _resolve_active_building_id(),
 	})
 
 
@@ -215,6 +224,7 @@ func _populate_preset_contents() -> void:
 
 	# 0. Solid 2-Story Split-Level Architecture Colliders (Balcony Railings, Stair Walls, Aquarium Glass & 2F Shelves)
 	_build_split_level_colliders(props_root)
+	preload("res://scripts/hd2d/branch_exhibits.gd").place(props_root, _resolve_active_building_id(), pixel_font)
 
 	# 1. Center-Wall Panoramic Prehistoric Marine Bio-Tank Interactive Glass Panels (1F north wall below 2F gallery!)
 	for aq_x in [-56.0, 0.0, 56.0]:

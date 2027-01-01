@@ -59,6 +59,12 @@ func check():
 		await visit(id, "res://overworld/interiors/tech_mart_interior.tscn")
 	for id in Services.DOJOS:
 		await visit(id, "res://overworld/interiors/battle_dojo_interior.tscn")
+	for id in ["basalt_valencius_lab", "fernhollow_ginkgo_lab", "cycad_fuse_crucible_lab"]:
+		await visit(id,"res://overworld/valencius_lab_interior.tscn",true,false)
+	for id in ["epoch_citadel_grand_hub","worldhearth_geyserwind_hall"]:
+		await visit(id,"res://overworld/epoch_citadel_hub.tscn",true,false)
+	for id in ["rimwatch_battle_tower", "drakeperch_apex_colosseum"]:
+		await visit(id,"res://scenes/interiors/ApexBattleColosseum.tscn",true,false)
 	for folder in ["sanctuaries", "chambers"]:
 		for file in DirAccess.get_files_at("res://overworld/"+folder):
 			if file.ends_with(".tscn"):
@@ -67,16 +73,39 @@ func check():
 	get_tree().quit(1 if errors else 0)
 
 
-func visit(id, sc, has_door = true):
+var galleries := {}
+func visit(id, sc, has_door = true, needs_gallery = true):
 	GameState.clear_last_building_exit()
+	var outside = ValenciusLabInterior.BRANCH_EXITS.get(id, "res://scenes/overworld/fernhollow.tscn")
 	if has_door:
-		GameState.set_last_building_exit("res://scenes/overworld/fernhollow.tscn", Vector2(220, 210), Vector2.DOWN, id, false)
+		GameState.set_last_building_exit(outside, Vector2(220, 210), Vector2.DOWN, id, false)
 	var s = load(sc).instantiate()
 	add_child(s)
 	for i in 3:
 		await get_tree().process_frame
 	await get_tree().physics_frame
+	if has_door and needs_gallery:
+		if not s.gallery:
+			fail(id+" lacks a gallery")
+		else:
+			var boundary = str(s.gallery.edge)
+			if galleries.has(boundary):fail(id+" same shell as "+galleries[boundary])
+			galleries[boundary] = id
+			var note = s.find_child("WindowExhibit",true,false)
+			if note == null or note.resolve_next_line()!=s.gallery.lot[5]:fail(id+" missing exhibit text")
+			if not ResourceLoader.exists("res://assets/sprites/furniture_hd2d/"+s.gallery.lot[4]+".png"):fail(id+" missing exhibit art")
+	if not needs_gallery:
+		var expected = preload("res://scripts/hd2d/branch_exhibits.gd").CASES.get(id,[]).size()
+		if s.find_children("BranchExhibit*", "Node2D", true, false).size() != expected:
+			fail(id+" incorrect exhibit count")
 	check_room(s, id)
+	if s is ValenciusLabInterior:
+		var destination = {}
+		s.exit_triggered.connect(func(data): destination.merge(data), CONNECT_ONE_SHOT)
+		s.trigger_exit(s.player,false)
+		if destination.get("scene_path")!=outside or destination.get("building_id")!=id or destination.get("exit_pos")!=Vector2(220,210):
+			fail("incorrect lab exit "+id)
+		if s.hd2d_stage._residence_id!=id:fail("incorrect gallery "+id)
 	s.queue_free()
 	for i in 3:
 		await get_tree().process_frame
@@ -86,6 +115,7 @@ func visit(id, sc, has_door = true):
 # from reachable positions. Check the exact landing point after resting as well.
 func check_room(s, id):
 	var p = s.player
+	var entry = s.entry_spawn.global_position if s is BuildingInterior else p.global_position
 	var b = s.get_room_rect().grow(-5.5)
 	var q = PhysicsShapeQueryParameters2D.new()
 	var shape = RectangleShape2D.new()
@@ -111,8 +141,8 @@ func check_room(s, id):
 				pedestal_targets += 1
 		if pedestal_targets != 1 or not targets.has(s.static_interactable):
 			fail(id+" needs one active encounter target at the pedestal")
-	offsets["Door"] = s.entry_spawn.global_position
-	var todo = [s.entry_spawn.global_position]
+	offsets["Door"] = entry
+	var todo = [entry]
 	var visited = {}
 	var reached = {}
 	var next_idx = 0
@@ -143,4 +173,4 @@ func check_room(s, id):
 	for key in offsets:
 		fail(str(id, " blocked ", key, " ", offsets[key]))
 	actions += reached.size()
-	p.global_position = s.entry_spawn.global_position
+	p.global_position = entry

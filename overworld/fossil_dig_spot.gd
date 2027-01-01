@@ -10,7 +10,7 @@ extends StaticBody2D
 signal fossil_excavated(dig_spot_id: String, fossil_item_id: String)
 
 @export var dig_spot_id: String = ""
-@export_enum("amber_claw_fossil", "basalt_crest_fossil", "storm_wing_fossil", "tectonic_plate_fossil") var fossil_item_id: String = "amber_claw_fossil"
+@export var fossil_item_id: String = "amber_claw_fossil"
 @export var is_repeatable_postgame: bool = false
 @export var is_preserve_vein: bool = false
 @export var use_underground_minigame: bool = false
@@ -104,6 +104,12 @@ func interact(_player: OverworldPlayer = null) -> void:
 				_player.set_movement_locked(false)
 		, CONNECT_ONE_SHOT)
 		dig_ui.dig_completed.connect(func(outcome: String, loot: Array[String]) -> void:
+			var regional := not FossilExcavation.specimen_for(dig_wall_site_id).is_empty()
+			if regional and fossil_item_id not in loot:
+				# Leaving with just a shard must never spend the local specimen.
+				if auto_save_on_dig and not loot.is_empty():
+					GameState.save_game()
+				return
 			if outcome == "exited_early" and loot.is_empty():
 				return
 			_excavated_this_visit = true
@@ -115,7 +121,7 @@ func interact(_player: OverworldPlayer = null) -> void:
 				GameState.collected_pickups[dig_spot_id.strip_edges().to_lower()] = true
 			if auto_save_on_dig:
 				GameState.save_game()
-			var first_id: String = loot[0] if not loot.is_empty() else fossil_item_id
+			var first_id: String = fossil_item_id if regional or loot.is_empty() else loot[0]
 			fossil_excavated.emit(dig_spot_id, first_id)
 			refresh_spot_state()
 		, CONNECT_ONE_SHOT)

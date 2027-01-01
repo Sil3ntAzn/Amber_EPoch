@@ -566,6 +566,7 @@ static func _build_bogstilt_apricorn_workshop(stage: Node3D, anims: Array[Dictio
 # ==============================================================================
 
 static func _build_apex_battle_colosseum(stage: Node3D, anims: Array[Dictionary]) -> void:
+	var layout := preload("res://scripts/hd2d/frontier_plan.gd").lobby()
 	var pal := _palette()
 	_build_warm_room_shell(stage, 12.0, 8.0, 4.10, pal, pal["slate_tile"], pal["sandstone"], true, [-1.72, 1.72], "res://assets/interiors/lab_sunset_window.png")
 
@@ -578,24 +579,30 @@ static func _build_apex_battle_colosseum(stage: Node3D, anims: Array[Dictionary]
 	anims.append({ "kind": "pulse_emissive", "mat": crown_gem.material_override, "base": 0.58, "amp": 0.18, "speed": 3.0, "phase": 0.0 })
 	# Crimson grand carpets leading from south entrance to north desks
 	_add_woven_rug(stage, Vector3(0.0, 0.01, 2.25), Vector2(1.22, 2.95), pal, "crimson")
-	_add_woven_rug(stage, Vector3(0.0, 0.01, -1.25), Vector2(8.4, 0.85), pal, "crimson")
+	if layout.camp:
+		for x: float in [-3.47,3.47]:
+			_add_woven_rug(stage, Vector3(x,0.014,0.99),Vector2(1.75,2.85),pal,"teal")
+		for x: float in [-4.63,4.63]:
+			HD2DFurnitureKit.make_hd2d_prop_sprite(stage,"dojo_weapon_rack.png",Vector3(x,0,-2.74),1.8,1.76)
+	else:
+		_add_woven_rug(stage, Vector3(0.0, 0.01, -1.25), Vector2(8.4, 0.85), pal, "crimson")
 
 	# Three Grand Carved Oak & Brass Service Desks along North Gallery
-	_add_oak_counter(stage, _m(Vector2(-108, -46)), Vector3(2.05, 0.84, 0.56), pal, Color("#FFBE3B"))
-	_add_oak_counter(stage, _m(Vector2(0, -56)), Vector3(2.30, 0.88, 0.58), pal, Color("#E6484E"))
-	_add_oak_counter(stage, _m(Vector2(108, -46)), Vector3(2.05, 0.84, 0.56), pal, Color("#48CAE4"))
+	_add_oak_counter(stage, _m(layout.tower), Vector3(2.05, 0.84, 0.56), pal, Color("#FFBE3B"))
+	_add_oak_counter(stage, _m(layout.cup), Vector3(2.30, 0.88, 0.58), pal, Color("#E6484E"))
+	_add_oak_counter(stage, _m(layout.dojo), Vector3(2.05, 0.84, 0.56), pal, Color("#48CAE4"))
 
 	# Honor Banners & Arena Plaques behind the 3 desks + Streak Leaderboard Plaque (-162, -52)
 	_add_framed_art(stage, Vector3(-3.38, 2.55, -3.86), Vector2(1.06, 0.74), "res://assets/interiors/guild_arena_plaque.png", pal)
 	_add_framed_art(stage, Vector3(0.0, 2.68, -3.86), Vector2(1.16, 0.82), "res://assets/interiors/dojo_honor_banner.png", pal)
 	_add_framed_art(stage, Vector3(3.38, 2.55, -3.86), Vector2(1.06, 0.74), "res://assets/interiors/dojo_wall_emblem.png", pal)
 	# Leaderboard Plaque stand (-162, -52)
-	var lb_p := _m(Vector2(-162, -52))
+	var lb_p := _m(layout.plaque)
 	HD2DEnvironment.add_box(stage, Vector3(0.74, 1.32, 0.24), lb_p + Vector3(0.0, 0.66, 0.0), pal["walnut"])
 	HD2DEnvironment.add_quad_screen(stage, Vector2(0.58, 0.78), lb_p + Vector3(0.0, 0.88, 0.13), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/guild_crest_plaque.png"))
 
 	# West Alcove: Quick-Heal Amber Basin (-142, 44) — carved masonry pool with rippling water & central amber crystal!
-	var hb_p := _m(Vector2(-142, 44))
+	var hb_p := _m(layout.basin)
 	_add_cyl(stage, 0.66, 0.74, 0.68, 16, hb_p + Vector3(0.0, 0.34, 0.0), pal["masonry"])
 	_add_cyl(stage, 0.70, 0.68, 0.10, 16, hb_p + Vector3(0.0, 0.70, 0.0), pal["brass"])
 	var basin_inner := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/water_bw2.png", Color("#E89A28"), Vector3(1.8, 1.8, 1.0), 0.24, false)
@@ -609,10 +616,10 @@ static func _build_apex_battle_colosseum(stage: Node3D, anims: Array[Dictionary]
 	anims.append({ "kind": "bob_node", "node": basin_core, "base_y": 0.75, "amp": 0.025, "speed": 2.8, "phase": 0.5 })
 
 	# East Alcove: AmberBox PC Terminal (142, 44)
-	_add_pc_terminal(stage, _m(Vector2(142, 44)), pal, anims)
+	_add_pc_terminal(stage, _m(layout.pc), pal, anims)
 
 	# Four Carved Stone Braziers, Side-Wall Framed Colosseum Murals, Brass Sconces & Corner Potted Ferns
-	for bp: Vector2 in [Vector2(-84, -4), Vector2(84, -4), Vector2(-84, 72), Vector2(84, 72)]:
+	for bp: Vector2 in layout.lamps:
 		stage.add_child(HD2DEnvironment.build_3d_stone_brazier(_m(bp), 0.94, true))
 	_add_framed_art(stage, Vector3(-5.84, 2.25, -0.95), Vector2(1.18, 0.84), "res://assets/interiors/dojo_honor_banner.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(-5.84, 2.25, 1.45), Vector2(1.18, 0.84), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)

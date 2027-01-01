@@ -103,6 +103,7 @@ static func build_building_3d(
 
 	# Grounded soft architectural contact shadow framing the full foundation base
 	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.012, 0.08), Vector2(fw_m + 1.15, fd_m + 1.05), 0.44)
+	add_gallery_front(root, b, fw_m, fd_m)
 	_bake_static_meshes(root, anim_registry)
 	return root
 
@@ -2067,6 +2068,11 @@ static func _build_cottage_or_house(ctx: Dictionary, kind: String) -> void:
 		roof_col = Color("#8E5434")
 		wall_col = Color("#DECDB2")
 
+	var lots = preload("res://scripts/hd2d/window_gallery.gd").LOTS
+	if lots.has(bid):
+		wing_side = signf(lots[bid][0])
+		dormer_side = -wing_side
+		chimney_side = wing_side
 	var stone := _mat(TEX_CARVED_MASONRY, Color("#5A5650"), Vector3(2.2, 1.4, 1.0), 0.90)
 	var wall := _mat(TEX_TIMBER_STUCCO, wall_col.lightened(0.10), Vector3(2.0, 1.15, 1.0), 0.88)
 	var use_slate := (roof_col.b > roof_col.r * 1.15)
@@ -2547,3 +2553,154 @@ static func update_animations(anim_registry: Dictionary, anim_t: float, delta: f
 		if is_instance_valid(wmat):
 			var base_a := float(we.get("base_a", 0.65))
 			wmat.albedo_color.a = base_a * sin(cyc * PI)
+
+
+## Continue the side room out to the street. Keep the main door and its approach clear.
+static func add_gallery_front(root: Node3D, b: OverworldBuilding, fw: float, fd: float) -> void:
+	const Gallery = preload("res://scripts/hd2d/window_gallery.gd")
+	if HALL_FRONTAGES.has(b.building_id):
+		_hall_front(root,b.building_id)
+		return
+	if not Gallery.LOTS.has(b.building_id):
+		return
+	var plan: Array = Gallery.LOTS[b.building_id]
+	var side := signf(plan[0])
+	var style: String = plan[3]
+	var w := minf(0.34*fw,0.49+absf(plan[0])*0.013)
+	var depth := 0.72 + float(plan[1])*0.01
+	var h := 1.92 + float(plan[2])*0.025
+	var col := Color(Gallery.TINT[style])
+	var stone := _mat(TEX_CARVED_MASONRY, Color("#908479"), Vector3(1.4,1.4,1.0))
+	var roof := _mat(TEX_SLATE_ROOF, col.lightened(0.1))
+	var trim := _wood_mat(Color("#56352a"))
+	var frame := _wood_mat(col.darkened(0.30))
+	var brass := _mat(TEX_STONE_RUIN, Color("#da9f54"), Vector3.ONE,0.42,0.34)
+	var glass := _mat("res://assets/props/window_golden_pane.png",Color("#fbca86"),Vector3.ONE,0.56,0,false)
+	if style == "relay":
+		glass = _emissive_mat(Color("#62dfef"),0.68)
+		trim = _mat(TEX_STONE_RUIN,Color("#253550"))
+	var x := side * (0.43 * fw - 0.16)
+	var z := fd * 0.42 - 0.19
+	var front := z + depth*0.5
+	root.set_meta("gallery_front", [x,w,h,depth,style])
+	_add_box(root,Vector3(w,0.62,depth),Vector3(x,0.31,z),stone)
+	_add_box(root,Vector3(w,h-0.62,depth),Vector3(x,(h+0.62)*0.5,z),frame)
+	for y in [0.25,0.65,h-0.22,h]:
+		_add_box(root,Vector3(w+0.15,0.1,depth+0.12),Vector3(x,y,z),trim)
+		_add_box(root,Vector3(w+0.17,0.035,depth+0.14),Vector3(x,y+0.056,z),brass)
+	var cols := 3 if w>1.44 else 2
+	for i in cols:
+		var mid := x + ((float(i)+0.5)/cols-0.5)*w
+		_add_box(root,Vector3(w/cols-0.095,h-1.09,0.046),Vector3(mid,h*0.5+0.24,front+0.018),glass,false)
+	for i in [-1,1]:
+		_add_box(root,Vector3(0.13,h,0.18),Vector3(x+i*(w*0.5-0.05),h*0.5,front),trim)
+	_add_box(root,Vector3(w,0.074,0.08),Vector3(x,h-0.67,front+0.059),trim)
+	if style in ["beacon","crown"]:
+		for i in cols:
+			var cx := x+((i+0.5)/cols-0.5)*w
+			_add_box(root,Vector3(0.20,0.20,0.078),Vector3(cx,1.24,front+0.06),frame,false,Vector3(0,0,45))
+	elif style in ["kiln","relay"]:
+		for i in 3:
+			_add_box(root,Vector3(w,0.14,0.11),Vector3(x,0.87+i*0.21,front+0.06),frame)
+	elif style=="sail":
+		for i: int in [-1,1]:
+			_add_box(root,Vector3(w*0.55,0.075,0.12),Vector3(x+i*w*0.22,1.03,front+0.07),trim,true,Vector3(0,0,-i*30))
+	_add_box(root,Vector3(0.043,h-1.12,depth*0.64),Vector3(x+side*w*0.5,h*0.5+0.25,z+0.12),glass,false)
+	var cap := Vector3(x,h,z)
+	match style:
+		"kiln":
+			_add_box(root,Vector3(w+0.24,0.24,depth+0.25),cap+Vector3.UP*0.12,roof)
+			for i: int in [-1,1]:
+				var stack := cap+Vector3(i*w*0.235,0,0)
+				var length := 1.08 + 0.3 * i * side
+				_add_cyl(root,0.135,0.27,length,8,stack+Vector3.UP*(length*0.5),stone)
+				for dy in [-0.2,0.0]:
+					_add_cyl(root,0.206,0.21,0.105,8,stack+Vector3.UP*(length+dy),brass)
+				_add_cyl(root,0.12,0.12,0.035,8,stack+Vector3.UP*(length+0.05),trim)
+		"crown", "beacon":
+			var r := w*0.52
+			if style == "beacon":
+				_add_cyl(root,r,r*0.96,0.18,8,cap+Vector3.UP*0.1,brass)
+				_add_cyl(root,r*0.70,r*0.72,0.8,8,cap+Vector3.UP*0.52,_emissive_mat(Color("#ffb947"),0.76))
+				for i in 8:
+					_add_box(root,Vector3(0.07,0.82,0.07),cap+Vector3.UP*0.54+Vector3.RIGHT.rotated(Vector3.UP,i*PI/4)*r*0.72,trim)
+				cap.y += 0.95
+			var spire := 1.68 if style=="crown" else 0.72
+			_add_cyl(root,0.07,r+0.24,spire,8,cap+Vector3.UP*spire*0.5,roof)
+			_add_cyl(root,r+0.25,r+0.26,0.074,8,cap,brass)
+			_add_cyl(root,0.016,0.085,0.41,8,cap+Vector3.UP*(spire+0.17),brass)
+		"relay":
+			_add_box(root,Vector3(w+0.18,0.21,depth+0.15),cap+Vector3.UP*0.12,trim)
+			for i in 4:
+				var fin := cap+Vector3((i-1.5)*0.24*w,0,0.1)
+				var rise := 0.57 + 0.23*(i if side>0 else 3-i)
+				_add_box(root,Vector3(0.16,rise,0.5),fin+Vector3.UP*rise*0.5,frame)
+				_add_box(root,Vector3(0.09,rise*0.72,0.05),fin+Vector3(0,rise*0.62,0.26),glass,false)
+				_add_box(root,Vector3(0.22,0.08,0.56),fin+Vector3.UP*rise,brass)
+		"garden", "sail":
+			var pitch := 0.53 if style == "garden" else 0.28
+			for i: int in [-1,1]:
+				var seg := cap+Vector3(i*(w*0.25+0.07),tan(pitch)*(w*0.25+0.07),0)
+				_add_box(root,Vector3((w*0.5+0.28)/cos(pitch),0.15,depth+0.37),seg,roof,true,Vector3(0,0,-i*rad_to_deg(pitch)))
+				_add_box(root,Vector3((w*0.5+0.28)/cos(pitch),0.07,0.08),seg+Vector3(0,0,depth*0.5+0.2),brass,true,Vector3(0,0,-i*rad_to_deg(pitch)))
+			if style == "garden":
+				_add_box(root,Vector3(w*0.96,0.18,0.33),Vector3(x,0.78,front+0.16),trim)
+				for i in 9:
+					var bloom := Vector3(x+(i-4)*w*0.094,0.93+0.065*sin(i*2.2),front+0.21)
+					_add_cyl(root,0.12,0.085,0.2,6,bloom,roof)
+					if i%2==0:
+						_add_cyl(root,0.083,0.07,0.13,6,bloom+Vector3.UP*0.115,brass)
+			else:
+				_add_cyl(root,0.036,0.06,1.35,8,cap+Vector3.UP*0.68,trim)
+				for i in 5:
+					_add_box(root,Vector3(0.14,0.45-0.068*i,0.052),cap+Vector3(side*(0.08+0.13*i),1.08,0.07*sin(i)),roof if i!=1 else brass)
+
+
+const HALL_FRONTAGES = preload("res://scripts/hd2d/frontier_plan.gd").HALL_FRONTAGES
+
+static func _hall_front(root: Node3D, id: String) -> void:
+	var plan: Array = HALL_FRONTAGES[id]
+	var tone := Color(plan[0])
+	var kind: String = plan[2]
+	var rail := _wood_mat(Color("#523631"))
+	var cap := _mat(TEX_SLATE_ROOF,tone)
+	var gold := _mat(TEX_STONE_RUIN,Color("#ffcf70"),Vector3.ONE,0.39,0.38)
+	var lamp := _emissive_mat(tone.lightened(0.35),0.82)
+	for side: float in [-1.0,1.0]:
+		var base := Vector3(side*1.35,0,1.89)
+		_add_cyl(root,0.2,0.25,0.53,8,base+Vector3.UP*0.27,rail)
+		_add_cyl(root,0.135,0.17,1.82,8,base+Vector3.UP*1.37,cap)
+		for y in [0.56,1.72,2.16]:
+			_add_cyl(root,0.206,0.206,0.088,8,base+Vector3.UP*y,gold)
+		var ledge := base+Vector3.UP*2.3
+		if kind in ["relay","spire","keep"]:
+			var peak := 1.23 if kind == "spire" else 0.84
+			_add_cyl(root,0.06,0.34,peak,6,ledge+Vector3.UP*peak*0.5,cap if kind=="keep" else lamp)
+			if kind=="relay":
+				for y in [0.24,0.48,0.72]:
+					_add_cyl(root,0.31,0.31,0.086,10,ledge+Vector3.UP*y,gold)
+			elif kind=="spire":
+				_add_cyl(root,0.02,0.17,0.84,5,ledge+Vector3.RIGHT*side*0.33+Vector3.UP*0.35,lamp)
+		elif kind in ["arbor","nest","court"]:
+			HD2DFurnitureKit.make_hd2d_prop_sprite(root,"potted_cycad_fern.png" if kind!="arbor" else "potted_monstera_celadon.png",base+Vector3(side*0.38,0.12,0.23),1.02,1.41)
+		else:
+			_add_cyl(root,0.18,0.14,0.46,8,base+Vector3(0,1.42,0.19),lamp)
+	_add_box(root,Vector3(3.3,0.21,0.68),Vector3(0,2.22,1.78),rail)
+	var center := Vector3(0,2.36,1.97)
+	for i in 13:
+		var x := (i-6)*0.258
+		var u := absf(x/1.55)
+		var height := 0.22
+		match kind:
+			"wave":height += sin(x*3.6)*0.18
+			"bell","nest":height += 0.52*sqrt(maxf(0,1-u*u))
+			"arbor","spire":height += (1.0-u)*0.80
+			"keep":height += 0.19 if i%2==0 else 0.0
+			"court":height += 0.15 if u<0.65 else 0.0
+			"relay":height += (i%3)*0.10
+		var foot := center+Vector3.RIGHT*x
+		_add_box(root,Vector3(0.263,height+0.06,0.8),foot+Vector3.UP*height*0.5,cap)
+		_add_box(root,Vector3(0.269,0.053,0.89),foot+Vector3.UP*height,gold)
+	_add_cyl(root,0.48,0.48,0.12,24,center+Vector3(0,0.10,0.45),gold,true,Vector3(90,0,0))
+	_add_cyl(root,0.41,0.41,0.13,24,center+Vector3(0,0.10,0.48),rail,true,Vector3(90,0,0))
+	HD2DFurnitureKit.make_hd2d_wall_prop(root,plan[1]+".png",center+Vector3(0,0.1,0.58),0.61,0.0,"GuildSeal")

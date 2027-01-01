@@ -1,5 +1,6 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
+[ext_resource type="PackedScene" path="res://overworld/FossilDigSpot.tscn" id="deposit"]
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberHollow.tscn" id="amber_hollow"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -52,6 +53,14 @@ z_index = -5
 [node name="YSortEntities" type="Node2D" parent="."]
 y_sort_enabled = true
 texture_filter = 1
+
+[node name="LagoonResin" parent="YSortEntities" instance=ExtResource("deposit")]
+position = Vector2(528, 288)
+dig_spot_id = "dig_lagoon_resin"
+fossil_item_id = "lace_fossil"
+use_underground_minigame = true
+dig_wall_site_id = "lagoon_resin"
+is_repeatable_postgame = true
 
 [node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
 texture_filter = 1

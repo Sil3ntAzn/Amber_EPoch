@@ -1,5 +1,6 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
+[ext_resource type="PackedScene" path="res://overworld/FossilDigSpot.tscn" id="deposit"]
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
@@ -53,6 +54,14 @@ z_index = -5
 [node name="YSortEntities" type="Node2D" parent="."]
 y_sort_enabled = true
 texture_filter = 1
+
+[node name="WindcutSlate" parent="YSortEntities" instance=ExtResource("deposit")]
+position = Vector2(160, 224)
+dig_spot_id = "dig_windcut_slate"
+fossil_item_id = "quill_fossil"
+use_underground_minigame = true
+dig_wall_site_id = "windcut_slate"
+is_repeatable_postgame = true
 
 [node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
 texture_filter = 1

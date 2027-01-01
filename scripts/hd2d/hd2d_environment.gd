@@ -2975,6 +2975,10 @@ static func build_3d_building(
 		_:
 			# Cozy Warm Stone, Cream Plaster & Half-Timbered Cottage (Player's House / Rival Vex's House / Workshop!)
 			var roof_tint := Color(0.90, 0.76, 0.66) if preset == "player_house" else (Color(0.56, 0.68, 0.84) if preset == "rival_house" else Color(0.54, 0.78, 0.58))
+			if building_ref:
+				var fronts = preload("res://scripts/hd2d/frontier_plan.gd").HALL_FRONTAGES
+				if fronts.has(building_ref.building_id):
+					roof_tint = Color(fronts[building_ref.building_id][0]).lightened(0.24)
 			# Gentle vertical gradient & ambient occlusion across stepped roof tiers (deeper toward overhangs/edges!)
 			var roof_tier_eave := make_pixel_mat("res://assets/tiles/bw2/terracotta_roof_hd2d.png", roof_tint * Color(0.74, 0.68, 0.67), Vector3(2.2, 1.6, 1.0), 0.92, true)
 			var roof_tier_low := make_pixel_mat("res://assets/tiles/bw2/terracotta_roof_hd2d.png", roof_tint * Color(0.82, 0.77, 0.76), Vector3(2.2, 1.6, 1.0), 0.90, true)

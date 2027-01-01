@@ -40,6 +40,7 @@ var _house_partner_2d: Node2D = null
 var _house_partner_bb: HD2DSpriteBillboard = null
 var _extra_creatures: Array[Dictionary] = [] # { "node2d", "billboard", "phase" }
 const Residents = preload("res://scripts/expedition/cast.gd")
+var _gallery_bias := 0.0
 var _residence_id := ""
 var _residence_theme: String = "trainer_home"
 var _medbay_heal_slots: Array[MeshInstance3D] = []
@@ -241,11 +242,18 @@ func setup_room(
 			_:
 				_build_house_f1_diorama()
 
+	if kind in ["epoch_citadel_hub","valencius_lab"]:
+		preload("res://scripts/hd2d/branch_exhibits.gd").draw_cases(self, _residence_id)
 	var finish = preload("res://scripts/hd2d/epoch_joinery.gd")
 	if kind == "trial_arena":
 		finish.trial(self, _active_trial_id)
 	else:
 		_shell_floor = finish.install(self, kind, _residence_id)
+		var gallery = extra_refs.get("gallery")
+		if gallery:
+			gallery.build_stage(self)
+			_gallery_bias = float(gallery.lot[0])/64.0
+			camera.fov += absf(_gallery_bias)*5.6
 	# Crisp shaded Sprite3D Player synced 1:1 with active GameState / TrainerSettings avatar!
 	player_billboard = HD2DSpriteBillboard.new()
 	player_billboard.name = "HD2DPlayer"
@@ -2636,9 +2644,12 @@ func _sync_actors(delta: float) -> void:
 				var base_z := float(_extended_cam_spec.get("base_z", 8.95)) if not _extended_cam_spec.is_empty() else (9.1 if room_kind == "trial_arena" else (9.75 if room_kind in ["med_bay_2f", "battle_dojo"] else (8.75 if room_kind in ["med_bay", "house_f1", "tech_mart"] else 7.65)))
 				var look_y := float(_extended_cam_spec.get("look_y", 0.72)) if not _extended_cam_spec.is_empty() else (0.70 if room_kind in ["med_bay", "med_bay_2f", "battle_dojo"] else (0.62 if room_kind in ["house_f1", "tech_mart"] else 0.50))
 				var clamp_x := float(_extended_cam_spec.get("clamp_x", 2.0)) if not _extended_cam_spec.is_empty() else (1.8 if room_kind in ["med_bay_2f", "battle_dojo"] else (1.6 if room_kind == "house_f1" else 1.5))
-				var target_cam := Vector3(clampf(p3.x * 0.30, -clamp_x, clamp_x), base_y + bz * 0.35, base_z + clampf(p3.z * 0.22, -0.7, 0.8) + bz)
+				var focus_x := 0.0
+				if _gallery_bias != 0.0:
+					focus_x = _gallery_bias + (p3.x-_gallery_bias)*0.16
+				var target_cam := Vector3(focus_x + clampf(p3.x * 0.30, -clamp_x, clamp_x), base_y + bz * 0.35, base_z + clampf(p3.z * 0.22, -0.7, 0.8) + bz)
 				camera.position = camera.position.lerp(target_cam, clampf(delta * 5.0, 0.0, 1.0)) if delta > 0.0 else target_cam
-				camera.look_at(Vector3(p3.x * 0.26, look_y, p3.z * 0.18 - 0.25), Vector3.UP)
+				camera.look_at(Vector3(focus_x + p3.x * 0.26, look_y, p3.z * 0.18 - 0.25), Vector3.UP)
 
 	if is_instance_valid(_follower_2d) and is_instance_valid(follower_billboard):
 		var lead_m := GameState.get_first_non_egg_party_member(false) if GameState != null else {}

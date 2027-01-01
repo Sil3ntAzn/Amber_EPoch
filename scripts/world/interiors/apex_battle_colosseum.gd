@@ -93,31 +93,32 @@ func _draw_room_architecture(canvas: CanvasItem, rect: Rect2, anim_time: float) 
 
 
 func _populate_interior() -> void:
+	var layout := preload("res://scripts/hd2d/frontier_plan.gd").lobby()
 	# 1. Left Desk — Battle Tower (Commander Hal + Streak Leaderboard Plaque)
-	add_hub_prop("BattleTowerDesk", Vector2(-108, -46), Vector2(64, 16), "desk_tower", "BATTLE TOWER", open_battle_tower_desk)
-	tower_npc = add_hub_npc("CommanderHal", Vector2(-108, -66), "rowan", Vector2.DOWN, "TOWER DESK", open_battle_tower_desk)
-	leaderboard_plaque = add_hub_prop("TowerLeaderboardPlaque", Vector2(-162, -52), Vector2(22, 18), "plaque_lit", "STREAK", inspect_leaderboard_plaque)
+	add_hub_prop("BattleTowerDesk", layout.tower, Vector2(64, 16), "desk_tower", "BATTLE TOWER", open_battle_tower_desk)
+	tower_npc = add_hub_npc("CommanderHal", layout.tower + Vector2.UP*20, "rowan", Vector2.DOWN, "TOWER DESK", open_battle_tower_desk)
+	leaderboard_plaque = add_hub_prop("TowerLeaderboardPlaque", layout.plaque, Vector2(22, 18), "plaque_lit", "STREAK", inspect_leaderboard_plaque)
 
 	# 2. Center Desk — Catch & Evolve Tournaments (Director Mireia)
-	add_hub_prop("TournamentDesk", Vector2(0, -56), Vector2(72, 16), "desk_tournament", "TOURNAMENTS", open_tournament_desk)
-	tournament_npc = add_hub_npc("DirectorMireia", Vector2(0, -76), "odessa", Vector2.DOWN, "CATCH & EVOLVE", open_tournament_desk)
+	add_hub_prop("TournamentDesk", layout.cup, Vector2(72, 16), "desk_tournament", "TOURNAMENTS", open_tournament_desk)
+	tournament_npc = add_hub_npc("DirectorMireia", layout.cup + Vector2.UP*20, "odessa", Vector2.DOWN, "CATCH & EVOLVE", open_tournament_desk)
 
 	# 3. Right Desk — Battle Dojo (Master Kenji)
-	add_hub_prop("BattleDojoDesk", Vector2(108, -46), Vector2(64, 16), "desk_dojo", "BATTLE DOJO", open_battle_dojo_desk)
-	dojo_npc = add_hub_npc("MasterKenji", Vector2(108, -66), "dojo_master", Vector2.DOWN, "DOJO MASTER", open_battle_dojo_desk)
+	add_hub_prop("BattleDojoDesk", layout.dojo, Vector2(64, 16), "desk_dojo", "BATTLE DOJO", open_battle_dojo_desk)
+	dojo_npc = add_hub_npc("MasterKenji", layout.dojo + Vector2.UP*20, "dojo_master", Vector2.DOWN, "DOJO MASTER", open_battle_dojo_desk)
 
 	# 4. Side Alcoves — Quick-Heal Amber Basin (West) & AmberBox PC Terminal (East)
-	heal_basin = add_hub_prop("QuickHealAmberBasin", Vector2(-142, 44), Vector2(32, 24), "amber_basin", "HEAL BASIN", use_quick_heal_basin)
-	pc_terminal = add_hub_prop("ColosseumAmberBoxPC", Vector2(142, 44), Vector2(24, 24), "pc_terminal", "AMBERBOX PC", open_amber_box_pc)
+	heal_basin = add_hub_prop("QuickHealAmberBasin", layout.basin, Vector2(32, 24), "amber_basin", "HEAL BASIN", use_quick_heal_basin)
+	pc_terminal = add_hub_prop("ColosseumAmberBoxPC", layout.pc, Vector2(24, 24), "pc_terminal", "AMBERBOX PC", open_amber_box_pc)
 
 	# 5. Four Carved-Bronze Lobby Braziers framing the circular arena floor
-	add_hub_prop("BrazierNW", Vector2(-84, -4), Vector2(16, 14), "brazier", "")
-	add_hub_prop("BrazierNE", Vector2(84, -4), Vector2(16, 14), "brazier", "")
-	add_hub_prop("BrazierSW", Vector2(-84, 72), Vector2(16, 14), "brazier", "")
-	add_hub_prop("BrazierSE", Vector2(84, 72), Vector2(16, 14), "brazier", "")
+	add_hub_prop("BrazierNW", layout.lamps[0], Vector2(16, 14), "brazier", "")
+	add_hub_prop("BrazierNE", layout.lamps[1], Vector2(16, 14), "brazier", "")
+	add_hub_prop("BrazierSW", layout.lamps[2], Vector2(16, 14), "brazier", "")
+	add_hub_prop("BrazierSE", layout.lamps[3], Vector2(16, 14), "brazier", "")
 
 	# 6. Lively Colosseum Challengers & Companion Dinosaur energizing the Battle Frontier lobby!
-	var vesp := add_hub_npc("ColosseumAceVesper", Vector2(-118, 12), "flint", Vector2.RIGHT, "TOWER ACE", func(_p: OverworldPlayer = null) -> void:
+	var vesp := add_hub_npc("ColosseumAceVesper", Vector2(-145, 31) if layout.camp else Vector2(-118, 12), "flint", Vector2.RIGHT, "TOWER ACE", func(_p: OverworldPlayer = null) -> void:
 		show_dialogue("TOWER ACE VESPER", PackedStringArray([
 			"Just cleared Floor 21 in the Battle Tower! Spend your BP at Commander Hal's desk on the left for rare Held Relics and Nature Mints!",
 		]))
@@ -125,7 +126,7 @@ func _populate_interior() -> void:
 	vesp.set("enable_stroll", true)
 	vesp.set("stroll_axis", Vector2.DOWN)
 	vesp.set("stroll_dist_px", 16.0)
-	var nia := add_hub_npc("ColosseumTacticianNia", Vector2(118, 12), "scout_female", Vector2.LEFT, "TACTICIAN", func(_p: OverworldPlayer = null) -> void:
+	var nia := add_hub_npc("ColosseumTacticianNia", Vector2(145, 31) if layout.camp else Vector2(118, 12), "scout_female", Vector2.LEFT, "TACTICIAN", func(_p: OverworldPlayer = null) -> void:
 		show_dialogue("TACTICIAN NIA", PackedStringArray([
 			"The center desk hosts fast 3-round Catch & Evolve Tournaments — and Master Kenji on the right runs EV drills and Superboss rematches!",
 		]))
