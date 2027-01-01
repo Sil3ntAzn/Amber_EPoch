@@ -99,8 +99,17 @@ const MAX_DECOYS_PER_FIGHTER: int = 3
 
 var battle_format: int = BattleFormat.SINGLES_1V1
 var control_mode: int = ControlMode.AUTO
-var auto_attacks_enabled: bool = true
-var auto_guard_enabled: bool = true
+# The encounter owns this gate. Disabling an assist alone must still allow manual orders.
+var exchange_locked := false:
+	set(value):
+		exchange_locked = value
+		if value:
+			for f in get_all_fighters():
+				if is_instance_valid(f):
+					f.queued_move = null
+
+var auto_attacks_enabled: bool = false
+var auto_guard_enabled: bool = false
 var is_wild_relaxed_timer: bool = false
 
 var player_fighters: Array[BattleFighterNode] = []
@@ -418,6 +427,7 @@ func setup_format_match(
 	external_e_fighters: Array[BattleFighterNode] = [],
 	wild_relaxed: bool = false
 ) -> void:
+	exchange_locked = false
 	if format == BattleFormat.STORY_TRIO_BOSS_1V3 and p_battlers.size() >= 1 and e_battlers.size() >= 3:
 		battle_format = BattleFormat.STORY_TRIO_BOSS_1V3
 	elif format == BattleFormat.DOUBLES_2V2 and p_battlers.size() >= 2 and e_battlers.size() >= 2:
@@ -694,6 +704,8 @@ func is_fighter_closing_to_reach(fighter: BattleFighterNode) -> bool:
 
 
 func can_fighter_fire_move_now(fighter: BattleFighterNode, move_data: MoveVFXData, check_reach: bool = true) -> bool:
+	if exchange_locked:
+		return false
 	if not is_instance_valid(fighter) or not fighter.is_alive() or move_data == null:
 		return false
 	if fighter.dodge_endlag_timer > 0.0 or fighter.guard_whiff_recovery_timer > 0.0:
@@ -723,6 +735,8 @@ func request_enemy_move(move_data: MoveVFXData, strict_reach: bool = false) -> D
 
 
 func request_fighter_move(fighter: BattleFighterNode, move_data: MoveVFXData, strict_reach: bool = false) -> Dictionary:
+	if exchange_locked:
+		return { "ok": false, "reason": "switching" }
 	if not battle_active or move_data == null or not is_instance_valid(fighter):
 		return { "ok": false, "reason": "inactive" }
 	if not fighter.is_alive():
@@ -1117,6 +1131,8 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 ## Tri-Convergence attacks are marked unblockable (bypassing Late Guard) yet dodgeable & perfect-parryable,
 ## rewarding crisp GRD Perfect Parry or DDG Dodge with a 2.5s Tri-Break Stagger (1.5x damage taken).
 func fire_triple_boss_move(move_data: MoveVFXData, is_tri_convergence: bool = false, head_name: String = "") -> bool:
+	if exchange_locked:
+		return false
 	if move_data == null or not battle_active:
 		return false
 	var ef := get_targeted_enemy_fighter()
@@ -1230,11 +1246,15 @@ func _spawn_evasion_decoys(fighter: BattleFighterNode, _move_data: MoveVFXData) 
 # ==============================================================================
 
 func trigger_dodge(is_player: bool, input_dir_xz: Vector2 = Vector2.ZERO) -> bool:
+	if exchange_locked:
+		return false
 	var f := get_focused_player_fighter() if is_player else get_targeted_enemy_fighter()
 	return trigger_dodge_for_fighter(f, input_dir_xz)
 
 
 func trigger_dodge_for_fighter(fighter: BattleFighterNode, input_dir_xz: Vector2 = Vector2.ZERO) -> bool:
+	if exchange_locked:
+		return false
 	if not battle_active or not is_instance_valid(fighter):
 		return false
 	# Enforce Section 1B anti-abuse guardrails: charges > 0, no cancel out of GRD whiff recovery or DDG end-lag!
@@ -1280,6 +1300,8 @@ func trigger_dodge_for_fighter(fighter: BattleFighterNode, input_dir_xz: Vector2
 
 
 func trigger_guard(is_player: bool, is_manual_override: int = -1) -> bool:
+	if exchange_locked:
+		return false
 	var f := get_focused_player_fighter() if is_player else get_targeted_enemy_fighter()
 	# Player-triggered [G]/[E]/GRD presses always count as manual input (enabling Perfect Parry even in AUTO mode);
 	# AI auto-guard calls trigger_guard_for_fighter(f, false) directly.
@@ -1288,6 +1310,8 @@ func trigger_guard(is_player: bool, is_manual_override: int = -1) -> bool:
 
 
 func trigger_guard_for_fighter(fighter: BattleFighterNode, is_manual_input: bool) -> bool:
+	if exchange_locked:
+		return false
 	if not battle_active or not is_instance_valid(fighter):
 		return false
 	if not fighter.can_activate_guard():
@@ -1353,6 +1377,8 @@ func start_slot_switch_cooldown(fighter: BattleFighterNode) -> void:
 # ==============================================================================
 
 func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
+	if exchange_locked:
+		return
 	if not battle_active:
 		return
 	# Defense-in-depth: if a fighter slot was reloaded with a live battler (e.g. trainer next send-out),
@@ -1442,10 +1468,8 @@ func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
 			# Hybrid Assist-Steer: WASD/Arrows/Click-Move seamlessly reposition your Pokémon even in AUTO mode!
 			_step_manual_fighter_movement(pf, delta, manual_move_input)
 		else:
-			# In 2v2, unfocused partner runs full PB Ranked Auto AI even if player is in Manual Mode!
-			var allow_atk := true if (is_doubles() and pf.slot_index != focused_player_slot) else auto_attacks_enabled
-			var allow_grd := true if (is_doubles() and pf.slot_index != focused_player_slot) else auto_guard_enabled
-			_step_ai_fighter(pf, delta, allow_atk, allow_grd)
+			# Off-focus partners keep moving but respect both assist settings.
+			_step_ai_fighter(pf, delta, auto_attacks_enabled, auto_guard_enabled)
 
 	if is_story_trio_boss() and trio_boss_ai != null:
 		_trio_anim_time += delta
@@ -1470,6 +1494,8 @@ func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
 				ef.arena_vel_xz = ef.arena_vel_xz.move_toward(Vector2.ZERO, 16.0 * delta)
 				continue
 			_step_ai_fighter(ef, delta, not use_triple_boss_ctrl, not use_triple_boss_ctrl)
+			if exchange_locked:
+				return
 
 	# 4. CharacterBody3D physics movement + anti-overlap separation inside oval arena
 	_integrate_all_fighters(delta)

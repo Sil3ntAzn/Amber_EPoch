@@ -29,6 +29,8 @@ static func domain_field(trail: String) -> String:
 
 
 static func choose(ctx: Dictionary, zone: String) -> Array:
+	if ctx.get("is_battle_tower", false) and ctx.get("tower_venue") is Array and ctx.tower_venue.size() == 3:
+		return ctx.tower_venue
 	match str(ctx.get("echo_id", "")):
 		"echo_old_one_eye": return GYMS[1]
 		"echo_norn_emissary": return ["rift_heart", "kpg_crater", "NIGHT_ECLIPSE"]

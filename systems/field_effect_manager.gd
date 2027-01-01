@@ -230,7 +230,7 @@ static func configure_gym(context: Dictionary, trial: String) -> void:
 
 static func begin_battle_field(battle_context: Dictionary) -> String:
 	var explicit := str(battle_context.get("field_effect_id", "")).strip_edges().to_lower()
-	if explicit.is_empty() and battle_context.has("gym_trial_id"):
+	if explicit.is_empty() and (battle_context.has("gym_trial_id") or battle_context.has("tower_venue")):
 		return set_active_field(FIELD_NONE)
 	if not explicit.is_empty() and FIELD_CATALOG.has(explicit):
 		return set_active_field(explicit)

@@ -2768,7 +2768,30 @@ func has_playable_cry(species_id: String) -> bool:
 
 
 func play_faint_cry(creature_dict_or_id: Variant) -> AudioStreamPlayer:
-	return play_cry(creature_dict_or_id, CRY_PITCH_FAINT)
+	# Use a dedicated voice so the falloff can never stop a recycled SFX pool channel.
+	var key := str(creature_dict_or_id)
+	if creature_dict_or_id is Dictionary:
+		var mon: Dictionary = creature_dict_or_id
+		var form := str(mon.get("current_form_id", ""))
+		key = form if not form.is_empty() and has_cry(form) else str(mon.get("species_id", ""))
+	key = key.get_slice(".", 0)
+	var stream := _resolve_cry_stream(key)
+	if stream == null:
+		return null
+	var voice := AudioStreamPlayer.new()
+	voice.bus = &"SFX_CRY" if AudioServer.get_bus_index("SFX_CRY") >= 0 else &"SFX"
+	voice.stream = stream
+	voice.pitch_scale = CRY_PITCH_FAINT
+	voice.volume_db = CRY_BASE_DB - 2.0
+	add_child(voice)
+	voice.play()
+	var fall := voice.create_tween().set_ignore_time_scale(true)
+	fall.tween_property(voice, "pitch_scale", 0.52, 0.39)
+	fall.parallel().tween_property(voice, "volume_db", -46.0, 0.29).set_delay(0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.tween_callback(voice.queue_free)
+	var species: Array[String] = [key]
+	cry_played.emit("faint", species)
+	return voice
 
 
 func play_cheerful_cry(creature_dict_or_id: Variant) -> AudioStreamPlayer:

@@ -1276,6 +1276,10 @@ func _highlight_main_cursor() -> void:
 		var b := _cmd_buttons[i]
 		if not is_instance_valid(b):
 			continue
+		if i == 3 and is_instance_valid(arena_scene):
+			b.disabled = not arena_scene.is_wild_run_available()
+			b.text = "RUN" if b.disabled else arena_scene.wild_run_label()
+			b.tooltip_text = "You can't run from this battle." if b.disabled else "Leave this wild encounter"
 		var base_bg: Color = b.get_meta("cmd_bg", Color("#1C202B")) as Color
 		var base_bd: Color = b.get_meta("cmd_bd", Color("#8C6239")) as Color
 		if i == _main_cursor:
@@ -1887,6 +1891,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	# Allow clicking / pressing Confirm to speed through narration beats cleanly
+	if menu_state == MenuState.MAIN and not is_executing_turn and arena_scene._run_shortcut_pressed(event):
+		get_viewport().set_input_as_handled()
+		_on_main_cmd_pressed(3)
+		return
 	if menu_state == MenuState.EXECUTING:
 		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 			var kc := (event as InputEventKey).keycode
@@ -2190,9 +2198,7 @@ func _perform_forced_switch_and_continue(party_idx: int) -> void:
 func _on_run_command_pressed() -> void:
 	if not is_instance_valid(arena_scene):
 		return
-	var mode := str(arena_scene._battle_context.get("mode", "wild")).strip_edges().to_lower()
-	var is_trainer := (mode == "trainer") or bool(arena_scene._battle_context.get("is_trainer_battle", false)) or bool(arena_scene._battle_context.get("is_apex_trial", false)) or bool(arena_scene._battle_context.get("is_epoch_council", false)) or bool(arena_scene._battle_context.get("is_champion_battle", false)) or bool(arena_scene._battle_context.get("is_superboss", false))
-	if is_trainer:
+	if not arena_scene.is_wild_run_available():
 		_play_ui_sfx("ui_cancel")
 		_show_main_menu("No! There's no running from a Trainer battle!")
 		return

@@ -258,7 +258,7 @@ var _switch_pause_timer: float = 0.0
 var _switch_pause_banner: PanelContainer = null
 var _switch_pause_lbl: Label = null
 var _pause_input_proxy: Node = null
-const SWITCH_IN_PAUSE_SEC: float = 0.90
+const SWITCH_IN_PAUSE_SEC: float = 1.0
 const EFFECTIVENESS_DEDUP_SEC: float = 0.25
 const EFFECTIVENESS_STAGGER_Y_LOGICAL: float = 12.5 # >= 37.5 display px at 3x (1152x720) — zero angled-pill overlap!
 
@@ -348,7 +348,6 @@ var _player_hp_trail: float = 100.0
 var _enemy_hp_trail: float = 100.0
 var _primal_freeze_timer: float = 0.0
 var _primal_shockwave_t: float = -1.0
-var _swap_conduit_t: float = -1.0
 var _move_banners: Array[Dictionary] = [{}, {}] # [0]=player side, [1]=enemy side PB Ranked angled move banners
 var _trainer_callouts: Array[Dictionary] = [{}, {}] # [0]=player trainer, [1]=enemy trainer occasional flavor speech callouts
 var _trainer_callout_cooldowns: Array[float] = [0.0, 0.0]
@@ -654,10 +653,8 @@ func _ready() -> void:
 		apply_battle_style_mode(true, _build_classic_opening_message())
 	else:
 		_refresh_battle_style_buttons()
-	if AudioManager != null and not is_instance_valid(triple_boss_intro_cutin):
-		if is_instance_valid(enemy_battler) and not enemy_battler.species_id.is_empty():
-			var e_cry_id := enemy_battler.current_form_id if not enemy_battler.current_form_id.is_empty() else enemy_battler.species_id
-			AudioManager.play_cry(e_cry_id, 1.0)
+	_configure_run_button()
+	_start_opening_cries()
 	_on_weather_changed(GameState.active_weather, 0.0)
 	_on_terrain_changed(GameState.active_terrain, 0.0)
 	var rival_tut_active := is_instance_valid(battle_tutorial_controller) and battle_tutorial_controller.is_active
@@ -1098,10 +1095,6 @@ func _process(delta: float) -> void:
 		_primal_shockwave_t += delta
 		if _primal_shockwave_t >= 0.60:
 			_primal_shockwave_t = -1.0
-	if _swap_conduit_t >= 0.0:
-		_swap_conduit_t += delta
-		if _swap_conduit_t >= 0.40:
-			_swap_conduit_t = -1.0
 	if _boss_shield_shockwave_t >= 0.0:
 		_boss_shield_shockwave_t += delta
 		if _boss_shield_shockwave_t >= 0.65:
@@ -1174,7 +1167,7 @@ func _process(delta: float) -> void:
 			_dodge_radial_overlay.queue_redraw()
 
 	var combat_hitstop_frozen := is_instance_valid(combat_juice) and combat_juice.is_hitstop_active()
-	if not _battle_over and not is_turn_based_mode() and _switch_pause_timer <= 0.0 and not combat_hitstop_frozen and is_instance_valid(pb_engine) and pb_engine.battle_active:
+	if not _battle_over and not is_turn_based_mode() and not is_switch_pause_active() and not _faint_transition_in_progress and not _awaiting_faint_switch and not combat_hitstop_frozen and is_instance_valid(pb_engine) and pb_engine.battle_active:
 		# Read WASD / Arrow Keys & Left-Click floor steering in BOTH Manual AND Auto (seamless Assist-Steer!)
 		var manual_inp := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if manual_inp.length_squared() < 0.01 and _drag_active:
@@ -1257,7 +1250,7 @@ func _process(delta: float) -> void:
 		for fk in expired_flashes:
 			_stat_stage_flash_timers.erase(fk)
 	_sync_top_right_util_bar_y()
-	if not _battle_over:
+	if not _battle_over and not is_switch_pause_active() and not _faint_transition_in_progress and not _awaiting_faint_switch:
 		_battle_elapsed_sec += delta
 	for ri in range(_ball_release_rings.size() - 1, -1, -1):
 		var rg := _ball_release_rings[ri]
@@ -1300,6 +1293,7 @@ func _process(delta: float) -> void:
 
 
 func _on_battle_controls_preset_changed(_action_name: String = "") -> void:
+	_configure_run_button()
 	_rebuild_bench_switch_strip()
 	_refresh_controls_help_text()
 	if is_instance_valid(battle_hud):
@@ -1367,6 +1361,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	# Allow Throw Ball action ([T] in Standard / [H] in RH JKLI), [N], or Gamepad [D-UP] even during Stun-Catch window!
+	if not _battle_over and not is_battle_paused() and _run_shortcut_pressed(event):
+		_on_flee_util_btn_pressed()
+		get_viewport().set_input_as_handled()
+		return
+	if is_switch_pause_active():
+		return
 	var throw_act_hit := (InputMap.has_action("throw_ball") and event.is_action_pressed("throw_ball"))
 	if throw_act_hit:
 		if (not _battle_over) or (is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0):
@@ -1429,14 +1429,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			_clear_switch_pause()
 			if pb_engine.trigger_guard(true):
 				_flash_dock_button(_guard_btn, Color("#F4A236"))
 				get_viewport().set_input_as_handled()
 				_refresh_pb_control_buttons()
 				return
 		elif mb.button_index in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2] and mb.pressed:
-			_clear_switch_pause()
 			var m_dodge_dir := _compute_mouse_steer_vector()
 			if pb_engine.trigger_dodge(true, m_dodge_dir):
 				_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
@@ -1472,7 +1470,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion:
 		var jm := event as InputEventJoypadMotion
 		if jm.axis == JOY_AXIS_TRIGGER_LEFT and jm.axis_value >= 0.55:
-			_clear_switch_pause()
 			if pb_engine.trigger_guard(true):
 				get_viewport().set_input_as_handled()
 				_refresh_pb_control_buttons()
@@ -1526,14 +1523,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if InputMap.has_action("guard") and event.is_action_pressed("guard"):
-		_clear_switch_pause()
 		if pb_engine.trigger_guard(true):
 			_flash_dock_button(_guard_btn, Color("#F4A236"))
 			get_viewport().set_input_as_handled()
 			_refresh_pb_control_buttons()
 			return
 	if InputMap.has_action("dodge") and event.is_action_pressed("dodge"):
-		_clear_switch_pause()
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if pb_engine.trigger_dodge(true, dir):
 			_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
@@ -1584,7 +1579,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif k.keycode == KEY_SPACE and not claimed_by_preset:
 				# PB Ranked iconic [SPACE] Dodge Roll in direction of steering!
-				_clear_switch_pause()
 				var sp_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 				if pb_engine.trigger_dodge(true, sp_dir):
 					_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
@@ -1592,7 +1586,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					_refresh_pb_control_buttons()
 			elif (k.keycode == KEY_SHIFT or k.keycode == KEY_G) and not claimed_by_preset:
 				# PB Ranked [SHIFT / G] Guard & Perfect Parry!
-				_clear_switch_pause()
 				if pb_engine.trigger_guard(true):
 					_flash_dock_button(_guard_btn, Color("#F4A236"))
 					get_viewport().set_input_as_handled()
@@ -1620,7 +1613,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif k.keycode == KEY_Q and not claimed_by_preset and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
 				# Ergonomic 1v1 Manual Left-Hand Dodge right beside WASD!
-				_clear_switch_pause()
 				var q_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 				if pb_engine.trigger_dodge(true, q_dir):
 					_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
@@ -1628,7 +1620,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					_refresh_pb_control_buttons()
 			elif k.keycode == KEY_E and not claimed_by_preset and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
 				# Ergonomic 1v1 Manual Left-Hand Guard/Parry right beside WASD!
-				_clear_switch_pause()
 				if pb_engine.trigger_guard(true):
 					_flash_dock_button(_guard_btn, Color("#F4A236"))
 					get_viewport().set_input_as_handled()
@@ -1713,9 +1704,8 @@ func _on_pb_engine_log_event(msg: String) -> void:
 
 
 func _on_player_move_feedback(mv: MoveVFXData) -> void:
-	if _battle_over or mv == null or not is_instance_valid(pb_engine):
+	if is_switch_pause_active() or _battle_over or mv == null or not is_instance_valid(pb_engine):
 		return
-	_clear_switch_pause()
 	var res := pb_engine.request_player_move(mv)
 	if not bool(res.get("ok", false)):
 		var rsn := str(res.get("reason", ""))
@@ -2473,6 +2463,14 @@ func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) 
 		return
 	if _faint_transition_in_progress or not is_instance_valid(enemy_battler) or enemy_battler.hp <= 0:
 		return
+	if _can_stage_exchange() and not is_turn_based_mode():
+		if is_switch_pause_active():
+			return
+		var outgoing_f := pb_engine.get_targeted_enemy_fighter()
+		_recall(outgoing_f, _ball_for(outgoing_f), "COME BACK, %s!" % enemy_battler.display_name.to_upper())
+		await get_tree().create_timer(BallExchange.RETURN_SEC, false, false, true).timeout
+		if not is_inside_tree() or _battle_over:
+			return
 	_withdraw_trainer_member(_trainer_roster_idx, enemy_battler)
 	_trainer_roster_idx = target_roster_idx
 	_load_enemy_from_dict(next_mon, "")
@@ -2484,11 +2482,11 @@ func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) 
 		if is_instance_valid(ef):
 			ef.bind_battler(enemy_battler, -1, _trainer_roster_idx)
 			pb_engine.start_slot_switch_cooldown(ef)
-			if is_instance_valid(hd2d_stage):
-				hd2d_stage.spawn_recall_beam(ef.arena_pos_xz, true)
 	if is_instance_valid(battle_hud):
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 	_refresh_sprites()
+	if _can_stage_exchange():
+		_present_entry(pb_engine.get_targeted_enemy_fighter())
 	var tr_nm := str(_battle_context.get("trainer_name", "Trainer"))
 	_announce_switch("%s tactically withdrew & sent out %s!" % [tr_nm, enemy_battler.display_name])
 
@@ -2794,6 +2792,8 @@ func sync_interactive_field_visuals(field_id: String, banner_msg: String = "", s
 
 
 func _on_primal_awaken_requested() -> void:
+	if is_switch_pause_active() or _faint_transition_in_progress or _awaiting_faint_switch:
+		return
 	var target_b: ArenaBattler = player_battler
 	if is_instance_valid(pb_engine) and pb_engine.is_doubles():
 		var ff := pb_engine.get_focused_player_fighter()
@@ -3337,7 +3337,7 @@ func _start_new_encounter() -> void:
 		var venue: Array = preload("res://scripts/hd2d/battle_venue.gd").choose(_battle_context, ctx_zone)
 		hd2d_stage.location_set = "" if venue.is_empty() else str(venue[0])
 		# Indoor sets can use outdoor scenery without inheriting dusk or night.
-		hd2d_stage.use_outdoor_clock = not (_battle_context.has("gym_trial_id") or _battle_context.has("league_seat"))
+		hd2d_stage.use_outdoor_clock = not (_battle_context.has("gym_trial_id") or _battle_context.has("league_seat") or _battle_context.has("tower_venue"))
 		if not venue.is_empty():
 			resolved_theme = str(venue[1])
 			resolved_light = str(venue[2])
@@ -3469,17 +3469,10 @@ func _start_new_encounter() -> void:
 	if is_instance_valid(enemy_battler) and enemy_battler.is_alpha:
 		# Distinct low-pitched Alpha roar SFX & camera pressure pulse on encounter (stacks cleanly with Shiny star-burst!)
 		if AudioManager != null:
-			AudioManager.play_cry(enemy_battler.species_id, 0.72)
 			AudioManager.play_sfx("primal_awaken", -0.25, -4.5, "SFX_BATTLE")
 		if is_instance_valid(hd2d_stage):
 			hd2d_stage.add_shake(0.18, 0.24)
 			hd2d_stage.add_impact_zoom(0.28)
-	if is_instance_valid(enemy_battler) and enemy_battler.is_shiny:
-		_trigger_shiny_entrance(false, 0)
-	if is_instance_valid(player_battler) and player_battler.is_shiny:
-		_trigger_shiny_entrance(true, 0)
-	if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
-		trigger_ball_release_vfx(true, 0, str(GameState.party[_active_party_idx].get("caught_ball_id", "poke_ball")))
 	if is_instance_valid(enemy_battler) and AnomalyVariantDB.is_valid_variant(enemy_battler.anomaly_variant):
 		_trigger_anomaly_battle_intro(enemy_battler, false)
 	elif is_instance_valid(player_battler) and AnomalyVariantDB.is_valid_variant(player_battler.anomaly_variant):
@@ -3687,15 +3680,15 @@ func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: S
 
 
 func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slot_idx: int) -> void:
-	if AudioManager != null:
-		AudioManager.play_combat_sfx("faint_drop")
-		if is_instance_valid(fainted_b) and not fainted_b.species_id.is_empty():
-			AudioManager.play_faint_cry(fainted_b.species_id)
+	# This signal is connected to every slot, including the two singles leads.
+	if AudioManager != null and is_instance_valid(fainted_b) and not fainted_b.species_id.is_empty():
+		AudioManager.play_faint_cry({"species_id": fainted_b.species_id, "current_form_id": fainted_b.current_form_id})
 	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
 		var flist := pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
 		var fxz := flist[slot_idx].arena_pos_xz if slot_idx < flist.size() and is_instance_valid(flist[slot_idx]) else Vector2.ZERO
 		hd2d_stage.stamp_battle_scar(fxz, 1.15, Color(1.0, 0.36, 0.18))
-		hd2d_stage.spawn_recall_beam(fxz, true)
+		if pb_engine.is_doubles() and slot_idx < flist.size() and not is_turn_based_mode():
+			_recall(flist[slot_idx], _ball_for(flist[slot_idx]), "%s FAINTED!" % fainted_b.display_name.to_upper())
 		hd2d_stage.trigger_crowd_cheer(1.38, "ko")
 		var ko_scr := hd2d_stage.project_fighter_screen_pos(fxz, 1.35)
 		_ko_stamps.append({ "pos": ko_scr, "life": 1.15, "max_life": 1.15 })
@@ -3772,6 +3765,8 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 				if classic_turn_controller.is_executing_turn:
 					classic_turn_controller._pending_sendout_announce.append("Go! %s!" % fainted_b.display_name.to_upper())
 			_refresh_sprites()
+			if slot_idx < pb_engine.player_fighters.size():
+				_present_entry(pb_engine.player_fighters[slot_idx], 0.0 if is_turn_based_mode() else BallExchange.RETURN_SEC)
 			_rebuild_bench_switch_strip()
 			if pb_engine.focused_player_slot == slot_idx:
 				_on_pb_focus_slot_changed(slot_idx)
@@ -3829,6 +3824,8 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 				classic_turn_controller.on_battler_switched_in(fainted_b, false, slot_idx)
 				classic_turn_controller.on_enemy_trainer_sendout_finished(fainted_b.display_name, slot_idx)
 			_refresh_sprites()
+			if slot_idx < pb_engine.enemy_fighters.size():
+				_present_entry(pb_engine.enemy_fighters[slot_idx], 0.0 if is_turn_based_mode() else BallExchange.RETURN_SEC)
 			if _is_major_boss_battle() and alive_bench_left <= 0:
 				if AudioManager != null:
 					AudioManager.set_battle_intensity("final_creature")
@@ -4019,9 +4016,6 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 	AudioManager.set_low_hp_alert(false)
 	AudioManager.set_battle_intensity("normal")
 	if AudioManager != null:
-		if is_instance_valid(enemy_battler) and not enemy_battler.species_id.is_empty():
-			AudioManager.play_cry(enemy_battler.species_id, 0.85)
-		AudioManager.play_sfx("pkmn_faint", 0.0, -1.0, "SFX_BATTLE")
 		if not _triple_boss_fusion_id.is_empty():
 			last_victory_music_id = "victory_boss"
 			AudioManager.play_triple_boss_victory_fanfare(_triple_boss_fusion_id)
@@ -4154,6 +4148,10 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 			msg_parts.append(pk_line)
 			if is_instance_valid(player_battler):
 				AbilityManager.emit_ability_proc(player_battler, "pickup", "+%s" % p_item.replace("_", " ").to_upper())
+	if _battle_context.has("tower_venue"):
+		var floor_num := int(_battle_context.tower_round)
+		v_header = "★ FLOOR %d CLEARED ★" % floor_num
+		msg_parts[0] = "Streak %d   •   Next stop, floor %d" % [floor_num, floor_num + 1]
 	var msg := "  ".join(msg_parts)
 	_set_log(msg)
 	_trigger_post_battle_dialogue(true)
@@ -4285,6 +4283,9 @@ func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_
 			chips.append("+%d EXP" % exp_t)
 		if pr_t > 0:
 			chips.append("+%s" % GameState.format_pokedollars(pr_t))
+		if _battle_context.has("tower_venue") and _battle_exit_outcome == "win":
+			chips.append("+%d BP" % int(_battle_context.bp_reward))
+			chips.append("+%d RELIC SHARDS" % int(_battle_context.shard_reward))
 		_victory_rewards_label.text = "  •  ".join(chips)
 	if is_instance_valid(_victory_telemetry_bar) and is_instance_valid(_victory_telemetry_label):
 		var show_t := int(telem_sum.get("total_damage", 0)) > 0 or int(telem_sum.get("parries_landed", 0)) > 0 or int(telem_sum.get("tag_ins", 0)) > 0
@@ -4363,9 +4364,15 @@ func _on_battle_defeat(wiped: bool) -> void:
 		_trigger_post_battle_dialogue(false)
 		if simulated:
 			_restore_simulated_vitals_if_needed()
-			_set_log("Simulated bout ended! Your party returns unharmed.")
+			var result_title := "SIMULATED BOUT ENDED"
+			var result_text := "Simulated bout ended! Your party returns unharmed."
+			if _battle_context.has("tower_venue"):
+				var floor_num := int(_battle_context.tower_round)
+				result_title = "FLOOR %d   •   %s WINS" % [floor_num, str(_battle_context.trainer_name).to_upper()]
+				result_text = "Streak ended at %d. Your party returns unharmed.\nYour BP and shards are safe. Try again on floor 1." % (floor_num - 1)
+			_set_log(result_text)
 			_pending_victory_summary = {}
-			_present_victory_panel("Simulated bout ended! Your party returns unharmed.", 0.35, "SIMULATED BOUT ENDED")
+			_present_victory_panel(result_text, 0.35, result_title)
 		else:
 			_set_log("All party vitals critical! Initiating Emergency Conduit Recall...")
 			var bo_res := GameState.handle_party_blackout(_battle_context, blackout_perform_scene_change)
@@ -4425,64 +4432,24 @@ func _get_fighter_arena_xz(is_player: bool) -> Vector2:
 func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 	var trainer_name := str(_battle_context.get("trainer_name", "Trainer"))
 	var next_mon: Dictionary = _trainer_roster[next_roster_idx]
-	var next_name := str(next_mon.get("nickname", next_mon.get("display_name", str(next_mon.get("species_id", "Pokemon")).capitalize())))
 	var prev_name := enemy_battler.display_name if is_instance_valid(enemy_battler) else "Foe"
 	var prev_ball := str(_active_enemy_dict.get("caught_ball_id", "amber_orb"))
-	var next_ball := str(next_mon.get("caught_ball_id", "amber_orb"))
 	var is_headless := DisplayServer.get_name() == "headless"
 
 	if not is_headless and is_inside_tree():
 		_faint_transition_in_progress = true
 		_apply_combat_freeze_state(true)
-		var xz := _get_fighter_arena_xz(false)
 		if is_instance_valid(enemy_animator):
 			enemy_animator.play_faint()
-		if AudioManager != null:
-			AudioManager.play_sfx("pkmn_faint", 0.0, -1.5, "SFX_BATTLE")
-		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
-			enqueue_battle_toast("")
-			_switch_pause_lbl.text = "%s FAINTED!" % prev_name.to_upper()
-			_switch_pause_banner.visible = true
-		else:
+		if is_turn_based_mode():
 			_announce_switch("%s fainted!" % prev_name)
-		await get_tree().create_timer(0.38, true, false, true).timeout
-		if not is_inside_tree() or _battle_over:
-			_faint_transition_in_progress = false
-			return
-
-		# Recall fainted enemy back into its Poké Ball with crimson recall beam!
-		if is_instance_valid(hd2d_stage):
-			hd2d_stage.play_pokeball_recall_vfx(xz, false, prev_ball)
-		if AudioManager != null:
-			AudioManager.play_sfx("ui_cancel", 0.05, -3.5)
-		_set_wild_target_absorbed_hidden(true)
-		await get_tree().create_timer(0.46, true, false, true).timeout
-		if not is_inside_tree() or _battle_over:
-			_faint_transition_in_progress = false
-			return
-
-		# PB Ranked / Mainline Pokémon breathing announcement before the trainer throws the next Poké Ball!
-		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
-			enqueue_battle_toast("")
-			_switch_pause_lbl.text = "%s IS SENDING OUT %s!" % [trainer_name.to_upper(), next_name.to_upper()]
-			_switch_pause_banner.visible = true
 		else:
-			_announce_switch("%s is sending out %s!" % [trainer_name, next_name])
-		await get_tree().create_timer(0.50, true, false, true).timeout
-		if not is_inside_tree() or _battle_over:
-			_faint_transition_in_progress = false
-			return
-
-		# Throw trainer's next Poké Ball cleanly onto the arena pad!
-		if is_instance_valid(hd2d_stage):
-			hd2d_stage.play_pokeball_sendout_vfx(xz, false, next_ball)
-		if AudioManager != null:
-			AudioManager.play_sfx("orb_throw", 0.02, -2.0, "SFX_BATTLE")
-		await get_tree().create_timer(0.34, true, false, true).timeout
-		if not is_inside_tree() or _battle_over:
-			_faint_transition_in_progress = false
-			return
+			enqueue_battle_toast("")
+		_recall(pb_engine.enemy_fighters[0], prev_ball, "%s FAINTED!" % prev_name.to_upper())
+		await get_tree().create_timer(BallExchange.RETURN_SEC, false, false, true).timeout
 		_faint_transition_in_progress = false
+		if not is_inside_tree() or _battle_over:
+			return
 
 	_load_enemy_from_dict(next_mon, "")
 	enemy_battler.load_once_per_battle_abilities(_enemy_ability_history.get(next_roster_idx, {}))
@@ -4506,8 +4473,8 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 	_refresh_sprites()
 	if is_instance_valid(enemy_animator):
 		enemy_animator.play_switch_in(Color("#FFB020"))
-	if AudioManager != null and not is_headless:
-		AudioManager.play_cry(enemy_battler.species_id)
+	if not is_headless:
+		_present_entry(pb_engine.enemy_fighters[0])
 	if _is_major_boss_battle() and next_roster_idx == _trainer_roster.size() - 1:
 		AudioManager.set_battle_intensity("final_creature")
 		var is_apex_ai := is_instance_valid(pb_engine) and pb_engine.enemy_ai_profile != null and pb_engine.enemy_ai_profile.tier == BossAIProfile.Tier.SUPERBOSS_APEX
@@ -4527,12 +4494,8 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 		classic_turn_controller.on_battler_switched_in(enemy_battler, false, 0)
 		classic_turn_controller.on_enemy_trainer_sendout_finished(enemy_battler.display_name, 0)
 	elif _has_boss_ace_toast_eligible() and next_roster_idx == _trainer_roster.size() - 1:
-		_clear_switch_pause()
-		_apply_combat_freeze_state(false)
 		trigger_boss_ace_toast(false)
-	elif not is_headless:
-		trigger_switch_pause("%s SENT OUT %s!" % [trainer_name.to_upper(), enemy_battler.display_name.to_upper()], SWITCH_IN_PAUSE_SEC, false, true)
-	else:
+	elif is_headless:
 		_clear_switch_pause()
 		_apply_combat_freeze_state(false)
 
@@ -4548,35 +4511,21 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 		_recalling_player = true
 		_faint_transition_in_progress = true
 		_apply_combat_freeze_state(true)
-		var xz := _get_fighter_arena_xz(true)
 		if is_instance_valid(player_animator):
 			player_animator.play_faint()
-		if AudioManager != null:
-			AudioManager.play_sfx("pkmn_faint", 0.0, -1.5, "SFX_BATTLE")
-		if not is_turn_based_mode() and is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
-			enqueue_battle_toast("")
-			_switch_pause_lbl.text = "%s FAINTED! COME BACK!" % prev_name.to_upper()
-			_switch_pause_banner.visible = true
+		if is_turn_based_mode():
+			_announce_switch("%s fainted!" % prev_name)
 		else:
-			_announce_switch("%s fainted! Come back, %s!" % [prev_name, prev_name])
-		await get_tree().create_timer(0.36, true, false, true).timeout
-		if not is_inside_tree() or _battle_over:
-			_faint_transition_in_progress = false
-			_recalling_player = false
-			return
-
-		# Pull fainted player partner cleanly back into its Poké Ball!
-		if is_instance_valid(hd2d_stage):
-			hd2d_stage.play_pokeball_recall_vfx(xz, true, prev_ball)
-		if AudioManager != null:
-			AudioManager.play_sfx("ui_cancel", 0.05, -3.5)
-		_set_player_absorbed_hidden(true)
-		await get_tree().create_timer(0.44, true, false, true).timeout
+			enqueue_battle_toast("")
+		_recall(pb_engine.player_fighters[0], prev_ball, "%s FAINTED!" % prev_name.to_upper())
+		await get_tree().create_timer(BallExchange.RETURN_SEC, false, false, true).timeout
 		if not is_inside_tree() or _battle_over:
 			_faint_transition_in_progress = false
 			_recalling_player = false
 			return
 		_faint_transition_in_progress = false
+		# The forced selection wheel owns the pause until the player chooses a partner.
+		_switch_pause_timer = 0.0
 
 	_recalling_player = false
 	if _queued_enemy_sendout >= 0:
@@ -4610,21 +4559,6 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 
 	var next_idx: int = alive_bench_indices[0] if not alive_bench_indices.is_empty() else _find_first_alive_party_index()
 	if next_idx >= 0:
-		if not is_headless and is_inside_tree():
-			var next_m: Dictionary = GameState.party[next_idx]
-			var next_ball := str(next_m.get("caught_ball_id", "amber_orb"))
-			var next_nm := str(next_m.get("nickname", next_m.get("display_name", str(next_m.get("species_id", "Partner")).capitalize())))
-			if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
-				_switch_pause_lbl.text = "GO, %s!" % next_nm.to_upper()
-				_switch_pause_banner.visible = true
-			if is_instance_valid(hd2d_stage):
-				hd2d_stage.play_pokeball_sendout_vfx(_get_fighter_arena_xz(true), true, next_ball)
-			if AudioManager != null:
-				AudioManager.play_sfx("orb_throw", 0.02, -2.0, "SFX_BATTLE")
-			await get_tree().create_timer(0.34, true, false, true).timeout
-			if not is_inside_tree() or _battle_over:
-				return
-		_set_player_absorbed_hidden(false)
 		_switch_to_party_member(next_idx)
 
 
@@ -4693,12 +4627,6 @@ func _switch_to_party_member(new_idx: int) -> void:
 	_rebuild_bench_switch_strip()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
-	if came_from_faint and DisplayServer.get_name() != "headless":
-		var p_ball := str(GameState.party[new_idx].get("caught_ball_id", "amber_orb")) if (GameState != null and new_idx < GameState.party.size()) else "amber_orb"
-		if is_instance_valid(hd2d_stage):
-			hd2d_stage.play_pokeball_sendout_vfx(_get_fighter_arena_xz(true), true, p_ball)
-		if AudioManager != null:
-			AudioManager.play_cry(player_battler.species_id)
 	if bool(tag_in_momentum_res.get("is_advantage", false)):
 		_announce_switch("⚡ TAG-IN MOMENTUM! Go, %s! (+%d%% PRML · Guard Strain cooled!)" % [player_battler.display_name, int(round(float(tag_in_momentum_res.get("primal_gain", 18.0))))])
 	else:
@@ -4706,7 +4634,8 @@ func _switch_to_party_member(new_idx: int) -> void:
 			_set_log("Go! %s!" % player_battler.display_name)
 		else:
 			enqueue_battle_toast("")
-	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
+	if _can_stage_exchange():
+		_present_entry(pb_engine.player_fighters[0])
 
 
 func _resolve_switched_player_slot_and_battler() -> Dictionary:
@@ -4737,6 +4666,8 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(pb_engine):
 		var pf: BattleFighterNode = pb_engine.player_fighters[sw_slot] if (sw_slot < pb_engine.player_fighters.size()) else pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
+			if not is_turn_based_mode():
+				_recall(pf, _ball_for(pf), "COME BACK!")
 			pf.bind_battler(sw_b, new_party_index, sw_slot)
 		pb_engine.battle_active = not is_turn_based_mode()
 	if sw_slot == 0:
@@ -4757,7 +4688,8 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 			classic_turn_controller._pending_sendout_announce.append("Go! %s!" % sw_b.display_name.to_upper())
 			if sw_b.hp <= 0:
 				classic_turn_controller._pending_sendout_announce.append("%s fainted from the entry hazards!" % sw_b.display_name.to_upper())
-	trigger_switch_pause(sw_b.display_name, SWITCH_IN_PAUSE_SEC)
+	if _can_stage_exchange() and sw_slot < pb_engine.player_fighters.size():
+		_present_entry(pb_engine.player_fighters[sw_slot], 0.0 if is_turn_based_mode() else BallExchange.RETURN_SEC)
 
 
 func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
@@ -4776,6 +4708,8 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(pb_engine):
 		var pf: BattleFighterNode = pb_engine.player_fighters[sw_slot] if (sw_slot < pb_engine.player_fighters.size()) else pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
+			if not is_turn_based_mode():
+				_recall(pf, _ball_for(pf), "COME BACK!")
 			pf.bind_battler(sw_b, new_party_index, sw_slot)
 		pb_engine.battle_active = not is_turn_based_mode()
 	if sw_slot == 0:
@@ -4796,7 +4730,8 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 			classic_turn_controller._pending_sendout_announce.append("Go! %s!" % sw_b.display_name.to_upper())
 			if sw_b.hp <= 0:
 				classic_turn_controller._pending_sendout_announce.append("%s fainted from the entry hazards!" % sw_b.display_name.to_upper())
-	trigger_switch_pause(sw_b.display_name, SWITCH_IN_PAUSE_SEC)
+	if _can_stage_exchange() and sw_slot < pb_engine.player_fighters.size():
+		_present_entry(pb_engine.player_fighters[sw_slot], 0.0 if is_turn_based_mode() else BallExchange.RETURN_SEC)
 
 
 func _on_classic_player_pivot_choice_requested(outgoing: ArenaBattler, move_id: String = "", baton_payload: Dictionary = {}) -> void:
@@ -4827,6 +4762,8 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(pb_engine):
 		var pf: BattleFighterNode = pb_engine.player_fighters[sw_slot] if (sw_slot < pb_engine.player_fighters.size()) else pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
+			if not is_turn_based_mode():
+				_recall(pf, _ball_for(pf), "COME BACK!")
 			pf.bind_battler(sw_b, new_party_index, sw_slot)
 		pb_engine.battle_active = not is_turn_based_mode()
 	if sw_slot == 0:
@@ -4848,7 +4785,8 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 			classic_turn_controller._pending_sendout_announce.append("%s was dragged out!" % sw_b.display_name.to_upper())
 			if sw_b.hp <= 0:
 				classic_turn_controller._pending_sendout_announce.append("%s fainted from the entry hazards!" % sw_b.display_name.to_upper())
-	trigger_switch_pause(sw_b.display_name, SWITCH_IN_PAUSE_SEC)
+	if _can_stage_exchange() and sw_slot < pb_engine.player_fighters.size():
+		_present_entry(pb_engine.player_fighters[sw_slot], 0.0 if is_turn_based_mode() else BallExchange.RETURN_SEC)
 
 
 func _on_enemy_forced_switch_requested(target_b: ArenaBattler, _move_id: String = "") -> void:
@@ -4917,6 +4855,9 @@ func _on_enemy_forced_switch_requested(target_b: ArenaBattler, _move_id: String 
 	var chosen_ri: int = candidates[randi() % candidates.size()]
 	var cur_ri: int = _trainer_roster_idx if (e_slot == 0) else int(pb_engine.enemy_fighters[e_slot].get_meta("roster_idx", e_slot)) if (is_instance_valid(pb_engine) and e_slot < pb_engine.enemy_fighters.size()) else _trainer_roster_idx
 
+	if _can_stage_exchange() and not is_turn_based_mode() and e_slot < pb_engine.enemy_fighters.size():
+		var ef := pb_engine.enemy_fighters[e_slot]
+		_recall(ef, _ball_for(ef), "COME BACK!")
 	_withdraw_trainer_member(cur_ri, target_b)
 	var incoming_dict: Dictionary = _trainer_roster[chosen_ri]
 	if e_slot == 0:
@@ -4938,6 +4879,8 @@ func _on_enemy_forced_switch_requested(target_b: ArenaBattler, _move_id: String 
 	if e_slot == 0 and is_instance_valid(battle_hud):
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 	_refresh_sprites()
+	if _can_stage_exchange() and e_slot < pb_engine.enemy_fighters.size():
+		_present_entry(pb_engine.enemy_fighters[e_slot], 0.0 if is_turn_based_mode() else BallExchange.RETURN_SEC)
 	_check_battle_entry_primal_reversions(false, true)
 	_set_log("%s was dragged out!" % target_b.display_name)
 	if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
@@ -4993,6 +4936,9 @@ func _on_enemy_pivot_or_baton_requested(outgoing: ArenaBattler, move_id: String 
 
 	var out_name := outgoing.display_name
 	var is_baton := (move_id == "baton_pass") or (not baton_payload.is_empty())
+	if _can_stage_exchange() and not is_turn_based_mode() and e_slot < pb_engine.enemy_fighters.size():
+		var ef := pb_engine.enemy_fighters[e_slot]
+		_recall(ef, _ball_for(ef), "COME BACK!")
 	_withdraw_trainer_member(cur_ri, outgoing)
 	var incoming_dict: Dictionary = _trainer_roster[chosen_ri]
 	if e_slot == 0:
@@ -5014,6 +4960,8 @@ func _on_enemy_pivot_or_baton_requested(outgoing: ArenaBattler, move_id: String 
 	if e_slot == 0 and is_instance_valid(battle_hud):
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 	_refresh_sprites()
+	if _can_stage_exchange() and e_slot < pb_engine.enemy_fighters.size():
+		_present_entry(pb_engine.enemy_fighters[e_slot], 0.0 if is_turn_based_mode() else BallExchange.RETURN_SEC)
 	_check_battle_entry_primal_reversions(false, true)
 	var trainer_nm := str(_battle_context.get("trainer_name", "Opponent")).strip_edges()
 	if trainer_nm.is_empty():
@@ -5044,7 +4992,6 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 	player_battler.turn_based_mode = is_turn_based_mode()
 	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
 	_player_hp_trail = float(player_battler.hp)
-	_swap_conduit_t = 0.0
 	if is_instance_valid(battle_hud):
 		battle_hud.set_primal_awakened_badge(true, false)
 	if is_instance_valid(pb_engine):
@@ -5060,21 +5007,13 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 	_refresh_sprites()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
-	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
-		var pf := pb_engine.get_focused_player_fighter()
-		if is_instance_valid(pf):
-			MesozoicVFXManager.stop_shiny_ambient_glint(pf)
-			hd2d_stage.spawn_recall_beam(pf.arena_pos_xz, false)
-			if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
-				trigger_ball_release_vfx(true, pf.slot_index, str(GameState.party[_active_party_idx].get("caught_ball_id", "poke_ball")))
-			if is_instance_valid(player_battler) and player_battler.is_shiny:
-				_trigger_shiny_entrance(true, pf.slot_index)
-	if AudioManager != null and is_instance_valid(player_battler) and not player_battler.species_id.is_empty():
-		var p_cry_id := player_battler.current_form_id if not player_battler.current_form_id.is_empty() else player_battler.species_id
-		AudioManager.play_cry(p_cry_id, 1.0)
+	if _can_stage_exchange():
+		var pf := pb_engine.player_fighters[0]
+		MesozoicVFXManager.stop_shiny_ambient_glint(pf)
+		_present_entry(pf)
 	_check_battle_entry_primal_reversions(true, false)
-	_set_log("Conduit Swap! Go, %s! (0.4s Phase Guard)" % player_battler.display_name)
-	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
+	if is_turn_based_mode():
+		_set_log("Go, %s!" % player_battler.display_name)
 
 
 var shiny_entrances_triggered: int = 0
@@ -5182,7 +5121,7 @@ func cycle_to_next_healthy_bench_creature() -> bool:
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_confirm", 0.03, -2.0)
 			return true
-		if not battle_controller.request_manual_switch(true, candidate):
+		if not _request_partner_change(candidate):
 			_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_cancel", -0.04, -4.5)
@@ -5208,7 +5147,7 @@ func _on_tactical_swap_selected(target_idx: int) -> void:
 		return
 	if not _can_open_battle_switch():
 		return
-	if not battle_controller.request_manual_switch(true, target_idx):
+	if not _request_partner_change(target_idx):
 		_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
 	else:
 		_used_tactical_swap_this_battle = true
@@ -5234,7 +5173,7 @@ func _on_switch_pressed() -> void:
 		if bool(GameState.party[candidate].get("is_egg", false)):
 			continue
 		if int(GameState.party[candidate].get("hp", 0)) > 0:
-			if not battle_controller.request_manual_switch(true, candidate):
+			if not _request_partner_change(candidate):
 				_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
 			return
 	_set_log("No other healthy party members!")
@@ -5804,7 +5743,7 @@ func _build_utility_overlay() -> void:
 	_log_label.add_theme_constant_override("shadow_offset_y", 1)
 	_toast_panel.add_child(_log_label)
 
-	# 2. Top-Right Utility Icons Cluster (Battle Style [TB/RT] | Controls [H] | Inspect [I] | Bag [B] | Surrender/Run | Fullscreen | Settings)
+	# 2. Top-Right Utility Icons Cluster (Battle Style [TB/RT] | Controls [H] | Inspect [I] | Bag [B] | Run (wild) | Fullscreen | Settings)
 	_top_right_util_bar = HBoxContainer.new()
 	_top_right_util_bar.name = "TopRightUtilityBar"
 	_top_right_util_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -5931,13 +5870,13 @@ func _build_utility_overlay() -> void:
 	_flee_btn.icon = _make_flee_icon()
 	_flee_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_flee_btn.expand_icon = false
-	_flee_btn.tooltip_text = "Surrender / Run"
+	_flee_btn.tooltip_text = "Run"
 	_flee_btn.add_theme_stylebox_override("normal", icon_btn_sb_flee)
 	_flee_btn.add_theme_stylebox_override("hover", icon_btn_sb_flee_hov)
 	_flee_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
 	_flee_btn.mouse_entered.connect(func() -> void:
 		if is_instance_valid(battle_hud):
-			battle_hud.show_dock_inspect("RUN / RETREAT  •  EXIT WILD ENCOUNTER OR FORFEIT BOUT", Color("#E8523A"))
+			battle_hud.show_dock_inspect("RUN  •  LEAVE THE WILD ENCOUNTER", Color("#E8523A"))
 	)
 	_flee_btn.mouse_exited.connect(func() -> void:
 		if is_instance_valid(battle_hud):
@@ -6685,7 +6624,7 @@ func _activate_arena_hazards_from_context() -> void:
 		arena_environment.trigger_alternating_hazards(alt as PackedStringArray, battlers)
 		return
 	var preset := str(_battle_context.get("hazard_preset_id", _battle_context.get("arena_hazard_preset", "")))
-	if preset.is_empty() and not GameState.active_trial_id.is_empty():
+	if preset.is_empty() and not _battle_context.has("tower_venue") and not GameState.active_trial_id.is_empty():
 		var t_meta := GameState.get_trial_data(GameState.active_trial_id)
 		preset = str(t_meta.get("hazard_preset_id", ""))
 	if not preset.is_empty():
@@ -7351,6 +7290,8 @@ static func _status_enum_to_filter_key(st: int) -> String:
 
 
 func use_quick_heal_item(preferred_item_id: String = "") -> Dictionary:
+	if is_switch_pause_active() or _faint_transition_in_progress or _awaiting_faint_switch:
+		return { "ok": false, "reason": "switching" }
 	## Instant Battle Quick-Heal Hotkey ([5] / [U]): uses the selected potion/tonic/cure on the active partner!
 	if is_turn_based_mode():
 		return { "ok": false, "reason": "turn_based_use_bag" }
@@ -7534,6 +7475,8 @@ var _capture_completed_this_battle: bool = false
 
 
 func _on_catch_orb_pressed() -> void:
+	if is_switch_pause_active() or _faint_transition_in_progress or _awaiting_faint_switch:
+		return
 	if _capture_throw_in_progress or _capture_completed_this_battle or is_instance_valid(active_capture_sequence):
 		return
 	if is_turn_based_mode() and is_instance_valid(classic_turn_controller) and (classic_turn_controller.is_executing_turn or classic_turn_controller.is_forced_faint_switch()):
@@ -8295,13 +8238,12 @@ func get_active_relic_combat_summary(battler: ArenaBattler) -> Dictionary:
 	}
 
 
-func _on_flee_util_btn_pressed() -> void:
-	if _battle_over or _capture_throw_in_progress or _faint_transition_in_progress:
-		return
-	var is_sim := GameState != null and GameState.is_simulated_battle(_battle_context)
+func _is_trainer_or_boss() -> bool:
 	var mode := str(_battle_context.get("mode", "wild")).strip_edges().to_lower()
-	var is_trainer := (
+	return (
 		mode == "trainer"
+		or bool(_battle_context.get("is_battle_tower", false))
+		or _battle_context.has("tower_venue")
 		or (not _trainer_roster.is_empty())
 		or bool(_battle_context.get("is_trainer_battle", false))
 		or bool(_battle_context.get("is_apex_trial", false))
@@ -8310,20 +8252,63 @@ func _on_flee_util_btn_pressed() -> void:
 		or bool(_battle_context.get("is_superboss", false))
 		or bool(_battle_context.get("is_story_boss", false))
 	)
+
+
+func is_wild_run_available() -> bool:
+	return not _is_trainer_or_boss() and not GameState.is_simulated_battle(_battle_context) and preserve_capture_mode == null
+
+
+func run_hotkey() -> Key:
+	# Respect custom move bindings. Advertise exactly the key that is usable.
+	for key in [KEY_0, KEY_KP_0, KEY_F9]:
+		if not TrainerSettings.is_keycode_bound_to_battle_action(key):
+			return key
+	return KEY_NONE
+
+
+func wild_run_label() -> String:
+	var key := run_hotkey()
+	return "RUN [%s]" % OS.get_keycode_string(key) if key != KEY_NONE else "RUN"
+
+
+func _configure_run_button() -> void:
+	if not is_instance_valid(_flee_btn):
+		return
+	_flee_btn.visible = is_wild_run_available()
+	_flee_btn.disabled = not _flee_btn.visible
+	if not _flee_btn.visible:
+		return
+	_flee_btn.icon = null
+	_flee_btn.text = wild_run_label()
+	_flee_btn.tooltip_text = "Leave this wild encounter"
+	_flee_btn.custom_minimum_size = Vector2(40.0, 16.0)
+	_flee_btn.add_theme_font_size_override("font_size", 7)
+	_flee_btn.add_theme_color_override("font_color", Color("#FFE9CE"))
+	_top_right_util_bar.offset_left = -164.0
+
+
+func _run_shortcut_pressed(event: InputEvent) -> bool:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return false
+	var k := event as InputEventKey
+	if k.ctrl_pressed or k.shift_pressed or k.alt_pressed or k.meta_pressed or not is_wild_run_available():
+		return false
+	var shortcut := run_hotkey()
+	return shortcut != KEY_NONE and (k.keycode == shortcut or (shortcut == KEY_0 and k.keycode == KEY_KP_0 and not TrainerSettings.is_keycode_bound_to_battle_action(KEY_KP_0)))
+
+
+func _on_flee_util_btn_pressed() -> void:
+	if is_battle_paused() or _awaiting_faint_switch or _exit_started or _battle_over or _capture_throw_in_progress or _faint_transition_in_progress:
+		return
+	if not is_wild_run_available():
+		_set_log("You can't run from a trainer battle!")
+		return
 	if is_turn_based_mode() and is_instance_valid(classic_turn_controller):
 		if classic_turn_controller.is_executing_turn or classic_turn_controller.is_forced_faint_switch():
 			return
-		if is_sim:
-			_finish_and_exit_battle("flee")
-			return
 		classic_turn_controller._on_run_command_pressed()
 		return
-	if is_trainer and not is_sim:
-		_set_log("No! There's no running from a Trainer or Boss battle!")
-		if AudioManager != null:
-			AudioManager.play_sfx("ui_cancel", -0.05, -5.0)
-		return
-	if not is_sim and is_instance_valid(player_battler):
+	if is_instance_valid(player_battler):
 		var free_wild_escape := player_battler.has_ability("run_away") or player_battler.get_held_item_id() == "smoke_ball" or player_battler.has_type("ghost")
 		if not free_wild_escape:
 			var trap := player_battler.get_trapping_ability_name()
@@ -8336,6 +8321,9 @@ func _on_flee_util_btn_pressed() -> void:
 
 
 func _finish_and_exit_battle(outcome: String) -> void:
+	# Guard the exit itself as well as both UIs, including simulated Tower trainers.
+	if outcome == "flee" and _is_trainer_or_boss():
+		return
 	if _exit_started:
 		return
 	_exit_started = true
@@ -8608,6 +8596,8 @@ func _trigger_bench_shortcut(bench_slot_index: int) -> bool:
 
 
 func _on_bench_slot_clicked(target_idx: int) -> void:
+	if is_switch_pause_active() or _faint_transition_in_progress:
+		return
 	if _battle_over or target_idx < 0 or target_idx >= GameState.party.size():
 		return
 	if _is_party_index_currently_active(target_idx):
@@ -8625,7 +8615,7 @@ func _on_bench_slot_clicked(target_idx: int) -> void:
 		if is_instance_valid(focused_f) and focused_f.switch_cd > 0.05:
 			_set_log("Switch recharging (%.1fs)!" % focused_f.switch_cd)
 			return
-	if not battle_controller.request_manual_switch(true, target_idx):
+	if not _request_partner_change(target_idx):
 		_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
 	else:
 		_used_tactical_swap_this_battle = true
@@ -9290,13 +9280,6 @@ func _draw() -> void:
 		draw_circle(player_battler.position, r1 * 0.45, Color(1.0, 0.78, 0.24, a * 0.24))
 		draw_arc(player_battler.position, r1, 0.0, TAU, 44, Color(1.0, 0.74, 0.18, a * 0.92), 3.0)
 		draw_arc(player_battler.position, r2, 0.0, TAU, 36, Color(0.20, 0.96, 1.0, a * 0.85), 2.0)
-	if _swap_conduit_t >= 0.0 and player_battler != null:
-		var sp: float = clampf(_swap_conduit_t / 0.40, 0.0, 1.0)
-		var sa: float = (1.0 - sp)
-		var bw: float = lerpf(32.0, 6.0, sp)
-		var bx: float = player_battler.position.x - bw * 0.5
-		draw_rect(Rect2(bx, 0.0, bw, player_battler.position.y + 26.0), Color(0.24, 0.96, 1.0, sa * 0.42))
-		draw_arc(player_battler.position, lerpf(12.0, 44.0, sp), 0.0, TAU, 28, Color(0.32, 0.98, 1.0, sa * 0.88), 2.0)
 	if enemy_battler != null:
 		if _tex_battle_bg == null:
 			_draw_battle_platform(enemy_battler.position + Vector2(0, 24), 40.0, 11.0)
@@ -11456,6 +11439,119 @@ func open_battle_options_menu() -> OptionsMenu:
 # Centralized Ref-Counted Battle Pause & Switch-In Combat Freeze
 # ==============================================================================
 
+const BallExchange := preload("res://scripts/hd2d/ball_exchange.gd")
+
+
+func _can_stage_exchange() -> bool:
+	return is_inside_tree() and DisplayServer.get_name() != "headless" and is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine)
+
+
+func _ball_for(f: BattleFighterNode) -> String:
+	if f.is_player() and f.party_index >= 0 and f.party_index < GameState.party.size():
+		return str(GameState.party[f.party_index].get("caught_ball_id", "poke_ball"))
+	if not f.is_player():
+		var idx := _trainer_roster_idx if f.slot_index == 0 else int(f.get_meta("roster_idx", f.slot_index))
+		if idx >= 0 and idx < _trainer_roster.size():
+			return str(_trainer_roster[idx].get("caught_ball_id", "poke_ball"))
+	return "poke_ball"
+
+
+func _voice_for(f: BattleFighterNode) -> Dictionary:
+	var b := f.battler
+	var data: Dictionary = {}
+	if f.is_player() and b.party_index >= 0 and b.party_index < GameState.party.size():
+		data = GameState.party[b.party_index].duplicate()
+	elif not f.is_player():
+		if f.slot_index == 0:
+			data = _active_enemy_dict.duplicate()
+		elif f.slot_index < _enemy_slot_dicts.size():
+			data = _enemy_slot_dicts[f.slot_index].duplicate()
+	data["species_id"] = b.species_id
+	data["current_form_id"] = b.current_form_id
+	return data
+
+
+func _start_opening_cries() -> void:
+	if not _can_stage_exchange() or preserve_capture_mode != null:
+		return
+	var delay := 0.0
+	for f in pb_engine.get_all_fighters():
+		if not is_instance_valid(f) or not f.is_alive():
+			continue
+		if not f.is_player() and (is_instance_valid(triple_boss_intro_cutin) or pb_engine.is_story_trio_boss()):
+			continue
+		# A wild encounter is already in the field. Only trainers throw a ball.
+		var throw_ball := f.is_player() or not _trainer_roster.is_empty()
+		_present_entry(f, delay, throw_ball, true)
+		delay += 0.42
+
+
+func _recall(f: BattleFighterNode, ball_id: String, caption: String) -> void:
+	if not _can_stage_exchange() or not is_instance_valid(f):
+		return
+	trigger_switch_pause(caption, BallExchange.RETURN_SEC + 0.12, false, true)
+	if TrainerSettings.battle_animations_enabled:
+		BallExchange.new().start(hd2d_stage, f, f.is_player(), ball_id, true)
+	f.set_absorbed_into_ball(true)
+	AudioManager.play_sfx("ui_cancel", 0.05, -4.5)
+
+
+func _present_entry(f: BattleFighterNode, delay := 0.0, throw_ball := true, opening := false) -> void:
+	if not _can_stage_exchange() or not is_instance_valid(f) or not f.is_alive():
+		return
+	var gen := f.field_generation
+	var caption := "GO, %s!" % f.battler.display_name.to_upper() if f.is_player() else "HERE COMES %s!" % f.battler.display_name.to_upper()
+	if opening:
+		caption = "GET READY!"
+	var animate := throw_ball and TrainerSettings.battle_animations_enabled and not is_turn_based_mode()
+	if animate:
+		f.set_absorbed_into_ball(true)
+	# Extend the gate again on the actual cry frame, even on a slow machine.
+	trigger_switch_pause(caption, delay + (BallExchange.THROW_SEC if animate else 0.0) + SWITCH_IN_PAUSE_SEC, false, true)
+	if delay > 0.0:
+		await get_tree().create_timer(delay, false, false, true).timeout
+		if not is_inside_tree() or _battle_over or not is_instance_valid(f) or f.field_generation != gen:
+			return
+	if animate:
+		BallExchange.new().start(hd2d_stage, f, f.is_player(), _ball_for(f), false)
+		AudioManager.play_sfx("orb_throw", 0.02, -3.0, "SFX_BATTLE")
+		await get_tree().create_timer(BallExchange.THROW_SEC, false, false, true).timeout
+		if not is_inside_tree() or _battle_over or not is_instance_valid(f) or f.field_generation != gen:
+			return
+		f.set_absorbed_into_ball(false)
+		trigger_ball_release_vfx(f.is_player(), f.slot_index, _ball_for(f))
+	if not f.is_alive():
+		return
+	if f.battler.is_shiny and throw_ball:
+		_trigger_shiny_entrance(f.is_player(), f.slot_index)
+	if not (opening and AnomalyVariantDB.is_valid_variant(f.battler.anomaly_variant)):
+		AudioManager.play_cry(_voice_for(f), 0.72 if f.battler.is_alpha else 1.0)
+	trigger_switch_pause(caption, SWITCH_IN_PAUSE_SEC, false, true)
+
+
+func _request_partner_change(idx: int) -> bool:
+	if not _can_stage_exchange() or is_turn_based_mode():
+		return battle_controller.request_manual_switch(true, idx)
+	if is_battle_paused() or _faint_transition_in_progress or not battle_controller.can_manual_switch(true, idx):
+		return false
+	_recall_then_switch(idx)
+	return true
+
+
+func _recall_then_switch(idx: int) -> void:
+	var f := pb_engine.player_fighters[0]
+	_recall(f, _ball_for(f), "COME BACK, %s!" % player_battler.display_name.to_upper())
+	await get_tree().create_timer(BallExchange.RETURN_SEC, false, false, true).timeout
+	if not is_inside_tree() or _battle_over:
+		return
+	if not battle_controller.request_manual_switch(true, idx):
+		f.set_absorbed_into_ball(false)
+		_clear_switch_pause()
+		return
+	_rebuild_bench_switch_strip()
+
+
+
 func _setup_battle_pause_helpers() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	if not is_instance_valid(_pause_input_proxy):
@@ -11881,6 +11977,7 @@ func _apply_combat_freeze_state(frozen: bool) -> void:
 	if is_instance_valid(enemy_battler):
 		enemy_battler.combat_paused = frozen
 	if is_instance_valid(pb_engine):
+		pb_engine.exchange_locked = frozen
 		for f in pb_engine.get_all_fighters():
 			if is_instance_valid(f) and is_instance_valid(f.battler):
 				f.battler.combat_paused = frozen
@@ -11899,17 +11996,15 @@ func trigger_switch_pause(label_or_name: String = "", duration_sec: float = SWIT
 	_apply_combat_freeze_state(true)
 	if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
 		if is_full_text and not label_or_name.is_empty():
-			_switch_pause_lbl.text = "PAUSED  •  %s" % label_or_name
+			_switch_pause_lbl.text = label_or_name
 		elif not label_or_name.is_empty():
-			_switch_pause_lbl.text = "PAUSED  •  GO, %s!" % label_or_name.to_upper()
+			_switch_pause_lbl.text = "GO, %s!" % label_or_name.to_upper()
 		else:
-			_switch_pause_lbl.text = "PAUSED  •  SWITCHING..."
+			_switch_pause_lbl.text = "SWITCHING..."
 		_switch_pause_banner.visible = true
 
 
 func _clear_switch_pause() -> void:
-	if _switch_pause_timer <= 0.0 and not (is_instance_valid(_switch_pause_banner) and _switch_pause_banner.visible):
-		return
 	_switch_pause_timer = 0.0
 	_apply_combat_freeze_state(false)
 	if is_instance_valid(_switch_pause_banner):
@@ -13366,7 +13461,9 @@ func is_turn_based_mode() -> bool:
 
 
 func toggle_battle_style_live(persist_to_settings: bool = true) -> void:
-	if _battle_over or _capture_throw_in_progress or _faint_transition_in_progress or _awaiting_faint_switch or preserve_capture_mode != null:
+	if is_switch_pause_active() or _faint_transition_in_progress or _awaiting_faint_switch:
+		return
+	if _battle_over or _capture_throw_in_progress or preserve_capture_mode != null:
 		return
 	if is_instance_valid(classic_turn_controller) and (classic_turn_controller.is_executing_turn or classic_turn_controller.is_forced_faint_switch()):
 		return
@@ -13378,7 +13475,9 @@ func toggle_battle_style_live(persist_to_settings: bool = true) -> void:
 
 
 func _on_trainer_battle_style_changed(new_style: String) -> void:
-	if _battle_over or _capture_throw_in_progress or _faint_transition_in_progress or _awaiting_faint_switch or preserve_capture_mode != null:
+	if is_switch_pause_active() or _faint_transition_in_progress or _awaiting_faint_switch:
+		return
+	if _battle_over or _capture_throw_in_progress or preserve_capture_mode != null:
 		_refresh_battle_style_buttons()
 		return
 	var want_tb := new_style.strip_edges().to_lower() == "turn_based"

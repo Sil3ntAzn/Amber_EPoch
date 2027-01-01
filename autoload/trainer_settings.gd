@@ -84,9 +84,9 @@ var debug_force_dialogue_fast_forward: bool = false
 # --- [battle] (PB Ranked Real-Time 1v1 & 2v2 / Classic Turn-Based Toggle) ---
 var battle_style: String = "realtime" # "realtime" | "turn_based"
 var dont_queue_presses: bool = false
-var auto_attacks_enabled: bool = true
-var auto_guard_enabled: bool = true
-var start_in_manual: bool = false
+var auto_attacks_enabled: bool = false
+var auto_guard_enabled: bool = false
+var start_in_manual: bool = true
 var battle_camera_mode: String = "side" # "side" | "behind"
 var calm_camera: bool = false
 var battle_animations_enabled: bool = true
@@ -798,9 +798,9 @@ func reset_all_to_defaults(auto_save: bool = true) -> void:
 	game_speed_multiplier = 1.0
 	instant_text_enabled = false
 	dont_queue_presses = false
-	auto_attacks_enabled = true
-	auto_guard_enabled = true
-	start_in_manual = false
+	auto_attacks_enabled = false
+	auto_guard_enabled = false
+	start_in_manual = true
 	battle_camera_mode = "side"
 	calm_camera = false
 	battle_animations_enabled = true
@@ -1589,9 +1589,9 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 
 	# [battle]
 	dont_queue_presses = bool(cfg.get_value("battle", "dont_queue_presses", false))
-	auto_attacks_enabled = bool(cfg.get_value("battle", "auto_attacks_enabled", true))
-	auto_guard_enabled = bool(cfg.get_value("battle", "auto_guard_enabled", true))
-	start_in_manual = bool(cfg.get_value("battle", "start_in_manual", false))
+	auto_attacks_enabled = bool(cfg.get_value("battle", "auto_attacks_enabled", false))
+	auto_guard_enabled = bool(cfg.get_value("battle", "auto_guard_enabled", false))
+	start_in_manual = bool(cfg.get_value("battle", "start_in_manual", true))
 	var loaded_cam := str(cfg.get_value("battle", "battle_camera_mode", "side")).strip_edges().to_lower()
 	battle_camera_mode = "behind" if loaded_cam == "behind" else "side"
 	calm_camera = bool(cfg.get_value("battle", "calm_camera", false))

@@ -269,6 +269,8 @@ func _run_all() -> void:
 			"top=%.3f foot=%.3f" % [top, foot])
 	cam.queue_free()
 	_check_tower_desk()
+	_check_partner_orders()
+	_check_run_command()
 
 	print("==========================================================================")
 	print("BATTLE BALANCE PATCH VERIFICATION: %d passed | %d failed" % [_passed, _failed])
@@ -305,6 +307,15 @@ func _check_tower_desk() -> void:
 	GameState.party[0]["exp"] = 5000
 	var start_bp: int = GameState.battle_points
 	var expected_bp: int = start_bp
+	var expected_shards: int = GameState.get_relic_shards()
+	var rating_before_loss := 0
+	var expected_fields := [
+		FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_NONE,
+		FieldEffectManager.FIELD_BASALT_STADIUM, FieldEffectManager.FIELD_GRASSY,
+		FieldEffectManager.FIELD_GLITCH_LAB, FieldEffectManager.FIELD_WATER_SURFACE,
+		FieldEffectManager.FIELD_NONE,
+	]
+	var fields_match := true
 	var restored := true
 	var floor_ok := true
 	for floor_num in range(1, 12):
@@ -314,14 +325,89 @@ func _check_tower_desk() -> void:
 		desk.free()
 		floor_ok = floor_ok and int(ctx.tower_round) == floor_num and bool(ctx.is_tower_boss) == (floor_num == 7)
 		floor_ok = floor_ok and GameState.party[0].level == 50 and GameState.party[0].exp == 0
+		if floor_num <= expected_fields.size():
+			var actual := FieldEffectManager.begin_battle_field(ctx)
+			fields_match = fields_match and actual == expected_fields[floor_num - 1] and ctx.weather == GameState.Weather.NONE
+			fields_match = fields_match and ctx.overworld_weather == "clear" and ctx.hazard_preset_id == ""
+			var venue := preload("res://scripts/hd2d/battle_venue.gd").choose(ctx, "rimwatch_camp")
+			fields_match = fields_match and venue == ctx.tower_venue and not ctx.allow_items
+		if floor_num == 7:
+			var species := []
+			for partner in ctx.party_roster:
+				species.append(partner.species_id)
+			_chk(ctx.trainer_name == "Tower Tycoon Kronos" and ctx.ai_tier == "superboss_apex"
+				and species == ["pyrodon", "tidalyx", "verdalo"], "Kronos keeps the full evolved starter team and apex AI")
+			_chk(ctx.bp_reward == 16 and ctx.shard_reward == 5, "Floor seven includes both Tycoon bonuses")
 		var won := floor_num < 11
 		if won:
-			expected_bp += int(ctx.bp_reward)
+			expected_bp += 16 if floor_num == 7 else (4 if floor_num > 7 else 3)
+			expected_shards += 5 if floor_num == 7 else 2
+		else:
+			rating_before_loss = int(GameState.tower_run.ranked_rating)
 		GameState.resolve_battle_exit("win" if won else "loss", ctx, false)
 		restored = restored and GameState.party.size() == 4 and GameState.party[0].level == 83 and GameState.party[0].exp == 5000
+	FieldEffectManager.reset_field()
+	_chk(fields_match, "Published Tower fields match the indoor arenas with no outside weather or extra hazards")
+	_chk(GameState.get_relic_shards() == expected_shards, "Shards credited once per win and never on loss")
+	_chk(int(GameState.tower_run.ranked_rating) < rating_before_loss and not GameState.tower_run.has("desk_streak"),
+		"Losing at the desk records the rating loss and resets the next registration")
 	_chk(floor_ok and restored, "Tower desk resumes next floor, preserves original team and resets temporary XP")
 	_chk(GameState.battle_points == expected_bp, "Tower BP credited exactly once per win")
 	_chk(GameState.tower_best_streak == 10 and GameState.tower_current_streak == 0 and GameState.tower_total_wins == 10,
 		"Tower loss resets the current streak but keeps total wins and personal best")
 	_chk(int(GameState.get_research_milestone_progress("bounty_tower_10_wins").get("current", -1)) == 10,
 		"Tower wins update the research board")
+
+
+func _check_partner_orders() -> void:
+	var engine := PBRankedArenaEngine.new()
+	add_child(engine)
+	var allies: Array[ArenaBattler] = []
+	var rivals: Array[ArenaBattler] = []
+	var move := MoveVFXData.create_move("qa_spark", "Spark", "Fire", MoveVFXData.Category.SPECIAL, 60, 2.0)
+	for slot in 2:
+		allies.append(_make_battler("kindlony", 50, 200, 100, 100, 100, 100, 100, ["Fire"], true))
+		rivals.append(_make_battler("finnyx", 50, 200, 100, 100, 100, 100, 100, ["Water"], false))
+		allies[slot].moves = [move]
+	engine.setup_format_match(allies, rivals, PBRankedArenaEngine.BattleFormat.DOUBLES_2V2)
+	engine.auto_attacks_enabled = false
+	engine.auto_guard_enabled = false
+	engine.control_mode = PBRankedArenaEngine.ControlMode.MANUAL
+	var other := engine.player_fighters[1]
+	other.ai_think_timer = 0.0
+	engine.queued_player_move = move
+	engine.queued_enemy_move = move
+	var clock := engine.match_time_left
+	engine.exchange_locked = true
+	for tick in 60:
+		engine.step(1.0 / 60.0)
+	_chk(engine.match_time_left == clock and engine.queued_player_move == null and engine.queued_enemy_move == null,
+		"Recall stops the clock and clears pending orders on both teams")
+	_chk(not engine.request_player_move(move).ok and not engine.request_enemy_move(move).ok
+		and not engine.trigger_guard(true) and not engine.trigger_dodge(true), "Inputs cannot skip the entry cry or queue a free attack")
+	engine.exchange_locked = false
+	for tick in 120:
+		engine.step(1.0 / 60.0)
+	_chk(engine.match_time_left < clock and other.ai_think_timer <= 0.0 and other.windup_move == null
+		and rivals[0].hp == 200 and rivals[1].hp == 200, "Off-focus doubles partner waits for an order with assists off")
+	_chk(engine.request_player_move(move).ok, "Manual orders are accepted after the pause")
+
+
+func _check_run_command() -> void:
+	var scene := ArenaBattleScene.new()
+	scene.perform_exit_scene_change = false
+	var key := InputEventKey.new()
+	key.keycode = KEY_0
+	key.pressed = true
+	scene._battle_context = {"mode": "wild"}
+	_chk(scene.is_wild_run_available() and scene._run_shortcut_pressed(key), "Wild encounters accept the displayed Run key")
+	key.echo = true
+	_chk(not scene._run_shortcut_pressed(key), "Holding Run cannot queue repeated attempts")
+	key.echo = false
+	for context in [{"mode": "trainer"}, {"mode": "trainer", "is_simulated_bout": true, "is_battle_tower": true},
+			{"mode": "wild", "is_story_boss": true}]:
+		scene._battle_context = context
+		scene._finish_and_exit_battle("flee")
+		_chk(not scene.is_wild_run_available() and not scene._run_shortcut_pressed(key) and not scene._exit_started,
+			"Protected battle rejects Run at both the input and exit layers", str(context))
+	scene.free()

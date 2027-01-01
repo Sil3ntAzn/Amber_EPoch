@@ -131,16 +131,29 @@ func _build_ui() -> void:
 		plaque.add_theme_color_override("font_color", Color("#FFBE3B"))
 		_bracket_box.add_child(plaque)
 
+		var next_floor := int(GameState.tower_run.get("desk_streak", 0)) + 1
+		var preview := BattleTowerManager.standard_floor(next_floor)
+		var field_name := str(FieldEffectManager.get_field_meta(preview.field_effect_id).get("name", "OPEN COURT")) if preview.field_effect_id else "OPEN COURT"
+		var card := Label.new()
+		card.text = "FLOOR %d   /   %s   /   %s" % [next_floor, str(preview.trainer_name).to_upper(), field_name]
+		card.add_theme_font_override("font", tfnt)
+		card.add_theme_font_size_override("font_size", 7)
+		card.add_theme_color_override("font_color", Color("#FFF0B6"))
+		_bracket_box.add_child(card)
+
 		var rules := Label.new()
 		rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rules.text = "Your first three partners enter at Lv. 50, or four for doubles. Register again after a win to climb. A loss resets your streak."
+		rules.text = str(preview.court_hint) + "\n\nLv. 50   •   First three partners, four for doubles   •   No bag items\nWin to advance. A loss resets your streak. Your party returns unharmed."
 		rules.add_theme_font_override("font", fnt)
 		rules.add_theme_font_size_override("font_size", 5)
 		rules.add_theme_color_override("font_color", Color("#E6DCC2"))
 		_bracket_box.add_child(rules)
 
 		var tiers := Label.new()
-		tiers.text = "Tower Tycoon every 7 floors   •   Bonus 12 BP and 5 Relic Shards on boss floors"
+		tiers.text = "Win this floor   +%d BP   •   +%d Relic Shards" % [preview.bp_reward, preview.shard_reward]
+		if not BattleTowerManager.is_tycoon_floor(next_floor):
+			var tycoon := mini(50, ceili(float(next_floor) / BattleTowerManager.BOSS_INTERVAL) * BattleTowerManager.BOSS_INTERVAL)
+			tiers.text += "     /     Kronos on floor %d" % tycoon
 		tiers.add_theme_font_override("font", fnt)
 		tiers.add_theme_font_size_override("font_size", 5)
 		tiers.add_theme_color_override("font_color", Color("#63E2FF"))

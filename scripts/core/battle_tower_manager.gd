@@ -103,6 +103,53 @@ const TOWER_LINES := [
 	"I've worn out three pairs of boots climbing this tower.",
 ]
 
+# Standard matches have one published rule set per court. The opener and
+# Tycoon bouts start neutral. Moves and abilities can still change the weather.
+const COURTS := [
+	[FieldEffectManager.FIELD_NONE, "dojo", "triassic_stadium", "AFTERNOON_GOLDEN", "No type bonus. Watch for switches."],
+	[FieldEffectManager.FIELD_NONE, "skyrail", "storm_glass_deck", "NIGHT_CITADEL", "No type bonus. Save a counter for the last slot."],
+	[FieldEffectManager.FIELD_BASALT_STADIUM, "quarry", "triassic_stadium", "AFTERNOON_GOLDEN", "Rock and Fire x1.25. Quakes dislodge shale."],
+	[FieldEffectManager.FIELD_GRASSY, "grove", "jurassic_canopy", "CANOPY_DAPPLED", "Grass x1.30. Heavy Fire attacks ignite the grass."],
+	[FieldEffectManager.FIELD_GLITCH_LAB, "substation", "storm_glass_deck", "EVENING_STORM", "Electric, Psychic and Eclipse x1.30."],
+	[FieldEffectManager.FIELD_WATER_SURFACE, "reef", "waterfront_shoreline", "DAYLIGHT_MORNING", "Water and Electric x1.30. Ice can freeze the pool."],
+]
+const TYCOON_COURT := [FieldEffectManager.FIELD_NONE, "summit", "epoch_observatory", "AFTERNOON_GOLDEN", "Neutral field. Expect Fire, Water and Grass."]
+const CONCESSIONS := [
+	"That was quick. I had a whole speech ready.",
+	"I counted your moves and forgot to count mine.",
+	"Good footing. You can keep the stone in your boot.",
+	"My field notes just say ‘oh’ three times.",
+	"That breaker usually trips before I do.",
+	"Take the lift. Your team has earned the view.",
+]
+
+
+static func is_tycoon_floor(number: int) -> bool:
+	return number > 0 and (number % BOSS_INTERVAL == 0 or number >= 50)
+
+
+static func shard_reward(number: int) -> int:
+	return 5 if is_tycoon_floor(number) else 2
+
+
+static func standard_floor(number: int) -> Dictionary:
+	var boss := is_tycoon_floor(number)
+	var index := (number - 1) % TOWER_TEAMS.size()
+	var court: Array = TYCOON_COURT if boss else COURTS[index]
+	return {
+		"trainer_name": "Tower Tycoon Kronos" if boss else TOWER_TRAINER_NAMES[index],
+		"in_battle_defeat_line": "Keep the lift. I'll take the stairs." if boss else CONCESSIONS[index],
+		"weather": GameState.Weather.NONE,
+		"overworld_weather": "clear",
+		"field_effect_id": court[0],
+		"tower_venue": [court[1], court[2], court[3]],
+		"court_hint": court[4],
+		"hazard_preset_id": "",
+		"bp_reward": BASE_BP_REWARD + floori(float(number) / BOSS_INTERVAL) + (BOSS_BP_BONUS if boss else 0),
+		"shard_reward": shard_reward(number),
+	}
+
+
 var _selected_backup_indices: Array[int] = []
 var _active_round_context: Dictionary = {}
 var selected_battle_format: String = "singles_1v1" # "singles_1v1" | "doubles_2v2"
@@ -351,7 +398,7 @@ func prepare_next_round_context() -> Dictionary:
 			return {}
 
 	var round_num: int = GameState.tower_current_streak + 1
-	var is_boss: bool = (round_num % BOSS_INTERVAL) == 0 or round_num >= 50
+	var is_boss: bool = is_tycoon_floor(round_num)
 	var ai_tier: String = get_ai_tier_for_floor(round_num, is_boss)
 	var mode_rules := get_mode_rules(active_tower_mode)
 	var is_sudden_death := (active_tower_mode == "sudden_death")
@@ -405,6 +452,8 @@ func prepare_next_round_context() -> Dictionary:
 		"habitat_id": "obsidian_peak" if is_boss else "basalt_caldera",
 		"hazard_preset_id": hazard_preset,
 	}
+	if active_tower_mode == "standard":
+		ctx.merge(standard_floor(round_num), true)
 	_active_round_context = ctx.duplicate(true)
 	tower_round_prepared.emit(round_num, ctx)
 	return ctx
@@ -416,6 +465,8 @@ func settle_desk_round(context: Dictionary, won: bool) -> void:
 	if not is_run_active() or int(context.get("tower_round", 0)) != GameState.tower_current_streak + 1:
 		return
 	if not won:
+		var stats: Dictionary = GameState.get_meta("last_battle_telemetry", {})
+		evaluate_ranked_match_result(false, stats)
 		end_tower_run("lost", false)
 		return
 	_active_round_context = context
@@ -434,14 +485,14 @@ func on_round_won(auto_save: bool = true, returning_to_desk: bool = false) -> Di
 	if GameState.tower_current_streak > GameState.tower_best_streak:
 		GameState.tower_best_streak = GameState.tower_current_streak
 
-	var is_boss: bool = (GameState.tower_current_streak % BOSS_INTERVAL) == 0 or GameState.tower_current_streak >= 50
+	var is_boss: bool = is_tycoon_floor(GameState.tower_current_streak)
 	var ai_tier: String = get_ai_tier_for_floor(GameState.tower_current_streak, is_boss)
 	var mode_rules := get_mode_rules(active_tower_mode)
 	var bp_awarded: int = int(_active_round_context.get(
 		"bp_reward",
 		int(mode_rules.get("reward_bp_per_win", BASE_BP_REWARD + (GameState.tower_current_streak / BOSS_INTERVAL))) + (BOSS_BP_BONUS if is_boss else 0)
 	))
-	var shards_awarded: int = 5 if (is_boss or GameState.tower_current_streak in [7, 14, 21, 50]) else 2
+	var shards_awarded := shard_reward(GameState.tower_current_streak)
 	GameState.add_battle_points(bp_awarded, false)
 	var total_shards: int = GameState.add_relic_shards(shards_awarded, false)
 

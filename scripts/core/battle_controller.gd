@@ -252,7 +252,7 @@ func complete_player_pivot_or_baton(
 	return false
 
 
-func request_manual_switch(is_player: bool, target_party_index: int) -> bool:
+func can_manual_switch(is_player: bool, target_party_index: int) -> bool:
 	var active := player_battler if is_player else enemy_battler
 	if not is_instance_valid(active) or active.state == ArenaBattler.State.FAINT or active.hp <= 0:
 		return false
@@ -277,6 +277,12 @@ func request_manual_switch(is_player: bool, target_party_index: int) -> bool:
 
 		return false
 
+	return true
+
+
+func request_manual_switch(is_player: bool, target_party_index: int) -> bool:
+	if not can_manual_switch(is_player, target_party_index):
+		return false
 	var incoming := _swap_active_battler(is_player, target_party_index)
 	if is_instance_valid(incoming):
 		if battle_hud != null:

@@ -26,7 +26,7 @@ func _ready() -> void:
 	interior_id = "apex_battle_colosseum"
 	zone_id = "apex_battle_colosseum"
 	display_name = "APEX BATTLE COLOSSEUM"
-	habitat_subtitle = "PTEROS PEAK • TOWER, TOURNAMENTS & DOJO"
+	habitat_subtitle = "TOWER, TOURNAMENTS & DOJO"
 	habitat_id = "obsidian_badlands"
 	room_size = Vector2(384, 256)
 	wall_thickness = 40.0
