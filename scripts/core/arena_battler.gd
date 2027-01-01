@@ -4424,6 +4424,11 @@ func take_damage(
 		tutorial_safety_heal_triggered.emit(self)
 		return 0
 
+	# Drain, recoil, damage readouts and MVP credit all consume this return value.
+	# Cap after survival effects but before berries, faint callbacks or a slot rebind.
+	# Multi-head fights route the raw hit through the head controller separately.
+	if not _suppress_faint_for_triple_boss:
+		damage = mini(damage, hp)
 	hp = maxi(0, hp - damage)
 	_sync_hp_to_party()
 	hp_changed.emit(hp, max_hp)

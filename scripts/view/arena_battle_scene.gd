@@ -3681,6 +3681,8 @@ func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: S
 
 func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slot_idx: int) -> void:
 	# This signal is connected to every slot, including the two singles leads.
+	if is_instance_valid(pb_engine) and not is_turn_based_mode():
+		pb_engine.notify_slot_fainted(is_player_side, slot_idx)
 	if AudioManager != null and is_instance_valid(fainted_b) and not fainted_b.species_id.is_empty():
 		AudioManager.play_faint_cry({"species_id": fainted_b.species_id, "current_form_id": fainted_b.current_form_id})
 	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
@@ -4299,7 +4301,8 @@ func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_
 			]
 			if is_instance_valid(_victory_mvp_label):
 				var mvp_n := str(telem_sum.get("mvp_name", "")).strip_edges().to_upper()
-				_victory_mvp_label.text = ("★ MVP: %s" % mvp_n.left(12)) if not mvp_n.is_empty() else ""
+				_victory_mvp_label.tooltip_text = mvp_n
+				_victory_mvp_label.text = ("★ MVP: %s" % mvp_n) if not mvp_n.is_empty() else ""
 	if is_instance_valid(_victory_portrait_rect):
 		var p_sp := str(_pending_victory_summary.get("portrait_species_id", "")).strip_edges().to_lower()
 		if p_sp.is_empty() and is_instance_valid(player_battler):
@@ -6598,6 +6601,8 @@ func _build_utility_overlay() -> void:
 	_victory_mvp_label = Label.new()
 	_victory_mvp_label.name = "VictoryTelemetryMVP"
 	_victory_mvp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_victory_mvp_label.custom_minimum_size.x = 108.0
+	_victory_mvp_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_victory_mvp_label.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
 	_victory_mvp_label.add_theme_font_size_override("font_size", 5)
 	_victory_mvp_label.add_theme_color_override("font_color", Color("#FFE28A"))
@@ -9402,6 +9407,8 @@ func _draw_hd2d_hud_overlay() -> void:
 	# 1b. PB Ranked Player Defense Tempo Micro-Strip (Dodge Charge Pips + Live Guard Strain Gauge)
 	if not _battle_over and is_instance_valid(pb_engine):
 		_draw_player_defense_tempo_strip_on(c, hd_font)
+	if is_instance_valid(battle_hud):
+		_player_stat_strip_bottom_y = battle_hud.place_side_mode_banner(_player_stat_strip_bottom_y)
 	_sync_top_right_util_bar_y()
 
 	# 2. Sleek Angled Move Banners sliding cleanly beneath each side's Top Broadcast Header!
@@ -11508,6 +11515,11 @@ func _present_entry(f: BattleFighterNode, delay := 0.0, throw_ball := true, open
 		f.set_absorbed_into_ball(true)
 	# Extend the gate again on the actual cry frame, even on a slow machine.
 	trigger_switch_pause(caption, delay + (BallExchange.THROW_SEC if animate else 0.0) + SWITCH_IN_PAUSE_SEC, false, true)
+	if opening and animate:
+		# Start the throw on a rendered battle frame, outside the scene loading tick.
+		await get_tree().process_frame
+		if not is_inside_tree() or _battle_over or not is_instance_valid(f) or f.field_generation != gen:
+			return
 	if delay > 0.0:
 		await get_tree().create_timer(delay, false, false, true).timeout
 		if not is_inside_tree() or _battle_over or not is_instance_valid(f) or f.field_generation != gen:

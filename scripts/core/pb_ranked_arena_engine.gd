@@ -142,6 +142,9 @@ var active_beam_clash: Dictionary = {}
 var active_decoys: Array[Dictionary] = []
 
 var _next_attack_uid: int = 1
+# A forced replacement cannot inherit a blow ordered against the fainted partner.
+# Voluntary tactical switches retain their existing short window of protection.
+var _first_valid_attack: Dictionary = {}
 var _next_decoy_uid: int = 1
 var _ai_strafe_timer: float = 1.6
 var _internal_fighters_holder: Node3D = null
@@ -428,6 +431,7 @@ func setup_format_match(
 	wild_relaxed: bool = false
 ) -> void:
 	exchange_locked = false
+	_first_valid_attack.clear()
 	if format == BattleFormat.STORY_TRIO_BOSS_1V3 and p_battlers.size() >= 1 and e_battlers.size() >= 3:
 		battle_format = BattleFormat.STORY_TRIO_BOSS_1V3
 	elif format == BattleFormat.DOUBLES_2V2 and p_battlers.size() >= 2 and e_battlers.size() >= 2:
@@ -633,11 +637,21 @@ func _ensure_valid_focus_and_target() -> void:
 			target_slot_changed.emit(targeted_enemy_slot)
 
 
-func _get_opponents_for(fighter: BattleFighterNode) -> Array[BattleFighterNode]:
+func notify_slot_fainted(is_player_side: bool, slot: int) -> void:
+	var side := player_fighters if is_player_side else enemy_fighters
+	if slot >= 0 and slot < side.size() and is_instance_valid(side[slot]):
+		_first_valid_attack[side[slot].get_instance_id()] = _next_attack_uid
+
+
+func _can_receive_cast(fighter: BattleFighterNode, uid: int) -> bool:
+	return uid < 0 or uid >= int(_first_valid_attack.get(fighter.get_instance_id(), 0))
+
+
+func _get_opponents_for(fighter: BattleFighterNode, uid: int = -1) -> Array[BattleFighterNode]:
 	var src_list: Array[BattleFighterNode] = enemy_fighters if fighter.is_player() else player_fighters
 	var out: Array[BattleFighterNode] = []
 	for opp in src_list:
-		if is_instance_valid(opp) and opp.is_alive():
+		if is_instance_valid(opp) and opp.is_alive() and _can_receive_cast(opp, uid):
 			out.append(opp)
 	return out
 
@@ -900,6 +914,9 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 		actor._is_winding_up_attack = true
 		actor._windup_timer = windup_dur
 
+	# Reserve the ID at command time, before a KO can occur during the windup.
+	fighter.windup_attack_uid = _next_attack_uid
+	_next_attack_uid += 1
 	fighter.windup_move = move_data
 	fighter.set_last_cast_from_move(move_data)
 	fighter.windup_target_slot = target.slot_index
@@ -974,6 +991,8 @@ func trigger_tag_in_momentum(fighter: BattleFighterNode, target_enemy: BattleFig
 
 func _execute_windup_release(fighter: BattleFighterNode) -> void:
 	var move_data := fighter.windup_move
+	var atk_uid := fighter.windup_attack_uid
+	fighter.windup_attack_uid = -1
 	if move_data != null:
 		fighter.set_last_cast_from_move(move_data)
 	fighter.windup_move = null
@@ -998,17 +1017,18 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 	if move_data.move_id == "magnet_rise":
 		actor._magnet_rise_timer = 12.0
 		actor.show_callout("MAGNET RISE!", Color(0.32, 0.92, 1.0))
-	var opps := _get_opponents_for(fighter)
+	var kind := ArenaBattler.get_move_attack_kind(move_data)
+	var opps := _get_opponents_for(fighter, -1 if kind in ["self", "decoy"] else atk_uid)
 	if opps.is_empty():
 		fighter.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
 		return
 
 	var target: BattleFighterNode = null
 	var opp_list: Array[BattleFighterNode] = enemy_fighters if fighter.is_player() else player_fighters
-	if fighter.windup_target_slot >= 0 and fighter.windup_target_slot < opp_list.size() and is_instance_valid(opp_list[fighter.windup_target_slot]) and opp_list[fighter.windup_target_slot].is_alive():
+	if fighter.windup_target_slot >= 0 and fighter.windup_target_slot < opp_list.size() and opps.has(opp_list[fighter.windup_target_slot]):
 		target = opp_list[fighter.windup_target_slot]
 	else:
-		target = _get_primary_target_for(fighter)
+		target = opps[0]
 	if not is_instance_valid(target):
 		fighter.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
 		return
@@ -1020,7 +1040,6 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 		aim_dir = Vector2.RIGHT if fighter.is_player() else Vector2.LEFT
 	fighter.facing_xz = aim_dir
 
-	var kind := ArenaBattler.get_move_attack_kind(move_data)
 	var active_dur: float = 0.16
 	match kind:
 		"beam":
@@ -1084,8 +1103,9 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 		var lunge_slide_mult := 1.10 if rain_for_actor else 1.0
 		fighter.arena_vel_xz = aim_dir * (8.6 * lunge_slide_mult)
 
-	var atk_uid := _next_attack_uid
-	_next_attack_uid += 1
+	if atk_uid < 0:
+		atk_uid = _next_attack_uid
+		_next_attack_uid += 1
 	fighter.active_attack_uid = atk_uid
 
 	var is_spread := (kind == "spread")
@@ -1675,6 +1695,8 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 			if bool(atk["is_player"]) == f.is_player():
 				continue
 			var atk_uid: int = int(atk.get("uid", -1))
+			if not _can_receive_cast(f, atk_uid):
+				continue
 			var atk_pos: Vector2 = atk["pos"] as Vector2
 			var atk_dir: Vector2 = atk["dir"] as Vector2
 			var to_me := f.arena_pos_xz - atk_pos
@@ -1985,12 +2007,19 @@ func _step_beam_clash(delta: float) -> void:
 
 func _step_attacks(delta: float) -> void:
 	# A switch cancels the outgoing caster's remaining ticks and projectiles.
-	# Keep incoming attacks aimed at the slot, including its switch protection.
+	# Cull spent casts before resolving clashes, without mutating the array inside a hit callback.
 	for index in range(active_attacks.size() - 1, -1, -1):
 		var pending := active_attacks[index]
 		var source := pending.get("attacker") as BattleFighterNode
 		if not is_instance_valid(source) or source.field_generation != int(pending.get("source_generation", source.field_generation)):
 			active_attacks.remove_at(index)
+			continue
+		if not _first_valid_attack.is_empty():
+			var targets := _get_opponents_for(source, int(pending.get("uid", -1)))
+			if targets.is_empty():
+				active_attacks.remove_at(index)
+			elif not targets.has(pending.get("target_fighter")):
+				pending["target_fighter"] = targets[0]
 	if active_attacks.is_empty():
 		for f in get_all_fighters():
 			f.guarded_attack_uids.clear()
@@ -2124,7 +2153,7 @@ func _step_attacks(delta: float) -> void:
 				continue
 
 		# 2b. Evaluate hits against candidate opposing fighters
-		var opps := _get_opponents_for(src_f)
+		var opps := _get_opponents_for(src_f, uid)
 		var spread_mult: float = ArenaBattler.PB_DOUBLES_SPREAD_MULT if (is_spread and is_multi_enemy_format() and opps.size() >= 2) else 1.0
 		var remove_atk := false
 

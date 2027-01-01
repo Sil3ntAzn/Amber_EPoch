@@ -254,6 +254,26 @@ func _run_all() -> void:
 	eng._step_attacks(0.001)
 	_chk(eng.active_attacks.is_empty(), "Opponent replacements also discard outgoing projectiles")
 
+	var beam := MoveVFXData.create_move("qa_beam", "Test Beam", "Fire", MoveVFXData.Category.SPECIAL, 100, 2.0)
+	beam.vfx_style = "beam"
+	eng._begin_move_windup(p_f, beam)
+	eng._execute_windup_release(p_f)
+	_chk(eng.active_attacks.size() == 1, "Beam is active before the knockout")
+	eng.notify_slot_fainted(false, 0)
+	e_f.bind_battler(e_b, -1, 2)
+	eng._step_attacks(0.001)
+	_chk(eng.active_attacks.is_empty(), "A KO ends the beam before the enemy replacement enters")
+	eng._begin_move_windup(e_f, beam)
+	_chk(e_f.windup_attack_uid > 0, "A windup reserves its order before release")
+	eng.notify_slot_fainted(true, 0)
+	p_f.bind_battler(p_b, 2, 0)
+	eng._execute_windup_release(e_f)
+	_chk(eng.active_attacks.is_empty(), "A pre-KO windup cannot hit the player replacement")
+	eng._begin_move_windup(p_f, mv_proj)
+	eng._execute_windup_release(p_f)
+	eng._step_attacks(0.001)
+	_chk(eng.active_attacks.size() == 1, "Fresh attacks work after both replacements")
+
 	# A tall fighter at Basil's far rail used to disappear under the HP bars.
 	var cam := BattleCamera.new()
 	add_child(cam)
@@ -268,6 +288,7 @@ func _run_all() -> void:
 		_chk(p_f.is_alive() and top >= 0.21 and foot <= 0.74, "Side camera clears the HUD at rail %d" % rail,
 			"top=%.3f foot=%.3f" % [top, foot])
 	cam.queue_free()
+	_check_overkill()
 	_check_tower_desk()
 	_check_partner_orders()
 	_check_run_command()
@@ -315,15 +336,20 @@ func _check_tower_desk() -> void:
 		FieldEffectManager.FIELD_GLITCH_LAB, FieldEffectManager.FIELD_WATER_SURFACE,
 		FieldEffectManager.FIELD_NONE,
 	]
+	expected_fields.append_array([
+		FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_BASALT_STADIUM, FieldEffectManager.FIELD_GRASSY,
+		FieldEffectManager.FIELD_GLITCH_LAB, FieldEffectManager.FIELD_WATER_SURFACE,
+		FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_NONE,
+	])
 	var fields_match := true
 	var restored := true
 	var floor_ok := true
-	for floor_num in range(1, 12):
+	for floor_num in range(1, 16):
 		var desk := BattleTowerManager.new()
 		desk.start_tower_run([], false)
 		var ctx := desk.prepare_next_round_context()
 		desk.free()
-		floor_ok = floor_ok and int(ctx.tower_round) == floor_num and bool(ctx.is_tower_boss) == (floor_num == 7)
+		floor_ok = floor_ok and int(ctx.tower_round) == floor_num and bool(ctx.is_tower_boss) == (floor_num in [7, 14])
 		floor_ok = floor_ok and GameState.party[0].level == 50 and GameState.party[0].exp == 0
 		if floor_num <= expected_fields.size():
 			var actual := FieldEffectManager.begin_battle_field(ctx)
@@ -331,20 +357,26 @@ func _check_tower_desk() -> void:
 			fields_match = fields_match and ctx.overworld_weather == "clear" and ctx.hazard_preset_id == ""
 			var venue := preload("res://scripts/hd2d/battle_venue.gd").choose(ctx, "rimwatch_camp")
 			fields_match = fields_match and venue == ctx.tower_venue and not ctx.allow_items
-		if floor_num == 7:
+		if floor_num in [7, 14]:
 			var species := []
 			for partner in ctx.party_roster:
 				species.append(partner.species_id)
 			_chk(ctx.trainer_name == "Tower Tycoon Kronos" and ctx.ai_tier == "superboss_apex"
 				and species == ["pyrodon", "tidalyx", "verdalo"], "Kronos keeps the full evolved starter team and apex AI")
-			_chk(ctx.bp_reward == 16 and ctx.shard_reward == 5, "Floor seven includes both Tycoon bonuses")
-		var won := floor_num < 11
+			_chk(ctx.bp_reward == (16 if floor_num == 7 else 17) and ctx.shard_reward == 5, "Both Tycoon bonuses on floor %d" % floor_num)
+			if floor_num == 14:
+				var debut := BattleTowerManager.standard_floor(7)
+				_chk(ctx.opening_line != debut.opening_line and ctx.in_battle_defeat_line != debut.in_battle_defeat_line, "Kronos remembers the previous fight")
+		var won := floor_num < 15
 		if won:
-			expected_bp += 16 if floor_num == 7 else (4 if floor_num > 7 else 3)
-			expected_shards += 5 if floor_num == 7 else 2
+			expected_bp += {7: 16, 14: 17}.get(floor_num, 4 if floor_num > 7 else 3)
+			expected_shards += 5 if floor_num in [7, 14] else 2
 		else:
 			rating_before_loss = int(GameState.tower_run.ranked_rating)
 		GameState.resolve_battle_exit("win" if won else "loss", ctx, false)
+		if floor_num == 14:
+			_chk(GameState.tower_run.floor == 15 and GameState.tower_run.desk_streak == 14 and GameState.tower_run.milestones_hit == [7, 14],
+				"Tycoon rematch unlocks floor 15 and retains both milestones")
 		restored = restored and GameState.party.size() == 4 and GameState.party[0].level == 83 and GameState.party[0].exp == 5000
 	FieldEffectManager.reset_field()
 	_chk(fields_match, "Published Tower fields match the indoor arenas with no outside weather or extra hazards")
@@ -353,7 +385,7 @@ func _check_tower_desk() -> void:
 		"Losing at the desk records the rating loss and resets the next registration")
 	_chk(floor_ok and restored, "Tower desk resumes next floor, preserves original team and resets temporary XP")
 	_chk(GameState.battle_points == expected_bp, "Tower BP credited exactly once per win")
-	_chk(GameState.tower_best_streak == 10 and GameState.tower_current_streak == 0 and GameState.tower_total_wins == 10,
+	_chk(GameState.tower_best_streak == 14 and GameState.tower_current_streak == 0 and GameState.tower_total_wins == 14,
 		"Tower loss resets the current streak but keeps total wins and personal best")
 	_chk(int(GameState.get_research_milestone_progress("bounty_tower_10_wins").get("current", -1)) == 10,
 		"Tower wins update the research board")
@@ -391,6 +423,12 @@ func _check_partner_orders() -> void:
 	_chk(engine.match_time_left < clock and other.ai_think_timer <= 0.0 and other.windup_move == null
 		and rivals[0].hp == 200 and rivals[1].hp == 200, "Off-focus doubles partner waits for an order with assists off")
 	_chk(engine.request_player_move(move).ok, "Manual orders are accepted after the pause")
+	var uid := engine._next_attack_uid - 1
+	engine.notify_slot_fainted(false, 0)
+	engine.enemy_fighters[0].bind_battler(rivals[0], -1, 2)
+	var targets := engine._get_opponents_for(other, uid)
+	_chk(targets.size() == 1 and targets[0] == engine.enemy_fighters[1],
+		"An existing doubles attack can still hit the surviving partner")
 
 
 func _check_run_command() -> void:
@@ -411,3 +449,15 @@ func _check_run_command() -> void:
 		_chk(not scene.is_wild_run_available() and not scene._run_shortcut_pressed(key) and not scene._exit_started,
 			"Protected battle rejects Run at both the input and exit layers", str(context))
 	scene.free()
+
+
+func _check_overkill() -> void:
+	var attacker := _make_battler("verdalo", 50, 200, 100, 100, 150, 100, 100, ["Grass"], false)
+	var target := _make_battler("finnyx", 50, 180, 100, 100, 100, 80, 100, ["Water"], false)
+	attacker.hp = 70
+	target.hp = 6
+	var drain := MoveVFXData.create_move("qa_drain", "Drain", "Grass", MoveVFXData.Category.SPECIAL, 120, 2.0)
+	drain.drain_percent = 0.5
+	var result := attacker.resolve_pb_ranked_hit(drain, target)
+	_chk(target.hp == 0 and result.damage == 6, "A finishing blow only credits the remaining HP")
+	_chk(attacker.hp == 73, "Drain heals from actual damage on a KO", "HP %d" % attacker.hp)

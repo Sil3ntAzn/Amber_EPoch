@@ -128,6 +128,22 @@ static func is_tycoon_floor(number: int) -> bool:
 	return number > 0 and (number % BOSS_INTERVAL == 0 or number >= 50)
 
 
+static func next_tycoon_floor(number: int) -> int:
+	var floor_num := maxi(1, number)
+	while not is_tycoon_floor(floor_num):
+		floor_num += 1
+	return floor_num
+
+
+static func _tycoon_lines(number: int) -> Array[String]:
+	if number == BOSS_INTERVAL:
+		return ["Seven floors. Three old friends. One more test.", "Keep the lift. I'll take the stairs."]
+	if number == 2 * BOSS_INTERVAL:
+		return ["I took the stairs. Pyrodon beat me by two flights. Ready for another round?",
+			"Twice now. Hold that lift for me, will you?"]
+	return ["I saved you a place on the court.", "You know this tower better than I do."]
+
+
 static func shard_reward(number: int) -> int:
 	return 5 if is_tycoon_floor(number) else 2
 
@@ -136,9 +152,11 @@ static func standard_floor(number: int) -> Dictionary:
 	var boss := is_tycoon_floor(number)
 	var index := (number - 1) % TOWER_TEAMS.size()
 	var court: Array = TYCOON_COURT if boss else COURTS[index]
+	var lines: Array = _tycoon_lines(number) if boss else [TOWER_LINES[index], CONCESSIONS[index]]
 	return {
 		"trainer_name": "Tower Tycoon Kronos" if boss else TOWER_TRAINER_NAMES[index],
-		"in_battle_defeat_line": "Keep the lift. I'll take the stairs." if boss else CONCESSIONS[index],
+		"opening_line": lines[0],
+		"in_battle_defeat_line": lines[1],
 		"weather": GameState.Weather.NONE,
 		"overworld_weather": "clear",
 		"field_effect_id": court[0],

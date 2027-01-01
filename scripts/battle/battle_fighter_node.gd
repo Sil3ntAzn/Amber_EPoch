@@ -35,6 +35,7 @@ var state_timer: float = 0.0
 var field_generation: int = 0
 var windup_move: MoveVFXData = null
 var windup_target_slot: int = 0
+var windup_attack_uid: int = -1
 var active_attack_uid: int = -1
 var queued_move: MoveVFXData = null
 var last_cast_category: MoveVFXData.Category = MoveVFXData.Category.PHYSICAL
@@ -376,6 +377,7 @@ func bind_battler(b: ArenaBattler, p_party_idx: int = -1, p_roster_idx: int = 0)
 	guard_was_perfect = false
 	guard_whiff_recovery_timer = 0.0
 	windup_move = null
+	windup_attack_uid = -1
 	queued_move = null
 	if is_instance_valid(protect_barrier):
 		protect_barrier.visible = false
@@ -407,6 +409,7 @@ func reset_for_match(start_xz: Vector2) -> void:
 	fighter_state = FighterState.IDLE_MOVE
 	state_timer = 0.0
 	windup_move = null
+	windup_attack_uid = -1
 	windup_target_slot = 0
 	active_attack_uid = -1
 	queued_move = null

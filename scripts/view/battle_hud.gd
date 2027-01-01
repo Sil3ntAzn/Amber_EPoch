@@ -360,6 +360,18 @@ func set_side_mode_banner(banner_text: String, accent: Color = Color("#F4A236"))
 	_side_mode_panel.visible = true
 
 
+# The player stat chips and defense meter vary in height throughout a match.
+# Reserve space for the mode pill before positioning ability and move notices.
+func place_side_mode_banner(below_y: float) -> float:
+	if not is_instance_valid(_side_mode_panel) or not _side_mode_panel.visible:
+		return below_y
+	var top := ceilf(maxf(30.0, below_y + 1.5))
+	var height := maxf(10.0, _side_mode_panel.get_combined_minimum_size().y)
+	_side_mode_host.offset_top = top
+	_side_mode_host.offset_bottom = top + height
+	return top + height
+
+
 func clear_side_mode_banner() -> void:
 	if is_instance_valid(_side_mode_panel):
 		_side_mode_panel.visible = false

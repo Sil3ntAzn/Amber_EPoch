@@ -140,6 +140,7 @@ func _build_ui() -> void:
 		card.add_theme_font_size_override("font_size", 7)
 		card.add_theme_color_override("font_color", Color("#FFF0B6"))
 		_bracket_box.add_child(card)
+		_add_floor_progress(next_floor, fnt)
 
 		var rules := Label.new()
 		rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -152,7 +153,7 @@ func _build_ui() -> void:
 		var tiers := Label.new()
 		tiers.text = "Win this floor   +%d BP   •   +%d Relic Shards" % [preview.bp_reward, preview.shard_reward]
 		if not BattleTowerManager.is_tycoon_floor(next_floor):
-			var tycoon := mini(50, ceili(float(next_floor) / BattleTowerManager.BOSS_INTERVAL) * BattleTowerManager.BOSS_INTERVAL)
+			var tycoon := BattleTowerManager.next_tycoon_floor(next_floor)
 			tiers.text += "     /     Kronos on floor %d" % tycoon
 		tiers.add_theme_font_override("font", fnt)
 		tiers.add_theme_font_size_override("font_size", 5)
@@ -246,6 +247,47 @@ func _build_ui() -> void:
 	_status_lbl.add_theme_font_size_override("font_size", 5)
 	_status_lbl.add_theme_color_override("font_color", Color("#C8BEA8"))
 	vb.add_child(_status_lbl)
+
+
+func _add_floor_progress(next_floor: int, font: Font) -> void:
+	var finish := BattleTowerManager.next_tycoon_floor(next_floor)
+	var first := next_floor
+	while first > 1 and not BattleTowerManager.is_tycoon_floor(first - 1):
+		first -= 1
+	var row := HBoxContainer.new()
+	row.name = "TowerFloorProgress"
+	row.add_theme_constant_override("separation", 2)
+	_bracket_box.add_child(row)
+	for number in range(first, finish + 1):
+		var done := number < next_floor
+		var current := number == next_floor
+		var boss := number == finish
+		var accent := Color("#77E7D1") if done else (Color("#FFBC54") if current or boss else Color("#A7B4CA"))
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#F9B648") if current else (Color("#113E40") if done else Color("#172231"))
+		style.border_color = accent if boss or current else accent.darkened(0.5)
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(2)
+		style.anti_aliasing = false
+		var cell := Label.new()
+		cell.text = ("✓ " if done else ("▶ " if current else "")) + str(number) + (" ★" if boss else "")
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.custom_minimum_size.y = 15.0
+		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cell.add_theme_font_override("font", font)
+		cell.add_theme_font_size_override("font_size", 6)
+		cell.add_theme_color_override("font_color", Color("#201C1A") if current else accent)
+		cell.add_theme_stylebox_override("normal", style)
+		row.add_child(cell)
+	var rating := tower_manager.get_current_ranked_rating()
+	var rank := BattleTowerManager.get_ranked_tier_info(rating)
+	var rank_label := Label.new()
+	rank_label.text = "STREAK %d     •     %s   %d RP" % [next_floor - 1, rank.name, rating]
+	rank_label.add_theme_font_override("font", font)
+	rank_label.add_theme_font_size_override("font_size", 5)
+	rank_label.add_theme_color_override("font_color", Color(str(rank.color)))
+	_bracket_box.add_child(rank_label)
 
 
 func _toggle_format() -> void:
