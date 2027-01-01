@@ -53,6 +53,9 @@ static func for_room(theme: String, building_id: String) -> Dictionary:
 # b bookcase, d desk, a host, g gift, r rest, s seat, p pet, f trade display.
 # The two numbers give the signed length and depth of the wing divider in pixels.
 const ROOMS := {
+	"bellwick_shop": "bdf r..a s.pg -56 15 gym3_magma_crucible e37f44",
+	"bellwick_archive": "fab .dg. pr.s 58 16 lab_server_mainframe 46cace",
+	"bellwick_loft": "bpf .g.d r.as -45 -29 gym5_tide_sluice 64ba95",
 	"amberlink_skyrail_tower_nw": "bda g..f rs.p -66 -30 lab_server_mainframe 57d4e5",
 	"amberlink_amber_tower_ne": "fbd .a.g sp.r 60 16 tv_console_retro f5ac48",
 	"amberlink_radio_tower": "bfd s.ar gp.. -51 16 lab_revival_console e47b89",

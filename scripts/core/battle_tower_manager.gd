@@ -135,6 +135,20 @@ const REMATCH_LINES := [
 ]
 
 
+# Every floor from 50 on is a Tycoon fight.
+const STANDARD_MILESTONES := [7, 14, 21, 28, 35, 42, 49, 50]
+
+# Indexed by trainer, like TOWER_TEAMS. The fourth circuit starts with Miri.
+const FOURTH_CIRCUIT_LINES := [
+	["You timed me last round. My turn. Ready?", "One second left on my watch. It's broken."],
+	["See the frost on the glass? Cryodon knows when you're coming.", "Look. A little nose print."],
+	["My ridge looks tiny from up here. See that notch?", "That's where I found my first fossil."],
+	["Page two. Can you get past Sapshell without a scratch?", "Hold still. I owe you a portrait."],
+	["See the lights blink? That's Fulgurops saying hello.", "Two blinks. That's a good game."],
+	["I saved you that window seat. One match for the view?", "See the coast? That's home."],
+]
+
+
 static func is_tycoon_floor(number: int) -> bool:
 	return number > 0 and (number % BOSS_INTERVAL == 0 or number >= 50)
 
@@ -155,6 +169,9 @@ static func _tycoon_lines(number: int) -> Array[String]:
 	if number == 3 * BOSS_INTERVAL:
 		return ["Thanks for holding the lift. Hear that? They're chanting your name down on seven.",
 			"Three for three. I'll hold the lift this time."]
+	if number == 4 * BOSS_INTERVAL:
+		return ["I held the lift. Pyrodon took the stairs again. Guess who got here first?",
+			"Four wins. Next time, you hold the lift for both of us."]
 	return ["I saved you a place on the court.", "You know this tower better than I do."]
 
 
@@ -169,6 +186,8 @@ static func standard_floor(number: int) -> Dictionary:
 	var lines: Array = [TOWER_LINES[index], CONCESSIONS[index]]
 	if boss:
 		lines = _tycoon_lines(number)
+	elif number > 3 * BOSS_INTERVAL and number < 4 * BOSS_INTERVAL:
+		lines = FOURTH_CIRCUIT_LINES[index]
 	elif number > 2 * BOSS_INTERVAL:
 		lines = REMATCH_LINES[index]
 	return {
@@ -271,6 +290,12 @@ func evaluate_ranked_match_result(won: bool, telemetry: Dictionary = {}, is_boss
 		"ranked_tier": str(tier.get("name", "BRONZE II")),
 		"ranked_tier_color": str(tier.get("color", "#F5CC58")),
 	}
+
+
+func _streak_milestones(rules: Dictionary) -> Array:
+	if active_tower_mode == "standard":
+		return STANDARD_MILESTONES
+	return rules.get("streak_milestones", [7, 14, 21, 50]) as Array
 
 
 func _sync_tower_run_telemetry(mode_id: String, active: bool, floor_num: int, streak_num: int, bp_delta: int = 0, swapped: bool = false, milestones: Array = []) -> void:
@@ -387,7 +412,7 @@ func start_tower_run(selected_indices: Array[int] = [], auto_save: bool = true, 
 	# Each desk visit creates a new manager. Resume only a banked desk win.
 	var streak := int(GameState.tower_run.get("desk_streak", 0))
 	GameState.tower_current_streak = streak
-	_sync_tower_run_telemetry("standard", true, streak + 1, streak, 0, false, [7, 14, 21, 50])
+	_sync_tower_run_telemetry("standard", true, streak + 1, streak, 0, false, STANDARD_MILESTONES)
 	GameState.tower_streak_changed.emit(GameState.tower_current_streak, GameState.tower_best_streak)
 	tower_run_started.emit(GameState.tower_current_streak)
 
@@ -583,7 +608,7 @@ func on_round_won(auto_save: bool = true, returning_to_desk: bool = false) -> Di
 	else:
 		# Sudden Death: carry exact surviving HP & fainted state forward!
 		GameState.party_changed.emit()
-	_sync_tower_run_telemetry(active_tower_mode, true, GameState.tower_current_streak + 1, GameState.tower_current_streak, bp_awarded, false, mode_rules.get("streak_milestones", [7, 14, 21, 50]) as Array)
+	_sync_tower_run_telemetry(active_tower_mode, true, GameState.tower_current_streak + 1, GameState.tower_current_streak, bp_awarded, false, _streak_milestones(mode_rules))
 	var last_telem: Dictionary = {}
 	if GameState != null and GameState.has_meta("last_battle_telemetry"):
 		var raw_t: Variant = GameState.get_meta("last_battle_telemetry")
@@ -635,7 +660,7 @@ func end_tower_run(reason: String = "completed", auto_save: bool = true) -> Dict
 
 	GameState.tower_current_streak = 0
 	GameState.is_tower_run_active = false
-	_sync_tower_run_telemetry(active_tower_mode, false, 0, final_streak, 0, false, get_mode_rules(active_tower_mode).get("streak_milestones", [7, 14, 21, 50]) as Array)
+	_sync_tower_run_telemetry(active_tower_mode, false, 0, final_streak, 0, false, _streak_milestones(get_mode_rules(active_tower_mode)))
 	active_tower_mode = "standard"
 	_selected_backup_indices.clear()
 	_active_round_context.clear()

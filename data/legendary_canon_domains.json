@@ -847,7 +847,7 @@
       "encounter_sfx": "vfx_tidal_breach"
     },
     "trail": "lagoon",
-    "departure": "tideglass_cove"
+    "departure": "bellwick"
   },
   "phione": {
     "domain_name": "Seaside Hollow — Tide Pool",
@@ -872,7 +872,7 @@
       "encounter_sfx": "vfx_tidal_breach"
     },
     "trail": "lagoon",
-    "departure": "tideglass_cove"
+    "departure": "bellwick"
   },
   "darkrai": {
     "domain_name": "Newmoon Island",
@@ -1222,7 +1222,7 @@
       "encounter_sfx": "vfx_starfall_phase"
     },
     "trail": "ruins",
-    "departure": "basalt_haven"
+    "departure": "bellwick"
   },
   "genesect": {
     "domain_name": "P2 Laboratory — Unova",

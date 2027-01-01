@@ -11311,6 +11311,22 @@ func _clear_banner_space(bounds: Rect2, occupied: Array[Rect2]) -> Rect2:
 	return bounds
 
 
+# Keep each popup close to the hit. Prefer the original column, then try either
+# shoulder if a stack would put it behind the move buttons.
+func _place_hit_notice(rect: Rect2, occupied: Array[Rect2], bottom: float) -> Rect2:
+	var origin := rect.position
+	var side_step := rect.size.x * 0.5 + 24.0
+	for dx in [0.0, -side_step, side_step]:
+		rect.position.x = clampf(origin.x + float(dx), 4.0, 380.0 - rect.size.x)
+		rect.position.y = clampf(origin.y, 58.0, bottom - rect.size.y)
+		var candidate := _clear_banner_space(rect, occupied)
+		if candidate.end.y <= bottom:
+			return candidate
+	rect.position = Vector2(clampf(origin.x, 4.0, 380.0 - rect.size.x), 58.0)
+	var above := _clear_banner_space(rect, occupied)
+	return above if above.end.y <= bottom else Rect2()
+
+
 func _draw_trainer_callouts_on(canvas: CanvasItem, font: Font) -> void:
 	_trainer_callout_rects.fill(Rect2())
 	## Crisp pixel-art Trainer Speech Callout Bubbles floating next to the sideline trainers ("Ember!")!
@@ -11402,6 +11418,14 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 	if is_instance_valid(battle_hud):
 		occupied.append(battle_hud.get_visible_ability_toast_rect(true))
 		occupied.append(battle_hud.get_visible_ability_toast_rect(false))
+	# Reserve the knockout first so the last damage number cannot obscure it.
+	var bottom := 143.0 if tri_arena else 179.0
+	var stamps: Array[Rect2] = []
+	for ks in _ko_stamps:
+		var anchor: Vector2 = ks["pos"]
+		var stamp := _place_hit_notice(Rect2(anchor - Vector2(28, 18), Vector2(56, 23)), occupied, bottom)
+		stamps.append(stamp)
+		occupied.append(stamp)
 	for pop in _floating_popups:
 		var p: Vector2 = pop["pos"] as Vector2
 		var txt: String = str(pop["text"])
@@ -11418,16 +11442,14 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 		var rot_rad := deg_to_rad(float(pop.get("angle_deg", 0.0)))
 		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 10.0
 		var th := float(sz) + 3.5
-		if style in ["effectiveness", "relic_callout"] or tri_arena:
-			# Include chip damage and weather labels beneath the three-head crown.
-			var w := (tw + 6.0) * 1.36
-			var h := (th + absf(sin(rot_rad)) * tw + 4.0) * 1.36
-			var bounds := Rect2(p.x - w * 0.5, p.y - h * 0.65, w, h)
-			bounds = _clear_banner_space(bounds, occupied)
-			if bounds.end.y > (143.0 if tri_arena else 185.0):
-				continue
-			p.y = bounds.position.y + h * 0.65
-			occupied.append(bounds)
+		# Reserve peak scale throughout the animation, including numeric hits.
+		var w := (tw + (6.0 if style == "effectiveness" else 0.0)) * 1.36
+		var h := (th + absf(sin(rot_rad)) * tw + 4.0) * 1.36
+		var bounds := _place_hit_notice(Rect2(p.x - w * 0.5, p.y - h * 0.7, w, h), occupied, bottom)
+		if not bounds.has_area():
+			continue
+		p = bounds.position + Vector2(w * 0.5, h * 0.7)
+		occupied.append(bounds)
 		canvas.draw_set_transform(p, rot_rad, Vector2(pop_sc, pop_sc))
 		if style == "effectiveness":
 			var pill_pts := PackedVector2Array([
@@ -11452,8 +11474,11 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 		CaptureSequence.draw_ball_fx_particle(canvas, bp)
 
 	# 3. PB Ranked Dramatic Comic "K.O.!" Stamp over Fainted Fighters
-	for ks in _ko_stamps:
-		var p: Vector2 = ks["pos"] as Vector2
+	for index in stamps.size():
+		if not stamps[index].has_area():
+			continue
+		var ks := _ko_stamps[index]
+		var p := stamps[index].position + Vector2(28, 18)
 		var a := clampf(float(ks["life"]) / maxf(0.01, float(ks["max_life"])) * 2.2, 0.0, 1.0)
 		for off in [Vector2(-1.5, -1.5), Vector2(1.5, -1.5), Vector2(-1.5, 1.5), Vector2(1.5, 1.5)]:
 			canvas.draw_string(font, p + off - Vector2(36.0, 0.0), "K.O.!", HORIZONTAL_ALIGNMENT_CENTER, 72, 16, Color(0.04, 0.04, 0.08, a))

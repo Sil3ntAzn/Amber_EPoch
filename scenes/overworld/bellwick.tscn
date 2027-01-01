@@ -1,0 +1,177 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/MaritimeMuseum.tscn" id="archive"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ApricornSmithy.tscn" id="shop"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/StiltHouse.tscn" id="loft"]
+
+[sub_resource type="RectangleShape2D" id="Exit"]
+size = Vector2(78, 28)
+
+[node name="Bellwick" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "bellwick"
+display_name = "Bellwick"
+subtitle = "Whistle Works  •  The nursery on Fossil Sound"
+era_theme = "Triassic"
+biome_palette = "triassic_hub"
+habitat_id = "amber_marsh"
+default_spawn_id = "BellwickSpawn"
+is_fusion_region = false
+map_tiles_w = 54
+map_tiles_h = 38
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Triassic"
+effect_area_size = Vector2(864, 608)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="BellwickSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(248, 528)
+
+[node name="SouthToViaduct" type="Area2D" parent="Warps"]
+position = Vector2(248, 590)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/whaleback_viaduct.tscn"
+target_spawn_id = "FromBellwick"
+target_habitat_id = "amber_marsh"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToViaduct"]
+shape = SubResource("Exit")
+
+[node name="SoundArchive" parent="YSortEntities" instance=ExtResource("archive")]
+position = Vector2(648, 160)
+building_id = "bellwick_archive"
+building_title = "FOSSIL SOUND ARCHIVE"
+plaque_short_label = "ARCHIVE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="WhistleWorks" parent="YSortEntities" instance=ExtResource("shop")]
+position = Vector2(232, 176)
+building_id = "bellwick_shop"
+building_title = "BELLWICK WHISTLE WORKS"
+plaque_short_label = "WHISTLES"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="NetLoft" parent="YSortEntities" instance=ExtResource("loft")]
+position = Vector2(128, 384)
+building_id = "bellwick_loft"
+building_title = "THE NET LOFT"
+plaque_short_label = "NET LOFT"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="Timetable" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(292, 494)
+script = ExtResource("lore")
+npc_id = "bellwick_entry"
+dialogue_id = "bellwick_entry"
+npc_name = "The last train board"
+prop_style = "signpost"
+character_role_hint = ""
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = {1: ["South • Whaleback Viaduct. North • Whistle Works. West • Net Loft.", "Cross either bridge east for the Sound Archive. Rib Pier is just south of the Archive.", "The last line says 8:17. It always will."]}
+
+[node name="RibPier" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(640, 442)
+script = ExtResource("lore")
+npc_id = "bellwick_pier"
+dialogue_id = "bellwick_pier"
+npc_name = "Rib Pier"
+prop_style = "signpost"
+character_role_hint = ""
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = {1: ["An amber needle scratches the same three little hills each time a wave washes over the ribs."]}
+
+[node name="BellDiver" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(552, 326)
+script = ExtResource("lore")
+npc_id = "bellwick_diver"
+dialogue_id = "bellwick_diver"
+npc_name = "Pearl diver Dot"
+prop_style = "npc"
+character_role_hint = "reef_diver"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = {1: ["I've hauled up a boot, six spoons and my own wedding ring. Married forty years today.", "I threw it back. He proposed on this very spot. Let's see if he can do it twice."]}
+
+[node name="RadioHand" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(320, 242)
+script = ExtResource("lore")
+npc_id = "bellwick_runner"
+dialogue_id = "bellwick_runner"
+npc_name = "Parcel runner Kip"
+prop_style = "npc"
+character_role_hint = "youngster"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = {1: ["You know how a gym badge has a pin on the back? I use mine to get sand out of the radio.", "I'm two badges short of a very nice set of screwdrivers."]}
+
+[node name="GuestLedger" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(686, 221)
+script = ExtResource("lore")
+npc_id = "bellwick_ledger"
+dialogue_id = "bellwick_ledger"
+npc_name = "Visiting trainers • Dispatch board"
+prop_style = "signpost"
+character_role_hint = ""
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = {1: ["The visitors left forwarding addresses at the desk."]}
+
+[node name="SignalPlaque" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(190, 220)
+script = ExtResource("lore")
+npc_id = "bellwick_transcript"
+dialogue_id = "bellwick_transcript"
+npc_name = "Whistle Works"
+prop_style = "signpost"
+character_role_hint = ""
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = {1: ["The old signal box has a brass plaque. IF A WHISTLE ANSWERS, WAIT.", "Under it, in chalk. We waited for eleven summers."]}
+
+[node name="RopeInspector" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(346, 415)
+script = ExtResource("ambcritter")
+species_id = "trilobug"
+display_name = "Deputy Knot Inspector"
+behavior = "sniff"
+sprite_height_m = 0.74
+flavor_lines = PackedStringArray("Trilobug undoes a perfect bow, looks up at you and starts over.")
+
+[node name="PearTree" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(755, 307)
+script = ExtResource("berry")
+tree_id = "tree_bellwick_01"
+berry_id = "oran_sap_berry"

@@ -438,6 +438,36 @@ func _on_medbay_party_healed(_spot_name: String) -> void:
 
 
 const RESIDENCE_PROFILES: Dictionary = {
+	"bellwick_shop": {
+		"theme": "obsidian_foundry_smithy", "title": "BELLWICK WHISTLE WORKS", "subtitle": "WEST BANK • PLATFORM ONE",
+		"resident_id": "bellwick_elsie", "resident_name": "Engine fitter Elsie", "character_role": "engineer",
+		"dialogue_by_act": {1: ["My last whistle was for the 8:17. Now I make kettles. You can tell by the way the whole street comes running for tea."]},
+		"bookshelf_title": "BRASS ORDER BOOK",
+		"bookshelf_lines": ["Thirty-nine steam whistles. One kettle. Under repairs someone has written ‘the whole bay’."],
+		"hearth_title": "CASTING SAND", "hearth_lines": ["Two little footprints in the sand. Elsie cast one in brass and left the other for luck."],
+		"pet_species": "trilobug", "pet_name": "Punch", "pet_lines": ["Punch stamps a tiny hole in your ticket. You didn't have a ticket."],
+		"pickup_id": "bellwick_service", "pickup_item": "great_ball", "pickup_qty": 2,
+	},
+	"bellwick_archive": {
+		"theme": "maritime_museum_hall", "title": "FOSSIL SOUND ARCHIVE", "subtitle": "EAST BANK • RECORDING ROOM",
+		"resident_id": "bellwick_joan", "resident_name": "Sound archivist Joan", "character_role": "scientist",
+		"dialogue_by_act": {1: ["They sent me a machine that takes all the noise out of old recordings. First thing it did was erase the sea."]},
+		"bookshelf_title": "BORROWING SLIPS",
+		"bookshelf_lines": ["A field recorder signed out to Prof. von Valencius. Returned with a note. ‘The static is the fossil. Play it slower.’"],
+		"hearth_title": "WARMING RACK", "hearth_lines": ["Amber cylinders turn slowly in the heat. A sound trapped in the resin comes back one breath at a time."],
+		"pet_species": "magikarp", "pet_name": "Overdub", "pet_lines": ["The recording of a splash plays. Overdub supplies the second splash."],
+		"pickup_id": "bellwick_tapes", "pickup_item": "dive_ball", "pickup_qty": 2,
+	},
+	"bellwick_loft": {
+		"theme": "fisherman_cottage", "title": "THE NET LOFT", "subtitle": "LOWER BANK • NURSERY PATROL",
+		"resident_id": "bellwick_wes", "resident_name": "Net mender Wes", "character_role": "fisherman",
+		"dialogue_by_act": {1: ["This mesh is wide enough to put your head through. I know because my grandson tried. It's for catching driftwood. The little ones swim right out."]},
+		"bookshelf_title": "SCHOOL EXERCISE BOOK",
+		"bookshelf_lines": ["Draw your family. A kid drew a woman in rubber boots, a string of floats and nineteen tiny fins."],
+		"hearth_title": "MENDING POT", "hearth_lines": ["An eel cooking in a pot? No, a length of black rope soaking in beeswax."],
+		"pet_species": "finnyx", "pet_name": "Button", "pet_lines": ["Button peers out through a hole in the net and blows a bubble exactly the same size."],
+		"pickup_id": "bellwick_net", "pickup_item": "potion", "pickup_qty": 3,
+	},
 	"basalt_cottage_nw": {
 		"theme": "botanist_cottage",
 		"title": "MIRA'S BOTANICAL COTTAGE",

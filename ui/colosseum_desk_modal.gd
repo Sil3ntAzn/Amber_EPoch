@@ -16,6 +16,7 @@ var mode: String = "tower"
 var selected_format: String = "singles_1v1"
 var tower_manager: BattleTowerManager = null
 
+var _lineup: Label
 var _status_lbl: Label = null
 var _fmt_btn: Button = null
 var _close_btn: Button = null
@@ -127,7 +128,7 @@ func _build_ui() -> void:
 		var plaque := Label.new()
 		plaque.text = "BEST STREAK %d    •    WINS %d    •    BP %d    •    SHARDS %d" % [best_streak, GameState.tower_total_wins, bp_val, shards_val]
 		plaque.add_theme_font_override("font", fnt)
-		plaque.add_theme_font_size_override("font_size", 5)
+		plaque.add_theme_font_size_override("font_size", 6)
 		plaque.add_theme_color_override("font_color", Color("#FFBE3B"))
 		_bracket_box.add_child(plaque)
 
@@ -135,6 +136,7 @@ func _build_ui() -> void:
 		var preview := BattleTowerManager.standard_floor(next_floor)
 		var field_name := str(FieldEffectManager.get_field_meta(preview.field_effect_id).get("name", "OPEN COURT")) if preview.field_effect_id else "OPEN COURT"
 		var card := Label.new()
+		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.text = "FLOOR %d   /   %s   /   %s" % [next_floor, str(preview.trainer_name).to_upper(), field_name]
 		card.add_theme_font_override("font", tfnt)
 		card.add_theme_font_size_override("font_size", 7)
@@ -142,11 +144,21 @@ func _build_ui() -> void:
 		_bracket_box.add_child(card)
 		_add_floor_progress(next_floor, fnt)
 
+		_lineup = Label.new()
+		_lineup.add_theme_font_override("font", fnt)
+		_lineup.add_theme_font_size_override("font_size", 6)
+		_lineup.add_theme_color_override("font_color", Color("#ACF1D6"))
+		_lineup.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_bracket_box.add_child(_lineup)
+		_refresh_lineup()
+
 		var rules := Label.new()
 		rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rules.text = str(preview.court_hint) + "\n\nLv. 50   •   First three partners, four for doubles   •   No bag items\nWin to advance. A loss resets your streak. Your party returns unharmed."
+		var apex := BattleTowerManager.get_ai_tier_for_floor(next_floor, BattleTowerManager.is_tycoon_floor(next_floor)) == "superboss_apex"
+		rules.text = "%s    /    %s\nLv. 50   •   No bag items   •   Your party returns unharmed.\nWin to advance. A loss resets your streak." % [
+			"Apex AI" if apex else "Tactical AI", preview.court_hint]
 		rules.add_theme_font_override("font", fnt)
-		rules.add_theme_font_size_override("font_size", 5)
+		rules.add_theme_font_size_override("font_size", 6)
 		rules.add_theme_color_override("font_color", Color("#E6DCC2"))
 		_bracket_box.add_child(rules)
 
@@ -156,7 +168,7 @@ func _build_ui() -> void:
 			var tycoon := BattleTowerManager.next_tycoon_floor(next_floor)
 			tiers.text += "     /     Kronos on floor %d" % tycoon
 		tiers.add_theme_font_override("font", fnt)
-		tiers.add_theme_font_size_override("font_size", 5)
+		tiers.add_theme_font_size_override("font_size", 6)
 		tiers.add_theme_color_override("font_color", Color("#63E2FF"))
 		_bracket_box.add_child(tiers)
 	else:
@@ -256,23 +268,28 @@ func _add_floor_progress(next_floor: int, font: Font) -> void:
 		first -= 1
 	var row := HBoxContainer.new()
 	row.name = "TowerFloorProgress"
-	row.add_theme_constant_override("separation", 2)
+	row.add_theme_constant_override("separation", 0)
 	_bracket_box.add_child(row)
 	for number in range(first, finish + 1):
 		var done := number < next_floor
 		var current := number == next_floor
 		var boss := number == finish
 		var accent := Color("#77E7D1") if done else (Color("#FFBC54") if current or boss else Color("#A7B4CA"))
+		if number > first:
+			var link := ColorRect.new()
+			link.color = Color("#55B7AA") if number <= next_floor else Color("#47586E")
+			link.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			link.custom_minimum_size.y = 1
+			row.add_child(link)
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color("#F9B648") if current else (Color("#113E40") if done else Color("#172231"))
 		style.border_color = accent if boss or current else accent.darkened(0.5)
 		style.set_border_width_all(1)
-		style.set_corner_radius_all(2)
-		style.anti_aliasing = false
+		style.set_corner_radius_all(9)
 		var cell := Label.new()
 		cell.text = ("✓ " if done else ("▶ " if current else "")) + str(number) + (" ★" if boss else "")
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.custom_minimum_size.y = 15.0
+		cell.custom_minimum_size = Vector2(36 if boss else (31 if current else 26), 18)
 		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		cell.add_theme_font_override("font", font)
@@ -285,7 +302,7 @@ func _add_floor_progress(next_floor: int, font: Font) -> void:
 	var rank_label := Label.new()
 	rank_label.text = "STREAK %d     •     %s   %d RP" % [next_floor - 1, rank.name, rating]
 	rank_label.add_theme_font_override("font", font)
-	rank_label.add_theme_font_size_override("font_size", 5)
+	rank_label.add_theme_font_size_override("font_size", 6)
 	rank_label.add_theme_color_override("font_color", Color(str(rank.color)))
 	_bracket_box.add_child(rank_label)
 
@@ -294,12 +311,10 @@ func _toggle_format() -> void:
 	selected_format = "doubles_2v2" if selected_format == "singles_1v1" else "singles_1v1"
 	if is_instance_valid(_fmt_btn):
 		_fmt_btn.text = "FORMAT: DOUBLES 2V2" if selected_format == "doubles_2v2" else "FORMAT: SINGLES 1V1"
+	_refresh_lineup()
 
 
-func _on_start_tower() -> void:
-	if GameState == null or GameState.party.is_empty():
-		_set_status("You need at least 1 party creature to enter the Battle Tower!")
-		return
+func _tower_indices() -> Array[int]:
 	var indices: Array[int] = []
 	var max_team: int = 4 if selected_format == "doubles_2v2" else 3
 	for i in range(GameState.party.size()):
@@ -308,6 +323,25 @@ func _on_start_tower() -> void:
 		indices.append(i)
 		if indices.size() >= max_team:
 			break
+	return indices
+
+
+func _refresh_lineup() -> void:
+	if not is_instance_valid(_lineup):
+		return
+	var names := PackedStringArray()
+	for i in _tower_indices():
+		var member: Dictionary = GameState.party[i]
+		var title := str(member.get("display_name", "")).strip_edges()
+		if title.is_empty():
+			title = GameState.get_species_default_display_name(member)
+		names.append(title)
+	_lineup.text = "TEAM    " + ("   •   ".join(names) if not names.is_empty() else "No hatched partners")
+	_lineup.tooltip_text = _lineup.text
+
+
+func _on_start_tower() -> void:
+	var indices := _tower_indices()
 	if indices.is_empty():
 		_set_status("You need at least 1 hatched party creature to enter the Battle Tower!")
 		return

@@ -401,6 +401,9 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 		return {}
 
 	var resolved := resolve_active_dialogue()
+	var local_pages := preload("res://scripts/quests/last_train.gd").talk(get_effective_dialogue_id())
+	if not local_pages.is_empty():
+		resolved.lines = local_pages
 	if not flag_to_set_on_read.strip_edges().is_empty():
 		GameState.set_flag(flag_to_set_on_read.strip_edges(), true, false)
 	if prop_style == "lore_tablet" and GameState != null:

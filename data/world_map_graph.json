@@ -164,7 +164,7 @@
       "scene_path": "res://scenes/overworld/ochrebasin.tscn",
       "spawn_id": "OchrebasinSpawn",
       "can_fast_travel": true,
-      "adjacent_routes": ["basalt_haven", "sparkcrag", "ashcradle"],
+      "adjacent_routes": ["basalt_haven", "whaleback_viaduct", "ashcradle"],
       "description": "Paleo-Tech crossroads housing Basalt Stadium (Trial I) & Excavation Guildhouse."
     },
     {
@@ -182,6 +182,34 @@
       "description": "Ancient Resonance Splicer chamber for double & triple DNA fusion synthesis."
     },
     {
+      "node_id": "whaleback_viaduct",
+      "display_name": "Whaleback Viaduct",
+      "short_label": "WHALEBACK",
+      "region_id": "central_main_isle",
+      "pin_category": "poi_landmark",
+      "era": "Triassic",
+      "map_pos": [171, 171],
+      "scene_path": "res://scenes/overworld/whaleback_viaduct.tscn",
+      "spawn_id": "WhalebackSpawn",
+      "can_fast_travel": false,
+      "adjacent_routes": ["ochrebasin", "sparkcrag", "bellwick"],
+      "description": "The old ore bridge between Ochre Town and Galvona. Take the north path on the Galvona bank to Bellwick."
+    },
+    {
+      "node_id": "bellwick",
+      "display_name": "Bellwick",
+      "short_label": "BELLWICK",
+      "region_id": "central_main_isle",
+      "pin_category": "town_hub",
+      "era": "Triassic",
+      "map_pos": [142, 138],
+      "scene_path": "res://scenes/overworld/bellwick.tscn",
+      "spawn_id": "BellwickSpawn",
+      "can_fast_travel": true,
+      "adjacent_routes": ["whaleback_viaduct"],
+      "description": "North fork of Whaleback. Follow the archive recordings to Seaside Hollow or the musical stage."
+    },
+    {
       "node_id": "sparkcrag",
       "display_name": "Galvona",
       "short_label": "GALVONA",
@@ -192,7 +220,7 @@
       "scene_path": "res://scenes/overworld/sparkcrag_city.tscn",
       "spawn_id": "SparkcragSpawn",
       "can_fast_travel": true,
-      "adjacent_routes": ["ochrebasin", "ashcradle", "fuse_crucible", "obsidian_reach_dock"],
+      "adjacent_routes": ["whaleback_viaduct", "ashcradle", "fuse_crucible", "obsidian_reach_dock"],
       "description": "Skyscraper metropolis anchored by Preservation Society HQ Tower, Galvona Guildhall, Med-Bay, Tech-Mart, Berry Stall & West Sea-Bridge."
     },
     {

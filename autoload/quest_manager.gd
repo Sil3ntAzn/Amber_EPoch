@@ -325,6 +325,27 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"next_quest_id": "",
 	},
 	{
+		"quest_id": "side_whistle",
+		"title": "The 8:17 to Sea",
+		"category": "SIDE_MISSION",
+		"act_number": 1,
+		"landmark_id": "whaleback_viaduct",
+		"scene_path": "res://scenes/overworld/whaleback_viaduct.tscn",
+		"summary": "Kit hears the last train on a closed line. Find out why the nursery is following its whistle inland.",
+		"objectives": [
+			"Take the north fork at the Galvona end of Whaleback. Ask Joan at Bellwick’s east bank Sound Archive.",
+			"Cross the north bridge west to Elsie at the Whistle Works.",
+			"Take the brass reed south to Wes at the Net Loft on the west bank.",
+			"Cross east and fit the reed at the Rib Pier listening post, south of the Archive.",
+			"Leave Bellwick south. Tell Kit on the north lookout in the middle of Whaleback Viaduct.",
+		],
+		"target_count": 5,
+		"reward_credits": 1200,
+		"reward_items": {"dive_ball": 3},
+		"reward_label": "3 Dive Balls + ₽1,200",
+		"next_quest_id": "",
+	},
+	{
 		"quest_id": "side_fourth_footprint",
 		"title": "The Fourth Footprint",
 		"category": "SIDE_MISSION",
@@ -707,7 +728,7 @@ func _resolve_diegetic_quest_badge(qd: QuestData) -> String:
 			return "ANOMALY"
 		"side_obsidian_ossuary", "side_kindle_museum_critters":
 			return "RELIC"
-		"side_dormant_amber_lifts":
+		"side_dormant_amber_lifts", "side_whistle", "side_last_ferry", "side_fourth_footprint":
 			return "EXPLORE"
 		"side_hearthstone_mess_hall", "side_proving_pit_rental":
 			return "TRIAL"

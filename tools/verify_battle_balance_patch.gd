@@ -297,6 +297,12 @@ func _run_all() -> void:
 	var bubble := arena._clear_banner_space(Rect2(40, 59, 44, 17), banners)
 	_chk(bubble.position.y == 94 and arena._clear_banner_space(Rect2(250, 59, 40, 17), banners).position.y == 59,
 		"Trainer speech clears stacked move notices without moving the opposite side")
+	banners.append(Rect2(112, 124, 56, 23))
+	var hit := arena._place_hit_notice(Rect2(122, 126, 36, 22), banners, 179.0)
+	banners.append(hit)
+	var badge := arena._place_hit_notice(Rect2(76, 116, 128, 30), banners, 179.0)
+	_chk(hit.has_area() and badge.has_area() and not hit.intersects(banners[2]) and not badge.intersects(hit)
+		and not badge.intersects(banners[2]) and badge.end.y <= 179, "Damage, K.O. and effectiveness clear one another and the action bar")
 	arena.free()
 	_check_tower_banner()
 
@@ -353,25 +359,31 @@ func _check_tower_desk() -> void:
 		FieldEffectManager.FIELD_GLITCH_LAB, FieldEffectManager.FIELD_WATER_SURFACE,
 		FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_NONE,
 	])
+	expected_fields.append_array([
+		FieldEffectManager.FIELD_GRASSY, FieldEffectManager.FIELD_GLITCH_LAB,
+		FieldEffectManager.FIELD_WATER_SURFACE, FieldEffectManager.FIELD_NONE,
+		FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_BASALT_STADIUM, FieldEffectManager.FIELD_NONE,
+	])
+	var boss_bp := {7: 16, 14: 17, 21: 18, 28: 19}
 	var fields_match := true
 	var legal_items := true
 	var rematch_lines := true
 	var ratings_match := true
 	var restored := true
 	var floor_ok := true
-	for floor_num in range(1, 23):
+	for floor_num in range(1, 30):
 		var desk := BattleTowerManager.new()
 		desk.start_tower_run([], false)
 		var ctx := desk.prepare_next_round_context()
 		desk.free()
-		floor_ok = floor_ok and int(ctx.tower_round) == floor_num and bool(ctx.is_tower_boss) == (floor_num in [7, 14, 21])
+		floor_ok = floor_ok and int(ctx.tower_round) == floor_num and bool(ctx.is_tower_boss) == (floor_num in boss_bp)
 		floor_ok = floor_ok and GameState.party[0].level == 50 and GameState.party[0].exp == 0
 		for mon in ctx.party_roster:
 			if mon.held_item == "assault_vest":
 				for move_id in mon.moves:
 					legal_items = legal_items and MoveDatabase.get_move(move_id).category != MoveVFXData.Category.STATUS
-		if floor_num >= 15 and floor_num <= 21:
-			var prior := BattleTowerManager.standard_floor({20: 8, 21: 14}.get(floor_num, floor_num - 6))
+		if floor_num >= 15 and floor_num <= 28:
+			var prior := BattleTowerManager.standard_floor({20: 8, 21: 14, 27: 15, 28: 21}.get(floor_num, floor_num - 6))
 			rematch_lines = rematch_lines and ctx.opening_line != prior.opening_line and ctx.in_battle_defeat_line != prior.in_battle_defeat_line
 		if floor_num <= expected_fields.size():
 			var actual := FieldEffectManager.begin_battle_field(ctx)
@@ -379,28 +391,31 @@ func _check_tower_desk() -> void:
 			fields_match = fields_match and ctx.overworld_weather == "clear" and ctx.hazard_preset_id == ""
 			var venue := preload("res://scripts/hd2d/battle_venue.gd").choose(ctx, "rimwatch_camp")
 			fields_match = fields_match and venue == ctx.tower_venue and not ctx.allow_items
-		if floor_num in [7, 14, 21]:
+		if floor_num in boss_bp:
 			var species := []
 			for partner in ctx.party_roster:
 				species.append(partner.species_id)
 			_chk(ctx.trainer_name == "Tower Tycoon Kronos" and ctx.ai_tier == "superboss_apex"
 				and species == ["pyrodon", "tidalyx", "verdalo"], "Kronos keeps the full evolved starter team and apex AI")
-			_chk(ctx.bp_reward == {7: 16, 14: 17, 21: 18}[floor_num] and ctx.shard_reward == 5, "Both Tycoon bonuses on floor %d" % floor_num)
+			_chk(ctx.bp_reward == boss_bp[floor_num] and ctx.shard_reward == 5, "Both Tycoon bonuses on floor %d" % floor_num)
 			if floor_num == 14:
 				var debut := BattleTowerManager.standard_floor(7)
 				_chk(ctx.opening_line != debut.opening_line and ctx.in_battle_defeat_line != debut.in_battle_defeat_line, "Kronos remembers the previous fight")
-		var won := floor_num < 22
+		var won := floor_num < 29
 		var rating := int(GameState.tower_run.ranked_rating)
 		var stats := {"parries_landed": 1, "tag_ins": 1, "player_kos": 1}
 		GameState.set_meta("last_battle_telemetry", stats)
 		var preview := BattleTowerManager.ranked_delta(rating, won, stats, ctx.is_tower_boss)
 		if won:
-			expected_bp += {7: 16, 14: 17, 21: 18}.get(floor_num, 5 if floor_num > 14 else (4 if floor_num > 7 else 3))
-			expected_shards += 5 if floor_num in [7, 14, 21] else 2
+			expected_bp += boss_bp.get(floor_num, 3 + floori(float(floor_num - 1) / 7.0))
+			expected_shards += 5 if floor_num in boss_bp else 2
 		else:
 			rating_before_loss = int(GameState.tower_run.ranked_rating)
 		GameState.resolve_battle_exit("win" if won else "loss", ctx, false)
 		ratings_match = ratings_match and int(GameState.tower_run.ranked_rating) == rating + preview
+		if floor_num == 28:
+			_chk(GameState.tower_run.floor == 29 and GameState.tower_run.desk_streak == 28 and GameState.tower_run.milestones_hit == [7, 14, 21, 28],
+				"Fourth Kronos win unlocks floor 29 and keeps all four milestones")
 		if floor_num == 21:
 			_chk(GameState.tower_run.floor == 22 and GameState.tower_run.desk_streak == 21 and GameState.tower_run.milestones_hit == [7, 14, 21],
 				"Third Kronos win unlocks floor 22 and keeps all three milestones")
@@ -410,7 +425,7 @@ func _check_tower_desk() -> void:
 		restored = restored and GameState.party.size() == 4 and GameState.party[0].level == 83 and GameState.party[0].exp == 5000
 	FieldEffectManager.reset_field()
 	_chk(legal_items, "No Tower vest disables a trainer move")
-	_chk(rematch_lines, "Returning trainers remember earlier encounters through floor 21")
+	_chk(rematch_lines, "Returning trainers remember earlier encounters through floor 28")
 	_chk(ratings_match and BattleTowerManager.ranked_delta(602, false, {}, false) == -2,
 		"Displayed RP matches settlement for wins, boss fights, losses and the rating minimum")
 	_chk(fields_match, "Published Tower fields match the indoor arenas with no outside weather or extra hazards")
@@ -419,7 +434,7 @@ func _check_tower_desk() -> void:
 		"Losing at the desk records the rating loss and resets the next registration")
 	_chk(floor_ok and restored, "Tower desk resumes next floor, preserves original team and resets temporary XP")
 	_chk(GameState.battle_points == expected_bp, "Tower BP credited exactly once per win")
-	_chk(GameState.tower_best_streak == 21 and GameState.tower_current_streak == 0 and GameState.tower_total_wins == 21,
+	_chk(GameState.tower_best_streak == 28 and GameState.tower_current_streak == 0 and GameState.tower_total_wins == 28,
 		"Tower loss resets the current streak but keeps total wins and personal best")
 	_chk(int(GameState.get_research_milestone_progress("bounty_tower_10_wins").get("current", -1)) == 10,
 		"Tower wins update the research board")
@@ -515,14 +530,14 @@ func _check_overkill() -> void:
 func _check_tower_banner() -> void:
 	var font := BattleHUD.get_display_font()
 	var fits := true
-	for floor_num in range(15, 22):
+	for floor_num in range(15, 29):
 		var info := BattleTowerManager.standard_floor(floor_num)
 		var opening := "%s: %s" % [info.trainer_name, info.opening_line]
 		var notice := ArenaBattleScene._wrap_tower_notice(opening, font, 112.0)
 		fits = fits and notice.replace("\n", " ") == opening
 		for line in notice.split("\n"):
 			fits = fits and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x <= 112.0
-	_chk(fits, "All seven Tower introductions keep every word within the center column")
+	_chk(fits, "All rematch Tower introductions keep every word within the center column")
 	var hud := BattleHUD.new()
 	hud._root = Control.new()
 	hud.add_child(hud._root)

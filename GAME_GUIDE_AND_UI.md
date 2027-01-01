@@ -4,6 +4,20 @@ Welcome to **Pokémon: Amber Epoch**, a **Pokémon Black 2 & White 2–style 2.5
 
 ---
 
+## Bellwick and the old ore line
+
+On the bridge between **Ochre Town** and **Galvona**, walk to the north lookout halfway across and speak to **Kit**. Ask about the last train to begin *The 8:17 to Sea*. Head west towards Galvona and turn north at the Bellwick sign before leaving the viaduct.
+
+The Sound Archive stands on the east bank. The Whistle Works and Net Loft share the west bank. Both bridges cross the nursery, and Rib Pier extends into the water south of the Archive. Check the dispatch board by the Archive for visiting trainers’ forwarding addresses.
+
+After you visit Bellwick you can return by Jurassic Mover. Use the **Field Kit [H]** to check local departures for Manaphy, Phione and Meloetta when their trails become available. You can also inspect the trail list from another town.
+
+## Battle Tower
+
+The registration desk shows which partners will enter. Singles takes the first three hatched party members and doubles takes the first four. Change your party order before registering. Everyone competes at level 50 and your original team returns when you leave the court.
+
+The star on the floor display marks the next Kronos match. The fourth one takes place on floor 28. A loss sends you back to floor 1. Your best streak, total wins, Battle Points and Relic Shards stay on record.
+
 ## 1. Controls Quick Reference
 
 ### Overworld Exploration (2.5D World)

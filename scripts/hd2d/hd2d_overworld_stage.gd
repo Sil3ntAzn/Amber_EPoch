@@ -253,6 +253,8 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	_build_terrain_and_roads()
 	if zone_ref.zone_id == "whaleback_viaduct":
 		preload("res://scripts/hd2d/whaleback.gd").build(self)
+	elif zone_ref.zone_id == "bellwick":
+		preload("res://overworld/bellwick.gd").build(self)
 	_build_perimeter_cliffs_and_forest()
 	_build_buildings_and_world_props()
 	_build_berry_trees()
@@ -436,7 +438,7 @@ func _build_terrain_and_roads() -> void:
 			base_g_tint = Color("#c8ae81")
 			sunlit_g_tint = Color("#ebd29f")
 			moss_g_tint = Color("#8ab29f")
-		"tideglass_cove", "splice_port":
+		"tideglass_cove", "splice_port", "bellwick":
 			base_g_tint = Color(0.64, 0.72, 0.52)
 			sunlit_g_tint = Color(0.88, 0.86, 0.60)
 			moss_g_tint = Color(0.46, 0.60, 0.46)
@@ -754,7 +756,7 @@ func _build_terrain_and_roads() -> void:
 		var bw_cells: Dictionary = _boardwalk_cells
 		for cell in detail.get_used_cells():
 			var ac := detail.get_cell_atlas_coords(cell)
-			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "bogstilt", "fernhollow", "amberlink_hub", "splice_port", "prism_shoreline", "helix_atoll", "fernwood_canopy", "route_rest_mirewatch", "whaleback_viaduct", "glacier_vault"]:
+			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "bogstilt", "fernhollow", "amberlink_hub", "splice_port", "prism_shoreline", "helix_atoll", "fernwood_canopy", "route_rest_mirewatch", "whaleback_viaduct", "bellwick", "glacier_vault"]:
 				bw_cells[cell] = true
 			elif ac == OverworldZone2D.ATLAS_TILE_ROAD or ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE or ac == OverworldZone2D.ATLAS_TILE_CONDUIT:
 				# Keep wooden pier cells over Basalt Haven's NE cove free of cobblestone boxes,
@@ -878,7 +880,7 @@ func _build_tilemap_water_surfaces() -> void:
 	if sh != null and not is_lava:
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
-		HD2DEnvironment.bind_river(sm,water_cells,zone_ref.map_tiles_w,zone_ref.map_tiles_h,is_prism or zone_ref.zone_id=="tideglass_cove")
+		HD2DEnvironment.bind_river(sm,water_cells,zone_ref.map_tiles_w,zone_ref.map_tiles_h,is_prism or zone_ref.zone_id in ["tideglass_cove", "bellwick"])
 		if is_void:
 			sm.set_shader_parameter("deep_color", Color(0.10, 0.05, 0.22))
 			sm.set_shader_parameter("shallow_color", Color(0.32, 0.14, 0.58))
@@ -992,6 +994,8 @@ func _build_tilemap_water_surfaces() -> void:
 				# Naturalize land-adjacent water shorelines with animated shore foam, reeds, lilypads & mossy pebbles!
 				for cx_i in range(run_start, tx):
 					var c_pos := Vector2i(cx_i, ty)
+					if _boardwalk_cells.has(c_pos) or _road_cells.has(c_pos):
+						continue
 					var land_w := (cx_i > 0) and (not water_cells.has(Vector2i(cx_i - 1, ty)))
 					var land_e := (cx_i < zone_ref.map_tiles_w - 1) and (not water_cells.has(Vector2i(cx_i + 1, ty)))
 					var land_n := (ty > 0) and (not water_cells.has(Vector2i(cx_i, ty - 1)))
@@ -1399,7 +1403,13 @@ func _build_buildings_and_world_props() -> void:
 					var sign_lbl := lore.npc_name.replace(" SIGN", "").strip_edges().to_upper()
 					if sign_lbl.is_empty():
 						sign_lbl = "BASALT HAVEN"
-					if did in ["north_arch_route1_sign", "route1_trail_sign"]:
+					if did in ["bellwick_turn", "bellwick_entry"]:
+						sign_lbl = "BELLWICK"
+					elif did == "bellwick_pier":
+						sign_lbl = "RIB PIER"
+					elif did == "bellwick_transcript":
+						sign_lbl = "WHISTLES"
+					elif did in ["north_arch_route1_sign", "route1_trail_sign"]:
 						sign_lbl = "ROUTE 1"
 					elif did == "ochrebasin_town_sign":
 						sign_lbl = "OCHRE TOWN"

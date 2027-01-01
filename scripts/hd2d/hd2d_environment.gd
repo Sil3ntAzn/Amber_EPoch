@@ -3472,7 +3472,7 @@ static func build_3d_signpost(world_pos: Vector3, label_text: String = "") -> No
 	elif clean.contains("ROUTE"):
 		tex_path = HD2D_ARCH_DIR + "wooden_signpost_route_1.png"
 		use_baked_custom = true
-	elif clean.contains("PIER") or clean.contains("FISH"):
+	elif clean != "RIB PIER" and (clean.contains("PIER") or clean.contains("FISH")):
 		tex_path = HD2D_ARCH_DIR + "wooden_signpost_fishing_pier.png"
 		use_baked_custom = true
 	var sign_tex := load_pixel_tex(tex_path)

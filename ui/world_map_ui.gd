@@ -18,7 +18,7 @@ extends CanvasLayer
 ##      * Swirling violet-and-cyan pixel vortex (#9D4EDD / #63E2FF / #FFFFFF) with stepped 90° rotation every 0.25s
 ##      * "+SHINY ODDS" micro-badge in carved-bronze tooltip card
 ##  - Interactive mouse hover + keyboard/gamepad stepping + carved-bronze corner tooltip card + bottom legend bar
-##  - Strictly enforces TEXTURE_FILTER_NEAREST everywhere, Vector2.round() pixel snapping, and 0 StyleBoxFlat.
+##  - Strictly enforces TEXTURE_FILTER_NEAREST on pixel artwork, Vector2.round() pixel snapping, and 0 StyleBoxFlat.
 
 signal node_selected(node_id: String)
 signal region_jumped(region_id: String)
@@ -56,7 +56,7 @@ const ZONE_COORDS: Dictionary = {
 	"sparkcrag_guildhall":         Vector2(122, 142),
 	"apex_battle_colosseum":       Vector2(334, 198),
 	"hearthstone_mess_hall":       Vector2(240, 218),
-	"team_talon_outpost":          Vector2(146, 134),
+	"team_talon_outpost":          Vector2(142, 118),
 	"worldhearth_observatory":     Vector2(278, 152),
 	"drakeperch_spire":            Vector2(330, 236),
 	"obsidian_syndicate_hq":       Vector2(114, 166),
@@ -78,6 +78,8 @@ const ZONE_COORDS: Dictionary = {
 	"superboss_lance":             Vector2(356, 244),
 	# Additional Archipelago Towns, Facilities & Encounter Pools
 	"basalt_haven":                Vector2(146, 218),
+	"bellwick":                    Vector2(142, 138),
+	"whaleback_viaduct":          Vector2(171, 171),
 	"sparkcrag":                   Vector2(134, 158),
 	"ashcradle":                   Vector2(182, 154),
 	"frosthearth":                 Vector2(216, 108),
@@ -297,7 +299,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"description": "Kanto Legend Champion Blue holds court outside Pteros Peak's Apex Battle Colosseum terrace (Lv. 76-79, Blastoise ace).",
 	},
 	"superboss_lance": {
-		"display_name": "Dragon Master Lance — Pteros Peak Peak", "short_label": "LANCE (LV.80)",
+		"display_name": "Dragon Master Lance — Pteros Peak Pinnacle", "short_label": "LANCE (LV.80)",
 		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
 		"superboss_key": "lance",
 		"fast_travel_host": "drakeperch",
@@ -3874,6 +3876,7 @@ class _ArchipelagoCanvas extends Control:
 
 		# 1. Crisp 5-Island Region Banners (only shown for islands the player has actually discovered!)
 		var active_rid := owner_ui.get_active_region_id()
+		var region_tags: Array[Rect2] = []
 		for r in OverworldManager.get_archipelago_regions():
 			var rid := str(r.get("region_id", ""))
 			if not owner_ui.is_region_discovered(rid):
@@ -3893,6 +3896,7 @@ class _ArchipelagoCanvas extends Control:
 			var bx := clampf(roundf(tp.x - tw * 0.5 - 3.0), 2.0, maxf(2.0, size.x - tw - 8.0))
 			var by := clampf(roundf(tp.y - 4.0), 2.0, maxf(2.0, size.y - 9.0))
 			var box := Rect2(bx, by, roundf(tw + 6.0), 8.0)
+			region_tags.append(box.grow(1.0))
 			var is_cur := (rid == active_rid)
 			draw_rect(box, Color(0.08, 0.09, 0.12, 0.90))
 			draw_rect(box, r_col if is_cur else Color("#6E5436"), false, 1.0)
@@ -3984,6 +3988,18 @@ class _ArchipelagoCanvas extends Control:
 			if ly < 11.0:
 				ly = roundf(sel_screen.y + pad + 3.0)
 			var lbox := Rect2(lx, ly, roundf(ltw + 6.0), 10.0)
+			for tag in region_tags:
+				if not tag.intersects(lbox):
+					continue
+				# Keep the route leading down to the next pin in view.
+				var side := roundf(sel_screen.x + pad + 3.0)
+				if side + lbox.size.x > size.x - 2:
+					side = roundf(sel_screen.x - pad - 3.0 - lbox.size.x)
+				if side >= 2.0:
+					lx = side
+					ly = clampf(roundf(sel_screen.y - 5.0), 2.0, size.y - 12.0)
+					lbox.position = Vector2(lx, ly)
+				break
 			draw_rect(lbox, Color(0.09, 0.10, 0.14, 0.94))
 			draw_rect(lbox, c_col, false, 1.0)
 			draw_string(fnt, Vector2(lx + 3.0, ly + 7.0), sel_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 5, Color("#FFF8D4"))

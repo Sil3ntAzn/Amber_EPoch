@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -11,6 +11,8 @@
 size = Vector2(28, 92)
 [sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
 size = Vector2(28, 92)
+[sub_resource type="RectangleShape2D" id="BellwickTurn"]
+size = Vector2(78, 26)
 
 [node name="WhalebackViaduct" type="Node2D"]
 texture_filter = 1
@@ -122,3 +124,28 @@ z_index = 0
 script = ExtResource("berry")
 tree_id = "tree_whaleback_01"
 berry_id = "oran_sap_berry"
+
+[node name="FromBellwick" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(88, 78)
+
+[node name="NorthToBellwick" type="Area2D" parent="Warps"]
+position = Vector2(88, 18)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/bellwick.tscn"
+target_spawn_id = "BellwickSpawn"
+target_habitat_id = "amber_marsh"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToBellwick"]
+shape = SubResource("BellwickTurn")
+
+[node name="BellwickSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(122, 173)
+script = ExtResource("lore")
+npc_id = "bellwick_turn"
+dialogue_id = "bellwick_turn"
+npc_name = "Painted fish on a rail"
+prop_style = "signpost"
+character_role_hint = ""
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = {1: ["North to Bellwick. West to Galvona. East over the bridge to Ochre Town.", "NURSERY WATER. Walk your bike and leave the bell alone. Yes, you too, Kit."]}

@@ -2,23 +2,23 @@ extends Node
 
 ## End-to-End Verification & Visual Capture for the 5-Region Kindle Isles Archipelago WorldMapUI:
 ##  1. BootValidator (0 errors)
-##  2. world_map_graph.json: 5 regions, 33 non-overlapping pins (>= 20px), all scene paths valid,
+##  2. world_map_graph.json: 5 regions, 35 non-overlapping pins (>= 20px), all scene paths valid,
 ##     all 10 3-Head Boss Shrines, KindleMuseum, FuseCrucible, ProvingPit, WorldhearthObservatory,
 ##     ObsidianOssuary, Basalt Haven Ferry Dock + 4 Outer Isle Docks
 ##  3. Cross-Island vs. Grounded Roamer routing:
 ##     - Flying/aquatic/teleporting roamers (11) hop across sea_channel edges to all 5 islands
 ##     - Grounded roamers (raikou, entei, fulguiraptor) stick strictly to land + basalt bridges (never sea channels)
 ##  4. WorldMapUI.tscn:
-##     - 0 StyleBoxFlat, strict TEXTURE_FILTER_NEAREST
+##     - 0 StyleBoxFlat, nearest artwork and native text filtering
 ##     - 5-Island Overview mode + 1:1 Pan mode + REGION JUMP (Q/E) across all 5 islands
 ##     - Distinct pin states (including cleared emerald-check shrine badges vs uncleared bronze crowns)
 ##     - Active Roamer Radar pulsing pins + ALL / TRACKED filter toggle
 ##     - 1-click direct Fast Travel to KindleMuseum & Outer Isle Shrines + Ferry Charter routing
 ##  5. Captures:
-##     - D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/93_expanded_archipelago_map.png
+##     - res://.godot/93_expanded_archipelago_map.png
 
-const OUT_MAP := "D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/93_expanded_archipelago_map.png"
-const OUT_PAN := "D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/93b_archipelago_region_jump_north.png"
+const OUT_MAP := "res://.godot/93_expanded_archipelago_map.png"
+const OUT_PAN := "res://.godot/93b_archipelago_region_jump_north.png"
 
 var _passed: int = 0
 var _failed: int = 0
@@ -41,17 +41,20 @@ func _audit_ui(node: Node) -> Dictionary:
 	var res := { "non_nearest": 0, "flat": 0 }
 	if node is CanvasItem:
 		var ci := node as CanvasItem
-		if ci.texture_filter in [
-			CanvasItem.TEXTURE_FILTER_LINEAR,
-			CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
-			CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
-		]:
+		# Text uses the engine's native antialiased glyphs. Pixel artwork and
+		# icon buttons must still inherit or explicitly select nearest filtering.
+		var text_only := PixelArtEnforcer.uses_native_text_filter(ci)
+		var valid := ci.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR if text_only else ci.texture_filter in [
+			CanvasItem.TEXTURE_FILTER_PARENT_NODE, CanvasItem.TEXTURE_FILTER_NEAREST]
+		if not valid:
 			res["non_nearest"] = int(res["non_nearest"]) + 1
+			printerr("Wrong map filter ", ci.get_path())
 	if node is Control:
 		var c := node as Control
 		for k in ["panel", "normal", "hover", "pressed", "disabled", "focus"]:
 			if c.has_theme_stylebox_override(k) and (c.get_theme_stylebox(k) is StyleBoxFlat):
 				res["flat"] = int(res["flat"]) + 1
+				printerr("Flat map panel ", c.get_path(), " ", k)
 	for ch in node.get_children():
 		var s := _audit_ui(ch)
 		res["non_nearest"] = int(res["non_nearest"]) + int(s["non_nearest"])
@@ -67,7 +70,7 @@ func _run_all() -> void:
 	_chk(bool(bv.get("passed", false)) and int(bv.get("error_count", 1)) == 0,
 		"BootValidator PASSED (0 errors, %d checks)" % int(bv.get("checks_run", 0)))
 
-	# 2. Verify all 5 Archipelago Regions, 33 nodes, pairwise spacing >= 20px, and Roamer route coords
+	# 2. Verify all 5 Archipelago Regions, 35 nodes, pairwise spacing >= 20px, and Roamer route coords
 	OverworldManager.ensure_graph_loaded()
 	var regs := OverworldManager.get_archipelago_regions()
 	var reg_ids: Array[String] = []
@@ -83,8 +86,8 @@ func _run_all() -> void:
 		for j in range(i + 1, all_nodes.size()):
 			var pj: Vector2 = all_nodes[j].get("map_pos_vec", Vector2.ZERO) as Vector2
 			min_dist = minf(min_dist, pi.distance_to(pj))
-	_chk(all_nodes.size() == 33 and min_dist >= 20.0,
-		"All 33 archipelago nodes non-overlapping (min pairwise distance = %.1fpx)" % min_dist)
+	_chk(all_nodes.size() == 35 and min_dist >= 20.0,
+		"All 35 archipelago nodes non-overlapping (min pairwise distance = %.1fpx)" % min_dist)
 
 	# Verify Ferry Docks (Basalt Haven + 4 Outer Isles)
 	var ferry_dests := OverworldManager.get_ferry_destinations("basalt_haven_ferry_dock")
@@ -136,9 +139,9 @@ func _run_all() -> void:
 
 	var ui_audit := _audit_ui(map_ui)
 	_chk(int(ui_audit["flat"]) == 0 and int(ui_audit["non_nearest"]) == 0,
-		"WorldMapUI passes strict Paleo-Tech audit (0 StyleBoxFlat, 0 non-nearest filters)")
+		"WorldMapUI passes strict Paleo-Tech audit (0 StyleBoxFlat, pixel art nearest, native text linear)")
 
-	# Select Kindle Museum in Overview Mode (shows ALL 5 islands + dotted ferry lines + all 33 pins + 4 roamer rings!)
+	# Select Kindle Museum in Overview Mode (shows ALL 5 islands + dotted ferry lines + all 35 pins + 4 roamer rings!)
 	map_ui.set_overview_mode(true, false)
 	map_ui.select_node("kindle_museum", false)
 	for _f in range(5):

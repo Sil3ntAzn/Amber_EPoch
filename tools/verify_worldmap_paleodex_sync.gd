@@ -12,7 +12,7 @@ const REQUIRED_ROUTES: Array[String] = [
 const REQUIRED_HUBS: Array[String] = [
 	"fernhollow", "bogstilt", "ochrebasin", "sparkcrag_guildhall",
 	"apex_battle_colosseum", "hearthstone_mess_hall", "team_talon_outpost",
-	"worldhearth_observatory", "drakeperch_spire",
+	"worldhearth_observatory", "drakeperch_spire", "whaleback_viaduct", "bellwick",
 ]
 
 var _passed: int = 0
@@ -98,7 +98,7 @@ func _run() -> void:
 		if map_ui.select_node(h_id, false).is_empty():
 			all_pois_ok = false
 			push_error("Failed to select major hub/POI: %s" % h_id)
-	_assert_ok(all_pois_ok, "All 9 Major Hubs & Landmarks (Guildhall, Colosseum, Mess Hall, Talon Outpost, etc.) selectable")
+	_assert_ok(all_pois_ok, "All major hubs and landmarks including Whaleback and Bellwick selectable")
 
 	# 2B. Verify exact clipped MapViewport -> MapCanvas (1280x960) -> MapBaseTexture + IslandTexture + 4 layers
 	var map_vp := map_ui.find_child("MapViewport", true, false) as Control

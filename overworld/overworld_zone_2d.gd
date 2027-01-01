@@ -191,6 +191,7 @@ const HD2D_VERTICAL_SLICE_ZONES: PackedStringArray = [
 	"prism_shoreline", "splice_port", "helix_atoll",
 ]
 const TOWN_HUB_ZONE_IDS: PackedStringArray = [
+	"bellwick",
 	"basalt_haven", "ochrebasin", "sparkcrag", "sparkcrag_city", "amberlink_hub",
 	"epoch_citadel_hub", "splice_port", "fernhollow", "bogstilt",
 	"ashcradle", "tideglass_cove", "frosthearth", "cycad_spire",
@@ -1113,6 +1114,13 @@ func _paint_tilemap_layers() -> void:
 				if y >= 14 - depth and y < 14 + depth:
 					detail_layer.set_cell(cell, 0, ATLAS_TILE_ROAD if shore < 10 else ATLAS_TILE_SKYBRIDGE)
 					roof_canopy_layer.erase_cell(cell)
+		# West abutment. The trail runs inland without crossing the main road.
+		_carve_border_opening(Vector2(88, 16), ATLAS_TILE_ROAD)
+		_paint_road_line(Vector2i(5, 1), Vector2i(5, 14), ATLAS_TILE_ROAD)
+		return
+	if zone_id == "bellwick":
+		preload("res://overworld/bellwick.gd").paint(self)
+		_decorate_bw2_environment()
 		return
 
 	# 2. Central Paleo-Tech Plaza & main avenues
@@ -2515,6 +2523,8 @@ func _build_map_boundaries() -> void:
 	_add_rect_to_body(_boundary_body, Rect2(0.0, sz.y, sz.x, t))
 	_add_rect_to_body(_boundary_body, Rect2(-t, 0.0, t, sz.y))
 	_add_rect_to_body(_boundary_body, Rect2(sz.x, 0.0, t, sz.y))
+	if zone_id == "bellwick":
+		preload("res://overworld/bellwick.gd").barriers(self, _boundary_body)
 
 	# Collect any skimmable ThermalLiquidZone rects so Thermal Skimmer waters keep their own toggleable shore collider
 	var skim_rects: Array[Rect2] = []
