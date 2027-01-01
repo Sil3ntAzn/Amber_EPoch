@@ -56,9 +56,48 @@ func _run() -> void:
 			kit.index = i
 			check(not kit.details().is_empty(), "Walking directions for " + str(kit.rows[i][0]))
 		kit._back()
+	kit.show_page("habitats")
+	check(not kit.rows.any(func(row): return row[0]=="echoes"),"Rift echoes locked before the Swarmlord")
+	GameState.set_flag("synapse_swarmlord_resolved",true,false)
+	kit.show_page("habitats")
+	kit.index=kit.rows.size()-1
+	check(kit.rows[kit.index][0]=="echoes","Rift echoes appear in Legendary habitats")
+	await kit.choose()
+	check(kit.page=="echoes" and kit.rows.size()==5,"All five hunts in live Field Kit")
+	var venues := []
+	for i in kit.rows.size():
+		kit.index=i
+		check("Challenge" in kit.details(),"Unresolved echo "+str(i))
+		var hunt: Dictionary = kit.rows[i][2]
+		var payload := OperationSynapseManager.build_boss_encounter_payload(hunt.species_id, hunt.level, 2, hunt.echo_id)
+		var venue := preload("res://scripts/hd2d/battle_venue.gd").choose(payload, "basalt_haven")
+		check(payload.zone_id == hunt.zone_id and not venue.is_empty() and not venues.has(venue[0]), "Distinct echo site "+str(hunt.echo_id))
+		venues.append(venue[0])
+	kit._back()
+	check(kit.page=="habitats" and kit.rows[kit.index][0]=="echoes","Back retains echo selection")
+	GameState.set_flag("synapse_swarmlord_resolved",false,false)
+	GameState.is_prime_sovereign = true
+	kit.show_page("habitats")
+	kit.index = kit.rows.size()-1
+	await kit.choose()
+	check(kit.page == "caches" and kit.rows.size() == 6, "Six survey trips without a guardian battle")
+	for i in kit.rows.size():
+		kit.index = i
+		check(not kit.details().is_empty() and not kit.rows[i][2].departure.is_empty(), "Cache directions "+kit.rows[i][0])
+	kit._back()
+	check(kit.page == "habitats" and kit.rows[kit.index][0] == "caches", "Back retains cache selection")
+	GameState.is_prime_sovereign = false
 	kit.show_page("journal")
 	check(kit.rows.is_empty(), "Journal keeps unaccepted quests hidden")
 	kit.show_page("home")
+	for i in kit.rows.size():
+		kit.index = i
+		var key := str(kit.rows[i][0])
+		var guide := str(kit.details())
+		check(not guide.is_empty(), "Home description for " + key)
+		if key == "bike":check("Master Cog" in guide, "Bike description stays on the bike row")
+		if key == "expeditions":check("habitat" in guide, "Last row shows field surveys")
+	kit.index = 0
 	await shot("home")
 	var stops := Kit.candidates("tideglass_cove", false)
 	check(not stops.is_empty() and Kit.candidates("route_1",false).is_empty(), "Mover requires a town")

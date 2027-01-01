@@ -476,7 +476,20 @@ func _physics_process(delta: float) -> void:
 	AbilityManager.on_cooldown_tick(self, delta, _is_continuously_moving or velocity.length_squared() > 4.0)
 
 
-var exhibition_level:=0
+var exhibition_level := 0
+var party_vitals_restored := false
+
+
+func exhibition_member(source: Dictionary) -> Dictionary:
+	if exhibition_level <= 0:
+		return source
+	var copy := source.duplicate(true)
+	var ratio := float(copy.hp) / maxf(1.0, copy.max_hp)
+	copy.level = exhibition_level
+	GameState._recalculate_member_stats(copy)
+	copy.hp = clampi(roundi(copy.max_hp * ratio), 1 if ratio > 0 else 0, copy.max_hp)
+	return copy
+
 
 func sync_from_party(index: int = -1) -> void:
 	var idx: int = index if index >= 0 else party_index
@@ -486,13 +499,7 @@ func sync_from_party(index: int = -1) -> void:
 		load_once_per_battle_abilities(party_ability_history.get(idx, {}))
 		_ability_history_party_index = idx
 	party_index = idx
-	var member: Dictionary = GameState.party[idx]
-	if exhibition_level>0:
-		member=member.duplicate(true)
-		var ratio:=float(member.hp)/maxf(1.0,member.max_hp)
-		member.level=exhibition_level
-		GameState._recalculate_member_stats(member)
-		member.hp=clampi(roundi(member.max_hp*ratio),1 if ratio>0 else 0,member.max_hp)
+	var member := exhibition_member(GameState.party[idx])
 	var keep_live_prml_form: bool = (
 		is_primal_awakened
 		and not _pre_prml_snapshot.is_empty()
@@ -584,6 +591,9 @@ func sync_from_party(index: int = -1) -> void:
 
 
 func _sync_hp_to_party() -> void:
+	# Recoil and contact effects can finish after the victory signal.
+	if party_vitals_restored:
+		return
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
 		var value:=hp
 		if exhibition_level>0 and hp>0:

@@ -493,6 +493,11 @@ func _refresh_slots() -> void:
 
 
 func _populate_partner_card(slot_btn: Button, mon: Dictionary, idx: int) -> void:
+	if is_instance_valid(_player_battler) and _player_battler.exhibition_level > 0:
+		mon = _player_battler.exhibition_member(mon)
+		if idx == _player_battler.party_index:
+			mon.hp = _player_battler.hp
+			mon.max_hp = _player_battler.max_hp
 	var sp_id := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
 	var full_name := str(mon.get("display_name", sp_id.capitalize())).strip_edges().to_upper()
 	var lv: int = int(mon.get("level", 1))

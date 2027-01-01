@@ -29,6 +29,19 @@ static func domain_field(trail: String) -> String:
 
 
 static func choose(ctx: Dictionary, zone: String) -> Array:
+	match str(ctx.get("echo_id", "")):
+		"echo_old_one_eye": return GYMS[1]
+		"echo_norn_emissary": return ["rift_heart", "kpg_crater", "NIGHT_ECLIPSE"]
+		"echo_norn_assimilator": return GYMS[2]
+		"echo_hierotitan": return ["caldera", "volcanic_cavern", "CAVERN_VOLCANIC"]
+		"echo_harridan": return GYMS[8]
+	var trip := str(ctx.get("far_key", ""))
+	if trip.begins_with("treaty") or trip.begins_with("defence"):
+		return ["league_champion", "epoch_observatory", "AFTERNOON_GOLDEN"]
+	match trip:
+		"knit2": return GYMS[6]
+		"stampede2": return GYMS[7]
+		"back2": return ["skyrail", "epoch_observatory", "EVENING_STORM"]
 	var key := str(ctx.get("league_seat", ""))
 	if League.SEATS.has(key):
 		var seat: Dictionary = League.SEATS[key]

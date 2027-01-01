@@ -286,8 +286,7 @@ func inspect():
 	var action=row[3] if row.size()>3 else ""
 	match action:
 		"dial":
-			var seed_num=absi(chapter.hash())
-			locks=[seed_num%4,(seed_num+1)%4,(seed_num+3)%4]
+			locks=row[4].duplicate()
 			puzzle=0
 			tooth=0
 			note="Match each ring to its arrow."
@@ -409,10 +408,12 @@ func _draw():
 			draw_arc(Vector2(x,117),22,0,TAU,36,GOLD if tooth==j else MINT,2)
 			if locks[j]<0:label(Vector2(x-7,121),"OK",MINT,25)
 			else:
-				for k in [locks[j],puzzle if tooth==j else 0]:
-					var v=Vector2.UP.rotated(k*PI/2)
-					draw_line(Vector2(x,117),Vector2(x,117)+v*(20 if k==locks[j] else 12),GOLD if k==locks[j] else WHITE,3)
-				draw_circle(Vector2(x,117)+Vector2.UP.rotated(puzzle*PI/2)*12,2,WHITE if tooth==j else Color.TRANSPARENT)
+				var center=Vector2(x,117)
+				draw_line(center,center+Vector2.UP.rotated(locks[j]*PI/2)*20,GOLD,3)
+				if tooth==j:
+					var tip=center+Vector2.UP.rotated(puzzle*PI/2)*12
+					draw_line(center,tip,WHITE,2)
+					draw_circle(tip,2,WHITE)
 		label(Vector2(65,166),"W / S   Rotate white tip     E   Lock     Esc   Back",WHITE,255)
 	elif mode=="choice":
 		panel(Rect2(28,120,328,105))

@@ -22,7 +22,7 @@ const INVITES = [
 	["Scout Toby",["velorix","sapshell","microrapt","ashenmaw","cryodon","spinosurge"],"My first switch was pure luck. Now I can tell you exactly why it worked."],
 	["Diver Nell",["nautilore","lapras","tentacruel","cycadwing","monsoodon","tidalyx"],"All my life I held my breath for the last wave. Then I learned to ride the first."],
 	["Nana Nellie",["cryodon","weavile","verdalo","gildodon","aggron","ashenmaw"],"Who taught you to leave your chin open, dear?"],
-	["Rory",["pteravolt","volcarona","aggron","haxorus","cryodon","spinosurge"],"Still using that lead? Good. I've spent three mornings working out how to beat it."],
+	["Rory",["pteravolt","volcarona","aggron","haxorus","cryodon","spinosurge"],"Keep the title. I'm taking the replay."],
 ]
 const GUESTS = [["mom","I packed you a lunch. Found the sandwiches in the nest and the eggs in your bag."],["vex","You going to keep staring? Fine. The little one's been asleep on my foot for an hour."],["professor","I used to count teeth. Now I keep a list of who brings whom breakfast."],["yara","I put a shell by your pond. Listen for it when the tide changes."]]
 
@@ -65,7 +65,7 @@ static func goal(id:String) -> String:
 	if id=="ranch":return "Visit your partners or work on the pasture."
 	if done(id):
 		if id=="back": return "The gardens are growing again." if value("consent")==1 else "The city's vault is sealed."
-		if id=="treaty": return "You hold the second key. Visit your trophy at the ranch."
+		if id=="treaty": return "Second key earned. Visit the ranch gallery."
 		return "Complete. Revisit the site and talk to its residents."
 	var row = SITES[id][5][step(id)]
 	return "%d / 5   Find %s." % [step(id)+1,name(row[1])]
@@ -160,7 +160,8 @@ static func trainer(key:String, who:String, roster:Array, lv:int, biome:String, 
 		var mon = GameState.create_creature(ace[j],level)
 		mon.held_item=held[j%held.size()]
 		team.append(mon)
-	return {"mode":"trainer","trainer_id":"far_"+key,"trainer_name":who,"actor_name":actor_name,"party_roster":team,
+	return {"mode":"trainer","trainer_id":"far_"+key,"trainer_name":who,"actor_name":actor_name,
+		"dialogue_encounter_id":("rival_open_court" if key=="treaty2" else "rival_title_defence") if actor_name=="Rory" else "","party_roster":team,
 		"trainer_archetype":arch,"archetype_id":arch,"trainer_battle_sprite":CharacterArchetypeRegistry.get_battle_sprite_path(arch),
 		"arena_theme":AREAS[biome],"habitat_id":AREAS[biome],"prize_money":lv*50,
 		"in_battle_defeat_line":reply,"post_battle_lines":[reply],"far_key":key,"weather":GameState.Weather.RAIN if biome=="lagoon" else GameState.current_overworld_weather}

@@ -28,6 +28,7 @@ func test_all():
 	QuestManager.complete_quest("side_last_ferry",false)
 	for page in Kit.Book:
 		verify(Journey.menu(page,"fernhollow").size()>0,page)
+	var codes=[]
 	for id in Book.SPANS+Book.TOWNS+Book.ODD+["prints"]+Book.MAINLAND:
 		var s=Book.SITES[id]
 		verify(Journey.lock(id,s[1])=="",id+" "+Journey.lock(id,s[1]))
@@ -37,8 +38,16 @@ func test_all():
 			for k in 81:verify(route.can_walk(link[0].lerp(link[1],k/80.0)),id+" blocked")
 		route.free()
 		for j in 5:
+			var row=s[5][j]
+			if row.size()>3 and row[3]=="dial":
+				var code=row[4]
+				verify(code.size()==3 and not codes.has(code),id+" dial combination")
+				for pos in code:verify(pos in range(4),id+" unreachable dial")
+				codes.append(code)
 			var duel=Journey.duel(id)
 			if duel:
+				if id=="treaty" and j==2:
+					verify(duel.dialogue_encounter_id=="rival_open_court","rival has Open Court dialogue")
 				verify(Journey.advance(id,j)=="",id+" skipped fight")
 				for m in duel.party_roster:
 					verify(not GameState.get_species_data(m.species_id).is_empty() and m.moves.size()>0,m.species_id)
@@ -58,6 +67,8 @@ func test_all():
 	for i in 4:
 		var ctx=Journey.defence()
 		verify(ctx.party_roster.size()==6,"defence team")
+		if i==3:
+			verify(ctx.dialogue_encounter_id=="rival_title_defence","rival has title defence dialogue")
 		Journey.win(ctx)
 		Journey.win(ctx)
 		verify(Journey.value("wins")==i+1,"title defence")
@@ -70,6 +81,7 @@ func test_all():
 	verify(not Journey.done("strand"),"new adventure")
 	verify(GameState.load_game() and Journey.done("treaty") and int(Journey.value("wins"))==4,"save roundtrip")
 	var arena_scene=load("res://scenes/arena_battle.tscn")
+	var rival_ctx=Journey.trainer("defence3","Rory",["velorix"],75,"royal","")
 	for classic in [true,false]:
 		GameState.party=[GameState.create_creature("spinosurge",79),GameState.create_creature("pteravolt",78)]
 		Journey.put("rules",2)
@@ -83,6 +95,28 @@ func test_all():
 		add_child(arena)
 		for j in 6:await get_tree().process_frame
 		verify(arena.player_battler.level==50 and arena.enemy_battler.level==50,"level match")
+		var reserve=GameState.party[1].duplicate(true)
+		var actor=arena.player_battler
+		var view=actor.exhibition_member(reserve)
+		verify(view.level==50 and reserve.level==78 and view.max_hp<reserve.max_hp,"bench uses temporary level")
+		if not classic:
+			verify(arena.battle_controller.request_manual_switch(true,1),"manual tag")
+			verify(arena.get_match_telemetry_summary().tag_ins==1,"one tag on manual switch")
+			actor.sync_from_party(0)
+		actor.hp=0
+		actor._sync_hp_to_party()
+		actor.sync_from_party(1)
+		actor.hp=1
+		actor._sync_hp_to_party()
+		arena._restore_simulated_vitals_if_needed()
+		var expected := "rival_title_defence" if classic else "rival_open_court"
+		if not classic: rival_ctx=Journey.trainer("treaty2","Rory",["spinosurge"],81,"royal","")
+		arena._load_battle_dialogue_for_context(rival_ctx)
+		verify(arena._battle_dialogue_id==expected and arena._battle_dialogue_entry.speaker==GameState.get_rival_name(),"rival dialogue "+expected)
+		verify(not arena.last_battle_dialogue_lines.is_empty() and not "shop window" in str(arena.last_battle_dialogue_lines),"rival opening "+expected)
+		# Contact damage can arrive on the same tick as the victory callback.
+		actor._sync_hp_to_party()
+		verify(GameState.party[1].hp==reserve.hp and GameState.party[0].hp==lead.hp,"late damage cannot escape exhibition")
 		var hit=arena.player_battler.moves[0]
 		arena._remember_hit(true,hit,37)
 		arena._close_record(true)

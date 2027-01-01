@@ -432,7 +432,7 @@ static func build_boss_encounter_payload(species_id: String, level: int, bonus_s
 				if mvs.size() > 4:
 					mvs.resize(4)
 				enc["moves"] = mvs
-	return {
+	var payload := {
 		"mode": "wild",
 		"species_id": sid,
 		"enemy_species_id": sid,
@@ -457,6 +457,16 @@ static func build_boss_encounter_payload(species_id: String, level: int, bonus_s
 		"return_scene_path": return_scene_path,
 		"no_intro": true,
 	}
+	# Remote hunts inherit the encounter site rather than the departure town.
+	if echo_id.begins_with("echo_"):
+		for hunt in get_mythic_rift_echoes():
+			if hunt.echo_id != echo_id: continue
+			var site := str(hunt.zone_id)
+			if echo_id == "echo_old_one_eye":
+				payload.field_effect_id = FieldEffectManager.FIELD_BASALT_STADIUM
+			payload.merge({"zone_id": site, "habitat": site, "habitat_id": site, "battle_habitat": site}, true)
+			break
+	return payload
 
 
 static func run_valencius_lab_briefing(host: Node, player: OverworldPlayer = null, on_done: Callable = Callable()) -> HD2DDialogueBox:
@@ -513,7 +523,7 @@ static func run_valencius_lab_briefing(host: Node, player: OverworldPlayer = nul
 			msg = "Your Synapse Dampener is online! Enter the Basalt Chasm Chrono-Rift, sever all 3 Synapse Spires (%d/3 severed), and confront the Swarmlord in the Rift Heart!" % get_severed_spires().size()
 		else:
 			var bm: int = _bag_qty("rift_biomass")
-			msg = "The Chrono-Rift is stable and your Synapse Medal gleams! Track the remaining Mythic Rift Echoes on your World Map—and you currently hold %d Rift Biomass ready to trade for evolution stones." % bm
+			msg = "The rift is quiet. Check Legendary habitats in your Field Kit for echoes. You've got %d Rift Biomass to trade for evolution stones." % bm
 		beats.append({
 			"speaker": "PROF. VON VALENCIUS",
 			"portrait_id": "valencius",

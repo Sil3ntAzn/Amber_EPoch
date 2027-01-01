@@ -183,7 +183,7 @@ func _journey() -> String:
 		return "Eight emblems. Take the north road to Camp Cretacea for the Council."
 	if OperationSynapseManager.has_hive_mind_master_emblem():
 		var left := OperationSynapseManager.get_mythic_rift_echoes(false).size()
-		return "The Rift is quiet. %d optional echoes remain in Basalt Chasm." % left if left > 0 else "All five echoes are at rest. Ask the people of Basalt Haven what they heard."
+		return "%d optional Rift echoes remain. Choose Legendary habitats, then Rift echoes." % left if left > 0 else "All five echoes are at rest. Ask the people of Basalt Haven what they heard."
 	return "Champion • Visit Professor von Valencius in Basalt Haven for the Swarm survey. Look for amber footprints on unread tablets."
 
 
@@ -346,6 +346,21 @@ func show_page(next: String, message := "") -> void:
 				if departures[town].is_empty(): continue
 				rows.append([town, ("> " if origin == town else "") + Trails.town(town)])
 				if town == origin: index = rows.size()-1
+			if GameState.is_prime_sovereign:
+				rows.append(["caches", "Survey caches"])
+			if OperationSynapseManager.is_swarmlord_resolved():
+				rows.append(["echoes", "Rift echoes"])
+		"caches":
+			if GameState.is_prime_sovereign:
+				for id in Habitat.EXTRAS:
+					var bp := Habitat.blueprint(id)
+					var done := GameState.has_flag("trail_cache_" + id)
+					var marker := "+ " if done else ("> " if origin == bp.departure else "")
+					rows.append([id, marker + str(Habitat.EXTRAS[id][0]), bp])
+		"echoes":
+			if OperationSynapseManager.is_swarmlord_resolved():
+				for hunt in OperationSynapseManager.get_mythic_rift_echoes():
+					rows.append([hunt.echo_id, ("+ " if hunt.is_resolved else "") + str(hunt.display_name), hunt])
 		"sightings":
 			rows = departures[trailhead]
 		"trails":
@@ -439,16 +454,26 @@ func details() -> String:
 	if not note.is_empty():
 		return note
 	if page in Book:return rows[index][2]
-	if page=="home" and not rows.is_empty() and rows[index][0]=="voyages":return "Town projects, strange places, the ranch, title defence and the Lost Continent. > marks a local trip."
 	if page == "expeditions":
 		return "Choose a survey list. + marks a catch. Use left or right to page through the tracks. Rift species are under Legendary habitats."
 	if page == "tracks":
 		var info: Dictionary = rows[index][2]
 		var rule := Surveys.restriction(info, origin)
 		return "%s  •  Lv.%s\n%s\n%s\n%s" % [info.types, info.level, info.domain_name, Trails.town(info.departure), rule if rule else "Follow the gold lights, then approach the lookout."]
+	if page == "caches" and not rows.is_empty():
+		var cache: Array = rows[index]
+		var info: Dictionary = cache[2]
+		var hint := "Cache opened." if GameState.has_flag("trail_cache_" + cache[0]) else ("E   Hike. Inspect both signs. Esc to return." if origin == info.departure else "Depart from " + Trails.town(info.departure) + ".")
+		return "%s\n%s\n%s" % [str(cache[0]).capitalize(), info.domain_name, hint]
+	if page == "echoes" and not rows.is_empty():
+		var hunt: Dictionary = rows[index][2]
+		var status := "Caught" if hunt.is_caught else ("Defeated" if hunt.is_resolved else "Active")
+		return "Lv.%d   %s\n%s\n%s" % [hunt.level, status, hunt.location_name, "E   Rematch" if hunt.is_resolved else "E   Challenge. Defeat or catch this echo."]
 	if page == "diary": return rows[index][2]
 	if page == "habitats" and not rows.is_empty():
 		var town: String = rows[index][0]
+		if town == "caches": return "Six trails. Find both signs to open a puzzle. You can return after a catch. No battles on survey trips."
+		if town == "echoes": return "Operation Synapse\n%d of 5 echoes remain. Challenge one from here. + marks a completed hunt." % OperationSynapseManager.get_mythic_rift_echoes(false).size()
 		if town == "nearby": return "Local tracks and directions in tiles from where you stand. Walk to the sign and press E."
 		return "%d sightings. %s\n+ marks a catch." % [departures[town].size(), "Choose a local trail." if town == origin else "Check the list here. Start the hike from %s." % Trails.town(town)]
 	if page == "sightings":
@@ -482,8 +507,22 @@ func details() -> String:
 			"Whitecap Village • A lantern walks ahead of lost children. Leave it an ice chip. By morning it holds a tiny flame.",
 			"Cycadia • Fruit ripens a day before it flowers. Basil makes jam on Tuesday and picks the berries on Wednesday.",
 		][index]
-	if page == "home":
-		return [_journey(), "Travel from the field with a partner that knows Fly. First discover the landing on foot.", "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy.", Cup.brief(), "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps.", "Teach a partner Fly or Dive. Your four battle slots and field moves are shared.", "Follow ten witnesses to their shrines. Train your trios here.", "See your active quests. Pin one here to keep its next step on the Field Kit home screen.", "Old stories, odd sightings, and a job for a swimmer.", "Find a legendary by town. Follow its tracks to a distant habitat. The > marks your current stop.", "Read your field notes, review gym techniques and check what your equipment does.", "Track a species by habitat after the League. For rift encounters see Legendary habitats."][index]
+	if page == "home" and not rows.is_empty():
+		# Bind help to the command. Reordering rows must never shift the text.
+		match str(rows[index][0]):
+			"coach": return _journey()
+			"fly": return "Travel from the field with a partner that knows Fly. First discover the landing on foot."
+			"dive": return "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy."
+			"voyages": return "Town projects, strange places, the ranch, title defence and the Lost Continent. > marks a local trip."
+			"cup": return Cup.brief()
+			"bike": return "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps."
+			"school": return "Teach a partner Fly or Dive. Your four battle slots and field moves are shared."
+			"trails": return "Follow ten witnesses to their shrines. Train your trios here."
+			"journal": return "See your active quests. Pin one here to keep its next step on the Field Kit home screen."
+			"notes": return "Old stories, odd sightings, and a job for a swimmer."
+			"habitats": return "Find a legendary by town. Follow its tracks to a distant habitat. The > marks your current stop."
+			"diary": return "Read your field notes, review gym techniques and check what your equipment does."
+			"expeditions": return "Track a species by habitat after the League. For rift encounters see Legendary habitats."
 	return "No reachable destination right now."
 
 
@@ -500,7 +539,10 @@ func _departure_rule(row: Array) -> String:
 		return "Complete the League or advance Echoes of the Accord." if row[2] == "canon_domains_rift" else "Advance Echoes of the Accord to unlock this trail."
 	if not ChronoRiftManager.is_rift_entry_unlocked(row[3]): return "Finish the Accord and collect the remaining seals."
 	if GameState.get_first_battle_ready_party_index() < 0: return "Rest your party first."
-	if ChronoRiftManager.is_rift_legendary_caught(row[0]): return "Already recorded. Rematches are available at the rift."
+	if ChronoRiftManager.is_rift_legendary_caught(row[0]):
+		if GameState.is_prime_sovereign and Habitat.EXTRAS.has(row[0]) and not GameState.has_flag("trail_cache_" + row[0]):
+			return "Caught. Open Survey caches under Legendary habitats to revisit the trail."
+		return "Already recorded. Rematches are available at the rift."
 	return ""
 
 
@@ -536,7 +578,7 @@ func _depart(id: String, ctx: Dictionary) -> void:
 	var facing := zone.player.facing_dir
 	close()
 	GameState.pending_battle_context = ctx
-	if ctx.enter_canon_domain:
+	if ctx.get("enter_canon_domain", false):
 		GameState.pending_legendary_level = ctx.enemy_level
 		GameState.enter_canon_legendary_domain(id, scene, pos, facing)
 	else:
@@ -560,7 +602,26 @@ func choose() -> void:
 			await _track(rows[index][2])
 		"habitats":
 			trailhead = key
-			show_page("sightings")
+			show_page(key if key in ["echoes", "caches"] else "sightings")
+		"caches":
+			# Revisit a trail without reopening a captured guardian's encounter.
+			if not GameState.is_prime_sovereign or rows[index][2].departure != origin or GameState.has_flag("trail_cache_" + key):
+				AudioManager.play_sfx("ui_cancel")
+				return
+			busy = true
+			var walk := Habitat.new()
+			await walk.explore(zone, key)
+			busy = false
+			if GameState.has_flag("trail_cache_" + key):
+				var previous := index
+				show_page("caches")
+				index = previous
+			queue_redraw()
+		"echoes":
+			if not OperationSynapseManager.is_swarmlord_resolved(): return
+			var hunt: Dictionary = rows[index][2]
+			var ctx := OperationSynapseManager.build_boss_encounter_payload(hunt.species_id, hunt.level, hunt.get("bonus_shiny_rolls", 2), key, zone.scene_file_path)
+			_depart(hunt.species_id, ctx)
 		"sightings":
 			if trailhead == "nearby":
 				close()
@@ -802,7 +863,7 @@ func _back() -> void:
 		show_page("expeditions")
 		for i in rows.size():
 			if rows[i][0] == survey_group: index = i
-	elif page == "sightings":
+	elif page in ["sightings", "echoes", "caches"]:
 		show_page("habitats")
 		for i in rows.size():
 			if rows[i][0] == trailhead: index = i

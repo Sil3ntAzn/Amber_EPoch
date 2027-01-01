@@ -26,6 +26,7 @@ const BIOME = {
 const Gardens=preload("res://scripts/expedition/river_gardens.gd")
 const Coil=preload("res://scripts/expedition/survey_coil.gd")
 var coils=[]
+var foreground=[]
 var crossing
 var site:String
 var biome:String
@@ -473,7 +474,10 @@ func model(kind:String,at:Vector3) -> Node3D:
 	return root
 
 func prop(role:String,pt:Vector2,who:String=""):
-	var at=xyz(pt)
+	var broad=role in ["boat","train","lab","lift","dive"]
+	var at=xyz(pt,0.)
+	if role in ["bone","cup","eggs","fossil","bench","train","boat","crates","dial","relay","lift","dive"]:
+		at.z-=.50 if broad else .34
 	match role:
 		"lamp":add_child(E.build_3d_streetlamp(at))
 		"arch":add_child(E.build_fossil_ribcage_arch(at,3.8,3.4))
@@ -492,6 +496,23 @@ func prop(role:String,pt:Vector2,who:String=""):
 			if role.begins_with("~"):
 				animal({"species_id":role.substr(1)},at,1.38)
 			else:person(role,at,who)
+			return
+	if role not in ["spring","arch"]:
+		foreground.append([Vector2(at.x,at.z),2.05 if broad else .92,3.55 if broad or role=="tree" else 1.75])
+
+# Compatibility ignores GeometryInstance3D.transparency. Draw only the
+# trainer over a blocking landmark while crossing its projected silhouette.
+func clear_sightline(pos:Vector2):
+	var blocked=false
+	for item in foreground:
+		var relative:Vector2=item[0]-pos
+		if absf(relative.x)<item[1] and relative.y>-.56 and relative.y<item[2]:
+			blocked=true
+			break
+	if player.no_depth_test!=blocked:
+		player.alpha_cut=SpriteBase3D.ALPHA_CUT_DISABLED if blocked else SpriteBase3D.ALPHA_CUT_DISCARD
+		player.render_priority=10 if blocked else 0
+		player.no_depth_test=blocked
 
 func finish():
 	var at=stops[0]+Vector2(3,-1.88)
@@ -547,6 +568,7 @@ func walk_frame(sprite:Sprite3D,dir:Vector2,moving:bool):
 func update_view(dt:float,pos:Vector2,dir:Vector2,moving:bool,target:int):
 	time+=dt
 	camera.fov=lerpf(camera.fov,29 if crossing else 34,clampf(dt*6,0,1))
+	clear_sightline(pos)
 	player.position=xyz(pos)
 	walk_frame(player,dir,moving)
 	if partner:

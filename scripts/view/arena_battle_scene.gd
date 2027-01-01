@@ -3146,6 +3146,7 @@ func _start_new_encounter() -> void:
 	_pre_battle_terrain_state = GameState.active_terrain if GameState != null else GameState.Terrain.NONE
 	_simulated_vitals_snapshot.clear()
 	_simulated_vitals_restored = false
+	player_battler.party_vitals_restored = false
 	if battle_controller.is_simulated_bout and not bool(_battle_context.get("is_battle_tower", false)) and not is_expedition_battle:
 		# Non-destructive HP/status snapshot for Dojo sparring & training drills (EXP/EVs preserved!)
 		for pm in GameState.party:
@@ -3154,7 +3155,7 @@ func _start_new_encounter() -> void:
 				"hp": int(pm.get("hp", pm.get("max_hp", 20))),
 				"status": str(pm.get("status", "")),
 			})
-	battle_controller.defer_reward_save = not _simulated_vitals_snapshot.is_empty() and bool(_battle_context.get("is_dojo_training", false))
+	battle_controller.defer_reward_save = not _simulated_vitals_snapshot.is_empty() and (bool(_battle_context.get("is_dojo_training", false)) or bool(_battle_context.get("level_match", false)))
 	_apply_side_mode_hud_banner()
 	enemy_battler.ai_profile = str(_battle_context.get("ai_profile", "")).strip_edges().to_lower()
 	if bool(_battle_context.get("is_dojo_training", false)):
@@ -4123,7 +4124,10 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 	if exp_total > 0:
 		var egg_tag := " (Lucky Egg!)" if bool(exp_res.get("boosted", false)) else ""
 		var party_str := "Your party gained" if GameState.party.size() > 1 else ((str(GameState.party[_active_party_idx].get("display_name", "Your lead")) + " gained") if (_active_party_idx >= 0 and _active_party_idx < GameState.party.size()) else "Gained")
-		msg_parts.append("%s +%d EXP!%s" % [party_str, exp_total, egg_tag])
+		var party_exp := exp_total
+		for share in exp_res.get("shared_results", {}).values():
+			party_exp += int(share.get("total", 0))
+		msg_parts.append("%s +%d EXP!%s" % [party_str, party_exp, egg_tag])
 	if is_instance_valid(enemy_battler) and enemy_battler.is_alpha:
 		var enc_a: Dictionary = (_battle_context.get("encounter", {}) as Dictionary) if (_battle_context.get("encounter") is Dictionary) else {}
 		var sh_n: int = maxi(1, int(enc_a.get("alpha_relic_shards", _battle_context.get("alpha_relic_shards", 1))))
@@ -5027,6 +5031,9 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if not is_player:
 		return
 	_active_party_idx = new_party_index
+	# Voluntary bench switches bypass the faint replacement / momentum path.
+	if not is_turn_based_mode():
+		_record_telemetry_tag_in(player_battler)
 	player_battler.moves = _build_moves_for_battler(player_battler)
 	player_battler.turn_based_mode = is_turn_based_mode()
 	player_battler.pb_ranked_rules_enabled = not is_turn_based_mode()
@@ -6875,6 +6882,8 @@ func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
 	var encs: Dictionary = db.get("encounters", {}) as Dictionary
 	if not _battle_dialogue_id.is_empty() and encs.has(_battle_dialogue_id):
 		_battle_dialogue_entry = (encs[_battle_dialogue_id] as Dictionary).duplicate(true)
+		if _battle_dialogue_id in ["rival_open_court", "rival_title_defence"]:
+			_battle_dialogue_entry.speaker = GameState.get_rival_name()
 	elif bool(ctx.get("is_superboss", false)):
 		# Guests have their own introduction, ace call and return conversation.
 		# A generic trainer archetype would talk over those lines.
@@ -12166,6 +12175,8 @@ func _restore_simulated_vitals_if_needed() -> void:
 	if _simulated_vitals_restored or _simulated_vitals_snapshot.is_empty() or GameState == null:
 		return
 	_simulated_vitals_restored = true
+	if is_instance_valid(player_battler) and player_battler.exhibition_level > 0:
+		player_battler.party_vitals_restored = true
 	var n := mini(_simulated_vitals_snapshot.size(), GameState.party.size())
 	for i in range(n):
 		var snap: Dictionary = _simulated_vitals_snapshot[i]

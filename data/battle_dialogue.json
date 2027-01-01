@@ -101,6 +101,44 @@
         "Heal up at the Med-Bay. Meet me back on the boulevard."
       ]
     },
+    "rival_open_court": {
+      "speaker": "Rival Rory",
+      "portrait_id": "portrait_rival_vex",
+      "pre_battle": [
+        "You tap your heel before you switch. Go on. Prove me wrong."
+      ],
+      "mid_battle": {
+        "on_player_super_effective": "You changed the signal.",
+        "on_enemy_low_hp": "Pearl's watching our feet. Don't give her anything.",
+        "on_player_perfect_guard": "Been practicing before dawn too, huh?"
+      },
+      "in_battle_defeat": "I had you for a second there.",
+      "post_battle_win": [
+        "Go get that key. I'll take notes on Pearl."
+      ],
+      "post_battle_loss": [
+        "I'll be here at dawn. Try a different lead."
+      ]
+    },
+    "rival_title_defence": {
+      "speaker": "Rival Rory",
+      "portrait_id": "portrait_rival_vex",
+      "pre_battle": [
+        "Three mornings studying your opening. Let's see if you still use it."
+      ],
+      "mid_battle": {
+        "on_player_super_effective": "That's new. Do it again. I dare you.",
+        "on_enemy_low_hp": "I know how you finish. This is where I catch you.",
+        "on_player_perfect_guard": "You read my shoulder. Clever."
+      },
+      "in_battle_defeat": "Keep the title. I'm taking the replay.",
+      "post_battle_win": [
+        "You gave me a whole new page of mistakes. See you at dawn."
+      ],
+      "post_battle_loss": [
+        "My turn to defend it. Come take it back."
+      ]
+    },
     "rival_vex_champion_04": {
       "speaker": "Champion Rory",
       "portrait_id": "portrait_rival_vex",
