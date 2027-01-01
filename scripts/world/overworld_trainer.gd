@@ -645,6 +645,7 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 	var context: Dictionary = {
 		"mode": "trainer",
 		"trainer_id": trainer_id,
+		"trainer_look": preload("res://scripts/expedition/cast.gd").identity(self),
 		"trainer_name": display_name,
 		"trainer_archetype": str(stage3.get("archetype", eff_arch)),
 		"archetype_id": eff_arch,

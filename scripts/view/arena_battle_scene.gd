@@ -78,6 +78,58 @@ var perform_exit_scene_change: bool = true
 @export var stun_to_catch_duration: float = 4.0
 var is_enemy_stunned_for_catch: bool = false
 var stun_to_catch_timer: float = 0.0
+const FarShore=preload("res://scripts/expedition/journey.gd")
+var _recorded_hits:Array=[]
+var _final_record:=false
+
+func _remember_hit(ours:bool,mv:MoveVFXData,dealt:int):
+	if mv==null or _battle_context.get("mode","")!="trainer" or _final_record:return
+	if not is_instance_valid(player_battler) or not is_instance_valid(enemy_battler):return
+	var tint:Color=MoveDatabase.TYPE_COLORS.get(mv.element_type,Color("ffdb82"))
+	_recorded_hits.append([player_battler.species_id,enemy_battler.species_id,ours,mv.display_name,dealt,tint.to_html(false)])
+	if _recorded_hits.size()>96:_recorded_hits.pop_front()
+
+func _close_record(won:bool):
+	if _final_record or _battle_context.get("mode","")!="trainer":return
+	_final_record=true
+	var start_lead:String=_battle_context.get("scout_lead","")
+	if start_lead:FarShore.put("lead",start_lead)
+	if won and _battle_context.has("far_key"):FarShore.win(_battle_context)
+	if _recorded_hits.is_empty():return
+	var best:=0
+	for row in _recorded_hits:
+		if row[2]:best=maxi(best,int(row[4]))
+	var mode="Classic" if is_turn_based_mode() else "Live"
+	var label=mode+" / "+str(_battle_context.get("trainer_name","Trainer"))
+	var records=FarShore.value("bouts",[]).duplicate(true)
+	records.push_front({"label":label,"moves":_recorded_hits.duplicate(true),"result":"Win" if won else "Loss","high":best})
+	if records.size()>6:records.resize(6)
+	FarShore.put("record_"+mode,maxi(best,int(FarShore.value("record_"+mode))))
+	FarShore.put("bouts",records)
+
+# Keep a trainer's last reserve as the ace. Pick a replacement that can
+# resist the active partner and put pressure on it from the remaining bench.
+func _counter_pick(fallback:int)->int:
+	if _trainer_roster.size()<4 or not is_instance_valid(player_battler):return fallback
+	if not _battle_context.has("far_key") and int(_trainer_roster[0].get("level",1))<32:return fallback
+	var score:=-1000.0
+	var pick:=fallback
+	for i in _trainer_roster.size()-1:
+		var mon:Dictionary=_trainer_roster[i]
+		if int(mon.get("hp",0))<1:continue
+		var types:Array=mon.get("types",[])
+		var risk:=1.0
+		for type in player_battler.types:
+			risk=maxf(risk,player_battler.get_type_effectiveness(type,types))
+		var threat:=0.0
+		for type in types:
+			threat=maxf(threat,enemy_battler.get_type_effectiveness(type,player_battler))
+		var fit:=threat-risk+.42*float(mon.hp)/maxf(1,mon.max_hp)
+		if fit>score:
+			score=fit
+			pick=i
+	return pick
+
 var _battle_context: Dictionary = {}
 var _active_enemy_dict: Dictionary = {}
 var _trainer_roster: Array[Dictionary] = []
@@ -1879,6 +1931,7 @@ func get_floating_popups_snapshot() -> Array[Dictionary]:
 
 func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool, attacker_override: ArenaBattler = null, defender_override: ArenaBattler = null, origin_xz: Vector2 = Vector2.INF) -> void:
 	var dealt: int = int(result.get("damage", 0))
+	if not is_turn_based_mode():_remember_hit(attacker_is_player,move_data,dealt)
 	# Perfect parries already have their own shield animation and HUD callout.
 	if bool(result.get("perfect_parry", false)):
 		return
@@ -2646,6 +2699,7 @@ func _refresh_pb_control_buttons() -> void:
 func _on_battler_move_executed(move_data: MoveVFXData, _target: ArenaBattler, result: Dictionary, is_player_attacker: bool) -> void:
 	if move_data == null:
 		return
+	if is_turn_based_mode():_remember_hit(is_player_attacker,move_data,int(result.get("damage",0)))
 	var exec_caster: ArenaBattler = player_battler if is_player_attacker else enemy_battler
 	var eff_elem_exec: String = exec_caster.get_effective_move_type(move_data) if is_instance_valid(exec_caster) else move_data.element_type
 	var atk_anim: BattleSpriteAnimator = player_animator if is_player_attacker else enemy_animator
@@ -2944,6 +2998,11 @@ func _start_new_encounter() -> void:
 
 	# Load pending overworld wild / trainer / legendary battle context if provided, then consume it
 	_battle_context = GameState.pending_battle_context.duplicate(true)
+	_recorded_hits.clear()
+	_final_record=false
+	_battle_context.scout_lead=player_battler.species_id
+	player_battler.exhibition_level=50 if _battle_context.get("level_match",false) else 0
+	if player_battler.exhibition_level:player_battler.sync_from_party(_active_party_idx)
 	OperationSynapseManager.register_wild_contact(_battle_context)
 	GameState.pending_battle_context.clear()
 	is_expedition_battle = bool(_battle_context.get("is_expedition_battle", false))
@@ -3281,7 +3340,17 @@ func _start_new_encounter() -> void:
 		var sideline_role := str(_battle_context.get("trainer_role", ""))
 		if sideline_role.is_empty():
 			sideline_role = str(_battle_context.get("trainer_name", "rival_vex"))
+		if _battle_context.has("trainer_look"):
+			sideline_role = str(_battle_context.get("archetype_id", sideline_role))
 		hd2d_stage.setup_trainers(mode == "trainer", sideline_role, show_stadium_crowd)
+		if mode == "trainer" and is_instance_valid(hd2d_stage.enemy_trainer_bb):
+			var sideline := hd2d_stage.enemy_trainer_bb
+			if _battle_context.has("actor_name"):
+				var guest := str(_battle_context.actor_name)
+				sideline.set_character_sheet(preload("res://scripts/expedition/cast.gd").named(guest, sideline_role, "island"), 1.72)
+			elif _battle_context.has("trainer_look"):
+				sideline.dress_as(str(_battle_context.trainer_look))
+			sideline.set_facing_dir(Vector2.LEFT)
 
 		# Sync Dynamic Overworld WeatherManager into outdoor battles + PB Ranked hazards!
 		var is_outdoor_battle := resolved_theme in ["meadow_clearing", "waterfront_shoreline", "triassic_stadium", "jurassic_canopy"]
@@ -3852,6 +3921,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		if next_alive_idx >= 0:
 			if _faint_transition_in_progress and not _recalling_player:
 				return
+			next_alive_idx = _counter_pick(next_alive_idx)
 			_trainer_roster_idx = next_alive_idx
 			var alive_rem := 0
 			for r_chk in _trainer_roster:
@@ -3990,6 +4060,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 			var tr_id := str(_battle_context.get("trial_id", ""))
 			if not tr_id.is_empty():
 				GameState.complete_apex_trial(tr_id, true, int(prize_res.get("total", 0)) > 0)
+	_close_record(true)
 	if _used_tactical_swap_this_battle and _player_kos_this_battle == 0:
 		EpochMedalManager.notify_event("perfect_pivot_win", {
 			"used_tactical_swap": true,
@@ -4251,6 +4322,7 @@ func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_
 
 
 func _on_battle_defeat(wiped: bool) -> void:
+	if wiped:_close_record(false)
 	_player_kos_this_battle += 1
 	if is_instance_valid(player_animator):
 		player_animator.play_faint()

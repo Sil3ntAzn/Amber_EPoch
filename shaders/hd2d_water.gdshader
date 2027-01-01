@@ -1,83 +1,92 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back;
+render_mode depth_draw_opaque, cull_disabled, diffuse_lambert, specular_disabled;
 
-// AAA HD-2D Pixel-Art Reflective Water Shader (Octopath Traveler II x Dragon Quest III HD-2D)
-// Features crisp NEAREST pixel-stepped multi-layer wave ripples, luminous refracted caustics,
-// mirrored sky/cloud & sun-band specular reflections, automatic lapping pixel shoreline foam
-// along edges, and selective HDR sunlit pixel glints!
-
-uniform sampler2D water_tex : source_color, filter_nearest, repeat_enable;
-uniform vec2 uv_scale = vec2(4.0, 4.0);
-uniform float step_fps = 6.0;
+// This coordinate system is shared by adjoining river segments. The red
+// channel stores distance to the bank in metres, biased by one metre.
+uniform sampler2D shore_map : filter_linear, repeat_disable, hint_default_white;
+uniform vec4 shore_bounds = vec4(0.0);
+uniform vec2 flow = vec2(0.18, 0.42);
 uniform vec3 deep_color : source_color = vec3(0.04, 0.22, 0.38);
 uniform vec3 shallow_color : source_color = vec3(0.12, 0.56, 0.68);
 uniform vec3 sky_reflect_color : source_color = vec3(0.76, 0.90, 0.98);
 uniform vec3 foam_color : source_color = vec3(0.90, 0.98, 1.0);
-uniform float sparkle_strength : hint_range(0.0, 2.0) = 0.85;
+uniform float sparkle_strength : hint_range(0.0, 2.0) = 0.68;
 uniform float shore_foam_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float basin = 0.0;
+uniform bool cut_land = false;
+varying vec2 world;
 
-varying vec3 v_world_pos;
-
-void vertex() {
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+float random_at(vec2 p) {
+	vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+	q+=dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
 }
-
+float ripple(vec2 p) {
+	vec2 i=floor(p);
+	vec2 f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(random_at(i),random_at(i+vec2(1.,0.)),f.x),
+		mix(random_at(i+vec2(0.,1.)),random_at(i+vec2(1.,1.)),f.x),f.y);
+}
+void vertex() {
+	world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+}
 void fragment() {
-	float stepped_t = floor(TIME * step_fps) / step_fps;
-	// World-space quantized pixel grid (12 px/m matching Amber Epoch HD-2D scale) — 100% seamless across tiled strips!
-	vec2 w_px = floor(v_world_pos.xz * 12.0) / 12.0;
-
-	// Seamless world-space dual counter-drifting pixel ripple waves (zero row seams!)
-	vec2 uv_a = v_world_pos.xz * 0.24 + vec2(stepped_t * 0.085, sin(stepped_t * 1.15 + w_px.x * 0.55) * 0.032);
-	vec2 uv_b = v_world_pos.xz * 0.36 + vec2(-stepped_t * 0.065, stepped_t * 0.050);
-
-	vec3 tex_a = texture(water_tex, uv_a).rgb;
-	vec3 tex_b = texture(water_tex, uv_b).rgb;
-	float ripple = clamp((tex_a.b + tex_b.g) * 0.54, 0.0, 1.0);
-
-	// Crisp pixel-stepped sinusoidal swell + refracted underwater caustic lattice
-	float swell = 0.5 + 0.5 * sin(w_px.x * 1.65 + w_px.y * 1.25 + stepped_t * 2.1);
-	float caustic_raw = sin(w_px.x * 3.8 - stepped_t * 1.9) * cos(w_px.y * 3.2 + stepped_t * 1.5);
-	float caustic = step(0.46, caustic_raw * 0.5 + ripple * 0.65);
-
-	// Natural depth variation via broad world swell (plus optional border shallowing for standalone basins)
-	float edge_dist = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
-	float shallow_zone = (shore_foam_strength > 0.01) ? clamp(1.0 - smoothstep(0.0, 0.16, edge_dist), 0.0, 1.0) : 0.0;
-	float depth_wave = 0.5 + 0.5 * sin(w_px.x * 0.34 - w_px.y * 0.26);
-	float shore_grad = depth_wave * 0.26 + shallow_zone * 0.42;
-
-	// HD-2D Fresnel + delicate stepped sky/cloud reflection shimmer ribbons (Octopath II coastal clarity!)
-	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
-	float cloud_band = smoothstep(0.52, 0.86, sin(w_px.x * 0.44 + w_px.y * 0.30 + stepped_t * 0.34) * 0.5 + 0.5);
-	float wave_crest = step(0.76, sin(w_px.x * 2.6 - stepped_t * 1.6 + sin(w_px.y * 1.8) * 1.2) * 0.5 + 0.5) * cloud_band;
-	float reflect_streak = step(0.78, fract(sin(dot(floor(w_px * vec2(2.6, 6.5)), vec2(12.9898, 78.233))) * 43758.5453 + stepped_t * 0.22)) * cloud_band;
-
-	vec3 base_col = mix(deep_color, shallow_color, clamp(ripple * 0.52 + swell * 0.22 + shore_grad, 0.0, 1.0));
-	// Luminous turquoise pixel caustic veins
-	base_col += vec3(0.10, 0.24, 0.28) * caustic * 0.46;
-	// Subtle reflected sky/cloud shimmer + delicate wave crests
-	base_col = mix(base_col, sky_reflect_color, clamp(fresnel * 0.30 + wave_crest * 0.14 + reflect_streak * 0.11, 0.0, 0.46));
-
-	// Optional animated shoreline foam for standalone basins/waterfront planes
-	float foam_mask = 0.0;
-	if (shore_foam_strength > 0.01) {
-		float foam_wave = 0.032 + 0.018 * sin(w_px.x * 3.6 + w_px.y * 3.2 + stepped_t * 2.4);
-		float foam_crest = step(edge_dist, foam_wave) * shore_foam_strength;
-		float foam_sub = step(abs(edge_dist - (foam_wave + 0.028)), 0.008) * 0.55 * shore_foam_strength;
-		foam_mask = clamp(max(foam_crest, foam_sub), 0.0, 1.0);
-		base_col = mix(base_col, foam_color, foam_mask * 0.84);
+	vec2 p=world;
+	float t=TIME;
+	vec2 q=p-flow*t;
+	float bend=ripple(q*.63)-.5;
+	vec2 wave=q+vec2(.19*sin(q.y*2.1+t*.41)+bend*.38,.16*sin(q.x*1.7-t*.62)+bend*.49);
+	float crest=ripple(wave*vec2(1.15,5.4)+vec2(0.,.5*t));
+	float small=ripple(wave*vec2(2.7,12.8)-vec2(t*.41,t*.34));
+	float lapping=sin(t*1.8+p.x*2.0+p.y*.83+bend*4.6);
+	float distance_to_land=5.;
+	if (shore_bounds.z>0.) {
+		distance_to_land=texture(shore_map,(p-shore_bounds.xy)/shore_bounds.zw).r*7.0-1.0;
+	} else if (shore_foam_strength>0.) {
+		distance_to_land=10.*min(min(UV.x,1.-UV.x),min(UV.y,1.-UV.y));
 	}
-
-	// Selective HDR sunlit pixel-stepped diamond glints (fine sparkling stars without clutter!)
-	vec2 glint_cell = floor(v_world_pos.xz * 8.5 + vec2(stepped_t * 0.35, -stepped_t * 0.20));
-	float glint_hash = fract(sin(dot(glint_cell, vec2(12.9898, 78.233))) * 43758.5453 + stepped_t * 0.42);
-	float glint_mask = step(0.958, glint_hash) * (0.48 + 0.52 * swell);
-
-	ALBEDO = base_col;
-	ROUGHNESS = 0.14;
-	METALLIC = 0.18;
-	SPECULAR = 0.72;
-	EMISSION = sky_reflect_color * (glint_mask * 1.45 * sparkle_strength)
-		+ foam_color * (foam_mask * 0.18)
-		+ vec3(0.01, 0.07, 0.12);
+	if (basin>0.) {
+		vec2 pond=UV*2.-1.;
+		distance_to_land=(1.-length(pond))*basin+.06*sin(pond.x*7.+pond.y*5.);
+	}
+	if (cut_land && distance_to_land < -.035+.035*lapping) { discard; }
+	float shore=distance_to_land+.06*lapping+.1*(crest-.5)+.044*(small-.5);
+	float sand=1.-smoothstep(-.2,2.25,shore);
+	float shoal=ripple(p*.34+.09*bend);
+	float visible=clamp(sand*.79+.12+.28*shoal+.17*bend,0.,1.);
+	vec3 tide=mix(deep_color*.67,shallow_color*1.19,visible);
+	// Submerged light caustics move more slowly than the surface.
+	vec2 s=p*1.73+vec2(.51*bend+.18*sin(t+p.y),.13*cos(p.x*4.-t));
+	float band=sin(s.x*2.3+cos(s.y*1.78+t*.52)) + sin(s.y*2.9+cos(s.x*1.7-t*.63));
+	float lens=1.-smoothstep(.015,.23,abs(band+.35*sin(s.x+s.y+t*.7)));
+	tide+=vec3(.08,.32,.27)*lens*(.07+sand*.34);
+	tide+=vec3(.02,.16,.18)*smoothstep(.28,.93,crest)*(.26+visible*.38);
+	// A reflected strip of sky broken up by the current. Dark foliage is
+	// reflected back along the shoreline and fades in deeper water.
+	float sky=ripple(p*vec2(.35,.62)+vec2(bend*.51+.09*t,.55*crest));
+	float bank_shadow=(1.-smoothstep(.02,1.25,distance_to_land+.36*(small-.5)))*(.16+.42*sky);
+	tide*=1.-bank_shadow;
+	float grazing=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+	float sheen=smoothstep(.43,.94,sky+.19*crest);
+	float light_line=1.-smoothstep(.0,.062,abs(crest*.83+small*.17-.68));
+	float gleam=smoothstep(.73,.91,.61*small+.39*crest);
+	float light=clamp(grazing*.32+sheen*.095+light_line*(.04+.19*sheen)+gleam*.46,0.,.8);
+	tide=mix(tide,sky_reflect_color,light*sparkle_strength);
+	float runup=.07+.044*sin(t*2.4+3.6*bend);
+	float foam=(1.-smoothstep(runup,runup+.074,shore))*smoothstep(-.1,0.,shore);
+	float lace=(1.-smoothstep(.012,.06,abs(shore-runup-.16-.06*lapping)))*smoothstep(.32,.77,small);
+	float froth=clamp(foam*(.51+.34*small)+lace*.57,0.,.92);
+	tide=mix(tide,foam_color,froth);
+	// Short-lived sun points. Independent phases stop whole wave fronts flashing together.
+	vec2 mote=(p+vec2(sin(t*.86+p.y)*.05,.04*sin(p.x*1.1+t)))*vec2(1.68,2.67);
+	vec2 cell=floor(mote);
+	vec2 point=vec2(random_at(cell),random_at(cell+58.4));
+	float r=length(fract(mote)-.12-.76*point);
+	float pulse=sin(t*(1.33+point.x*1.14)+point.y*47.)*.5+.5;
+	float sun=(1.-smoothstep(.014,.087,r))+.36*(1.-smoothstep(.012,.26,r));
+	sun*=smoothstep(.75,1.,pulse)*(.24+.76*smoothstep(.1,.63,crest))*sparkle_strength;
+	ALBEDO=tide*.53;
+	EMISSION=tide*.37+sky_reflect_color*gleam*.26*sparkle_strength+vec3(.63,1.18,1.53)*sun;
+	ROUGHNESS=.41;
 }

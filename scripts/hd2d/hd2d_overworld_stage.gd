@@ -15,6 +15,7 @@ const ArchBuilder = preload("res://scripts/hd2d/hd2d_architecture_builder.gd")
 const PLAYER_LANTERN_BASE_RANGE_M: float = 4.25
 const PLAYER_LANTERN_RADIUS_BOOST: float = 1.18 # +18% wider nighttime ambient lantern radius!
 
+const Residents = preload("res://scripts/expedition/cast.gd")
 var zone_ref: OverworldZone2D = null
 var camera: Camera3D = null
 var player_billboard: HD2DSpriteBillboard = null
@@ -877,9 +878,7 @@ func _build_tilemap_water_surfaces() -> void:
 	if sh != null and not is_lava:
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
-		if wtex != null:
-			sm.set_shader_parameter("water_tex", wtex)
-		sm.set_shader_parameter("uv_scale", Vector2(1.0, 1.0))
+		HD2DEnvironment.bind_river(sm,water_cells,zone_ref.map_tiles_w,zone_ref.map_tiles_h,is_prism or zone_ref.zone_id=="tideglass_cove")
 		if is_void:
 			sm.set_shader_parameter("deep_color", Color(0.10, 0.05, 0.22))
 			sm.set_shader_parameter("shallow_color", Color(0.32, 0.14, 0.58))
@@ -957,7 +956,16 @@ func _build_tilemap_water_surfaces() -> void:
 		true
 	)
 
-	var foam_added: int = 0
+	if not is_lava and wmat is ShaderMaterial:
+		var surface := MeshInstance3D.new()
+		var sheet := PlaneMesh.new()
+		sheet.size = Vector2(zone_ref.map_tiles_w,zone_ref.map_tiles_h)
+		surface.mesh = sheet
+		surface.name = "RiverSurface"
+		surface.position = Vector3(sheet.size.x/2,0.042,sheet.size.y/2)
+		surface.material_override = wmat
+		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(surface)
 	var reed_added: int = 0
 	var pad_added: int = 0
 	for ty in range(zone_ref.map_tiles_h):
@@ -970,20 +978,16 @@ func _build_tilemap_water_surfaces() -> void:
 				var run_len := tx - run_start
 				var wx := float(run_start) + float(run_len) * 0.5
 				var wz := float(ty) + 0.5
-				HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.20, 0.04, 1.20), Vector3(wx, 0.010, wz), rim_mat, false)
-				var wp := MeshInstance3D.new()
-				var wpm := PlaneMesh.new()
-				wpm.size = Vector2(float(run_len) + 0.08, 1.08)
-				wp.mesh = wpm
-				wp.position = Vector3(wx, 0.042, wz)
-				if wmat is ShaderMaterial:
-					var row_mat := (wmat as ShaderMaterial).duplicate() as ShaderMaterial
-					row_mat.set_shader_parameter("uv_scale", Vector2(maxf(0.8, float(run_len) * 0.42), 0.48))
-					wp.material_override = row_mat
-				else:
+				if is_lava or not wmat is ShaderMaterial:
+					HD2DEnvironment.add_box(self, Vector3(float(run_len)+0.2,0.04,1.2),Vector3(wx,.010,wz),rim_mat,false)
+					var wp := MeshInstance3D.new()
+					var wpm := PlaneMesh.new()
+					wpm.size = Vector2(float(run_len)+0.08,1.08)
+					wp.mesh = wpm
+					wp.position = Vector3(wx,.042,wz)
 					wp.material_override = wmat
-				wp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				add_child(wp)
+					wp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					add_child(wp)
 
 				# Naturalize land-adjacent water shorelines with animated shore foam, reeds, lilypads & mossy pebbles!
 				for cx_i in range(run_start, tx):
@@ -996,19 +1000,6 @@ func _build_tilemap_water_surfaces() -> void:
 					var h_hash := (cx_i * 73 + ty * 139) % 100
 					var px := float(cx_i) + 0.5
 					var pz := float(ty) + 0.5
-					if is_edge and not is_lava and foam_added < 72:
-						if land_w and (ty % 2 == 0):
-							add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(float(cx_i) + 0.14, 0.056, pz), 1.45, 0.36, 90.0, float(ty) * 0.45))
-							foam_added += 1
-						elif land_e and (ty % 2 == 0):
-							add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(float(cx_i + 1) - 0.14, 0.056, pz), 1.45, 0.36, 90.0, float(ty) * 0.45 + 0.8))
-							foam_added += 1
-						elif land_n and (cx_i % 2 == 0):
-							add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(px, 0.056, float(ty) + 0.14), 1.45, 0.36, 0.0, float(cx_i) * 0.45))
-							foam_added += 1
-						elif land_s and (cx_i % 2 == 0):
-							add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(px, 0.056, float(ty + 1) - 0.14), 1.45, 0.36, 0.0, float(cx_i) * 0.45 + 1.1))
-							foam_added += 1
 					if is_edge and not is_lava and not is_void and reed_added < 34 and (h_hash < 22):
 						var ox := -0.34 if land_w else (0.34 if land_e else 0.0)
 						var oz := -0.34 if land_n else (0.34 if land_s else 0.0)
@@ -1299,6 +1290,26 @@ func _build_perimeter_cliffs_and_forest() -> void:
 			t_seed += 1
 
 
+# Finished surveys light up the medical station at the point of departure.
+func _mount_survey_beacon(at: Vector3) -> void:
+	var town := "sparkcrag" if zone_ref.zone_id == "sparkcrag_city" else zone_ref.zone_id
+	var stories := preload("res://scripts/expedition/atlas.gd")
+	var affected: Array[String] = []
+	for id in stories.TOWNS + stories.SPANS:
+		if stories.SITES[id][1] == town:
+			affected.append("farshore_" + id)
+	if affected.is_empty():
+		return
+	var signal_coil := preload("res://scripts/expedition/survey_coil.gd").new()
+	add_child(signal_coil)
+	signal_coil.position = at + Vector3(1.62, 0.06, 0.03)
+	signal_coil.build(false, true)
+	signal_coil.visible = affected.any(func(k): return int(GameState.get_flag(k, 0)) >= 5)
+	signal_coil.power(signal_coil.visible)
+	signal_coil.set_process(signal_coil.visible)
+	GameState.story_flag_changed.connect(signal_coil.on_survey.bind(affected))
+
+
 func _build_buildings_and_world_props() -> void:
 	medbay_exteriors.clear()
 	lab_exteriors.clear()
@@ -1329,6 +1340,7 @@ func _build_buildings_and_world_props() -> void:
 					med_ext.show_side_signpost = true
 					add_child(med_ext)
 					medbay_exteriors.append(med_ext)
+					_mount_survey_beacon(bpos)
 					# Sync 3D animated sliding glass doors cleanly to OverworldBuilding's proximity & warp hooks!
 					var cap_med := med_ext
 					b.door_opened.connect(func() -> void:
@@ -2899,7 +2911,7 @@ func _build_dynamic_actors() -> void:
 				var tr := ch as OverworldTrainer
 				var bb := HD2DSpriteBillboard.new()
 				bb.name = "HD2DTrainer_" + tr.name
-				bb.set_character_role(tr.get_resolved_archetype_id(), 1.36)
+				bb.set_character_role(tr.get_resolved_archetype_id(), 1.36, Residents.identity(tr, zone_ref.zone_id))
 				bb.position = _map_2d(tr.position)
 				bb.set_facing_dir(tr.facing_dir)
 				add_child(bb)
@@ -2935,7 +2947,7 @@ func _build_dynamic_actors() -> void:
 					bb.name = "HD2DNPC_" + lore.name
 					var raw_hint := lore.character_role_hint.strip_edges().to_lower()
 					var hint := raw_hint if (not raw_hint.is_empty() and BW2CharacterSprite.SHEET_BY_ROLE.has(raw_hint)) else lore.get_resolved_archetype_id()
-					bb.set_character_role(hint, 1.36)
+					bb.set_character_role(hint, 1.36, Residents.identity(lore, zone_ref.zone_id))
 					bb.position = _map_2d(lore.position)
 					bb.visible = lore.visible
 					add_child(bb)
@@ -2985,7 +2997,7 @@ func _build_dynamic_actors() -> void:
 				var ang := ch as FishingAnglerNPC
 				var bb := HD2DSpriteBillboard.new()
 				bb.name = "HD2DAngler_" + ang.name
-				if not bb.set_character_role("reef_diver", 1.36):
+				if not bb.set_character_role("reef_diver", 1.36, "angler:" + ang.angler_role):
 					bb.set_character_role("trial_guide", 1.36)
 				bb.position = _map_2d(ang.position)
 				add_child(bb)
@@ -3075,14 +3087,14 @@ func _build_dynamic_actors() -> void:
 
 				var ga := HD2DSpriteBillboard.new()
 				ga.name = "SyndicateGruntA"
-				ga.set_character_role("grunt", 1.38)
+				ga.set_character_role("grunt", 1.38, "ambush_a")
 				ga.position = Vector3(-0.92, 0.0, 0.14)
 				ga.set_facing_dir(Vector2.RIGHT)
 				amb_root.add_child(ga)
 
 				var gb := HD2DSpriteBillboard.new()
 				gb.name = "SyndicateGruntB"
-				gb.set_character_role("grunt", 1.38)
+				gb.set_character_role("grunt", 1.38, "ambush_b")
 				gb.position = Vector3(0.92, 0.0, 0.14)
 				gb.set_facing_dir(Vector2.DOWN)
 				amb_root.add_child(gb)
@@ -3229,14 +3241,14 @@ func _build_dynamic_actors() -> void:
 
 				var hga := HD2DSpriteBillboard.new()
 				hga.name = "HeistShowdownGruntA"
-				hga.set_character_role("grunt", 1.38)
+				hga.set_character_role("grunt", 1.38, "bike_a")
 				hga.position = Vector3(-1.14, 0.0, 0.16)
 				hga.set_facing_dir(Vector2.LEFT)
 				pbq_root.add_child(hga)
 
 				var hgb := HD2DSpriteBillboard.new()
 				hgb.name = "HeistShowdownGruntB"
-				hgb.set_character_role("grunt", 1.38)
+				hgb.set_character_role("grunt", 1.38, "bike_b")
 				hgb.position = Vector3(1.14, 0.0, 0.16)
 				hgb.set_facing_dir(Vector2.LEFT)
 				pbq_root.add_child(hgb)
@@ -3301,7 +3313,7 @@ func _build_dynamic_actors() -> void:
 				var mech := ch as BicycleMechanicNPC
 				var mbb := HD2DSpriteBillboard.new()
 				mbb.name = "HD2DBikeMechanic_" + mech.name
-				if not mbb.set_character_role("apricorn_artisan", 1.38):
+				if not mbb.set_character_role("apricorn_artisan", 1.38, "basalt_bike_mechanic"):
 					mbb.set_character_role("master_cog", 1.38)
 				mbb.position = _map_2d(mech.position)
 				add_child(mbb)
@@ -3326,7 +3338,7 @@ func _build_dynamic_actors() -> void:
 				var grd := ch as BerryGardenerNPC
 				var gbb := HD2DSpriteBillboard.new()
 				gbb.name = "HD2DGardener_" + grd.name
-				if not gbb.set_character_role("villager_botanist", 1.36):
+				if not gbb.set_character_role("villager_botanist", 1.36, "basalt_botanist"):
 					gbb.set_character_role("nursery_caretaker", 1.36)
 				gbb.position = _map_2d(grd.position)
 				add_child(gbb)
@@ -3351,7 +3363,7 @@ func _build_dynamic_actors() -> void:
 				var exp_npc := ch as ExpeditionHubNpc
 				var ebb := HD2DSpriteBillboard.new()
 				ebb.name = "HD2DExpeditionScout_" + exp_npc.name
-				if not ebb.set_character_role("ruin_maniac", 1.40):
+				if not ebb.set_character_role("ruin_maniac", 1.40, "expedition:" + exp_npc.npc_name):
 					ebb.set_character_role("scout_female", 1.40)
 				ebb.position = _map_2d(exp_npc.position)
 				add_child(ebb)
@@ -3379,7 +3391,7 @@ func _build_dynamic_actors() -> void:
 
 				var sbb := HD2DSpriteBillboard.new()
 				sbb.name = "HD2DBotanist_" + st.name
-				if not sbb.set_character_role("villager_botanist", 1.38):
+				if not sbb.set_character_role("villager_botanist", 1.38, "seed_merchant:" + st.stall_id + ":" + zone_ref.zone_id):
 					sbb.set_character_role("nursery_caretaker", 1.38)
 				# Elevated cleanly on wooden duckboard behind berry baskets so her face & apron sit squarely in the raised stall opening!
 				sbb.position = st_pos3 + Vector3(0.0, 0.28, -0.32)
@@ -3440,7 +3452,7 @@ func _build_dynamic_actors() -> void:
 				var grole := str(gn2.get("sprite_role"))
 				if gid == "mirror_match_doppelganger":
 					grole = OverworldPlayer.resolve_active_player_role(false)
-				if not gbb.set_character_role(grole, 1.38):
+				if not gbb.set_character_role(grole, 1.38, "gag:" + gid):
 					gbb.set_character_role("paleo_tech_guy", 1.38)
 				if gid == "mirror_match_doppelganger" and is_instance_valid(gbb.sprite):
 					gbb.sprite.modulate = Color(0.76, 0.80, 0.94, 0.92)
@@ -3523,7 +3535,7 @@ func _build_dynamic_actors() -> void:
 					_:
 						var ag_bb := HD2DSpriteBillboard.new()
 						ag_bb.name = "HD2DGag_" + ag.name
-						if not ag_bb.set_character_role(ag.get_npc_role_hint(), 1.36):
+						if not ag_bb.set_character_role(ag.get_npc_role_hint(), 1.36, "gag:" + zone_ref.zone_id + ":" + str(ag.name)):
 							ag_bb.set_character_role("scout_male", 1.36)
 						ag_bb.position = ag3
 						ag_bb.set_facing_dir(Vector2.DOWN)
@@ -3942,7 +3954,7 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 		OverworldHomageEvent2D.EventKind.PALEODEX_BOATMAN:
 			var bm_bb := HD2DSpriteBillboard.new()
 			bm_bb.name = "HarborBoatmanSprite3D"
-			if not bm_bb.set_character_role("angler", 1.38):
+			if not bm_bb.set_character_role("angler", 1.38, "bridge_master"):
 				bm_bb.set_character_role("ranger", 1.38)
 			bm_bb.position = Vector3(0.0, 0.0, 0.0)
 			bm_bb.set_facing_dir(Vector2.DOWN)
@@ -6267,14 +6279,14 @@ func _on_wheelworks_heist_dash_in(cpos3: Vector3, instant: bool = false) -> void
 
 	_heist_cutscene_ga = HD2DSpriteBillboard.new()
 	_heist_cutscene_ga.name = "HeistCutsceneGruntA"
-	_heist_cutscene_ga.set_character_role("grunt", 1.38)
+	_heist_cutscene_ga.set_character_role("grunt", 1.38, "bike_a")
 	_heist_cutscene_ga.position = Vector3(-0.84, 0.0, -0.06) if instant else Vector3(3.4, 0.0, -0.06)
 	_heist_cutscene_ga.set_facing_dir(Vector2.LEFT)
 	_heist_cutscene_root.add_child(_heist_cutscene_ga)
 
 	_heist_cutscene_gb = HD2DSpriteBillboard.new()
 	_heist_cutscene_gb.name = "HeistCutsceneGruntB"
-	_heist_cutscene_gb.set_character_role("grunt", 1.38)
+	_heist_cutscene_gb.set_character_role("grunt", 1.38, "bike_b")
 	_heist_cutscene_gb.position = Vector3(1.52, 0.0, 0.02) if instant else Vector3(4.2, 0.0, 0.02)
 	_heist_cutscene_gb.set_facing_dir(Vector2.LEFT)
 	_heist_cutscene_root.add_child(_heist_cutscene_gb)
@@ -10197,10 +10209,6 @@ func _build_pixel_water_fountain(pos: Vector3, water_deep: Color, crystal_col: C
 	if wsh != null:
 		var wsm := ShaderMaterial.new()
 		wsm.shader = wsh
-		var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_bw2.png")
-		if wtex != null:
-			wsm.set_shader_parameter("water_tex", wtex)
-		wsm.set_shader_parameter("uv_scale", Vector2(2.4, 2.4))
 		wsm.set_shader_parameter("deep_color", water_deep.darkened(0.32))
 		wsm.set_shader_parameter("shallow_color", water_deep.lightened(0.18))
 		wsm.set_shader_parameter("sky_reflect_color", crystal_col.lightened(0.28))

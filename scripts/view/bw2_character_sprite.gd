@@ -351,17 +351,23 @@ static func load_sheet(path: String) -> Texture2D:
 	return null
 
 
-func set_character_role(role_or_hint: String) -> bool:
+func set_character_role(role_or_hint: String, person_id: String = "") -> bool:
 	role_id = role_or_hint
 	var path := resolve_sheet_path(role_or_hint)
-	return set_sheet_path(path)
+	return set_sheet_path(path, person_id)
 
 
-func set_sheet_path(path: String) -> bool:
+func set_sheet_path(path: String, person_id: String = "") -> bool:
 	_ensure_sprite()
 	var tex := load_sheet(path)
 	if tex == null:
 		return false
+	var host := get_parent()
+	var cast_script = load("res://scripts/expedition/cast.gd")
+	if person_id.is_empty() and host and (host is DynamicLoreNPC or host is OverworldTrainer):
+		person_id = cast_script.identity(host)
+	if person_id:
+		tex = cast_script.dress(tex, person_id)
 	_sprite.texture = tex
 	var frame_h := maxf(1.0, float(tex.get_height()) / 4.0)
 	var sc := clampf(target_height_px / frame_h, 0.16, 1.5)

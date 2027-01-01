@@ -493,7 +493,15 @@ func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 		var floor_node := MeshInstance3D.new()
 		floor_node.mesh = floor_plane
 		floor_node.position.y = -0.76 if land not in ["grass","grove","wood"] else -0.19
-		floor_node.material_override = floor_mat
+		if palette[1]=="water_bw2":
+			var water := ShaderMaterial.new()
+			water.shader = preload("res://shaders/hd2d_water.gdshader")
+			water.set_shader_parameter("deep_color",bank.darkened(0.48))
+			water.set_shader_parameter("shallow_color",bank.lightened(0.14))
+			water.set_shader_parameter("flow",Vector2(0.12,0.15) if land=="ice" else Vector2(0.31,-0.29))
+			floor_node.material_override=water
+		else:
+			floor_node.material_override = floor_mat
 		parent.add_child(floor_node)
 	if not compact:
 		dress_banks(parent,mats)

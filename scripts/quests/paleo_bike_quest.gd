@@ -140,7 +140,7 @@ func _ready() -> void:
 	grunt_a_sprite.position = Vector2(-24.0, -2.0)
 	grunt_a_sprite.target_height_px = 28.0
 	add_child(grunt_a_sprite)
-	grunt_a_sprite.set_character_role("grunt")
+	grunt_a_sprite.set_character_role("grunt", "bike_a")
 	grunt_a_sprite.set_facing_dir(Vector2.LEFT)
 
 	grunt_b_sprite = BW2CharacterSprite.new()
@@ -148,7 +148,7 @@ func _ready() -> void:
 	grunt_b_sprite.position = Vector2(24.0, -2.0)
 	grunt_b_sprite.target_height_px = 28.0
 	add_child(grunt_b_sprite)
-	grunt_b_sprite.set_character_role("grunt")
+	grunt_b_sprite.set_character_role("grunt", "bike_b")
 	grunt_b_sprite.set_facing_dir(Vector2.LEFT)
 
 	stolen_bike_sprite = Sprite2D.new()

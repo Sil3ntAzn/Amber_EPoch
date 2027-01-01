@@ -334,7 +334,10 @@ func _spawn_npc_spectator(
 
 	var sp := Sprite3D.new()
 	sp.name = "PixelSpectatorNPC_%s_%d" % [role_id, _npc_count]
-	sp.texture = raw_tex
+	# Only the cheering row is needed here. Keep benchmates distinct even
+	# when their seat assignments share a movement template.
+	var fan_id := "stand:%s:%s:%d" % [_theme_id, role_id, _npc_count]
+	sp.texture = preload("res://scripts/expedition/cast.gd").dress(raw_tex, fan_id, true)
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.alpha_scissor_threshold = 0.50
@@ -343,7 +346,7 @@ func _spawn_npc_spectator(
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sp.hframes = 4
-	sp.vframes = 4
+	sp.vframes = 1
 	sp.frame = 0 # Row 0 = front-facing toward the stadium pitch!
 	sp.flip_h = flip_h
 	var cell_h: float = maxf(1.0, float(raw_tex.get_height()) / 4.0)

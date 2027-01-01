@@ -39,6 +39,7 @@ var _specialist_2d: Node2D = null
 var _house_partner_2d: Node2D = null
 var _house_partner_bb: HD2DSpriteBillboard = null
 var _extra_creatures: Array[Dictionary] = [] # { "node2d", "billboard", "phase" }
+const Residents = preload("res://scripts/expedition/cast.gd")
 var _residence_id := ""
 var _residence_theme: String = "trainer_home"
 var _medbay_heal_slots: Array[MeshInstance3D] = []
@@ -342,12 +343,14 @@ func setup_room(
 		warden_billboard.set_facing_dir(Vector2.DOWN)
 		add_child(warden_billboard)
 
+	var address := _residence_id if _residence_id else kind + ":" + str(GameState.current_gym_trial_id)
 	if kind == "med_bay":
 		nurse_billboard = HD2DSpriteBillboard.new()
 		nurse_billboard.name = "HD2DMedBayNurse"
 		if not nurse_billboard.set_character_role("nurse", 1.44):
 			if not nurse_billboard.set_character_role("lab_assistant_f", 1.44):
 				nurse_billboard.set_character_role("mom", 1.44)
+		nurse_billboard.dress_as(address + ":nurse")
 		nurse_billboard.position = Vector3(0.0, 0.44, -1.48) + _map_2d_to_3d(ServicePlan.clinic(_residence_id).shift)
 		nurse_billboard.set_facing_dir(Vector2.DOWN)
 		add_child(nurse_billboard)
@@ -365,6 +368,7 @@ func setup_room(
 			clerk_billboard.name = "HD2DTechMartClerk"
 			if not clerk_billboard.set_character_role(desired_clerk_role, 1.40):
 				clerk_billboard.set_character_role("lab_assistant_m", 1.40)
+		clerk_billboard.dress_as(address + ":clerk")
 		var cp := _map_2d_to_3d(_clerk_2d.position)
 		if kind == "med_bay":
 			# The tutor stands behind the desk, facing the aisle.
@@ -388,6 +392,7 @@ func setup_room(
 		if not specialist_billboard.set_character_role(spec_role, 1.24):
 			if not specialist_billboard.set_character_role("relic_appraiser", 1.24):
 				specialist_billboard.set_character_role("lab_assistant_m", 1.24)
+		specialist_billboard.dress_as(Residents.identity(_specialist_2d, address))
 		specialist_billboard.position = _map_2d_to_3d(_specialist_2d.position)
 		var spec_facing_v: Variant = _specialist_2d.get_meta("base_facing", Vector2.DOWN)
 		specialist_billboard.set_facing_dir(spec_facing_v as Vector2 if spec_facing_v is Vector2 else Vector2.DOWN)
@@ -408,6 +413,7 @@ func setup_room(
 		var npc_h: float = 1.12 if is_fg_tea_master else (1.36 if (is_counter_npc or is_dojo_master) else 1.24)
 		if not abb.set_character_role(role_s, npc_h):
 			abb.set_character_role("scientist", npc_h)
+		abb.dress_as(Residents.identity(a_node, address))
 		var ap2: Vector2 = (a_node as Node2D).position
 		var ap3 := _map_2d_to_3d(ap2)
 		ap3.y = get_lab_elevation_y(ap2) if kind == "valencius_lab" else (0.34 if is_fg_tea_master else (0.24 if is_counter_npc else (0.18 if is_dojo_master else 0.002)))

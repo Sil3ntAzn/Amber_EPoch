@@ -103,7 +103,7 @@ func _ready() -> void:
 	grunt_a_sprite.position = Vector2(-14.0, 2.0)
 	grunt_a_sprite.target_height_px = 28.0
 	add_child(grunt_a_sprite)
-	grunt_a_sprite.set_character_role("grunt")
+	grunt_a_sprite.set_character_role("grunt", "ambush_a")
 	grunt_a_sprite.set_facing_dir(Vector2.RIGHT)
 
 	grunt_b_sprite = BW2CharacterSprite.new()
@@ -111,7 +111,7 @@ func _ready() -> void:
 	grunt_b_sprite.position = Vector2(14.0, 2.0)
 	grunt_b_sprite.target_height_px = 28.0
 	add_child(grunt_b_sprite)
-	grunt_b_sprite.set_character_role("grunt")
+	grunt_b_sprite.set_character_role("grunt", "ambush_b")
 	grunt_b_sprite.set_facing_dir(Vector2.DOWN)
 
 	crate_sprite = Sprite2D.new()

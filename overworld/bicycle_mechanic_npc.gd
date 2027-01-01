@@ -41,7 +41,7 @@ func _ready() -> void:
 	char_sprite.name = "MechanicCharacterSprite"
 	char_sprite.target_height_px = 28.0
 	add_child(char_sprite)
-	if not char_sprite.set_character_role("apricorn_artisan"):
+	if not char_sprite.set_character_role("apricorn_artisan", "basalt_bike_mechanic"):
 		char_sprite.set_character_role("master_cog")
 	char_sprite.set_facing_dir(facing_dir)
 

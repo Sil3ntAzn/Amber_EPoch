@@ -1844,6 +1844,36 @@ static func add_omni_glow(
 	return light
 
 
+# Use world metres for the whole river, including the cells under bridges.
+# A blurred signed coast mask only changes the rendered bank. The walking
+# and fishing grid is left untouched.
+static func bind_river(material:ShaderMaterial,cells:Dictionary,width:int,height:int,tidal:bool):
+	var dist=PackedFloat32Array()
+	dist.resize(width*height)
+	dist.fill(-.50)
+	for p in cells:
+		if p.x>=0 and p.y>=0 and p.x<width and p.y<height:
+			dist[p.x+p.y*width]=5.4
+	for sign_i in [1,-1]:
+		for k in dist.size():
+			var i:int=k if sign_i==1 else dist.size()-1-k
+			if dist[i]<0:continue
+			var x=i%width
+			if x-sign_i>=0 and x-sign_i<width:
+				dist[i]=minf(dist[i],1.0+dist[i-sign_i])
+			var j:int=i-width*sign_i
+			if j<0 or j>=dist.size():continue
+			dist[i]=minf(dist[i],1.0+dist[j])
+			if x>0:dist[i]=minf(dist[i],1.414+dist[j-1])
+			if x+1<width:dist[i]=minf(dist[i],1.414+dist[j+1])
+	var field=Image.create(width,height,false,Image.FORMAT_R8)
+	for i in dist.size():
+		field.set_pixel(i%width,int(i/width),Color((dist[i]+1.)/7.,0,0))
+	material.set_shader_parameter("shore_bounds",Vector4(0,0,width,height))
+	material.set_shader_parameter("shore_map",ImageTexture.create_from_image(field))
+	material.set_shader_parameter("flow",Vector2(.31,.15) if tidal else Vector2(.104,.34))
+	material.set_shader_parameter("cut_land",true)
+
 static func build_water_plane(parent: Node3D, sz: Vector2, pos: Vector3, uv_scale: Vector2 = Vector2(6.5, 5.0)) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -1856,10 +1886,6 @@ static func build_water_plane(parent: Node3D, sz: Vector2, pos: Vector3, uv_scal
 	if sh != null:
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
-		var wtex := load_pixel_tex("res://assets/tiles/bw2/water_bw2.png")
-		if wtex != null:
-			sm.set_shader_parameter("water_tex", wtex)
-		sm.set_shader_parameter("uv_scale", uv_scale)
 		sm.set_shader_parameter("deep_color", Color(0.05, 0.25, 0.39))
 		sm.set_shader_parameter("shallow_color", Color(0.14, 0.50, 0.60))
 		sm.set_shader_parameter("sky_reflect_color", Color(0.68, 0.86, 0.94))

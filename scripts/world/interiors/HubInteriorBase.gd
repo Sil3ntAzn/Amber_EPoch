@@ -567,7 +567,7 @@ func add_hub_npc(
 	spr.target_height_px = 28.0
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	npc.add_child(spr)
-	spr.set_character_role(role)
+	spr.set_character_role(role, preload("res://scripts/expedition/cast.gd").identity(npc, scene_file_path))
 	spr.set_facing_dir(facing)
 	npc.sprite_ref = spr
 	npc.set_meta("character_role", role)

@@ -2382,7 +2382,10 @@ func _choose_enemy_classic_move(eb: ArenaBattler, target: ArenaBattler, slot_idx
 			elif mv.inflicts_status != ArenaBattler.StatusCondition.NONE and is_instance_valid(target) and target.status == ArenaBattler.StatusCondition.NONE:
 				score += 52.0
 			elif not mv.self_stat_changes.is_empty() and hp_ratio > 0.60:
-				score += 48.0
+				var useful:=false
+				for stat in mv.self_stat_changes:
+					if int(mv.self_stat_changes[stat])>0 and int(eb.stat_stages.get(stat,0))<3:useful=true
+				score+=54.0 if useful else -65.0
 			elif mv.grants_protect:
 				score += 20.0 if int(bs.get("turns_on_field", 0)) > 0 else -15.0
 			else:
@@ -2391,7 +2394,14 @@ func _choose_enemy_classic_move(eb: ArenaBattler, target: ArenaBattler, slot_idx
 			var eff_t := eb.get_effective_move_type(mv)
 			var mult := eb.get_type_effectiveness(eff_t, target, mv.move_id) if is_instance_valid(target) else 1.0
 			var stab := 1.5 if eb.has_type(eff_t) else 1.0
-			var eff_pwr := float(maxi(20, mv.power)) * mult * stab
+			if not is_instance_valid(target):return mv
+			var offense:=eb.atk if mv.category==MoveVFXData.Category.PHYSICAL else eb.sp_atk
+			var defense:=target.def if mv.category==MoveVFXData.Category.PHYSICAL else target.sp_def
+			var eff_pwr := float(maxi(20, mv.power)) * mult * stab * clampf(float(offense)/maxi(1,defense),0.58,1.65)
+			if target.is_immune_to_move(mv,eb):
+				eff_pwr=-210.0
+			elif mv.priority>0 and target.hp*4<target.max_hp and mult>=1.:
+				eff_pwr+=41.0
 			score += eff_pwr
 			if mult <= 0.01:
 				score -= 200.0

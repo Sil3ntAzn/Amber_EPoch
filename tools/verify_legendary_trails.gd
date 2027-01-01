@@ -52,6 +52,20 @@ func _run() -> void:
 		chamber.free()
 	records.merge(Trail.EXTRA)
 	var path := Trail.new()
+	var routes := {"articuno":"LURD","zapdos":"DDUURRRDDRDD","moltres":"DDRDDRRRUUUU","rayquaza":"LLLDDDRRUUL","giratina":"DDDDUULLRRUUDDDD","glaciopleur":"UURRRRDDLDDLLL"}
+	var directions := {"L":Vector2i.LEFT,"R":Vector2i.RIGHT,"U":Vector2i.UP,"D":Vector2i.DOWN}
+	for id in Trail.EXTRAS:
+		path.configure(id)
+		var initial := int(GameState.bag.get("ultra_ball",0))
+		path.begin_trace()
+		path.leave_trace()
+		check(not path.tracing and not GameState.has_flag("trail_cache_"+id),id+" skip")
+		for attempt in 2:
+			path.begin_trace()
+			for letter in routes[id]:
+				path.walk_trace(directions[letter])
+			check(not path.tracing and path.taps.size()==3,id+" cache puzzle")
+		check(int(GameState.bag.get("ultra_ball",0))==initial+2,id+" one-time reward")
 	for id in records:
 		var data: Dictionary = records[id]
 		check(Trail.PATHS.has(data.trail) and (Trail.EXTRA.has(id) or Kit.STOPS.has(data.departure)),id)

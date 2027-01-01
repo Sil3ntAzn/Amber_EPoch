@@ -476,6 +476,8 @@ func _physics_process(delta: float) -> void:
 	AbilityManager.on_cooldown_tick(self, delta, _is_continuously_moving or velocity.length_squared() > 4.0)
 
 
+var exhibition_level:=0
+
 func sync_from_party(index: int = -1) -> void:
 	var idx: int = index if index >= 0 else party_index
 	if idx < 0 or idx >= GameState.party.size():
@@ -485,6 +487,12 @@ func sync_from_party(index: int = -1) -> void:
 		_ability_history_party_index = idx
 	party_index = idx
 	var member: Dictionary = GameState.party[idx]
+	if exhibition_level>0:
+		member=member.duplicate(true)
+		var ratio:=float(member.hp)/maxf(1.0,member.max_hp)
+		member.level=exhibition_level
+		GameState._recalculate_member_stats(member)
+		member.hp=clampi(roundi(member.max_hp*ratio),1 if ratio>0 else 0,member.max_hp)
 	var keep_live_prml_form: bool = (
 		is_primal_awakened
 		and not _pre_prml_snapshot.is_empty()
@@ -577,7 +585,10 @@ func sync_from_party(index: int = -1) -> void:
 
 func _sync_hp_to_party() -> void:
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
-		GameState.party[party_index]["hp"] = hp
+		var value:=hp
+		if exhibition_level>0 and hp>0:
+			value=maxi(1,roundi(float(hp)*GameState.party[party_index].max_hp/maxi(1,max_hp)))
+		GameState.party[party_index]["hp"] = value
 
 
 static func parse_status_value(raw_status: Variant) -> int:

@@ -11681,7 +11681,11 @@ func evolve_party_member(
 	var old_species_id: String = str(member.get("species_id", "")).to_lower()
 	var evo: Dictionary = {}
 	var clean_override := target_species_override.strip_edges().to_lower()
-	if old_species_id == AmbreeEvolutionDB.BASE_SPECIES_ID:
+	if clean_override in ["cycadwing","resinmaw"] and party_index==0 and clean_override==load("res://scripts/expedition/journey.gd").growth_target():
+		var regional := get_species_data(clean_override)
+		if regional.is_empty():return {"ok": false,"reason":"missing_species"}
+		evo = {"into":clean_override,"display_name":regional.get("display_name",clean_override.capitalize()),"base_stats":regional.get("base_stats",{})}
+	elif old_species_id == AmbreeEvolutionDB.BASE_SPECIES_ID:
 		if not clean_override.is_empty() and AmbreeEvolutionDB.is_ambree_evolution(clean_override):
 			var ae := AmbreeEvolutionDB.get_entry(clean_override)
 			evo = {

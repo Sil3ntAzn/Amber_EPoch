@@ -48,6 +48,60 @@ var previous_pause := false
 var layer: CanvasLayer
 
 
+const Shore = preload("res://scripts/expedition/journey.gd")
+const Book = ["voyages","crossings","districts","afterhours","court","crossing","matches"]
+var book_cursor={}
+
+func _voyage(key:String):
+	var original=page
+	var row=index
+	book_cursor[page]=index
+	if key in Book:
+		show_page(key)
+	elif key=="invite":
+		show_page("voyages",Shore.set_tag())
+	elif key=="rule" or key=="weather":
+		var kind="rules" if key=="rule" else "sky"
+		Shore.put(kind,(int(Shore.value(kind))+1)%(3 if kind=="rules" else 4),true)
+		show_page("court")
+		index=row
+	elif key=="defend":
+		if origin!="rimwatch_camp" or not Shore.done("hall") or not Shore.champion():
+			AudioManager.play_sfx("ui_cancel")
+			return
+		if GameState.get_first_battle_ready_party_index()<0:
+			show_page("court","Heal your team first.")
+			return
+		var ctx=Shore.defence()
+		close()
+		GameState.launch_battle(ctx,zone.player)
+	elif key=="empty":
+		return
+	elif key=="replay":
+		busy=true
+		var reel=load("res://scripts/expedition/replay.gd").new()
+		await reel.run(zone,rows[index][3])
+		busy=false
+	else:
+		var id:String={"pasture":"ranch","outing":"prints"}.get(key,key)
+		if not Shore.SITES.has(id) or Shore.lock(id,origin):
+			AudioManager.play_sfx("ui_cancel")
+			return
+		busy=true
+		visible=false
+		var tour=preload("res://scripts/expedition/tour.gd").new()
+		var ctx=await tour.visit(zone,id)
+		visible=true
+		busy=false
+		if ctx:
+			close()
+			GameState.launch_battle(ctx,zone.player)
+		else:
+			show_page(original)
+			for i in rows.size():
+				if rows[i][0]==key:index=i
+
+
 func open(host: OverworldZone2D) -> void:
 	zone = host
 	origin = "sparkcrag" if host.zone_id == "sparkcrag_city" else host.zone_id
@@ -241,7 +295,9 @@ func show_page(next: String, message := "") -> void:
 	rows = []
 	match page:
 		"home":
-			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"], ["habitats", "Legendary habitats"], ["diary", "Travel diary"], ["expeditions", "Field surveys"]]
+			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["voyages","Island stories"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"], ["habitats", "Legendary habitats"], ["diary", "Travel diary"], ["expeditions", "Field surveys"]]
+		"voyages","crossings","districts","afterhours","court","crossing","matches":
+			rows=Shore.menu(page,origin)
 		"expeditions":
 			survey_groups = Surveys.catalog()
 			var names := survey_groups.keys()
@@ -382,6 +438,8 @@ func show_page(next: String, message := "") -> void:
 func details() -> String:
 	if not note.is_empty():
 		return note
+	if page in Book:return rows[index][2]
+	if page=="home" and not rows.is_empty() and rows[index][0]=="voyages":return "Town projects, strange places, the ranch, title defence and the Lost Continent. > marks a local trip."
 	if page == "expeditions":
 		return "Choose a survey list. + marks a catch. Use left or right to page through the tracks. Rift species are under Legendary habitats."
 	if page == "tracks":
@@ -491,6 +549,9 @@ func choose() -> void:
 	if busy or rows.is_empty():
 		return
 	var key: Variant = rows[index][0]
+	if page in Book or (page=="home" and key=="voyages"):
+		await _voyage(key)
+		return
 	match page:
 		"expeditions":
 			survey_group = key
@@ -691,7 +752,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not rows.is_empty():
 		get_viewport().set_input_as_handled()
 		index = wrapi(index + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, rows.size())
-		if page in ["home", "trails", "training"]: note = ""
+		if page in ["home", "trails", "training"] or page in Book: note = ""
 		queue_redraw()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -726,14 +787,18 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 	elif not rows.is_empty() and step.y != 0:
 		index = wrapi(index + step.y, 0, rows.size())
-		if page in ["home", "trails", "training"]: note = ""
+		if page in ["home", "trails", "training"] or page in Book: note = ""
 		queue_redraw()
 	elif code == KEY_E or event.is_action_pressed("ui_accept"):
 		choose()
 
 
 func _back() -> void:
-	if page == "tracks":
+	if page in Book:
+		var previous="home" if page=="voyages" else "voyages"
+		show_page(previous)
+		index=clampi(book_cursor.get(previous,0),0,rows.size()-1)
+	elif page == "tracks":
 		show_page("expeditions")
 		for i in rows.size():
 			if rows[i][0] == survey_group: index = i

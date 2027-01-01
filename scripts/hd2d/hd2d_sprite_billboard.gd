@@ -316,13 +316,20 @@ func _init() -> void:
 	add_child(shadow_decal)
 
 
-func set_character_role(role_hint: String, height_m: float = 1.22) -> bool:
+func dress_as(person_id: String) -> void:
+	if sprite != null and sprite.texture and is_sheet_mode:
+		set_character_sheet(preload("res://scripts/expedition/cast.gd").dress(sprite.texture, person_id), target_height_m)
+
+
+func set_character_role(role_hint: String, height_m: float = 1.22, person_id: String = "") -> bool:
 	var path := BW2CharacterSprite.resolve_sheet_path(role_hint)
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return false
 	var tex := ResourceLoader.load(path) as Texture2D
 	if tex == null:
 		return false
+	if person_id:
+		tex = preload("res://scripts/expedition/cast.gd").dress(tex, person_id)
 	set_character_sheet(tex, height_m)
 	return true
 

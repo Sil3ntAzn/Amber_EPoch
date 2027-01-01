@@ -50,7 +50,7 @@ func _ready() -> void:
 	char_sprite.name = "AnglerCharacterSprite"
 	char_sprite.target_height_px = 28.0
 	add_child(char_sprite)
-	if not char_sprite.set_character_role("reef_diver"):
+	if not char_sprite.set_character_role("reef_diver", "angler:" + angler_role):
 		char_sprite.set_character_role("scout_a")
 	char_sprite.set_facing_dir(facing_dir)
 

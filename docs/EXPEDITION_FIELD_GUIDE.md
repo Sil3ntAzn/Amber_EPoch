@@ -4,6 +4,8 @@
 
 The Grid went silent for eleven minutes. Something under Basalt Haven kept knocking. Follow the north road to Route 1, find the Professor and return to the lab. Choose Kindlony for speed and special attacks, Finnyx for staying power against special attacks, or Cycylo for physical defense. Keep training after Monty's trial. Each starter can evolve at level 16.
 
+Visit the [Island stories guide](ISLAND_STORIES.md) for river crossings, the pasture, the Lost Continent, title defences and optional legendary trail puzzles.
+
 ## On the road
 
 Press **H** outside for the Field Kit. Use the arrows, **E** to confirm and **Esc** to back out. Highlight **Jurassic Mover** for your next Warden. Open it in a town to take your entire party to a previously visited stop. The Mover has eleven stops including Basalt Haven and Galvona City.

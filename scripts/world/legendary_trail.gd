@@ -124,6 +124,97 @@ var message := ""
 var message_time := 0.0
 
 
+# A second reading opens a short optional puzzle. The ordinary lookout
+# remains open after either reading, including when a puzzle is dismissed.
+const EXTRAS = {
+	"articuno":["The ice flute", "Slide to a wall. Sound all three reeds.", ["...*#", ".##.#","*.S..",".##.#","...*#"]],
+	"zapdos":["Switchyard", "Feed the relays in numbered order.", ["S..2.",".##.#","1.#..","#.##.","....3"]],
+	"moltres":["Kiln vents", "Cool every vent. Ash falls in behind you.", ["S...*",".###.","*..#.","..##.","....*"]],
+	"rayquaza":["Wind shear", "Ride the gusts to all three bells.", ["*..<S",".###.","v.*..",".##.#","..>*#"]],
+	"giratina":["The other shore", "Cross a seam to reverse the compass.", ["*..#S",".#.#.","..+..",".#.#.","*.#.*"]],
+	"glaciopleur":["Under the glacier", "Follow the numbered tracks. The ice breaks.", ["..1..",".###.","S.#.2",".##.#","3...#"]]
+}
+var tracing := false
+var tracer := Vector2i.ZERO
+var taps := {}
+var ash := {}
+var reversed := false
+
+func begin_trace():
+	tracing = true
+	queued = Vector2i.ZERO
+	slide = false
+	ash.clear()
+	taps.clear()
+	reversed = false
+	var board: Array = EXTRAS[species][2]
+	for y in board.size():
+		if "S" in board[y]:
+			tracer = Vector2i(board[y].find("S"), y)
+	if actor: actor.hide()
+
+func leave_trace():
+	tracing = false
+	if actor: actor.show()
+
+func walk_trace(direction: Vector2i):
+	var board: Array = EXTRAS[species][2]
+	var dir := -direction if reversed else direction
+	for i in 5:
+		var next := tracer + dir
+		if not Rect2i(0,0,5,5).has_point(next) or ash.has(next): break
+		var mark: String = board[next.y][next.x]
+		if mark == "#": break
+		if species in ["moltres", "glaciopleur"]: ash[tracer] = true
+		tracer = next
+		if mark == "+": reversed = not reversed
+		if mark == "*" or (mark.is_valid_int() and int(mark) == taps.size()+1): taps[next] = true
+		if taps.size() == 3:
+			leave_trace()
+			var flag := "trail_cache_" + species
+			if not GameState.has_flag(flag):
+				GameState.add_item("ultra_ball", 2)
+				GameState.set_flag(flag, true, true)
+				AudioManager.play_sfx("sfx_sonar_ping")
+			message = "Survey cache opened. You found two Ultra Balls."
+			message_time = 4.0
+			return
+		if mark == "<": dir = Vector2i.LEFT
+		elif mark == ">": dir = Vector2i.RIGHT
+		elif mark == "v": dir = Vector2i.DOWN
+		elif species != "articuno": break
+
+func trace_input(event: InputEvent, key: int):
+	if event.is_action_pressed("ui_cancel") or key == KEY_H: leave_trace()
+	elif key == KEY_E or event.is_action_pressed("ui_accept"): begin_trace()
+	elif key == KEY_W or event.is_action_pressed("ui_up"): walk_trace(Vector2i.UP)
+	elif key == KEY_S or event.is_action_pressed("ui_down"): walk_trace(Vector2i.DOWN)
+	elif key == KEY_A or event.is_action_pressed("ui_left"): walk_trace(Vector2i.LEFT)
+	elif key == KEY_D or event.is_action_pressed("ui_right"): walk_trace(Vector2i.RIGHT)
+	queue_redraw()
+
+func draw_trace():
+	draw_rect(Rect2(0,0,384,240),Color("0a1423ed"))
+	var plan: Array = EXTRAS[species]
+	_label(str(plan[0]).to_upper()+"   /   %d of 3"%taps.size(),Vector2(32,24),320,GOLD)
+	_label("Compass reversed" if reversed else str(plan[1]), Vector2(32,43),320,light)
+	for y in 5:
+		for x in 5:
+			var p := Vector2i(x,y)
+			var q := Vector2(124+28*x,55+28*y)
+			var mark: String = plan[2][y][x]
+			if mark == "#" or ash.has(p): continue
+			draw_rect(Rect2(q,Vector2(25,25)),deep)
+			draw_rect(Rect2(q,Vector2(25,25)),Color(edge,.6),false)
+			if taps.has(p): draw_circle(q+Vector2(12,12),6,light)
+			elif mark == "*":draw_circle(q+Vector2(12,12),4,GOLD)
+			elif mark not in ["S","."]:_label(mark,q+Vector2(9,17),16,GOLD)
+			if p == tracer:
+				draw_circle(q+Vector2(12,12),9,Color.WHITE,false,2)
+				draw_circle(q+Vector2(12,12),2,Color.WHITE)
+	_label("Arrows   Move     E   Reset     Esc   Return to trail",Vector2(32,219),324,Color.WHITE)
+
+
 static func species_at(path: String) -> String:
 	if not path.begins_with("res://overworld/sanctuaries/"):
 		return ""
@@ -138,6 +229,7 @@ static func blueprint(id: String) -> Dictionary:
 
 
 func configure(id: String, itinerary: Dictionary = {}) -> void:
+	tracing = false
 	species = id
 	var bp := itinerary if not itinerary.is_empty() else blueprint(id)
 	kind = bp.trail
@@ -253,6 +345,9 @@ func _input(event: InputEvent) -> void:
 	if closed or not event.is_pressed() or event.is_echo(): return
 	get_viewport().set_input_as_handled()
 	var key: int = event.keycode if event is InputEventKey else 0
+	if tracing:
+		trace_input(event,key)
+		return
 	if event.is_action_pressed("ui_cancel") or key == KEY_H:
 		_close(false)
 	elif key == KEY_E or event.is_action_pressed("ui_accept"):
@@ -260,6 +355,8 @@ func _input(event: InputEvent) -> void:
 			_close(true)
 		elif survey():
 			AudioManager.play_sfx("sfx_sonar_ping")
+			if visited.size()==2 and EXTRAS.has(species) and not GameState.has_flag("trail_cache_"+species):
+				begin_trace()
 	elif key == KEY_W or event.is_action_pressed("ui_up"): queued = Vector2i.UP
 	elif key == KEY_S or event.is_action_pressed("ui_down"): queued = Vector2i.DOWN
 	elif key == KEY_A or event.is_action_pressed("ui_left"): queued = Vector2i.LEFT
@@ -268,6 +365,9 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(actor) or closed: return
+	if tracing:
+		queue_redraw()
+		return
 	elapsed += delta
 	message_time -= delta
 	if foot == Vector2(tile * TILE):
@@ -295,6 +395,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if tracing:
+		draw_trace()
+		return
 	if not actor: return
 	draw_rect(Rect2(Vector2.ZERO, size), deep)
 	var span := Vector2(470,300)
@@ -332,6 +435,8 @@ func _draw() -> void:
 	var hint := "%s   •   E at either gold light" % profile[4]
 	if not visited.is_empty():
 		hint = "Follow the bright trail to the lookout."
+		if EXTRAS.has(species) and not GameState.has_flag("trail_cache_"+species):
+			hint = "Bright trail to lookout. Both lights open a side puzzle."
 	if _near(goal) and not visited.is_empty(): hint = "E   Continue into " + place
 	elif message_time > 0: hint = message
 	draw_rect(Rect2(0,216,384,24), Color("#101925f5"))

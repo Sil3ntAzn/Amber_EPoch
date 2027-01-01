@@ -1,0 +1,47 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert, specular_disabled;
+uniform sampler2D meadow : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D road : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 turf : source_color;
+uniform vec3 track : source_color;
+uniform vec3 loam : source_color;
+uniform bool deck=false;
+uniform bool garden=false;
+uniform bool sand=false;
+uniform bool flagstone=false;
+varying vec3 pos;
+void vertex(){pos=VERTEX;}
+void fragment(){
+	vec2 p=pos.xz;
+	vec2 offset=.13*vec2(sin(1.21*p.y+.63*p.x),cos(1.3*p.x-.54*p.y))+.04*sin(p.yx*3.58);
+	vec2 w=p+offset;
+	vec3 grass=texture(meadow,w*.205).rgb;
+	vec3 grain=texture(bank,w*1.17).rgb;
+	float breakup=grain.r*.7+grain.g*.23+grain.b*.07;
+	float mottled=.5+.31*sin(w.y*2.7+w.x*.71)+.19*cos(w.x*3.34+w.y);
+	vec3 a=grass*turf*(.72+.3*mottled);
+	vec3 b=texture(road,(deck || flagstone ? p:w)*.475).rgb*track;
+	vec3 dune=loam*(.64+.48*breakup+.13*mottled);
+	if(garden){
+		a=mix(a,dune,.05+.05*mottled);
+		b=mix(dune,b,.17+smoothstep(.28,.64,breakup)*.53);
+	}
+	if(sand){a=dune;}
+	float dist=UV.x;
+	float tide=UV.y;
+	float height=pos.y;
+	float bank_mix=1.-smoothstep(-.5,-.1,height+.11*(breakup-.4));
+	float wear=dist+.25*(breakup-.44)+.08*sin(w.y*5.+w.x*3.);
+	float path=1.-smoothstep(.68,1.31,wear);
+	if(deck){path=1.-smoothstep(.79,.87,dist);}
+	if(flagstone){path=1.-smoothstep(.76,.94,dist);}
+	vec3 paint=mix(a,b,path);
+	vec3 wet=texture(bank,vec2(w.x+w.y,height*1.9)*.46).rgb;
+	vec3 beach=mix(dune,dune*.42+wet*.16,bank_mix);
+	paint=mix(paint,beach,smoothstep(-.73,-.04,tide+.16*(breakup-.44))*(sand?.6:1.));
+	paint=mix(paint,wet*vec3(.48,.4,.35),smoothstep(.29,.6,tide));
+	paint*=1.-.32*smoothstep(-.35,-.08,tide);
+	ALBEDO=paint*.77;
+	ROUGHNESS=.92;
+}

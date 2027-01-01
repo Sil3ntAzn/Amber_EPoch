@@ -862,9 +862,9 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 		_:
 			windup_dur = 0.08
 	if is_unblockable and kind not in ["self", "decoy"]:
-		windup_dur = maxf(windup_dur, 0.32)
+		windup_dur = maxf(windup_dur, 0.43)
 	elif is_heavy_or_sig:
-		windup_dur = maxf(windup_dur, 0.24)
+		windup_dur = maxf(windup_dur, 0.34)
 
 	# Two-stage untargetable vanish moves (Fly / Dig / Dive / Phantom Force): become semi-invulnerable during windup!
 	if move_data.untargetable_duration > 0.0:
@@ -1713,6 +1713,17 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 			steer = (-fwd * 0.65 + side_v * 0.75).normalized()
 		else:
 			steer = side_v * 0.72
+		# Weight lateral movement by body type. Near a boundary, bend the
+		# approach inward rather than continually steering into the wall.
+		var agility:=1.18 if actor.has_type("Flying") else (0.76 if actor.has_type("Rock") or actor.has_type("Steel") else 1.0)
+		if actor.has_type("Water") and GameState.active_weather==GameState.Weather.RAIN:agility=1.14
+		steer+=side_v*steer.dot(side_v)*(agility-1.0)
+		var bounds:=Vector2(get_arena_half_x(),get_arena_half_z())
+		var room:=bounds-f.arena_pos_xz.abs()
+		for axis in 2:
+			if room[axis]<1.62 and steer[axis]*f.arena_pos_xz[axis]>0.0:
+				steer[axis]=-signf(f.arena_pos_xz[axis])*0.47
+		steer=steer.limit_length()
 		var spd_mps := actor.get_pb_ranked_move_speed_mps() * (0.25 if f.guard_timer > 0.0 else (0.45 if f.is_in_attack_phase() else 0.88))
 		f.arena_vel_xz = f.arena_vel_xz.move_toward(steer * spd_mps, 14.0 * delta)
 		f.facing_xz = fwd
@@ -2034,6 +2045,7 @@ func _step_attacks(delta: float) -> void:
 			atk["target_fighter"] = primary_tgt
 
 		# Move hitbox according to attack archetype
+		var before_step:Vector2=atk["pos"]
 		if kind == "lunge":
 			atk["pos"] = src_f.arena_pos_xz + (atk["dir"] as Vector2) * 0.55
 		elif is_spread:
@@ -2058,7 +2070,7 @@ func _step_attacks(delta: float) -> void:
 				if bool(dec["is_player"]) == is_p:
 					continue
 				var dec_pos: Vector2 = dec["pos"] as Vector2
-				if (atk["pos"] as Vector2).distance_to(dec_pos) <= (float(atk["radius"]) + float(dec["radius"])):
+				if _point_to_segment_dist(dec_pos,before_step,atk["pos"]) <= (float(atk["radius"]) + float(dec["radius"])):
 					active_decoys.remove_at(di)
 					decoy_intercepted.emit(bool(dec["is_player"]), dec_pos, mv)
 					attack_missed.emit(is_p, mv, dec_pos, "decoy")
@@ -2081,6 +2093,8 @@ func _step_attacks(delta: float) -> void:
 			if is_sustained:
 				# Sustained beam checks distance from defender to beam line segment (origin -> current beam tip)
 				hit_check_dist = _point_to_segment_dist(def_f.arena_pos_xz, atk["origin"] as Vector2, atk_pos)
+			elif not is_spread:
+				hit_check_dist = _point_to_segment_dist(def_f.arena_pos_xz,before_step,atk_pos)
 			else:
 				hit_check_dist = atk_pos.distance_to(def_f.arena_pos_xz)
 

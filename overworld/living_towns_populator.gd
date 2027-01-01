@@ -808,12 +808,13 @@ static func _populate_fusion_zone(
 
 
 static func _populate_rest_house(zone: OverworldZone2D, title: String, motto: String, dino_sp: String, ambient_prop: String) -> void:
-	_add_walker(zone, "RestHouseTraveler", "Trail Hiker Terry", "ranger", Vector2(246.0, 254.0),
+	var marsh := zone.zone_id == "route_rest_mirewatch"
+	_add_walker(zone, "RestHouseTraveler", "Fen Guide Emmett" if marsh else "Trail Hiker Terry", "reef_diver" if marsh else "ranger", Vector2(246.0, 254.0),
 		PackedVector2Array([Vector2(226.0, 254.0), Vector2(286.0, 254.0)]), "follower", title,
-		"Nothing feels better mid-route than warm amber broth and a crackling campfire!", 20.0)
-	_add_walker(zone, "RestHouseCampCook", "Camp Cook Nela", "villager_lass", Vector2(292.0, 224.0),
+		"Step where the reeds bend. I planted them along the buried causeway after my third pair of boots." if marsh else "I climb for the view. My partner climbs because Nela saves the crispiest bit of the pie for her.", 20.0)
+	_add_walker(zone, "RestHouseCampCook", "Soup Cook Winnie" if marsh else "Camp Cook Nela", "villager_elder_f" if marsh else "villager_lass", Vector2(292.0, 224.0),
 		PackedVector2Array([Vector2(284.0, 224.0), Vector2(312.0, 224.0)]), "both", title,
-		"Fresh Triassic berry stew is simmering! Rest inside the cabin whenever your party needs full HP and PP!", 16.0)
+		"Mud on the mat, boots in the bucket. The cabin restores HP and PP. The broth is for you." if marsh else "Here for the berry pie? Take a nap inside. Your team gets full HP and PP and I get time to bake another.", 16.0)
 	_add_dino(zone, "RestHouseBuddyDino", dino_sp, dino_sp.capitalize(), Vector2(376.0, 256.0), "sniff",
 		PackedVector2Array([Vector2(364.0, 256.0), Vector2(408.0, 256.0)]), 18.0)
 	_add_dino(zone, "RestHouseTrilobug", "trilobug", "Cozy Trilobug", Vector2(214.0, 226.0), "nap",
