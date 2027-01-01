@@ -106,6 +106,17 @@ static func build(stage: Node3D) -> void:
 							var point := a + Vector3(i * 0.5, -0.26 * sin(PI * i / 6.0), 0.0)
 							_spar(stage, last, point, 0.042, rope)
 							last = point
+	# Gus rests the rod in a brass lock on the north rail while he battles.
+	var butt := Vector3(25.60, 0.72, 13.29)
+	var tip := Vector3(26.48, 1.93, 11.44)
+	var float_at := Vector3(26.50, 0.104, 11.27)
+	_spar(stage, Vector3(25.69, 0.21, 13.02), Vector3(25.69, 0.99, 13.02), 0.064, patina)
+	_spar(stage, Vector3(25.69, 0.88, 13.02), Vector3(25.69, 0.98, 13.02), 0.104, rope)
+	_spar(stage, butt, tip, 0.024, cedar)
+	_spar(stage, butt, butt.lerp(tip, 0.19), 0.048, rope)
+	_spar(stage, tip, float_at, 0.008, ivory)
+	_spar(stage, float_at - Vector3.UP * 0.053, float_at, 0.068, ivory)
+	_spar(stage, float_at, float_at + Vector3.UP * 0.103, 0.055, copper)
 	# Soft landings and lily backwaters upstream of the two decks.
 	for i in 18:
 		var z := 3.5 + (i % 6) * 1.41 + floori(i / 6.0) * 0.29

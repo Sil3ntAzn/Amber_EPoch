@@ -50,43 +50,55 @@ void fragment() {
 		vec2 pond=UV*2.-1.;
 		distance_to_land=(1.-length(pond))*basin+.06*sin(pond.x*7.+pond.y*5.);
 	}
-	if (cut_land && distance_to_land < -.035+.035*lapping) { discard; }
-	float shore=distance_to_land+.06*lapping+.1*(crest-.5)+.044*(small-.5);
-	float sand=1.-smoothstep(-.2,2.25,shore);
-	float shoal=ripple(p*.34+.09*bend);
-	float visible=clamp(sand*.79+.12+.28*shoal+.17*bend,0.,1.);
-	vec3 tide=mix(deep_color*.67,shallow_color*1.19,visible);
-	// Submerged light caustics move more slowly than the surface.
-	vec2 s=p*1.73+vec2(.51*bend+.18*sin(t+p.y),.13*cos(p.x*4.-t));
-	float band=sin(s.x*2.3+cos(s.y*1.78+t*.52)) + sin(s.y*2.9+cos(s.x*1.7-t*.63));
-	float lens=1.-smoothstep(.015,.23,abs(band+.35*sin(s.x+s.y+t*.7)));
-	tide+=vec3(.08,.32,.27)*lens*(.07+sand*.34);
-	tide+=vec3(.02,.16,.18)*smoothstep(.28,.93,crest)*(.26+visible*.38);
-	// A reflected strip of sky broken up by the current. Dark foliage is
-	// reflected back along the shoreline and fades in deeper water.
-	float sky=ripple(p*vec2(.35,.62)+vec2(bend*.51+.09*t,.55*crest));
-	float bank_shadow=(1.-smoothstep(.02,1.25,distance_to_land+.36*(small-.5)))*(.16+.42*sky);
-	tide*=1.-bank_shadow;
+	// The water sheet crosses the whole catchment. Bend the shoreline in
+	// world space without crossing the middle of a walkable bank tile.
+	float meander=.23*(ripple(p*1.06)-.5)+.13*(ripple(p*4.2)-.5)+.05*(ripple(p*13.)-.5);
+	float shore=distance_to_land+meander+.032*lapping+.043*(small-.5);
+	if(cut_land && shore<-.036){discard;}
+	float sand=1.-smoothstep(.15,2.42,shore);
+	vec2 refract_uv=p+vec2(bend*.11+.07*small,.15*crest+.048*sin(2.*t+3.*p.x));
+	float shelf=ripple(refract_uv*.58);
+	float pebbles=ripple(refract_uv*5.6)*.42+ripple(refract_uv*13.)*.38+ripple(refract_uv*24.)*.2;
+	float depth=clamp(.26+.54*sand+.39*shelf+.23*bend,.04,1.);
+	vec3 tide=mix(deep_color*.74,shallow_color*1.23,depth);
+	vec3 bed=mix(deep_color*.65,shallow_color*1.6+vec3(.18,.12,.06),smoothstep(.23,.84,pebbles));
+	tide=mix(tide,bed,.52*sand*sand);
+	// Moving light on the bed is refracted twice, at different speeds.
+	vec2 c=refract_uv*3.9+vec2(.5*sin(t*.91+p.y),.44*cos(p.x*3.-t*.75));
+	float net=sin(c.x+cos(c.y+t*.58))+sin(c.y+cos(c.x*.78-t*.56))+.45*sin(c.y+c.x-t*.61);
+	float lens=1.-smoothstep(.0,.29,abs(net));
+	tide+=shallow_color*(.5+pebbles)*lens*(.05+.29*sand);
+	vec2 windswept=p*vec2(.83,4.1)+vec2(1.6*bend,crest);
+	float sky=ripple(windswept*.58+vec2(.2*t,.05*t));
+	float streak=ripple(windswept*vec2(1.63,2.38)+small*.96);
+	float shade=1.-smoothstep(.04,1.16,shore+(streak-.5)*.56);
+	// Far banks are reflected down toward the camera in broken ripples.
+	float reflection=0.;
+	if(shore_bounds.z>0.){
+		vec2 mirror=p-vec2(.15*(small-.5),.78+.25*sky+.67*streak);
+		reflection=1.-smoothstep(.073,.25,texture(shore_map,(mirror-shore_bounds.xy)/shore_bounds.zw).r);
+	}
+	float darkness=max(shade*.63,reflection*.76);
+	tide*=1.-darkness;
 	float grazing=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
-	float sheen=smoothstep(.43,.94,sky+.19*crest);
-	float light_line=1.-smoothstep(.0,.062,abs(crest*.83+small*.17-.68));
-	float gleam=smoothstep(.73,.91,.61*small+.39*crest);
-	float light=clamp(grazing*.32+sheen*.095+light_line*(.04+.19*sheen)+gleam*.46,0.,.8);
-	tide=mix(tide,sky_reflect_color,light*sparkle_strength);
-	float runup=.07+.044*sin(t*2.4+3.6*bend);
-	float foam=(1.-smoothstep(runup,runup+.074,shore))*smoothstep(-.1,0.,shore);
-	float lace=(1.-smoothstep(.012,.06,abs(shore-runup-.16-.06*lapping)))*smoothstep(.32,.77,small);
-	float froth=clamp(foam*(.51+.34*small)+lace*.57,0.,.92);
-	tide=mix(tide,foam_color,froth);
-	// Short-lived sun points. Independent phases stop whole wave fronts flashing together.
-	vec2 mote=(p+vec2(sin(t*.86+p.y)*.05,.04*sin(p.x*1.1+t)))*vec2(1.68,2.67);
-	vec2 cell=floor(mote);
+	float sheen=smoothstep(.52,.89,.64*sky+.21*crest+.23*streak);
+	float gleam=smoothstep(.7,.9,.41*small+.38*streak+.21*crest);
+	tide=mix(tide,sky_reflect_color,(sheen*.27+grazing*.29+gleam*.32)*sparkle_strength*(1.-darkness*.76));
+	tide+=shallow_color*max(0.,crest-.46)*.56;
+	float lace=1.-smoothstep(.006,.051,abs(shore-.06-.039*lapping));
+	float wash=1.-smoothstep(.005,.039,abs(shore-.21-.07*lapping));
+	tide=mix(tide,foam_color,(lace*.62+wash*.32)*smoothstep(.28,.82,small*.54+pebbles*.46));
+	// Narrow sun glints appear in loose moving groups, with a soft halo.
+	vec2 uv=(p+vec2(.062*sin(t*1.18+p.y),.032*sin(p.x*1.7+t)+.03*bend))*vec2(3.2,4.5);
+	vec2 cell=floor(uv);
 	vec2 point=vec2(random_at(cell),random_at(cell+58.4));
-	float r=length(fract(mote)-.12-.76*point);
-	float pulse=sin(t*(1.33+point.x*1.14)+point.y*47.)*.5+.5;
-	float sun=(1.-smoothstep(.014,.087,r))+.36*(1.-smoothstep(.012,.26,r));
-	sun*=smoothstep(.75,1.,pulse)*(.24+.76*smoothstep(.1,.63,crest))*sparkle_strength;
-	ALBEDO=tide*.53;
-	EMISSION=tide*.37+sky_reflect_color*gleam*.26*sparkle_strength+vec3(.63,1.18,1.53)*sun;
+	vec2 v=fract(uv)-.19-.62*point;
+	float r=length(v);
+	float pulse=sin(t*(1.54+point.x*1.75)+point.y*47.)*.5+.5;
+	float star=1.-smoothstep(.02,.143,r);
+	float glint=(star*3.1+.52*(1.-smoothstep(.04,.33,r)));
+	float sun=glint*smoothstep(.67,1.,pulse)*smoothstep(.39,.77,sky*.45+crest*.55)*sparkle_strength*(1.-darkness);
+	ALBEDO=tide*.58;
+	EMISSION=tide*.36+sky_reflect_color*gleam*.43*sparkle_strength+vec3(.87,1.4,1.66)*sun;
 	ROUGHNESS=.41;
 }

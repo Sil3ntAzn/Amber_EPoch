@@ -50,6 +50,31 @@ func _route(scene: String, gate: String, dest: String) -> void:
 	player.position = saved
 	print("PATHS ", gate, " ", cells.size(), " points")
 	if scene == TOWN:
+		var gus := area.ysort_entities.get_node("FishermanGus") as OverworldTrainer
+		_check(_approach(player, gus, cells), "can challenge Gus from the deck")
+		_check(not gus.can_spot_player(player), "Gus leaves the crossing open")
+		if DisplayServer.get_name() == "headless":
+			var battle := {}
+			gus.auto_launch_battle = false
+			gus.challenge_started.connect(func(_id, ctx): battle.merge(ctx))
+			gus.interact(player)
+			_check(battle.get("mode") == "trainer" and battle.get("trainer_id") == "trainer_bellwick_gus", "optional trainer battle")
+			_check(battle.get("party_roster", []).size() == 2, "Gus sends both partners")
+			battle.clear()
+			gus.mark_defeated(false)
+			gus.interact(player)
+			_check(gus.is_defeated() and battle.is_empty(), "Gus remembers the result")
+		var team := gus.build_battle_roster()
+		_check(team.size() == 2, "bridge trainer team")
+		for member in team:
+			var data := GameState.get_species_data(member.species_id)
+			_check("water" in str(data.get("types", [])).to_lower() and not member.moves.is_empty(), "water roster " + member.species_id)
+		var clear := true
+		for x in range(344, 538, 4):
+			if not _hits(player, Vector2(x, 236)).is_empty():
+				clear = false
+		_check(clear, "clear path across north bridge")
+		player.position = saved
 		for spot in [["pier", Vector2(636,467)], ["archive", Vector2(643,200)], ["bridge", Vector2(439,230)], ["loft",Vector2(142,420)], ["works",Vector2(228,206)]]:
 			player.position = spot[1]
 			player.set_facing(Vector2.UP)

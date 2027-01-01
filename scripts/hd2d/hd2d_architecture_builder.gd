@@ -233,7 +233,7 @@ static func _bake_static_meshes(root: Node3D, anim_registry: Dictionary) -> void
 			for item_v in entry["items"]:
 				var item: Array = item_v as Array
 				st.append_from(item[0] as Mesh, 0, item[1] as Transform3D)
-			st.set_material(entry["mat"] as Material)
+			st.set_material(preload("res://scripts/hd2d/epoch_joinery.gd").cladding(entry["mat"]))
 			st.commit(merged)
 		if merged.get_surface_count() > 0:
 			var baked := MeshInstance3D.new()

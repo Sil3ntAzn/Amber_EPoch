@@ -13,12 +13,6 @@ void vertex() {
 	ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
-float hash_at(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.11369, 0.13787));
-	q += dot(q, q.yzx + 19.19);
-	return fract((q.x + q.y) * q.z);
-}
-
 // Three-toed impressions recur in pairs beside the old herd trail.
 float track(vec2 p) {
 	p.x = abs(p.x);
@@ -28,55 +22,77 @@ float track(vec2 p) {
 	return max(max(toe, heel), claw);
 }
 
-void fragment() {
-	vec2 px = floor(ground * 16.0);
-	bool urban = district == 2;
-	bool trail = district == 1;
-	vec2 size = urban ? vec2(20., 16.) : vec2(15., 9.);
-	float row = floor(px.y / size.y);
-	vec2 grid = px + vec2(floor(hash_at(vec2(row, 3.)) * size.x), 0.);
-	vec2 slab = floor(grid / size);
-	vec2 uv = mod(grid, size);
-	vec2 edge = min(uv, size - 1.0 - uv);
-	float seed = hash_at(slab);
-	float grain = hash_at(px);
-	float stain = hash_at(floor((px + seed * 8.0) / vec2(4., 3.)));
-	float chip = (trail ? 3.0 : 1.0) * step(0.72, grain);
-	float bevel = min(edge.x, edge.y);
-	float joint = max(1.0 - step(0.5, min(uv.x, uv.y)), 1.0 - step(1.0 + chip, edge.x + edge.y));
-	float tone = 0.80 + seed * 0.25 + (grain - 0.5) * 0.065 + (stain - 0.5) * 0.08;
-	tone += step(min(uv.x, uv.y), 1.1) * 0.14 - step(bevel, 0.1) * 0.10;
-	vec3 rock = stone * tone;
-	vec3 grout = stone * (0.46 + stain * 0.15);
-	if (trail) {
-		float dust = smoothstep(0.38, 0.66, stain * 0.32 + seed * 0.5 + grain * 0.18);
-		rock = mix(rock, stone * (0.75 + grain * 0.2), dust);
-		joint *= 1.0 - dust;
-		grout = mix(grout, vec3(0.12, 0.17, 0.07), step(0.6, stain));
+// Coverage is sampled at the same cell centres used by navigation.
+// Round out joins and expose a broken shoulder even on one-cell paths.
+uniform sampler2D footprint : filter_linear, repeat_disable, hint_default_white;
+uniform vec3 verge : source_color;
+#include "res://shaders/epoch_surface.gdshaderinc"
+
+float coverage(vec2 uv) {
+	vec2 d=vec2(.54)/vec2(textureSize(footprint,0));
+	return texture(footprint,uv).r*.44+.14*(
+		texture(footprint,uv+d).r+texture(footprint,uv-d).r+
+		texture(footprint,uv+vec2(d.x,-d.y)).r+texture(footprint,uv+vec2(-d.x,d.y)).r);
+}
+
+void fragment(){
+	float mask=coverage(UV);
+	if(mask<.09){discard;}
+	vec2 p=ground;
+	bool urban=district==2;
+	bool trail=district==1;
+	float grit=drift(p*23.);
+	float dust=drift(p*5.7);
+	float stain=drift(p*1.53);
+	float bend=drift(p*.63);
+	float wear=(bend-.5)*.29+(stain-.5)*.18+(dust-.5)*.14+(grit-.5)*.15;
+	float edge=mask-.416+wear*(urban?.42:1.);
+	if(edge<-.094){discard;}
+	float shoulder=1.-smoothstep(.0,.21,edge);
+	vec2 wobble=vec2(stain,drift(p*1.9+21.))-.5;
+	vec2 q=(p+.093*wobble+.021*dust)*vec2(1.51,1.96);
+	vec4 stonework=fieldstone(q);
+	if(urban){
+		// Interlocking panels with clipped corners and recessed brass conduits.
+		vec2 plate=p*vec2(.94,1.33);
+		plate.x+=mod(floor(plate.y),2.)*.5;
+		vec2 k=abs(fract(plate)-.5);
+		float bevel=min(.5-max(k.x,k.y),(.92-k.x-k.y)*.707);
+		stonework=vec4(bevel,seed_at(floor(plate)),sign(.5-fract(plate)));
 	}
-	if (district == 3) {
-		float frost = step(0.84, 0.45 * stain + 0.35 * grain + 0.30 * joint);
-		rock = mix(rock, vec3(0.8, 0.88, 0.95), frost);
-		grout = mix(grout, rock, frost);
-	}
-	vec3 col = mix(rock, grout, joint);
-	if (urban) {
-		// Patinated brass channels, occasional turquoise glass terminals.
-		vec2 panel = mod(px, vec2(64., 48.));
-		float line = step(abs(panel.x - 5.), 0.1) + step(abs(panel.y - 8.), 0.1);
-		float node = max(abs(panel.x - 5.), abs(panel.y - 8.));
-		col = mix(col, vec3(0.32, 0.20, 0.10), min(line, 1.) * .7);
-		if (node < 3.) {
-			col = node < 2. ? inlay : vec3(0.15, 0.12, 0.08);
-			EMISSION = inlay * step(node, 1.1) * 0.32;
+	float seam=stonework.x+.027*(grit-.5);
+	float width=max(.007,min(.03,fwidth(seam)*.47));
+	float face=smoothstep(.014-width,.019+width,seam);
+	float lip=face*(1.-smoothstep(.021,.068,seam));
+	float light=dot(stonework.zw,vec2(.6,.8));
+	float variation=.71+.27*stonework.y+.19*stain+.15*grit+.12*dust;
+	vec3 rock=stone*(variation+lip*(.11+.32*light));
+	vec3 mortar=verge*(.52+.48*grit);
+	vec3 col=mix(mortar,rock,face);
+	float soil=clamp(.66+grit*.36+dust*.21+stain*.16,.35,1.3);
+	float worn=shoulder*.58;
+	if(trail) worn=max(worn,smoothstep(.11,.68,bend*.64+dust*.29+stain*.31));
+	col=mix(col,stone*soil*vec3(1.,.93,.78),worn);
+	col=mix(col,verge*soil,smoothstep(.55,1.,shoulder)*.84);
+	if(district==3) col=mix(col,vec3(.65,.76,.85),smoothstep(.66,.92,bend*.42+stain*.33+grit*.21+shoulder*.26));
+	vec2 px=floor(p*16.);
+	if(urban){
+		vec2 line=abs(mod(p,vec2(5.32,4.52))-vec2(1.61,.92));
+		float panel=min(line.x,line.y);
+		float node=length(line);
+		float join=1.-smoothstep(.014,.034,panel);
+		col=mix(col,vec3(.36,.23,.116),max(join,1.-smoothstep(.103,.12,node))*.75);
+		if(node<.084){
+			col=inlay;
+			EMISSION=inlay*.52;
 		}
 	} else {
-		vec2 tile = mod(px, vec2(56., 64.));
-		float mark = max(track(tile - vec2(22., 37.)), track(tile - vec2(29., 26.)));
-		float chance = hash_at(floor(px / vec2(56., 64.)));
-		col = mix(col, col * .36 + inlay * .12, mark * step(chance, trail ? .87 : .24));
+		vec2 tile=mod(px,vec2(56.,64.));
+		float mark=max(track(tile-vec2(22.,37.)),track(tile-vec2(29.,26.)));
+		col=mix(col,col*.36+inlay*.12,mark*step(seed_at(floor(px/vec2(56.,64.))),trail?.72:.13));
 	}
-	ALBEDO = col;
-	ROUGHNESS = mix(.91, .36, wetness);
-	METALLIC = mix(.035, .17, wetness);
+	float sun=canopy(p,TIME);
+	ALBEDO=col*mix(vec3(.49,.57,.67),vec3(1.04,1.01,.93),sun);
+	ROUGHNESS=mix(.91,.4,wetness);
+	SPECULAR=.2+.28*wetness;
 }

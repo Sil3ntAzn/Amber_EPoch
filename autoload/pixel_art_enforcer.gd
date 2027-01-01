@@ -51,6 +51,13 @@ func compute_aspect_matched_resolution(target_width: float = DEFAULT_GEN5_TARGET
 	return Vector2(target_width, h)
 
 
+func attach_landscape_pass(stage: Node, strength: float = 1.0) -> void:
+	var layer := attach_gen5_pixel_outline_pass(stage)
+	if layer != null:
+		var rect := layer.get_node("Gen5PixelOutlineRect") as ColorRect
+		(rect.material as ShaderMaterial).set_shader_parameter("field_lens", strength)
+
+
 func attach_gen5_pixel_outline_pass(
 	stage_node: Node,
 	target_resolution: Vector2 = Vector2.ZERO,

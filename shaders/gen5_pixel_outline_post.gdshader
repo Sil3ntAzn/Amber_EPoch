@@ -1,10 +1,32 @@
 shader_type canvas_item;
 
-uniform sampler2D screen_texture : hint_screen_texture, filter_nearest;
+uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform vec2 target_resolution = vec2(480.0, 270.0); // Legacy/optional coarse snap target
 uniform float outline_threshold : hint_range(0.05, 0.5) = 0.16;
 uniform float outline_strength : hint_range(0.0, 1.0) = 0.45;
 uniform bool preserve_native_hd2d_clarity = true;
+
+// A shallow focal plane outside the sprite band. The entire pass draws
+// below controls and before dialogue, so text keeps its native pixels.
+uniform float field_lens = 0.;
+vec3 landscape(vec2 uv, vec3 sharp){
+	vec2 xy=(uv-.5)*2.;
+	float rim=smoothstep(.13,1.76,dot(xy,xy));
+	float far=1.-smoothstep(-.075,.287,uv.y);
+	float near=smoothstep(.73,1.04,uv.y);
+	float stop=field_lens*(far+.86*near+.21*rim);
+	vec3 lens=textureLod(screen_texture,uv,1.69*stop).rgb;
+	vec3 col=mix(sharp,lens,smoothstep(.015,.63,stop));
+	vec3 broad=textureLod(screen_texture,uv,3.4).rgb;
+	float luma=dot(col,vec3(.2126,.7152,.0722));
+	float daylight=smoothstep(.07,.44,luma);
+	col=mix(vec3(luma),col,1.+.12*field_lens);
+	col-=field_lens*vec3(.065,.060,.052)*smoothstep(.03,.28,luma)*(1.-smoothstep(.39,.68,luma));
+	col*=mix(vec3(1.),mix(vec3(.97,.99,1.045),vec3(1.06,1.038,1.018),daylight),field_lens);
+	col*=1.-rim*(.13+.16*field_lens);
+	col+=max(vec3(0.),broad-.61)*.23+far*field_lens*vec3(.057,.064,.066)*daylight;
+	return clamp(col,vec3(0.),vec3(1.));
+}
 
 void fragment() {
 	if (preserve_native_hd2d_clarity) {
@@ -21,6 +43,7 @@ void fragment() {
 		if (edge > hi_thresh) {
 			col.rgb *= (1.0 - outline_strength * 0.14);
 		}
+		if (field_lens>0.) col.rgb=landscape(SCREEN_UV,col.rgb);
 		COLOR = col;
 	} else {
 		vec2 pixel_uv = (floor(SCREEN_UV * target_resolution) + 0.5) / target_resolution;

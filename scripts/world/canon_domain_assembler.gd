@@ -292,7 +292,7 @@ func assemble_domain(species_id: String) -> Dictionary:
 
 	if PixelArtEnforcer != null:
 		# Soft pixel-snap pass locked below all UI layers so handcrafted 16-bit HD-2D art stays luminous
-		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self, Vector2(384.0, 240.0), 0.34, 0.08, -1)
+		PixelArtEnforcer.attach_landscape_pass(self, 0.72)
 
 	_update_camera_follow(1.0)
 	_check_stepping_tile_materialization()

@@ -82,6 +82,7 @@ func _ready() -> void:
 			prop_3d.reparent(stage_root, false)
 
 	_setup_camera_and_environment()
+	PixelArtEnforcer.attach_landscape_pass(self, 0.65)
 	_build_landmark_geometry()
 	_build_location_header_hud()
 	enforce_zero_dof()

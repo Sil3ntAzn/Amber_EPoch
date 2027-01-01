@@ -197,7 +197,7 @@ func setup_room(
 	camera.position = cam_init_pos
 	add_child(camera)
 	if PixelArtEnforcer != null:
-		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
+		PixelArtEnforcer.attach_landscape_pass(self, 0.5)
 	var init_look := Vector3(0.0, 0.50, -0.15)
 	if not _extended_cam_spec.is_empty():
 		init_look = Vector3(0.0, float(_extended_cam_spec.get("look_y", 0.72)), -0.35)
@@ -241,6 +241,11 @@ func setup_room(
 			_:
 				_build_house_f1_diorama()
 
+	var finish = preload("res://scripts/hd2d/epoch_joinery.gd")
+	if kind == "trial_arena":
+		finish.trial(self, _active_trial_id)
+	else:
+		_shell_floor = finish.install(self, kind, _residence_id)
 	# Crisp shaded Sprite3D Player synced 1:1 with active GameState / TrainerSettings avatar!
 	player_billboard = HD2DSpriteBillboard.new()
 	player_billboard.name = "HD2DPlayer"
@@ -493,6 +498,7 @@ func _sync_interior_sprite_lighting(phase: String = "day") -> void:
 
 
 var _tod_tween: Tween = null
+var _shell_floor: ShaderMaterial
 
 
 func apply_time_of_day_phase(phase: String, smooth: bool = true) -> void:
@@ -539,10 +545,12 @@ func apply_time_of_day_phase(phase: String, smooth: bool = true) -> void:
 
 	# Pale walls and floorboards reflect the window lights as well as daylight.
 	if room_kind in ["bedroom", "house_f1", "valencius_lab", "residence_workshop"]:
-		amb_energy *= 0.84
+		amb_energy *= 0.78
 		sun_energy *= 0.40 if phase != "night" else 0.60
 		lamp_scale *= 0.42 if phase != "night" else 0.63
 
+	if _shell_floor != null:
+		_shell_floor.set_shader_parameter("light", 0.0 if phase == "night" else 1.0)
 	if _tod_tween != null and _tod_tween.is_valid():
 		_tod_tween.kill()
 		_tod_tween = null
@@ -3750,7 +3758,8 @@ func _build_residence_diorama() -> void:
 	# 1. Softened Honey-Oak Floor, Kitchen Hearth Tile, Woven Pixel-Art Living Rug & South Welcome Mat
 	var res_full_pal := ExtendedRooms._palette()
 	HD2DEnvironment.add_box(self, Vector3(7.6, 0.24, 5.8), Vector3(0.0, -0.12, 0.0), floor_oak)
-	HD2DEnvironment.add_box(self, Vector3(2.2, 0.018, 1.45), Vector3(2.05, 0.009, -1.96), kitchen_tile, false)
+	if not (exhibits or station or office or public_room):
+		HD2DEnvironment.add_box(self, Vector3(2.2, 0.018, 1.45), Vector3(2.05, 0.009, -1.96), kitchen_tile, false)
 	if plan.has("divider"):
 		var screen: Rect2 = plan.divider
 		if screen.position.x>0 and screen.position.y<0:

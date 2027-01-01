@@ -3884,13 +3884,14 @@ static func spawn_ambient_motes(parent: Node3D, center: Vector3, extents: Vector
 	p.process_material = pm
 
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.09, 0.09)
+	qm.size = Vector2(0.063, 0.063)
 	var qmat := StandardMaterial3D.new()
 	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	qmat.albedo_color = color
+	qmat.albedo_texture = LightingManager.get_pixel_mote_texture("pollen")
 	qmat.emission_enabled = true
 	qmat.emission = Color(color.r, color.g, color.b)
-	qmat.emission_energy_multiplier = 2.8
+	qmat.emission_energy_multiplier = 1.35
 	qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qm.material = qmat

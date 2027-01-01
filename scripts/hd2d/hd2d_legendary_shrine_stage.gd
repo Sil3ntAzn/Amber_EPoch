@@ -337,7 +337,7 @@ func _setup_environment_and_camera() -> void:
 	camera.current = true
 	add_child(camera)
 	if PixelArtEnforcer != null:
-		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
+		PixelArtEnforcer.attach_landscape_pass(self, 0.81)
 
 
 func _load_pixel_mat(tex_path: String, tint: Color = Color.WHITE, uv_scale: Vector3 = Vector3.ONE, roughness: float = 0.90, emissive_col: Color = Color(0, 0, 0, 0), emissive_energy: float = 0.0) -> StandardMaterial3D:

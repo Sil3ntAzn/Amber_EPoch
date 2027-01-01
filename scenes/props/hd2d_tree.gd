@@ -55,7 +55,7 @@ static func spawn_tree(
 	tree.tree_style = style
 
 	# Deterministic organic variation (0.90x - 1.25x scale, slight Y rotation, flip, subtle tint)
-	var h: int = absi(int(round(world_pos.x * 31.0 + world_pos.z * 57.0)) + seed_idx * 19)
+	var h: int = absi(hash(Vector3i(roundi(world_pos.x * 32.0), seed_idx, roundi(world_pos.z * 32.0))))
 	var scale_var := lerpf(0.90, 1.25, float(h % 100) / 99.0)
 	tree.tree_scale = base_scale * scale_var
 	tree.yaw_deg = lerpf(-13.0, 13.0, float((h / 7) % 100) / 99.0)
@@ -64,7 +64,7 @@ static func spawn_tree(
 	tree.cast_shadows = with_shadows
 
 	if custom_tint != Color.WHITE:
-		tree.tint_color = custom_tint
+		tree.tint_color = custom_tint.lerp(Color("#88aa9e") * custom_tint, 0.32 * float(h % 41) / 40.0)
 	else:
 		var warm_shift := lerpf(-0.04, 0.05, float((h / 23) % 100) / 99.0)
 		tree.tint_color = Color(

@@ -344,12 +344,25 @@ func _span(parent: Node3D, rows: Array[Vector3], path: bool, mats: Array, battle
 	var mesh := ArrayMesh.new()
 	var bevel := 0.18 if path else 0.26
 	var depth := 0.68 if path else 1.42
+	# Preserve the original centres, heights and contact points of the moving
+	# platforms. The outer lip widens slightly between survey points.
+	var ledges: Array[Vector3] = [rows[0]]
+	for i in range(1, rows.size()):
+		var a := rows[i - 1]
+		var b := rows[i]
+		if not battle and land not in ["grid", "void", "sky", "marble"]:
+			for j in range(1, 5):
+				var t := j * 0.2
+				var v := a.lerp(b, t)
+				var rim := (0.13 + 0.063 * cos(3.7 * v.z)) * sin(PI * t)
+				ledges.append(v + Vector3(-rim, rim * 0.85, 0))
+		ledges.append(b)
 	for band in 3:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_material(mats[band])
 		var prev: Array[Vector3] = []
-		for q in rows:
+		for q in ledges:
 			var y := elevation(q.z) - 0.006 if path else rise
 			var l := Vector3(q.x,y,q.z)
 			var r := Vector3(q.y,y,q.z)
@@ -390,12 +403,14 @@ const HORIZON := {
 }
 
 
-func dress_banks(parent: Node3D, mats: Array) -> void:
+func dress_banks(parent: Node3D) -> void:
 	var kit: Array = HORIZON[land]
 	var garden := land in ["grass","grove","shore"]
 	var suspended := land in ["star","sky","marble","void"]
-	var stone := _mat("cliff_rock_bw2",Color(SURFACES[land][2]).darkened(0.24))
-	var cap: Material = _mat("lush_grass_hd2d",Color("#9cc489")) if garden else mats[0] as Material
+	var cap_tint := Color(SURFACES[land][2])
+	var stone := _rock(cap_tint.darkened(0.37), true, true)
+	var rim := _rock(cap_tint.darkened(0.18), true, true)
+	var cap := _rock(Color("#75a464") if garden else cap_tint, false, true)
 	for side: int in [-1,1]:
 		for i in 6:
 			var section := road[1+i%5]
@@ -411,12 +426,12 @@ func dress_banks(parent: Node3D, mats: Array) -> void:
 			for tier in 3:
 				var shelf := MeshInstance3D.new()
 				var mesh := CylinderMesh.new()
-				mesh.radial_segments = 6 + i%3
+				mesh.radial_segments = (8 if suspended else 19) + i%3
 				mesh.top_radius = radius + [0.56,0.25,0.10][tier]
 				mesh.bottom_radius = mesh.top_radius + (0.16 if tier!=0 or not suspended else -1.12)
 				mesh.height = [2.6,0.34,0.19][tier]
 				shelf.mesh = mesh
-				shelf.material_override = [stone,mats[2],cap][tier]
+				shelf.material_override = [stone,rim,cap][tier]
 				shelf.position = at - Vector3.UP*[1.82,0.35,0.095][tier]
 				shelf.rotation.y = offset
 				shelf.scale.z = (0.58 if suspended else 1.06) + absf(offset)*0.36
@@ -480,11 +495,39 @@ func _landmark(parent: Node3D, side: float, z: float, height: float, mats: Array
 	parent.add_child(sprite)
 
 
+func _rock(tint: Color, side: bool = false, shelf: bool = false) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/epoch_outcrop.gdshader")
+	var climate := 0.0
+	if land == "ice":
+		climate = 1.0
+	elif land in ["grass", "grove"]:
+		climate = 2.0
+	elif land in ["grid", "sky", "marble", "void", "star"]:
+		climate = 3.0
+	elif land == "lava":
+		climate = 4.0
+	mat.set_shader_parameter("district", climate)
+	mat.set_shader_parameter("mineral", tint)
+	mat.set_shader_parameter("veins", dye)
+	mat.set_shader_parameter("glow", 0.05 if side else 0.13)
+	mat.set_shader_parameter("seed", float(species.hash() % 531) * 0.12)
+	mat.set_shader_parameter("strata", side)
+	mat.set_shader_parameter("erode", shelf and climate != 3.0)
+	return mat
+
+
 func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 	var palette: Array = SURFACES[land]
 	var tint := Color(palette[2])
 	var bank := Color(palette[3])
-	var mats := [_mat(palette[0],tint.lerp(dye,0.12),0.14),_mat("stone_ruin_bw2",dye,0.32),_mat("cliff_rock_bw2",bank.darkened(0.18))]
+	var deck_mat: Material = _rock(tint.lerp(dye, 0.12))
+	if land in ["shore", "wood", "roof"]:
+		var wood := ShaderMaterial.new()
+		wood.shader = preload("res://shaders/epoch_boardwalk.gdshader")
+		wood.set_shader_parameter("timber", tint)
+		deck_mat = wood
+	var mats := [deck_mat, _mat("stone_ruin_bw2", dye, 0.19), _rock(tint.darkened(0.29), true)]
 	if not compact and palette[1] != "":
 		var floor_plane := PlaneMesh.new()
 		floor_plane.size = Vector2(54,54)
@@ -504,7 +547,7 @@ func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 			floor_node.material_override = floor_mat
 		parent.add_child(floor_node)
 	if not compact:
-		dress_banks(parent,mats)
+		dress_banks(parent)
 	_span(parent,summit,false,mats)
 	if compact or not materialize:
 		_span(parent,road,true,mats)

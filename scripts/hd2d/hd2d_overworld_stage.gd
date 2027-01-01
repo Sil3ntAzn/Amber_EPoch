@@ -132,18 +132,18 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	# Subtle Octopath Traveler II / DQ3 HD-2D Tilt-Shift Depth of Field:
 	# Softens ONLY distant horizon ridges & extreme bottom edge while keeping the playable mid-ground,
 	# player, NPCs, signs, and CanvasLayer UI 100% tack-sharp!
-	var light_res := LightingManager.apply_preset_to_stage(self, preset_id, _cam_dist + 8.8, 9.5, 0.024, false)
+	var light_res := LightingManager.apply_preset_to_stage(self, preset_id, _cam_dist + 3.4, 6.0, 0.029, false)
 	_world_env = light_res.get("world_env") as WorldEnvironment
 	_sun_light = light_res.get("sun") as DirectionalLight3D
 	if is_instance_valid(_world_env) and _world_env.camera_attributes is CameraAttributesPractical:
 		var cattrs := _world_env.camera_attributes as CameraAttributesPractical
 		cattrs.dof_blur_far_enabled = true
-		cattrs.dof_blur_far_distance = _cam_dist + 8.8
-		cattrs.dof_blur_far_transition = 9.5
+		cattrs.dof_blur_far_distance = _cam_dist + 3.4
+		cattrs.dof_blur_far_transition = 6.0
 		cattrs.dof_blur_near_enabled = true
-		cattrs.dof_blur_near_distance = maxf(2.0, _cam_dist - 7.0)
+		cattrs.dof_blur_near_distance = maxf(2.0, _cam_dist - 4.3)
 		cattrs.dof_blur_near_transition = 3.2
-		cattrs.dof_blur_amount = 0.024
+		cattrs.dof_blur_amount = 0.029
 	# Soft atmospheric depth haze along the rim for Camp Cretacea & warm canyon haze for Ochre Town
 	if is_instance_valid(_world_env) and _world_env.environment != null:
 		var wenv := _world_env.environment
@@ -248,7 +248,7 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	add_child(camera)
 	camera.make_current()
 	if PixelArtEnforcer != null:
-		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
+		PixelArtEnforcer.attach_landscape_pass(self, 1.0)
 
 	_build_terrain_and_roads()
 	if zone_ref.zone_id == "whaleback_viaduct":
@@ -716,13 +716,7 @@ func _build_terrain_and_roads() -> void:
 	road_mat.set_shader_parameter("stone", road_tint.darkened([0.16, 0.12, 0.21, 0.20][district]))
 	road_mat.set_shader_parameter("inlay", Color("#48E2EA") if district == 2 else Color("#965420"))
 	_road_mat = road_mat
-	var curb_mat := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/carved_masonry_hd2d.png",
-		curb_tint,
-		Vector3(1.0, 1.0, 1.0),
-		0.92,
-		true
-	)
+	road_mat.set_shader_parameter("verge", curb_tint)
 	var plank_tint := Color(0.86, 0.70, 0.48)
 	var beam_tint := Color(0.36, 0.23, 0.13)
 	match zone_ref.zone_id:
@@ -739,13 +733,9 @@ func _build_terrain_and_roads() -> void:
 			beam_tint = Color(0.22, 0.28, 0.36)
 		_:
 			plank_tint = Color(0.76, 0.56, 0.36)
-	var boardwalk_mat := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/bridge_planks_bw2.png",
-		plank_tint,
-		Vector3(0.65, 0.65, 1.0),
-		0.84 if zone_ref.zone_id != "amberlink_hub" else 0.48,
-		true
-	)
+	var boardwalk_mat := ShaderMaterial.new()
+	boardwalk_mat.shader = preload("res://shaders/epoch_boardwalk.gdshader")
+	boardwalk_mat.set_shader_parameter("timber", plank_tint)
 	var timber_beam_mat := HD2DEnvironment.make_interior_wood_mat(beam_tint, Vector3(1.5, 1.0, 1.0))
 
 	var detail := zone_ref.detail_layer
@@ -767,21 +757,23 @@ func _build_terrain_and_roads() -> void:
 					continue
 				road_cells[cell] = true
 
-		for ty in range(zone_ref.map_tiles_h):
-			var run_start := -1
-			for tx in range(zone_ref.map_tiles_w + 1):
-				var has_road := road_cells.has(Vector2i(tx, ty))
-				if has_road and run_start < 0:
-					run_start = tx
-				elif not has_road and run_start >= 0:
-					var run_len := tx - run_start
-					var rx := float(run_start) + float(run_len) * 0.5
-					var rz := float(ty) + 0.5
-					HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.14, 0.055, 1.14), Vector3(rx, 0.015, rz), curb_mat, false)
-					HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.02, 0.075, 1.02), Vector3(rx, 0.025, rz), road_mat, false)
-					run_start = -1
+		if not road_cells.is_empty():
+			var size := Vector2i(zone_ref.map_tiles_w, zone_ref.map_tiles_h)
+			var mask := Image.create(size.x, size.y, false, Image.FORMAT_R8)
+			for at: Vector2i in road_cells:
+				if Rect2i(Vector2i.ZERO, size).has_point(at):
+					mask.set_pixelv(at, Color.WHITE)
+			road_mat.set_shader_parameter("footprint", ImageTexture.create_from_image(mask))
+			var path := MeshInstance3D.new()
+			var plane := PlaneMesh.new()
+			plane.size = Vector2(size)
+			path.name = "DistrictPaving"
+			path.mesh = plane
+			path.position = Vector3(size.x * 0.5, 0.0625, size.y * 0.5)
+			path.material_override = road_mat
+			path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(path)
 
-		# True 3D Elevated Timber Boardwalk Decks (Nautilus Harbor Boardwalk/Piers & Cycadia Canopy Walkways!)
 		for ty_b in range(zone_ref.map_tiles_h):
 			var bw_start := -1
 			for tx_b in range(zone_ref.map_tiles_w + 1):
@@ -808,38 +800,8 @@ func _build_terrain_and_roads() -> void:
 			edge_decal_mode = "snow"
 		elif zone_ref.zone_id in ["bogstilt", "route_rest_mirewatch"]:
 			edge_decal_mode = "marsh"
-		var decal_idx := 0
-		var edge_dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
-		for cell_v in road_cells.keys():
-			var cell: Vector2i = cell_v as Vector2i
-			for dir_v: Vector2i in edge_dirs:
-				var nb: Vector2i = cell + dir_v
-				if road_cells.has(nb) or bw_cells.has(nb):
-					continue
-				if nb.x < 2 or nb.y < 2 or nb.x >= zone_ref.map_tiles_w - 2 or nb.y >= zone_ref.map_tiles_h - 2:
-					continue
-				if zone_ref.zone_id == "basalt_haven" and nb.x >= 28 and nb.y <= 5:
-					continue
-				if zone_ref.zone_id == "tideglass_cove" and nb.x >= 41:
-					continue
-				var hash_v: int = absi((cell.x * 73856093) ^ (cell.y * 19349663) ^ (dir_v.x * 83492791) ^ (dir_v.y * 2971215073))
-				if (hash_v % 3) != 0:
-					continue
-				var edge_x := float(cell.x) + 0.5 + float(dir_v.x) * 0.56
-				var edge_z := float(cell.y) + 0.5 + float(dir_v.y) * 0.56
-				var dec := MeshInstance3D.new()
-				var dpm := PlaneMesh.new()
-				var dsz := 0.72 + float(hash_v % 4) * 0.14
-				dpm.size = Vector2(dsz, dsz)
-				dec.mesh = dpm
-				dec.position = Vector3(edge_x, 0.068, edge_z)
-				dec.rotation_degrees = Vector3(0.0, float((hash_v % 4) * 90), 0.0)
-				dec.material_override = HD2DEnvironment.make_grass_edge_decal_mat(decal_idx % 3, edge_decal_mode)
-				dec.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				add_child(dec)
-				decal_idx += 1
+		preload("res://scripts/hd2d/epoch_banks.gd").new().draw(self, zone_ref, road_cells, bw_cells, edge_decal_mode)
 
-	# Carved Warm Sandstone & Golden-Amber Ammonite Spiral Mosaic inlaid into Basalt Haven's Center Courtyard!
 	if zone_ref.zone_id == "basalt_haven":
 		var mosaic := MeshInstance3D.new()
 		var mpm := PlaneMesh.new()
@@ -2813,22 +2775,33 @@ func _build_tall_grass_fields() -> void:
 
 		var sz: Vector2 = r2_size * PX_TO_M
 		var center_3d := _map_2d(r2_center)
-		var soil_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/grass_bw2.png", Color(0.22, 0.32, 0.18), Vector3(sz.x * 0.5, sz.y * 0.5, 1.0), 0.94)
-		HD2DEnvironment.add_box(self, Vector3(sz.x, 0.045, sz.y), center_3d + Vector3(0.0, 0.015, 0.0), soil_mat, false)
-
+		var patch := MeshInstance3D.new()
+		var patch_mesh := PlaneMesh.new()
+		patch_mesh.size = sz
+		var soil_mat := ShaderMaterial.new()
+		soil_mat.shader = preload("res://shaders/epoch_understory.gdshader")
+		soil_mat.set_shader_parameter("span", sz)
+		patch.mesh = patch_mesh
+		patch.position = center_3d + Vector3.UP * 0.0375
+		patch.material_override = soil_mat
+		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(patch)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(r2_center)
 		var x0 := center_3d.x - sz.x * 0.47
 		var z0 := center_3d.z - sz.y * 0.47
 		var cols := maxi(4, int(sz.x / 0.72))
 		var rows := maxi(4, int(sz.y / 0.72))
 		for rz in range(rows):
 			for cx in range(cols):
-				var jx := (float((cx * 17 + rz * 31) % 7) - 3.0) * 0.055
-				var jz := (float((cx * 23 + rz * 13) % 7) - 3.0) * 0.055
+				var jx := rng.randf_range(-0.206, 0.206)
+				var jz := rng.randf_range(-0.193, 0.193)
 				var px := x0 + float(cx) * (sz.x * 0.94 / float(maxi(1, cols - 1))) + jx
 				var pz := z0 + float(rz) * (sz.y * 0.94 / float(maxi(1, rows - 1))) + jz
 				if _tall_grass_sway_mat != null:
 					var gm := MeshInstance3D.new()
 					gm.mesh = grass_quad
+					gm.scale = Vector3(rng.randf_range(0.91, 1.32), rng.randf_range(0.75, 1.12), 1.0)
 					gm.material_override = _tall_grass_sway_mat
 					gm.position = Vector3(px, 0.02, pz)
 					gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -5106,6 +5079,10 @@ func _sync_time_of_day_visuals() -> void:
 	if WeatherManager != null:
 		if _use_dynamic_tod and is_instance_valid(_world_env) and is_instance_valid(_sun_light):
 			w_ov = WeatherManager.apply_weather_to_world_and_sun(_world_env, _sun_light)
+			# Applied after the clock and weather reset the preset each frame.
+			_world_env.environment.fog_density *= 0.55
+			_world_env.environment.ambient_light_energy *= 0.78
+			_sun_light.light_energy *= 1.12
 		else:
 			w_ov = WeatherManager.get_blended_lighting_overlay()
 
@@ -10056,15 +10033,32 @@ func _add_pixel_floor_mosaic(pos: Vector3, size_m: float, style: String) -> void
 			var dy := float(y) + 0.5 - half
 			var r := sqrt(dx * dx + dy * dy)
 			var ang := atan2(dy, dx)
-			if r > 45.5:
+			# Outline follows the town craft. The underlying crest stays legible
+			# inside a petalled, toothed, faceted or compass-shaped stone apron.
+			var border := r
+			var phase := float(zone_ref.zone_id.hash() % 7) * 0.09
+			match style:
+				"glacial_star":
+					border += 11.0 * absf(sin(3.0 * ang))
+				"hearth_ring", "forge_hearth":
+					border += 6.0 if cos(ang * 12.0 + phase) < 0.0 else 0.0
+				"bayou_ring":
+					border += 5.6 * (1.0 - cos(ang * 7.0 + phase))
+				"coral_compass", "accord_compass":
+					border = absf(dx) + absf(dy) - minf(absf(dx), absf(dy)) * phase
+				"storm_lattice", "void_rift":
+					border = 1.13 * maxf(absf(dx), absf(dx) * 0.5 + absf(dy) * 0.866)
+				"dragon_crest":
+					border += 7.0 * absf(sin(ang))
+			if border > 45.5:
 				continue
 			var col := stone_a if (((x / 4) + (y / 4)) % 2 == 0) else stone_b
-			if r > 43.0:
+			if border > 43.0:
 				col = ink
-			elif r > 38.5:
+			elif border > 38.5:
 				var seg := int(floor((ang + PI) / (TAU / 16.0)))
 				col = ink if (absf(fmod(ang + PI, TAU / 16.0)) < 0.05) else (trim_a if (seg % 2 == 0) else trim_b)
-			elif r > 36.5:
+			elif border > 36.5:
 				col = ink
 			elif style == "accord_compass":
 				# 3-Pointed Accord Star Compass (Ignition red, Conduit cyan, Extinction gold!)
@@ -10150,7 +10144,8 @@ func _add_pixel_floor_mosaic(pos: Vector3, size_m: float, style: String) -> void
 					col = Color("#9E7838")
 				elif absf(r - 25.0) < 1.6:
 					col = ink
-			img.set_pixel(x, y, col)
+			var wear := 0.038 * sin(dx * 1.78 + dy * 5.73) + 0.052 * cos(dx * 0.24 - dy * 0.51)
+			img.set_pixel(x, y, col.lerp(Color("#877b65"), 0.16 + wear))
 	var mat := StandardMaterial3D.new()
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
