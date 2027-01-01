@@ -101,6 +101,87 @@
         "Heal up at the Med-Bay. Meet me back on the boulevard."
       ]
     },
+    "rimwatch_exhibition_kaelen": {
+      "speaker": "Councilor Magnus Booker",
+      "pre_battle": [
+        "Those seats were cold when we opened the gates. Give Pyrodon ten seconds."
+      ],
+      "mid_battle": {
+        "on_enemy_low_hp": "Hear the rivets popping?"
+      },
+      "in_battle_defeat": "Hah! Even the back row stood up.",
+      "post_battle_win": [
+        "I used to shovel coal under these stands. Tonight they save my father a seat."
+      ],
+      "post_battle_loss": [
+        "Stay out of the hot air above the vents. Even a good throw drifts."
+      ]
+    },
+    "rimwatch_exhibition_lyra": {
+      "speaker": "Councilor Pearl Okafor",
+      "pre_battle": [
+        "I planted a bean under the north stand this morning. Watch the cracks."
+      ],
+      "mid_battle": {
+        "on_enemy_low_hp": "Here come the roots."
+      },
+      "in_battle_defeat": "You found a gap before I did.",
+      "post_battle_win": [
+        "My first garden was a chipped mug on a windowsill. Come see the greenhouse sometime."
+      ],
+      "post_battle_loss": [
+        "Frondart gets faster every round. Clip its wings early."
+      ]
+    },
+    "rimwatch_exhibition_vance": {
+      "speaker": "Councilor Hugo Bellamy",
+      "pre_battle": [
+        "If the lights go out, keep playing. Fulgurops knows the way."
+      ],
+      "mid_battle": {
+        "on_enemy_low_hp": "There goes the east bank."
+      },
+      "in_battle_defeat": "Someone check the fuses!",
+      "post_battle_win": [
+        "The kids in row six wired those bulbs themselves. Did you see them counting every flash?"
+      ],
+      "post_battle_loss": [
+        "Earth the current first. Then you can worry about my speed."
+      ]
+    },
+    "rimwatch_exhibition_petra": {
+      "speaker": "Councilor Dolores",
+      "pre_battle": [
+        "Gildodon knows which stones are hollow. Mind where you put your weight."
+      ],
+      "mid_battle": {
+        "on_enemy_low_hp": "That was a warning tap."
+      },
+      "in_battle_defeat": "There goes my last foothold.",
+      "post_battle_win": [
+        "My mother cut the first step up this rim. I like knowing every challenger has stood where she stood."
+      ],
+      "post_battle_loss": [
+        "Try a Ground move on Gildodon. Even gold needs a footing."
+      ]
+    },
+    "rimwatch_exhibition_rory": {
+      "speaker": "Rival Rory",
+      "pre_battle": [
+        "Top row, red scarf. That's the kid who bet me I'd lose in thirty seconds."
+      ],
+      "mid_battle": {
+        "on_enemy_low_hp": "Still counting, kid?"
+      },
+      "in_battle_defeat": "Fine. I owe somebody a soda.",
+      "post_battle_win": [
+        "Let them cheer. I want them to remember exactly who I beat next time."
+      ],
+      "post_battle_loss": [
+        "We can go again. That kid's got a whole pocket of change."
+      ],
+      "portrait_id": "portrait_rival_vex"
+    },
     "rival_open_court": {
       "speaker": "Rival Rory",
       "portrait_id": "portrait_rival_vex",

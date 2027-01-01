@@ -2,6 +2,17 @@ extends RefCounted
 
 # Optional exhibition matches at Mover stops. A loss keeps the same opponent.
 const QUEST := "side_mover_cup"
+const OPENINGS := [
+	"Trilobug, shake the flour off first. I want to see where you land!",
+	"Microrapt, downwind this time. I'm still sneezing.",
+	"First batch is in the kiln. We've got six breaths.",
+	"One bell to board. Two to battle. Hear that second one?",
+	"Watch the wake. The channel's deeper than it looks.",
+	"I brought a spare lamp. We might be here a while.",
+	"I made this jam tomorrow. Try a spoonful after we battle.",
+	"Keep an eye on my satchel. That last letter has to make it.",
+	"Same boots, same Velorix. Let's see how far we've come.",
+]
 const STAGES := [
 	["ochrebasin", "Miller Bea", 10, ["trilobug"], "My millstone's a fossil. Some nights it grinds flour with the water off. Try a move that matches your type.", "See those tracks in the flour? My Trilobug works nights. Meet Otis in Fernhollow."],
 	["fernhollow", "Keeper Otis", 17, ["microrapt","velorix"], "Bea sent flour. The wind stole it. My birds look like powdered buns. Keep a fresh partner in reserve.", "Velorix sneezed out a loaf! Take my recipe to June in Kilnwick."],
@@ -47,7 +58,7 @@ static func context(town: String) -> Dictionary:
 		"trainer_battle_sprite": CharacterArchetypeRegistry.get_battle_sprite_path(arch),
 		"weather": GameState.current_overworld_weather,
 		"mode": "trainer", "trainer_id": "mover_cup_%d" % i,
-		"trainer_name": s[1], "party_roster": team,
+		"trainer_name": s[1], "party_roster": team, "opening_line": OPENINGS[i],
 		"in_battle_defeat_line": ["The flour's gone everywhere!", "That's the last of my dough.", "Six breaths. I made another brick.", "All passengers safe?", "One for the logbook.", "Leave your lamp lit.", "I knew you'd win next Wednesday.", "Special delivery!", "Velorix, we made it."][i], "post_battle_lines": [s[5]],
 		"prize_money": int(s[2]) * 45, "habitat_id": GameState.current_habitat_id,
 	}

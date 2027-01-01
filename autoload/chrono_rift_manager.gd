@@ -531,6 +531,18 @@ func build_rift_battle_context(species_id: String, tier_id_override: String = ""
 		"battle_bgm": str(def.get("battle_bgm", "bgm_battle_legendary_temporal")),
 		"no_intro": true,
 	}
+	# The corrupted tier goes straight from the trail to combat. Supply the
+	# domain details normally set when leaving the overworld encounter room.
+	if tid == "corrupted_rift":
+		var domain := get_canon_domain_blueprint(sp)
+		var trail := str(domain.get("trail", ""))
+		if not trail.is_empty():
+			ctx.canon_domain_species = sp
+			ctx.domain_trail = trail
+			ctx.weather = GameState.Weather.NONE
+			ctx.overworld_weather = "clear"
+			ctx.habitat_id = domain.get("battle_habitat", ctx.habitat_id)
+			ctx.field_effect_id = preload("res://scripts/hd2d/battle_venue.gd").domain_field(trail)
 	chrono_rift_encounter_prepared.emit(sp, tid, ctx.duplicate(true))
 	return ctx
 

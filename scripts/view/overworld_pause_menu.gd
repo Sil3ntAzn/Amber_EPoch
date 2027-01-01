@@ -1295,7 +1295,18 @@ func _on_party_card_clicked(slot_idx: int, card_btn: Button) -> void:
 	_open_party_popover(slot_idx, card_btn)
 
 
-func _open_party_popover(slot_idx: int, anchor_btn: Button) -> void:
+func _can_split_partner(member: Dictionary) -> bool:
+	# Event creatures without stored parents must not generate free partners.
+	if member.get("is_triple_fused", false):
+		var parents: Variant = member.get("original_parent_snapshots")
+		return parents is Array and parents.size() == 3 and parents.all(
+			func(p: Variant) -> bool: return p is Dictionary and not p.is_empty())
+	return bool(member.get("is_fused", false)) \
+		and member.get("original_head_snapshot") is Dictionary and not member.original_head_snapshot.is_empty() \
+		and member.get("original_body_snapshot") is Dictionary and not member.original_body_snapshot.is_empty()
+
+
+func _open_party_popover(slot_idx: int, anchor_btn: Button, confirm_split: bool = false) -> void:
 	if not is_instance_valid(_popover_panel) or slot_idx < 0 or slot_idx >= GameState.party.size():
 		return
 	var member: Dictionary = GameState.party[slot_idx]
@@ -1366,6 +1377,28 @@ func _open_party_popover(slot_idx: int, anchor_btn: Button) -> void:
 	if not held_item.is_empty() and GameState.party.size() >= 2:
 		actions.append({ "label": "MOVE ITEM", "cb": cb_move_item })
 	actions.append({ "label": "HEAL", "cb": cb_heal })
+	if _can_split_partner(member):
+		if confirm_split:
+			hdr.text = "SPLIT " + d_name.left(9) + "?"
+			var split_note := Label.new()
+			split_note.text = "Extra partners\ngo to AmberBox\nif party is full."
+			_style_label(split_note, 5, HD2DMenuIcons.COL_AMBER_FOCUS)
+			vb.add_child(split_note)
+			var cb_split := func() -> void:
+				_close_party_popover()
+				if idx_c >= GameState.party.size() or not is_same(GameState.party[idx_c], member) or not _can_split_partner(member):
+					_set_footer_status("Party changed. Select the fusion again.")
+					return
+				var result := GameState.unfuse_party_member(idx_c)
+				_refresh_party()
+				_set_footer_status("Partners separated." if result.get("ok", false) else "Could not restore partners.")
+			actions.clear()
+			actions.append({ "label": "CANCEL", "cb": _close_party_popover })
+			actions.append({ "label": "CONFIRM SPLIT", "cb": cb_split })
+		else:
+			var cb_ask_split := func() -> void:
+				_open_party_popover(idx_c, anchor_btn, true)
+			actions.append({ "label": "SPLIT FUSION", "cb": cb_ask_split })
 	var pop_btns: Array[Control] = []
 	for act in actions:
 		var ab := Button.new()
@@ -1382,7 +1415,7 @@ func _open_party_popover(slot_idx: int, anchor_btn: Button) -> void:
 	UIFocusHelper.ensure_focus_mode_all(pop_btns)
 	UIFocusHelper.wire_vertical_list(pop_btns, true)
 
-	var pop_h := clampf(28.0 + float(actions.size()) * 16.5, 92.0, 134.0)
+	var pop_h := clampf(28.0 + float(actions.size()) * 16.5, 92.0, 148.0)
 	var anchor_y := anchor_btn.global_position.y if is_instance_valid(anchor_btn) else (32.0 + float(slot_idx) * 28.0)
 	_popover_panel.position = Vector2(184.0, clampf(anchor_y, 10.0, 214.0 - pop_h))
 	_popover_panel.size = Vector2(86.0, pop_h)

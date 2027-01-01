@@ -39,6 +39,7 @@ var party_index: int = 0
 var from_box: bool = false
 var active_tab: int = 0
 var selected_manage_slot: int = 0
+var _move_pool_scroll: ScrollContainer
 
 var _font: Font = null
 var _title_font: Font = null
@@ -493,15 +494,28 @@ func rename_active_creature(new_nickname: String) -> Dictionary:
 func swap_active_move(slot_index: int, new_move_id: String) -> Dictionary:
 	if in_battle_locked:
 		return { "ok": false, "reason": "in_battle" }
+	# Changing the loadout emits party_changed or storage_box_changed
+	# synchronously, rebuilding the panel before the call returns.
+	var previous_offset := _move_pool_scroll.scroll_vertical if is_instance_valid(_move_pool_scroll) else 0
 	var res := GameState.swap_creature_active_move(party_index, slot_index, new_move_id, from_box, false)
 	if bool(res.get("ok", false)):
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
-		_refresh_view()
+		if is_instance_valid(_move_pool_scroll) and previous_offset > 0:
+			_restore_pool_offset(_move_pool_scroll, previous_offset)
 		move_swapped.emit(party_index, slot_index, str(res.get("move_id", new_move_id)))
 	elif AudioManager != null:
 		AudioManager.play_sfx("ui_cancel", 0.02, -3.0)
 	return res
+
+
+func _restore_pool_offset(pool: ScrollContainer, previous_offset: int) -> void:
+	# The rebuilt rows do not contribute to the scroll range until layout runs.
+	if not pool.is_inside_tree():
+		return
+	await get_tree().process_frame
+	if is_instance_valid(pool) and pool == _move_pool_scroll:
+		pool.scroll_vertical = previous_offset
 
 
 func close_popup() -> void:
@@ -794,6 +808,7 @@ func _update_footer_prompt(is_egg: bool) -> void:
 
 
 func _refresh_view() -> void:
+	_move_pool_scroll = null
 	for i in range(_tab_btns.size()):
 		_style_compact_button(_tab_btns[i], i == active_tab, 4, 3, 1)
 
@@ -1977,8 +1992,11 @@ func _build_manage_moves_tab(mon: Dictionary) -> void:
 		_style_compact_button(slot_btn, is_sel, 4, 2, 1)
 		var cap_si := si
 		slot_btn.pressed.connect(func() -> void:
+			# Keep the move under the pointer when changing the destination.
+			var previous := left_v.get_node("ActiveMoveSlotBtn_%d" % selected_manage_slot) as Button
+			_style_compact_button(previous, false, 4, 2, 1)
 			selected_manage_slot = cap_si
-			_refresh_view()
+			_style_compact_button(slot_btn, true, 4, 2, 1)
 		)
 		left_v.add_child(slot_btn)
 
@@ -1999,6 +2017,8 @@ func _build_manage_moves_tab(mon: Dictionary) -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right_v.add_child(scroll)
+	_move_pool_scroll = scroll
+	scroll.name = "MovePoolScroll"
 	DexArt.apply_bronze_scrollbar(scroll)
 
 	var pool_margin := MarginContainer.new()

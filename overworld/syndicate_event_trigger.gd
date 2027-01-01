@@ -96,6 +96,32 @@ func _resolve_parent_zone_id() -> String:
 	return GameState.current_zone_id.strip_edges().to_lower() if GameState != null else ""
 
 
+func _late_visit_lines() -> Array[Dictionary]:
+	# Optional relays still protect their fossils after the Caldera has settled.
+	# Keep the original challenge and rewards, but acknowledge the shutdown.
+	if not (GameState.is_prime_sovereign or bool(GameState.get_flag("act3_worldhearth_stabilized", false))):
+		return dialogue_lines
+	match event_flag_to_set:
+		"act1_korr_relay_cleared":
+			return [
+				{"speaker": "Foreman Angus", "text": "Briggs shut down the pumps. This relay keeps drawing power. I pulled the fuse twice."},
+				{"speaker": "Foreman Angus", "text": "Hear that knocking under the basalt? Before I let you near the Ignition Fossil, show me you can get past my wall."},
+			]
+		"act2_hub_lockdown_cleared":
+			return [
+				{"speaker": "Dr. Webb", "text": "The last train left hours ago. The Conduit Fossil still hums the departure chime."},
+				{"speaker": "Dr. Webb", "text": "I've kept this section locked since the shutdown. If your team can stand up to my Perish Song, I'll let you through."},
+			]
+		"act3_spire_breached":
+			return [{"speaker": "Rival Rory", "text": "I watched the grid go dark myself. So why is the Spire still lit? Last one to the top gets to explain it to Briggs."}]
+		"project_kpg_stopped":
+			return [
+				{"speaker": "Dr. March", "text": "You saved the Caldera. They gave you a medal. Did anyone count the heartbeats in the Spire?"},
+				{"speaker": "Dr. March", "text": "Three. Ignition, Conduit and Extinction. My first splice still lives. Come meet Specimen Zero."},
+			]
+	return dialogue_lines
+
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var eff_id := get_effective_cutscene_id()
@@ -176,6 +202,7 @@ func trigger_event(player_node: OverworldPlayer = null) -> void:
 		AudioManager.trigger_trainer_sight()
 	else:
 		BattleSFX.play_cue("glitch", self)
+	dialogue_lines = _late_visit_lines()
 	event_started.emit(event_flag_to_set)
 
 	if not dialogue_lines.is_empty():

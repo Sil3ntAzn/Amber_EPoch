@@ -174,6 +174,7 @@ func _run_all() -> void:
 	_chk(fc_ok, "First-Clear grants Accord Seal + Recipe + Plaque + 50 Relic Shards + 130 BP + Master Ball + 5x Exp. Candy XL + Gold Bottle Cap")
 
 	var first_modal := arena._triple_boss_unlock_modal_layer as SuperbossRewardModal
+	_chk(is_instance_valid(first_modal) and first_modal.layer > 96, "Claim prompt stays in front of the item notice layer")
 	var first_audit := _audit_ui(first_modal) if is_instance_valid(first_modal) else { "bad_filter": 99, "flat": 99 }
 	var has_seal_banner := is_instance_valid(first_modal) and first_modal.find_child("AccordSealUnlockedBanner", true, false) != null
 	_chk(is_instance_valid(first_modal) and has_seal_banner and int(first_audit["bad_filter"]) == 0 and int(first_audit["flat"]) == 0,

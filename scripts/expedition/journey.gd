@@ -231,7 +231,7 @@ static func menu(p:String,town:String) -> Array:
 		var who=name(guest[0])
 		var rule=["Open six","Three challengers","Level 50"][int(value("rules"))]
 		var sky=["Clear","Rain","Sun","Hail"][int(value("sky"))]
-		var msg="Complete Champion's terrace first." if not done("hall") else ("Return to Camp Cretacea." if town!="rimwatch_camp" else "%d wins. %s will challenge you next."%[value("wins"),who])
+		var msg="Complete Champion's terrace first." if not done("hall") else ("Return to Camp Cretacea." if town!="rimwatch_camp" else "%d %s. %s will challenge you next."%[value("wins"),"win" if value("wins")==1 else "wins",who])
 		return [["defend","Defend title",msg],["rule",rule,"E cycles a full team, a short challenger roster or a level 50 exhibition. Your team keeps its learned moves."],["weather","Sky / "+sky,"Set the stadium weather for the next defence."]]
 	if p=="matches":
 		for bout in value("bouts",[]):

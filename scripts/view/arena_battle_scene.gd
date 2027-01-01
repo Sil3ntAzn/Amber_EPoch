@@ -82,11 +82,16 @@ const FarShore=preload("res://scripts/expedition/journey.gd")
 var _recorded_hits:Array=[]
 var _final_record:=false
 
-func _remember_hit(ours:bool,mv:MoveVFXData,dealt:int):
+func _remember_hit(ours: bool, mv: MoveVFXData, dealt: int, source: ArenaBattler = null, target: ArenaBattler = null) -> void:
 	if mv==null or _battle_context.get("mode","")!="trainer" or _final_record:return
 	if not is_instance_valid(player_battler) or not is_instance_valid(enemy_battler):return
-	var tint:Color=MoveDatabase.TYPE_COLORS.get(mv.element_type,Color("ffdb82"))
-	_recorded_hits.append([player_battler.species_id,enemy_battler.species_id,ours,mv.display_name,dealt,tint.to_html(false)])
+	# Doubles partners need their own identity even when the camera follows the lead.
+	var ally := source if ours else target
+	var foe := target if ours else source
+	var ally_id := ally.species_id if is_instance_valid(ally) else player_battler.species_id
+	var foe_id := foe.species_id if is_instance_valid(foe) else enemy_battler.species_id
+	var tint: Color = MoveDatabase.TYPE_COLORS.get(mv.element_type, Color("ffdb82"))
+	_recorded_hits.append([ally_id, foe_id, ours, mv.display_name, dealt, tint.to_html(false)])
 	if _recorded_hits.size()>96:_recorded_hits.pop_front()
 
 func _close_record(won:bool):
@@ -1931,7 +1936,8 @@ func get_floating_popups_snapshot() -> Array[Dictionary]:
 
 func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool, attacker_override: ArenaBattler = null, defender_override: ArenaBattler = null, origin_xz: Vector2 = Vector2.INF) -> void:
 	var dealt: int = int(result.get("damage", 0))
-	if not is_turn_based_mode():_remember_hit(attacker_is_player,move_data,dealt)
+	if not is_turn_based_mode():
+		_remember_hit(attacker_is_player, move_data, dealt, attacker_override, defender_override)
 	# Perfect parries already have their own shield animation and HUD callout.
 	if bool(result.get("perfect_parry", false)):
 		return
@@ -2256,7 +2262,7 @@ func _on_pb_perfect_guard(attacker: BattleFighterNode, defender: BattleFighterNo
 		BattleSFX.play_cue("parry", self)
 	if is_player:
 		_record_telemetry_parry(defender.battler)
-		_set_log("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% active Move CD!")
+		# The engine reports the defender and whether the attacker resisted stagger.
 		trigger_battle_dialogue_mid("on_player_perfect_guard")
 		if is_instance_valid(battle_tutorial_controller):
 			battle_tutorial_controller.notify_player_guarded()
@@ -6264,7 +6270,7 @@ func _build_utility_overlay() -> void:
 	_guard_btn.mouse_entered.connect(func() -> void:
 		if not is_instance_valid(battle_hud):
 			return
-		var st := int(round(float(_guard_btn.get_meta("guard_strain", 0.0))))
+		var st := floori(float(_guard_btn.get_meta("guard_strain", 0.0)) * 100.0 / PBRankedArenaEngine.GUARD_STRAIN_MAX)
 		var g_cd := float(_guard_btn.get_meta("guard_cd_sec", 0.0))
 		var status_s := ("CD %.1fs" % g_cd) if g_cd > 0.05 else ("STRAIN %d%%" % st)
 		battle_hud.show_dock_inspect("[SHIFT / G / RMB] GUARD & PARRY  •  %s  •  BLOCK OR TIME IMPACT FOR PARRY!" % status_s, Color("#E4A846"), (_guard_btn.get_node_or_null("GuardIcon") as TextureRect).texture if is_instance_valid(_guard_btn.get_node_or_null("GuardIcon")) else null)
@@ -6882,7 +6888,7 @@ func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
 	var encs: Dictionary = db.get("encounters", {}) as Dictionary
 	if not _battle_dialogue_id.is_empty() and encs.has(_battle_dialogue_id):
 		_battle_dialogue_entry = (encs[_battle_dialogue_id] as Dictionary).duplicate(true)
-		if _battle_dialogue_id in ["rival_open_court", "rival_title_defence"]:
+		if _battle_dialogue_id in ["rival_open_court", "rival_title_defence", "rimwatch_exhibition_rory"]:
 			_battle_dialogue_entry.speaker = GameState.get_rival_name()
 	elif bool(ctx.get("is_superboss", false)):
 		# Guests have their own introduction, ace call and return conversation.
@@ -12559,7 +12565,6 @@ func show_triple_boss_unlock_modal(unlock_payload: Dictionary) -> PanelContainer
 	if modal == null:
 		modal = SuperbossRewardModal.new()
 	modal.name = "TripleBossRewardModal"
-	modal.layer = 48
 	modal.auto_play_fanfare = false # BattleArena already triggered play_triple_boss_victory_fanfare()
 	_triple_boss_unlock_modal_layer = modal
 	add_child(modal)

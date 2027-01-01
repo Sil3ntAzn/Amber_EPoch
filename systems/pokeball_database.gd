@@ -259,6 +259,19 @@ static func is_ball_item(raw_id: String) -> bool:
 	return BALL_DEFS.has(clean) or LEGACY_ALIASES.has(clean)
 
 
+## Combine old reward IDs and current shop IDs for display only.
+## Purchases and throws still use the actual inventory keys.
+static func owned_quantity(inventory: Dictionary, item_id: String) -> int:
+	if not is_ball_item(item_id):
+		return int(inventory.get(item_id, 0))
+	var canonical := normalize_ball_id(item_id)
+	var total := int(inventory.get(canonical, 0))
+	for alias in LEGACY_ALIASES:
+		if LEGACY_ALIASES[alias] == canonical:
+			total += int(inventory.get(alias, 0))
+	return total
+
+
 static func get_ball_def(raw_id: String) -> Dictionary:
 	var cid := normalize_ball_id(raw_id)
 	return BALL_DEFS.get(cid, BALL_DEFS["poke_ball"]) as Dictionary

@@ -531,13 +531,14 @@ func _present_choice_box() -> void:
 		_choice_panel.queue_free()
 
 	_choice_visible = true
-	_selected_choice_idx = 0
 	if is_instance_valid(_advance_label):
 		_advance_label.visible = false
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
 	var warn := _compute_level_warning_info(data)
 	var is_danger := bool(warn.get("underleveled", false))
+	# Advancing dialogue should not commit an underlevelled party to a boss.
+	_selected_choice_idx = 1 if is_danger else 0
 	_choice_panel = PanelContainer.new()
 	_choice_panel.name = "SuperbossChoicePanel"
 	_choice_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

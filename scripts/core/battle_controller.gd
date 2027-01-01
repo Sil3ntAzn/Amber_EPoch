@@ -407,7 +407,7 @@ func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Diction
 	var exp_result: Dictionary = {}
 	var shared_exp_results: Dictionary = {}
 	var ev_result: Dictionary = {}
-	if p_idx >= 0 and p_idx < GameState.party.size() and (not player_battler or player_battler.exhibition_level==0):
+	if (not is_simulated_bout or exp_amt > 0) and p_idx >= 0 and p_idx < GameState.party.size() and (not player_battler or player_battler.exhibition_level==0):
 		if enemy_battler != null:
 			var yield_dict: Dictionary = GameState.SPECIES_EV_YIELDS.get(enemy_battler.species_id.to_lower(), { "atk": 1 })
 			ev_result = GameState.award_party_evs(p_idx, yield_dict, false)

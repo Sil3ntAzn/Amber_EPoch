@@ -377,7 +377,7 @@ func _refresh_hud_readout() -> void:
 		else:
 			_timer_label.add_theme_color_override("font_color", Color(0.45, 0.98, 1.0))
 	if is_instance_valid(_orbs_label):
-		_orbs_label.text = "ORBS x%d" % GameState.preserve_orbs_left
+		_orbs_label.text = "BALLS x%d" % GameState.preserve_orbs_left
 
 
 func _on_preserve_state_updated(_orbs_left: int, _time_left: float) -> void:
@@ -411,12 +411,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		request_recall("manual_recall")
 
 
-func trigger_wild_encounter(force_shiny: bool = false) -> Dictionary:
+func trigger_wild_encounter(force_shiny: bool = false, patch_index: int = -1) -> Dictionary:
 	if _is_recalling or not GameState.preserve_active or _encounter_cooldown > 0.0:
 		return {}
 	_encounter_cooldown = 1.6
 
-	var enc: Dictionary = GameState.roll_preserve_encounter(force_shiny)
+	var enc: Dictionary = GameState.roll_preserve_encounter(force_shiny, patch_index)
 	var vis: Dictionary = ERA_VISUALS.get(GameState.preserve_active_era, ERA_VISUALS["Triassic"]) as Dictionary
 	var ctx: Dictionary = {
 		"mode": "wild",
@@ -524,8 +524,12 @@ class _PreserveHabitatPatch extends Area2D:
 		body_entered.connect(_on_body_entered)
 
 	func _on_body_entered(body: Node) -> void:
+		# Returning from a throw restores the ranger inside the same patch.
+		# Ignore the spawn overlap. Only walking back in starts a new hunt.
+		if body is CharacterBody2D and body.velocity.is_zero_approx():
+			return
 		if body is Node2D and body.is_in_group("player") and is_instance_valid(owner_dome):
-			owner_dome.trigger_wild_encounter(false)
+			owner_dome.trigger_wild_encounter(false, owner_dome.habitat_patches.find(self))
 
 	func _draw() -> void:
 		draw_rect(Rect2(-46.0, -28.0, 92.0, 56.0), Color(accent.r * 0.35, accent.g * 0.35, accent.b * 0.35, 0.48))

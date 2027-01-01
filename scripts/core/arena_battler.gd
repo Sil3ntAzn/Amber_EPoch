@@ -1077,13 +1077,8 @@ func execute_pivot_switch(move_data: MoveVFXData = null) -> void:
 	if state == State.FAINT or hp <= 0:
 		return
 
-	_emit_callout("PIVOT SWITCH!", Color(0.42, 0.90, 1.0), Vector2(0, -14))
-
-	if is_inside_tree():
-		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
-		if sfx:
-			sfx.play(BattleSFX.Cue.PARRY, 0.02, 1.30)
-
+	# The controller may reject the request (no reserve, trio core or final KO).
+	# The battle scene announces a pivot after the replacement actually arrives.
 	pivot_switch_requested.emit(self, move_data.move_id if move_data else "")
 
 

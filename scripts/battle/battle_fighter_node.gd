@@ -31,6 +31,8 @@ var roster_index: int = 0
 
 var fighter_state: int = FighterState.IDLE_MOVE
 var state_timer: float = 0.0
+# A slot can reuse both the fighter and ArenaBattler nodes across switches.
+var field_generation: int = 0
 var windup_move: MoveVFXData = null
 var windup_target_slot: int = 0
 var active_attack_uid: int = -1
@@ -354,6 +356,7 @@ func set_arena_footstep_theme(theme_id: String) -> void:
 
 
 func bind_battler(b: ArenaBattler, p_party_idx: int = -1, p_roster_idx: int = 0) -> void:
+	field_generation += 1
 	_reset_visual_pose()
 	battler = b
 	party_index = p_party_idx

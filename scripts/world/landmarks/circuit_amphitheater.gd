@@ -128,6 +128,7 @@ func start_council_bout(councilor_idx: int, do_scene_change: bool = false) -> Di
 		"mode": "trainer",
 		"is_trainer_battle": true,
 		"trainer_id": str(c["id"]),
+		"dialogue_encounter_id": "rimwatch_exhibition_" + str(c["id"]).trim_prefix("council_"),
 		"trainer_name": str(c["name"]),
 		"arena_theme": "triassic_stadium",
 		"battle_bgm": "battle_apex_warden",
@@ -150,7 +151,7 @@ func start_council_bout(councilor_idx: int, do_scene_change: bool = false) -> Di
 
 func start_champion_climax(do_scene_change: bool = false) -> Dictionary:
 	show_bronze_dialogue(
-		"RORY",
+		GameState.get_rival_name().to_upper(),
 		"[CIRCUIT AMPHITHEATER FINALE]",
 		"They put my name on the loudspeaker and my knees went soft. Tell anyone and I’ll deny it. One match. Let’s give the cheap seats a show."
 	)
@@ -159,7 +160,8 @@ func start_champion_climax(do_scene_change: bool = false) -> Dictionary:
 		"is_trainer_battle": true,
 		"is_exhibition_final": true,
 		"trainer_id": "rimwatch_exhibition_rory",
-		"trainer_name": "Rory",
+		"trainer_name": GameState.get_rival_name(),
+		"dialogue_encounter_id": "rimwatch_exhibition_rory",
 		"arena_theme": "triassic_stadium",
 		"arena_hazard_preset": "tri_era_conduit_shift",
 		"battle_bgm": "bgm_champion_vex",
@@ -187,7 +189,7 @@ func complete_champion_climax() -> Dictionary:
 		QuestManager.set_poi_flag("rimwatch_exhibition_recorded", true)
 		GameState.add_item("full_restore", 3)
 		if is_live_standalone_scene():
-			show_bronze_dialogue("RORY", "[THREE FULL RESTORES]", "You heard them chant your name? I did. Save these for the Citadel. It’s north through Geyserwind Hall.")
+			show_bronze_dialogue(GameState.get_rival_name().to_upper(), "[THREE FULL RESTORES]", "You heard them chant your name? I did. Save these for the Citadel. It’s north through Geyserwind Hall.")
 	var res := { "ok": true }
 	champion_crowned.emit(res)
 	_refresh_amphitheater_hint_bar()

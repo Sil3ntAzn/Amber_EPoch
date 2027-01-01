@@ -315,14 +315,26 @@ class _HoloSquadCard extends PanelContainer:
 
 		var lv_lbl := Label.new()
 		var relic := "" if is_egg else str(_mon.get("held_item", "")).strip_edges().to_lower()
-		var relic_txt := (" | %s" % relic.replace("_", " ").to_upper()) if not relic.is_empty() else ""
-		lv_lbl.text = "INCUBATING..." if is_egg else ("LV.%d%s" % [int(_mon.get("level", 1)), relic_txt])
+		# The card has room for three rows beside the ring, but level plus
+		# a long held item on one line overflows at the native 384px width.
+		lv_lbl.text = "INCUBATING..." if is_egg else ("LV.%d" % int(_mon.get("level", 1)))
 		lv_lbl.clip_text = true
 		if _font != null:
 			lv_lbl.add_theme_font_override("font", _font)
 		lv_lbl.add_theme_font_size_override("font_size", 6)
 		lv_lbl.add_theme_color_override("font_color", Color("#B8A882") if is_egg else Color("#E8D6B4"))
 		info.add_child(lv_lbl)
+		if not relic.is_empty():
+			var held := Label.new()
+			held.name = "HeldRelic"
+			held.text = relic.replace("_", " ").to_upper()
+			held.clip_text = true
+			held.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			if _font != null:
+				held.add_theme_font_override("font", _font)
+			held.add_theme_font_size_override("font_size", 6)
+			held.add_theme_color_override("font_color", Color("#B4DFE5"))
+			info.add_child(held)
 
 
 class _HoloRingViewport extends Control:

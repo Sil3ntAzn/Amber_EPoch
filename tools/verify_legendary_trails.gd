@@ -80,6 +80,12 @@ func _run() -> void:
 			path.tile = point
 			check(seen.has(point) and path.survey() and path.trail_lights.has(point), id + " clue")
 	path.free()
+	for id in ["shadow_lugia", "shadow_ho_oh", "primal_dialga"]:
+		var ctx := ChronoRiftManager.build_rift_battle_context(id, "corrupted_rift")
+		var stage := Venue.choose(ctx, "tideglass_cove")
+		check(not ctx.enter_canon_domain and stage.size() == 3 and stage[0] == "domain_" + id, id + " direct battle venue")
+		check(ctx.get("overworld_weather") == "clear" and ctx.get("field_effect_id") == Venue.domain_field(records[id].trail),
+				id + " local field replaces departure weather")
 	var ultra := Venue.choose({"domain_trail":"lab", "is_ultra_necrozma_boss":true, "canon_domain_species":"necrozma"}, "obsidian_ossuary")
 	check(ultra[0] == "ultra_megalo" and ultra[2] == "NIGHT_ECLIPSE", "Pre-capture Megalo sky")
 	var tower := Venue.choose({"return_scene_path":"res://scenes/interiors/ObsidianSyndicateHQ.tscn"}, "sparkcrag_city")

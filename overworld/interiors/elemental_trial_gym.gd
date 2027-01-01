@@ -369,7 +369,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"reaction": "That rustle? The whole canopy's applauding.",
 				"roster": [{ "species_id": "venusaur", "level": 57 }, { "species_id": "roserade", "level": 58 }],
 				"intro": ["Watch for falling amber pollen! The NE Canopy Alcove is my garden!"],
-				"defeat": ["In full bloom! Align the NE Sun-Mirror to focus the final sunbeam."],
+				"defeat": ["That northeast mirror catches the morning sun. My Roserade waits there for the very first ray."],
 			},
 			{
 				"id": "gym7_canopy_sage_cedar", "name": "Elder Botanist Cedar", "role": "relic_appraiser",
@@ -445,7 +445,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"reaction": "Ramona will want to see that for herself.",
 				"roster": [{ "species_id": "garchomp", "level": 67 }, { "species_id": "hydreigon", "level": 68 }],
 				"intro": ["You crossed all three Epochs! Best me before you touch the final Apex Seal!"],
-				"defeat": ["Magnificent! Ignite the 4th Apex Seal and claim your final Emblem from Warden Ramona!"],
+				"defeat": ["The fourth seal guards the stairs. Past it, the twin arches play tricks on your sense of direction."],
 			},
 		],
 	},

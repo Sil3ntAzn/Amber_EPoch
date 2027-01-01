@@ -1085,6 +1085,7 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 		"uid": atk_uid,
 		"is_player": fighter.is_player(),
 		"attacker": fighter,
+		"source_generation": fighter.field_generation,
 		"attacker_slot": fighter.slot_index,
 		"target_fighter": target,
 		"kind": kind,
@@ -1156,6 +1157,7 @@ func fire_triple_boss_move(move_data: MoveVFXData, is_tri_convergence: bool = fa
 		"uid": atk_uid,
 		"is_player": false,
 		"attacker": ef,
+		"source_generation": ef.field_generation,
 		"attacker_slot": ef.slot_index,
 		"target_fighter": target,
 		"kind": kind,
@@ -1920,6 +1922,11 @@ func _step_beam_clash(delta: float) -> void:
 	var total: float = maxf(1.0, p_pow + e_pow)
 	var p_fighter: BattleFighterNode = active_beam_clash.get("player_fighter") as BattleFighterNode
 	var e_fighter: BattleFighterNode = active_beam_clash.get("enemy_fighter") as BattleFighterNode
+	if not is_instance_valid(p_fighter) or not is_instance_valid(e_fighter) \
+			or p_fighter.field_generation != int(active_beam_clash.get("player_generation", p_fighter.field_generation)) \
+			or e_fighter.field_generation != int(active_beam_clash.get("enemy_generation", e_fighter.field_generation)):
+		active_beam_clash.clear()
+		return
 	var p_origin: Vector2 = p_fighter.arena_pos_xz if is_instance_valid(p_fighter) else player_pos
 	var e_origin: Vector2 = e_fighter.arena_pos_xz if is_instance_valid(e_fighter) else enemy_pos
 
@@ -1951,6 +1958,13 @@ func _step_beam_clash(delta: float) -> void:
 
 
 func _step_attacks(delta: float) -> void:
+	# A switch cancels the outgoing caster's remaining ticks and projectiles.
+	# Keep incoming attacks aimed at the slot, including its switch protection.
+	for index in range(active_attacks.size() - 1, -1, -1):
+		var pending := active_attacks[index]
+		var source := pending.get("attacker") as BattleFighterNode
+		if not is_instance_valid(source) or source.field_generation != int(pending.get("source_generation", source.field_generation)):
+			active_attacks.remove_at(index)
 	if active_attacks.is_empty():
 		for f in get_all_fighters():
 			f.guarded_attack_uids.clear()
@@ -1984,6 +1998,8 @@ func _step_attacks(delta: float) -> void:
 					"pos": mid,
 					"player_fighter": p_atk["attacker"],
 					"enemy_fighter": e_atk["attacker"],
+					"player_generation": p_atk["attacker"].field_generation,
+					"enemy_generation": e_atk["attacker"].field_generation,
 					"player_power": float(p_atk["base_power"]),
 					"enemy_power": float(e_atk["base_power"]),
 					"player_move": p_atk["move"],
@@ -2345,10 +2361,9 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 		res["attacker_staggered"] = attacker_staggered
 		perfect_guard_triggered.emit(def_f.is_player())
 		fighter_perfect_guard_triggered.emit(src_f, def_f)
-		if attacker_staggered:
-			log_event.emit("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% Move CD!")
-		else:
-			log_event.emit("⚡ PERFECT PARRY! -20% Move CD (Attacker Stagger-Immune!)")
+		var effect := "%.1fs stagger" % bal.parry_attacker_stagger_sec if attacker_staggered else "Stagger resisted"
+		log_event.emit("⚡ %s · PERFECT PARRY! %s · -%d%% CD" % [
+			("Ally " if def_f.is_player() else "Foe ") + def_f.battler.display_name, effect, roundi(100.0 * bal.parry_cooldown_refund_pct)])
 	elif is_parry_continuation:
 		# Follow-up ticks of an already Perfect-Parried sustained beam stay fully negated (0 dmg, 0 strain, CD preserved)
 		pass
@@ -2373,7 +2388,9 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 			guard_break_triggered.emit(def_f.is_player(), def_f.arena_pos_xz)
 			log_event.emit("💥 GUARD-BREAK! %s's guard shattered (1.0s stagger)!" % def_f.battler.display_name)
 		else:
-			log_event.emit("🛡 LATE GUARD! -65%% DMG (Strain %d/100)" % int(round(def_f.guard_strain)))
+			log_event.emit("🛡 %s · LATE GUARD! -%d%% DMG · Strain %d/%d" % [
+				("Ally " if def_f.is_player() else "Foe ") + def_f.battler.display_name, roundi(100.0 * (1.0 - ArenaBattler.PB_GUARD_DAMAGE_MULT)),
+				floori(def_f.guard_strain), ceili(bal.guard_strain_max)])
 	elif guard_bypassed_unblockable:
 		# Unblockable / Primal Red-Telegraph bypassed standard Late Guard!
 		def_f.guard_timer = 0.0

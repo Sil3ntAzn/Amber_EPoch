@@ -54,7 +54,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"scene_path": "res://scenes/landmarks/SparkcragCaverns.tscn",
 		"summary": "Guide floating magnetized amber boulders along crystal rails to bridge the chasm and shut down the Preservation Society's illegal excavation rig.",
 		"objectives": [
-			"Slide the 3 Magnetized Amber Boulders into their chasm bridge sockets.",
+			"Take the east road from Galvona City to the Storm-Glass Caverns. Slide three boulders into the bridge sockets.",
 			"Cross the crystal bridge and defeat Foreman Angus at the Society's Excavation Rig.",
 		],
 		"target_count": 2,
@@ -72,7 +72,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"scene_path": "res://scenes/landmarks/DrakeperchSpire.tscn",
 		"summary": "Navigate crumbling bronze-and-basalt ruin floors and decipher the First Accord murals to reach Pteros Peak Spire's sky altar.",
 		"objectives": [
-			"Cross the crumbling basalt floor tiles and examine the First Accord Murals.",
+			"Enter the spire at Pteros Peak. Cross the crumbling floor and read the First Accord murals.",
 			"Ascend to the Spire Rooftop and witness the Sky Apex awakening.",
 		],
 		"target_count": 2,
@@ -90,7 +90,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"scene_path": "res://scenes/landmarks/AshcradleFoundry.tscn",
 		"summary": "Infiltrate the Preservation Society's geothermal stronghold, shut off magma pressure valves and amber laser barriers, and free the captured Apexes.",
 		"objectives": [
-			"Toggle the 3 Geothermal Pressure Valves to depressurize the laser grid.",
+			"Enter the Ashcradle Foundry and turn all three pressure valves to cool the laser grid.",
 			"Disable both Amber Laser Barriers guarding the Apex Containment Cells.",
 			"Defeat Dr. Webb and rescue the captured Kindle Isles Apexes.",
 		],
@@ -821,8 +821,13 @@ func complete_quest(quest_id: String, show_toast: bool = true) -> Dictionary:
 	# Auto-advance act if next main-story quest enters a higher Act
 	if not qd.next_quest_id.is_empty():
 		var next_q := get_quest_data(qd.next_quest_id)
-		if next_q != null and next_q.act_number > GameState.main_story_act:
-			set_main_story_act(next_q.act_number, false)
+		if next_q != null:
+			if next_q.act_number > GameState.main_story_act:
+				set_main_story_act(next_q.act_number, false)
+			# Put the next destination in the journal when leaving a landmark.
+			# start_quest preserves already active or completed destinations.
+			if qd.category == "MAIN_STORY" and next_q.category == "MAIN_STORY":
+				start_quest(qd.next_quest_id, false)
 	var final_reward_label := qd.reward_label + granted_tm_label
 	quest_completed.emit(key, final_reward_label)
 	if AudioManager != null:

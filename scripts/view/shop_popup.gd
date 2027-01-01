@@ -619,7 +619,7 @@ func _refresh_items() -> void:
 		var is_bp: bool = item_entry.has("bp")
 		var price: int = int(item_entry["bp"]) if is_bp else int(item_entry["price"])
 		var desc: String = str(item_entry["desc"]) if unlocked else (("%s — Advance Story Act / Crests to stock." % lock_txt) if not lock_txt.is_empty() else ("LOCKED — Clear %d Warden Trial(s) to stock." % req_trials))
-		var owned: int = int(GameState.bag.get(item_id, 0))
+		var owned: int = PokeBallDatabase.owned_quantity(GameState.bag, item_id)
 		var can_afford: bool = unlocked and ((GameState.battle_points >= price) if is_bp else (GameState.wallet >= price))
 
 		var row_panel := PanelContainer.new()
@@ -728,7 +728,7 @@ func _open_quantity_picker(item_id: String, item_name: String, unit_price: int, 
 		"item_id": item_id,
 		"item_name": item_name,
 		"unit_price": unit_price,
-		"owned": int(GameState.bag.get(item_id, 0)),
+		"owned": PokeBallDatabase.owned_quantity(GameState.bag, item_id),
 		"pixel_font": pixel_font,
 		"on_confirm": on_ok,
 	})
@@ -740,7 +740,7 @@ func _attempt_buy(item_id: String, item_name: String, price: int, is_bp: bool = 
 	var ok: bool = GameState.buy_bp_item(item_id, price, qty, true) if is_bp else GameState.buy_item(item_id, price, qty, true)
 	if ok:
 		BattleSFX.play_cue("buy", self)
-		var new_owned: int = int(GameState.bag.get(item_id, 0))
+		var new_owned: int = PokeBallDatabase.owned_quantity(GameState.bag, item_id)
 		var total_cost := price * qty
 		var cost_txt := "%d BP" % total_cost if is_bp else GameState.format_pokedollars(total_cost)
 		if (not is_bp) and PokeBallDatabase.is_ball_item(item_id) and PokeBallDatabase.normalize_ball_id(item_id) == "poke_ball" and qty >= 10:

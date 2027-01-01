@@ -18,6 +18,7 @@ signal debrief_opened(debrief_data: Dictionary)
 
 const EXPEDITION_FEE: int = 500
 const EXPEDITION_ORBS: int = 20
+const RESULTS_PER_PAGE: int = 6
 const EXPEDITION_DURATION: float = 300.0
 
 const ERA_SPECS: Array[Dictionary] = [
@@ -209,6 +210,13 @@ func open_expedition_pass_dialog(interacting_player: OverworldPlayer = null) -> 
 		GameState.preserve_active_era.to_upper(),
 		GameState.preserve_active_weather.to_upper(),
 	]
+	if GameState.is_prime_sovereign:
+		var trails: String = {
+			"Triassic": "W  Basalt beds     E  Nectar pools",
+			"Jurassic": "W  Canopy ridge     E  Resin marsh",
+			"Cretaceous": "W  Ice shelf     E  Storm inlet",
+		}.get(GameState.preserve_active_era, "")
+		info.text += "\n" + trails + "\nSouth clearing · Starter survey"
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_label(info, 7, Color(0.86, 0.94, 1.0))
@@ -464,10 +472,18 @@ func show_expedition_debrief(debrief: Dictionary) -> void:
 			caught_lines.append("• %s%s Lv.%d -> %s" % [star, str(d.get("display_name", "???")).to_upper(), int(d.get("level", 1)), dest])
 
 	var caught_lbl := Label.new()
-	caught_lbl.text = "CREATURES CAUGHT (%d):\n%s" % [
-		caught_lines.size(),
-		"\n".join(caught_lines) if not caught_lines.is_empty() else "  (None captured this expedition)",
-	]
+	# A full pass can yield twenty catches. Keep the footer in the 384x240 viewport.
+	var pages := maxi(1, ceili(float(caught_lines.size()) / RESULTS_PER_PAGE))
+	var show_page := func(index: int) -> void:
+		var first := index * RESULTS_PER_PAGE
+		var rows := caught_lines.slice(first, first + RESULTS_PER_PAGE)
+		var counter := "    %d / %d" % [index + 1, pages] if pages > 1 else ""
+		caught_lbl.set_meta("page", index)
+		caught_lbl.text = "CREATURES CAUGHT (%d)%s\n%s" % [
+			caught_lines.size(), counter,
+			"\n".join(rows) if not rows.is_empty() else "  (None captured this expedition)",
+		]
+	show_page.call(0)
 	caught_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_label(caught_lbl, 7, Color(0.88, 0.96, 1.0))
 	vbox.add_child(caught_lbl)
@@ -486,9 +502,20 @@ func show_expedition_debrief(debrief: Dictionary) -> void:
 	_style_label(fossil_lbl, 7, Color(1.0, 0.84, 0.36))
 	vbox.add_child(fossil_lbl)
 
+	var footer := HBoxContainer.new()
+	vbox.add_child(footer)
+	if pages > 1:
+		for direction in [-1, 1]:
+			var turn := _make_btn("< PREV" if direction < 0 else "NEXT >", Color("#2E2314"), Color("#9BD6CD"))
+			turn.custom_minimum_size.x = 70.0
+			turn.pressed.connect(func() -> void:
+				show_page.call(posmod(int(caught_lbl.get_meta("page")) + direction, pages))
+			)
+			footer.add_child(turn)
 	var ok_btn := _make_btn("CONTINUE", Color("#2E2314"), Color("#F4A236"))
+	ok_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ok_btn.pressed.connect(close_active_overlay)
-	vbox.add_child(ok_btn)
+	footer.add_child(ok_btn)
 	ok_btn.grab_focus()
 
 	BattleSFX.play_cue("level_up", self)

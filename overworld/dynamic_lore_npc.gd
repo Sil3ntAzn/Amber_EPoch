@@ -345,7 +345,7 @@ func resolve_active_dialogue() -> Dictionary:
 				return { "source": "flag:" + fk, "lines": lines, "act": GameState.get_current_story_act() }
 
 	# 2. Act-reactive fallback (current act downward to 1)
-	var cur_act: int = clampi(GameState.get_current_story_act(), 1, 4)
+	var cur_act: int = 4 if GameState.is_prime_sovereign else clampi(GameState.get_current_story_act(), 1, 4)
 	for try_act in range(cur_act, 0, -1):
 		var raw_entry: Variant = null
 		if dialogue_by_act.has(try_act):

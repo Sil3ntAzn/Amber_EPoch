@@ -84,6 +84,25 @@ const TOWER_HAZARDS: Array[String] = [
 	"caldera_vents",
 ]
 
+# From floor three, each trainer brings a full team with a distinct lead.
+# The fourth partner is used for doubles.
+const TOWER_TEAMS := [
+	["pyrodon", "spinosurge", "cycadwing", "ankylosteel"],
+	["cryodon", "verdalo", "fulgurops", "pyrodon"],
+	["tricerock", "pteravolt", "tidalyx", "verdalo"],
+	["sapshell", "nectaraptor", "ashenmaw", "gildodon"],
+	["fulgurops", "monsoodon", "archaoplume", "tricerock"],
+	["spinosurge", "velorix", "gildodon", "tidalyx"],
+]
+const TOWER_LINES := [
+	"Check the clock. Two minutes go fast up here.",
+	"I count the seconds between attacks. There goes one.",
+	"On the ridge we learn to keep a foot on solid rock.",
+	"My notes say you'll switch first. Prove me wrong.",
+	"Watch the floor when the air starts to crackle.",
+	"I've worn out three pairs of boots climbing this tower.",
+]
+
 var _selected_backup_indices: Array[int] = []
 var _active_round_context: Dictionary = {}
 var selected_battle_format: String = "singles_1v1" # "singles_1v1" | "doubles_2v2"
@@ -276,8 +295,10 @@ func start_tower_run(selected_indices: Array[int] = [], auto_save: bool = true, 
 	_install_normalized_tower_party()
 	active_tower_mode = "standard"
 	GameState.is_tower_run_active = true
-	GameState.tower_current_streak = 0
-	_sync_tower_run_telemetry("standard", true, 1, 0, 0, false, [7, 14, 21, 50])
+	# Each desk visit creates a new manager. Resume only a banked desk win.
+	var streak := int(GameState.tower_run.get("desk_streak", 0))
+	GameState.tower_current_streak = streak
+	_sync_tower_run_telemetry("standard", true, streak + 1, streak, 0, false, [7, 14, 21, 50])
 	GameState.tower_streak_changed.emit(GameState.tower_current_streak, GameState.tower_best_streak)
 	tower_run_started.emit(GameState.tower_current_streak)
 
@@ -295,6 +316,7 @@ func _install_normalized_tower_party() -> void:
 			continue
 		var copy: Dictionary = (GameState.tower_party_backup[idx] as Dictionary).duplicate(true)
 		copy["level"] = TOWER_LEVEL
+		copy["exp"] = 0
 		copy["status"] = ""
 		copy["move_cooldowns"] = {}
 		GameState._recalculate_member_stats(copy)
@@ -340,12 +362,15 @@ func prepare_next_round_context() -> Dictionary:
 
 	var roster: Array[Dictionary] = []
 	var item_pool: Array[String] = TOWER_ITEMS_TIER_2 if (is_boss or round_num >= 4) else TOWER_ITEMS_TIER_1
-	var sp_pool_size: int = 3 if (is_boss or round_num >= 3) else TOWER_SPECIES_POOL.size()
+	var trainer_index := (round_num - 1) % TOWER_TEAMS.size()
 
 	var opp_team_sz: int = 4 if selected_battle_format == "doubles_2v2" else TOWER_TEAM_SIZE
 	for slot in range(opp_team_sz):
-		var sp_idx: int = (round_num * 2 + slot) % sp_pool_size
-		var sp_id: String = TOWER_SPECIES_POOL[sp_idx]
+		var sp_id := TOWER_SPECIES_POOL[(round_num * 2 + slot) % TOWER_SPECIES_POOL.size()]
+		if is_boss:
+			sp_id = ["pyrodon", "tidalyx", "verdalo", "gildodon"][slot]
+		elif round_num >= 3:
+			sp_id = TOWER_TEAMS[trainer_index][slot]
 		var mon: Dictionary = GameState.create_creature(sp_id, TOWER_LEVEL)
 		mon["moves"] = GameState.get_default_moves_for_level(sp_id, TOWER_LEVEL)
 		mon["held_item"] = item_pool[(round_num + slot) % item_pool.size()]
@@ -373,6 +398,7 @@ func prepare_next_round_context() -> Dictionary:
 		"match_duration_sec": 90.0 if is_sudden_death else 120.0,
 		"trainer_id": "tower_round_%d" % round_num,
 		"trainer_name": trainer_label,
+		"opening_line": "Seven floors. Three old friends. One more test." if is_boss else TOWER_LINES[trainer_index],
 		"party_roster": roster,
 		"bp_reward": bp_reward,
 		"prize_money": 0,
@@ -384,7 +410,22 @@ func prepare_next_round_context() -> Dictionary:
 	return ctx
 
 
-func on_round_won(auto_save: bool = true) -> Dictionary:
+# The desk's manager is freed on scene change. Settle the actual round
+# through the same reward path as a continuous run, then restore the party.
+func settle_desk_round(context: Dictionary, won: bool) -> void:
+	if not is_run_active() or int(context.get("tower_round", 0)) != GameState.tower_current_streak + 1:
+		return
+	if not won:
+		end_tower_run("lost", false)
+		return
+	_active_round_context = context
+	on_round_won(false, true)
+	GameState.tower_run["desk_streak"] = GameState.tower_current_streak
+	GameState.tower_run["active"] = false
+	GameState.restore_tower_party_backup()
+
+
+func on_round_won(auto_save: bool = true, returning_to_desk: bool = false) -> Dictionary:
 	if not is_run_active():
 		return { "ok": false, "reason": "no_active_run" }
 
@@ -406,7 +447,10 @@ func on_round_won(auto_save: bool = true) -> Dictionary:
 
 	# Honor mode heal_between_floors_pct (Sudden Death = 0.0 -> ZERO between-floor heal!)
 	var heal_pct: float = float(mode_rules.get("heal_between_floors_pct", 0.0 if active_tower_mode == "sudden_death" else 1.0))
-	if heal_pct >= 0.99:
+	if returning_to_desk:
+		# The next registration makes a fresh team from the saved originals.
+		pass
+	elif heal_pct >= 0.99:
 		_install_normalized_tower_party()
 	elif heal_pct > 0.0:
 		for mon in GameState.party:

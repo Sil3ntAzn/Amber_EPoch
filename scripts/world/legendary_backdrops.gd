@@ -3,6 +3,9 @@ extends RefCounted
 
 # The same engraved disc sits under the encounter and the battle.
 const FLOOR_ART := {
+	"shadow_lugia": "altar_whirl_islands.png",
+	"shadow_ho_oh": "altar_bell_tower.png",
+	"primal_dialga": "altar_spear_pillar.png",
 	"rayquaza": "altar_sky_pillar.png",
 	"giratina": "altar_distortion_world.png",
 	"arceus": "altar_hall_of_origin.png",
@@ -138,6 +141,12 @@ const FLOOR_ART := {
 
 static func for_species(id: String, ultra_pending := false) -> Dictionary:
 	match id:
+		"shadow_lugia":
+			return { "file": "bg_whirl_islands.png", "tint": Color(0.78, 0.56, 1.12) }
+		"shadow_ho_oh":
+			return { "file": "bg_bell_tower.png", "tint": Color(1.08, 0.57, 0.73) }
+		"primal_dialga":
+			return { "file": "bg_spear_pillar.png", "tint": Color(1.14, 0.77, 0.53) }
 		"rayquaza":
 			return { "file": "bg_sky_pillar_summit.png", "tint": Color.WHITE }
 		"giratina":

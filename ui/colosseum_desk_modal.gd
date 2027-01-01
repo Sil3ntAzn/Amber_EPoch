@@ -125,7 +125,7 @@ func _build_ui() -> void:
 
 	if mode == "tower":
 		var plaque := Label.new()
-		plaque.text = "LEADERBOARD PLAQUE  |  BEST STREAK: %d   •   BP: %d   •   RELIC SHARDS: %d" % [best_streak, bp_val, shards_val]
+		plaque.text = "BEST STREAK %d    •    WINS %d    •    BP %d    •    SHARDS %d" % [best_streak, GameState.tower_total_wins, bp_val, shards_val]
 		plaque.add_theme_font_override("font", fnt)
 		plaque.add_theme_font_size_override("font_size", 5)
 		plaque.add_theme_color_override("font_color", Color("#FFBE3B"))
@@ -133,14 +133,14 @@ func _build_ui() -> void:
 
 		var rules := Label.new()
 		rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rules.text = "Climb endless scaled floors with auto-healed squads. Every 7th floor brings a Tower Tycoon boss awarding bonus BP, Relic Shards, and competitive Held Relics!"
+		rules.text = "Your first three partners enter at Lv. 50, or four for doubles. Register again after a win to climb. A loss resets your streak."
 		rules.add_theme_font_override("font", fnt)
 		rules.add_theme_font_size_override("font_size", 5)
 		rules.add_theme_color_override("font_color", Color("#E6DCC2"))
 		_bracket_box.add_child(rules)
 
 		var tiers := Label.new()
-		tiers.text = "MILESTONES:  Floor 7 (+20 BP)  •  Floor 14 (+35 BP & Relic)  •  Floor 21+ (Apex Tycoon)"
+		tiers.text = "Tower Tycoon every 7 floors   •   Bonus 12 BP and 5 Relic Shards on boss floors"
 		tiers.add_theme_font_override("font", fnt)
 		tiers.add_theme_font_size_override("font_size", 5)
 		tiers.add_theme_color_override("font_color", Color("#63E2FF"))
@@ -183,7 +183,7 @@ func _build_ui() -> void:
 
 	if mode == "tower":
 		var go_btn := Button.new()
-		go_btn.text = "ENTER BATTLE TOWER"
+		go_btn.text = "ENTER FLOOR %d" % (int(GameState.tower_run.get("desk_streak", 0)) + 1)
 		go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		MesozoicUIStyle.style_bronze_button(go_btn, tfnt, 6, true)
 		go_btn.pressed.connect(_on_start_tower)

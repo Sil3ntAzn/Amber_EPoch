@@ -8439,13 +8439,13 @@ func get_item_display_name(item_id: String) -> String:
 	return key.replace("_", " ").capitalize()
 
 
-func add_item(item_id: String, qty: int = 1, auto_save: bool = false) -> int:
+func add_item(item_id: String, qty: int = 1, auto_save: bool = false, show_banner: bool = true) -> int:
 	var key := item_id.strip_edges().to_lower()
 	var add_q := maxi(0, qty)
 	if key.is_empty() or add_q <= 0:
 		return 0
 	bag[key] = int(bag.get(key, 0)) + add_q
-	if _should_show_item_obtained_banner():
+	if show_banner and _should_show_item_obtained_banner():
 		HUDToastManager.show_item_obtained(key, add_q, "obtained", true)
 	if auto_save:
 		save_game()
@@ -16877,7 +16877,12 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			if not opp_id.is_empty():
 				mark_dojo_opponent_defeated(opp_id, false)
 		var sim_bp := int(battle_context.get("bp_reward", 0))
-		if did_win and sim_bp > 0:
+		var desk_round: bool = bool(battle_context.get("is_battle_tower", false)) and battle_context.has("tower_round") and battle_context.get("tower_mode", "") == "standard"
+		if desk_round:
+			var tower := BattleTowerManager.new()
+			tower.settle_desk_round(battle_context, did_win)
+			tower.free()
+		elif did_win and sim_bp > 0:
 			add_battle_points(sim_bp, false)
 		if bool(battle_context.get("is_battle_factory", false)):
 			pending_rental_exchange.clear()
@@ -16898,7 +16903,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		process_post_battle_pokerus()
 		_extinction_pending_fallen.clear()
 		battle_completed_detail.emit(clean_outcome, battle_context)
-		if auto_save and did_win and TrainerSettings.auto_save_enabled:
+		if auto_save and (did_win or desk_round) and TrainerSettings.auto_save_enabled:
 			save_game()
 		return
 
@@ -17954,7 +17959,38 @@ func record_preserve_fossil(fossil_item_id: String) -> void:
 		preserve_fossils_summary.append(key)
 
 
-func roll_preserve_encounter(force_shiny: bool = false) -> Dictionary:
+# The south clearing retains the gatehouse starter survey. Once the
+# league opens the outer ranges, each patch has its own local population.
+const PRESERVE_RANGES := {
+	"Triassic": [
+		["ankylith", "trilobug", "velorix", "ashenmaw"],
+		["microrapt", "amberglow", "nectaraptor", "finnyx"],
+	],
+	"Jurassic": [
+		["pteravolt", "archaoplume", "cycadwing", "tricerock"],
+		["sapshell", "resinmaw", "monsoodon", "tidalyx"],
+	],
+	"Cretaceous": [
+		["cryodon", "gildodon"],
+		["spinosurge", "fulgurops"],
+	],
+}
+
+
+func get_preserve_range_pool(patch_index: int) -> Array:
+	if not is_prime_sovereign or patch_index < 0 or patch_index > 1 or not PRESERVE_RANGES.has(preserve_active_era):
+		return []
+	var local_species: Array = PRESERVE_RANGES[preserve_active_era][patch_index]
+	# Avoid another sighting of the same individual until the herd cycles.
+	var remaining := local_species.duplicate()
+	for record in preserve_caught_summary:
+		remaining.erase(record.species_id)
+		if remaining.is_empty():
+			remaining = local_species.duplicate()
+	return remaining
+
+
+func roll_preserve_encounter(force_shiny: bool = false, patch_index: int = -1) -> Dictionary:
 	var cap: int = get_current_level_cap()
 	var min_lv: int = clampi(maxi(8, cap - 10), 5, MAX_LEVEL - 4)
 	var max_lv: int = clampi(maxi(min_lv + 2, cap - 2), min_lv, MAX_LEVEL)
@@ -17988,6 +18024,12 @@ func roll_preserve_encounter(force_shiny: bool = false) -> Dictionary:
 		pool.append({ "species_id": "tidalyx", "weight": 28, "rarity": 0.70 })
 	elif weather_boost == "sandstorm":
 		pool.append({ "species_id": "verdalo", "weight": 28, "rarity": 0.70 })
+
+	var local_species := get_preserve_range_pool(patch_index)
+	if not local_species.is_empty():
+		pool.clear()
+		for species in local_species:
+			pool.append({"species_id": species, "weight": 1, "rarity": 0.65})
 
 	var total_w: int = 0
 	for item in pool:

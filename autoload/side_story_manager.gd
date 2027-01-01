@@ -378,7 +378,8 @@ func trigger_fractured_sky_opening(auto_save: bool = false, pin_banner: bool = f
 			var orb_block: Dictionary = def.get("opening_orb_reward", {}) as Dictionary
 			var item_id := str(orb_block.get("item_id", "beast_orb"))
 			var qty := maxi(1, int(orb_block.get("qty", 5)))
-			GameState.add_item(item_id, qty, false)
+			# The professor hands them over in the dialogue at the bottom of the screen.
+			GameState.add_item(item_id, qty, false, false)
 			GameState.side_story_meta["observatory_opening_orbs_granted"] = true
 			granted_orbs = qty
 		if cur == 0:

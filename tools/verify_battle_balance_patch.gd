@@ -230,6 +230,46 @@ func _run_all() -> void:
 	)
 	bag_cap.queue_free()
 
+	var stock := {"great_ball": 11, "great_orb": 3, "amber_orb": 5, "potion": 2}
+	_chk(PokeBallDatabase.owned_quantity(stock, "great_ball") == 14 and
+		PokeBallDatabase.owned_quantity(stock, "great_orb") == 14 and
+		PokeBallDatabase.owned_quantity(stock, "amber_orb") == 5 and
+		PokeBallDatabase.owned_quantity(stock, "potion") == 2, "Shop combines ball aliases without mixing medicine")
+
+	# Reuse a slot just as a party switch does, including the case where the
+	# ArenaBattler node is reused with new stats. Incoming shots still travel.
+	eng.setup_match(p_b, e_b, 240.0)
+	p_f = eng.get_focused_player_fighter()
+	e_f = eng.get_targeted_enemy_fighter()
+	p_f.windup_move = mv_proj
+	eng._execute_windup_release(p_f)
+	e_f.windup_move = mv_proj
+	eng._execute_windup_release(e_f)
+	_chk(eng.active_attacks.size() == 2, "Both fighters launched their moves")
+	p_f.bind_battler(p_b, 1, 0)
+	eng._step_attacks(0.001)
+	_chk(eng.active_attacks.size() == 1 and eng.active_attacks[0]["attacker"] == e_f,
+		"A switch cancels only the departing fighter's projectile")
+	e_f.bind_battler(e_b, -1, 1)
+	eng._step_attacks(0.001)
+	_chk(eng.active_attacks.is_empty(), "Opponent replacements also discard outgoing projectiles")
+
+	# A tall fighter at Basil's far rail used to disappear under the HP bars.
+	var cam := BattleCamera.new()
+	add_child(cam)
+	var pair: Array[BattleFighterNode] = [p_f, e_f]
+	var height := cam.get_viewport().get_visible_rect().size.y
+	for rail in [-7.0, 7.0]:
+		p_f.arena_pos_xz = Vector2(9.8, rail)
+		e_f.arena_pos_xz = Vector2(10.0, rail + 0.2)
+		cam.update_tracking(0.0, pair)
+		var top := cam.unproject_position(Vector3(9.8, 2.8, rail)).y / height
+		var foot := cam.unproject_position(Vector3(9.8, 0.0, rail)).y / height
+		_chk(p_f.is_alive() and top >= 0.21 and foot <= 0.74, "Side camera clears the HUD at rail %d" % rail,
+			"top=%.3f foot=%.3f" % [top, foot])
+	cam.queue_free()
+	_check_tower_desk()
+
 	print("==========================================================================")
 	print("BATTLE BALANCE PATCH VERIFICATION: %d passed | %d failed" % [_passed, _failed])
 	print("==========================================================================")
@@ -255,3 +295,33 @@ func _make_battler(
 	b.pb_ranked_rules_enabled = true
 	add_child(b)
 	return b
+
+
+# Recreate the desk for every floor, as the live scene transition does.
+func _check_tower_desk() -> void:
+	GameState.reset_new_game()
+	for species in ["gildodon", "microrapt", "velorix", "frillfern"]:
+		GameState.party.append(GameState.create_creature(species, 83))
+	GameState.party[0]["exp"] = 5000
+	var start_bp: int = GameState.battle_points
+	var expected_bp: int = start_bp
+	var restored := true
+	var floor_ok := true
+	for floor_num in range(1, 12):
+		var desk := BattleTowerManager.new()
+		desk.start_tower_run([], false)
+		var ctx := desk.prepare_next_round_context()
+		desk.free()
+		floor_ok = floor_ok and int(ctx.tower_round) == floor_num and bool(ctx.is_tower_boss) == (floor_num == 7)
+		floor_ok = floor_ok and GameState.party[0].level == 50 and GameState.party[0].exp == 0
+		var won := floor_num < 11
+		if won:
+			expected_bp += int(ctx.bp_reward)
+		GameState.resolve_battle_exit("win" if won else "loss", ctx, false)
+		restored = restored and GameState.party.size() == 4 and GameState.party[0].level == 83 and GameState.party[0].exp == 5000
+	_chk(floor_ok and restored, "Tower desk resumes next floor, preserves original team and resets temporary XP")
+	_chk(GameState.battle_points == expected_bp, "Tower BP credited exactly once per win")
+	_chk(GameState.tower_best_streak == 10 and GameState.tower_current_streak == 0 and GameState.tower_total_wins == 10,
+		"Tower loss resets the current streak but keeps total wins and personal best")
+	_chk(int(GameState.get_research_milestone_progress("bounty_tower_10_wins").get("current", -1)) == 10,
+		"Tower wins update the research board")

@@ -558,7 +558,7 @@ func _populate_buy_list(trials: int) -> void:
 		var unit_price: int = int(entry["price"])
 		var req: int = int(entry["min_trials"])
 		var unlocked: bool = trials >= req
-		var owned: int = int(GameState.bag.get(item_id, 0))
+		var owned: int = PokeBallDatabase.owned_quantity(GameState.bag, item_id)
 		var eff_qty: int = buy_qty
 		var total_cost: int = unit_price * eff_qty
 
@@ -949,7 +949,7 @@ func _open_qty_modal(modal_mode: String, item_id: String, disp_name: String, uni
 		"item_id": item_id,
 		"item_name": disp_name,
 		"unit_price": unit_price,
-		"owned": int(GameState.bag.get(item_id, 0)),
+		"owned": PokeBallDatabase.owned_quantity(GameState.bag, item_id),
 		"pixel_font": pixel_font,
 		"on_confirm": on_ok,
 	})

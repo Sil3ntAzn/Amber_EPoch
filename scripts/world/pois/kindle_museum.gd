@@ -86,6 +86,7 @@ var _gallery_hud_pips: Array[TextureRect] = []
 var _flame_t: float = 0.0
 
 var _exhibit_mounts: Array[Node3D] = []
+var _mount_fades: Dictionary = {}
 var _critter_nodes: Array[Sprite3D] = []
 var prof_ginkgo_sprite: Sprite3D = null
 
@@ -269,6 +270,19 @@ func _build_landmark_geometry() -> void:
 
 	# 9. East Wing Arceus Plates Exhibit & Ancient Lore Superboss Volo
 	_build_arceus_plates_exhibit_and_volo(dark_basalt, bronze_mat)
+	_exhibit_mounts.append(antiquarian_npc)
+	_exhibit_mounts.append(arceus_plates_exhibit)
+	# Each display keeps its own finish. Never mutate the opaque originals,
+	# which are also used by the room and the other exhibits.
+	for mount in _exhibit_mounts:
+		for part in mount.get_children():
+			if part is MeshInstance3D and part.material_override is StandardMaterial3D:
+				var mat: StandardMaterial3D = part.material_override
+				if not _mount_fades.has(mat):
+					var ghost := mat.duplicate() as StandardMaterial3D
+					ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					ghost.albedo_color.a *= 0.16
+					_mount_fades[mat] = ghost
 
 	# 10. Crisp Floating 3D [E] Proximity Interact Indicator
 	_e_keycap_3d = HD2DEnvironment.make_floating_e_keycap_indicator()
@@ -1186,6 +1200,24 @@ func _exit_museum_to_overworld() -> void:
 	return_to_overworld_zone("res://scenes/overworld/amberlink_hub.tscn")
 
 
+func _update_exhibit_visibility() -> void:
+	# Even an empty plinth can hide the player in the narrow side aisles.
+	for mount in _exhibit_mounts:
+		var offset := mount.position - player_sprite.position
+		var behind := offset.z > 0.0 and offset.z < 2.45 and absf(offset.x) < 1.12
+		if behind == bool(mount.get_meta("faded", false)):
+			continue
+		mount.set_meta("faded", behind)
+		for part in mount.get_children():
+			if part is Sprite3D:
+				part.visible = not behind
+			elif part is MeshInstance3D:
+				var mat: Material = part.material_override
+				var replacement: Material = _mount_fades.get(mat) if behind else _mount_fades.find_key(mat)
+				if replacement:
+					part.material_override = replacement
+
+
 func _on_landmark_process(delta: float) -> void:
 	if _entry_exit_grace_t > 0.0:
 		_entry_exit_grace_t = maxf(0.0, _entry_exit_grace_t - delta)
@@ -1202,6 +1234,7 @@ func _on_landmark_process(delta: float) -> void:
 		player_sprite.frame_coords = Vector2i(0, _player_facing_row)
 
 	if is_instance_valid(camera) and is_instance_valid(player_sprite):
+		_update_exhibit_visibility()
 		var target_cam := Vector3(
 			clampf(player_sprite.position.x * 0.42, -2.4, 2.4),
 			_camera_base_pos.y,

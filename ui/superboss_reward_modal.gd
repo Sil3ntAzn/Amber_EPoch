@@ -26,7 +26,8 @@ var last_fanfare_cue: String = ""
 
 
 func _init() -> void:
-	layer = 92
+	# Item notices use layer 96 and otherwise cover the claim button.
+	layer = 97
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 

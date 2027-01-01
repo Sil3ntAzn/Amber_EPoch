@@ -1031,8 +1031,8 @@
       "era": "Jurassic",
       "flag": "act2_admin_korr_base_defeated",
       "location_id": "sparkcrag",
-      "title": "Hidden Base Beneath Galvona Trading Post",
-      "summary": "Infiltrate the Preservation Society's secret bunker under Galvona Trading Post and defeat Foreman Angus.",
+      "title": "The Missing Crates",
+      "summary": "Follow the Trading Post shipments east from Galvona and stop Foreman Angus at the Storm-Glass Caverns.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1343,7 +1343,7 @@
       "town_id": "sparkcrag",
       "title": "Missing Trading Post Crates",
       "giver": "Market Chief Korin",
-      "summary": "Investigate the rumors beneath Galvona Trading Post and clear the Preservation Society's Hidden Base.",
+      "summary": "Trace the missing crates to the Storm-Glass Caverns east of Galvona City. Shut down Foreman Angus’s drill.",
       "objective_type": "story_flag",
       "required_flag": "act2_admin_korr_base_defeated",
       "target_count": 1,

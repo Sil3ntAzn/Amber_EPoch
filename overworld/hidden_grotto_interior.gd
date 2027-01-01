@@ -251,7 +251,8 @@ func _refresh_ambient_note() -> void:
 	var st := str(current_grotto_state.get("status", "empty"))
 	match st:
 		"creature":
-			_ambient_note_lbl.text = str(Hollow.plan(resolved_grotto_id).clue)
+			var level := clampi(int(current_grotto_state.get("level", 18)), 1, GameState.MAX_LEVEL)
+			_ambient_note_lbl.text = "Lv.%d   %s" % [level, Hollow.plan(resolved_grotto_id).clue]
 		"visible_item":
 			_ambient_note_lbl.text = "Follow the tracks to the glowing cache."
 		"hidden_item":

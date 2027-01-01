@@ -30,10 +30,17 @@ func _ready() -> void:
 		raid_stage = int(QuestManager.get_poi_flag("fuse_crucible_raid_stage", 0))
 		if raid_stage == 2 and GameState != null and bool(GameState.get_flag("fuse_crucible_stage2_cleared", false)) and not bool(QuestManager.get_poi_flag("fuse_crucible_cleared", false)):
 			complete_crucible_raid()
-			show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", "The Ancient Spark Core is safe thanks to you and Rory! Head north to Galvona Caverns to cut off the Society's excavation rig.")
+			_show_core_secured()
 		elif raid_stage == 0 and not QuestManager.is_quest_completed("msq_act1_fuse_crucible"):
 			QuestManager.start_quest("msq_act1_fuse_crucible", false)
 	_refresh_crucible_hint_bar()
+
+
+func _show_core_secured() -> void:
+	var clue := "The core is safe. Follow the road east out of Galvona City. That drill in the Storm-Glass Caverns is still running."
+	if QuestManager != null and QuestManager.is_quest_completed("msq_act1_sparkcrag_caverns"):
+		clue = "No tremor from the caverns. No whine from the core. I'd forgotten I could hear the clock in here."
+	show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", clue)
 
 
 func _refresh_crucible_hint_bar() -> void:
@@ -196,11 +203,10 @@ func trigger_talon_raid_stage_1(do_scene_change: bool = false) -> Dictionary:
 			QuestManager.set_poi_flag("fuse_crucible_raid_stage", 1)
 			QuestManager.set_quest_progress("msq_act1_fuse_crucible", 1, 1, true)
 	var rname: String = GameState.get_rival_name() if GameState != null else "Rory"
-	show_bronze_dialogue(
-		"RIVAL %s" % rname.to_upper(),
-		"[TEAM-UP STAGE 1 / 2]",
-		"Society raiders are after Prof. von Valencius's Ancient Spark Core! Back me up—let's drop these grunts together!"
-	)
+	var line := "They're after the professor's Spark Core. Take the one by the door. I'll keep the other off the generator."
+	if QuestManager != null and QuestManager.is_quest_completed("msq_syndicate_hq_tower"):
+		line = "You beat Briggs upstairs and his crew sneaks into our lab through a window. You take the door. I'll take the window."
+	show_bronze_dialogue("RIVAL %s" % rname.to_upper(), "[TEAM-UP STAGE 1 / 2]", line)
 	var bctx := {
 		"mode": "trainer",
 		"is_doubles": true,
@@ -307,7 +313,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			trigger_fusion_anomaly_stage_2(live_sc)
 		elif raid_stage == 2:
 			complete_crucible_raid()
-			show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", "The Ancient Spark Core is safe thanks to you and Rory! Head north to Galvona Caverns to cut off the Society's excavation rig.")
+			_show_core_secured()
 		else:
 			show_bronze_dialogue("ANCIENT SPARK CORE", "[RESONANCE NOMINAL]", "Twin paleo-tech rings orbit the Ancient Spark Core in warm, steady harmony.")
 		return

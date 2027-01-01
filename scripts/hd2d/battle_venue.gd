@@ -51,6 +51,10 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 	var trail := str(ctx.get("domain_trail", ""))
 	if Trail.PATHS.has(trail):
 		var site := "domain_" + str(ctx.get("canon_domain_species", ""))
+		if site == "domain_shadow_lugia":
+			return [site, "waterfront_shoreline", "NIGHT_ECLIPSE"]
+		if site == "domain_primal_dialga":
+			return [site, "epoch_observatory", "EVENING_STORM"]
 		if ctx.get("is_ultra_necrozma_boss", false):
 			return ["ultra_megalo", "epoch_observatory", "NIGHT_ECLIPSE"]
 		match trail:

@@ -340,6 +340,23 @@ func get_current_act() -> int:
 	return 1
 
 
+# Pre-landmark saves recorded the corresponding Syndicate cutscene.
+# Current saves can finish the actual job before that scene plays.
+func _has_story_event(flag: String) -> bool:
+	if GameState == null or flag.is_empty():
+		return false
+	if bool(GameState.get_flag(flag, false)):
+		return true
+	match flag:
+		"act2_admin_korr_base_defeated":
+			return GameState.completed_quests.has("msq_act1_sparkcrag_caverns")
+		"act2_fuse_crucible_cleared":
+			return GameState.completed_quests.has("msq_act1_fuse_crucible")
+		"act3_worldhearth_stabilized":
+			return bool(GameState.get_flag("act3_caldera_cleared", false))
+	return false
+
+
 func get_story_beats(act_filter: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for bd_v in raw_data.get("story_beats", []):
@@ -348,7 +365,7 @@ func get_story_beats(act_filter: int = 0) -> Array[Dictionary]:
 			if act_filter <= 0 or int(bd.get("act", 0)) == act_filter:
 				var copy := bd.duplicate(true)
 				var fl := str(copy.get("flag", ""))
-				copy["completed"] = (GameState != null and bool(GameState.get_flag(fl, false)))
+				copy["completed"] = _has_story_event(fl)
 				out.append(copy)
 	return out
 
@@ -523,7 +540,7 @@ func compute_town_quest_progress(quest_def: Dictionary) -> Dictionary:
 					current = target
 			_:
 				var req_fl := str(quest_def.get("required_flag", ""))
-				var req_ok := not req_fl.is_empty() and bool(GameState.get_flag(req_fl, false))
+				var req_ok := _has_story_event(req_fl)
 				if not req_ok and req_fl == "own_paleo_bike":
 					req_ok = GameState.has_bicycle()
 				elif not req_ok and req_fl == "act3_apex_cup_champion":

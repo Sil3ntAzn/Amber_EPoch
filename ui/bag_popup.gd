@@ -1253,12 +1253,12 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"name": "Infinite Splicers",
 					"qty": 1, "qty_str": "∞",
 					"category": "FUSION GEAR", "kind": "fusion_splicer", "price": 0, "effect_short": "UNLIMITED FUSE",
-					"desc": "Masterwork Infinite Resonance Splicers! Fuse, unfuse, or swap sprites for ANY two party creatures directly from your Bag!",
+					"desc": "Fuse partners without using up splicers. To separate them, select the fusion in Party and choose Split Fusion.",
 					"tint": Color("#62EEFF"), "can_use": true, "can_give": false, "can_register": false,
 				})
 			for sp_entry in [
-				{ "id": "dna_splicer", "name": "DNA Splicer", "eff": "FUSE / SPLIT", "desc": "Fuses two party creatures into an Infinite Fusion hybrid (or separates a fusion) via the Fuse Crucible anywhere!", "tint": Color("#FFB84D") },
-				{ "id": "amber_splicer", "name": "Amber Splicer", "eff": "FUSE / SPLIT", "desc": "Prehistoric amber DNA Splicer. Opens the Fuse Crucible from your Bag to fuse or separate creatures!", "tint": Color("#FFB84D") },
+				{ "id": "dna_splicer", "name": "DNA Splicer", "eff": "FUSE / SPLIT", "desc": "Fuse two partners in the Fuse Crucible. To separate them, select the fusion in Party and choose Split Fusion.", "tint": Color("#FFB84D") },
+				{ "id": "amber_splicer", "name": "Amber Splicer", "eff": "FUSE / SPLIT", "desc": "Fuse two partners with prehistoric amber. To separate them, select the fusion in Party and choose Split Fusion.", "tint": Color("#FFB84D") },
 				{ "id": "prime_splicer", "name": "Super Splicer", "eff": "HIGH-LV FUSE", "desc": "Upgraded DNA Splicer! Opens the Fuse Crucible and preserves the higher parent level when fusing!", "tint": Color("#62EEFF") },
 				{ "id": "helix_reverser", "name": "DNA Reverser", "eff": "SWAP HALVES", "desc": "Swaps a fused creature's Head & Body halves (reversing typing, stats, and custom fusion sprite)!", "tint": Color("#E096FF") },
 				{ "id": "amber_reverser", "name": "Amber Reverser", "eff": "SWAP HALVES", "desc": "Swaps a fused creature's Head & Body halves!", "tint": Color("#E096FF") },

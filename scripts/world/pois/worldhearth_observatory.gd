@@ -74,10 +74,8 @@ func _ready() -> void:
 		meteorite_shards_collected = int(QuestManager.get_poi_flag("observatory_meteorite_shards", 0))
 		cosmic_unlocked = bool(QuestManager.get_poi_flag("observatory_cosmic_unlocked", false))
 		_refresh_shard_visuals()
-	if auto_trigger_roamer_cutscene:
-		call_deferred("_try_auto_roamer_cutscene")
-	if auto_trigger_fractured_sky:
-		call_deferred("_try_auto_fractured_sky_opening")
+	if auto_trigger_roamer_cutscene or auto_trigger_fractured_sky:
+		call_deferred("_play_arrival_scenes")
 	refresh_fractured_sky_visuals()
 	_refresh_observatory_hint_bar()
 
@@ -87,6 +85,15 @@ func _refresh_observatory_hint_bar() -> void:
 	var rift_txt := "[R] SUMMIT GUZZLORD" if (fs_step == 2 or fs_step == 3) else "[R] ULTRA RIFT"
 	var astro_txt := "[A] JIRACHI ALTAR" if cosmic_unlocked else ("[A] SHARD (%d/3)" % meteorite_shards_collected if meteoroid_locked else "[A] ASTROLABE")
 	add_action_hint_bar("[E] METEORITE PEDESTAL  ·  %s  ·  %s  ·  [ESC] EXIT" % [astro_txt, rift_txt])
+
+
+func _play_arrival_scenes() -> void:
+	# Two separate first visits can coincide after the credits. Let the
+	# lunar scene release input before putting up the professor's dialogue.
+	if auto_trigger_roamer_cutscene:
+		await _try_auto_roamer_cutscene()
+	if is_inside_tree() and auto_trigger_fractured_sky:
+		await _try_auto_fractured_sky_opening()
 
 
 func _try_auto_fractured_sky_opening() -> void:
@@ -104,6 +111,13 @@ func _try_auto_fractured_sky_opening() -> void:
 		_refresh_observatory_hint_bar()
 		return
 	if SideStoryManager.can_trigger_fractured_sky_opening():
+		var story := SideStoryManager.get_story_def(SideStoryManager.STORY_FRACTURED_SKY)
+		var lines: Array = story.get("dialogues", {}).get("opening_ginkgo", [])
+		if DisplayServer.get_name() != "headless":
+			for line: Dictionary in lines.slice(0, maxi(0, lines.size() - 1)):
+				var portrait := SideStoryManager.get_portrait_texture(SideStoryManager.STORY_FRACTURED_SKY, "ginkgo")
+				show_bronze_dialogue(line.speaker, line.title_tag, line.text, portrait)
+				await landmark_dialogue_closed
 		play_fractured_sky_opening_cutscene(false, false)
 
 
@@ -665,8 +679,8 @@ func play_fractured_sky_opening_cutscene(instant_showcase: bool = false, do_scen
 	var show_line: Dictionary = (dlgs[dlgs.size() - 1] as Dictionary) if not dlgs.is_empty() else {}
 	show_bronze_dialogue(
 		str(show_line.get("speaker", "PROF. VON VALENCIUS")),
-		str(show_line.get("title_tag", "ULTRA RIFT ALERT · +5 BEAST ORBS")),
-		str(show_line.get("text", "A violet-gold skylight rift just opened—Nihilego is descending! Take these 5 Beast Orbs!")),
+		str(show_line.get("title_tag", "ULTRA RIFT ALERT · +5 BEAST BALLS")),
+		str(show_line.get("text", "A violet-gold skylight rift just opened—Nihilego is descending! Take these five Beast Balls. Press [R] to enter the rift.")),
 		ginkgo_portrait
 	)
 	refresh_ultra_rift_visibility()
