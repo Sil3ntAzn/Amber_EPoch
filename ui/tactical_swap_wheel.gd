@@ -513,8 +513,8 @@ func _populate_partner_card(slot_btn: Button, mon: Dictionary, idx: int) -> void
 		ArenaBattler.StatusCondition.PARALYSIS: st = "PAR"
 		ArenaBattler.StatusCondition.SLEEP: st = "SLP"
 		ArenaBattler.StatusCondition.FREEZE: st = "FRZ"
-	var is_active := _is_party_index_active(idx)
 	var is_fainted := (hp_v <= 0)
+	var is_active := not is_fainted and _is_party_index_active(idx)
 	var matchup := evaluate_party_matchup(mon, _enemy_battler)
 
 	var raw_types: Array = mon.get("types", ["Normal"]) as Array

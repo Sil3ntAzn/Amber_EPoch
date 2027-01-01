@@ -366,7 +366,10 @@ func place_side_mode_banner(below_y: float) -> float:
 	if not is_instance_valid(_side_mode_panel) or not _side_mode_panel.visible:
 		return below_y
 	var top := ceilf(maxf(30.0, below_y + 1.5))
-	var height := maxf(10.0, _side_mode_panel.get_combined_minimum_size().y)
+	var size := _side_mode_panel.get_combined_minimum_size()
+	var height := maxf(10.0, size.y)
+	# A long trainer name can push the centered send-out notice into the streak.
+	top = ceilf(get_center_banner_clearance(Rect2(_side_mode_host.offset_left, top, size.x, height)))
 	_side_mode_host.offset_top = top
 	_side_mode_host.offset_bottom = top + height
 	return top + height
@@ -2534,35 +2537,25 @@ func _update_stage_pills(is_player: bool, stages: Dictionary) -> void:
 
 
 func _build_field_status_strip() -> void:
-	# Side Entry Hazard Strips only (Weather & Terrain now live cleanly inside the Unified Center Medallion!)
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_right", 56)
-	margin.add_theme_constant_override("margin_top", 29)
-	add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 6)
-	margin.add_child(row)
-
-	# Left: Player-side entry hazards
 	_player_hazards_box = HBoxContainer.new()
-	_player_hazards_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_player_hazards_box.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_player_hazards_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_player_hazards_box.add_theme_constant_override("separation", 4)
-	row.add_child(_player_hazards_box)
-
-	# Right: Enemy-side entry hazards
 	_enemy_hazards_box = HBoxContainer.new()
-	_enemy_hazards_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_enemy_hazards_box.alignment = BoxContainer.ALIGNMENT_END
-	_enemy_hazards_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_enemy_hazards_box.add_theme_constant_override("separation", 4)
-	row.add_child(_enemy_hazards_box)
+	for box in [_player_hazards_box, _enemy_hazards_box]:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_theme_constant_override("separation", 2)
+		_root.add_child(box)
+
+
+func place_hazard_badges(player_side: bool, below_y: float) -> float:
+	var box := _player_hazards_box if player_side else _enemy_hazards_box
+	if not is_instance_valid(box) or box.get_child_count() == 0:
+		return below_y
+	# Let each side grow independently of the other side's stats and controls.
+	var extent := box.get_combined_minimum_size()
+	var x := 10.0 if player_side else 374.0 - extent.x
+	var y := maxf(29.0, ceilf(below_y + 2.0))
+	box.size = extent
+	box.position = Vector2(x, ceilf(get_center_banner_clearance(Rect2(Vector2(x, y), extent))))
+	return box.position.y + extent.y
 
 
 func _make_weather_tray_style(border_col: Color) -> StyleBoxFlat:
@@ -2765,6 +2758,7 @@ func _on_hazards_changed(side: String, hazards: Dictionary) -> void:
 
 	if bool(hazards.get("sticky_web", false)):
 		container.add_child(_make_hazard_badge("🕸 WEB", Color(0.78, 0.96, 0.54)))
+	place_hazard_badges(side == "player", 27.0)
 
 
 func _make_hazard_badge(text: String, accent: Color) -> PanelContainer:
@@ -2774,7 +2768,7 @@ func _make_hazard_badge(text: String, accent: Color) -> PanelContainer:
 
 	var lbl := Label.new()
 	lbl.text = text
-	_style_hud_label(lbl, 7, accent)
+	_style_hud_label(lbl, 5, accent)
 	panel.add_child(lbl)
 	return panel
 

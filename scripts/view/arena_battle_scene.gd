@@ -367,6 +367,7 @@ const ENEMY_TRAINER_FLAVOR_CALLOUTS: PackedStringArray = [
 	"Don't let up!",
 ]
 var _move_banner_rects: Array[Rect2] = [Rect2(), Rect2()]
+var _trainer_callout_rects: Array[Rect2] = [Rect2(), Rect2()]
 var _floating_popups: Array[Dictionary] = []    # Bold pixel-outlined floating damage, heal & angled effectiveness popups
 var _ko_stamps: Array[Dictionary] = []          # PB Ranked dramatic comic "K.O.!" stamps
 var _ball_release_particles: Array[Dictionary] = [] # Ball-matched send-out burst VFX
@@ -4272,6 +4273,7 @@ func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_
 	_floating_popups.clear()
 	_ko_stamps.clear()
 	_move_banners = [{}, {}]
+	_trainer_callouts = [{}, {}]
 	var telem_sum := get_match_telemetry_summary()
 	if is_instance_valid(battle_hud):
 		battle_hud.hide_bottom_bar_for_catch_celebration(0.18 if DisplayServer.get_name() != "headless" else 0.0)
@@ -4288,6 +4290,10 @@ func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_
 		if _battle_context.has("tower_venue") and _battle_exit_outcome == "win":
 			chips.append("+%d BP" % int(_battle_context.bp_reward))
 			chips.append("+%d RELIC SHARDS" % int(_battle_context.shard_reward))
+		if _battle_context.has("tower_venue") and _battle_exit_outcome in ["win", "defeat"]:
+			var rating := int(GameState.tower_run.get("ranked_rating", BattleTowerManager.DEFAULT_RANKED_RATING))
+			var change := BattleTowerManager.ranked_delta(rating, _battle_exit_outcome == "win", telem_sum, bool(_battle_context.is_tower_boss))
+			chips.append(("%+d RP" if change != 0 else "%d RP") % change)
 		_victory_rewards_label.text = "  •  ".join(chips)
 	if is_instance_valid(_victory_telemetry_bar) and is_instance_valid(_victory_telemetry_label):
 		var show_t := int(telem_sum.get("total_damage", 0)) > 0 or int(telem_sum.get("parries_landed", 0)) > 0 or int(telem_sum.get("tag_ins", 0)) > 0
@@ -4556,8 +4562,12 @@ func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
 		if is_instance_valid(_switch_pause_banner):
 			_switch_pause_banner.visible = false
 		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
+		# The paused wheel gives the selection prompt. Do not freeze a second
+		# message and stale move cards over the stats while it is open.
+		_move_banners = [{}, {}]
+		_trainer_callouts = [{}, {}]
+		enqueue_battle_toast("")
 		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler, true)
-		_announce_switch("%s fainted! Choose your next partner!" % prev_name)
 		return
 
 	var next_idx: int = alive_bench_indices[0] if not alive_bench_indices.is_empty() else _find_first_alive_party_index()
@@ -9096,6 +9106,23 @@ func fade_out_encounter_banner(duration_sec: float = 0.20) -> void:
 	_toast_fade_tween = tw
 
 
+# The centered toast shrinks to the label's minimum size. Explicit line
+# breaks let it measure the full height before the first visible frame.
+static func _wrap_tower_notice(text: String, font: Font, width: float) -> String:
+	var lines := PackedStringArray()
+	for paragraph in text.split("\n"):
+		var line := ""
+		for word in paragraph.split(" ", false):
+			var candidate := word if line.is_empty() else line + " " + word
+			if not line.is_empty() and font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x > width:
+				lines.append(line)
+				line = word
+			else:
+				line = candidate
+		lines.append(line)
+	return "\n".join(lines)
+
+
 func _show_toast_entry(entry: Dictionary) -> void:
 	if not is_instance_valid(_toast_panel) or not is_instance_valid(_log_label):
 		return
@@ -9117,10 +9144,15 @@ func _show_toast_entry(entry: Dictionary) -> void:
 	_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_card_9slice(bg_c, bd_c, 8, 3, 2, false))
 	_log_label.add_theme_color_override("font_color", fg_c)
 	var f := BattleHUD.get_display_font()
-	var max_lbl_w := 340.0
+	# On the 384-wide arena keep Tower announcements in the gap between
+	# the left defense meter and the right utility buttons, including frame padding.
+	var compact := _battle_context.has("tower_venue") and not is_turn_based_mode()
+	var max_lbl_w := 112.0 if compact else 340.0
+	if compact and f != null:
+		txt = _wrap_tower_notice(txt, f, max_lbl_w)
 	var measured := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x if f != null else float(txt.length()) * 5.2
 	_log_label.custom_minimum_size = Vector2(minf(ceilf(measured) + 8.0, max_lbl_w), 0.0)
-	_log_label.clip_text = measured > max_lbl_w
+	_log_label.clip_text = not compact and measured > max_lbl_w
 	_log_label.text = txt
 	_toast_panel.visible = true
 	_toast_panel.modulate.a = 1.0
@@ -9408,6 +9440,12 @@ func _draw_hd2d_hud_overlay() -> void:
 	if not _battle_over and is_instance_valid(pb_engine):
 		_draw_player_defense_tempo_strip_on(c, hd_font)
 	if is_instance_valid(battle_hud):
+		if is_instance_valid(_switch_pause_banner) and _switch_pause_banner.visible:
+			var switch_host := _switch_pause_banner.get_parent() as CenterContainer
+			var desired_top := maxf(62.0, get_toast_global_rect().end.y + 1.0)
+			switch_host.position.y = desired_top
+		_player_stat_strip_bottom_y = battle_hud.place_hazard_badges(true, _player_stat_strip_bottom_y)
+		_enemy_stat_strip_bottom_y = battle_hud.place_hazard_badges(false, _enemy_stat_strip_bottom_y)
 		_player_stat_strip_bottom_y = battle_hud.place_side_mode_banner(_player_stat_strip_bottom_y)
 	_sync_top_right_util_bar_y()
 
@@ -11259,10 +11297,29 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 		_draw_text_shadow(canvas, font, Vector2(cat_x, base_y + 10.0), mv_cat, HORIZONTAL_ALIGNMENT_CENTER, category_w, 5, Color(cat_col.r, cat_col.g, cat_col.b, alpha))
 
 
+func _clear_banner_space(bounds: Rect2, occupied: Array[Rect2]) -> Rect2:
+	for step in range(occupied.size() + 1):
+		var next_y := bounds.position.y
+		if is_instance_valid(battle_hud):
+			next_y = battle_hud.get_center_banner_clearance(bounds)
+		for taken in occupied:
+			if taken.has_area() and taken.grow(2.0).intersects(bounds):
+				next_y = maxf(next_y, taken.end.y + 2.0)
+		if is_equal_approx(next_y, bounds.position.y):
+			break
+		bounds.position.y = next_y
+	return bounds
+
+
 func _draw_trainer_callouts_on(canvas: CanvasItem, font: Font) -> void:
+	_trainer_callout_rects.fill(Rect2())
 	## Crisp pixel-art Trainer Speech Callout Bubbles floating next to the sideline trainers ("Ember!")!
 	if not is_instance_valid(hd2d_stage):
 		return
+	var occupied := _move_banner_rects.duplicate()
+	if is_instance_valid(battle_hud):
+		occupied.append(battle_hud.get_visible_ability_toast_rect(true))
+		occupied.append(battle_hud.get_visible_ability_toast_rect(false))
 	for side_i in range(2):
 		var tc: Dictionary = _trainer_callouts[side_i]
 		if tc.is_empty():
@@ -11285,6 +11342,13 @@ func _draw_trainer_callouts_on(canvas: CanvasItem, font: Font) -> void:
 		var bob_y := -sin(pop_in * PI * 0.5) * 3.0
 		var bx := clampf(anchor.x + (8.0 if is_player else -bw - 8.0), 8.0, 376.0 - bw)
 		var by := clampf(anchor.y - 16.0 + bob_y, 59.0, 146.0)
+		# Include the speech pointer and shadow. Omit flavor if it would reach the controls.
+		var bounds := _clear_banner_space(Rect2(bx - 3.0, by - 2.0, bw + 6.0, bh + 6.0), occupied)
+		if bounds.end.y > 164.0:
+			continue
+		by = bounds.position.y + 2.0
+		_trainer_callout_rects[side_i] = bounds
+		occupied.append(bounds)
 
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.07, 0.09, 0.15, 0.92 * a)
@@ -11331,6 +11395,7 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 		Vector2(-0.9, -0.9), Vector2(0.9, -0.9), Vector2(-0.9, 0.9), Vector2(0.9, 0.9),
 	]
 	var occupied := _move_banner_rects.duplicate()
+	occupied.append_array(_trainer_callout_rects)
 	var tri_arena := is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active() and not is_turn_based_mode()
 	if tri_arena:
 		occupied.append(Rect2(0, 0, 384, 58))
@@ -11353,21 +11418,12 @@ func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
 		var rot_rad := deg_to_rad(float(pop.get("angle_deg", 0.0)))
 		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 10.0
 		var th := float(sz) + 3.5
-		if style == "effectiveness" or tri_arena:
+		if style in ["effectiveness", "relic_callout"] or tri_arena:
 			# Include chip damage and weather labels beneath the three-head crown.
 			var w := (tw + 6.0) * 1.36
 			var h := (th + absf(sin(rot_rad)) * tw + 4.0) * 1.36
 			var bounds := Rect2(p.x - w * 0.5, p.y - h * 0.65, w, h)
-			for _pass in range(occupied.size() + 1):
-				var next_y := bounds.position.y
-				if is_instance_valid(battle_hud):
-					next_y = battle_hud.get_center_banner_clearance(bounds)
-				for taken: Rect2 in occupied:
-					if taken.has_area() and taken.grow(2.0).intersects(bounds):
-						next_y = maxf(next_y, taken.end.y + 2.0)
-				if is_equal_approx(next_y, bounds.position.y):
-					break
-				bounds.position.y = next_y
+			bounds = _clear_banner_space(bounds, occupied)
 			if bounds.end.y > (143.0 if tri_arena else 185.0):
 				continue
 			p.y = bounds.position.y + h * 0.65

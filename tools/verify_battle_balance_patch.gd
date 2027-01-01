@@ -292,6 +292,13 @@ func _run_all() -> void:
 	_check_tower_desk()
 	_check_partner_orders()
 	_check_run_command()
+	var arena := ArenaBattleScene.new()
+	var banners: Array[Rect2] = [Rect2(16, 61, 120, 15), Rect2(16, 80, 90, 12)]
+	var bubble := arena._clear_banner_space(Rect2(40, 59, 44, 17), banners)
+	_chk(bubble.position.y == 94 and arena._clear_banner_space(Rect2(250, 59, 40, 17), banners).position.y == 59,
+		"Trainer speech clears stacked move notices without moving the opposite side")
+	arena.free()
+	_check_tower_banner()
 
 	print("==========================================================================")
 	print("BATTLE BALANCE PATCH VERIFICATION: %d passed | %d failed" % [_passed, _failed])
@@ -341,51 +348,78 @@ func _check_tower_desk() -> void:
 		FieldEffectManager.FIELD_GLITCH_LAB, FieldEffectManager.FIELD_WATER_SURFACE,
 		FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_NONE,
 	])
+	expected_fields.append_array([
+		FieldEffectManager.FIELD_BASALT_STADIUM, FieldEffectManager.FIELD_GRASSY,
+		FieldEffectManager.FIELD_GLITCH_LAB, FieldEffectManager.FIELD_WATER_SURFACE,
+		FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_NONE, FieldEffectManager.FIELD_NONE,
+	])
 	var fields_match := true
+	var legal_items := true
+	var rematch_lines := true
+	var ratings_match := true
 	var restored := true
 	var floor_ok := true
-	for floor_num in range(1, 16):
+	for floor_num in range(1, 23):
 		var desk := BattleTowerManager.new()
 		desk.start_tower_run([], false)
 		var ctx := desk.prepare_next_round_context()
 		desk.free()
-		floor_ok = floor_ok and int(ctx.tower_round) == floor_num and bool(ctx.is_tower_boss) == (floor_num in [7, 14])
+		floor_ok = floor_ok and int(ctx.tower_round) == floor_num and bool(ctx.is_tower_boss) == (floor_num in [7, 14, 21])
 		floor_ok = floor_ok and GameState.party[0].level == 50 and GameState.party[0].exp == 0
+		for mon in ctx.party_roster:
+			if mon.held_item == "assault_vest":
+				for move_id in mon.moves:
+					legal_items = legal_items and MoveDatabase.get_move(move_id).category != MoveVFXData.Category.STATUS
+		if floor_num >= 15 and floor_num <= 21:
+			var prior := BattleTowerManager.standard_floor({20: 8, 21: 14}.get(floor_num, floor_num - 6))
+			rematch_lines = rematch_lines and ctx.opening_line != prior.opening_line and ctx.in_battle_defeat_line != prior.in_battle_defeat_line
 		if floor_num <= expected_fields.size():
 			var actual := FieldEffectManager.begin_battle_field(ctx)
 			fields_match = fields_match and actual == expected_fields[floor_num - 1] and ctx.weather == GameState.Weather.NONE
 			fields_match = fields_match and ctx.overworld_weather == "clear" and ctx.hazard_preset_id == ""
 			var venue := preload("res://scripts/hd2d/battle_venue.gd").choose(ctx, "rimwatch_camp")
 			fields_match = fields_match and venue == ctx.tower_venue and not ctx.allow_items
-		if floor_num in [7, 14]:
+		if floor_num in [7, 14, 21]:
 			var species := []
 			for partner in ctx.party_roster:
 				species.append(partner.species_id)
 			_chk(ctx.trainer_name == "Tower Tycoon Kronos" and ctx.ai_tier == "superboss_apex"
 				and species == ["pyrodon", "tidalyx", "verdalo"], "Kronos keeps the full evolved starter team and apex AI")
-			_chk(ctx.bp_reward == (16 if floor_num == 7 else 17) and ctx.shard_reward == 5, "Both Tycoon bonuses on floor %d" % floor_num)
+			_chk(ctx.bp_reward == {7: 16, 14: 17, 21: 18}[floor_num] and ctx.shard_reward == 5, "Both Tycoon bonuses on floor %d" % floor_num)
 			if floor_num == 14:
 				var debut := BattleTowerManager.standard_floor(7)
 				_chk(ctx.opening_line != debut.opening_line and ctx.in_battle_defeat_line != debut.in_battle_defeat_line, "Kronos remembers the previous fight")
-		var won := floor_num < 15
+		var won := floor_num < 22
+		var rating := int(GameState.tower_run.ranked_rating)
+		var stats := {"parries_landed": 1, "tag_ins": 1, "player_kos": 1}
+		GameState.set_meta("last_battle_telemetry", stats)
+		var preview := BattleTowerManager.ranked_delta(rating, won, stats, ctx.is_tower_boss)
 		if won:
-			expected_bp += {7: 16, 14: 17}.get(floor_num, 4 if floor_num > 7 else 3)
-			expected_shards += 5 if floor_num in [7, 14] else 2
+			expected_bp += {7: 16, 14: 17, 21: 18}.get(floor_num, 5 if floor_num > 14 else (4 if floor_num > 7 else 3))
+			expected_shards += 5 if floor_num in [7, 14, 21] else 2
 		else:
 			rating_before_loss = int(GameState.tower_run.ranked_rating)
 		GameState.resolve_battle_exit("win" if won else "loss", ctx, false)
+		ratings_match = ratings_match and int(GameState.tower_run.ranked_rating) == rating + preview
+		if floor_num == 21:
+			_chk(GameState.tower_run.floor == 22 and GameState.tower_run.desk_streak == 21 and GameState.tower_run.milestones_hit == [7, 14, 21],
+				"Third Kronos win unlocks floor 22 and keeps all three milestones")
 		if floor_num == 14:
 			_chk(GameState.tower_run.floor == 15 and GameState.tower_run.desk_streak == 14 and GameState.tower_run.milestones_hit == [7, 14],
 				"Tycoon rematch unlocks floor 15 and retains both milestones")
 		restored = restored and GameState.party.size() == 4 and GameState.party[0].level == 83 and GameState.party[0].exp == 5000
 	FieldEffectManager.reset_field()
+	_chk(legal_items, "No Tower vest disables a trainer move")
+	_chk(rematch_lines, "Returning trainers remember earlier encounters through floor 21")
+	_chk(ratings_match and BattleTowerManager.ranked_delta(602, false, {}, false) == -2,
+		"Displayed RP matches settlement for wins, boss fights, losses and the rating minimum")
 	_chk(fields_match, "Published Tower fields match the indoor arenas with no outside weather or extra hazards")
 	_chk(GameState.get_relic_shards() == expected_shards, "Shards credited once per win and never on loss")
 	_chk(int(GameState.tower_run.ranked_rating) < rating_before_loss and not GameState.tower_run.has("desk_streak"),
 		"Losing at the desk records the rating loss and resets the next registration")
 	_chk(floor_ok and restored, "Tower desk resumes next floor, preserves original team and resets temporary XP")
 	_chk(GameState.battle_points == expected_bp, "Tower BP credited exactly once per win")
-	_chk(GameState.tower_best_streak == 14 and GameState.tower_current_streak == 0 and GameState.tower_total_wins == 14,
+	_chk(GameState.tower_best_streak == 21 and GameState.tower_current_streak == 0 and GameState.tower_total_wins == 21,
 		"Tower loss resets the current streak but keeps total wins and personal best")
 	_chk(int(GameState.get_research_milestone_progress("bounty_tower_10_wins").get("current", -1)) == 10,
 		"Tower wins update the research board")
@@ -430,6 +464,21 @@ func _check_partner_orders() -> void:
 	_chk(targets.size() == 1 and targets[0] == engine.enemy_fighters[1],
 		"An existing doubles attack can still hit the surviving partner")
 
+	var wind := MoveDatabase.get_move("tailwind")
+	var foe := engine.enemy_fighters[1]
+	var rival := foe.battler
+	rival.moves = [wind]
+	var side := rival.get_battle_side()
+	GameState.clear_side_screen(side, "tailwind")
+	_chk(engine._pick_best_ai_move(foe, other) == wind, "A trainer can open with Tailwind")
+	GameState.set_side_screen(side, "tailwind", 12.0)
+	_chk(engine._pick_best_ai_move(foe, other) == null, "AI waits rather than recasting an active Tailwind")
+	rival.moves = [wind, move]
+	_chk(engine._pick_best_ai_move(foe, other) == move, "A partner's Tailwind leaves the AI free to attack")
+	GameState.clear_side_screen(side, "tailwind")
+	rival.moves = [wind]
+	_chk(engine._pick_best_ai_move(foe, other) == wind, "Tailwind is available to the AI again after it ends")
+
 
 func _check_run_command() -> void:
 	var scene := ArenaBattleScene.new()
@@ -461,3 +510,49 @@ func _check_overkill() -> void:
 	var result := attacker.resolve_pb_ranked_hit(drain, target)
 	_chk(target.hp == 0 and result.damage == 6, "A finishing blow only credits the remaining HP")
 	_chk(attacker.hp == 73, "Drain heals from actual damage on a KO", "HP %d" % attacker.hp)
+
+
+func _check_tower_banner() -> void:
+	var font := BattleHUD.get_display_font()
+	var fits := true
+	for floor_num in range(15, 22):
+		var info := BattleTowerManager.standard_floor(floor_num)
+		var opening := "%s: %s" % [info.trainer_name, info.opening_line]
+		var notice := ArenaBattleScene._wrap_tower_notice(opening, font, 112.0)
+		fits = fits and notice.replace("\n", " ") == opening
+		for line in notice.split("\n"):
+			fits = fits and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x <= 112.0
+	_chk(fits, "All seven Tower introductions keep every word within the center column")
+	var hud := BattleHUD.new()
+	hud._root = Control.new()
+	hud.add_child(hud._root)
+	hud._side_mode_host = Control.new()
+	hud._root.add_child(hud._side_mode_host)
+	hud._side_mode_host.offset_left = 10
+	hud._side_mode_panel = PanelContainer.new()
+	hud._side_mode_host.add_child(hud._side_mode_panel)
+	hud._side_mode_panel.custom_minimum_size = Vector2(116, 10)
+	hud._top_banner_stack = VBoxContainer.new()
+	hud._root.add_child(hud._top_banner_stack)
+	var notice := Control.new()
+	hud._top_banner_stack.add_child(notice)
+	notice.position = Vector2(106, 50)
+	notice.size = Vector2(172, 13)
+	var bottom := hud.place_side_mode_banner(47)
+	_chk(bottom >= 75 and hud._side_mode_host.offset_top >= 65, "Long send-out notices clear the Tower streak")
+	notice.hide()
+	_chk(hud.place_side_mode_banner(47) == 59, "Streak returns to its original height after the notice")
+	hud._build_field_status_strip()
+	var hazards := {"stealth_rock": true, "spikes": 3, "toxic_spikes": 2, "sticky_web": true}
+	hud._on_hazards_changed("player", hazards)
+	hud._on_hazards_changed("enemy", hazards)
+	var left := hud.place_hazard_badges(true, 49)
+	var right := hud.place_hazard_badges(false, 37)
+	_chk(left > 51 and right > 39 and hud._player_hazards_box.position.y >= 51
+		and hud._enemy_hazards_box.position.y >= 39 and hud._player_hazards_box.get_rect().end.x < hud._enemy_hazards_box.position.x,
+		"Full entry hazard rows clear player defenses, enemy stats and one another")
+	_chk(hud.place_side_mode_banner(left) > left + 10, "The streak sits below active entry hazards")
+	hud._on_hazards_changed("player", {})
+	_chk(hud.place_hazard_badges(true, 49) == 49 and hud.is_side_hazards_badge_visible("enemy"),
+		"Removing player hazards frees space without moving the enemy badges")
+	hud.free()

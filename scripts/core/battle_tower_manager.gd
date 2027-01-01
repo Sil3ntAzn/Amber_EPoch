@@ -124,6 +124,17 @@ const CONCESSIONS := [
 ]
 
 
+# After the second Tycoon win, the same six challengers remember their last bout.
+const REMATCH_LINES := [
+	["I trimmed my speech to two words. Let's go!", "Still too long, huh?"],
+	["I put the clock away. This time I'm watching your feet.", "I blinked. What did I miss?"],
+	["Still got that stone? It came off the first ridge I ever climbed.", "Keep it. You're climbing higher than I did."],
+	["I brought a fresh notebook. Try to give me time to write.", "First page done. I drew your team."],
+	["The lights held up last time. I wired them myself.", "Hear that hum? Best sound in the tower."],
+	["Fourth pair of boots. Same old team. Race you to the top!", "I'll save you a seat by the window."],
+]
+
+
 static func is_tycoon_floor(number: int) -> bool:
 	return number > 0 and (number % BOSS_INTERVAL == 0 or number >= 50)
 
@@ -141,6 +152,9 @@ static func _tycoon_lines(number: int) -> Array[String]:
 	if number == 2 * BOSS_INTERVAL:
 		return ["I took the stairs. Pyrodon beat me by two flights. Ready for another round?",
 			"Twice now. Hold that lift for me, will you?"]
+	if number == 3 * BOSS_INTERVAL:
+		return ["Thanks for holding the lift. Hear that? They're chanting your name down on seven.",
+			"Three for three. I'll hold the lift this time."]
 	return ["I saved you a place on the court.", "You know this tower better than I do."]
 
 
@@ -152,7 +166,11 @@ static func standard_floor(number: int) -> Dictionary:
 	var boss := is_tycoon_floor(number)
 	var index := (number - 1) % TOWER_TEAMS.size()
 	var court: Array = TYCOON_COURT if boss else COURTS[index]
-	var lines: Array = _tycoon_lines(number) if boss else [TOWER_LINES[index], CONCESSIONS[index]]
+	var lines: Array = [TOWER_LINES[index], CONCESSIONS[index]]
+	if boss:
+		lines = _tycoon_lines(number)
+	elif number > 2 * BOSS_INTERVAL:
+		lines = REMATCH_LINES[index]
 	return {
 		"trainer_name": "Tower Tycoon Kronos" if boss else TOWER_TRAINER_NAMES[index],
 		"opening_line": lines[0],
@@ -214,9 +232,8 @@ func get_current_ranked_rating() -> int:
 	return DEFAULT_RANKED_RATING
 
 
-func evaluate_ranked_match_result(won: bool, telemetry: Dictionary = {}, is_boss: bool = false) -> Dictionary:
-	var cur_rp := get_current_ranked_rating()
-	var peak_rp := maxi(cur_rp, int(GameState.tower_run.get("ranked_peak_rating", cur_rp))) if (GameState != null and GameState.tower_run is Dictionary) else cur_rp
+# The result panel opens before the desk awards RP. Keep its preview side-effect free.
+static func ranked_delta(cur_rp: int, won: bool, telemetry: Dictionary, is_boss: bool) -> int:
 	var parries := int(telemetry.get("parries_landed", 0))
 	var tag_ins := int(telemetry.get("tag_ins", 0))
 	var kos_suffered := int(telemetry.get("player_kos", 0))
@@ -231,7 +248,14 @@ func evaluate_ranked_match_result(won: bool, telemetry: Dictionary = {}, is_boss
 			delta_rp += 8
 	else:
 		delta_rp = -16 + mini(6, parries * 3)
-	var new_rp := maxi(600, cur_rp + delta_rp)
+	return maxi(600 - cur_rp, delta_rp)
+
+
+func evaluate_ranked_match_result(won: bool, telemetry: Dictionary = {}, is_boss: bool = false) -> Dictionary:
+	var cur_rp := get_current_ranked_rating()
+	var peak_rp := maxi(cur_rp, int(GameState.tower_run.get("ranked_peak_rating", cur_rp))) if (GameState != null and GameState.tower_run is Dictionary) else cur_rp
+	var delta_rp := ranked_delta(cur_rp, won, telemetry, is_boss)
+	var new_rp := cur_rp + delta_rp
 	peak_rp = maxi(peak_rp, new_rp)
 	var tier := get_ranked_tier_info(new_rp)
 	if GameState != null and GameState.tower_run is Dictionary:
@@ -410,6 +434,31 @@ static func get_ai_tier_for_floor(floor_num: int, is_boss: bool = false) -> Stri
 	return "warden_tactical"
 
 
+static func _uses_status_move(mon: Dictionary) -> bool:
+	for move_id in mon.moves:
+		var move := MoveDatabase.get_move(move_id)
+		if move != null and move.category == MoveVFXData.Category.STATUS:
+			return true
+	return false
+
+
+# The rotating item pool can lock a trainer out of its own setup or recovery.
+# Keep the rolled items by trading the vest to a four-attack teammate if possible.
+static func _fit_tower_vest(roster: Array[Dictionary]) -> void:
+	for holder in roster:
+		if holder.held_item != "assault_vest" or not _uses_status_move(holder):
+			continue
+		for partner in roster:
+			if not _uses_status_move(partner):
+				holder.held_item = partner.held_item
+				partner.held_item = "assault_vest"
+				return
+		for item in TOWER_ITEMS_TIER_2:
+			if item != "assault_vest" and not roster.any(func(mon: Dictionary) -> bool: return mon.held_item == item):
+				holder.held_item = item
+				return
+
+
 func prepare_next_round_context() -> Dictionary:
 	if not is_run_active():
 		if not start_tower_run([], false):
@@ -445,6 +494,9 @@ func prepare_next_round_context() -> Dictionary:
 			GameState._recalculate_member_stats(mon)
 			mon["hp"] = int(mon.get("max_hp", 100))
 		roster.append(mon)
+
+	if active_tower_mode == "standard":
+		_fit_tower_vest(roster)
 
 	var hazard_preset: String = TOWER_HAZARDS[round_num % TOWER_HAZARDS.size()] if (is_boss or round_num >= 5) else ""
 	var ctx: Dictionary = {

@@ -1845,6 +1845,13 @@ func _pick_best_ai_move(fighter: BattleFighterNode, target: BattleFighterNode) -
 		var mv: MoveVFXData = actor.moves[i]
 		if mv == null or not actor.can_use_move(mv) or not actor.get_pb_ranked_block_reason(mv).is_empty():
 			continue
+		# Don't spend the gaps between attacks repeatedly refreshing Tailwind
+		# or defensive screens. A teammate may have set it up in doubles.
+		if mv.category == MoveVFXData.Category.STATUS and not mv.sets_screen.is_empty():
+			if GameState.has_side_screen(actor.get_battle_side(), mv.sets_screen):
+				continue
+			if mv.sets_screen == "aurora_veil" and GameState.active_weather != GameState.Weather.SNOW:
+				continue
 		var score: float = 0.0
 		if mv.category != MoveVFXData.Category.STATUS:
 			var eff_pwr: float = float(maxi(20, mv.power))
