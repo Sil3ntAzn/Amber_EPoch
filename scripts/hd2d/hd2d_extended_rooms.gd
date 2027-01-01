@@ -76,7 +76,10 @@ static func build_room(stage: Node3D, kind: String, extra_refs: Dictionary) -> A
 		"hall_of_epochs":
 			_build_hall_of_epochs(stage, anims)
 		"paleo_lab":
-			_build_paleo_lab(stage, anims)
+			if extra_refs.get("residence_id", "") == "fusion_splice_lab":
+				_build_splice_lab(stage, anims)
+			else:
+				_build_paleo_lab(stage, anims)
 		"fossil_nursery":
 			_build_fossil_nursery(stage, anims, extra_refs)
 		"amber_arcade":
@@ -727,6 +730,22 @@ static func _build_hall_of_epochs(stage: Node3D, anims: Array[Dictionary]) -> vo
 # ==============================================================================
 # 5. PALEO-LAB (Secondary Research Lab: 304 x 208 -> 9.5m x 6.5m)
 # ==============================================================================
+
+static func _build_splice_lab(stage: Node3D, anims: Array[Dictionary]) -> void:
+	var pal := _palette()
+	_build_warm_room_shell(stage, 9.5, 6.5, 3.65, pal, pal.slate_tile, pal.masonry, true, [-1.15, 0.0, 1.15])
+	_add_framed_art(stage, Vector3(-2.67, 1.91, -3.10), Vector2(1.12, 0.86), "res://assets/interiors/lab_paleo_chart.png", pal)
+	_add_bookshelf_unit(stage, Vector3(3.95, 0.0, -2.86), pal, false)
+	_add_woven_rug(stage, _m(Vector2(0, 29), 0.025), Vector2(1.53, 3.3), pal, "teal", "res://assets/interiors/house_2f/woven_rug.png")
+	_add_pc_terminal(stage, _m(Vector2(107, -48)), pal, anims)
+	var tank := _m(Vector2(-60, -36))
+	_add_cyl(stage, 0.96, 1.04, 0.10, 24, tank + Vector3.UP * 0.05, pal.brass)
+	HD2DFurnitureKit.make_hd2d_prop_sprite(stage, "lab_revival_console.png", tank + Vector3.UP * 0.10, 1.84, 2.02, -10.0)
+	HD2DEnvironment.add_omni_glow(stage, tank + Vector3.UP * 1.17, Color("#53e5ff"), 0.78, 3.1)
+	_add_potted_fern(stage, Vector3(-4.04, 0.0, -2.62), 1.13)
+	_add_potted_fern(stage, Vector3(3.90, 0.0, 2.38), 0.84)
+	preload("res://scripts/hd2d/branch_exhibits.gd").draw_cases(stage, "fusion_splice_lab")
+
 
 static func _build_paleo_lab(stage: Node3D, anims: Array[Dictionary]) -> void:
 	var pal := _palette()

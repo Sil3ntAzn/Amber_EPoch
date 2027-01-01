@@ -6862,8 +6862,11 @@ func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
 			for pl in (stage3.get("post_battle", PackedStringArray()) as PackedStringArray):
 				post_arr.append(str(pl))
 		var pre_arr_s3: Array = []
-		for prl in (stage3.get("pre_battle", PackedStringArray()) as PackedStringArray):
-			pre_arr_s3.append(str(prl))
+		# Overworld trainers already delivered their authored challenge. Only use
+		# a generic opening for direct encounters without that conversation.
+		if not bool(ctx.get("trainer_intro_shown", false)):
+			for prl in (stage3.get("pre_battle", PackedStringArray()) as PackedStringArray):
+				pre_arr_s3.append(str(prl))
 		_battle_dialogue_id = tid if not tid.is_empty() else str(stage3.get("archetype", "ruin_maniac"))
 		_battle_dialogue_entry = {
 			"speaker": tname if not tname.is_empty() else str(stage3.get("speaker", "Trainer")),

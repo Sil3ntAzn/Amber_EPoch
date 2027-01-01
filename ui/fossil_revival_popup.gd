@@ -43,6 +43,9 @@ var _summary_detail_lbl: Label = null
 var _summary_ok_btn: Button = null
 
 
+var lab_name := "PROF. VON VALENCIUS'S LAB"
+
+
 func _init(font: Font = null) -> void:
 	pixel_font = font
 	layer = 89
@@ -262,21 +265,38 @@ func _rebuild_fossil_buttons() -> void:
 			_reveal_selected.call_deferred(btn)
 
 	var guide := Label.new()
-	guide.text = "DIG SITES   [PGUP/PGDN]"
+	var total := 0
+	var finds := 0
+	var revived := 0
 	_style_label(guide, 6, MesozoicUIStyle.COL_AMBER_GOLD)
 	_fossil_list_box.add_child(guide)
-	for meta: Dictionary in GameState.FOSSIL_CATALOG.values():
+	for fossil_id in GameState.FOSSIL_CATALOG:
+		var meta: Dictionary = GameState.FOSSIL_CATALOG[fossil_id]
 		if not meta.has("deposit"):
 			continue
 		var note := Label.new()
 		var recovered := GameState.is_pickup_collected("dig_" + str(meta.deposit))
-		note.text = "%s%s • %s\n%s" % ["✓ " if recovered else "", meta.display_name, meta.district, meta.hint]
+		var restored := bool(GameState.get_flag("revived_" + str(fossil_id), false))
+		total += 1
+		finds += int(recovered)
+		revived += int(restored)
+		var status := ""
+		if recovered:
+			status = "Found"
+		if restored:
+			status = "Found & revived" if recovered else "Revived"
+		elif _owned_fossils.has(fossil_id):
+			status = "Found • In bag" if recovered else "In bag"
+		note.text = "%s\n%s\n%s" % [meta.display_name, meta.district, meta.hint]
+		if not status.is_empty():
+			note.text += "\n" + status
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_style_label(note, 6, meta.accent_color.lightened(0.36))
 		var inset := MarginContainer.new()
 		inset.add_theme_constant_override("margin_right", 9)
 		inset.add_child(note)
 		_fossil_list_box.add_child(inset)
+	guide.text = "DIG SITES   [PGUP/PGDN]\nFound %d/%d   Revived %d/%d" % [finds, total, revived, total]
 
 
 func _reveal_selected(row: Button) -> void:
@@ -403,7 +423,7 @@ func _build_ui() -> void:
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "FOSSIL REVIVAL MATRIX — PROF. VON VALENCIUS'S LAB"
+	title.text = "FOSSIL REVIVAL MATRIX — " + lab_name
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_label(title, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	header.add_child(title)

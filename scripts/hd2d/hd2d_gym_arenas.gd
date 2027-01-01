@@ -702,21 +702,22 @@ static func _build_gym_07_cycad_conservatory(stage: Node3D, anims: Array[Diction
 	HD2DEnvironment.add_box(stage, Vector3(15.2, 0.28, 17.4), Vector3(0.0, -0.14, 0.0), garden_grass)
 	_build_spacious_gym_shell(stage, stone_wall, timber, brass, Color("#DCFFA8"))
 
-	# UNIQUE BOTANICAL HEDGE MAZE WALLS (1:1 synced with 2D hedge colliders — true Celadon/Eterna labyrinth!)
+	# Keep the walkable corridors visible above the hedge at the low camera angle.
+	# The footprints still match the puzzle colliders.
 	for hw in [
-		[Vector3(-3.375, 0.72, 3.75), Vector3(4.50, 1.44, 0.88)],  # South-West Hedge Barrier (-108, +120)
-		[Vector3(3.375, 0.72, 2.00), Vector3(4.50, 1.44, 0.88)],   # Mid-East Hedge Barrier (+108, +64)
-		[Vector3(-1.875, 0.72, -0.50), Vector3(4.50, 1.44, 0.88)], # Central-West Hedge Barrier (-60, -16)
-		[Vector3(2.875, 0.72, -2.50), Vector3(4.10, 1.44, 0.88)],  # North-East Hedge Barrier (+92, -80)
+		[Vector3(-3.375, 0.30, 3.75), Vector3(4.50, 0.60, 0.88)],  # South-West Hedge Barrier (-108, +120)
+		[Vector3(3.375, 0.30, 2.00), Vector3(4.50, 0.60, 0.88)],   # Mid-East Hedge Barrier (+108, +64)
+		[Vector3(-1.875, 0.30, -0.50), Vector3(4.50, 0.60, 0.88)], # Central-West Hedge Barrier (-60, -16)
+		[Vector3(2.875, 0.30, -2.50), Vector3(4.10, 0.60, 0.88)],  # North-East Hedge Barrier (+92, -80)
 	]:
 		var hp := hw[0] as Vector3
 		var hsz := hw[1] as Vector3
 		HD2DEnvironment.add_box(stage, Vector3(hsz.x + 0.14, 0.24, hsz.z + 0.14), Vector3(hp.x, 0.12, hp.z), timber)
 		HD2DEnvironment.add_box(stage, hsz, hp, hedge_mat)
-		HD2DEnvironment.add_box(stage, Vector3(hsz.x - 0.12, 0.18, hsz.z - 0.12), Vector3(hp.x, 1.46, hp.z), garden_grass, false)
+		HD2DEnvironment.add_box(stage, Vector3(hsz.x - 0.12, 0.18, hsz.z - 0.12), Vector3(hp.x, hsz.y, hp.z), garden_grass, false)
 		stage.add_child(HD2DEnvironment.build_flower_bed(Vector3(hp.x, 0.04, hp.z + 0.62), Vector2(minf(2.2, hsz.x * 0.6), 0.42)))
-		HD2DFurnitureKit.build_potted_plant(stage, Vector3(hp.x - hsz.x * 0.46, 0.0, hp.z + 0.44), 0, 1.02)
-		HD2DFurnitureKit.build_potted_plant(stage, Vector3(hp.x + hsz.x * 0.46, 0.0, hp.z + 0.44), 1, 1.02)
+		HD2DFurnitureKit.build_potted_plant(stage, Vector3(hp.x - hsz.x * 0.46, 0.0, hp.z + 0.44), 0, 0.68)
+		HD2DFurnitureKit.build_potted_plant(stage, Vector3(hp.x + hsz.x * 0.46, 0.0, hp.z + 0.44), 1, 0.68)
 
 	HD2DEnvironment.add_box(stage, Vector3(13.8, 0.04, 2.60), Vector3(0.0, 0.02, 6.50), mossy_path, false)
 	_build_sanctum_terrace_and_stairs(stage, mossy_path, timber, brass, emerald_glow, Color("#B8FF96"))

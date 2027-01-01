@@ -31,7 +31,16 @@ func _ready() -> void:
 		if not apexes_rescued and not QuestManager.is_quest_completed("msq_act2_ashcradle_foundry"):
 			if not QuestManager.is_quest_active("msq_act2_ashcradle_foundry"):
 				QuestManager.start_quest("msq_act2_ashcradle_foundry", false)
+	_sync_cells()
 	_refresh_foundry_hint_bar()
+
+
+func _sync_cells() -> void:
+	if is_instance_valid(_admin_sera_sprite):
+		_admin_sera_sprite.visible = not apexes_rescued
+	for captive in _captured_apex_sprites:
+		if is_instance_valid(captive):
+			captive.visible = not apexes_rescued
 
 
 func _refresh_foundry_hint_bar() -> void:
@@ -229,6 +238,7 @@ func trigger_admin_sera_rescue_battle(do_scene_change: bool = false) -> Dictiona
 
 func complete_apex_rescue() -> Dictionary:
 	apexes_rescued = true
+	_sync_cells()
 	if QuestManager != null:
 		QuestManager.set_poi_flag("ashcradle_apexes_rescued", true)
 		var res := QuestManager.complete_quest("msq_act2_ashcradle_foundry", true)

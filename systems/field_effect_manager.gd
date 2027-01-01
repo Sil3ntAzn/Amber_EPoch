@@ -234,9 +234,13 @@ static func begin_battle_field(battle_context: Dictionary) -> String:
 		return set_active_field(FIELD_NONE)
 	if not explicit.is_empty() and FIELD_CATALOG.has(explicit):
 		return set_active_field(explicit)
+	# Names such as grunt_descent_perimeter contain "rime". Only geography
+	# should pick terrain. Open-air spire fights have no cave or lab hazards.
+	if str(battle_context.get("legendary_species_id", "")) in ["aetherwing", "rayquaza"]:
+		return set_active_field(FIELD_NONE)
 	var hab := str(battle_context.get("habitat_id", battle_context.get("habitat", "")))
 	var zid := str(battle_context.get("zone_id", GameState.current_zone_id if GameState != null else ""))
-	var theme := str(battle_context.get("arena_environment_id", "")) + " " + str(battle_context.get("arena_theme", "")) + " " + str(battle_context.get("trial_id", "")) + " " + str(battle_context.get("trainer_id", ""))
+	var theme := str(battle_context.get("arena_environment_id", "")) + " " + str(battle_context.get("arena_theme", "")) + " " + str(battle_context.get("trial_id", ""))
 	return set_active_field(resolve_field_for_habitat(hab, zid, theme))
 
 

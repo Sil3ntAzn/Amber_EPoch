@@ -44,6 +44,9 @@ func _show_core_secured() -> void:
 
 
 func _refresh_crucible_hint_bar() -> void:
+	for raider in _grunt_sprites:
+		if is_instance_valid(raider):
+			raider.visible = raid_stage <= 0
 	var step_txt := "[E] REPEL SOCIETY RAID" if raid_stage <= 0 else ("[E] STABILIZE FUSION ANOMALY" if raid_stage == 1 else ("[E] SECURE SPARK CORE" if raid_stage == 2 else "[E] INSPECT SPARK CORE"))
 	add_action_hint_bar("%s  ·  [T] EVIOLITE CHEST  ·  [ESC] EXIT" % step_txt)
 

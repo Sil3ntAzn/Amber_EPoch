@@ -651,6 +651,7 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 		"archetype_id": eff_arch,
 		"trainer_battle_sprite": CharacterArchetypeRegistry.get_battle_sprite_path(eff_arch),
 		"trainer_role": str(get_meta("character_role", "")),
+		"trainer_intro_shown": not active_pre.is_empty(),
 		"in_battle_defeat_line": active_defeat,
 		"post_battle_lines": active_post,
 		"party_roster": roster_out,

@@ -525,7 +525,7 @@ func cancel_leave_citadel(actor: Node2D = null) -> void:
 	var target_actor := actor if is_instance_valid(actor) else player
 	if is_instance_valid(target_actor):
 		# Nudge player slightly north of the exit pad so it does not re-trigger immediately
-		target_actor.global_position += Vector2(0.0, -18.0)
+		target_actor.global_position.y = minf(target_actor.global_position.y - 18.0, 192.0)
 		if target_actor.has_method("set_movement_locked"):
 			target_actor.call("set_movement_locked", false)
 	_exit_grace_timer = 0.40

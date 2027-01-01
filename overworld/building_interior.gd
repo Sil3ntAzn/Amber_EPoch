@@ -362,7 +362,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 		clerk_node = entities_layer.get_node_or_null("PresetProps/TechMartClerk") as Node2D
 	var spec_node: Node2D = entities_layer.get_node_or_null("PresetProps/WorkshopSpecialist") as Node2D if is_instance_valid(entities_layer) else null
 	var extra_npcs: Array[Node] = []
-	for cand_name in ["GagNPC_CursedFusionClubInterior","GagNPC_MirrorDoppelganger","PresetProps/MedBayWaitingNPC", "PresetProps/MedBayPatronNPC", "PresetProps/MartBrowserNPC", "PresetProps/MartSecondShopperNPC"]:
+	for cand_name in ["GagNPC_CursedFusionClubInterior","GagNPC_MirrorDoppelganger","PresetProps/MedBayWaitingNPC", "PresetProps/MedBayPatronNPC", "PresetProps/MartBrowserNPC", "PresetProps/MartSecondShopperNPC", "PresetProps/SpliceResearcher"]:
 		var npc_c := entities_layer.get_node_or_null(cand_name) if is_instance_valid(entities_layer) else null
 		if is_instance_valid(npc_c):
 			extra_npcs.append(npc_c)
@@ -2291,6 +2291,21 @@ const CITY_MEDBAY_PROFILES: Dictionary = {
 		"scout_role": "lys",
 		"scout_line": "May the Accord bless your partners! Restore your entire squad here and organize your AmberBox before stepping into the Apex League Chamber.",
 	},
+	"fusion_abyssal_med_bay": {
+		"title": "ABYSSAL TRENCH MED-BAY", "subtitle": "DEEP DIVE RECOVERY",
+		"scout_name": "Salvage Diver Maud", "scout_role": "ranger",
+		"scout_line": "My first dive, I saw a light blinking in the silt west of the pool. I waved at it. Imagine waving at a fossil.",
+	},
+	"fusion_apex_med_bay": {
+		"title": "APEX SANCTUM MED-BAY", "subtitle": "SUMMIT INFIRMARY",
+		"scout_name": "Caretaker Lottie", "scout_role": "villager_lass",
+		"scout_line": "On cloudy mornings I bring the sunrise mirror inside. The patients miss the light. The flowers get downright rude.",
+	},
+	"fusion_verdant_med_bay": {
+		"title": "VERDANT HOLLOW MED-BAY", "subtitle": "ORCHARD DISPENSARY",
+		"scout_name": "Orchard Hand Clem", "scout_role": "lab_assistant_m",
+		"scout_line": "I planted a pear tree just southeast of here. Dug up a leaf as long as my leg. Turns out the orchard grew wings once.",
+	},
 	"fusion_splice_med_bay": {
 		"title": "SPLICE PORT MED-BAY",
 		"subtitle": "FUSION ARCHIPELAGO RECOVERY",
@@ -2339,9 +2354,9 @@ const CITY_TECHMART_PROFILES: Dictionary = {
 	"cycad_rare_relic_trader": {
 		"title": "CYCAD RARE RELIC TRADER",
 		"subtitle": "CANOPY SPLICER & RELIC MART",
-		"shopper_name": "Splicer Scout Nori",
+		"shopper_name": "Splicer Scout Tilda",
 		"shopper_role": "splicer_geek",
-		"shopper_line": "This suspended canopy shop is famous across the Isles—pick up DNA Reversers and battle supplies right beside Mother-Cycad!",
+		"shopper_line": "Nori sent me up here for a DNA Reverser. I told her my partners liked their new faces. Then they both tried to eat the same sandwich.",
 	},
 	"citadel_approach_tech_mart": {
 		"title": "SKYBRIDGE SUPPLY POST",
@@ -2884,7 +2899,35 @@ func _mount_contextual_wall_poster(parent: Node2D) -> void:
 	parent.add_child(frame)
 
 
+func _build_splice_lab(parent: Node2D) -> void:
+	preload("res://scripts/hd2d/branch_exhibits.gd").place(parent, "fusion_splice_lab", pixel_font)
+	var matrix := RevivalMatrixTerminal.new()
+	matrix.name = "RevivalMatrixTerminal"
+	matrix.lab_name = "SPLICE PORT"
+	matrix.position = Vector2(-60, -36)
+	matrix.pixel_font = pixel_font
+	parent.add_child(matrix)
+	var pc := AmberBoxTerminal.new()
+	pc.name = "AmberBoxTerminal"
+	pc.position = Vector2(107, -48)
+	pc.pixel_font = pixel_font
+	_attach_box_collider(pc, Vector2(34, 20))
+	parent.add_child(pc)
+	var researcher := _MedBayWaitingNPC.new()
+	researcher.name = "SpliceResearcher"
+	researcher.speaker_name_override = "Dr. Pike"
+	researcher.custom_line_override = "Hear that tapping? A Glimray wants breakfast. Restore your finds at the tank on the left. If your party is full, check the PC on the right."
+	researcher.set_meta("character_role", "lab_assistant_m")
+	researcher.set_meta("base_facing", Vector2.LEFT)
+	researcher.pixel_font = pixel_font
+	researcher.position = Vector2(35, 3)
+	parent.add_child(researcher)
+
+
 func _build_paleo_lab_preset(parent: Node2D) -> void:
+	if _resolve_active_building_id() == "fusion_splice_lab":
+		_build_splice_lab(parent)
+		return
 	# 1. Three Glass Bio-Containment Starter Pedestals (kindlony, finnyx, cycylo)
 	var starters: Array[Dictionary] = [
 		{ "id": "kindlony", "pos": Vector2(-56.0, -22.0), "color": Color(1.0, 0.45, 0.22) },
@@ -3034,7 +3077,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	patron_npc.name = "MedBayPatronNPC"
 	patron_npc.pixel_font = pixel_font
 	patron_npc.speaker_name_override = "Traveling Ace Rafael" if wait_role != "ranger" else "Trail Ranger Bryn"
-	patron_npc.custom_line_override = "Need a forgotten move back or a fresh nickname? Specialist Maren at the left counter handles Move Relearning & Name Rating — or climb the lit 2F Stairs in the back-left!"
+	patron_npc.custom_line_override = "Need a forgotten move back or a fresh nickname? See Maren at the %s counter. The stairs in the back left lead to the lounge." % ("right" if plan.tutor.x > 0 else "left")
 	patron_npc.position = Vector2(-34*plan.side,24)
 	patron_npc.enable_stroll = true
 	patron_npc.stroll_axis = Vector2.DOWN

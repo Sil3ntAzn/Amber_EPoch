@@ -1,6 +1,12 @@
 extends RefCounted
 ## Branch-specific study islands. Leave the starter table, story walk and lab consoles free.
 const CASES := {
+	"fusion_splice_lab": [
+		[-105,24,"lab_fossil_vitrine","A REEF IN A JAR","The crew kept scraping away the coral to find the fossil. The last apprentice turned the whole thing over. Roots."],
+		[-63,33,"lab_cryo_ammonite","SPARE SHELL","Two partners shared this shell for a week after separation. Every night one would knock and the other would let it in."],
+		[110,21,"lab_cryo_cyan","THE NIGHT SHIFT","When the harbor lights went out, one Glimray kept the ferry off the rocks. Its old tank still faces the channel."],
+		[56,-48,"lab_server_mainframe","PAIRING LOG","The first pair made here could agree on everything except lunch. Dr. Pike keeps a second feeding bowl by the console."],
+	],
 	"fernhollow_ginkgo_lab": [
 		[-96,44,"potted_cycad_fern","THE SCHOOL HERBARIUM","Each frond is tagged with a student's name. The first label is Professor von Valencius's, in very crooked writing."],
 		[-58,63,"potted_bonsai_amber","A LIVING CAST","A tiny stump from west of the gym. Under the new bark is the outline of a Shieldon."],

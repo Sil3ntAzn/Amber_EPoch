@@ -1,8 +1,8 @@
-# Amber Epoch 1.9.8 · Fossil field guide
+# Amber Epoch 1.9.9 · Fossil field guide
 
 Look for the amber crystals and a small fossil mark on a rock outcrop. Face it and press **E**. Use the sledge to open space, then switch to the chisel to finish the outline. Each of these walls contains its own fossil. If you leave or the wall collapses before you uncover it, you can try again. After the League, leave and revisit the area to dig another specimen.
 
-Take a recovered fossil to the **Revival Matrix** in Professor von Valencius’s lab. The left panel lists fossils in your bag and the places to search. Scroll or press **Page Up** and **Page Down**. A checkmark records a find. Choose **None** for a plain revival or use a compatible infusion. A full party sends the new arrival to **AmberBox**.
+Take a recovered fossil to a **Revival Matrix** in Basalt Haven, Fernhollow, Cycadia or Splice Port. At Splice Port, go northwest from the ferry plaza and use the workstation on the left. The left panel lists fossils in your bag and the places to search. Scroll or press **Page Up** and **Page Down**. The guide counts unique finds and revivals separately. Older saves keep the original lifetime total. On older saves the game also checks your party and storage for partners that match a dug fossil and a lab town. Released partners or ambiguous records may need a repeat revival for individual credit. Choose **None** for a plain revival or use a compatible infusion. A full party sends the new arrival to **AmberBox**.
 
 ![At the Port Nautilus dig by the market crates](field/lighthouse-marl.png)
 
@@ -22,7 +22,7 @@ These families have their own sprites, calls, stats, abilities and level-up move
 | --- | --- | --- | --- |
 | Port Nautilus | South of the lighthouse, by the market crates. | Helix Fossil | Omanyte |
 | Bellwick | On the mudflat west of Rib Pier. | Dome Fossil | Kabuto |
-| Petros Peak | On the ledge west of the sky gate. | Old Amber | Aerodactyl |
+| Pteros Peak | On the ledge west of the sky gate. | Old Amber | Aerodactyl |
 | Coral Atoll | Search the west lip of the tidal pool. | Root Fossil | Lileep |
 | Bogstilt | By the angler on the western walk. | Claw Fossil | Anorith |
 | Ochre Town | At the southwest foot of the quarry gym. | Skull Fossil | Cranidos |

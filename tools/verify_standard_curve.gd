@@ -15,6 +15,47 @@ func _ready() -> void:
 
 func _run() -> void:
 	GameState.reset_new_game()
+	var descent := {"arena_theme": "volcanic_cavern", "zone_id": "worldhearth_descent", "trainer_id": "grunt_descent_perimeter"}
+	verify(FieldEffectManager.begin_battle_field(descent) == FieldEffectManager.FIELD_VOLCANIC, "Perimeter guard must not freeze the Caldera")
+	for legend in ["aetherwing", "rayquaza"]:
+		var sky := {"arena_theme": "epoch_observatory", "legendary_species_id": legend}
+		verify(FieldEffectManager.begin_battle_field(sky) == FieldEffectManager.FIELD_NONE, "Cave hazards at the summit")
+	verify(PBRankedArenaEngine.ai_spacing_speed(7.2, true, false, true) == 2.8, "No opening against a boosted retreat")
+	verify(PBRankedArenaEngine.ai_spacing_speed(7.2, true, true, true) == 7.2, "Pursuit speed changed")
+	verify(PBRankedArenaEngine.ai_spacing_speed(7.2, false, false, true) == 7.2, "Auto steering changed")
+	var user := ArenaBattler.new()
+	var foe := ArenaBattler.new()
+	foe.types.assign(["Ground", "Steel"])
+	foe.ability = "levitate"
+	var quake := MoveDatabase.get_move("earthquake")
+	verify(BattleHUD.evaluate_move_effectiveness_badge(quake, foe, user).tag == "IMMUNE", "Flytrike Levitate ignored")
+	user.ability = "mold_breaker"
+	verify(BattleHUD.evaluate_move_effectiveness_badge(quake, foe, user).tag == "SUPER", "Mold Breaker suppressed")
+	user.ability = ""
+	foe._grounded_by_move = true
+	verify(BattleHUD.evaluate_move_effectiveness_badge(quake, foe, user).tag == "SUPER", "Grounded target still floating")
+	foe.ability = "earth_eater"
+	foe.hp = 1
+	foe.max_hp = 100
+	verify(BattleHUD.evaluate_move_effectiveness_badge(quake, foe, user).tag == "IMMUNE" and foe.hp == 1, "Absorb preview changed HP")
+	user.free()
+	foe.free()
+	var dojo := BattleDojo.new()
+	var lines: Dictionary = ArenaBattleScene.load_battle_dialogue_db().get("encounters", {})
+	for drill in BattleDojo.TRAINING_DRILLS:
+		var encounter := ArenaBattleScene.resolve_battle_dialogue_id(dojo.build_training_bout_context(drill))
+		verify(lines.has(encounter) and encounter == "dojo_drill_" + str(drill), "Missing coaching for " + str(drill))
+	dojo.free()
+	var foundry := AshcradleFoundry.new()
+	var captive := Sprite3D.new()
+	foundry.add_child(captive)
+	foundry._captured_apex_sprites.append(captive)
+	foundry._sync_cells()
+	verify(captive.visible, "Captive missing before rescue")
+	foundry.apexes_rescued = true
+	foundry._sync_cells()
+	verify(not captive.visible, "Rescued creature still in cage")
+	foundry.free()
 	var spark := MoveDatabase.get_move("spark_charge")
 	verify(spark.power == 60 and spark.priority == 0, "Spark Charge must respect Speed")
 	verify(spark.dash_telegraph_sec >= 0.3, "Spark Charge warning too short")
@@ -116,6 +157,12 @@ func _run() -> void:
 	verify(GameState.get_active_story_marker().get("zone_id") == "geyserwind_hall", "League after March")
 	for i in 90:
 		await get_tree().process_frame
+	GameState.party[0].hp = 0
+	GameState.party[0].status = "burn"
+	var briggs := await SyndicateStoryDirector.play_act3_caldera_phase1_kael(self, {"fast_mode": true, "line_hold_sec": 0.01})
+	verify(briggs.get("ok", false) and briggs.get("battle_context", {}).get("trainer_id") == "director_kael_climax", "Briggs handoff")
+	verify(GameState.party[0].hp == GameState.party[0].max_hp and GameState.party[0].status == "", "Rory field kit failed")
+	verify(not SyndicateStoryDirector.is_playing(), "Caldera dialogue did not release controls")
 	lab.free()
 	route.free()
 	gate.free()

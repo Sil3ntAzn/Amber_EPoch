@@ -3828,6 +3828,20 @@ func _rebuild_move_buttons() -> void:
 		_bottom_center.queue_sort()
 
 
+# Share the damage engine's non-mutating ability check with the badges and
+# expanded move panel. An immunity can override even a double weakness.
+static func _preview_multiplier(mv: MoveVFXData, target: ArenaBattler, attacker: ArenaBattler) -> float:
+	if not is_instance_valid(attacker):
+		return target.get_type_effectiveness(mv.element_type, target, mv.move_id)
+	var element := attacker.get_effective_move_type(mv)
+	var eff := attacker.get_type_effectiveness(element, target, mv.move_id)
+	if eff > 0.0 and mv.category != MoveVFXData.Category.STATUS:
+		var hit := AbilityManager.on_before_hit(attacker, target, mv, {"preview_only": true, "effectiveness": eff})
+		if hit.cancelled:
+			return 0.0
+	return eff
+
+
 static func evaluate_move_effectiveness_badge(mv: MoveVFXData, target: ArenaBattler, attacker: ArenaBattler = null) -> Dictionary:
 	if mv == null:
 		return { "visible": false, "tag": "", "bg": Color.BLACK, "border": Color.WHITE, "fg": Color.WHITE }
@@ -3852,11 +3866,7 @@ static func evaluate_move_effectiveness_badge(mv: MoveVFXData, target: ArenaBatt
 
 	var eff: float = 1.0
 	if is_instance_valid(target):
-		if is_instance_valid(attacker):
-			var eff_t := attacker.get_effective_move_type(mv)
-			eff = attacker.get_type_effectiveness(eff_t, target, mv.move_id)
-		else:
-			eff = target.get_type_effectiveness(mv.element_type, target, mv.move_id)
+		eff = _preview_multiplier(mv, target, attacker)
 
 	if eff <= 0.0:
 		return {
@@ -3908,10 +3918,7 @@ func _get_player_effective_move_type(mv: MoveVFXData) -> String:
 func _evaluate_move_effectiveness_mult(mv: MoveVFXData, target: ArenaBattler) -> float:
 	if mv == null or not is_instance_valid(target):
 		return 1.0
-	var eff_type := _get_player_effective_move_type(mv)
-	if is_instance_valid(player_battler):
-		return player_battler.get_type_effectiveness(eff_type, target, mv.move_id)
-	return target.get_type_effectiveness(eff_type, target, mv.move_id)
+	return _preview_multiplier(mv, target, player_battler)
 
 
 func _resolve_live_effectiveness_target() -> ArenaBattler:

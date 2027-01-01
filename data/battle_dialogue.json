@@ -1,5 +1,96 @@
 {
   "encounters": {
+    "dojo_drill_ev_hp": {
+      "speaker": "Kenji",
+      "pre_battle": [
+        "Watch the tide line. How much can your partner take before you need to switch?"
+      ],
+      "in_battle_defeat": "Still on your feet. Good.",
+      "post_battle_win": [
+        "I used to count the hits I landed. Now I count how often my partner comes home standing."
+      ],
+      "post_battle_loss": [
+        "Take a breath. Your team is safe. We can try that drill again."
+      ]
+    },
+    "dojo_drill_ev_atk": {
+      "speaker": "Kenji",
+      "pre_battle": [
+        "See that dent in the floor? One clean hit. Sorry about the boards."
+      ],
+      "in_battle_defeat": "That's another board gone.",
+      "post_battle_win": [
+        "You found the opening. Now help me find the spare floorboards."
+      ],
+      "post_battle_loss": [
+        "Take a breath. Your team is safe. We can try that drill again."
+      ]
+    },
+    "dojo_drill_ev_def": {
+      "speaker": "Kenji",
+      "pre_battle": [
+        "Two suits of armor. Where would you strike?"
+      ],
+      "in_battle_defeat": "Right at the joint!",
+      "post_battle_win": [
+        "A good shell buys you time. A good partner knows what to do with it."
+      ],
+      "post_battle_loss": [
+        "Take a breath. Your team is safe. We can try that drill again."
+      ]
+    },
+    "dojo_drill_ev_sp_atk": {
+      "speaker": "Kenji",
+      "pre_battle": [
+        "I had to take the paper lanterns down for this one."
+      ],
+      "in_battle_defeat": "And there goes the last lantern.",
+      "post_battle_win": [
+        "One spark, one clean finish. Give your partner a moment to cool off."
+      ],
+      "post_battle_loss": [
+        "Take a breath. Your team is safe. We can try that drill again."
+      ]
+    },
+    "dojo_drill_ev_sp_def": {
+      "speaker": "Kenji",
+      "pre_battle": [
+        "Try to hold steady through the first wave. The second one's the test."
+      ],
+      "in_battle_defeat": "You held the line.",
+      "post_battle_win": [
+        "Nautilore taught me that trick. A big wave loses its bite if you move with it."
+      ],
+      "post_battle_loss": [
+        "Take a breath. Your team is safe. We can try that drill again."
+      ]
+    },
+    "dojo_drill_ev_spd": {
+      "speaker": "Kenji",
+      "pre_battle": [
+        "You can chase Aerodactyl all day. Try meeting it where it lands."
+      ],
+      "in_battle_defeat": "Beat me to the mark!",
+      "post_battle_win": [
+        "Did you see the shadow turn? That's the first sign of a dive."
+      ],
+      "post_battle_loss": [
+        "Take a breath. Your team is safe. We can try that drill again."
+      ]
+    },
+    "dojo_drill_exp_surge": {
+      "speaker": "Kenji",
+      "pre_battle": [
+        "Three projections. Give the quiet one on your team a chance to shine."
+      ],
+      "in_battle_defeat": "That's the last projection.",
+      "post_battle_win": [
+        "The bruises disappear when the lamps go out. The practice stays with you."
+      ],
+      "post_battle_loss": [
+        "Take a breath. Your team is safe. We can try that drill again."
+      ]
+    },
     "rival_vex_basin_01": {
       "speaker": "Rival Rory",
       "portrait_id": "portrait_rival_vex",

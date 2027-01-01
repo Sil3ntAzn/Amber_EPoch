@@ -79,6 +79,8 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 		"mewdeosect": return ["skyrail", "epoch_observatory", "NIGHT_CITADEL"]
 		"paldiatina": return ["summit", "epoch_observatory", "NIGHT_ECLIPSE"]
 		"zekyushiram": return GYMS[6]
+	if ctx.get("legendary_species_id") == "aetherwing":
+		return ["summit", "epoch_observatory", "EVENING_STORM"]
 	if ctx.get("legendary_species_id") == "quetzalquaza":
 		return GYMS[8]
 	var id := str(ctx.get("trainer_id", ""))

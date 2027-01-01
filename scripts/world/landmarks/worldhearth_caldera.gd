@@ -49,7 +49,7 @@ func _refresh_caldera_hint_bar() -> void:
 	elif step < 5:
 		add_action_hint_bar("[E] CONFRONT CHIEF ENGINEER BRIGGS  ·  [ESC] EXIT")
 	elif not fossil_done:
-		add_action_hint_bar("[E] CONFRONT STRATODON  ·  [ESC] EXIT")
+		add_action_hint_bar("[E] CONFRONT K-PG APEX  ·  [ESC] EXIT")
 	else:
 		add_action_hint_bar("[E] SHATTER GRAND SYNCHRONIZER  ·  [ESC] EXIT")
 

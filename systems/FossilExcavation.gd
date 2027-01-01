@@ -2312,7 +2312,7 @@ func _show_haul_summary_modal() -> void:
 	var local := specimen_for(wall_site_id)
 	if not local.is_empty():
 		if local.item_id in excavated_loot:
-			sub.text = "%s secured! Visit the Revival Matrix in Basalt Haven." % local.name
+			sub.text = "Revive at Splice Port, Cycadia, Fernhollow or Basalt Haven."
 		else:
 			sub.text = "%s still buried. Return to this vein to try again." % local.name
 

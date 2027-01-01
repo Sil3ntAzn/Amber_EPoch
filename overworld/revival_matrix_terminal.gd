@@ -13,6 +13,7 @@ signal fossil_revived_at_terminal(result: Dictionary)
 @export var terminal_name: String = "FOSSIL REVIVAL MATRIX"
 @export var pixel_font: Font
 
+var lab_name := "PROF. VON VALENCIUS'S LAB"
 var active_popup: FossilRevivalPopup = null
 
 var _interacting_player: OverworldPlayer = null
@@ -47,6 +48,7 @@ func interact(player: OverworldPlayer = null) -> void:
 
 	BattleSFX.play_cue("door_slide", self)
 	var popup := FossilRevivalPopup.new(pixel_font)
+	popup.lab_name = lab_name
 	popup.revival_completed.connect(func(res: Dictionary) -> void: fossil_revived_at_terminal.emit(res))
 	popup.closed.connect(_on_popup_closed)
 	active_popup = popup

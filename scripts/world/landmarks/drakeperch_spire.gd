@@ -323,7 +323,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not rooftop_awakened:
 			trigger_rooftop_legendary_awakening(false, DisplayServer.get_name() == "headless")
 		else:
-			show_bronze_dialogue("SKY ALTAR", "[FIRST ACCORD]", "Rayquaza has ascended to Pteros Peak's Sky-Spine Pillar! Present the Storm-Glass Prism at the Sky-Spine Shrine in Pteros Peak to challenge it.")
+			show_bronze_dialogue("SKY ALTAR", "[FIRST ACCORD]", "Rayquaza roosts at Sky-Spine Pillar. Once you're Champion, scan for the Storm-Glass Prism at the gate west of this spire. The prism opens the way up.")
 
 
 func stage_rooftop_showcase() -> void:

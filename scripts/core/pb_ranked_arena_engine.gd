@@ -1673,6 +1673,14 @@ func _step_manual_fighter_movement(f: BattleFighterNode, delta: float, move_inpu
 			f.facing_xz = f.arena_pos_xz.direction_to(tgt.arena_pos_xz)
 
 
+# Over-speed opponents should still be catchable between attacks. Only limit
+# retreat and circling against manual players. Pursuit and dodges keep full speed.
+static func ai_spacing_speed(speed: float, manual_opponent: bool, approaching: bool, recovering: bool) -> float:
+	if not manual_opponent or approaching:
+		return speed
+	return minf(speed, 2.8 if recovering else 4.75)
+
+
 func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bool, allow_auto_guard: bool) -> void:
 	var actor := f.battler
 	var tgt := _get_primary_target_for(f)
@@ -1774,7 +1782,11 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 			if room[axis]<1.62 and steer[axis]*f.arena_pos_xz[axis]>0.0:
 				steer[axis]=-signf(f.arena_pos_xz[axis])*0.47
 		steer=steer.limit_length()
-		var spd_mps := actor.get_pb_ranked_move_speed_mps() * (0.25 if f.guard_timer > 0.0 else (0.45 if f.is_in_attack_phase() else 0.88))
+		var base_speed := actor.get_pb_ranked_move_speed_mps()
+		var spd_mps := base_speed * (0.25 if f.guard_timer > 0.0 else (0.45 if f.is_in_attack_phase() else 0.88))
+		if base_speed > 5.40:
+			spd_mps = ai_spacing_speed(spd_mps, not f.is_player() and control_mode == ControlMode.MANUAL,
+					dist > desired_range + 0.35, desired_move == null or f.is_in_attack_phase())
 		f.arena_vel_xz = f.arena_vel_xz.move_toward(steer * spd_mps, 14.0 * delta)
 		f.facing_xz = fwd
 

@@ -2247,10 +2247,10 @@ const FOSSIL_CATALOG: Dictionary = {
 		"species_id": "aerodactyl",
 		"era": "Cretaceous",
 		"accent_color": Color("#ffac45"),
-		"lore_blurb": "A torn flight membrane sealed in resin. The same updrafts still lift gliders over the cliffs of Petros Peak.",
+		"lore_blurb": "A torn flight membrane sealed in resin. The same updrafts still lift gliders over the cliffs of Pteros Peak.",
 		"deposit": "resin_bluff",
 		"hint": "On the ledge west of the sky gate.",
-		"district": "Petros Peak",
+		"district": "Pteros Peak",
 		"strata": [[0, 1, 0], [1, 1, 1], [0, 1, 1]],
 	},
 	"root_fossil": {
@@ -2995,7 +2995,7 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"bicycle": {
 		"display_name": "Paleo-Bike",
 		"flag": "own_paleo_bike",
-		"desc": "Master Cog's All-Terrain Amber-Drive Paleo-Bike (1.7x speed). Press [Y] outdoors to mount/dismount and [Space] to Acro-Hop!",
+		"desc": "Master Cog's All-Terrain Amber-Drive Paleo-Bike (1.7x speed). Press [B] outdoors to mount or dismount and [Space] to Acro-Hop!",
 	},
 	"amber_drive_sprocket": {
 		"display_name": "Amber-Drive Sprocket",
@@ -5145,6 +5145,7 @@ func to_save_dict() -> Dictionary:
 		# Research Board & Field Bounties
 		"claimed_research_rewards": Array(claimed_research_rewards),
 		"fossils_revived_count": fossils_revived_count,
+		"regional_revival_history": true,
 		"fossil_walls_excavated": maxi(0, fossil_walls_excavated),
 		"best_preserve_catch_run": best_preserve_catch_run,
 		"tower_total_wins": tower_total_wins,
@@ -5730,6 +5731,8 @@ func from_save_dict(raw_data: Dictionary) -> void:
 			if not c_key.is_empty() and not claimed_research_rewards.has(c_key):
 				claimed_research_rewards.append(c_key)
 	fossils_revived_count = maxi(0, int(data.get("fossils_revived_count", 0)))
+	if fossils_revived_count > 0 and not data.has("regional_revival_history"):
+		_restore_legacy_revivals()
 	best_preserve_catch_run = maxi(0, int(data.get("best_preserve_catch_run", 0)))
 	tower_total_wins = maxi(0, int(data.get("tower_total_wins", 0)))
 
@@ -19119,6 +19122,32 @@ func execute_blackout_respawn(details: Dictionary = {}, perform_scene_change: bo
 # N. Fossil Excavation & Revival Matrix Helpers
 # ==============================================================================
 
+# 1.9.8 stored the wall and a lifetime total. The original species in
+# a partner's UID survives evolution. Require a dig and a matching lab
+# origin, and skip ambiguous matches instead of awarding speculative credit.
+func _restore_legacy_revivals() -> void:
+	var by_species := {}
+	var marks := {}
+	for id in FOSSIL_CATALOG:
+		var meta: Dictionary = FOSSIL_CATALOG[id]
+		if not meta.has("deposit"):
+			continue
+		if is_pickup_collected("dig_" + str(meta.deposit)):
+			by_species[meta.species_id] = "revived_" + str(id)
+		if story_flags.get("revived_" + str(id), false):
+			marks["revived_" + str(id)] = true
+	for mon: Dictionary in party + storage_box:
+		if mon.get("origin_zone", "") not in ["basalt_haven", "fernhollow", "cycad_spire"]:
+			continue
+		if mon.get("caught_ball_id", "") != "poke_ball" or mon.get("is_egg", false):
+			continue
+		var original := str(mon.get("uid", "")).get_slice("_", 0)
+		if by_species.has(original):
+			marks[by_species[original]] = true
+	if marks.size() <= fossils_revived_count:
+		story_flags.merge(marks, true)
+
+
 func get_fossil_revive_level(_fossil_item_id: String = "") -> int:
 	return clampi(maxi(10, get_current_level_cap() - 5), 1, MAX_LEVEL)
 
@@ -19199,6 +19228,8 @@ func revive_fossil(
 
 	mark_species_caught(species_id, bool(creature.get("is_shiny", false)), false)
 	fossils_revived_count += 1
+	if f_meta.has("deposit"):
+		set_flag("revived_" + f_key, true, false)
 
 	var destination := "party"
 	if party.size() < MAX_PARTY_SIZE:
@@ -19381,12 +19412,37 @@ func get_species_data(species_id: String) -> Dictionary:
 	return {}
 
 
+# Fill gaps in imported fossil lines. Keep the original late moves and the
+# same power gates as all other level-up and reminder moves.
+const FOSSIL_FIELD_MOVES := {
+	"cranidos": {1: "tackle", 7: "rock_throw", 17: "headbutt", 24: "rock_tomb", 32: "take_down"},
+	"rampardos": {1: "tackle", 7: "rock_throw", 17: "headbutt", 24: "rock_tomb", 32: "take_down", 38: "rock_slide"},
+	"shieldon": {8: "rock_throw", 14: "mud_shot", 24: "ancient_power"},
+	"bastiodon": {8: "rock_throw", 14: "mud_shot", 24: "ancient_power", 33: "rock_slide"},
+	"relicanth": {10: "rock_tomb", 16: "mud_shot", 23: "ancient_power", 35: "take_down"},
+	"amaura": {6: "ice_shard", 14: "ancient_power", 20: "frost_breath", 29: "snowscape", 36: "aurora_veil"},
+	"aurorus": {6: "ice_shard", 14: "ancient_power", 20: "frost_breath", 29: "snowscape", 36: "aurora_veil"},
+	"yanma": {10: "bug_bite", 19: "aerial_ace", 28: "ancient_power"},
+	"yanmega": {10: "bug_bite", 19: "aerial_ace", 28: "ancient_power"},
+	"anorith": {18: "rock_tomb", 25: "ancient_power"},
+	"armaldo": {6: "rock_throw", 10: "bug_bite", 18: "rock_tomb", 25: "ancient_power", 40: "rock_slide"},
+}
+
 func get_species_learnset(species_id: String) -> Array:
 	# Imported level-one reminder moves become real milestones. Never
 	# modify the source data shared by other saves and evolution forms.
 	var authored := _authored_learnset(species_id)
 	var adjusted: Array = []
 	var changed := false
+	var additions: Dictionary = FOSSIL_FIELD_MOVES.get(species_id.strip_edges().to_lower(), {})
+	if not additions.is_empty():
+		authored = authored.duplicate()
+		for lv in additions:
+			var move_id: String = additions[lv]
+			if authored.any(func(existing): return existing.move_id == move_id):
+				continue
+			authored.append({"level": lv, "move_id": move_id})
+			changed = true
 	for row in authored:
 		var original := int(row.get("level", 1))
 		var unlock := maxi(original, move_training_level(str(row.move_id)))

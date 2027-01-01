@@ -40,6 +40,10 @@ func _ready() -> void:
 
 
 func _refresh_caverns_hint_bar() -> void:
+	if GameState != null and bool(GameState.get_flag("sparkcrag_caverns_korr_defeated", false)):
+		for raider in [_admin_korr_sprite, _grunt_sprite]:
+			if is_instance_valid(raider):
+				raider.visible = false
 	var bridged := get_bridged_boulder_count()
 	if bridged < magnet_boulders.size():
 		add_action_hint_bar("[E] PUSH MAGNET BOULDER (%d/3)  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [L] LIFT  ·  [ESC] EXIT" % bridged)

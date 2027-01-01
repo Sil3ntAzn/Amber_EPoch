@@ -1056,6 +1056,13 @@ func play_act3_caldera_phase1_kael(caldera_scene: Node, options: Dictionary = {}
 	var hold := float(options.get("line_hold_sec", 0.12))
 	var fast := bool(options.get("fast_mode", false))
 	var pin_dlg := bool(options.get("pin_confrontation_dialogue", false))
+	# Both Core Guards have fallen. No clinic or bag is available on the dais.
+	if GameState != null:
+		GameState.heal_full_party(false, false)
+		await _play_dialogue_lines([{
+			"speaker": "RIVAL RORY",
+			"text": "Hold still. I brought a field kit. Your whole team's back at full strength. When we battle next, I want zero excuses."
+		}], hold, false, fast)
 	var beat := get_story_beat("act3_caldera_climax")
 	var kdef := get_trainer_def("director_kael_climax")
 	var intro_lines: Array = (kdef.get("pre_battle", []) as Array)

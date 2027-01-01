@@ -337,6 +337,7 @@ func build_training_bout_context(drill_id: String, battle_format: String = "sing
 		"battle_format": fmt,
 		"no_story_side_effects": true,
 		"training_drill_id": key,
+		"dialogue_encounter_id": "dojo_drill_" + key,
 		"trainer_id": "dojo_drill_" + key,
 		"trainer_name": str(d["display_name"]),
 		"party_roster": roster,

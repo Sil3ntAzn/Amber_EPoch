@@ -7,6 +7,7 @@ const Homes = preload("res://scripts/hd2d/residence_plan.gd")
 var errors := 0
 var doors := 0
 var actions := 0
+var exhibit_titles := {}
 
 
 func _ready():
@@ -59,6 +60,7 @@ func check():
 		await visit(id, "res://overworld/interiors/tech_mart_interior.tscn")
 	for id in Services.DOJOS:
 		await visit(id, "res://overworld/interiors/battle_dojo_interior.tscn")
+	await visit("fusion_splice_lab", "res://overworld/interiors/paleo_lab_interior.tscn", true, false)
 	for id in ["basalt_valencius_lab", "fernhollow_ginkgo_lab", "cycad_fuse_crucible_lab"]:
 		await visit(id,"res://overworld/valencius_lab_interior.tscn",true,false)
 	for id in ["epoch_citadel_grand_hub","worldhearth_geyserwind_hall"]:
@@ -77,6 +79,8 @@ var galleries := {}
 func visit(id, sc, has_door = true, needs_gallery = true):
 	GameState.clear_last_building_exit()
 	var outside = ValenciusLabInterior.BRANCH_EXITS.get(id, "res://scenes/overworld/fernhollow.tscn")
+	if id == "fusion_splice_lab":
+		outside = "res://scenes/overworld/fusion_splice_port.tscn"
 	if has_door:
 		GameState.set_last_building_exit(outside, Vector2(220, 210), Vector2.DOWN, id, false)
 	var s = load(sc).instantiate()
@@ -93,19 +97,27 @@ func visit(id, sc, has_door = true, needs_gallery = true):
 			galleries[boundary] = id
 			var note = s.find_child("WindowExhibit",true,false)
 			if note == null or note.resolve_next_line()!=s.gallery.lot[5]:fail(id+" missing exhibit text")
+			var title = str(s.gallery.lot[6]).to_upper()
+			if title.is_empty() or exhibit_titles.has(title) or note == null or note.speaker_title != title:
+				fail(id+" invalid or duplicate window title "+title)
+			exhibit_titles[title] = id
 			if not ResourceLoader.exists("res://assets/sprites/furniture_hd2d/"+s.gallery.lot[4]+".png"):fail(id+" missing exhibit art")
 	if not needs_gallery:
 		var expected = preload("res://scripts/hd2d/branch_exhibits.gd").CASES.get(id,[]).size()
 		if s.find_children("BranchExhibit*", "Node2D", true, false).size() != expected:
 			fail(id+" incorrect exhibit count")
 	check_room(s, id)
-	if s is ValenciusLabInterior:
+	if id == "fusion_splice_lab":
+		for station in ["SpliceResearcher", "AmberBoxTerminal", "RevivalMatrixTerminal"]:
+			if not s.find_child(station,true,false):fail("missing terminal or researcher " + station)
+		if s.find_child("StarterPod*",true,false):fail("starter pods at Splice Port")
+	if s is ValenciusLabInterior or id == "fusion_splice_lab":
 		var destination = {}
 		s.exit_triggered.connect(func(data): destination.merge(data), CONNECT_ONE_SHOT)
 		s.trigger_exit(s.player,false)
 		if destination.get("scene_path")!=outside or destination.get("building_id")!=id or destination.get("exit_pos")!=Vector2(220,210):
 			fail("incorrect lab exit "+id)
-		if s.hd2d_stage._residence_id!=id:fail("incorrect gallery "+id)
+		if s is ValenciusLabInterior and s.hd2d_stage._residence_id!=id:fail("incorrect gallery "+id)
 	s.queue_free()
 	for i in 3:
 		await get_tree().process_frame
