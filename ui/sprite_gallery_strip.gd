@@ -46,6 +46,76 @@ var _select_btn: Button = null
 var _default_btn: Button = null
 
 
+# Match a caught individual, even if a signal handler reordered the party.
+# The Dex can also cycle through the owned individuals for this exact form.
+var _targets: Array[Dictionary] = []
+var _dex_preview: Dictionary = {}
+var _target_index := -1
+var _target_btn: Button
+var _caught := false
+
+static func group_key(m: Dictionary) -> String:
+	if m.get("is_triple_fused", false):
+		return ".".join(m.get("triple_species_ids", []))
+	if m.get("is_fused",false):
+		return "%s.%s" % [m.get("head_species_id",m.get("head_id","")), m.get("body_species_id",m.get("body_id",""))]
+	return str(m.get("species_id",""))
+
+static func apply_individual(mon: Dictionary, key: String, as_default: bool) -> bool:
+	for pool in [GameState.party,GameState.storage_box]:
+		for i in pool.size():
+			if not is_same(pool[i],mon):
+				continue
+			if as_default:
+				GameState.set_preferred_species_sprite(group_key(mon),key,false)
+			if is_same(pool,GameState.party):
+				GameState.set_party_member_sprite(i,key)
+			else:
+				GameState.set_box_member_sprite(i,key)
+			return true
+	return false
+
+static func offer_catch(host: Node, mon: Dictionary) -> SpriteGalleryStrip:
+	if mon.is_empty() or mon.get("is_egg",false):
+		return null
+	var strip := SpriteGalleryStrip.new()
+	strip.setup(mon,false,"MAIN SPRITE  /  " + str(mon.get("display_name",mon.species_id)).to_upper())
+	if strip._options.size() < 2:
+		strip.free()
+		return null
+	strip._caught = true
+	strip.sprite_selected.connect(func(key: String, _opt: Dictionary, as_default: bool):
+		apply_individual(mon,key,as_default)
+	)
+	host.add_child(strip)
+	strip.layer = maxi(96,host.layer + 1 if host is CanvasLayer else 96)
+	return strip
+
+func include_owned() -> void:
+	_dex_preview = _creature
+	var ident := group_key(_creature)
+	for pool in [GameState.party,GameState.storage_box]:
+		for i in pool.size():
+			var mon: Dictionary = pool[i]
+			if mon.get("is_egg",false) or group_key(mon) != ident:
+				continue
+			var slot := "PARTY %d" % (i+1) if is_same(pool,GameState.party) else "BOX %d · %d" % [int(mon.get("pc_box",0))+1,int(mon.get("pc_slot",i))+1]
+			_targets.append({"mon":mon, "label":slot + "  /  " + str(mon.get("display_name",ident)).to_upper()})
+
+func step_target(delta: int) -> void:
+	if _targets.is_empty():
+		return
+	_target_index = posmod(_target_index+1+delta,_targets.size()+1)-1
+	_default_mode = _target_index == -1
+	_creature = _dex_preview if _default_mode else _targets[_target_index].mon.duplicate(true)
+	_options = FusionSpriteBuilder.get_available_sprites(_creature)
+	_selected_idx = FusionSpriteBuilder.option_index(_creature,_options)
+	_title_lbl.text = _title_text if _default_mode else "INDIVIDUAL SPRITE"
+	_target_btn.text = "SPECIES  [TAB]" if _default_mode else _targets[_target_index].label.left(24) + "  [TAB]"
+	_select_btn.text = "SET DEFAULT SPRITE" if _default_mode else "USE SPRITE [ENTER]"
+	_refresh_strip()
+
+
 func setup(
 	creature: Dictionary,
 	default_mode: bool = false,
@@ -78,6 +148,10 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible or is_queued_for_deletion():
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB and not _targets.is_empty():
+		get_viewport().set_input_as_handled()
+		step_target(-1 if event.shift_pressed else 1)
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -144,7 +218,10 @@ func confirm_selection(set_as_default: bool = false) -> Dictionary:
 	var key := str(opt.get("key", ""))
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_confirm", 0.02, -1.0)
-	sprite_selected.emit(key, opt, set_as_default or _default_mode)
+	if _target_index >= 0:
+		apply_individual(_targets[_target_index].mon,key,false)
+	else:
+		sprite_selected.emit(key, opt, set_as_default or _default_mode)
 	close_strip()
 	return opt
 
@@ -192,6 +269,10 @@ func _build_ui() -> void:
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_label(_title_lbl, 8, Color("#F4A236"))
 	hdr.add_child(_title_lbl)
+	if not _targets.is_empty():
+		_target_btn = _make_btn("SPECIES  [TAB]", Color("#221E1A"), Color("#8C6239"))
+		_target_btn.pressed.connect(step_target.bind(1))
+		hdr.add_child(_target_btn)
 
 	_counter_lbl = Label.new()
 	_style_label(_counter_lbl, 7, Color("#E5D6B8"))
@@ -260,7 +341,7 @@ func _build_ui() -> void:
 		_default_btn.pressed.connect(func() -> void: confirm_selection(true))
 		act_row.add_child(_default_btn)
 
-	var cancel_btn := _make_btn("CANCEL", Color("#361B1D"), Color("#A84E4E"))
+	var cancel_btn := _make_btn("KEEP" if _caught else "CANCEL", Color("#361B1D"), Color("#A84E4E"))
 	cancel_btn.pressed.connect(close_strip)
 	act_row.add_child(cancel_btn)
 
@@ -323,7 +404,9 @@ func _refresh_strip() -> void:
 	_label_lbl.text = str(opt.get("label", opt.get("key", ""))).to_upper()
 
 	var artist := str(opt.get("artist", "")).strip_edges()
-	_artist_lbl.text = "Design by %s" % artist if not artist.is_empty() else "Left / Right to browse     Enter to select"
+	_artist_lbl.text = "Art · %s" % artist if not artist.is_empty() else "Left / Right to browse     Enter to select"
+	_artist_lbl.tooltip_text = artist
+	_label_lbl.tooltip_text = str(opt.get("label",""))
 
 
 func _make_btn(text: String, bg: Color, border: Color) -> Button:

@@ -183,7 +183,7 @@ func _run() -> void:
 	await _wait_frames(6)
 	var cap_lbl := intro.find_child("CaptionLabel", true, false) as Label
 	var cap_txt := cap_lbl.text if cap_lbl != null else ""
-	_check(cap_txt == "BORN FROM THE CALDERA'S EMBERS...",
+	_check(cap_txt == "A spark in the ash.",
 		"Opening Intro Kindlony card shows exact lore caption", "got='%s'" % cap_txt)
 	await _save_vp(OUT_79A)
 	intro.queue_free()

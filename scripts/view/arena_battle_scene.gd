@@ -7828,10 +7828,11 @@ func _on_catch_orb_pressed() -> void:
 		msg += "  Alpha Loot: +%d Relic Shard%s & %s!" % [sh_c, "s" if sh_c > 1 else "", cd_c]
 	_set_log(msg)
 
-	if should_animate_capture:
+	if should_animate_capture or (DisplayServer.get_name() != "headless" and res.get("ok",false)):
 		var dex_ui := PaleodexNewEntryUI.new()
 		dex_ui.name = "PaleodexNewEntryUI"
-		dex_ui.configure(caught_mon, dest_str, was_new_species, null, was_new_shiny)
+		dex_ui.configure(res.get("member",caught_mon), dest_str, was_new_species, null, was_new_shiny)
+		dex_ui.offer_sprite = bool(res.get("ok", false))
 		active_paleodex_entry_ui = dex_ui
 		dex_ui.flow_completed.connect(func(nick: String) -> void:
 			active_paleodex_entry_ui = null

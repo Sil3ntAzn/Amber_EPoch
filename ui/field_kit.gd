@@ -49,7 +49,7 @@ var layer: CanvasLayer
 
 
 const Shore = preload("res://scripts/expedition/journey.gd")
-const Book = ["voyages","crossings","districts","afterhours","court","crossing","matches","postline"]
+const Book = ["voyages","crossings","districts","afterhours","court","crossing","matches","postline","requests"]
 var book_cursor={}
 
 func _voyage(key:String):
@@ -304,7 +304,7 @@ func show_page(next: String, message := "") -> void:
 	match page:
 		"home":
 			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["voyages","Island stories"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"], ["habitats", "Legendary habitats"], ["diary", "Travel diary"], ["expeditions", "Field surveys"]]
-		"voyages","crossings","districts","afterhours","court","crossing","matches","postline":
+		"voyages","crossings","districts","afterhours","court","crossing","matches","postline","requests":
 			rows=Shore.menu(page,origin)
 		"expeditions":
 			survey_groups = Surveys.catalog()

@@ -49,9 +49,9 @@ func _run() -> void:
 		await _wait_frames(4)
 
 		var expected: Array[Dictionary] = [
-			{ "mode": "starter_finnyx", "banner": "FINNYX  //  TIDE FIN", "caption": "SWIFT AS THE NAUTILUS CURRENT..." },
-			{ "mode": "starter_cycylo", "banner": "CYCYLO  //  CANOPY HORN", "caption": "ROOTED IN THE ANCIENT CANOPY..." },
-			{ "mode": "starter", "banner": "KINDLONY  //  FLAME RAPTOR", "caption": "BORN FROM THE CALDERA'S EMBERS..." },
+			{ "mode": "starter_finnyx", "banner": "FINNYX  //  TIDE FIN", "caption": "A ripple in the tide." },
+			{ "mode": "starter_cycylo", "banner": "CYCYLO  //  CANOPY HORN", "caption": "A stir in the roots." },
+			{ "mode": "starter", "banner": "KINDLONY  //  FLAME RAPTOR", "caption": "A spark in the ash." },
 		]
 		for row in expected:
 			intro.set_showcase_frame(3, str(row["mode"]), 0.70)
@@ -68,7 +68,7 @@ func _run() -> void:
 			_check(skip_txt.contains("SKIP"),
 				"Starter '%s' bottom-right SKIP prompt preserved ('%s')" % [str(row["mode"]), skip_txt])
 
-		# Final active frame is Kindlony ("BORN FROM THE CALDERA'S EMBERS...") -> capture!
+		# Final active frame is Kindlony ("A spark in the ash.") -> capture!
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
 		DirAccess.make_dir_recursive_absolute(OUT_PATH.get_base_dir())

@@ -1528,6 +1528,7 @@ func open_sprite_gallery() -> SpriteGalleryStrip:
 
 	var strip := SpriteGalleryStrip.new()
 	strip.setup(preview_creature, true, title_str, _font)
+	strip.include_owned()
 	strip.sprite_selected.connect(func(sprite_key: String, _opt: Dictionary, _as_def: bool) -> void:
 		GameState.set_preferred_species_sprite(target_key, sprite_key, false)
 		if _active_tab == DexTab.FUSION:

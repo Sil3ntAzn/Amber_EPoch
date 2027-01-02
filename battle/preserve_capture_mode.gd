@@ -332,7 +332,7 @@ func _finish_orb_impact(caught: bool, chance: float, orbs_left: int) -> void:
 		var dest := str(add_res.get("destination", "party"))
 		GameState.record_preserve_catch(mon, dest)
 		_set_status("CAUGHT %s! Registered in Paleodex -> %s!" % [clean_name.to_upper(), dest.to_upper()])
-		_resolve_capture("caught", { "creature": mon, "destination": dest })
+		_resolve_capture("caught", { "creature": add_res.get("member",mon), "destination": dest })
 		return
 
 	# Escaped the Preserve Orb -> slightly agitates creature & checks Out of Orbs
@@ -546,6 +546,10 @@ func _resolve_capture(outcome: String, extra: Dictionary = {}) -> void:
 	if _resolved:
 		return
 	_resolved = true
+	if outcome == "caught" and DisplayServer.get_name() != "headless":
+		var strip := SpriteGalleryStrip.offer_catch(self,extra.get("creature",{}))
+		if strip:
+			await strip.closed
 
 	if outcome == "fled" or outcome == "out_of_orbs":
 		_spawn_dust_burst(wild_pos)

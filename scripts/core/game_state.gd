@@ -11241,6 +11241,8 @@ func _apply_sprite_key_to_member(member: Dictionary, sprite_key: String) -> void
 	if bool(member.get("is_triple_fused", false)):
 		if sk == "procedural_tricore":
 			member["fusion_sprite_index"] = 0
+		elif sk.begins_with("pack:"):
+			member["fusion_sprite_index"] = 0
 		elif sk.contains(":"):
 			member["fusion_sprite_index"] = maxi(0, int(sk.get_slice(":", 1)))
 	elif sk.begins_with("if_alt:"):
@@ -12640,6 +12642,7 @@ func add_caught_creature(creature_data: Dictionary, auto_save: bool = true) -> D
 		"ok": true,
 		"destination": destination,
 		"index": idx,
+		"member": mon,
 		"was_new_species": was_new_species,
 		"was_new_shiny": was_new_shiny,
 		"granted_cosmic_meteorite": granted_meteorite,

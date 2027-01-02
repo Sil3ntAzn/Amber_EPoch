@@ -4,7 +4,23 @@ extends RefCounted
 # Link roads are explicit so the shoreline, traversal, markers and survey map agree.
 const SPANS = ["lock","swing","elder","archway"]
 const SIGNAL = ["rattle", "postbag", "hush"]
+const REQUESTS = ["proof","crumb","meter","foghorn","negative","names"]
+const PAY = {
+	"proof":["jungle_herb",3,"Jungle Herbs"],
+	"crumb":["sweet_strawberry",2,"Sweet Strawberries"],
+	"meter":["exp_candy_m",2,"Exp. Candies M"],
+	"foghorn":["revive",2,"Revives"],
+	"negative":["full_restore",3,"Full Restores"],
+	"names":["max_revive",2,"Max Revives"]
+}
+const STAMPS = {2:["dna_splicer",2,"DNA Splicers"],4:["rare_candy",2,"Rare Candies"],6:["relic_shard",12,"Relic Shards"]}
 const COURSES = {
+	"proof":[[0,6],[-3,4],[-7,-1],[-2,-5],[6,-4],[5,4],[5,4,0,6],[-3,4,0,0,6,-4]],
+	"crumb":[[0,6],[5,4],[7,-3],[0,-6],[-7,-3],[-5,5],[-5,5,0,6],[7,-3,0,0,-7,-3]],
+	"meter":[[0,6],[0,2],[-6,2],[-6,-5],[4,-5],[6,3],[6,3,0,2],[0,2,0,-5]],
+	"foghorn":[[0,6],[-6,5],[-7,-3],[-1,-6],[6,-1],[4,5],[4,5,0,6],[-7,-3,0,-1,6,-1]],
+	"negative":[[0,6],[6,3],[3,-2],[6,-6],[-3,-5],[-6,2],[-6,2,0,6],[3,-2,-3,-5]],
+	"names":[[0,6],[-6,3],[-4,-4],[0,-7],[7,-2],[3,3],[3,3,0,6],[-6,3,0,0,7,-2]],
 	"rattle":[[0,7],[-5,5],[-9,0],[-3,-6],[5,-3],[9,4],[0,7, 4,7, 9,4],[-5,5, -1,1, 5,-3]],
 	"postbag":[[-4,7],[-9,3],[-6,-5],[1,-7],[8,-4],[5,5],[-4,7, 0,4, 5,5],[1,-7, 2,-1, 0,4]],
 	"hush":[[0,7],[7,5],[9,-2],[2,-7],[-7,-5],[-6,3],[-6,3, 0,7],[2,-7, -1,-2, -6,3]],
@@ -27,6 +43,48 @@ const MAINLAND = ["strand","stampede","cistern","cradle","back","treaty"]
 const ODD = ["sunday","stock","orchard","complaint","hotel","knit","train"]
 const TOWNS = ["nursery","rail","garden","marsh","works","baths","reef","aurora","hall"]
 const SITES = {
+	"proof":["A left foot twice","basalt_haven",0,"meadow","proof",[
+		["scout_b","Kit, age nine","The museum says I faked my footprints. Fine. Find me a dinosaur with two left feet."],
+		["bone","Double print","Two left tracks. The second has the very same dead beetle in it. Follow the chalk line."],
+		["dial","Survey scanner","Turn the scan plates. The machine mirrored every other frame. There's a right foot in the mud.","dial",[0,1,2]],
+		["~microrapt","The witness","A Microrapt hops on one foot, pries a beetle out of its toes and trots off on two."],
+		["professor","von Valencius","I owe Kit a correction. She's asked for it in letters as big as the accusation."],
+	]],
+	"crumb":["The bread thief","fernhollow",1,"grove","crumb",[
+		["mom","Baker Dot","That thief leaves the bread and steals the crusts. Follow the crumbs. Take a Water partner for the mill."],
+		["crates","Bread racks","The crumbs stop at a dry waterwheel. Something squeaks every time the wind turns it."],
+		["relay","Mill race","Your partner rinses flour from the blades. A little raft of toast bobs out.","partner","water"],
+		["~ottebble","Ottebble","It ferries a nest across the mill race, one chick per crust. Three more birds are waiting."],
+		["bench","Dot's order book","You draw a ferry on the order slip. Dot adds a note. ‘Bake six. Leave the ends on.’"],
+	]],
+	"meter":["A bill for thunder","sparkcrag",2,"city","meter",[
+		["taro","Meter reader Winn","The Grid owes a family down here nine years of electricity. They live in that pole."],
+		["relay","Pole seven","A three-note call travels down the wire. You tap back and the meter spins in reverse.","echo",[1,0,1]],
+		["scout_b","Inspector Moss","No live line gets signed off until I see your emergency drill. I'll trip the breakers. You're up.","fight"],
+		["~pteravolt","Line crew","Two Pteravolt feed the transformer with each landing. A nest tag bears a faded account number."],
+		["dial","Credit terminal","You transfer nine years of credit to the street lights. The nest gets a covered perch and a meter of its own."],
+	]],
+	"foghorn":["The bell under the bog","bogstilt",3,"fog","foghorn",[
+		["yara","Ferrier Nan","My sister rang twice if she had a passenger. She's been gone twelve years. Tonight I heard three."],
+		["fossil","Boat token","A bronze fare token is wedged in a skull. A child's tooth rests beside it."],
+		["relay","Sunken bell","You ring the child's fare. A handprint clears a little circle in the fog.","echo",[0,0,1]],
+		["boat","Last crossing","A small voice asks if the boat still takes dogs. You pat the empty seat. Two wet footprints and four muddy paws."],
+		["bench","The far bank","Nan shuts the gate behind them. ‘She always took the dogs for free.’ The fog lifts."],
+	]],
+	"negative":["The missing negative","tideglass_cove",5,"lagoon","negative",[
+		["yara","Diver Nell","Kit found a blank plate in the museum. Hold it underwater. Bring a fused partner so the camera can focus twice."],
+		["dive","Bell platform","You lower the plate into the shallows. Two focus rings appear beneath the salt.","down"],
+		["dial","Stereo camera","Both shutters click together. Your partner casts two shadows. A coastline develops between them.","partner","fusion"],
+		["fossil","Reef imprint","Line up the headlands. The islands fit around one enormous rib cage. There are houses on the ribs.","dial",[2,0,3]],
+		["crates","Drying rack","Under a red lamp, six names develop in the margin. Send Kit a print. Keep one for the people who lived here."],
+	]],
+	"names":["Room for six","tideglass_cove",9,"walking","names",[
+		["scout_b","Kit, field assistant","The museum wants the old village on a plaque. I've got six names and no idea which one was the village."],
+		["bone","Door lintel","Six grooves in the bone, polished smooth. Six people put their hands here every morning."],
+		["taro","Curator Penn","We settle disputed exhibits with a field exam. Show me how fossil partners look after one another.","fight"],
+		["relay","Census cylinder","You tune the voice drum. ‘Start again, love. Those are the names of the children. You forgot the dog.’","dial",[3,1,0]],
+		["bench","Opening day","Kit leaves space under the photograph. The first visitor writes a seventh name. Biscuit."],
+	]],
 	"rattle":["The empty car","basalt_haven",0,"grove","rattle",[
 		["scout_b","Sky Courier Patty","At 5:17 the power cut out. My mail car came home empty. Then I found a tooth in the brake."],
 		["fossil","Milk tooth","Resin still clings to the root. Three dents in the brass beneath it. Deep, shallow, deep."],

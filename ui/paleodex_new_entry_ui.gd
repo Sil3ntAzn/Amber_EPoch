@@ -23,6 +23,8 @@ const VIEW_H: float = 240.0
 
 var _species_id: String = ""
 var _caught_mon: Dictionary = {}
+var offer_sprite := false
+var gallery: SpriteGalleryStrip
 var _destination: String = "party"
 var _is_new_species: bool = true
 var _is_new_shiny: bool = false
@@ -527,18 +529,10 @@ func commit_nickname(raw_text: String) -> void:
 	if not clean.is_empty():
 		_caught_mon["nickname"] = clean
 		_caught_mon["display_name"] = clean
-		if GameState != null:
-			if _destination == "party" and not GameState.party.is_empty():
-				var last_p: Dictionary = GameState.party[GameState.party.size() - 1]
-				if str(last_p.get("species_id", "")).to_lower() == _species_id:
-					last_p["nickname"] = clean
-					last_p["display_name"] = clean
-					GameState.party_changed.emit()
-			elif not GameState.storage_box.is_empty():
-				var last_b: Dictionary = GameState.storage_box[GameState.storage_box.size() - 1]
-				if str(last_b.get("species_id", "")).to_lower() == _species_id:
-					last_b["nickname"] = clean
-					last_b["display_name"] = clean
+		if _destination == "party":
+			GameState.party_changed.emit()
+		else:
+			GameState.storage_box_changed.emit()
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_confirm", 0.02, 0.0)
 	if not clean.is_empty() and GagEncounterManager != null:
@@ -554,8 +548,18 @@ func decline_nickname() -> void:
 
 
 func _complete_flow() -> void:
-	if _stage == "done":
+	if _stage in ["done","sprite"]:
 		return
+	if offer_sprite:
+		_show_stage("sprite")
+		gallery = SpriteGalleryStrip.offer_catch(self,_caught_mon)
+		if gallery:
+			gallery.closed.connect(_finish_catch,CONNECT_ONE_SHOT)
+			return
+	_finish_catch()
+
+
+func _finish_catch() -> void:
 	_stage = "done"
 	flow_completed.emit(_applied_nickname)
 	queue_free()

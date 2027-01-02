@@ -416,6 +416,9 @@ func _phase_s1_human_kbm_overworld_and_menus(mode_id: String) -> void:
 
 func _spawn_arena(ctx: Dictionary, mode_id: String) -> ArenaBattleScene:
 	TrainerSettings.set_battle_style(mode_id, false)
+	TrainerSettings.set_auto_attacks_enabled(false)
+	TrainerSettings.set_auto_guard_enabled(false)
+	GameState.difficulty_mode = "STANDARD"
 	GameState.set_flag("battle_tutorial_complete", true, false)
 	GameState.set_flag("battle_tutorial_completed", true, false)
 	GameState.defer_post_battle_popups = true
@@ -924,9 +927,9 @@ func _phase_s3_catch_all_pokemon(mode_id: String) -> void:
 		{ "id": "tricerock",   "ball": "ultra_ball",  "lv": 24 },
 		{ "id": "chonk_2_0",   "ball": "heal_ball",   "lv": 30 },
 		{ "id": "ambree",      "ball": "friend_ball", "lv": 20 },
-		{ "id": "termagant",   "ball": "net_ball",    "lv": 42 },
+		{ "id": "termite",   "ball": "net_ball",    "lv": 42 },
 		{ "id": "regipyre",    "ball": "dusk_ball",   "lv": 65 },
-		{ "id": "chronorex",   "ball": "master_ball", "lv": 75 },
+		{ "id": "chronofossil",   "ball": "master_ball", "lv": 75 },
 		{ "id": "rayquaza",    "ball": "master_ball", "lv": 75 },
 		{ "id": "arceus",      "ball": "master_ball", "lv": 80 },
 		{ "id": "mewtwo",      "ball": "master_ball", "lv": 78 },

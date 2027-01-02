@@ -1,0 +1,119 @@
+First run, variable party size
+CURVE realtime warden_trial_01_taro Lv.14 win=false steps=109 survivors=0/4 outcome=defeat
+CURVE realtime warden_trial_02_mirei Lv.22 win=true steps=79 survivors=2/4 outcome=win
+CURVE realtime warden_trial_03_garrick Lv.30 win=false steps=67 survivors=0/4 outcome=defeat
+CURVE realtime warden_trial_04_soren Lv.38 win=true steps=50 survivors=5/5 outcome=win
+CURVE realtime warden_trial_05_yara Lv.46 win=true steps=67 survivors=3/5 outcome=win
+CURVE realtime warden_trial_06_cael Lv.54 win=true steps=63 survivors=2/5 outcome=win
+CURVE realtime warden_trial_07_orin Lv.62 win=true steps=72 survivors=2/5 outcome=win
+CURVE realtime warden_trial_08_draka Lv.70 win=true steps=67 survivors=3/6 outcome=win
+CURVE realtime council_kaelen Lv.76 win=true steps=42 survivors=4/5 outcome=win
+CURVE realtime council_lyra Lv.76 win=true steps=51 survivors=3/5 outcome=win
+CURVE realtime council_vance Lv.76 win=true steps=70 survivors=2/5 outcome=win
+CURVE realtime council_petra Lv.76 win=true steps=58 survivors=1/5 outcome=win
+CURVE realtime champion_vex Lv.80 win=true steps=112 survivors=3/6 outcome=win
+CURVE realtime meter Lv.22 win=true steps=78 survivors=3/4 outcome=win
+CURVE realtime names Lv.74 win=true steps=70 survivors=3/6 outcome=win
+CURVE realtime postbag Lv.43 win=true steps=46 survivors=3/4 outcome=win
+LEVELS realtime 14/16 victories
+CURVE turn_based warden_trial_01_taro Lv.14 win=false steps=13 survivors=0/4 outcome=defeat
+CURVE turn_based warden_trial_02_mirei Lv.22 win=false steps=13 survivors=0/4 outcome=defeat
+CURVE turn_based warden_trial_03_garrick Lv.30 win=false steps=18 survivors=0/4 outcome=defeat
+CURVE turn_based warden_trial_04_soren Lv.38 win=false steps=19 survivors=0/5 outcome=defeat
+CURVE turn_based warden_trial_05_yara Lv.46 win=true steps=13 survivors=2/5 outcome=win
+CURVE turn_based warden_trial_06_cael Lv.54 win=false steps=17 survivors=0/5 outcome=defeat
+CURVE turn_based warden_trial_07_orin Lv.62 win=true steps=30 survivors=3/5 outcome=win
+CURVE turn_based warden_trial_08_draka Lv.70 win=false steps=16 survivors=0/6 outcome=defeat
+CURVE turn_based council_kaelen Lv.76 win=false steps=40 survivors=0/5 outcome=defeat
+CURVE turn_based council_lyra Lv.76 win=false steps=12 survivors=0/5 outcome=defeat
+CURVE turn_based council_vance Lv.76 win=false steps=71 survivors=0/5 outcome=win
+CURVE turn_based council_petra Lv.76 win=false steps=14 survivors=0/5 outcome=defeat
+CURVE turn_based champion_vex Lv.80 win=false steps=39 survivors=0/6 outcome=defeat
+CURVE turn_based meter Lv.22 win=true steps=13 survivors=3/4 outcome=win
+CURVE turn_based names Lv.74 win=true steps=17 survivors=3/6 outcome=win
+CURVE turn_based postbag Lv.43 win=false steps=12 survivors=0/4 outcome=defeat
+LEVELS turn_based 4/16 victories
+BALANCE scene or settings errors 0
+Second run, six party members
+CURVE realtime warden_trial_01_taro Lv.14 win=true steps=25 survivors=6/6 outcome=win
+CURVE realtime warden_trial_02_mirei Lv.22 win=true steps=44 survivors=5/6 outcome=win
+CURVE realtime warden_trial_03_garrick Lv.30 win=true steps=23 survivors=6/6 outcome=win
+CURVE realtime warden_trial_04_soren Lv.38 win=true steps=45 survivors=6/6 outcome=win
+CURVE realtime warden_trial_05_yara Lv.46 win=true steps=54 survivors=5/6 outcome=win
+CURVE realtime warden_trial_06_cael Lv.54 win=true steps=64 survivors=6/6 outcome=win
+CURVE realtime warden_trial_07_orin Lv.62 win=true steps=53 survivors=2/6 outcome=win
+CURVE realtime warden_trial_08_draka Lv.70 win=true steps=54 survivors=4/6 outcome=win
+CURVE realtime council_kaelen Lv.76 win=true steps=36 survivors=6/6 outcome=win
+CURVE realtime council_lyra Lv.76 win=true steps=69 survivors=3/6 outcome=win
+CURVE realtime council_vance Lv.76 win=true steps=49 survivors=5/6 outcome=win
+CURVE realtime council_petra Lv.76 win=true steps=31 survivors=6/6 outcome=win
+CURVE realtime champion_vex Lv.80 win=true steps=50 survivors=5/6 outcome=win
+CURVE realtime meter Lv.22 win=true steps=41 survivors=6/6 outcome=win
+CURVE realtime names Lv.74 win=true steps=72 survivors=3/6 outcome=win
+CURVE realtime postbag Lv.43 win=true steps=47 survivors=6/6 outcome=win
+LEVELS realtime 16/16 victories
+CURVE turn_based warden_trial_01_taro Lv.14 win=true steps=18 survivors=1/6 outcome=win
+CURVE turn_based warden_trial_02_mirei Lv.22 win=true steps=17 survivors=2/6 outcome=win
+CURVE turn_based warden_trial_03_garrick Lv.30 win=false steps=21 survivors=0/6 outcome=defeat
+CURVE turn_based warden_trial_04_soren Lv.38 win=true steps=18 survivors=3/6 outcome=win
+CURVE turn_based warden_trial_05_yara Lv.46 win=true steps=17 survivors=1/6 outcome=win
+CURVE turn_based warden_trial_06_cael Lv.54 win=true steps=19 survivors=3/6 outcome=win
+CURVE turn_based warden_trial_07_orin Lv.62 win=false steps=16 survivors=0/6 outcome=defeat
+CURVE turn_based warden_trial_08_draka Lv.70 win=true steps=21 survivors=6/6 outcome=win
+CURVE turn_based council_kaelen Lv.76 win=false steps=14 survivors=0/6 outcome=defeat
+CURVE turn_based council_lyra Lv.76 win=false steps=14 survivors=0/6 outcome=defeat
+CURVE turn_based council_vance Lv.76 win=true steps=16 survivors=3/6 outcome=win
+CURVE turn_based council_petra Lv.76 win=true steps=16 survivors=1/6 outcome=win
+CURVE turn_based champion_vex Lv.80 win=false steps=21 survivors=0/6 outcome=defeat
+CURVE turn_based meter Lv.22 win=true steps=6 survivors=6/6 outcome=win
+CURVE turn_based names Lv.74 win=true steps=31 survivors=1/6 outcome=win
+CURVE turn_based postbag Lv.43 win=true steps=10 survivors=4/6 outcome=win
+LEVELS turn_based 11/16 victories
+BALANCE scene or settings errors 0
+Island routes with keyboard events
+WALK proof 5 / 5
+WALK crumb 5 / 5
+BATTLE meter true 3
+WALK meter 5 / 5
+WALK foghorn 5 / 5
+WALK negative 5 / 5
+BATTLE names true 3
+WALK names 5 / 5
+WALK lock 5 / 5
+WALK swing 5 / 5
+WALK elder 5 / 5
+WALK archway 5 / 5
+WALK nursery 5 / 5
+WALK rail 5 / 5
+WALK garden 5 / 5
+WALK marsh 5 / 5
+WALK works 5 / 5
+WALK baths 5 / 5
+WALK reef 5 / 5
+WALK aurora 5 / 5
+WALK hall 5 / 5
+WALK sunday 5 / 5
+WALK stock 5 / 5
+WALK orchard 5 / 5
+WALK complaint 5 / 5
+WALK hotel 5 / 5
+BATTLE knit true 3
+WALK knit 5 / 5
+WALK train 5 / 5
+WALK prints 5 / 5
+WALK strand 5 / 5
+BATTLE stampede true 3
+WALK stampede 5 / 5
+WALK cistern 5 / 5
+WALK cradle 5 / 5
+BATTLE back true 3
+WALK back 5 / 5
+BATTLE treaty true 2
+BATTLE treaty true 3
+BATTLE treaty true 4
+WALK treaty 5 / 5
+WALK rattle 5 / 5
+BATTLE postbag true 3
+WALK postbag 5 / 5
+WALK hush 5 / 5
+SHORE 180 legs, 9 real-time battles, 0 unfinished

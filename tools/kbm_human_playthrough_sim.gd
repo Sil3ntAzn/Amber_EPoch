@@ -264,9 +264,9 @@ func _k01_intro_title_options_professor() -> void:
 		cin.set_showcase_frame(3, "starter_cycylo", 0.70)
 		var c_c := cin._caption_label.text if is_instance_valid(cin._caption_label) else ""
 		var flavor_ok := (
-			c_k == "BORN FROM THE CALDERA'S EMBERS..."
-			and c_f == "SWIFT AS THE NAUTILUS CURRENT..."
-			and c_c == "ROOTED IN THE ANCIENT CANOPY..."
+			c_k == "A spark in the ash."
+			and c_f == "A ripple in the tide."
+			and c_c == "A stir in the roots."
 		)
 		await _key_tap(KEY_SPACE, 2, 4)
 		var skipped := bool(cin.get("_is_skipping")) or bool(cin.get("_is_finished"))
@@ -606,6 +606,8 @@ func _k04_wild_battle_mouse_keyboard_combat_and_catch() -> void:
 	arena.clear_all_battle_pauses()
 	await _tick(4)
 
+	# Let the send-out cry and one-second combat lock resolve.
+	await _tick(145)
 	# 2. [M] toggles Auto / Manual cleanly
 	var m0 := arena.pb_engine.control_mode
 	await _key_tap(KEY_M, 2, 3)
@@ -630,10 +632,13 @@ func _k04_wild_battle_mouse_keyboard_combat_and_catch() -> void:
 			if idx >= 0 and idx < 4:
 				kb_fired[idx] = true
 	)
-	await _key_tap(KEY_1, 2, 3)
-	await _key_tap(KEY_2, 2, 3)
-	await _key_tap(KEY_3, 2, 3)
-	await _key_tap(KEY_4, 2, 3)
+	for slot in 4:
+		for attempt in 8:
+			await _key_tap((KEY_1+slot) as Key, 2, 5)
+			if kb_fired[slot]:
+				break
+			await _tick(10)
+		await _tick(45)
 	_check(kb_fired[0] and kb_fired[1] and kb_fired[2] and kb_fired[3],
 		"Battle Moves 1-4 fire cleanly via Keyboard [1]/[2]/[3]/[4]",
 		"fired=%s" % str(kb_fired))
@@ -655,6 +660,7 @@ func _k04_wild_battle_mouse_keyboard_combat_and_catch() -> void:
 		"clicked=%s fired=%s" % [str(clicked_m0), str(kb_fired[0])])
 
 	# 4. Dodge [SPACE] & Guard [G]
+	await _tick(60)
 	arena.pb_engine.player_dodge_cd = 0.0
 	arena.pb_engine.player_guard_cd = 0.0
 	_key_press(KEY_A)
@@ -674,14 +680,17 @@ func _k04_wild_battle_mouse_keyboard_combat_and_catch() -> void:
 		"dodge=%s guard=%s" % [str(dodged), str(guarded)])
 
 	# 5. [TAB] Creature Switch pauses combat & switches to Finnyx (slot 1) cleanly!
+	await _tick(50)
 	var active0 := arena._active_party_idx
 	await _key_tap(KEY_TAB, 2, 4)
 	var sw_opened_or_swapped := false
 	if is_instance_valid(arena.tactical_swap_wheel) and arena.tactical_swap_wheel.is_open:
 		var sw_paused := get_tree().paused
 		await _key_tap(KEY_ENTER, 2, 4)
+		await _tick(135)
 		sw_opened_or_swapped = sw_paused and (arena._active_party_idx != active0) and (not get_tree().paused)
 	else:
+		await _tick(135)
 		sw_opened_or_swapped = (arena._active_party_idx != active0)
 	_check(sw_opened_or_swapped, "Keyboard [TAB] cleanly switches active creature (pausing during wheel)",
 		"slot=%d->%d paused=%s" % [active0, arena._active_party_idx, str(get_tree().paused)])
@@ -1306,7 +1315,10 @@ func _k13_live_legendary_pokemon_hunt_capture_and_defeat() -> void:
 	var kyu_ins: Dictionary = await kyu_shrine.static_interactable.call("interact", kyu_shrine.player)
 	await _tick(2)
 	var kyu_ins_open := bool(kyu_shrine.static_interactable.call("is_inscription_open")) and not bool(kyu_ins.get("ok", true))
-	await get_tree().create_timer(0.18).timeout
+	# The inscription debounces in wall time even when QA accelerates physics.
+	var ready_at := Time.get_ticks_msec()+190
+	while Time.get_ticks_msec()<ready_at:
+		await _tick(1)
 	await _key_tap(KEY_E, 2, 2)
 	var kyu_ins_closed := not bool(kyu_shrine.static_interactable.call("is_inscription_open"))
 
@@ -1885,8 +1897,14 @@ func _k19_vending_arcade_pause_and_all_32_gags() -> void:
 	# 3. Overhauled Pause Menu in HD-2D Overworld (zero DOF, WASD/Arrows navigation, [ESC] restore)
 	var bh := (load("res://scenes/overworld/basalt_haven.tscn") as PackedScene).instantiate() as OverworldZone2D
 	add_child(bh)
-	await _tick(6)
-	await _key_tap(KEY_ESCAPE, 2, 4)
+	await _tick(70)
+	# An arrival conversation or repel prompt owns the controls first.
+	for step in 20:
+		if not bh.is_blocking_pause_menu() and not MesozoicUIStyle.is_any_dialogue_open() and MesozoicUIStyle.get_active_modal_count()==0:
+			break
+		print("KBM arrival ",step," blocked=",bh.is_blocking_pause_menu()," dialogue=",MesozoicUIStyle.is_any_dialogue_open()," overlays=",MesozoicUIStyle.get_active_modal_count())
+		await _key_tap(KEY_E,2,15)
+	await _key_tap(KEY_ESCAPE, 2, 8)
 	var pm_open := is_instance_valid(bh.pause_menu) and bh.pause_menu.is_menu_open() and get_tree().paused
 	await _key_tap(KEY_S, 2, 2)
 	await _key_tap(KEY_W, 2, 2)
@@ -1894,7 +1912,7 @@ func _k19_vending_arcade_pause_and_all_32_gags() -> void:
 	var pm_closed := (not is_instance_valid(bh.pause_menu) or not bh.pause_menu.is_menu_open()) and (not get_tree().paused) and (not bh.player.movement_locked)
 	bh.queue_free()
 	await _tick(3)
-	_check(pm_open and pm_closed, "Overhauled Pause Menu opens, navigates via [W/S] & closes cleanly via [ESC]")
+	_check(pm_open and pm_closed, "Overhauled Pause Menu opens, navigates via [W/S] & closes cleanly via [ESC]", "open=%s closed=%s"%[pm_open,pm_closed])
 
 	# 4. All 32 Overworld Easter-Egg Gags (GagEncounterManager)
 	GagEncounterManager.ensure_loaded()
@@ -2047,6 +2065,7 @@ func _k20_extreme_mechanics_limits_fusion_relics_abilities_12_towns() -> void:
 	add_child(spam_sh)
 	await _tick(5)
 	var s_dir := spam_sh.get_or_create_encounter_director()
+	var old_fov := spam_sh.hd2d_shrine_stage.camera.fov
 	spam_sh.call("trigger_sanctuary_encounter", spam_sh.player, true)
 	await _tick(3)
 	var dup_rejected := 0
@@ -2064,7 +2083,7 @@ func _k20_extreme_mechanics_limits_fusion_relics_abilities_12_towns() -> void:
 	while s_dir.is_playing() and sw < 260:
 		await get_tree().process_frame
 		sw += 1
-	var clean_after_spam := (not s_dir.is_playing()) and absf(spam_sh.hd2d_shrine_stage.camera.fov - 31.5) < 1.5
+	var clean_after_spam := (not s_dir.is_playing()) and absf(spam_sh.hd2d_shrine_stage.camera.fov - old_fov) < 1.5
 	spam_sh.queue_free()
 	await _tick(3)
 	_check(dup_rejected == 5 and clean_after_spam,

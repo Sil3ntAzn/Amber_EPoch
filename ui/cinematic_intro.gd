@@ -511,9 +511,9 @@ func _begin_beat_3_starters() -> void:
 
 
 const STARTER_FLAVOR_CAPTIONS: Dictionary = {
-	"kindlony": "Three partners stirred.",
-	"finnyx": "Three partners stirred.",
-	"cycylo": "Three partners stirred.",
+	"kindlony": "A spark in the ash.",
+	"finnyx": "A ripple in the tide.",
+	"cycylo": "A stir in the roots.",
 }
 
 

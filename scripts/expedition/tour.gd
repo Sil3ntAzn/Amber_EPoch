@@ -78,7 +78,7 @@ func arrive(id:String):
 		land.focus=pos
 		land.following=pos+Vector2(-0.84,0)
 	var intro=Logbook.outing(id)
-	if id in Atlas.SIGNAL:
+	if id in Atlas.SIGNAL or id in Atlas.REQUESTS:
 		intro = Logbook.goal(id)+"   M opens the route map."
 	if id=="ranch":intro="E beside a partner to visit. B opens the building book. Change groups with A or D in the book."
 	if id in Atlas.MAINLAND and not destination:
@@ -333,6 +333,12 @@ func inspect():
 	var row=Atlas.SITES[chapter][5][i]
 	var action=row[3] if row.size()>3 else ""
 	match action:
+		"partner":
+			if not Logbook.partner_ready(row[4]):
+				var kind := "a Water partner" if row[4]=="water" else "a fused partner"
+				say(row[1],"Bring "+kind+" in your party. Leave with Esc and return here. Your progress is saved.")
+			else:
+				complete()
 		"echo":
 			locks=row[4].duplicate()
 			play_call()

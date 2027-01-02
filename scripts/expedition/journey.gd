@@ -25,6 +25,8 @@ const ROSTERS = {
 	"treaty1":[79,["nautilore","tentacruel","cycadwing","spinosurge"]],
 	"treaty2":[81,["voltraptor","cryodon","ankylosteel","aerodactyl","pyrodon","spinosurge"]],
 	"treaty3":[83,["lapras","cradily","fulgurops","volcarona","monsoodon","spinosurge"]],
+	"meter2":[22,["magnemite","voltorb","pteravolt"]],
+	"names2":[74,["cradily","ankylith","aerodactyl","lapras","spinosurge"]],
 }
 const INVITES = [
 	["Scout Toby",["velorix","sapshell","microrapt","ashenmaw","cryodon","spinosurge"],"My first switch was pure luck. Now I can tell you exactly why it worked."],
@@ -52,6 +54,7 @@ static func champion() -> bool:
 static func lock(id:String, origin:String) -> String:
 	var s = SITES[id]
 	if GameState.party.is_empty(): return "Choose a starter first."
+	if id=="names" and not done("negative"): return "Finish The missing negative at Port Nautilus."
 	if id=="postbag" and not done("rattle"): return "Follow The empty car from Basalt Haven first."
 	if id=="hush":
 		if not done("postbag"): return "Deliver the night post at Port Nautilus first."
@@ -95,10 +98,45 @@ static func signal_note(id: String, index: int) -> String:
 	return SITES[id][5][index][2]
 
 
+static func partner_ready(kind: String) -> bool:
+	for member in GameState.party:
+		if member.get("is_egg",false):
+			continue
+		if kind == "fusion" and (member.get("is_fused",false) or member.get("is_triple_fused",false)):
+			return true
+		for t in member.get("types",GameState.get_species_data(member.species_id).get("types",[])):
+			if str(t).to_lower() == kind:
+				return true
+	return false
+
+static func stamp_count() -> int:
+	var count := 0
+	for request in Atlas.REQUESTS:
+		if done(request):
+			count += 1
+	return count
+
+static func payout(item: Array) -> String:
+	if item[0] == "relic_shard":
+		GameState.add_relic_shards(item[1],false)
+	else:
+		GameState.add_item(item[0],item[1],false,false)
+	return "%d %s" % [item[1],item[2]]
+
+static func stamp_note() -> String:
+	var count := stamp_count()
+	for milestone in Atlas.STAMPS:
+		if count < milestone:
+			var prize: Array = Atlas.STAMPS[milestone]
+			return "%d/6 stamps. At %d jobs, earn %d %s." % [count,milestone,prize[1],prize[2]]
+	return "Six stamps. Your field album is complete."
+
 static func advance(id:String, expected:int) -> String:
 	if id=="ranch" or done(id) or step(id)!=expected: return ""
 	var row = SITES[id][5][expected]
 	if row.size()>3 and row[3]=="fight" and not GameState.is_trainer_defeated("far_"+id+str(expected)):
+		return ""
+	if row.size()>3 and row[3]=="partner" and not partner_ready(row[4]):
 		return ""
 	put(id,expected+1)
 	var reward = ""
@@ -111,6 +149,11 @@ static func advance(id:String, expected:int) -> String:
 		if id=="prints": put("guest",1)
 		if id=="treaty": put("second_team",team_card())
 		reward = "   +%d credits and one ranch upgrade." % prize
+		if id in Atlas.REQUESTS:
+			var count := stamp_count()
+			reward = "   +%d credits, 1 upgrade, %s." % [prize,payout(Atlas.PAY[id])]
+			if Atlas.STAMPS.has(count):
+				reward += "  %d stamps! +%s." % [count,payout(Atlas.STAMPS[count])]
 		if id=="hush":
 			GameState.add_relic_shards(5,false)
 			reward += "  +5 Relic Shards."
@@ -195,7 +238,7 @@ static func trainer(key:String, who:String, roster:Array, lv:int, biome:String, 
 	return {"mode":"trainer","trainer_id":"far_"+key,"trainer_name":who,"actor_name":actor_name,
 		"dialogue_encounter_id":("rival_open_court" if key=="treaty2" else "rival_title_defence") if actor_name=="Rory" else "","party_roster":team,
 		"trainer_archetype":arch,"archetype_id":arch,"trainer_battle_sprite":CharacterArchetypeRegistry.get_battle_sprite_path(arch),
-		"arena_theme":AREAS[biome],"habitat_id":AREAS[biome],"prize_money":lv*50,
+		"arena_theme":AREAS[biome],"habitat_id":"storm_caverns" if biome in ["city","night","vault"] else AREAS[biome],"prize_money":lv*50,
 		"in_battle_defeat_line":reply,"post_battle_lines":[reply],"far_key":key,"weather":GameState.Weather.RAIN if biome=="lagoon" else GameState.current_overworld_weather}
 
 static func duel(id:String) -> Dictionary:
@@ -204,7 +247,7 @@ static func duel(id:String) -> Dictionary:
 	if not ROSTERS.has(key):return {}
 	var spec = ROSTERS[key]
 	var row = SITES[id][5][step(id)]
-	return trainer(key,row[1],spec[1],spec[0],SITES[id][3],["I’ll handle the rope. You take the letters.","I was saving a chair for you.","You got me. Leave the beacon on.","Who decides which lives get saved?","You know which foot now.","I had you for a second there.","You've earned a key."][ROSTERS.keys().find(key)])
+	return trainer(key,row[1],spec[1],spec[0],SITES[id][3],["I’ll handle the rope. You take the letters.","I was saving a chair for you.","You got me. Leave the beacon on.","Who decides which lives get saved?","You know which foot now.","I had you for a second there.","You've earned a key.","Safe to switch it on. Have a look up that pole.","Let Kit write the label."][ROSTERS.keys().find(key)])
 
 static func defence() -> Dictionary:
 	if not done("hall") or not champion():return {}
@@ -264,7 +307,7 @@ static func signal_hint() -> String:
 static func menu(p:String,town:String) -> Array:
 	var rows=[]
 	if p=="voyages":
-		return [["postline","Three knocks",signal_hint()],["crossings","River crossings","Walk the old supply routes. Listen for signals from the first Grid."],["districts","Town projects","Take local jobs to change the town and earn ranch upgrades."],["afterhours","Strange places","Seven optional stories heard on the Mover."],["pasture","Your ranch",lock("ranch",town) if lock("ranch",town) else "Wander the pasture. Press B to build or browse storage groups."],["outing","First Footprints",lock("prints",town) if lock("prints",town) else goal("prints")],["crossing","Lost Continent","Six chapters. Sail from Port Nautilus after the League. Later chapters open as you finish the previous one."],["court","Champion's desk","Complete Champion's terrace at Camp Cretacea to welcome challengers."],["invite","Travel with "+GameState.get_rival_name(),"Your rival joins you on local projects after the League."],["matches","Battle records","Review recent bouts and the sequence of attacks."]]
+		return [["postline","Three knocks",signal_hint()],["requests","Field requests",stamp_note()],["crossings","River crossings","Walk the old supply routes. Listen for signals from the first Grid."],["districts","Town projects","Take local jobs to change the town and earn ranch upgrades."],["afterhours","Strange places","Seven optional stories heard on the Mover."],["pasture","Your ranch",lock("ranch",town) if lock("ranch",town) else "Wander the pasture. Press B to build or browse storage groups."],["outing","First Footprints",lock("prints",town) if lock("prints",town) else goal("prints")],["crossing","Lost Continent","Six chapters. Sail from Port Nautilus after the League. Later chapters open as you finish the previous one."],["court","Champion's desk","Complete Champion's terrace at Camp Cretacea to welcome challengers."],["invite","Travel with "+GameState.get_rival_name(),"Your rival joins you on local projects after the League."],["matches","Battle records","Review recent bouts and the sequence of attacks."]]
 	if p=="court":
 		var guest=INVITES[int(value("wins"))%4]
 		var who=name(guest[0])
@@ -279,10 +322,15 @@ static func menu(p:String,town:String) -> Array:
 		return rows
 	var group=Atlas.SPANS if p=="crossings" else Atlas.TOWNS if p=="districts" else (Atlas.ODD if p=="afterhours" else Atlas.MAINLAND)
 	if p=="postline":group=Atlas.SIGNAL
+	if p=="requests":group=Atlas.REQUESTS
 	for id in group:
 		var condition=lock(id,town)
 		var label=("+ " if done(id) else ("> " if not condition else ""))+SITES[id][0]
 		var row=[id,label,Trails.town(SITES[id][1])+"\n"+(condition if condition else goal(id))]
+		if p=="requests":
+			var prize: Array = Atlas.PAY[id]
+			var needs := str({"crumb":"Water partner","negative":"Fused partner","meter":"Lv.22 duel","names":"Lv.74 duel"}.get(id,""))
+			row[2] += "\n" + (("Bring a " + needs + ". ") if id in ["crumb","negative"] else (needs + ". " if needs else "")) + ("%d %s" % [prize[1],prize[2]] if not done(id) else "Paid ✓")
 		if p!="postline" and not condition and not done(id):rows.push_front(row)
 		else:rows.append(row)
 	return rows

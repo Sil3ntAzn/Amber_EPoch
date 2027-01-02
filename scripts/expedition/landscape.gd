@@ -203,6 +203,7 @@ func build(id:String):
 		ground()
 		shoreline()
 		scatter()
+		if site in Atlas.REQUESTS: request_scenery()
 	if site=="ranch": ranch()
 	else:
 		for i in 5:
@@ -651,9 +652,59 @@ func clear_sightline(pos:Vector2):
 		player.render_priority=10 if blocked else 0
 		player.no_depth_test=blocked
 
+# Work sites have equipment of their own, outside the walkable corridor.
+func request_scenery():
+	if site=="meter":
+		# Copper buses follow the two raised walkways to the nest transformer.
+		for arm in [-1,1]:
+			for side in [-1,1]:
+				for unit in 4:
+					var p=stops[1]+Vector2(arm*(2.1+unit*1.08),side*1.22)
+					var a=xyz(p,.03)
+					E.add_box(self,Vector3(1.02,.04,.075),a,mat.gold,false)
+					E.add_box(self,Vector3(.27,.046,.04),a+Vector3.UP*.03,mat.glow,false)
+			var post=stops[1]+Vector2(arm*2.64,-1.16)
+			station(self,xyz(post),true)
+			foreground.append([post,.62,1.62])
+		for k in [2,4]:
+			var at=stops[k]+Vector2(-1.28 if k==2 else 1.28,-.36)
+			add_child(E.build_3d_potted_fern(xyz(at),.64))
+	elif site=="crumb":
+		var hub=xyz(stops[3]+Vector2(-1.33,-.37),1.1)
+		var wheel=Node3D.new()
+		add_child(wheel)
+		wheel.position=hub
+		for j in 12:
+			var a=TAU*j/12.0
+			var spoke=Vector3(cos(a),sin(a),0.0)
+			E.add_box(wheel,Vector3(1,.075,.12),spoke*.49,mat.wood,true,Vector3(0,0,30*j))
+			E.add_box(wheel,Vector3(.12,.54,.48),spoke,mat.wood,true,Vector3(0,0,30*j))
+			E.add_box(wheel,Vector3(.15,.09,.5),spoke*.89,mat.gold,true,Vector3(0,0,30*j))
+		E.add_box(self,Vector3(.31,1.16,.34),hub+Vector3(0,-.51,-.38),mat.stone)
+		E.add_box(self,Vector3(.27,.27,1.02),hub,mat.gold)
+		if Journey.step(site)>2:
+			wheel.create_tween().set_loops().tween_property(wheel,"rotation:z",TAU,12.0).from(0.)
+	elif site=="proof":
+		var leg=stops[2]-stops[1]
+		var yaw=rad_to_deg(leg.angle())
+		for i in range(1,7):
+			var pt=stops[1]+leg*float(i)/7.0+leg.normalized().orthogonal()*.36
+			for toe in [-1,0,1]:
+				var angle=yaw+toe*32.
+				var offset=Vector2.from_angle(deg_to_rad(angle))*.105
+				E.add_box(self,Vector3(.26,.02,.066),xyz(pt+offset,.026),mat.wood,false,Vector3(0,-angle,0))
+	elif site=="foghorn":
+		for side in [-1,1]:
+			add_child(E.build_carved_stone_lantern(xyz(stops[3]+Vector2(side*1.47,.25)),.57,true))
+	elif site=="negative":
+		add_child(E.build_fossil_ribcage_arch(xyz(stops[2]+Vector2(0,-.84)),3.68,3.12))
+	elif site=="names":
+		for side in [-1,1]:
+			add_child(E.build_flower_bed(xyz(stops[5]+Vector2(side*1.27,-.38)),Vector2(.96,.65)))
+
 func finish():
 	var at=stops[0]+Vector2(3,-1.88)
-	var display={"nursery":"eggs","rail":"train","garden":"~microrapt","marsh":"boat","works":"relay","baths":"spring","reef":"~nautilore","aurora":"train","hall":"cup","prints":"~hormite"}
+	var display={"proof":"~microrapt","crumb":"~ottebble","meter":"relay","foghorn":"bench","negative":"fossil","names":"cup","nursery":"eggs","rail":"train","garden":"~microrapt","marsh":"boat","works":"relay","baths":"spring","reef":"~nautilore","aurora":"train","hall":"cup","prints":"~hormite"}
 	if site in display:
 		if display[site] in ["train","boat"] or not can_walk(at):at=stops[0]+Vector2(1.44,-1.18)
 		prop(display[site],at)
@@ -719,6 +770,10 @@ func update_view(dt:float,pos:Vector2,dir:Vector2,moving:bool,target:int):
 	if partner:
 		var length=pos.distance_to(following)
 		var leash=1.36 if crossing else 1.05
+		if not moving and length<.86:
+			var rest=pos+Vector2(-1.1,.32)
+			if not can_walk(rest): rest=pos+Vector2(1.1,.32)
+			if can_walk(rest):following=following.move_toward(rest,dt*5)
 		if length>leash:following=following.move_toward(pos,minf(length-leash,dt*7))
 		if not can_walk(following):following=pos.lerp(focus,.45) if can_walk(pos.lerp(focus,.45)) else pos
 		partner.position=xyz(following,0.04+absf(sin(time*7))*(0.11 if moving else 0.03))

@@ -662,6 +662,8 @@ func _phase4_capture_every_pokemon_and_full_dex() -> void:
 
 	# Collect EVERY species across all registries
 	var every_species: Dictionary = {}
+	for entry in GameState.get_national_paleodex_catalog():
+		every_species[entry.id] = true
 	for k in GameState.SPECIES_BASE_DATA.keys():
 		every_species[str(k).to_lower()] = true
 	for k in GameState.ported_species_db.keys():
@@ -700,8 +702,12 @@ func _phase4_capture_every_pokemon_and_full_dex() -> void:
 	var remaining_ub := ChronoRiftManager.get_uncaught_ultra_beasts().size()
 	var rift_counts := ChronoRiftManager.get_total_rift_counts()
 	var dex_counts := GameState.get_paleodex_counts()
+	for tier in ChronoRiftManager._tiers:
+		for rift in ChronoRiftManager.get_available_rift_species(tier.tier_id, false):
+			if not rift.is_caught:
+				print("UNCAUGHT RIFT ",rift.species_id)
 
-	_check(failed_create.is_empty() and captured_cnt >= 700,
+	_check(failed_create.is_empty() and captured_cnt == GameState.get_national_paleodex_catalog().size(),
 		"Captured EVERY catchable Pokémon species in the game!",
 		"caught=%d storage_box=%d dex=%s" % [captured_cnt, GameState.storage_box.size(), str(dex_counts)])
 	_check(remaining_roamers == 0, "Zero active roamers remain after 100% capture", "remaining=%d" % remaining_roamers)
