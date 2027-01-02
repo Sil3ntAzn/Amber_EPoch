@@ -118,6 +118,8 @@ var _lightning_timer: float = 0.0
 
 # Runtime interaction & cutscene state
 var input_locked: bool = false
+var _tap_step := Vector2.ZERO
+var _tap_left := 0.0
 var entrance_triggered: bool = false
 var _player_pos: Vector3 = Vector3(0.0, 0.0, PLAYER_START_Z)
 var _cam_base_offset: Vector3 = Vector3(0.0, 5.6, 7.8)
@@ -3373,6 +3375,7 @@ func _process(delta: float) -> void:
 		boss_sprite.offset.y = _boss_base_offset_y + bob_px
 
 	if input_locked or entrance_triggered or _return_triggered:
+		_tap_left = 0.0
 		return
 
 	var move_2d := Vector2.ZERO
@@ -3385,6 +3388,11 @@ func _process(delta: float) -> void:
 	if Input.is_action_pressed("move_right") or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		move_2d.x += 1.0
 
+	if move_2d.length_squared() > 0.01:
+		_tap_left = 0.0
+	elif _tap_left > 0.0:
+		move_2d = _tap_step
+		_tap_left -= delta
 	var is_moving := move_2d.length_squared() > 0.01
 	if is_moving:
 		move_2d = move_2d.normalized()
@@ -4346,6 +4354,21 @@ func _build_domain_hud_banner() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _dlg_open:
+		if input_locked or entrance_triggered or _return_triggered: return
+		if event is InputEventKey and event.pressed and not event.echo:
+			var directions := {KEY_W:Vector2.UP,KEY_UP:Vector2.UP,KEY_S:Vector2.DOWN,KEY_DOWN:Vector2.DOWN,
+				KEY_A:Vector2.LEFT,KEY_LEFT:Vector2.LEFT,KEY_D:Vector2.RIGHT,KEY_RIGHT:Vector2.RIGHT}
+			if directions.has(event.keycode):
+				_tap_step = directions[event.keycode]
+				_tap_left = 0.13
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and is_instance_valid(camera):
+			var ground := Plane(Vector3.UP, _player_pos.y)
+			var point: Variant = ground.intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
+			if point is Vector3:
+				var step := Vector2(point.x-_player_pos.x,point.z-_player_pos.z)
+				_tap_step = step.normalized()
+				_tap_left = minf(step.length(),4.0) / PLAYER_WALK_SPEED
+				get_viewport().set_input_as_handled()
 		return
 	var pressed := false
 	if event is InputEventKey:

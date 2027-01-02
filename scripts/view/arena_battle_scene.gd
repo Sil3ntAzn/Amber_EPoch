@@ -255,6 +255,7 @@ var _catch_qty_lbl: Label = null
 var _top_paused_badge: PanelContainer = null
 var _pause_reasons: Dictionary = {} # reason_id -> true (ref-counted full tree pause)
 var _switch_pause_timer: float = 0.0
+var _trainer_opening := false
 var _switch_pause_banner: PanelContainer = null
 var _switch_pause_lbl: Label = null
 var _pause_input_proxy: Node = null
@@ -1175,7 +1176,7 @@ func _process(delta: float) -> void:
 		elif not is_instance_valid(_enemy_hp_trail_tween) or not _enemy_hp_trail_tween.is_running():
 			_enemy_hp_trail = float(e_hp_i)
 
-	if _switch_pause_timer > 0.0:
+	if _switch_pause_timer > 0.0 and not _trainer_opening:
 		_switch_pause_timer = maxf(0.0, _switch_pause_timer - unscaled_dt)
 		if _switch_pause_timer <= 0.0:
 			_clear_switch_pause()
@@ -4071,6 +4072,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 				enqueue_battle_toast("VICTORY DROPS: N-SOLARIZER, N-LUNARIZER & ULTRANECROZIUM Z!", Color(0.11, 0.12, 0.16, 0.96), Color("#FFE860"), Color("#FFF8DC"), 4.2)
 			_present_ultra_necrozma_victory_dialogue(necro_items)
 		if str(_battle_context.get("expansion", "")) == "operation_synapse":
+			OperationSynapseManager.finish_hive_battle(_battle_context)
 			var syn_echo_id := str(_battle_context.get("echo_id", "")).strip_edges().to_lower()
 			var syn_sid := str(_battle_context.get("enemy_species_id", enemy_battler.species_id if is_instance_valid(enemy_battler) else "")).strip_edges().to_lower()
 			if _battle_context.has("synapse_spire_id"):
@@ -4144,6 +4146,10 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		defeated_sp_name = defeated_sp_name.substr(5).strip_edges()
 	var v_header := ("★ YOU DEFEATED %s! ★" % opp_trainer_name.to_upper()) if (is_trainer_mode and not opp_trainer_name.is_empty()) else ("★ WILD %s FAINTED! ★" % defeated_sp_name.to_upper())
 	var loot_lines: Array[String] = []
+	if _battle_context.has("hive_guard_for"):
+		loot_lines.append("Gate clear! Field Kit > Legendary habitats > Hive Ship")
+	if _battle_context.has("hive_rescue_bonus"):
+		loot_lines.append("Five nests safe! +10 Rift Biomass")
 	var msg_parts: Array[String] = []
 	if is_trainer_mode and not opp_trainer_name.is_empty():
 		msg_parts.append("You defeated %s!" % opp_trainer_name)
@@ -7782,7 +7788,9 @@ func _on_catch_orb_pressed() -> void:
 		var apex_sp := str(_battle_context.get("enemy_species_id", enemy_battler.species_id if is_instance_valid(enemy_battler) else "")).strip_edges().to_lower()
 		if not apex_sp.is_empty():
 			GameState.mark_static_apex_caught(apex_sp, false)
+	var rift_drops: Dictionary = {}
 	if str(_battle_context.get("expansion", "")) == "operation_synapse":
+		OperationSynapseManager.finish_hive_battle(_battle_context)
 		var syn_echo_id_c := str(_battle_context.get("echo_id", "")).strip_edges().to_lower()
 		var syn_sid_c := str(caught_mon.get("species_id", _battle_context.get("enemy_species_id", ""))).strip_edges().to_lower()
 		if _battle_context.has("synapse_spire_id"):
@@ -7790,9 +7798,9 @@ func _on_catch_orb_pressed() -> void:
 		elif syn_echo_id_c == "rift_heart_swarmlord" or syn_sid_c == "swarmlord":
 			OperationSynapseManager.resolve_swarmlord_encounter(true)
 		elif not syn_echo_id_c.is_empty():
-			OperationSynapseManager.mark_rift_echo_resolved(syn_echo_id_c, syn_sid_c, true)
+			rift_drops = OperationSynapseManager.mark_rift_echo_resolved(syn_echo_id_c, syn_sid_c, true).get("drops", {})
 		else:
-			OperationSynapseManager.grant_rift_encounter_drops("vanguard")
+			rift_drops = OperationSynapseManager.grant_rift_encounter_drops("vanguard", false)
 	if is_instance_valid(enemy_battler) and GameState.is_ancient_paradox(enemy_battler.species_id):
 		var drop_res := GameState.roll_ancient_paradox_wild_drop(enemy_battler.species_id, -1.0, false)
 		if bool(drop_res.get("dropped", false)):
@@ -7828,6 +7836,15 @@ func _on_catch_orb_pressed() -> void:
 	var dest_txt := "PARTY" if dest_str == "party" else "AMBERBOX"
 	var orb_lbl := CaptureSequence.get_ball_display_name(used_orb_id).to_upper()
 	var msg := "Gotcha! %s was caught in a %s and sent to %s!" % [str(caught_mon["display_name"]).to_upper(), orb_lbl, dest_txt]
+	# Show the haul here instead of covering the new Dex page and sprite picker.
+	var haul := ""
+	if not rift_drops.is_empty():
+		haul = "\n+%d Rift Biomass" % (int(rift_drops.biomass) + int(_battle_context.get("hive_rescue_bonus",0)))
+		if not str(rift_drops.bonus_item).is_empty():
+			haul += "  •  " + str(rift_drops.bonus_item).capitalize()
+		if _battle_context.has("hive_guard_for"): haul += "  •  Hive gate open"
+		elif _battle_context.has("hive_rescue_bonus"): haul += "  •  Five nests safe"
+		msg += haul
 	_pending_victory_summary = {
 		"header_title": "★ POKÉMON CAUGHT! ★",
 		"is_trainer": false,
@@ -7859,6 +7876,7 @@ func _on_catch_orb_pressed() -> void:
 			active_paleodex_entry_ui = null
 			var final_name := nick.to_upper() if not nick.is_empty() else str(caught_mon["display_name"]).to_upper()
 			var final_msg := "Gotcha! %s was caught in a %s and sent to %s!" % [final_name, orb_lbl, dest_txt]
+			final_msg += haul
 			_set_log(final_msg)
 			_present_victory_panel(final_msg, CATCH_CONTINUE_LOCK_SEC, "★ POKÉMON CAUGHT! ★")
 		)
@@ -10207,7 +10225,8 @@ func _trigger_anomaly_battle_intro(b: ArenaBattler, is_player_side: bool) -> voi
 
 	# Play dedicated Anomaly cry (drop-in or authentic Godot AudioEffect DSP chain)
 	if AnomalyAudioManager != null:
-		AnomalyAudioManager.play_anomaly_cry(b.species_id, vk)
+		if not _ordered_trainer_entry():
+			AnomalyAudioManager.play_anomaly_cry(b.species_id, vk)
 		if not is_player_side and (bool(_battle_context.get("is_anomaly_boss", false)) or bool(_battle_context.get("is_legendary", false))):
 			AnomalyAudioManager.play_anomaly_boss_bgm(vk)
 
@@ -11611,8 +11630,33 @@ func _voice_for(f: BattleFighterNode) -> Dictionary:
 	return data
 
 
+func _ordered_trainer_entry() -> bool:
+	return _can_stage_exchange() and preserve_capture_mode == null and not pb_engine.is_story_trio_boss() and (
+		str(_battle_context.get("mode", "")) == "trainer" or not _trainer_roster.is_empty())
+
+
 func _start_opening_cries() -> void:
 	if not _can_stage_exchange() or preserve_capture_mode != null:
+		return
+	if _ordered_trainer_entry():
+		# Hide both leads before the first rendered frame, including in doubles.
+		# A switch timer alone can expire midway through a long cry.
+		_trainer_opening = true
+		var leads: Array[BattleFighterNode] = []
+		for side in [pb_engine.enemy_fighters, pb_engine.player_fighters]:
+			for fighter: BattleFighterNode in side:
+				if is_instance_valid(fighter) and fighter.is_alive():
+					fighter.set_absorbed_into_ball(true)
+					leads.append(fighter)
+		if is_turn_based_mode():
+			classic_turn_controller.hide()
+		for lead in leads:
+			if not is_inside_tree() or _battle_over:
+				break
+			await _present_entry(lead, 0.0, true, true)
+		_trainer_opening = false
+		if is_inside_tree() and not _battle_over and is_turn_based_mode():
+			classic_turn_controller.show()
 		return
 	var delay := 0.0
 	for f in pb_engine.get_all_fighters():
@@ -11641,13 +11685,14 @@ func _present_entry(f: BattleFighterNode, delay := 0.0, throw_ball := true, open
 		return
 	var gen := f.field_generation
 	var caption := "GO, %s!" % f.battler.display_name.to_upper() if f.is_player() else "HERE COMES %s!" % f.battler.display_name.to_upper()
-	if opening:
+	var ordered := opening and _trainer_opening
+	if opening and not ordered:
 		caption = "GET READY!"
-	var animate := throw_ball and TrainerSettings.battle_animations_enabled and not is_turn_based_mode()
+	var animate := throw_ball and TrainerSettings.battle_animations_enabled and (ordered or not is_turn_based_mode())
 	if animate:
 		f.set_absorbed_into_ball(true)
 	# Extend the gate again on the actual cry frame, even on a slow machine.
-	trigger_switch_pause(caption, delay + (BallExchange.THROW_SEC if animate else 0.0) + SWITCH_IN_PAUSE_SEC, false, true)
+	trigger_switch_pause(caption, SWITCH_IN_PAUSE_SEC if ordered else delay + (BallExchange.THROW_SEC if animate else 0.0) + SWITCH_IN_PAUSE_SEC, false, true)
 	if opening and animate:
 		# Start the throw on a rendered battle frame, outside the scene loading tick.
 		await get_tree().process_frame
@@ -11665,13 +11710,30 @@ func _present_entry(f: BattleFighterNode, delay := 0.0, throw_ball := true, open
 			return
 		f.set_absorbed_into_ball(false)
 		trigger_ball_release_vfx(f.is_player(), f.slot_index, _ball_for(f))
+	elif ordered:
+		f.set_absorbed_into_ball(false)
 	if not f.is_alive():
 		return
 	if f.battler.is_shiny and throw_ball:
 		_trigger_shiny_entrance(f.is_player(), f.slot_index)
-	if not (opening and AnomalyVariantDB.is_valid_variant(f.battler.anomaly_variant)):
-		AudioManager.play_cry(_voice_for(f), 0.72 if f.battler.is_alpha else 1.0)
+	var voice: AudioStreamPlayer
+	if opening and AnomalyVariantDB.is_valid_variant(f.battler.anomaly_variant):
+		if ordered:
+			voice = AnomalyAudioManager.play_anomaly_cry(f.battler.species_id, f.battler.anomaly_variant)
+	else:
+		voice = AudioManager.play_cry(_voice_for(f), 0.72 if f.battler.is_alpha else 1.0)
 	trigger_switch_pause(caption, SWITCH_IN_PAUSE_SEC, false, true)
+	if ordered and not f.is_player():
+		# Follow actual playback, including pitch changes. The SFX pool can
+		# reuse a voice or stop a stream without emitting finished.
+		var stream := voice.stream if is_instance_valid(voice) else null
+		var remaining := clampf(stream.get_length() / maxf(0.1, voice.pitch_scale) + 0.25, 0.5, 6.0) if stream else 0.5
+		await get_tree().create_timer(0.32, false, false, true).timeout
+		while is_inside_tree() and not _battle_over and remaining > 0.32 and is_instance_valid(voice) and voice.stream == stream and voice.playing:
+			await get_tree().create_timer(0.04, false, false, true).timeout
+			remaining -= 0.04
+		if is_inside_tree() and not _battle_over:
+			await get_tree().create_timer(0.14, false, false, true).timeout
 
 
 func _request_partner_change(idx: int) -> bool:
@@ -12087,11 +12149,11 @@ func open_battle_party() -> void:
 
 
 func is_battle_paused() -> bool:
-	return (not _pause_reasons.is_empty()) or (_switch_pause_timer > 0.0)
+	return _trainer_opening or (not _pause_reasons.is_empty()) or (_switch_pause_timer > 0.0)
 
 
 func is_switch_pause_active() -> bool:
-	return _switch_pause_timer > 0.0
+	return _trainer_opening or _switch_pause_timer > 0.0
 
 
 func clear_all_battle_pauses() -> void:

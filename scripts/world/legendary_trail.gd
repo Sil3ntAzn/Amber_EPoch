@@ -120,6 +120,7 @@ var edge: Color
 var light: Color
 var closed := false
 var queued := Vector2i.ZERO
+var stride_end := Vector2i(-1,-1)
 var message := ""
 var message_time := 0.0
 
@@ -234,6 +235,10 @@ func configure(id: String, itinerary: Dictionary = {}) -> void:
 	var bp := itinerary if not itinerary.is_empty() else blueprint(id)
 	kind = bp.trail
 	profile = PATHS[kind]
+	if itinerary.has("routes"):
+		profile = profile.duplicate()
+		profile[6] = itinerary.routes[0]
+		profile[7] = itinerary.routes[1]
 	place = bp.domain_name
 	deep = Color.from_string(profile[1], Color.BLACK)
 	edge = Color.from_string(profile[2], Color.WHITE)
@@ -253,9 +258,10 @@ func configure(id: String, itinerary: Dictionary = {}) -> void:
 	visited.clear()
 	marks.clear()
 	# Mirror the approaches, keeping entry, landmarks and forks in sync.
-	var mirror := id.hash() % 2 == 0
+	var mirror := not itinerary.has("routes") and id.hash() % 2 == 0
 	# Move whole rows or columns together so bends stay connected.
 	var skew := (int(id.hash() / 7) % 3) - 1 if id != "zapdos" else 0
+	if itinerary.has("routes"): skew = 0
 	for line in [profile[6], profile[7]]:
 		var prev := Vector2i.ZERO
 		for i in range(0, line.size(), 2):
@@ -348,6 +354,20 @@ func _input(event: InputEvent) -> void:
 	if tracing:
 		trace_input(event,key)
 		return
+	stride_end = Vector2i(-1,-1)
+	# A click chooses a point in the current straight corridor. Never turn
+	# corners, walk across a gap, or interact with a landmark on the way.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var point := get_local_mouse_position()
+		if point.y <= 22 and point.x > 320:
+			_close(false)
+			return
+		var dest := Vector2i(((point + camera)/TILE).round())
+		if point.y >= 216 or (_near(dest) and (dest in marks or dest == goal)):
+			key = KEY_E
+		elif cells.has(dest) and (dest.x == tile.x or dest.y == tile.y):
+			stride_end = dest
+			return
 	if event.is_action_pressed("ui_cancel") or key == KEY_H:
 		_close(false)
 	elif key == KEY_E or event.is_action_pressed("ui_accept"):
@@ -380,6 +400,10 @@ func _process(delta: float) -> void:
 			elif Input.is_key_pressed(KEY_S) or Input.is_action_pressed("ui_down"): dir = Vector2i.DOWN
 			elif Input.is_key_pressed(KEY_A) or Input.is_action_pressed("ui_left"): dir = Vector2i.LEFT
 			elif Input.is_key_pressed(KEY_D) or Input.is_action_pressed("ui_right"): dir = Vector2i.RIGHT
+			elif stride_end.x >= 0 and stride_end != tile:
+				dir = (stride_end-tile).sign()
+				if not cells.has(tile+dir): stride_end = Vector2i(-1,-1)
+		if tile == stride_end or slide: stride_end = Vector2i(-1,-1)
 		slide = false
 		if dir != Vector2i.ZERO:
 			facing = dir
@@ -426,6 +450,10 @@ func _draw() -> void:
 				_scenery(pos, x + y * 11)
 	for p in marks:
 		_beacon(p, light if visited.has(p) else GOLD)
+	_draw_navigation()
+
+
+func _draw_navigation() -> void:
 	_beacon(goal, light if not visited.is_empty() else Color("#808598"))
 	_compass()
 	draw_rect(Rect2(0,0,384,22), Color("#101925f5"))

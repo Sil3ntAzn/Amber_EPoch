@@ -2602,8 +2602,9 @@ func _sync_actors(delta: float) -> void:
 		if _player_2d.is_sleeping:
 			p3.y += 0.28
 		elif _player_2d.is_sitting:
-			p3.y += 0.22
-		var want_in_role := OverworldPlayer.resolve_active_player_role(false)
+			p3.y += 0.23
+			p3.z += 0.27 if _player_2d.facing_dir.y >= -0.5 else 0.0
+		var want_in_role := _player_2d.field_role()
 		if str(player_billboard.get_meta("active_avatar_role", "")) != want_in_role:
 			player_billboard.set_character_role(want_in_role, 1.22)
 			player_billboard.set_contact_shadow_style(Vector2(1.06, 0.94), 0.94, 0.0)

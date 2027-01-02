@@ -93,7 +93,8 @@ func get_medbay_landing_spawn_id(zone_id: String) -> String:
 		return ""
 	var node := GameState.get_world_map_node(zone_id)
 	var sp := str(node.get("fast_travel_spawn_id", "")).strip_edges()
-	return sp if not sp.is_empty() else "SpawnMedBay"
+	# A taxi is distinct from routes and coaches that use the town marker.
+	return "taxi/" + (sp if not sp.is_empty() else "SpawnMedBay")
 
 
 func get_visited_landing_zones(region_id: String = "") -> Array[Dictionary]:
@@ -275,4 +276,4 @@ class _PteroDrawCanvas extends Control:
 		draw_rect(banner, Color(0.07, 0.08, 0.12, 0.94 * fade_a))
 		draw_rect(banner, Color(0.95, 0.72, 0.28, 0.95 * fade_a), false, 1.5)
 		var fnt := ZoneBannerRibbon.get_title_font()
-		draw_string(fnt, Vector2(banner.position.x, banner.position.y + 15.0), "PTEROSAUR TAXI  ->  %s MED-BAY" % dest_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, banner.size.x, 8, Color(1.0, 0.92, 0.62, fade_a))
+		draw_string(fnt, Vector2(banner.position.x, banner.position.y + 15.0), "PTEROSAUR TAXI  ->  %s" % dest_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, banner.size.x, 8, Color(1.0, 0.92, 0.62, fade_a))

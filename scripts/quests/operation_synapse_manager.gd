@@ -289,6 +289,20 @@ static func complete_act4_epilogue() -> Dictionary:
 	return { "ok": true, "emblem": "hive_mind_master_emblem" }
 
 
+static func finish_hive_battle(context: Dictionary) -> void:
+	var guard := str(context.get("hive_guard_for", ""))
+	if not guard.is_empty() and int(GameState.get_flag("hive_deck_" + guard, 0)) == 1:
+		GameState.set_flag("hive_deck_" + guard,2,false)
+	var nest := str(context.get("hive_nest", ""))
+	if nest.is_empty() or GameState.has_flag("hive_rescued_" + nest): return
+	GameState.set_flag("hive_rescued_" + nest,true,false)
+	for hunt in get_mythic_rift_echoes():
+		if not GameState.has_flag("hive_rescued_" + str(hunt.species_id)): return
+	GameState.set_flag("hive_nursery_safe", true, false)
+	GameState.add_item("rift_biomass",10,false,false)
+	context["hive_rescue_bonus"] = 10
+
+
 static func mark_rift_echo_resolved(echo_id: String, species_id: String = "", captured: bool = false) -> Dictionary:
 	if GameState == null:
 		return { "ok": false }
@@ -302,8 +316,8 @@ static func mark_rift_echo_resolved(echo_id: String, species_id: String = "", ca
 			GameState.mark_species_caught(species_id, false, false)
 		else:
 			GameState.mark_species_seen(species_id, false)
-	grant_rift_encounter_drops("mythic_boss")
-	return { "ok": true, "resolved_count": resolved.size() }
+	var drops := grant_rift_encounter_drops("mythic_boss",not captured)
+	return { "ok": true, "resolved_count": resolved.size(), "drops":drops }
 
 
 static func get_anomaly_zones() -> Array[Dictionary]:
@@ -370,7 +384,7 @@ static func get_biomass_exchange_catalog() -> Array[Dictionary]:
 	return out
 
 
-static func grant_rift_encounter_drops(tier: String = "vanguard") -> Dictionary:
+static func grant_rift_encounter_drops(tier: String = "vanguard", banners := true) -> Dictionary:
 	## Awards Rift Biomass + bonus evolution item drops from Operation Synapse encounters.
 	if GameState == null:
 		return { "biomass": 0, "bonus_item": "" }
@@ -386,11 +400,11 @@ static func grant_rift_encounter_drops(tier: String = "vanguard") -> Dictionary:
 		"apex_boss", "mythic_boss", "bio_titan":
 			biomass_qty = 5
 			drop_chance = 0.85
-	GameState.add_item("rift_biomass", biomass_qty)
+	GameState.add_item("rift_biomass", biomass_qty, false, banners)
 	var bonus_item := ""
 	if randf() <= drop_chance:
 		bonus_item = TyranidSpeciesDB.EVOLUTION_ITEM_IDS[randi() % TyranidSpeciesDB.EVOLUTION_ITEM_IDS.size()]
-		GameState.add_item(bonus_item, 1)
+		GameState.add_item(bonus_item, 1, false, banners)
 	return { "biomass": biomass_qty, "bonus_item": bonus_item }
 
 

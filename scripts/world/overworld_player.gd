@@ -48,6 +48,9 @@ var is_skimming: bool = false
 var is_running: bool = false
 var is_sneaking: bool = false
 var is_riding_bike: bool = false
+var wheel_phase := 0.0
+var _tap_direction := Vector2.ZERO
+var _tap_time := 0.0
 var active_mount_id: String = ""
 var is_acro_hopping: bool = false
 var bike_hop_height_m: float = 0.0
@@ -141,8 +144,14 @@ static func resolve_active_player_role(riding_bike: bool = false) -> String:
 	return (base + "_bike") if riding_bike else base
 
 
+func field_role() -> String:
+	if is_sitting and not _sitting_hop_busy:
+		return resolve_active_player_role(false) + "_seat"
+	return resolve_active_player_role(is_riding_bike)
+
+
 func sync_active_player_avatar() -> String:
-	var want_role := resolve_active_player_role(is_riding_bike)
+	var want_role := field_role()
 	if is_instance_valid(_char_sprite) and _synced_avatar_role != want_role:
 		_synced_avatar_role = want_role
 		_char_sprite.set_character_role(want_role)
@@ -782,6 +791,7 @@ func mount_bicycle(silent: bool = false) -> bool:
 	if not active_mount_id.is_empty():
 		MountSystem.dismount(self, true)
 	is_riding_bike = true
+	wheel_phase = 0.0
 	if is_sneaking:
 		is_sneaking = false
 		sneak_changed.emit(false)
@@ -1126,6 +1136,8 @@ func _physics_process(delta: float) -> void:
 	_hover_time += delta
 	sync_active_player_avatar()
 	var ui_blocking := is_dialogue_or_modal_blocking()
+	if ui_blocking or is_sitting or is_ice_sliding:
+		_tap_time = 0.0
 	if _sit_stand_cooldown > 0.0:
 		_sit_stand_cooldown = maxf(0.0, _sit_stand_cooldown - delta)
 	if _tether_active and not is_grappling:
@@ -1207,6 +1219,13 @@ func _physics_process(delta: float) -> void:
 		bike_hop_height_m = 0.0
 
 	var dir := _read_move_input()
+	# A short key press can begin and end between physics ticks. Give only
+	# those taps a small step. A held direction takes over immediately.
+	if dir.length_squared() > 0.01:
+		_tap_time = 0.0
+	elif _tap_time > 0.0:
+		dir = _tap_direction
+		_tap_time -= delta
 	if is_riding_bike:
 		is_running = true
 		if dir.length_squared() > 0.01:
@@ -1218,7 +1237,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(_char_sprite):
 			_char_sprite.scale.y = 1.0
 			_char_sprite.position.y = -bike_hop_height_m * 16.0
-			_char_sprite.update_locomotion(facing_dir, velocity.length() > 8.0, true, delta)
+			_char_sprite.update_locomotion(facing_dir, velocity.length() > 8.0, true, delta, wheel_phase)
 	elif dir.length_squared() > 0.01:
 		set_facing(dir)
 		is_running = _is_run_held()
@@ -1254,6 +1273,8 @@ func _physics_process(delta: float) -> void:
 				AudioManager.play_world_sfx("wall_bump", "", -6.5)
 
 	if moved_px > 0.01:
+		if is_riding_bike and not is_acro_hopping:
+			wheel_phase = fmod(wheel_phase + moved_px / 12.0, 4.0)
 		var step_unit := maxf(4.0, step_distance_px)
 		_step_dist_accum += moved_px
 		if _step_dist_accum >= step_unit:
@@ -1391,6 +1412,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_dialogue_or_modal_blocking():
 		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		for direction in ["up", "down", "left", "right"]:
+			var action := "move_" + str(direction)
+			if event.is_action_pressed("ui_" + str(direction)) or (InputMap.has_action(action) and event.is_action_pressed(action)):
+				_tap_direction = {"up":Vector2.UP, "down":Vector2.DOWN, "left":Vector2.LEFT, "right":Vector2.RIGHT}[direction]
+				_tap_time = 0.12 if is_riding_bike else 0.075
+				break
 	var pressed := event.is_action_pressed("ui_accept")
 	if not pressed and InputMap.has_action("interact"):
 		pressed = event.is_action_pressed("interact")

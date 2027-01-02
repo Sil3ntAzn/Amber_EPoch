@@ -97,6 +97,16 @@ static func place_player_at_spawn(root: Node, player: Node2D, spawn_id: String) 
 	if clean_id.is_empty():
 		return false
 
+	if clean_id.begins_with("taxi/"):
+		for building in root.find_children("*", "StaticBody2D", true, false):
+			if building is OverworldBuilding and building.building_preset == "med_bay":
+				player.global_position = building.get_exit_world_position().round()
+				if player.has_method("set_facing"):
+					player.call("set_facing", Vector2.UP)
+				if player.has_method("snap_follower_to_player"):
+					player.call("snap_follower_to_player")
+				return true
+		clean_id = clean_id.trim_prefix("taxi/")
 	var marker := _find_spawn_marker(root, clean_id)
 	if marker == null:
 		return false

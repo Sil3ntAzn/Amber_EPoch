@@ -322,6 +322,12 @@ func dress_as(person_id: String) -> void:
 
 
 func set_character_role(role_hint: String, height_m: float = 1.22, person_id: String = "") -> bool:
+	var pose := BW2CharacterSprite.field_pose(role_hint)
+	if pose != null:
+		set_character_sheet(pose, height_m)
+		_walk_timer = 0.0
+		_hop_y = 0.0
+		return true
 	var path := BW2CharacterSprite.resolve_sheet_path(role_hint)
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return false
@@ -510,10 +516,16 @@ func set_facing_dir(dir_2d: Vector2) -> void:
 	_apply_sheet_frame()
 
 
-func update_walk(dir_2d: Vector2, is_moving: bool, is_running: bool, delta: float) -> void:
+func update_walk(dir_2d: Vector2, is_moving: bool, is_running: bool, delta: float, wheel_phase := -1.0) -> void:
 	if dir_2d.length_squared() > 0.01:
 		set_facing_dir(dir_2d)
-	if is_moving and is_sheet_mode:
+	if wheel_phase >= 0.0 and is_sheet_mode:
+		_hop_y = 0.0
+		var next := floori(wheel_phase) % 4
+		if _walk_frame_idx != next:
+			_walk_frame_idx = next
+			_apply_sheet_frame()
+	elif is_moving and is_sheet_mode:
 		var fps := 9.5 if is_running else 6.5
 		_walk_timer += delta * fps
 		if _walk_timer >= 1.0:

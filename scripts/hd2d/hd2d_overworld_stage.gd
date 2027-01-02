@@ -1349,7 +1349,7 @@ func _build_buildings_and_world_props() -> void:
 					med_ext.building_id = b.building_id
 					med_ext.interior_scene_path = b.interior_scene_path
 					med_ext.building_title = b.building_title
-					med_ext.show_side_bench = true
+					med_ext.show_side_bench = false
 					med_ext.show_side_signpost = true
 					add_child(med_ext)
 					ArchBuilder.add_gallery_front(med_ext,b,5.65,4.16)
@@ -2729,10 +2729,12 @@ func _spawn_3d_canopy_ambush_drop(tree_pos3: Vector3, species_id: String) -> voi
 func _build_3d_benches() -> void:
 	## Mirrors BenchInteractable nodes in non-Basalt Haven HD-2D zones (e.g. Route 1 trailside rest bench)
 	## as crisp 3D wooden park benches. Basalt Haven already builds its 4 plaza/overlook benches 1:1.
-	if zone_ref == null or zone_ref.ysort_entities == null or zone_ref.zone_id == "basalt_haven":
+	if zone_ref == null or zone_ref.ysort_entities == null:
 		return
 	for ch in zone_ref.ysort_entities.get_children():
 		if not (ch is BenchInteractable):
+			continue
+		if zone_ref.zone_id == "basalt_haven" and not str(ch.name).begins_with("ClinicSeat_"):
 			continue
 		var bn := ch as BenchInteractable
 		var pos3 := _map_2d(bn.position)
@@ -5529,10 +5531,12 @@ func _sync_all_actors(delta: float) -> void:
 	if is_instance_valid(zone_ref.player) and is_instance_valid(player_billboard):
 		var p := zone_ref.player
 		var p3 := _map_2d(p.position)
+		p3.y = _get_ground_surface_y(p.position)
 		if p.is_sitting:
-			p3.y = 0.24
-		else:
-			p3.y = _get_ground_surface_y(p.position)
+			# The bench is one tilted cutout. Put the sitter's knees in
+			# front of its seat without moving the physical interaction point.
+			p3.y += 0.26
+			p3.z += 0.32 if p.facing_dir.y >= -0.5 else 0.0
 		player_billboard.position = p3
 		# Drive foreground canopy Bayer dither-fade cleanly around player & active alerts!
 		var focus_p := p3 + Vector3(0.0, 0.90, 0.0)
@@ -5540,11 +5544,11 @@ func _sync_all_actors(delta: float) -> void:
 			if is_instance_valid(fm):
 				fm.set_shader_parameter("focus_world_pos", focus_p)
 		var want_bike := p.is_riding_bike
-		var want_role := OverworldPlayer.resolve_active_player_role(want_bike)
+		var want_role := p.field_role()
 		var cur_role := str(player_billboard.get_meta("active_avatar_role", ""))
 		if want_bike != _player_bike_mode or want_role != cur_role:
 			_player_bike_mode = want_bike
-			player_billboard.set_character_role(want_role, 1.44 if want_bike else 1.36)
+			player_billboard.set_character_role(want_role, 1.54 if want_bike else 1.36)
 			player_billboard.set_meta("active_avatar_role", want_role)
 		if p.bike_hop_height_m > 0.001:
 			player_billboard.position.y = p3.y + p.bike_hop_height_m
@@ -5553,7 +5557,7 @@ func _sync_all_actors(delta: float) -> void:
 		player_billboard.scale.y = 0.86 if (p.is_sneaking and not p.is_riding_bike) else 1.0
 		player_moving = (not p.is_sitting) and p.velocity.length() > (8.0 if p.is_riding_bike else 4.0)
 		var is_running := player_moving and (p.is_riding_bike or p.velocity.length() > p.move_speed * 1.15)
-		player_billboard.update_walk(p.facing_dir, player_moving, is_running, delta)
+		player_billboard.update_walk(p.facing_dir, player_moving, is_running, delta, p.wheel_phase if want_bike else -1.0)
 		if is_instance_valid(_bike_dust_gpu):
 			var back_dir := Vector3(-p.facing_dir.x, 0.0, -p.facing_dir.y)
 			if back_dir.length_squared() < 0.01:

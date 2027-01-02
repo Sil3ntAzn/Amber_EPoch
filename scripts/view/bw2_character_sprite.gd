@@ -354,12 +354,18 @@ static func load_sheet(path: String) -> Texture2D:
 func set_character_role(role_or_hint: String, person_id: String = "") -> bool:
 	role_id = role_or_hint
 	var path := resolve_sheet_path(role_or_hint)
-	return set_sheet_path(path, person_id)
+	return set_sheet_path(path, person_id, field_pose(role_or_hint))
 
 
-func set_sheet_path(path: String, person_id: String = "") -> bool:
+static func field_pose(role: String) -> Texture2D:
+	if role in ["player_male_bike","player_female_bike","player_male_seat","player_female_seat"]:
+		return preload("res://scripts/view/field_poses.gd").sheet(role)
+	return null
+
+
+func set_sheet_path(path: String, person_id: String = "", pose: Texture2D = null) -> bool:
 	_ensure_sprite()
-	var tex := load_sheet(path)
+	var tex := pose if pose != null else load_sheet(path)
 	if tex == null:
 		return false
 	var host := get_parent()
@@ -374,6 +380,9 @@ func set_sheet_path(path: String, person_id: String = "") -> bool:
 	_sprite.scale = Vector2(sc, sc)
 	# Plant feet squarely on local (0, 2) above grounded elliptical shadow
 	_sprite.offset = Vector2(0.0, -frame_h * 0.40)
+	if role_id.ends_with("_seat"):
+		_sprite.offset.y -= 4.0 / sc
+	_anim_t = 0.0
 	_update_frame()
 	queue_redraw()
 	return true
@@ -383,12 +392,14 @@ func has_valid_sheet() -> bool:
 	return is_instance_valid(_sprite) and _sprite.texture != null
 
 
-func update_locomotion(facing: Vector2, is_moving: bool, is_running: bool, delta: float) -> void:
+func update_locomotion(facing: Vector2, is_moving: bool, is_running: bool, delta: float, wheel_phase := 0.0) -> void:
 	if facing.length_squared() > 0.01:
 		_facing = facing.normalized()
 	_is_moving = is_moving
 	_is_running = is_running
-	if _is_moving:
+	if role_id.ends_with("_bike"):
+		_anim_t = wheel_phase
+	elif _is_moving:
 		var fps := run_fps if _is_running else walk_fps
 		_anim_t += delta * fps
 	else:
@@ -412,10 +423,11 @@ func _update_frame() -> void:
 	if not is_instance_valid(_sprite) or _sprite.texture == null:
 		return
 	var row := _facing_to_row()
-	var col := (int(floor(_anim_t)) % 4) if _is_moving else 0
+	var cycling := role_id.ends_with("_bike")
+	var col := (int(floor(_anim_t)) % 4) if _is_moving or cycling else 0
 	_sprite.frame_coords = Vector2i(col, row)
 	# Subtle Gen 5 crisp pixel-snapped step bounce while walking/running
-	if _is_moving:
+	if _is_moving and not cycling:
 		var step_bob := -1.0 if (col == 1 or col == 3) else 0.0
 		_sprite.position.y = step_bob
 	else:

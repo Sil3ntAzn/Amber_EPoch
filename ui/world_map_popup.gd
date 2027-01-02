@@ -18,6 +18,7 @@ signal closed
 
 const ERA_FILTERS: Array[String] = ["ALL", "TRIASSIC", "JURASSIC", "CRETACEOUS"]
 const REGION_IDS: Array[String] = ["mesozoic_basin", "fusion_region"]
+const IslandTrips := preload("res://scripts/expedition/journey.gd")
 const DEFAULT_BASIN_MAP_PATH: String = "res://assets/ui/mesozoic_basin_map_bg.png"
 const DEFAULT_FUSION_MAP_PATH: String = "res://assets/ui/fusion_archipelago_map_bg.png"
 
@@ -685,7 +686,7 @@ func open_warp_confirmation() -> void:
 		return
 	_confirm_open = true
 	var node := GameState.get_world_map_node(_selected_zone_id)
-	_confirm_title_lbl.text = "CALL PTEROSAUR TAXI TO %s MED-BAY?" % str(node.get("display_name", _selected_zone_id)).to_upper()
+	_confirm_title_lbl.text = "CALL PTEROSAUR TAXI TO %s?" % str(node.get("display_name", _selected_zone_id)).to_upper()
 	_confirm_panel.visible = true
 	BattleSFX.play_cue("parry", self)
 	if is_instance_valid(_confirm_yes_btn):
@@ -892,6 +893,7 @@ func _is_zone_superboss_revealed(zone_id: String) -> bool:
 
 
 func _build_facility_chips(facs: Array, facility_list: Array = []) -> void:
+	_facilities_hdr.text = "FACILITIES"
 	for child in _facilities_row.get_children():
 		child.queue_free()
 	var rows: Array = facility_list if not facility_list.is_empty() else facs
@@ -1119,6 +1121,17 @@ func _refresh_sidebar() -> void:
 	var display_facs: Array = (node.get("facility_list", []) as Array).duplicate()
 	if display_facs.is_empty():
 		display_facs = (node.get("facilities", []) as Array).duplicate()
+	var trip_count := 0
+	var trip_done := 0
+	for id in IslandTrips.SITES:
+		if IslandTrips.SITES[id][1] == _selected_zone_id:
+			trip_count += 1
+			if IslandTrips.done(id): trip_done += 1
+	var header := "FACILITIES"
+	if trip_count > 0:
+		header += "   /   ISLAND STORIES %d/%d" % [trip_done,trip_count]
+	if _selected_zone_id == "basalt_haven" and OperationSynapseManager.is_swarmlord_resolved():
+		header = "BASALT LAB   /   HIVE SHIP %d/5" % OperationSynapseManager.get_resolved_rift_echoes().size()
 	if ZONE_SUPERBOSS_LABELS.has(_selected_zone_id) and _is_zone_superboss_revealed(_selected_zone_id):
 		var sb_txt := "★ %s" % str(ZONE_SUPERBOSS_LABELS[_selected_zone_id])
 		var already_has := false
@@ -1129,6 +1142,7 @@ func _refresh_sidebar() -> void:
 		if not already_has:
 			display_facs.push_front(sb_txt)
 	_build_facility_chips(node.get("facilities", []) as Array, display_facs)
+	_facilities_hdr.text = header
 	_refresh_progress_pill()
 
 	# Connected Routes & Backtracking Shortcuts strip (shown for non-trial towns so Trial cards stay spacious)
@@ -1255,8 +1269,8 @@ func _refresh_sidebar() -> void:
 	var btn_font_sz := 6
 	if can_warp:
 		# State 3 — Unlocked & Visited Node: crimson-bronze Ptero Taxi button matching WorldMapUI!
-		btn_txt = "PTERO TAXI -> MED-BAY [E]"
-		visible_cta = "PTERO TAXI -> MED-BAY [E]"
+		btn_txt = "PTERO TAXI  [E]"
+		visible_cta = btn_txt
 		btn_ico = _get_mini_icon("ptero", COL_AMBER_BRIGHT)
 		btn_col = COL_AMBER_BRIGHT
 		btn_font_sz = 6
@@ -1708,7 +1722,7 @@ func _build_ui() -> void:
 	p_hb.add_child(_ptero_status_lbl)
 	side_v.add_child(_ptero_status_pill)
 
-	_warp_btn = _make_button("PTERO TAXI -> MED-BAY [E]")
+	_warp_btn = _make_button("PTERO TAXI  [E]")
 	_warp_btn.name = "PteroTaxiActionButton"
 	_warp_btn.custom_minimum_size = Vector2(0.0, 17.0)
 	# Hide native text drawing so our aligned HBoxContainer pairs the Pterosaur icon cleanly with the CTA label!
@@ -1749,7 +1763,7 @@ func _build_ui() -> void:
 	_warp_btn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_warp_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warp_btn_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_warp_btn_lbl.text = "PTERO TAXI -> MED-BAY [E]"
+	_warp_btn_lbl.text = "PTERO TAXI  [E]"
 	_warp_btn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_style_title_label(_warp_btn_lbl, 6, COL_AMBER_BRIGHT)
 	warp_hb.add_child(_warp_btn_lbl)
@@ -2898,6 +2912,7 @@ class _CarvedCornerRelief extends Control:
 # ==============================================================================
 
 class _HoloAtlasCanvas extends Control:
+	var town_labels := {}
 	var owner_popup: WorldMapPopup = null
 	var _t: float = 0.0
 
@@ -2982,6 +2997,9 @@ class _HoloAtlasCanvas extends Control:
 		if not best_route_id.is_empty():
 			return { "kind": "roamer", "id": best_route_id }
 
+		for id in town_labels:
+			if town_labels[id].has_point(local_pos):
+				return {"kind":"zone","id":id}
 		var best: Dictionary = {}
 		var best_d := 14.0
 		for node in owner_popup.get_visible_region_nodes():
@@ -3339,7 +3357,9 @@ class _HoloAtlasCanvas extends Control:
 				"era_col": era_col,
 			})
 
-		# 4. Zero-Overlap Pixel Labels for ALL 12 Settlements (6px exact integer font + collision avoidance!)
+		# Keep names clear of pins. Full names stay available in the town
+		# panel even when there is only room for the selected label.
+		town_labels.clear()
 		var lbl_font: Font = owner_popup._title_font if owner_popup._title_font != null else ThemeDB.fallback_font
 		if lbl_font != null:
 			# Reserve compass rose (bottom-right) so NO town name ever overlaps it!
@@ -3348,14 +3368,18 @@ class _HoloAtlasCanvas extends Control:
 			]
 			var deferred_selected_draw: Dictionary = {}
 
-			# Place The Caldera central peak first, then remaining settlements in stable canonical order
-			# so selecting any node NEVER causes neighboring town plaques to jump or collide!
+			for rest in rest_houses:
+				if owner_popup._is_rest_house_revealed(rest):
+					var rp := _node_screen_pos(rest.map_pos)
+					node_obstacles.append(Rect2(rp-Vector2(5,5), Vector2(10,10)))
+			for roamer in _compute_roamer_screen_entries():
+				node_obstacles.append(Rect2(Vector2(roamer.pos)-Vector2(6,6),Vector2(12,12)))
 			var ordered_reqs: Array[Dictionary] = []
 			for rq in label_requests:
-				if str(rq["id"]) == "geyserwind_hall":
+				if rq.selected:
 					ordered_reqs.append(rq)
 			for rq in label_requests:
-				if str(rq["id"]) != "geyserwind_hall":
+				if not rq.selected:
 					ordered_reqs.append(rq)
 
 			for rq in ordered_reqs:
@@ -3363,6 +3387,7 @@ class _HoloAtlasCanvas extends Control:
 				var pos: Vector2 = rq["pos"] as Vector2
 				var rad: float = float(rq["radius"])
 				var is_sel: bool = bool(rq["selected"])
+				if not is_sel and float(rq.alpha) < 0.5: continue
 				var fsz: int = 6
 				var tsize := lbl_font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz)
 				var pw := ceilf(tsize.x) + 6.0
@@ -3431,7 +3456,12 @@ class _HoloAtlasCanvas extends Control:
 					if ov <= 0.01:
 						break
 
+				if best_overlap > 0.01:
+					if not is_sel: continue
+					# A dense junction gets a caption in the margin instead.
+					chosen_rect = Rect2(4,h-ph-4,pw,ph)
 				placed_rects.append(chosen_rect)
+				town_labels[rq_id] = chosen_rect
 				if is_sel:
 					deferred_selected_draw = { "rect": chosen_rect, "text": txt, "id": rq_id, "pos": pos, "radius": rad }
 				else:

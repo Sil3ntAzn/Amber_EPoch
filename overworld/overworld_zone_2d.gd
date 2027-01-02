@@ -243,6 +243,7 @@ func _ready() -> void:
 	_paint_tilemap_layers()
 	_build_map_boundaries()
 	LivingTownsPopulator.populate_zone(self)
+	_mount_clinic_seating()
 	if GagEncounterManager != null:
 		GagEncounterManager.spawn_zone_gags(self)
 	_validate_all_ambient_creature_spawns()
@@ -2752,6 +2753,31 @@ func _add_rect_to_body(body: StaticBody2D, r: Rect2) -> void:
 	col.shape = shape
 	col.position = r.position + r.size * 0.5
 	body.add_child(col)
+
+
+func _mount_clinic_seating() -> void:
+	# The clinic used to include a purely decorative bench in its 3D mesh.
+	# Use one seat for collision, the interaction prompt and both renderers.
+	for building in ysort_entities.get_children():
+		if not building is OverworldBuilding or building.building_preset != "med_bay":
+			continue
+		var spot: Vector2 = building.position + Vector2(-38,16)
+		var free := true
+		for other in ysort_entities.get_children():
+			if other == building or not other is Node2D: continue
+			if other is BenchInteractable or other is OverworldBuilding or other is DynamicLoreNPC:
+				if other.position.distance_to(spot) < 27:
+					free = false
+					break
+		if not free: continue
+		var bench := BenchInteractable.new()
+		bench.name = "ClinicSeat_" + str(building.name)
+		bench.bench_id = zone_id + "_" + str(bench.name)
+		bench.seat_facing = Vector2.DOWN
+		bench.stand_up_offset = Vector2(24,5) # Side aisle toward the clinic door
+		bench.follower_seat_offset = Vector2(-22,4)
+		bench.position = spot
+		ysort_entities.add_child(bench)
 
 
 func _setup_player_and_follower() -> void:

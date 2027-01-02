@@ -744,13 +744,13 @@ static func get_available_sprites(creature: Dictionary, include_aliases: bool = 
 		var h_id := str(creature.get("head_species_id", creature.get("head_id", ""))).strip_edges().to_lower()
 		var b_id := str(creature.get("body_species_id", creature.get("body_id", ""))).strip_edges().to_lower()
 
-		if is_jurassic_pair(h_id, b_id):
+		var local_pair := is_jurassic_pair(h_id, b_id)
+		if local_pair:
 			for slot in get_available_variants(h_id, b_id):
 				options.append({
 					"key": "procedural_%s" % slot.variant, "label": slot.label,
 					"category": str(slot.variant).to_upper(), "texture_path": "", "artist": "Amber Epoch",
 				})
-			return options
 		# 0. Ported Infinite Fusion Manifest primary + custom alts (a/b/c/d) via SpriteRegistry
 		var pair_k := "%s.%s" % [_normalize_species_slug(h_id), _normalize_species_slug(b_id)]
 		if SpriteRegistry.has_manifest_entry(pair_k):
@@ -811,6 +811,9 @@ static func get_available_sprites(creature: Dictionary, include_aliases: bool = 
 			alt_idx += 1
 
 		Supplement.add(options, [h_id,b_id])
+		if local_pair:
+			# Keep additional artist choices after the two local slots.
+			return options if include_aliases else _unique_paths(options)
 		# Keep all imported choices and supply the two local treatments.
 		options.append({
 			"key": "procedural_badass",
@@ -903,6 +906,8 @@ static func resolve_effective_sprite_key(mon: Dictionary) -> String:
 	var key := _saved_sprite_key(mon)
 	if not key.is_empty() and bool(mon.get("is_fused", false)) and not bool(mon.get("is_triple_fused", false)):
 		if is_jurassic_pair(mon.get("head_species_id", mon.get("head_id", "")), mon.get("body_species_id", mon.get("body_id", ""))):
+			if key.begins_with("if_alt:") or key.begins_with("pack:") or key.begins_with("alt:") or key.begins_with("badass:") or key.begins_with("reference:"):
+				return key
 			return "procedural_reference" if key.contains("reference") else "procedural_badass"
 	return key
 
@@ -2556,6 +2561,9 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 		return _composite_lru[cache_key] as ImageTexture
 
 	var body_tex := _resolve_base_texture(b_id)
+	if not body_tex and is_jurassic_pair(h_id,b_id):
+		# Render both styles on the available donor if a partner pack is missing.
+		body_tex = _resolve_base_texture(h_id)
 	if body_tex and norm_var == VARIANT_REFERENCE:
 		var identity := h_id + "." + b_id
 		var myth := MythArt.theme(h_id, identity)

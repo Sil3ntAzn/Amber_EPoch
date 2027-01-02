@@ -414,6 +414,22 @@ func _on_field_gear_unlocked(_gear_id: String, _display_name: String) -> void:
 	_refresh_header()
 
 
+func _field_panel(bg: Color, rim: Color, inset: int, radius: int) -> StyleBoxFlat:
+	var card := StyleBoxFlat.new()
+	card.bg_color = bg
+	card.border_color = rim
+	card.border_width_left = 2
+	card.border_width_bottom = 1
+	card.corner_radius_top_left = radius
+	card.corner_radius_bottom_right = radius
+	card.anti_aliasing = false
+	card.content_margin_left = inset
+	card.content_margin_right = inset
+	card.content_margin_top = 1
+	card.content_margin_bottom = 1
+	return card
+
+
 func _build_ui() -> void:
 	_root_control = Control.new()
 	_root_control.name = "PauseMenuRoot"
@@ -471,7 +487,7 @@ func _build_ui() -> void:
 	left_title.text = "ACTIVE PARTY"
 	left_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_style_label(left_title, 7, Color("#FFE68E"))
+	_style_label(left_title, 8, Color("#FFE68E"))
 	left_hdr.add_child(left_title)
 
 	_party_count_lbl = Label.new()
@@ -570,10 +586,10 @@ func _build_ui() -> void:
 		{ "id": "save_game",    "label": "SAVE / LOAD",  "icon": "save",         "cb": Callable(self, "open_save_slots_modal") },
 		{ "id": "options",      "label": "OPTIONS",      "icon": "options",      "cb": Callable(self, "open_settings") },
 	]
-	var sb_cmd_norm := MesozoicUIStyle.make_beveled_stone_plaque_9slice("normal", 3, 1, 1)
-	var sb_cmd_hov := MesozoicUIStyle.make_beveled_stone_plaque_9slice("hover", 3, 1, 1)
-	var sb_cmd_foc := MesozoicUIStyle.make_beveled_stone_plaque_9slice("selected", 3, 1, 1)
-	var sb_cmd_prs := MesozoicUIStyle.make_beveled_stone_plaque_9slice("pressed", 3, 1, 1)
+	var sb_cmd_norm := _field_panel(Color("#172d40"), Color("#365467"), 3, 4)
+	var sb_cmd_hov := _field_panel(Color("#275260"), Color("#81edd0"), 3, 4)
+	var sb_cmd_foc := _field_panel(Color("#754124"), Color("#ffcf70"), 3, 4)
+	var sb_cmd_prs := _field_panel(Color("#18504e"), Color("#a9f9de"), 3, 4)
 	var arrow_tex := MesozoicUIStyle.make_pixel_arrow_icon(7)
 
 	var btn_controls: Array[Control] = []
@@ -629,7 +645,7 @@ func _build_ui() -> void:
 		lbl.clip_text = true
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label(lbl, 6, Color("#EAE1CD"))
+		_style_label(lbl, 8, Color("#f9f1da"))
 		row_hb.add_child(lbl)
 		_drawer_labels.append(lbl)
 
@@ -983,7 +999,7 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 	var is_shiny_mon := (not is_egg) and bool(member.get("is_shiny", member.get("shiny", false)))
 	var is_swap_src := (_swap_source_idx == slot_idx or _item_move_source_idx == slot_idx)
 	var is_lead := (slot_idx == 0)
-	var norm_variant := "selected" if is_swap_src else ("lead" if is_lead else "normal")
+	var rim := Color("#ffd878") if is_lead or is_swap_src else Color("#609fa3")
 
 	var btn := Button.new()
 	btn.name = "PartyCard_%d" % slot_idx
@@ -991,10 +1007,10 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.text = ""
-	btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_beveled_stone_plaque_9slice(norm_variant, 4, 2, 2))
-	btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_beveled_stone_plaque_9slice("selected" if is_lead else "hover", 4, 2, 2))
-	btn.add_theme_stylebox_override("focus", MesozoicUIStyle.make_beveled_stone_plaque_9slice("selected", 4, 2, 2))
-	btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.make_beveled_stone_plaque_9slice("pressed", 4, 2, 2))
+	btn.add_theme_stylebox_override("normal", _field_panel(Color("#543724") if is_lead or is_swap_src else Color("#162c40"),rim,4,6))
+	btn.add_theme_stylebox_override("hover", _field_panel(Color("#234856"),Color("#7cf5ce"),4,6))
+	btn.add_theme_stylebox_override("focus", _field_panel(Color("#6a3f25"),Color("#ffcf70"),4,6))
+	btn.add_theme_stylebox_override("pressed", _field_panel(Color("#1a504e"),Color("#7cf5ce"),4,6))
 
 	var hb := HBoxContainer.new()
 	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1139,7 +1155,7 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 		nm_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm_lbl.clip_text = true
 		nm_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label(nm_lbl, 6, HD2DMenuIcons.COL_IVORY if cur_hp > 0 else HD2DMenuIcons.COL_HP_RED)
+		_style_label(nm_lbl, 7, HD2DMenuIcons.COL_IVORY if cur_hp > 0 else Color("#ffaaa0"))
 		top_r.add_child(nm_lbl)
 
 		# Dual-Type Pills grouped cleanly with 7px horizontal gap before the Lv. readout!
@@ -1166,7 +1182,7 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 		lv_lbl.name = "PartyLevelLabel"
 		lv_lbl.text = "Lv.%d" % lv
 		lv_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label(lv_lbl, 5, Color("#FFD978"))
+		_style_label(lv_lbl, 6, Color("#FFD978"))
 		top_r.add_child(lv_lbl)
 
 		# Row 2: Colored HP Bar + numeric HP + Status badge + Pokérus badge
@@ -1201,7 +1217,7 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 		var hp_txt := Label.new()
 		hp_txt.text = "%d/%d" % [cur_hp, max_hp]
 		hp_txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label(hp_txt, 5, Color("#D8CEBC"))
+		_style_label(hp_txt, 6, Color("#f5eedc"))
 		hp_r.add_child(hp_txt)
 
 		if cur_hp <= 0 or not status_str.is_empty():

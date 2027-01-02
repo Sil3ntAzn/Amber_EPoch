@@ -2,6 +2,7 @@ extends Control
 
 # Field Kit is a world modal. It never replaces the active map during a dive.
 const Habitat := preload("res://scripts/world/legendary_trail.gd")
+const Hive := preload("res://scripts/world/hive_ship.gd")
 const Surveys = preload("res://systems/field_surveys.gd")
 var survey_groups := {}
 var survey_group := ""
@@ -26,6 +27,13 @@ const REEF := [
 ]
 const GOLD := Color("#f5c36e")
 const MINT := Color("#82edcc")
+const MODULE_ART := {
+	"coach":"amber_drive_sprocket", "fly":"amber_mosquito", "dive":"abyssal_tide_orb",
+	"voyages":"amber_anchor", "cup":"amber_heart", "bike":"bicycle", "school":"ability_capsule",
+	"trails":"amber_claw_fossil", "journal":"amber_cutter", "notes":"amber_nectar",
+	"habitats":"accord_prism", "diary":"amber_gourd_pail", "expeditions":"amber_lure", "echoes":"adamant_crystal"
+}
+var module_art := {}
 const PALE := Color("#fff1cf")
 const INK := Color("#101d2c")
 const START := Vector2i(1, 1)
@@ -114,6 +122,8 @@ func open(host: OverworldZone2D) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	font = MesozoicUIStyle.get_pixel_font(ThemeDB.fallback_font)
+	for id in MODULE_ART:
+		module_art[id] = load("res://assets/ui/icons/" + MODULE_ART[id] + ".png")
 	previous_pause = get_tree().paused
 	MesozoicUIStyle.push_modal_overlay(self)
 	get_tree().paused = true
@@ -131,7 +141,7 @@ func close() -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
-	if page == "reef":
+	if page == "reef" or page == "home" or page == "echoes":
 		queue_redraw()
 
 
@@ -191,7 +201,9 @@ func _journey() -> String:
 		return "Eight emblems. Take the north road to Camp Cretacea for the Council."
 	if OperationSynapseManager.has_hive_mind_master_emblem():
 		var left := OperationSynapseManager.get_mythic_rift_echoes(false).size()
-		return "%d optional Rift echoes remain. Choose Legendary habitats, then Rift echoes." % left if left > 0 else "All five echoes are at rest. Ask the people of Basalt Haven what they heard."
+		if left == 0: return Hive.report()
+		var remaining := "One echo remains." if left == 1 else "%d echoes remain." % left
+		return "Board the Hive Ship from Legendary habitats. " + remaining
 	return "Champion • Visit Professor von Valencius in Basalt Haven for the Swarm survey. Look for amber footprints on unread tablets."
 
 
@@ -367,7 +379,7 @@ func show_page(next: String, message := "") -> void:
 			if GameState.is_prime_sovereign:
 				rows.append(["caches", "Survey caches"])
 			if OperationSynapseManager.is_swarmlord_resolved():
-				rows.append(["echoes", "Rift echoes"])
+				rows.append(["echoes", "Hive Ship"])
 		"caches":
 			if GameState.is_prime_sovereign:
 				for id in Habitat.EXTRAS:
@@ -485,13 +497,12 @@ func details() -> String:
 		return "%s\n%s\n%s" % [str(cache[0]).capitalize(), info.domain_name, hint]
 	if page == "echoes" and not rows.is_empty():
 		var hunt: Dictionary = rows[index][2]
-		var status := "Caught" if hunt.is_caught else ("Defeated" if hunt.is_resolved else "Active")
-		return "Lv.%d   %s\n%s\n%s" % [hunt.level, status, hunt.location_name, "E   Rematch" if hunt.is_resolved else "E   Challenge. Defeat or catch this echo."]
+		return Hive.describe(hunt)
 	if page == "diary": return rows[index][2]
 	if page == "habitats" and not rows.is_empty():
 		var town: String = rows[index][0]
 		if town == "caches": return "Six trails. Find both signs to open a puzzle. You can return after a catch. No battles on survey trips."
-		if town == "echoes": return "Operation Synapse\n%d of 5 echoes remain. Challenge one from here. + marks a completed hunt." % OperationSynapseManager.get_mythic_rift_echoes(false).size()
+		if town == "echoes": return Hive.report()
 		if town == "nearby": return "Local tracks and directions in tiles from where you stand. Walk to the sign and press E."
 		return "%d sightings. %s\n+ marks a catch." % [departures[town].size(), "Choose a local trail." if town == origin else "Check the list here. Start the hike from %s." % Trails.town(town)]
 	if page == "sightings":
@@ -651,7 +662,24 @@ func choose() -> void:
 		"echoes":
 			if not OperationSynapseManager.is_swarmlord_resolved(): return
 			var hunt: Dictionary = rows[index][2]
+			var id := str(hunt.species_id)
+			if Hive.stage(id) < 2:
+				busy = true
+				var ship := Hive.new()
+				var confront := await ship.explore(zone,id)
+				busy = false
+				queue_redraw()
+				if not confront: return
+				var guard := str(Hive.DECKS[id].guard)
+				var fight := OperationSynapseManager.build_boss_encounter_payload(guard,int(hunt.level)-6,0,"",zone.scene_file_path)
+				fight["hive_guard_for"] = id
+				fight["battle_habitat"] = hunt.zone_id
+				fight["zone_id"] = hunt.zone_id
+				fight["is_legendary_encounter"] = false
+				_depart(guard,fight)
+				return
 			var ctx := OperationSynapseManager.build_boss_encounter_payload(hunt.species_id, hunt.level, hunt.get("bonus_shiny_rolls", 2), key, zone.scene_file_path)
+			ctx["hive_nest"] = id
 			_depart(hunt.species_id, ctx)
 		"sightings":
 			if trailhead == "nearby":
@@ -932,11 +960,25 @@ func _fit_label(label: String, width: float) -> String:
 	return label + "…"
 
 
+func _plate(x: float, y: float, w: float, h: float, cut: float, tint: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x+cut,y),Vector2(x+w,y),Vector2(x+w,y+h-cut),
+		Vector2(x+w-cut,y+h),Vector2(x,y+h),Vector2(x,y+cut)]),tint)
+
+
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 384, 240), Color(0.02, 0.04, 0.08, 0.65))
-	draw_rect(Rect2(10, 10, 364, 220), INK)
-	draw_rect(Rect2(11, 11, 362, 218), GOLD, false, 1)
-	draw_rect(Rect2(15, 15, 354, 28), Color("#203746"))
+	var accent := Color("#f6a3cb") if page=="echoes" else MINT
+	_plate(9,10,366,222,13,Color("#050c16e8"))
+	_plate(10,9,364,220,12,Color("#b58753"))
+	_plate(11,10,362,218,11,Color("#0b1927"))
+	_plate(15,14,354,31,8,Color("#214254") if page!="echoes" else Color("#502642"))
+	for i in 6:
+		draw_line(Vector2(229+i*6,43),Vector2(247+i*6,15),Color(accent,0.08),3)
+	_plate(265,18,100,22,5,Color("#0b1927"))
+	draw_line(Vector2(23,45),Vector2(114,45),GOLD,2)
+	for i in 8:
+		draw_rect(Rect2(271+i*11,39,8,1),accent if i<GameState.get_cleared_trials_count() else Color("#466074"))
 	var location_name := zone.display_name.strip_edges()
 	if location_name.is_empty():
 		location_name = str(OverworldManager.get_map_node(origin).get("display_name", origin.capitalize()))
@@ -957,13 +999,33 @@ func _draw() -> void:
 		return
 	for i in range(_scroll(), mini(rows.size(), _scroll() + VISIBLE_ROWS)):
 		var y := 54 + ROW_HEIGHT * (i - _scroll())
-		draw_rect(Rect2(21, y, 158, ROW_HEIGHT - 2), GOLD if index == i else Color("#203444"))
-		var label := _fit_label(str(rows[i][1]), 145)
-		_text(Vector2(28, y+12), label, INK if i == index else PALE, 147)
+		var active := index == i
+		var art: Texture2D = module_art.get(rows[i][0])
+		var width := 128 if art else 143
+		_plate(21,y,158,ROW_HEIGHT-2,4,GOLD if active else Color("#192f41"))
+		if active:
+			draw_line(Vector2(26,y+1),Vector2(177,y+1),Color("#ffe9ab"),1)
+			draw_rect(Rect2(18,y+4,2,9),accent)
+			draw_colored_polygon(PackedVector2Array([Vector2(170,y+4),Vector2(175,y+8),Vector2(170,y+12)]),INK)
+		if art:
+			draw_texture_rect(art,Rect2(25,y+1,14,14),false)
+		var label := _fit_label(str(rows[i][1]), width)
+		_text(Vector2(43 if art else 26, y+12), label, INK if active else PALE, width)
 	if rows.is_empty():
 		_text(Vector2(27, 76), "See field notes" if page in ["cup", "pupils", "journal"] else "No departures", GOLD, 146)
-	draw_rect(Rect2(189, 54, 1, 142), Color("#375260"))
-	_text(Vector2(201, 66), str({"home":"NEXT STOP","postline":"THREE KNOCKS","voyages":"ISLAND STORIES"}.get(page, page.to_upper())) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>VISIBLE_ROWS else ""), MINT, 155)
+	_plate(190,54,174,143,7,Color("#122638"))
+	_plate(190,54,174,18,5,Color("#224151"))
+	draw_line(Vector2(25,204),Vector2(359,204),Color("#3e535f"))
+	if rows.size() > VISIBLE_ROWS:
+		draw_rect(Rect2(183,54,2,142),Color("#213647"))
+		var thumb := 142.0*VISIBLE_ROWS/rows.size()
+		draw_rect(Rect2(183,54+(142-thumb)*_scroll()/(rows.size()-VISIBLE_ROWS),2,thumb),accent)
+	if page=="home" and not rows.is_empty():
+		var focus: Texture2D = module_art.get(rows[index][0])
+		if focus:
+			draw_arc(Vector2(330,165),25,clock,clock+5.0,32,Color(accent,0.13),1)
+			draw_texture_rect(focus,Rect2(309,144,42,42),false,Color(1,1,1,0.17))
+	_text(Vector2(201, 66), str({"home":"NEXT STOP","echoes":"HIVE SHIP","postline":"THREE KNOCKS","voyages":"ISLAND STORIES"}.get(page, page.to_upper())) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>VISIBLE_ROWS else ""), accent, 155)
 	draw_multiline_string(font, Vector2(201, 86), details(), HORIZONTAL_ALIGNMENT_LEFT, 154, 10, 8, PALE)
 	var action := "Walk" if page == "sightings" and trailhead == "nearby" else "Confirm"
 	if page == "diary":

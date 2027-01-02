@@ -47,9 +47,13 @@ const MYTHS := {
 }
 
 static func original(id: String) -> bool:
-	return GameState.SPECIES_BASE_DATA.has(id) and id not in [
-		"audino", "ignition_fossil", "conduit_fossil", "extinction_fossil"
-	]
+	if id in ["", "audino", "ignition_fossil", "conduit_fossil", "extinction_fossil"]:
+		return false
+	# Expansion species live outside the starter and fossil table.
+	return (GameState.SPECIES_BASE_DATA.has(id) or OtterLineSpeciesDB.is_otter_line(id)
+		or ChonkSpeciesDB.is_chonk(id) or AmbreeEvolutionDB.is_ambree_line(id)
+		or OriginalLegendariesDB.is_original_legendary(id) or ElementalRegiDB.is_elemental_regi(id)
+		or ExclusiveAnomaliesDB.is_exclusive_anomaly(id) or TyranidSpeciesDB.is_tyranid(id))
 
 static func supports(head: String, body: String) -> bool:
 	return not head.is_empty() and not body.is_empty() and (original(head) or original(body))
