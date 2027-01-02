@@ -344,12 +344,22 @@ func show_page(next: String, message := "") -> void:
 					departures.nearby = nearby
 			for town in STOPS:
 				departures[town] = []
+			var listed := {}
 			for tier in ChronoRiftManager.get_rift_tiers():
 				var tid := str(tier.tier_id)
 				for entry in ChronoRiftManager.get_available_rift_species(tid, false):
 					var bp := Habitat.blueprint(entry.species_id)
 					if not bp.has("departure"): continue
+					listed[entry.species_id] = true
 					departures[bp.departure].append([entry.species_id, ("+ " if entry.is_caught else "") + str(entry.display_name), tid, entry, bp])
+			# Include the Lost trails in the same town index once the player can
+			# lead a survey. Keep the rift tiers, story gates and nearby doors intact.
+			if GameState.is_prime_sovereign or GameState.get_flag("champion_defeated", false):
+				for info in Surveys.legendary_routes():
+					var sid := str(info.species)
+					if listed.has(sid) or not departures.has(info.departure): continue
+					var mark := "+ " if GameState.is_species_caught(sid) else ""
+					departures[info.departure].append([sid, mark + info.label, "field_survey", info, info])
 			for town in STOPS:
 				if departures[town].is_empty(): continue
 				rows.append([town, ("> " if origin == town else "") + Trails.town(town)])
@@ -542,6 +552,7 @@ func _teach(slot: int) -> void:
 
 
 func _departure_rule(row: Array) -> String:
+	if row[2] == "field_survey": return Surveys.restriction(row[3], origin)
 	if origin != trailhead: return "Depart from " + Trails.town(trailhead) + "."
 	if not SideStoryManager.is_rift_tier_unlocked(row[2]):
 		return "Complete the League or advance Echoes of the Accord." if row[2] == "canon_domains_rift" else "Advance Echoes of the Accord to unlock this trail."
@@ -555,6 +566,9 @@ func _departure_rule(row: Array) -> String:
 
 
 func _hike(row: Array) -> void:
+	if row[2] == "field_survey":
+		await _track(row[3])
+		return
 	if not _departure_rule(row).is_empty():
 		AudioManager.play_sfx("ui_cancel")
 		return
@@ -563,9 +577,18 @@ func _hike(row: Array) -> void:
 	var arrived := await path.explore(zone, row[0])
 	busy = false
 	if not arrived or not _departure_rule(row).is_empty(): return
+	var ctx := _trail_context(row)
+	if not ctx.is_empty(): _depart(row[0], ctx)
+
+
+func _trail_context(row: Array) -> Dictionary:
 	var ctx := ChronoRiftManager.build_rift_battle_context(row[0], row[2])
-	if ctx.is_empty(): return
-	_depart(row[0], ctx)
+	if ctx.is_empty(): return {}
+	# Walking from a town ends in the domain. The Ossuary still offers
+	# the direct corrupted-rift fight for the Accord storyline.
+	if row[2] == "corrupted_rift" and ChronoRiftManager.has_canon_domain(row[0]):
+		ctx.enter_canon_domain = true
+	return ctx
 
 
 func _track(info: Dictionary) -> void:

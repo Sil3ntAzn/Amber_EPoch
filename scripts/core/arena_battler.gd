@@ -2377,7 +2377,7 @@ func spawn_shiny_sparkle_burst() -> void:
 	p.emitting = true
 	if get_tree() != null:
 		get_tree().create_timer(p.lifetime + 0.15).timeout.connect(p.queue_free, CONNECT_ONE_SHOT)
-	_emit_callout("★ SHINY!", Color(1.0, 0.90, 0.32), Vector2(0, -18))
+	_emit_callout("★ Shiny %s!" % display_name.trim_prefix("Wild "), Color(1.0, 0.90, 0.32), Vector2(0, -18))
 
 
 func trigger_switch_in_weather_ability() -> bool:

@@ -117,7 +117,7 @@ static func populate_zone(zone: OverworldZone2D) -> void:
 			_populate_fusion_zone(zone, "Conduit Spire", "splicer_geek", "Spire Engineer Vane", "relic_appraiser", "Crypt Archivist Orla", "pteravolt", "trilobug", "pterosaur", "canopy_spores")
 		"apex_distortion_spire":
 			_add_legendary_shrine_portal(zone, "ShrinePortalDialga", "shrine_temporal_dialga", "EPOCH TEMPORAL COLONNADE",
-				"res://overworld/sanctuaries/shrine_temporal_dialga.tscn", Vector2(224.0, 140.0), "apex_resonance_key", Color("#9E62FF"), Color("#F4A236"))
+				"res://overworld/sanctuaries/shrine_temporal_dialga.tscn", Vector2(328.0, 124.0), "apex_resonance_key", Color("#9E62FF"), Color("#F4A236"))
 			_populate_fusion_zone(zone, "Fusion Apex Sanctum", "odessa", "Sanctum Champion Rhea", "campfire_lorekeeper", "Epoch Sage Toren", "gildodon", "spinosurge", "pterosaur", "canopy_spores")
 
 	# Add subtle warm amber window/doorway glow halos to every building in this settlement

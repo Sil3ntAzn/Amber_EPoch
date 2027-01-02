@@ -70,6 +70,9 @@ func _approach(p: OverworldPlayer, target: Node2D, reached: Dictionary) -> bool:
 
 func _portal(n: LegendarySanctuaryShrine, z: OverworldZone2D, label: String) -> void:
 	portals += 1
+	if n.sanctuary_id == "shrine_temporal_dialga":
+		var clinic := z.find_child("ApexSanctumMedBay", true, false) as Node2D
+		_check(clinic != null and n.global_position.x - clinic.global_position.x >= 96.0, label + " clear of clinic roof")
 	if n.chamber_scene_path.contains("/sanctuaries/"):
 		shrines[n.chamber_scene_path] = true
 	n.perform_scene_change = false

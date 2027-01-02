@@ -3521,7 +3521,11 @@ func trigger_canon_grand_entrance(options: Dictionary = {}) -> Dictionary:
 	await _camera_pixel_shake(0.32 * t_scale, 0.14)
 
 	# --- BEAT 3: GROUND BOSS SPRITE + PER-VFX ARRIVAL + ROLL SHINY + SPARKLE CHIME ---
-	if options.has("force_shiny"):
+	var request: Dictionary = GameState.pending_battle_context
+	var from_rift: bool = request.get("rift_source", "") == "chrono_rift" and request.get("enemy_species_id", "") == active_species_id
+	if from_rift and request.get("shiny_locked",false):
+		is_boss_shiny = false
+	elif options.has("force_shiny"):
 		is_boss_shiny = bool(options["force_shiny"])
 	elif GameState != null and GameState.has_method("roll_legendary_shiny"):
 		is_boss_shiny = GameState.roll_legendary_shiny(active_species_id, 2)
@@ -3658,10 +3662,15 @@ func trigger_canon_grand_entrance(options: Dictionary = {}) -> Dictionary:
 		last_battle_context.field_effect_id = preload("res://scripts/hd2d/battle_venue.gd").domain_field(trail_kind)
 
 	# Retain the tier and catch restrictions from the route that opened this domain.
-	var request: Dictionary = GameState.pending_battle_context
-	if request.get("rift_source", "") == "chrono_rift" and request.get("enemy_species_id", "") == active_species_id:
+	if from_rift:
 		for key in ["rift_source","rift_tier_id","shiny_locked","already_caught_rematch"]:
 			if request.has(key): last_battle_context[key] = request[key]
+		if request.get("is_corrupted_rift", false):
+			for field in ["is_corrupted_rift","is_shadow","is_boss","enemy_species_id","enemy_level","encounter"]:
+				if request.has(field): last_battle_context[field] = request[field]
+			if last_battle_context.has("encounter"):
+				last_battle_context.encounter = last_battle_context.encounter.duplicate(true)
+				last_battle_context.encounter.is_shiny = is_boss_shiny
 		if request.get("uncatchable", false):
 			last_battle_context.uncatchable = true
 			last_battle_context.allow_catch = false

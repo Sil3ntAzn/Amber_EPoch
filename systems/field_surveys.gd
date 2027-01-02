@@ -16,13 +16,13 @@ const SITES := {
 	"Ground": ["basalt_haven", "cave", "Burrow Cut", "basalt_caldera"],
 	"Fighting": ["rimwatch_camp", "ruins", "Old Drill Yard", "obsidian_peak"],
 	"Electric": ["sparkcrag", "turbine", "Relay Ridge", "obsidian_peak"],
-	"Steel": ["sparkcrag", "foundry", "The Scrap Line", "epoch_lab"],
+	"Steel": ["sparkcrag", "foundry", "The Scrap Line", "storm_caverns"],
 	"Poison": ["bogstilt", "mire", "Copper Fen", "amber_marsh"],
 	"Ghost": ["ochrebasin", "vault", "The Powder Store", "basalt_caldera"],
 	"Dark": ["bogstilt", "ruins", "Last Lantern", "amber_marsh"],
 	"Ice": ["frosthearth", "ice", "Drift Shelf", "obsidian_peak"],
 	"Fairy": ["cycad_spire", "grove", "Moon Orchard", "sunlit_canopy"],
-	"Psychic": ["rimwatch_camp", "lab", "Quiet Array", "epoch_lab"],
+	"Psychic": ["rimwatch_camp", "lab", "Quiet Array", "storm_caverns"],
 	"Synapse": ["basalt_haven", "rift", "Chasm Nursery", "obsidian_peak"],
 }
 const RESERVES := {
@@ -60,6 +60,17 @@ static func route(id: String) -> Dictionary:
 	}
 
 
+# The national catalog also includes legendary survey targets without
+# a dedicated 3D domain. Keep those in the same destination index.
+static func legendary_routes() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for entry in GameState.get_national_paleodex_catalog():
+		var id := str(entry.id)
+		if ChronoRiftManager.has_canon_domain(id) or GameState.is_legendary_species(id):
+			result.append(route(id))
+	return result
+
+
 static func catalog() -> Dictionary:
 	var groups := {}
 	var rifts := {}
@@ -94,7 +105,9 @@ static func restriction(info: Dictionary, town: String) -> String:
 
 
 static func battle(info: Dictionary) -> Dictionary:
-	var encounter := GameState.prepare_wild_encounter(info.species, info.level)
+	# A fixed domain rolls its own encounter on arrival. Starting a hike
+	# must not mark a sighting or consume a second shiny roll.
+	var encounter := GameState.create_creature(info.species, info.level) if info.fixed else GameState.prepare_wild_encounter(info.species, info.level)
 	var ctx := {
 		"mode":"wild", "source":"field_survey", "encounter":encounter,
 		"enemy_species_id":info.species, "enemy_level":info.level, "is_legendary":info.legendary,

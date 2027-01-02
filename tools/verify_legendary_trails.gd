@@ -42,6 +42,8 @@ func _run() -> void:
 	GameState.party = [GameState.create_creature("kindlony", 10)]
 	var records: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/legendary_canon_domains.json"))
 	var rooms := 0
+	for site in Kit.Surveys.SITES.values():
+		check(GameState.HABITAT_ENCOUNTERS.has(site[3]), str(site[2]) + " valid battle biome")
 	for file in DirAccess.get_files_at("res://overworld/sanctuaries/"):
 		if not file.ends_with(".tscn"): continue
 		var scene := "res://overworld/sanctuaries/" + file
@@ -50,6 +52,8 @@ func _run() -> void:
 		check(id == chamber.legendary_species_id and not Trail.blueprint(id).is_empty(), file)
 		rooms += 1
 		chamber.free()
+	# Lapras and Quetzalquaza have physical chambers outside the domain list.
+	var domain_ids := records.keys()
 	records.merge(Trail.EXTRA)
 	var path := Trail.new()
 	var routes := {"articuno":"LURD","zapdos":"DDUURRRDDRDD","moltres":"DDRDDRRRUUUU","rayquaza":"LLLDDDRRUUL","giratina":"DDDDUULLRRUUDDDD","glaciopleur":"UURRRRDDLDDLLL"}
@@ -112,13 +116,43 @@ func _run() -> void:
 			kit.origin = "sparkcrag"
 			GameState.chrono_rift_caught["zapdos"] = true
 			check(not kit._departure_rule(row).is_empty(), "duplicate denied")
+	kit.show_page("habitats")
+	var indexed := {}
+	for town in kit.departures:
+		kit.origin = town
+		kit.trailhead = town
+		for row in kit.departures[town]:
+			var id := str(row[0])
+			check(not indexed.has(id) and row[4].departure == town, id + " unique departure")
+			indexed[id] = true
+			if row[2] == "field_survey":
+				if row[3].group == "Synapse" or id == "quetzalquaza":
+					check(not kit._departure_rule(row).is_empty(), id + " story gate")
+				else:
+					check(kit._departure_rule(row).is_empty(), id + " survey at home")
+				if row[3].fixed:
+					var seen_before := GameState.is_species_seen(id)
+					var survey := Kit.Surveys.battle(row[3])
+					check(survey.enter_canon_domain and survey.enemy_species_id == id, id + " leads to domain")
+					check(GameState.is_species_seen(id) == seen_before, id + " no premature sighting")
+				kit.origin = "elsewhere"
+				check(not kit._departure_rule(row).is_empty(), id + " survey away")
+				kit.origin = town
+			elif row[2] == "corrupted_rift":
+				var ctx := kit._trail_context(row)
+				check(ctx.enter_canon_domain and ctx.is_corrupted_rift, id + " walking approach")
+	for id in domain_ids:
+		check(indexed.has(id), id + " in postgame trail index")
+	for entry in GameState.get_national_paleodex_catalog():
+		if GameState.is_legendary_species(entry.id):
+			check(indexed.has(entry.id), entry.id + " has a documented approach")
 	kit.free()
 	for id in ["articuno","zapdos","rayquaza","mew","groudon","giratina","glaciopleur","kyogre","tyranitar","ochregeist"]:
 		var hike := Trail.new()
 		call_deferred("_walk",hike)
 		var arrived := await hike.explore(self,id)
 		check(not arrived and not get_tree().paused, id+" cancel")
-	print("HABITATS SUMMARY ", records.size()," routes, ",rooms," entrances, ",total," departures, ",checks," checks, ",failures," failures")
+	print("HABITATS SUMMARY ", records.size()," routes, ",rooms," entrances, ",total," rift departures, ",indexed.size()," postgame departures, ",checks," checks, ",failures," failures")
 	get_tree().quit(1 if failures else 0)
 
 
