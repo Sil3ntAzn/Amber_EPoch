@@ -72,8 +72,11 @@ static func clean(image: Image, ink_edges: bool = false) -> Image:
 			if n < 2:
 				continue
 			px.a = 1.0
-			if ink_edges and side <= 3 and px.v > 0.6:
-				px = px.lerp(INK, 0.32)
+			if ink_edges and side < 5:
+				# Preserve bright interior eyes and highlights. Give continuous
+				# contours a stronger ink value than diagonal tips and sparks.
+				var edge := .46 if n >= 4 else .23
+				px = px.lerp(INK,edge*smoothstep(.27,.83,px.v))
 			result.set_pixel(x,y,px)
 	return result
 

@@ -849,6 +849,41 @@ static func make_chamfered_basalt_9slice(
 	return sb
 
 
+## Cut crystal corners, tinted glass and a single brass lip. Preserve the
+## source content margins so pointer targets and label fitting stay in sync.
+static func battle_glass(bg: Color, trim: Color, px: int, top: int, bottom: int, pressed := false) -> StyleBoxTexture:
+	var key := "glass_%s_%s_%d_%d_%d_%s" % [bg.to_html(),trim.to_html(),px,top,bottom,pressed]
+	if _nine_slice_cache.has(key):
+		return _nine_slice_cache[key]
+	var sheet := Image.create(20,20,false,Image.FORMAT_RGBA8)
+	var slate := bg.lerp(Color("0b1e2c"),.24)
+	for y in 20:
+		for x in 20:
+			var dx := mini(x,19-x)
+			var dy := mini(y,19-y)
+			var d := mini(mini(dx,dy),dx+dy-4)
+			if d < 0:continue
+			var lift := 1.-float(y)/19.
+			var c := slate.lerp(trim,.098*lift).darkened(.14 if pressed else .035)
+			c.a = .95
+			if d==0:
+				c=trim.darkened(.08 if y<10 else .4)
+			elif d==1:
+				c=slate.lerp(trim,.29 if y<10 and not pressed else .04)
+			elif dx+dy<8 and y<10:
+				c=slate.lerp(trim,.49)
+			sheet.set_pixel(x,y,c)
+	var sb := StyleBoxTexture.new()
+	sb.texture = ImageTexture.create_from_image(sheet)
+	sb.set_texture_margin_all(5)
+	sb.content_margin_left=px
+	sb.content_margin_right=px
+	sb.content_margin_top=top
+	sb.content_margin_bottom=bottom
+	_nine_slice_cache[key]=sb
+	return sb
+
+
 static func make_chamfered_card_9slice(
 	bg_col: Color,
 	border_col: Color,

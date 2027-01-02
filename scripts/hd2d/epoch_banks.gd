@@ -64,7 +64,7 @@ func draw(stage: Node3D, zone: OverworldZone2D, roads: Dictionary, deck: Diction
 					continue
 				if rng.randf() > density:
 					continue
-				var tufts := 8 if wet else rng.randi_range(2, 6)
+				var tufts := 10 if wet else rng.randi_range(4, 8)
 				var hue := leaf.lerp(Color("#bed35e"), 0.27 * rng.randf())
 				for j in tufts:
 					var root := mid + along * rng.randf_range(-0.58, 0.58) + dir * rng.randf_range(0.03, 0.36)
@@ -74,6 +74,27 @@ func draw(stage: Node3D, zone: OverworldZone2D, roads: Dictionary, deck: Diction
 	if has_stone:
 		_emit(stage, stone, "ShaleBanks", preload("res://shaders/epoch_shale.gdshader"))
 
+# The same fractured stone along freeform coasts. Sample the signed shore
+# field in metres rather than laying a row of boulders on a grid.
+func tideline(stage: Node3D, field: Image, id: String, biome: String) -> void:
+	rng.seed = id.hash() + 561
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pale := biome in ["lagoon","snow","deep"]
+	var rock := Color("aa987c") if pale else Color("76634d")
+	for i in 11500:
+		var p := Vector2(rng.randf_range(-13,13),rng.randf_range(-12,11))
+		var ix := Vector2i((p*5.).round())+Vector2i(77,77)
+		var d := field.get_pixelv(ix).r*7.-1.04
+		if d < -.36 or d > .32:
+			continue
+		var size := rng.randf_range(.07,.29)*(.98+.38*sin(p.x*2.7+p.y))
+		var center := Vector3(p.x,clampf(-.4-d,-.57,-.16),p.y)
+		_cobble(center,size,rock,Color("7d9b42"),.08 if pale else .68)
+		if i%4 == 0:
+			_cobble(center+Vector3(.08,-.11,-.1),size*1.64,rock,Color("586d37"),.47)
+	if has_stone:
+		_emit(stage, stone, "IntertidalShale", preload("res://shaders/epoch_shale.gdshader"))
+
 func _emit(stage: Node3D, tool: SurfaceTool, label: String, shader: Shader) -> void:
 	var patch := MeshInstance3D.new()
 	patch.name = label
@@ -81,7 +102,7 @@ func _emit(stage: Node3D, tool: SurfaceTool, label: String, shader: Shader) -> v
 	mat.shader = shader
 	patch.mesh = tool.commit()
 	patch.material_override = mat
-	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if tool == grass else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	stage.add_child(patch)
 
 func _tuft(root: Vector3, tint: Color, length: float) -> void:

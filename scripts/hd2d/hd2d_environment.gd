@@ -559,7 +559,9 @@ static func build_world_env_and_sun(
 
 	# Grounded Octopath SSAO (rich dark crevices under rock ledges, stairs, and wall corners!)
 	env.ssao_enabled = true
-	env.ssao_radius = 0.80
+	env.ssao_radius = 0.61
+	env.ssao_power = 1.46
+	env.ssao_light_affect = .38
 	env.ssao_intensity = 1.60
 	env.ssao_detail = 0.75
 
@@ -578,7 +580,7 @@ static func build_world_env_and_sun(
 	cam_attr.dof_blur_near_enabled = supports_dof
 	cam_attr.dof_blur_near_distance = maxf(1.8, focus_dist - 4.8)
 	cam_attr.dof_blur_near_transition = 3.0
-	cam_attr.dof_blur_amount = 0.044
+	cam_attr.dof_blur_amount = 0.024
 
 	var we := WorldEnvironment.new()
 	we.name = "HD2DWorldEnvironment"
@@ -595,7 +597,8 @@ static func build_world_env_and_sun(
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = 0.025
-	sun.shadow_normal_bias = 0.85
+	sun.shadow_normal_bias = 0.56
+	sun.directional_shadow_max_distance = maxf(focus_dist + 17., 27.)
 	sun.shadow_blur = 1.50
 	parent.add_child(sun)
 
@@ -2628,21 +2631,25 @@ static func build_flower_bed(world_pos: Vector3, size_xz: Vector2 = Vector2(2.2,
 	pad_sp.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	root.add_child(pad_sp)
 
-	# Depth-staggered layered pixel-art wildflower shrubs & blossom tufts (1px dark outlines, shaded, shadowed!)
-	var seed_b := absi(int(round(world_pos.x * 13.0 + world_pos.z * 7.0)))
-	var nx := maxi(3, int(round(size_xz.x * 1.65)))
-	var nz := maxi(2, int(round(size_xz.y * 1.65)))
-	for iz in range(nz):
-		for ix in range(nx):
-			var jx := sin(float(ix * 5 + iz * 11 + seed_b)) * 0.12
-			var jz := cos(float(ix * 7 + iz * 3 + seed_b)) * 0.08
-			var fx := lerpf(-size_xz.x * 0.38, size_xz.x * 0.38, float(ix) / float(maxi(1, nx - 1))) + jx
-			var fz := lerpf(-size_xz.y * 0.30, size_xz.y * 0.30, float(iz) / float(maxi(1, nz - 1))) + jz
-			var b_tex := _get_wildflower_bush_tex(ix + iz * 2 + seed_b)
-			var h_b := lerpf(0.42, 0.56, float((ix * 3 + iz + seed_b) % 5) / 4.0)
-			var sp := make_cutout_sprite(b_tex, h_b, Vector3(fx, 0.02, fz), ((ix + iz + seed_b) % 2 == 1), true, true, 0.42)
-			root.add_child(sp)
-	add_ground_shadow_decal(root, Vector3.ZERO, Vector2(size_xz.x + 0.25, size_xz.y + 0.25), 0.38)
+	# One mesh per bed. Low ferns spill over the edges and new shoots gather
+	# around the tallest clumps. The base clears even the raised plaza stones.
+	var grove = load("res://scripts/expedition/river_gardens.gd").new()
+	root.add_child(grove)
+	grove.rng.seed = hash(world_pos)
+	grove.begin()
+	var hue := Color("659745").lerp(Color("27795e"),grove.rng.randf())
+	var seed_b := absi(roundi(world_pos.x * 13.0 + world_pos.z * 7.0))
+	for i in 23:
+		var angle := i*2.39996
+		var r := sqrt((.5+i)/23.)
+		var point := Vector3(cos(angle)*size_xz.x*.46,.055,sin(angle)*size_xz.y*.44)*Vector3(r,1.,r)
+		var h: float = (.36-.16*r)*grove.rng.randf_range(.72,1.3)
+		grove.tuft(point,24,hue,.23,h)
+		if i%4==0:grove.crown(point+Vector3.UP*h*.55,Vector3(.33,h,.24),hue,82)
+		if i%3!=0:grove.bloom(point,h+.067,seed_b+i%2)
+	grove.flush()
+	pad_sp.position.y = .064
+	add_ground_shadow_decal(root,Vector3.UP*.045,size_xz+Vector2(.39,.38),.47)
 	return root
 
 

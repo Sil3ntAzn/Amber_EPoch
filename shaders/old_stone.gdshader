@@ -4,6 +4,8 @@ uniform vec3 dye : source_color;
 uniform int pattern;
 uniform float size=1.;
 uniform float age=1.;
+uniform float verge=0.;
+uniform bool along_z=false;
 varying vec3 wp;
 varying vec3 wn;
 
@@ -76,9 +78,21 @@ void fragment(){
 	base+=dye*lit*.23;
 	float moss=smoothstep(.65,.88,soft*.6+flaw*.26+grain*.14)*age;
 	base=mix(base,base*vec3(.47,.78,.27),moss);
+	// Round chipped bevels catch a narrow glancing light across the joints.
+	if(pattern==0 || pattern==1 || pattern==4) {
+		float slope=clamp((dFdx(raised)+dFdy(raised))*.33,-.23,.24);
+		base*=.77+.27*flaw+.18*grain+slope;
+	}
 	float shade=noise_at(wp.xz*.41+vec2(TIME*.014,.0));
 	float dapples=smoothstep(.48,.8,shade+flaw*.12);
-	base*=1.-.24*dapples;
+	base*=1.-.35*dapples;
+	base*=.78+.36*noise_at(wp.xz*1.5+shade);
+	if(verge>0.) {
+		float dist=verge-abs(along_z?wp.x:wp.z);
+		float break_up=dist-.13*soft-.082*flaw-.048*grain;
+		if(break_up<-.052)discard;
+		base=mix(base*vec3(.36,.73,.18),base,smoothstep(-.05,.11,break_up));
+	}
 	ALBEDO=base;
 	ROUGHNESS=.91;
 }

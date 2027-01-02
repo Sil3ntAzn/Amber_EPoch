@@ -122,7 +122,12 @@ func step(delta: float) -> void:
 			sy *= lerpf(0.92, 1.07, p)
 		elif _lunge_t < t_end:
 			var p := clampf((_lunge_t - t_snap) / LUNGE_RECOVER_SEC, 0.0, 1.0)
-			var ret := lerpf(0.36, 0.0, p)
+			# A short landing with a continuous horizontal velocity at impact.
+			var settle := smoothstep(0.0, 1.0, p)
+			var ret := lerpf(0.36, 0.0, settle)
+			var load_shift := sin(p * PI) * 0.036
+			sx *= 1.0 + load_shift
+			sy *= 1.0 - load_shift
 			off.x += _lunge_dir_xz.x * ret
 			off.z += _lunge_dir_xz.y * ret
 			sx *= lerpf(0.93, 1.0, p)

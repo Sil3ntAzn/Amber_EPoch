@@ -443,10 +443,10 @@ static func apply_preset_to_stage(
 	env.tonemap_white = 4.6
 
 	env.ssao_enabled = true
-	env.ssao_radius = 0.85
+	env.ssao_radius = 0.69
 	env.ssao_intensity = 1.60
 	env.ssao_power = 1.35
-	env.ssao_light_affect = 0.25
+	env.ssao_light_affect = 0.42
 
 	# Selective HDR Bloom (glow_hdr_threshold = 1.32 -> ONLY true HDR runes/crystals/lava/fire/VFX bloom, NEVER terrain or UI!)
 	env.glow_enabled = true
@@ -501,7 +501,7 @@ static func apply_preset_to_stage(
 	sun.rotation_degrees = p["sun_rot"] as Vector3
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 0.90
+	sun.shadow_normal_bias = 0.58
 	sun.shadow_blur = float(p["shadow_blur"])
 	sun.shadow_opacity = 0.84
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

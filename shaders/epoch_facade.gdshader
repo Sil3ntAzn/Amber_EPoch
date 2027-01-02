@@ -39,6 +39,12 @@ void fragment(){
 		tone=paint*(.55+.21*base)*relief;
 		tone=mix(tone,vec3(.14,.15,.095),.33*smoothstep(.68,.91,cloud*.6+patina*.4));
 	}
+	if(!shingles){
+		// Discoloration from roof runoff and a darker, damp plinth.
+		float streak=drift(uv*vec2(14.,.74)+cloud*.56);
+		tone*=.76+.21*streak+.16*cloud;
+		tone=mix(tone,tone*vec3(.56,.72,.58),.68*(1.-smoothstep(.12,.65,p.y+.26*patina)));
+	}
 	vec3 shade=mix(vec3(.55,.61,.72),vec3(1.03,1.01,.94),canopy(p.xz+p.y*.31,TIME));
 	tone*=.7+.17*fleck+.16*patina+.21*cloud;
 	ALBEDO=tone*shade*(.59+.41*smoothstep(.02,1.35,p.y));

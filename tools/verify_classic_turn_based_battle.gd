@@ -451,6 +451,24 @@ func _test_voluntary_switch_and_forced_faint_switch() -> void:
 	await _despawn_arena(arena)
 
 
+func _wait_for_exchange(arena: ArenaBattleScene) -> void:
+	for frame in 300:
+		if not arena.is_switch_pause_active():
+			return
+		await get_tree().process_frame
+	_check(false, "Send-out animation releases combat")
+
+
+func _record_exchange() -> void:
+	var out := "res://.godot/arenas107/"
+	DirAccess.make_dir_recursive_absolute(out)
+	for i in 14:
+		await _wait_frames(6)
+		await RenderingServer.frame_post_draw
+		var frame := get_viewport().get_texture().get_image()
+		_check(frame.save_png(out + "recall_%02d.png" % i) == OK, "Exchange frame %d" % i)
+
+
 func _test_trainer_withdrawal() -> void:
 	_make_test_party()
 	var first := GameState.create_creature("tidalyx", 32)
@@ -459,13 +477,17 @@ func _test_trainer_withdrawal() -> void:
 		"mode": "trainer", "trainer_id": "test_swap", "trainer_name": "Rory",
 		"party_roster": [first, GameState.create_creature("kindlony", 32)], "is_simulated": true,
 	}, false)
+	await _wait_for_exchange(arena)
 	arena.enemy_battler.hp = 16
 	arena.enemy_battler.status = ArenaBattler.StatusCondition.BURN
 	arena.enemy_battler.held_item = ""
-	arena._on_pb_ai_tactical_swap_requested(1, "counter")
+	if "--recall-frames" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless":
+		_record_exchange()
+	await arena._on_pb_ai_tactical_swap_requested(1, "counter")
 	_check(arena.enemy_battler.species_id == "kindlony" and arena.enemy_battler.hp == arena.enemy_battler.max_hp,
 		"Fresh opponents enter with their own HP")
-	arena._on_pb_ai_tactical_swap_requested(0, "return")
+	await _wait_for_exchange(arena)
+	await arena._on_pb_ai_tactical_swap_requested(0, "return")
 	_check(arena.enemy_battler.species_id == "tidalyx" and arena.enemy_battler.hp == 16 and arena.enemy_battler.status == ArenaBattler.StatusCondition.BURN,
 		"Tactical swaps retain prior damage and burn")
 	_check(arena.enemy_battler.held_item.is_empty(), "Consumed held item stays gone after a switch")

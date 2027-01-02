@@ -58,7 +58,17 @@ void fragment(){
 		tint*=1.+.18*rim-.68*crack;
 		if(district==4.)tint=mix(tint,veins,crack*smoothstep(.19,.8,patch)*.7);
 	}
-	ALBEDO=tint*(.60+.4*shade);
+	if(!strata){
+		// Wind-polished edges and individual mineral inclusions on the cap.
+		float grit_light=drift(v*vec2(8.7,12.1)+patch*.57);
+		tint*=.72+.29*grit_light+.16*grit+.13*patch;
+		if(district==3.){
+			float pulse=pow(.5+.5*cos(dot(v,vec2(.43,.67))+TIME*1.7),6.);
+			tint+=veins*.23*rim*pulse;
+		}
+		if(district==4.)tint+=veins*.31*crack*(.5+.5*sin(v.y*3.+TIME));
+	}
+	ALBEDO=tint*(.49+.53*shade);
 	EMISSION=tint*glow;
 	ROUGHNESS=district==1.?.43:.81;
 	SPECULAR=.24;

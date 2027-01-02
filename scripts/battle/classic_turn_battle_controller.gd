@@ -744,42 +744,19 @@ func _pt_sb(asset_stem: String, pad_h: float = 5.0, pad_v: float = 3.0) -> Style
 
 
 func _classic_panel_sb(bg: Color = Color("#15161D"), border: Color = Color("#B8894F"), pad_h: int = 8, pad_v: int = 6) -> StyleBox:
-	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, pad_h, pad_v, pad_v, false)
+	return MesozoicUIStyle.battle_glass(bg, border, pad_h, pad_v, pad_v, false)
 
 
 func _classic_card_sb(bg: Color, border: Color, recessed: bool = false) -> StyleBox:
-	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 4, 2, 2, recessed)
+	return MesozoicUIStyle.battle_glass(bg, border, 4, 2, 2, recessed)
 
 
 func _attach_classic_frame_trim(panel: PanelContainer) -> void:
-	## Draws subtle carved-bronze outer corner L-brackets, specular top rail, and warm amber corner rivets
-	## flush on the panel's outer border (outside content margins) so it NEVER overlaps inner text or buttons!
-	if not is_instance_valid(panel):
-		return
+	# A short inlaid indicator leaves the speaking area and corners open.
 	panel.draw.connect(func() -> void:
-		var s := panel.size
-		if s.x < 16.0 or s.y < 12.0:
-			return
-		panel.draw_line(Vector2(7.0, 1.5), Vector2(s.x - 7.0, 1.5), Color(1.0, 0.92, 0.68, 0.24), 0.9)
-		panel.draw_line(Vector2(7.0, s.y - 1.8), Vector2(s.x - 7.0, s.y - 1.8), Color(0.02, 0.02, 0.04, 0.50), 0.9)
-		var br_c := Color("#D8A656")
-		var bl := 5.5
-		panel.draw_line(Vector2(1.5, 1.5), Vector2(1.5 + bl, 1.5), br_c, 1.0)
-		panel.draw_line(Vector2(1.5, 1.5), Vector2(1.5, 1.5 + bl), br_c, 1.0)
-		panel.draw_line(Vector2(s.x - 1.5, 1.5), Vector2(s.x - 1.5 - bl, 1.5), br_c, 1.0)
-		panel.draw_line(Vector2(s.x - 1.5, 1.5), Vector2(s.x - 1.5, 1.5 + bl), br_c, 1.0)
-		panel.draw_line(Vector2(1.5, s.y - 1.5), Vector2(1.5 + bl, s.y - 1.5), br_c, 1.0)
-		panel.draw_line(Vector2(1.5, s.y - 1.5), Vector2(1.5, s.y - 1.5 - bl), br_c, 1.0)
-		panel.draw_line(Vector2(s.x - 1.5, s.y - 1.5), Vector2(s.x - 1.5 - bl, s.y - 1.5), br_c, 1.0)
-		panel.draw_line(Vector2(s.x - 1.5, s.y - 1.5), Vector2(s.x - 1.5, s.y - 1.5 - bl), br_c, 1.0)
-		for pt: Vector2 in [
-			Vector2(1.8, 1.8),
-			Vector2(s.x - 3.6, 1.8),
-			Vector2(1.8, s.y - 3.6),
-			Vector2(s.x - 3.6, s.y - 3.6),
-		]:
-			panel.draw_rect(Rect2(pt, Vector2(1.8, 1.8)), Color("#F4A236"))
-			panel.draw_rect(Rect2(pt, Vector2(0.9, 0.9)), Color("#FFF4C2"))
+		var mid := panel.size.x*.5
+		panel.draw_line(Vector2(mid-11,1),Vector2(mid+11,1),Color("bf8c53"),1.)
+		panel.draw_line(Vector2(mid-4,1),Vector2(mid+4,1),Color("73dfd3"),1.)
 	)
 
 

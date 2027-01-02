@@ -78,7 +78,11 @@ void fragment() {
 		vec2 mirror=p-vec2(.15*(small-.5),.78+.25*sky+.67*streak);
 		reflection=1.-smoothstep(.073,.25,texture(shore_map,(mirror-shore_bounds.xy)/shore_bounds.zw).r);
 	}
-	float darkness=max(shade*.63,reflection*.76);
+	float darkness=max(shade*.65,reflection*.79);
+	// Break the reflection up along the current, preserving clear shallows.
+	float eddy=ripple(p*vec2(2.34,5.1)+vec2(bend,crest)+.12*t);
+	tide*=mix(vec3(.72,.83,.92),vec3(1.16,1.14,1.18),eddy);
+	tide+=vec3(.074,.126,.131)*sand*pow(max(0.,1.-abs(net)*.81),6.)*pebbles;
 	tide*=1.-darkness;
 	float grazing=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
 	float sheen=smoothstep(.52,.89,.64*sky+.21*crest+.23*streak);
@@ -93,12 +97,15 @@ void fragment() {
 	vec2 cell=floor(uv);
 	vec2 point=vec2(random_at(cell),random_at(cell+58.4));
 	vec2 v=fract(uv)-.19-.62*point;
-	float r=length(v);
+	float r=length(v*vec2(.87,1.14));
 	float pulse=sin(t*(1.54+point.x*1.75)+point.y*47.)*.5+.5;
 	float star=1.-smoothstep(.02,.143,r);
-	float glint=(star*3.1+.52*(1.-smoothstep(.04,.33,r)));
+	float glint=(star*3.67+.62*(1.-smoothstep(.04,.33,r)));
 	float sun=glint*smoothstep(.67,1.,pulse)*smoothstep(.39,.77,sky*.45+crest*.55)*sparkle_strength*(1.-darkness);
 	ALBEDO=tide*.58;
 	EMISSION=tide*.36+sky_reflect_color*gleam*.43*sparkle_strength+vec3(.87,1.4,1.66)*sun;
+	float ripple_x=clamp(dFdx(crest)*2.,-.18,.18);
+	float ripple_z=clamp(dFdy(crest)*1.5,-.17,.17);
+	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(ripple_x,0.,ripple_z));
 	ROUGHNESS=.41;
 }

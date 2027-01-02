@@ -12,19 +12,23 @@ uniform float field_lens = 0.;
 vec3 landscape(vec2 uv, vec3 sharp){
 	vec2 xy=(uv-.5)*2.;
 	float rim=smoothstep(.13,1.76,dot(xy,xy));
-	float far=1.-smoothstep(-.075,.287,uv.y);
+	float far=1.-smoothstep(-.087,.253,uv.y);
 	float near=smoothstep(.73,1.04,uv.y);
 	float stop=field_lens*(far+.86*near+.21*rim);
-	vec3 lens=textureLod(screen_texture,uv,1.69*stop).rgb;
+	vec3 lens=textureLod(screen_texture,uv,1.45*stop).rgb;
 	vec3 col=mix(sharp,lens,smoothstep(.015,.63,stop));
 	vec3 broad=textureLod(screen_texture,uv,3.4).rgb;
 	float luma=dot(col,vec3(.2126,.7152,.0722));
 	float daylight=smoothstep(.07,.44,luma);
-	col=mix(vec3(luma),col,1.+.12*field_lens);
+	// Local contrast at the scale of a course of stone. Limit lift around
+	// hard outlines and bright windows so sprites keep their ink.
+	vec3 detail=clamp(col-broad,vec3(-.075),vec3(.075));
+	col+=detail*.31*field_lens*(1.-min(1.,stop));
+	col=mix(vec3(luma),col,1.+.105*field_lens);
 	col-=field_lens*vec3(.065,.060,.052)*smoothstep(.03,.28,luma)*(1.-smoothstep(.39,.68,luma));
 	col*=mix(vec3(1.),mix(vec3(.97,.99,1.045),vec3(1.06,1.038,1.018),daylight),field_lens);
 	col*=1.-rim*(.13+.16*field_lens);
-	col+=max(vec3(0.),broad-.61)*.23+far*field_lens*vec3(.057,.064,.066)*daylight;
+	col+=max(vec3(0.),broad-.66)*.16+far*field_lens*vec3(.057,.064,.066)*daylight;
 	return clamp(col,vec3(0.),vec3(1.));
 }
 

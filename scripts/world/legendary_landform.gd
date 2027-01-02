@@ -357,6 +357,10 @@ func _span(parent: Node3D, rows: Array[Vector3], path: bool, mats: Array, battle
 				var rim := (0.13 + 0.063 * cos(3.7 * v.z)) * sin(PI * t)
 				ledges.append(v + Vector3(-rim, rim * 0.85, 0))
 		ledges.append(b)
+	# Road samples run towards the summit, while the crest runs towards the camera.
+	# Give both the same winding so single-sided surfaces face up along the entire span.
+	if ledges.front().z > ledges.back().z:
+		ledges.reverse()
 	for band in 3:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -517,6 +521,28 @@ func _rock(tint: Color, side: bool = false, shelf: bool = false) -> ShaderMateri
 	return mat
 
 
+# Keep obstacles away from the moving steps and from the central approach.
+# Use a local seed so a visit cannot change encounter or loot rolls.
+func _understory(parent: Node3D) -> void:
+	var growth = preload("res://scripts/expedition/river_gardens.gd").new()
+	growth.rng.seed = species.hash()
+	growth.name = "FossilGrove"
+	parent.add_child(growth)
+	growth.begin()
+	var shade := Color("749444").lerp(Color("207d51"),growth.rng.randf())
+	for i in 375:
+		var z: float = growth.rng.randf_range(-2.6,8.)
+		var edge := banks(z)
+		var side := 1. if i%2 else -1.
+		var x: float = (edge.y if side>0. else edge.x)+side*growth.rng.randf_range(.19,3.5)
+		var at := Vector3(x,-.19,z)
+		var height := .18+.14*(1.+sin(2.*x+z*.86))
+		growth.tuft(at,22,shade,.35,height)
+		if i%7==0:growth.bloom(at,height+.064,i)
+		if i%19==0:growth.crown(at,Vector3(.67,.62,.57),shade,160)
+	growth.flush()
+
+
 func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 	var palette: Array = SURFACES[land]
 	var tint := Color(palette[2])
@@ -531,8 +557,6 @@ func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 	if not compact and palette[1] != "":
 		var floor_plane := PlaneMesh.new()
 		floor_plane.size = Vector2(54,54)
-		var floor_mat := _mat(palette[1],bank,0.72 if land=="lava" else 0.27)
-		floor_mat.uv1_scale = Vector3(14,14,1)
 		var floor_node := MeshInstance3D.new()
 		floor_node.mesh = floor_plane
 		floor_node.position.y = -0.76 if land not in ["grass","grove","wood"] else -0.19
@@ -544,7 +568,14 @@ func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 			water.set_shader_parameter("flow",Vector2(0.12,0.15) if land=="ice" else Vector2(0.31,-0.29))
 			floor_node.material_override=water
 		else:
-			floor_node.material_override = floor_mat
+			var bed := ShaderMaterial.new()
+			bed.shader = preload("res://shaders/domain_bed.gdshader")
+			bed.set_shader_parameter("mineral",bank)
+			var beds := {"grove":0, "grass":0, "lava":1, "roof":3, "wood":4, "grid":5}
+			bed.set_shader_parameter("kind",beds.get(land, 2))
+			bed.set_shader_parameter("phase",float(species.hash()%193)*.08)
+			floor_node.material_override=bed
+			if land in ["grass","grove"]:_understory(parent)
 		parent.add_child(floor_node)
 	if not compact:
 		dress_banks(parent)

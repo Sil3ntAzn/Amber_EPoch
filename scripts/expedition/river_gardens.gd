@@ -26,7 +26,7 @@ static func optics(node:Node, strong:bool, warm:bool):
 	film.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://shaders/lens.gdshader")
-	mat.set_shader_parameter("softness",1.0 if strong else 0.72)
+	mat.set_shader_parameter("softness",.76 if strong else .59)
 	mat.set_shader_parameter("haze",0.74 if strong else 0.31)
 	mat.set_shader_parameter("wash",Color("ffe0ab") if warm else Color("accddd"))
 	film.material=mat
@@ -57,7 +57,7 @@ func flush():
 
 func plant(center:Vector3,wide:Vector3,high:Vector3,c:Color):
 	leaf.set_normal(Vector3.UP)
-	leaf.set_color(c)
+	leaf.set_color(c.srgb_to_linear())
 	leaf.set_uv(Vector2.ZERO)
 	leaf.add_vertex(center-wide)
 	leaf.add_vertex(center+wide)
@@ -71,7 +71,33 @@ func tuft(at:Vector3,n:int,tint:Color,rad:float,height:float):
 		var p=at+side*rng.randf()*rad
 		var h=rng.randf_range(0.38,1.3)*height
 		var c=tint.lerp(Color("c0da77"),rng.randf_range(0,0.25)).darkened(rng.randf()*0.48)
-		plant(p,Vector3(side.z,0,-side.x)*h*.12,Vector3.UP*h+side*h*.32,c)
+		var wide=Vector3(side.z,0,-side.x)*h*(.056+.069*absf(side.z))
+		var stem=p+Vector3.UP*h*.54+side*h*.11
+		# Fold each leaf over a darker basal sheath. Both share the same wind anchor.
+		leaf.set_normal(Vector3.UP)
+		leaf.set_color(c.darkened(.16).srgb_to_linear())
+		leaf.set_uv(Vector2.ZERO)
+		leaf.add_vertex(p-wide)
+		leaf.add_vertex(p+wide)
+		leaf.set_uv(Vector2(.45,.39))
+		leaf.add_vertex(stem+wide*.38)
+		leaf.set_color(c.srgb_to_linear())
+		leaf.add_vertex(stem+wide*.38)
+		leaf.set_uv(Vector2.ZERO)
+		leaf.add_vertex(p-wide)
+		leaf.set_uv(Vector2.ONE)
+		leaf.add_vertex(p+Vector3.UP*h+side*h*(.32+.28*absf(side.x)))
+
+func bloom(at:Vector3,height:float,idx:int):
+	var stalk=Vector3(.03,height,0)
+	var tip=at+stalk
+	plant(at,Vector3(.018,0,0),stalk,Color("637b2d"))
+	var accent=Color(["faf1c7","f7a948","ffa8a2","e8c1fa"][idx%4])
+	for k in 6:
+		var facing=Vector3(cos(k*TAU/6.),0,sin(k*TAU/6.))
+		var up=Vector3.UP*.036
+		plant(tip+facing*.054+up,Vector3(facing.z,0,-facing.x)*.038,-facing*.062-up,accent)
+	plant(tip,Vector3(.039,0,0),Vector3.UP*.055,Color("ffac24"))
 
 func crown(pos:Vector3,sz:Vector3,base:Color,n:int):
 	for i in n:
@@ -329,7 +355,9 @@ func banks():
 	var lock=style=="lock"
 	var stone=material("6f6759",4,.79)
 	var field=material("6e9640" if style!="archway" else "868443",6)
-	var trail=material("aa8f67",0)
+	var trail=material("aa8f67",0).duplicate()
+	trail.set_shader_parameter("verge",1.69 if lock else 1.19)
+	trail.set_shader_parameter("along_z",lock)
 	for d in [-1,1]:
 		var at=Vector3(0,0,10.75*d) if lock else Vector3(10.71*d,0,0)
 		box(at+Vector3.DOWN*2.27,Vector3(28,4.45,9.5) if lock else Vector3(9.5,4.45,32),stone)
@@ -342,14 +370,16 @@ func banks():
 			if not lock:
 				rock(pt+Vector3.DOWN*rng.randf_range(1.36,2.1),Vector3(rng.randf_range(1.08,1.94),1.61,1.73),"786958")
 			crown(pt+Vector3(0,.33,0),Vector3(.75,.47,.55),Color("5a9832" if style!="archway" else "475937"),277)
-		for j in 235:
+		for j in 510:
 			var p=Vector3(rng.randf_range(-10.,10.),0,d*rng.randf_range(6.14,10.32))
-			if absf(p.x)<1.79:continue
+			if absf(p.x)<(1.63 if lock else 1.15):continue
 			if not lock:p=Vector3(p.z,0,p.x)
-			tuft(p,24,Color("729c46"),.24,.22)
+			tuft(p,34,Color("729c46"),.31,.13+.11*absf(sin(p.x+p.z)))
+			if j%13==0:bloom(p,.21,j)
+			if j%26==0:rock(p-Vector3.UP*.092,Vector3(.19,.15,.24),"9a8a72")
 		if lock:
 			for x in [-1,1]:
-				tree(Vector3(7.1*x,0,d*6.7),1.15)
+				tree(Vector3(6.37*x,0,d*6.7),1.15)
 				for j in 6:
 					lilies(Vector3(x*rng.randf_range(3.27,6.82),0,d*rng.randf_range(3.12,5.42)))
 		else:

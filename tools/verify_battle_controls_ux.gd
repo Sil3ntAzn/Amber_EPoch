@@ -61,6 +61,7 @@ func _run() -> void:
 
 	# 2. Boot live ArenaBattleScene
 	GameState.reset_new_game(false)
+	TrainerSettings.set_battle_style("realtime", false)
 	GameState.set_flag("battle_tutorial_completed", true)
 	GameState.set_flag("battle_tutorial_complete", true)
 	var lead := GameState.create_creature("kindlony", 28)
@@ -87,6 +88,12 @@ func _run() -> void:
 	add_child(arena)
 	for _i in range(6):
 		await get_tree().process_frame
+	# These tests advance the combat engine directly. Entry cues run on the scene clock.
+	for frame in 300:
+		if not arena.is_switch_pause_active():
+			break
+		await get_tree().process_frame
+	_assert_ok(not arena.is_switch_pause_active(), "Opening animation releases controls")
 	if is_instance_valid(arena.enemy_battler):
 		arena.enemy_battler.max_hp = 9999
 		arena.enemy_battler.hp = 9999
@@ -224,9 +231,8 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
 		if img != null:
-			var out_path := "C:/Users/hermb/.gemini/antigravity/brain/227908f9-bef2-4cf4-9652-f324d9d72630/scratch/battle_controls_help_overlay.png"
-			img.save_png(out_path)
-			print("[SCREENSHOT] Saved %s" % out_path)
+			var out_path := "res://.godot/battle_controls_help_overlay.png"
+			_assert_ok(img.save_png(out_path) == OK, "Save battle controls overlay in project cache")
 
 	arena._pause_input_proxy._unhandled_input(_make_key(KEY_ESCAPE))
 	await get_tree().process_frame

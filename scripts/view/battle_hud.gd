@@ -4405,7 +4405,7 @@ func get_move_button_font_size(index: int) -> int:
 
 
 func _make_btn_style(bg: Color, border: Color, recessed: bool = false) -> StyleBox:
-	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 3, 1, 1, recessed)
+	return MesozoicUIStyle.battle_glass(bg, border, 3, 1, 1, recessed)
 
 
 func get_center_medallion() -> PanelContainer:

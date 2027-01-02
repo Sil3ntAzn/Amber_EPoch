@@ -138,6 +138,12 @@ func build(id:String):
 	var night=site=="postbag" or biome in ["night","storm","fog","deep","city"]
 	var env=E.build_world_env_and_sun(self,"basalt_haven",18)
 	sun=env.sun
+	# The screen lens does the far defocus here. Avoid stacking camera blur
+	# over it when a bridge camera looks across the far landing.
+	env.camera_attributes.dof_blur_far_enabled=false
+	env.camera_attributes.dof_blur_near_enabled=false
+	sun.directional_shadow_max_distance=32.0
+	sun.shadow_normal_bias=.48
 	sun.rotation_degrees=Vector3(-52,-34,0)
 	sun.light_energy=0.42 if night else 0.69
 	sun.light_color=Color(b[3]).lerp(Color.WHITE,0.32)
@@ -313,9 +319,11 @@ func ground():
 	m.set_shader_parameter("deck",deck)
 	m.set_shader_parameter("garden",garden or rocky)
 	m.set_shader_parameter("flagstone",not shore and not rocky)
+	m.set_shader_parameter("relay",biome in ["storm","city","vault","night"])
 	mesh.material_override=m
 	add_child(mesh)
 	if garden or deck or rocky:verge(mask)
+	if biome in ["city","storm","vault","night"]: relay_works()
 	if not shore:
 		var floor_mat=E.make_pixel_mat(TILE+("lava_fissure_hd2d" if biome=="kiln" else "ancient_basalt_arena")+".png",Color(BIOME[biome][4]),Vector3(14,14,1))
 		E.add_box(self,Vector3(80,0.1,75),Vector3(0,-2.5,0),floor_mat,false)
@@ -332,6 +340,7 @@ func ground():
 		water.set_shader_parameter("deep_color",Color(sea[0]))
 		water.set_shader_parameter("shallow_color",Color(sea[1]))
 		water.set_shader_parameter("flow",Vector2(.12,.16) if biome in ["marsh","grove","fog"] else Vector2(.26,.37))
+		preload("res://scripts/hd2d/epoch_banks.gd").new().tideline(self,mask,site,biome)
 		for i in 244:
 			var spot=Vector2(rng.randf_range(-11,11),rng.randf_range(-10,9))
 			var q=(spot+Vector2.ONE*15.4)*5
@@ -353,6 +362,40 @@ func ground():
 
 # Clusters collect along sheltered banks. Scatter has its own deterministic
 # sequence, so editing a lantern will never move a tree into the lane.
+# The service shelf follows the actual approach angle, including the skew
+# spur at Galvona. Leave crossroads and objective circles unobstructed.
+func relay_works():
+	var iron=Gardens.new()
+	iron.name="InductionWorks"
+	add_child(iron)
+	var steel=iron.material("4d6070",1,1.4)
+	var copper=iron.material("b77a44",3)
+	for k in segments.size():
+		var a:Vector2=segments[k][0]
+		var b:Vector2=segments[k][1]
+		var axis=a.direction_to(b)
+		var count=maxi(2,ceili(a.distance_to(b)/.92))
+		for side in [-1,1]:
+			var last=Vector3.ZERO
+			for j in range(1,count):
+				var p=a.lerp(b,float(j)/count)+axis.orthogonal()*2.16*side
+				if distance(p)<1.96 or on_plot(p,.29) or depth_at(p)>-.33:
+					last=Vector3.ZERO
+					continue
+				var foot=xyz(p)
+				iron.bar(foot-Vector3.UP*.22,foot+Vector3.UP*.36,.092,steel,.071)
+				iron.bar(foot,foot+Vector3.UP*.087,.16,copper)
+				iron.bar(foot+Vector3.UP*.32,foot+Vector3.UP*.39,.083,mat.teal if j%3==0 else copper)
+				if last!=Vector3.ZERO:
+					iron.bar(last+Vector3.UP*.302,foot+Vector3.UP*.302,.047,copper)
+					iron.bar(last+Vector3.UP*.14,foot+Vector3.UP*.14,.065,steel)
+				last=foot
+				if j%2==0:
+					var tier=foot+xyz(axis.orthogonal()*side*1.04,-1.5)
+					iron.bar(tier-Vector3.UP*1.1,tier,.31,steel)
+					iron.bar(tier,foot-Vector3.UP*.09,.15,copper)
+					iron.bar(tier,tier+Vector3.UP*.09,.33,steel)
+
 func shoreline():
 	var local=RandomNumberGenerator.new()
 	local.seed=site.hash()+305
@@ -382,6 +425,9 @@ func shoreline():
 				add_child(E.build_cycad_palm(at,.6,k))
 				continue
 			var tall=1.25 if low_light else .55
+			if metal:
+				E.add_box(self,Vector3(.54,.22,.54),at+Vector3.UP*.035,mat.dark)
+				E.add_box(self,Vector3(.42,.055,.42),at+Vector3.UP*.15,mat.gold)
 			E.add_box(self,Vector3(.19,tall,.19),at+Vector3.UP*(tall*.5),mat.dark if metal else mat.wood)
 			for y in [.11,tall-.16,tall-.085]:
 				E.add_box(self,Vector3(.226,.043,.226),at+Vector3.UP*y,mat.gold if metal else mat.bone)
@@ -414,7 +460,7 @@ func verge(mask:Image):
 		for s in stops:
 			if p.distance_to(s)<1.85:near=true
 		if near:continue
-		var spot=xyz(p,-.045)
+		var spot=xyz(p,-.015)
 		if site=="ranch" and absf(p.x)<7.8 and absf(p.y)<7.8:
 			if j%5==0:plants.tuft(spot,10,base,.25,.155)
 		elif j%14==2 and d<-.77 and reserve_plot(p,.55):
@@ -423,7 +469,8 @@ func verge(mask:Image):
 			plants.tree(spot,.84)
 			treetops+=1
 		else:
-			plants.tuft(spot,21,base.lightened(plants.rng.randf()*.13),.38,.13 if biome in ["kiln","quarry"] else .29)
+			if j%9==0 and biome in ["grove","orchard","meadow","marsh"]:plants.bloom(spot,.19 if j%2 else .27,j)
+			plants.tuft(spot,32,base.lightened(plants.rng.randf()*.16),.36,.14 if biome in ["kiln","quarry"] else .19+.12*sin(p.x*2.6+p.y*1.8))
 		count+=1
 	if count>0:plants.flush()
 	else:plants.queue_free()
@@ -660,7 +707,8 @@ func request_scenery():
 			for side in [-1,1]:
 				for unit in 4:
 					var p=stops[1]+Vector2(arm*(2.1+unit*1.08),side*1.22)
-					var a=xyz(p,.03)
+					var a=xyz(p,.056)
+					E.add_box(self,Vector3(1.082,.16,.19),a-Vector3.UP*.098,mat.dark)
 					E.add_box(self,Vector3(1.02,.04,.075),a,mat.gold,false)
 					E.add_box(self,Vector3(.27,.046,.04),a+Vector3.UP*.03,mat.glow,false)
 			var post=stops[1]+Vector2(arm*2.64,-1.16)
@@ -850,6 +898,6 @@ func update_view(dt:float,pos:Vector2,dir:Vector2,moving:bool,target:int):
 	camera.position=aim+Vector3(0,10.83,11.4)
 	if crossing:
 		crossing.update(time)
-		var offset={"lock":Vector3(0,10.8,12.1),"swing":Vector3(5.6,7.3,14.6),"elder":Vector3(1.5,8.9,14.5),"archway":Vector3(.25,7.2,16.8)}
+		var offset={"lock":Vector3(0,9.7,13.6),"swing":Vector3(5.6,7.3,14.6),"elder":Vector3(1.5,8.9,14.5),"archway":Vector3(.25,7.2,16.8)}
 		camera.position=aim+offset[site]
 	camera.look_at(aim)

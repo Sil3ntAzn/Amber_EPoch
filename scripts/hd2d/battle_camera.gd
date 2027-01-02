@@ -166,9 +166,9 @@ func update_tracking(
 			desired_look = Vector3(0.0, 0.22, 0.0)
 			desired_fov = clampf(35.0 - _impact_zoom * 1.4, min_fov, max_fov)
 		else:
-			desired_pos = Vector3(0.0, 4.85, 12.55) - Vector3(0.0, _impact_zoom * 0.20, _impact_zoom * 0.40)
-			desired_look = Vector3(0.0, 0.22, 0.0)
-			desired_fov = clampf(33.8 - _impact_zoom * 1.4, min_fov, max_fov)
+			desired_pos = Vector3(0.0, 3.84, 12.86) - Vector3(0.0, _impact_zoom * 0.20, _impact_zoom * 0.40)
+			desired_look = Vector3(0.0, 0.34, 0.0)
+			desired_fov = clampf(34.8 - _impact_zoom * 1.4, min_fov, max_fov)
 	elif cam_mode == "behind" and is_instance_valid(focused_p) and is_instance_valid(targeted_e):
 		var p3 := Vector3(focused_p.arena_pos_xz.x, 0.0, focused_p.arena_pos_xz.y)
 		var e3 := Vector3(targeted_e.arena_pos_xz.x, 0.0, targeted_e.arena_pos_xz.y)
@@ -220,7 +220,10 @@ func update_tracking(
 		# Keep camera pan tightly inside the outer stadium rim so walls/bleachers never clip!
 		var pan_x := clampf(mid.x * 0.62, -max_pan_x, max_pan_x)
 		var pan_z := clampf(mid.z * 0.48, min_pan_z, max_pan_z)
-		desired_pos = Vector3(pan_x, zoom_y, pan_z + zoom_z)
+		# Reveal the habitat behind a close duel. Restore the broadcast
+		# angle for doubles, long throws and fights near the rail.
+		var vista := (1.0-smoothstep(7.,15.,span))*(1.0-smoothstep(1.,5.,absf(mid.z))) if alive_cnt==2 and not is_doubles else 0.
+		desired_pos = Vector3(pan_x, zoom_y - vista*2.1, pan_z + zoom_z + vista*.85)
 		desired_look = Vector3(
 			clampf(mid.x * 0.68, -max_pan_x, max_pan_x),
 			# At the far rail follow the fighters, keeping their heads below

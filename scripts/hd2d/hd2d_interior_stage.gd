@@ -172,7 +172,17 @@ func setup_room(
 		_extended_cam_spec = {}
 
 	var focus_d: float = float(_extended_cam_spec.get("focus_d", 10.8)) if not _extended_cam_spec.is_empty() else (11.8 if kind in ["med_bay_2f", "battle_dojo"] else (11.4 if kind in ["trial_arena", "valencius_lab"] else (10.2 if kind in ["med_bay", "tech_mart"] else 9.2)))
-	HD2DEnvironment.build_world_env_and_sun(self, env_preset, focus_d)
+	var room_light := HD2DEnvironment.build_world_env_and_sun(self, env_preset, focus_d)
+	if kind in ["med_bay","med_bay_2f","tech_mart","battle_dojo","residence_workshop","valencius_lab"]:
+		var ambient := (room_light.world_env as WorldEnvironment).environment
+		ambient.tonemap_exposure *= .86
+		ambient.glow_intensity *= .78
+		var district := _residence_id.get_slice("_",0)
+		if kind == "valencius_lab" or district in ["amberlink","sparkcrag","splice","fusion","frosthearth"]:
+			ambient.adjustment_color_correction = LightingManager.get_color_grading_lut("glacial_frost")
+			ambient.ambient_light_color = ambient.ambient_light_color.lerp(Color("a0d5ea"),.41)
+		elif district in ["bogstilt","cycad","fernhollow","tideglass"]:
+			ambient.ambient_light_color = ambient.ambient_light_color.lerp(Color("a0c6a3"),.42)
 
 	# Tilted HD-2D Diorama Camera framing the warm 2-story lab / Med-Bay / 2F Lounge / Dojo / Trading Post!
 	camera = Camera3D.new()

@@ -6,6 +6,7 @@ render_mode diffuse_lambert, specular_schlick_ggx;
 uniform vec3 stone : source_color;
 uniform vec3 inlay : source_color;
 uniform int district = 0; // dressed stone, worn trail, relay district, alpine
+uniform float salt = 0.;
 uniform float wetness = 0.0;
 varying vec2 ground;
 
@@ -50,7 +51,7 @@ void fragment(){
 	if(edge<-.094){discard;}
 	float shoulder=1.-smoothstep(.0,.21,edge);
 	vec2 wobble=vec2(stain,drift(p*1.9+21.))-.5;
-	vec2 q=(p+.093*wobble+.021*dust)*vec2(1.51,1.96);
+	vec2 q=(p+.127*wobble+.038*dust)*vec2(1.44+.23*sin(salt),1.96+.26*cos(salt))+salt;
 	vec4 stonework=fieldstone(q);
 	if(urban){
 		// Interlocking panels with clipped corners and recessed brass conduits.
@@ -65,11 +66,16 @@ void fragment(){
 	float face=smoothstep(.014-width,.019+width,seam);
 	float lip=face*(1.-smoothstep(.021,.068,seam));
 	float light=dot(stonework.zw,vec2(.6,.8));
-	float variation=.71+.27*stonework.y+.19*stain+.15*grit+.12*dust;
+	float variation=.42+.43*stonework.y+.26*stain+.26*grit+.18*dust;
+	float lichen=smoothstep(.61,.81,.53*bend+.24*grit+.36*dust);
+	variation*=.91+.15*drift(p*.42+salt);
 	vec3 rock=stone*(variation+lip*(.11+.32*light));
 	vec3 mortar=verge*(.52+.48*grit);
 	vec3 col=mix(mortar,rock,face);
 	float soil=clamp(.66+grit*.36+dust*.21+stain*.16,.35,1.3);
+	if(!urban && district!=3){
+		col=mix(col,col*vec3(.48,.82,.31),lichen*(.64*shoulder+.31*(1.-face)+.12));
+	}
 	float worn=shoulder*.58;
 	if(trail) worn=max(worn,smoothstep(.11,.68,bend*.64+dust*.29+stain*.31));
 	col=mix(col,stone*soil*vec3(1.,.93,.78),worn);
@@ -80,7 +86,9 @@ void fragment(){
 		vec2 line=abs(mod(p,vec2(5.32,4.52))-vec2(1.61,.92));
 		float panel=min(line.x,line.y);
 		float node=length(line);
-		float join=1.-smoothstep(.014,.034,panel);
+		float join=1.-smoothstep(.029,.046,panel);
+		float power=pow(.5+.5*cos((p.x+p.y)*2.7-TIME*1.6),8.);
+		EMISSION=inlay*(1.-smoothstep(.004,.018,panel))*(.14+.62*power);
 		col=mix(col,vec3(.36,.23,.116),max(join,1.-smoothstep(.103,.12,node))*.75);
 		if(node<.084){
 			col=inlay;
@@ -92,7 +100,7 @@ void fragment(){
 		col=mix(col,col*.36+inlay*.12,mark*step(seed_at(floor(px/vec2(56.,64.))),trail?.72:.13));
 	}
 	float sun=canopy(p,TIME);
-	ALBEDO=col*mix(vec3(.49,.57,.67),vec3(1.04,1.01,.93),sun);
+	ALBEDO=col*mix(vec3(.44,.54,.63),vec3(1.08,1.03,.91),sun);
 	ROUGHNESS=mix(.91,.4,wetness);
 	SPECULAR=.2+.28*wetness;
 }

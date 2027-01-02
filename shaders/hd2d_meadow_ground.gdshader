@@ -30,7 +30,12 @@ void fragment() {
 	tint = mix(tint,sunlit_tint.rgb,smoothstep(.48,.84,exposure));
 	tex = mix(tex,vec3(.26)+tex*.6,mineral_floor);
 	float light = canopy(p,TIME);
-	vec3 sun = mix(vec3(.51,.61,.71),vec3(1.18,1.06,.91),light);
+	vec3 sun = mix(vec3(.4,.52,.68),vec3(1.16,1.07,.87),light);
+	float leaf=drift(p*vec2(37.,18.)+clump);
+	float hummock=drift(p*2.4+leaf*.31);
+	tex*=mix(.46+.34*hummock+.46*leaf+.26*patch,.9+.2*grain,mineral_floor);
+	vec3 fern=vec3(.029,.081,.011)*(1.-mineral_floor);
+	tex+=fern*smoothstep(.56,.83,leaf*.61+hummock*.51);
 	ALBEDO = tex*tint*sun*(1.05+.36*moss+.36*grain);
 	EMISSION = ALBEDO*(.10*mineral_floor);
 	ROUGHNESS = roughness_val;

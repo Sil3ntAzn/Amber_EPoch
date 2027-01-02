@@ -127,6 +127,43 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 	return []
 
 
+static func shelf(art: StandardMaterial3D, theme: String, venue: String) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/arena_shelf.gdshader")
+	mat.set_shader_parameter("bed",art.albedo_texture)
+	mat.set_shader_parameter("tint",art.albedo_color)
+	var mode := 0
+	match theme:
+		"storm_glass_deck","turbine","lab","ice": mode = 1
+		"epoch_observatory","tower","vault": mode = 2
+		"volcanic_cavern","kpg_crater","foundry","crater": mode = 3
+	var color := Color("6adedf") if mode == 1 else Color("ffbd55")
+	if venue == "glacier":color = Color("aceaff")
+	if mode == 3:color = Color("ff5021")
+	if theme == "kpg_crater":color = Color("cf70ff")
+	mat.set_shader_parameter("tracer",color)
+	mat.set_shader_parameter("kind",mode)
+	return mat
+
+
+static func border_plants(root: Node3D, venue: String) -> void:
+	var patch = preload("res://scripts/expedition/river_gardens.gd").new()
+	patch.rng.seed = venue.hash() + 1309
+	patch.name = "CycadVerge"
+	root.add_child(patch)
+	patch.begin()
+	var c := Color("81a646") if venue != "bog" else Color("6e9968")
+	for i in 245:
+		var angle:float = patch.rng.randf_range(-2.84,-.29)
+		var r:float = patch.rng.randf_range(.98,1.1)
+		var at := Vector3(16.88*cos(angle),0.,9.49*sin(angle))*r
+		if absf(at.x)<1.68:continue
+		patch.tuft(at,28,c,.52,.41+.2*sin(angle*17.))
+		if i%8 == 0:patch.bloom(at,.51,i)
+		if i%12 == 0:patch.crown(at,Vector3(.84,.65,.86),c.darkened(.33),160)
+	patch.flush()
+
+
 static func dress(root: Node3D, venue: String) -> void:
 	if venue.is_empty():
 		return
@@ -251,7 +288,7 @@ static func _dress_domain(root: Node3D, venue: String) -> void:
 	ground.albedo_color = ground.albedo_color.darkened(0.26)
 	ground.uv1_triplanar = true
 	ground.uv1_scale = Vector3(0.30,0.30,0.30)
-	HD2DEnvironment.add_box(root,Vector3(84,0.32,72),Vector3(0,-0.16,25.5),ground,false)
+	HD2DEnvironment.add_box(root,Vector3(84,0.32,72),Vector3(0,-0.16,25.5),shelf(ground,kind,venue),false)
 	var fallback := {
 		"ice":"glacial_grotto", "turbine":"power_plant", "lab":"p2_lab", "foundry":"ancient_foundry",
 		"grove":"ilex_forest", "mire":"scarlet_bog", "tower":"sky_pillar", "cave":"reflection_cave",

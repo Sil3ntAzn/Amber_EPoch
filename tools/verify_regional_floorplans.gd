@@ -20,6 +20,25 @@ func fail(msg):
 	print("FAIL ", msg)
 
 
+# A see-through walkway can still have correct movement bounds. Test the actual
+# emitted deck triangles with Godot's clockwise front face convention.
+func check_deck(form: Landform, samples: Array[Vector3], is_road: bool) -> void:
+	var root := Node3D.new()
+	var material := StandardMaterial3D.new()
+	form._span(root, samples, is_road, [material, material, material])
+	var piece := root.get_child(0) as MeshInstance3D
+	var vertices: PackedVector3Array = piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if vertices.is_empty():
+		fail(form.species + " missing " + piece.name)
+	for i in range(0, vertices.size(), 3):
+		var first := vertices[i + 1] - vertices[i]
+		var second := vertices[i + 2] - vertices[i]
+		if first.cross(second).y >= 0.0:
+			fail(form.species + " inverted or collapsed " + piece.name)
+			break
+	root.free()
+
+
 func check():
 	GameState.reset_for_new_game(false)
 	GameState.set_flag("starter_chosen", true, false)
@@ -35,6 +54,8 @@ func check():
 			fail(id+" has no terrain")
 			continue
 		var form = Landform.new(id, Color.WHITE)
+		check_deck(form, form.road, true)
+		check_deck(form, form.summit, false)
 		var key = str(form.summit)
 		if shapes.has(key):fail(id+" same arena as "+str(shapes[key]))
 		shapes[key] = id

@@ -128,7 +128,7 @@ func setup_stage(
 	battle_camera.reset_default_framing()
 	camera.make_current()
 	if PixelArtEnforcer != null:
-		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
+		PixelArtEnforcer.attach_landscape_pass(self, .55)
 
 	_arena_root = get_node_or_null("ArenaThemeGeometry") as Node3D
 	if _arena_root == null:
@@ -278,6 +278,8 @@ func apply_arena_theme(theme_id: String, lighting_preset_id: String = "") -> voi
 	if not venue.has_own_floor(location_set):
 		_build_themed_arena_diorama(active_arena_theme, p_cfg)
 	venue.dress(_arena_root, location_set)
+	if active_arena_theme in ["meadow_clearing","jurassic_canopy","waterfront_shoreline"] and not venue.has_own_floor(location_set) and not show_spectators:
+		venue.border_plants(_arena_root, location_set)
 	_sync_fighter_footstep_themes()
 	_sync_battle_sprite_rim_lighting()
 	if classic_turn_based_staging:
@@ -1237,22 +1239,15 @@ func _make_classic_ground_pad_texture(base_col: Color, rim_col: Color) -> ImageT
 			var dx := (float(x) + 0.5 - cx) / rx
 			var dy := (float(y) + 0.5 - cy) / ry
 			var d := dx * dx + dy * dy
-			if d > 1.0:
-				continue
-			var col: Color
-			if d > 0.86:
-				col = rim_col.darkened(0.28)
-				col.a = 0.88
-			elif d > 0.74:
-				col = rim_col
-				col.a = 0.84
-			else:
-				var checker := ((x / 4) + (y / 4)) % 2 == 0
-				var shade := 0.06 if checker else -0.04
-				col = base_col.lightened(shade) if shade > 0.0 else base_col.darkened(-shade)
-				if d < 0.36:
-					col = col.darkened(0.08)
-				col.a = 0.74
+			# Worn circular impressions with an interrupted mineral lip.
+			# Let the local field texture show through each pad.
+			var theta := atan2(dy,dx)
+			var edge := sqrt(d) + .017*sin(theta*9.) + .008*cos(theta*21.)
+			if edge > 1.:continue
+			var chip := .5 + .5*sin(theta*17. + 1.9*cos(theta*11.))
+			var lip := smoothstep(.77,.81,edge)*(1.-smoothstep(.83,.9,edge))
+			var col := base_col.darkened(.27).lerp(rim_col,lip*.73)
+			col.a = (.49-.24*edge+.26*lip*chip)*(1.-smoothstep(.87,1.,edge))
 			img.set_pixel(x, y, col)
 	return ImageTexture.create_from_image(img)
 
@@ -3095,6 +3090,17 @@ func _add_theme_pylon(pos: Vector3, theme_id: String) -> void:
 	_arena_root.add_child(pylon)
 
 
+func _battle_earth(art: StandardMaterial3D, theme: String) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/arena_strata.gdshader")
+	mat.render_priority = art.render_priority
+	mat.set_shader_parameter("original",art.albedo_texture)
+	mat.set_shader_parameter("tint",art.albedo_color)
+	mat.set_shader_parameter("radius",Vector2(RING_W_M,RING_D_M)*.5)
+	mat.set_shader_parameter("climate",{"meadow_clearing":1,"jurassic_canopy":2,"waterfront_shoreline":3,"triassic_stadium":4}.get(theme,0))
+	return mat
+
+
 func _build_themed_arena_diorama(theme_id: String, light_cfg: Dictionary) -> void:
 	## Expanded 1.4x Sunken HD-2D Amphitheater with Softened High-Density Tiled Floors & Worn Sand Center Patch!
 	var soft_cobble := "res://assets/battle/arena_outdoor_cobble_soft.png" if ResourceLoader.exists("res://assets/battle/arena_outdoor_cobble_soft.png") else "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
@@ -3237,7 +3243,7 @@ func _build_themed_arena_diorama(theme_id: String, light_cfg: Dictionary) -> voi
 	pit_mi.mesh = pit_cyl
 	pit_mi.scale = Vector3(RING_W_M * 0.495, 1.0, RING_D_M * 0.495)
 	pit_mi.position = Vector3(0.0, -0.005, 0.0)
-	pit_mi.material_override = pit_mat
+	pit_mi.material_override = preload("res://scripts/hd2d/battle_venue.gd").shelf(pit_mat,theme_id,location_set)
 	pit_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arena_root.add_child(pit_mi)
 
@@ -3264,7 +3270,7 @@ func _build_themed_arena_diorama(theme_id: String, light_cfg: Dictionary) -> voi
 			gf_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			gf_mat.roughness = 0.93
 			gf_mat.render_priority = -2
-			gf_mi.material_override = gf_mat
+			gf_mi.material_override = _battle_earth(gf_mat,theme_id)
 			gf_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_arena_root.add_child(gf_mi)
 			has_center_sand_patch = true
@@ -3285,7 +3291,7 @@ func _build_themed_arena_diorama(theme_id: String, light_cfg: Dictionary) -> voi
 			of_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			of_mat.roughness = 0.92
 			of_mat.render_priority = -2
-			of_mi.material_override = of_mat
+			of_mi.material_override = _battle_earth(of_mat,theme_id)
 			of_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_arena_root.add_child(of_mi)
 			has_center_sand_patch = true
@@ -3309,7 +3315,7 @@ func _build_themed_arena_diorama(theme_id: String, light_cfg: Dictionary) -> voi
 				sand_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				sand_mat.roughness = 0.94
 				sand_mat.render_priority = -2
-				sand_mi.material_override = sand_mat
+				sand_mi.material_override = _battle_earth(sand_mat,theme_id)
 				sand_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_arena_root.add_child(sand_mi)
 				has_center_sand_patch = true

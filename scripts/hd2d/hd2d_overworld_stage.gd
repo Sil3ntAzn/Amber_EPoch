@@ -138,12 +138,12 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	if is_instance_valid(_world_env) and _world_env.camera_attributes is CameraAttributesPractical:
 		var cattrs := _world_env.camera_attributes as CameraAttributesPractical
 		cattrs.dof_blur_far_enabled = true
-		cattrs.dof_blur_far_distance = _cam_dist + 3.4
+		cattrs.dof_blur_far_distance = _cam_dist + 4.05
 		cattrs.dof_blur_far_transition = 6.0
 		cattrs.dof_blur_near_enabled = true
 		cattrs.dof_blur_near_distance = maxf(2.0, _cam_dist - 4.3)
 		cattrs.dof_blur_near_transition = 3.2
-		cattrs.dof_blur_amount = 0.029
+		cattrs.dof_blur_amount = 0.018
 	# Soft atmospheric depth haze along the rim for Camp Cretacea & warm canyon haze for Ochre Town
 	if is_instance_valid(_world_env) and _world_env.environment != null:
 		var wenv := _world_env.environment
@@ -712,6 +712,7 @@ func _build_terrain_and_roads() -> void:
 		"frosthearth", "glacier_vault":
 			district = 3
 	road_mat.set_shader_parameter("district", district)
+	road_mat.set_shader_parameter("salt",float(zone_ref.zone_id.hash()%359)*.12)
 	# Leave value headroom under warm noon lighting for pale fossils and actors.
 	road_mat.set_shader_parameter("stone", road_tint.darkened([0.16, 0.12, 0.21, 0.20][district]))
 	road_mat.set_shader_parameter("inlay", Color("#48E2EA") if district == 2 else Color("#965420"))
@@ -8252,7 +8253,9 @@ func _build_sparkcrag_city_metropolis_setpieces() -> void:
 	mpm.size = Vector2(5.2, 5.2)
 	mosaic.mesh = mpm
 	mosaic.position = Vector3(25.0, 0.072, 18.0)
-	mosaic.material_override = HD2DEnvironment.make_ammonite_plaza_mosaic_mat()
+	var inductor := ShaderMaterial.new()
+	inductor.shader = preload("res://shaders/galvona_inductor.gdshader")
+	mosaic.material_override = inductor
 	mosaic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mosaic)
 

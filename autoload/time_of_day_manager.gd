@@ -420,10 +420,10 @@ func apply_to_world_and_sun(
 		env.ambient_light_energy = float(st["ambient_energy"])
 		env.fog_enabled = true
 		env.fog_light_color = st["fog_color"] as Color
-		env.fog_density = float(st["fog_density"])
+		env.fog_density = float(st["fog_density"]) * .72
 		env.glow_enabled = true
 		env.glow_hdr_threshold = 1.32
-		env.glow_intensity = clampf(float(st["glow_intensity"]) + 0.12, 0.36, 0.48)
+		env.glow_intensity = clampf(float(st["glow_intensity"]) + 0.055, 0.29, 0.43)
 		env.glow_strength = 0.84
 		env.glow_bloom = 0.08
 		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN

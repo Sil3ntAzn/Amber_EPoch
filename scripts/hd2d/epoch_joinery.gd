@@ -83,6 +83,7 @@ static func install(stage: Node3D, kind: String, address: String) -> ShaderMater
 		face.set_shader_parameter("tiles", Vector2(old.uv1_scale.x, old.uv1_scale.y) / span)
 		face.set_shader_parameter("span", span * 0.5)
 		face.set_shader_parameter("motif", motif)
+		face.set_shader_parameter("workshop", ["oak","relay","keel","kiln","vault"].find(style))
 		face.set_shader_parameter("accent", accent)
 		face.set_shader_parameter("wall", wall)
 		if not wall:

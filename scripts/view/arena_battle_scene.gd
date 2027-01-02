@@ -790,6 +790,24 @@ func _tween_terrain_glow(target_color: Color) -> void:
 		.set_ease(Tween.EASE_OUT)
 
 
+func _shape_motes(p: CPUParticles2D, element: String) -> void:
+	# Reuse the move artist's eight-pixel masks for passive field effects.
+	# Their old untextured sizes were measured in single pixels.
+	var tint := p.color
+	p.texture = preload("res://scripts/hd2d/pixel_battle_vfx.gd").get_spark_particle_texture(tint,element)
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	p.scale_amount_min *= .18
+	p.scale_amount_max *= .22
+	if element == "grass":
+		p.angular_velocity_min = -86.
+		p.angular_velocity_max = 86.
+	p.color = Color(1.,1.,1.,tint.a*.78)
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.,.14,.65,1.])
+	fade.colors = PackedColorArray([Color(1,1,1,0),Color.WHITE,Color(1,1,1,.85),Color(1,1,1,0)])
+	p.color_ramp = fade
+
+
 func _replace_terrain_particles(terrain: int) -> void:
 	if is_instance_valid(_terrain_particles):
 		var old_p := _terrain_particles
@@ -860,6 +878,7 @@ func _replace_terrain_particles(terrain: int) -> void:
 			p.scale_amount_max = 5.5
 			p.color = Color(0.98, 0.76, 0.92, 0.45)
 
+	_shape_motes(p, {GameState.Terrain.GRASSY:"grass",GameState.Terrain.ELECTRIC:"electric"}.get(terrain,"fairy"))
 	_terrain_layer.add_child(p)
 	p.emitting = true
 	_terrain_particles = p
@@ -1047,6 +1066,7 @@ func _replace_weather_particles(weather: int) -> void:
 			p.scale_amount_max = 3.0
 			p.color = Color(0.86, 0.96, 1.0, 0.85)
 
+	_shape_motes(p, {GameState.Weather.SNOW:"ice",GameState.Weather.RAIN:"water",GameState.Weather.SUN:"fire"}.get(weather,"ground"))
 	_weather_layer.add_child(p)
 	p.emitting = true
 	_weather_particles = p
@@ -2786,6 +2806,7 @@ func sync_interactive_field_visuals(field_id: String, banner_msg: String = "", s
 		p.scale_amount_min = 2.0
 		p.scale_amount_max = 4.2 if field_id == FieldEffectManager.FIELD_BURNING else 2.8
 		p.color = meta.get("particle_color", Color("#FF9430")) as Color
+		_shape_motes(p, {FieldEffectManager.FIELD_GRASSY:"grass",FieldEffectManager.FIELD_WATER_SURFACE:"water",FieldEffectManager.FIELD_GLACIAL:"ice",FieldEffectManager.FIELD_GLITCH_LAB:"electric"}.get(field_id,"fire"))
 		p.emitting = true
 		_weather_layer.add_child(p)
 		_field_fx_particles = p
@@ -8893,12 +8914,12 @@ func _draw_auto_led_indicator(led_ctrl: Control, mode_btn: Button) -> void:
 
 func _make_tactical_dock_style(bg: Color, border: Color, recessed: bool = false) -> StyleBox:
 	## Consistent chamfered 9-slice carved-basalt/bronze button frame (34px tall with generous upper icon bay + crisp 6px label lane).
-	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 1, 22, 1, recessed)
+	return MesozoicUIStyle.battle_glass(bg, border, 1, 22, 1, recessed)
 
 
 func _make_quick_belt_style(bg: Color, border: Color, left_pad: int = 29, right_pad: int = 12, recessed: bool = false) -> StyleBox:
 	## Clean horizontal quick-belt pill style (16px tall) for Quick-Heal & Catch Ball in the upper-right command wing.
-	var sb := MesozoicUIStyle.make_chamfered_card_9slice(bg, border, left_pad, 1, 1, recessed)
+	var sb := MesozoicUIStyle.battle_glass(bg, border, left_pad, 1, 1, recessed)
 	sb.content_margin_left = float(left_pad)
 	sb.content_margin_right = float(right_pad)
 	return sb
