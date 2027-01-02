@@ -18,7 +18,27 @@ func _ready():
 
 func test_all():
 	GameState.reset_for_new_game(false)
+	verify(Journey.lock("rattle","basalt_haven")!="","starter required")
 	GameState.select_starter("finnyx",false)
+	var guide=TownWalkerNPC.new()
+	guide.name="BasaltNeighborNora"
+	verify("Three knocks" in guide._night_mail(),"opening lead")
+	verify(Journey.lock("rattle","basalt_haven")=="","first delivery")
+	verify(Journey.lock("rattle","fernhollow")!="","correct station")
+	verify(Journey.lock("postbag","tideglass_cove")!="","letter required")
+	Journey.put("rattle",5)
+	verify(Journey.lock("postbag","tideglass_cove").contains("5"),"five emblems")
+	guide.name="TideglassPierSailor"
+	verify("Five emblems" in guide._night_mail(),"pier lead")
+	Journey.put("postbag",5)
+	verify(Journey.lock("hush","tideglass_cove").contains("Open Court"),"court required")
+	Journey.put("rattle",0)
+	Journey.put("postbag",0)
+	Journey.put("consent",1)
+	var branch=Journey.signal_note("hush",1)
+	Journey.put("consent",2)
+	verify(branch!=Journey.signal_note("hush",1),"nursery reflects decision")
+	Journey.put("consent",0)
 	verify(not Journey.lock("strand","tideglass_cove").is_empty(),"story gate")
 	verify(not Journey.lock("ranch","basalt_haven").is_empty(),"ranch gate")
 	GameState.party=[GameState.create_creature("microrapt",71),GameState.create_creature("sapshell",67)]
@@ -29,7 +49,8 @@ func test_all():
 	for page in Kit.Book:
 		verify(Journey.menu(page,"fernhollow").size()>0,page)
 	var codes=[]
-	for id in Book.SPANS+Book.TOWNS+Book.ODD+["prints"]+Book.MAINLAND:
+	for id in Book.SPANS+Book.TOWNS+Book.ODD+["prints"]+Book.MAINLAND+Book.SIGNAL:
+		var shards=GameState.relic_shards
 		var s=Book.SITES[id]
 		verify(Journey.lock(id,s[1])=="",id+" "+Journey.lock(id,s[1]))
 		var route=Walk.Stage.new()
@@ -59,6 +80,9 @@ func test_all():
 			stops+=1
 		var prize=GameState.wallet
 		verify(Journey.done(id) and Journey.advance(id,4)=="" and GameState.wallet==prize,id+" duplicate reward")
+		if id=="hush":verify(GameState.relic_shards==shards+5,"shards once")
+	verify("hatchlings" in guide._night_mail(),"homecoming")
+	guide.free()
 	for k in 6:
 		verify(Journey.upgrade(k) and not Journey.upgrade(k),"project "+str(k))
 	for id in Journey.WILD:
@@ -79,7 +103,7 @@ func test_all():
 	GameState.save_game()
 	GameState.reset_for_new_game(false)
 	verify(not Journey.done("strand"),"new adventure")
-	verify(GameState.load_game() and Journey.done("treaty") and int(Journey.value("wins"))==4,"save roundtrip")
+	verify(GameState.load_game() and Journey.done("hush") and Journey.done("treaty") and int(Journey.value("wins"))==4,"save roundtrip")
 	var arena_scene=load("res://scenes/arena_battle.tscn")
 	var rival_ctx=Journey.trainer("defence3","Rory",["velorix"],75,"royal","")
 	for classic in [true,false]:

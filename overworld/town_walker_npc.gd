@@ -272,6 +272,28 @@ func _neighbor_story() -> String:
 	return str(story[2 if resolved else 1])
 
 
+# Give the opening call a lead in town. Preserve the existing quest hints
+# and keep the ferry bell hand-in urgent while it is in the player's bag.
+func _night_mail() -> String:
+	const Mail = preload("res://scripts/expedition/journey.gd")
+	if GameState.party.is_empty():return ""
+	match str(name):
+		"BasaltNeighborNora":
+			if Mail.done("hush"):return "Someone left a stamp in the little bowl. I think I’ve been paid."
+			if not Mail.done("rattle"):return "I heard three knocks before breakfast. Patty’s looking for help. Press H and look under Island stories for Three knocks."
+			if not Mail.done("postbag"):return "I sewed that seat myself. Forty-eight years and nobody thought to look in the lining."
+		"TideglassPierSailor":
+			if GameState.get_flag("ferry_bell_found",false) and not QuestManager.is_quest_completed("side_last_ferry"):return ""
+			if Mail.done("hush"):return "First boat out carried three hatchlings. Each one tried to pay with the same stamp."
+			if Mail.done("postbag"):
+				if Mail.done("treaty"):return "Pearl has the second key. Open Three knocks here and take A quiet crossing. Leave the siren off."
+				return "Two locks on that nursery. You’ll need the second key from the Open Court on the Lost Continent."
+			if Mail.done("rattle"):
+				if GameState.get_cleared_trials_count()<5:return "Five emblems for the night post. I’d lend you mine, but they’re sewn to my good trousers."
+				return "Nell’s been waiting for the mail. Press H and open Island stories. The night post is under Three knocks."
+	return ""
+
+
 func resolve_active_dialogue() -> Dictionary:
 	# 1. Reflective Era / Caldera / Accord Lore Keepers (Whitecap Village, Pteros Peak, Camp Cretacea)
 	if reaction_persona == "lore_keeper" and not lore_myth_id.strip_edges().is_empty():
@@ -322,12 +344,15 @@ func resolve_active_dialogue() -> Dictionary:
 	if GameState != null and NEIGHBOR_STORIES.has(str(name)):
 		var partner := _get_active_follower_info()
 		if not partner.get("is_fused", false) and not partner.get("is_triple_fused", false):
+			var stories:=PackedStringArray([_neighbor_story()])
+			var mail:=_night_mail()
+			if mail:stories.append(mail)
 			return {
 				"source": "reactive:%s:%s" % [reactive_mode, npc_id],
 				"dialogue_id": get_effective_dialogue_id(), "speaker": npc_name,
 				"role_hint": get_resolved_archetype_id(), "stage": "reactive",
 				"triggers_battle": false, "battle_id": "",
-				"lines": PackedStringArray([_neighbor_story()]),
+				"lines": stories,
 				"act": GameState.get_current_story_act(),
 			}
 

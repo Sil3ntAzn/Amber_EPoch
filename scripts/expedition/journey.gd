@@ -11,6 +11,7 @@ const WILD = {
 }
 const PROJECTS = ["Lily pond","Fern garden","Den","Fossil lab","Trophy gallery","Guest cottage"]
 const ROSTERS = {
+	"postbag2":[43,["pteravolt","nautilore","cycadwing"]],
 	"knit2":[52,["cryodon","sapshell","pteravolt","weavile"]],
 	"stampede2":[73,["velorix","aggron","voltraptor","ashenmaw"]],
 	"back2":[77,["volcarona","aerodactyl","monsoodon","haxorus","ankylosteel"]],
@@ -44,6 +45,10 @@ static func champion() -> bool:
 static func lock(id:String, origin:String) -> String:
 	var s = SITES[id]
 	if GameState.party.is_empty(): return "Choose a starter first."
+	if id=="postbag" and not done("rattle"): return "Follow The empty car from Basalt Haven first."
+	if id=="hush":
+		if not done("postbag"): return "Deliver the night post at Port Nautilus first."
+		if not done("treaty"): return "Earn the second key in the Lost Continent’s Open Court."
 	if s[2] == 9:
 		if not champion(): return "Win the League first."
 	elif GameState.get_cleared_trials_count() < s[2]:
@@ -64,11 +69,24 @@ static func name(who:String) -> String:
 static func goal(id:String) -> String:
 	if id=="ranch":return "Visit your partners or work on the pasture."
 	if done(id):
+		if id=="rattle": return "Next, visit Port Nautilus for The night post."
+		if id=="postbag": return "Take the second key to A quiet crossing."
+		if id=="hush": return "The nursery is open. The lamp stays dark."
 		if id=="back": return "The gardens are growing again." if value("consent")==1 else "The city's vault is sealed."
 		if id=="treaty": return "Second key earned. Visit the ranch gallery."
 		return "Complete. Revisit the site and talk to its residents."
 	var row = SITES[id][5][step(id)]
 	return "%d / 5   Find %s." % [step(id)+1,name(row[1])]
+
+static func signal_note(id: String, index: int) -> String:
+	if id=="hush" and index==1:
+		if int(value("consent"))==1:
+			return "The dockhands used the plans you shared to build a silent switch. You turn off the nursery alarm. A shell stirs."
+		return "Pearl lifts the sealed vial from the city vault. Its glow works the lock without a siren. A shell stirs."
+	if id=="rattle" and index==4 and GameState.get_cleared_trials_count()>=5:
+		return "That call asks a parent to wait. Take the letter to Port Nautilus. Patty works the night post."
+	return SITES[id][5][index][2]
+
 
 static func advance(id:String, expected:int) -> String:
 	if id=="ranch" or done(id) or step(id)!=expected: return ""
@@ -86,8 +104,11 @@ static func advance(id:String, expected:int) -> String:
 		if id=="prints": put("guest",1)
 		if id=="treaty": put("second_team",team_card())
 		reward = "   +%d credits and one ranch upgrade." % prize
+		if id=="hush":
+			GameState.add_relic_shards(5,false)
+			reward += "  +5 Relic Shards."
 	GameState.save_game()
-	return str(row[2])+reward
+	return signal_note(id,expected)+reward
 
 static func team_card() -> Array:
 	var result = []
@@ -172,7 +193,7 @@ static func duel(id:String) -> Dictionary:
 	if not ROSTERS.has(key):return {}
 	var spec = ROSTERS[key]
 	var row = SITES[id][5][step(id)]
-	return trainer(key,row[1],spec[1],spec[0],SITES[id][3],["I was saving a chair for you.","You got me. Leave the beacon on.","Who decides which lives get saved?","You know which foot now.","I had you for a second there.","You've earned a key."][ROSTERS.keys().find(key)])
+	return trainer(key,row[1],spec[1],spec[0],SITES[id][3],["I’ll handle the rope. You take the letters.","I was saving a chair for you.","You got me. Leave the beacon on.","Who decides which lives get saved?","You know which foot now.","I had you for a second there.","You've earned a key."][ROSTERS.keys().find(key)])
 
 static func defence() -> Dictionary:
 	if not done("hall") or not champion():return {}
@@ -222,10 +243,17 @@ static func set_tag() -> String:
 	put("companion",not bool(value("companion")),true)
 	return GameState.get_rival_name()+(" will join your next survey." if value("companion") else " is back in training.")
 
+static func signal_hint() -> String:
+	for id in Atlas.SIGNAL:
+		if not done(id):
+			return SITES[id][0]+"  /  "+Trails.town(SITES[id][1])+". "+(lock(id,SITES[id][1]) if lock(id,SITES[id][1]) else goal(id))
+	return "The night mail is home. Visit Nell and the hatchlings again at Port Nautilus."
+
+
 static func menu(p:String,town:String) -> Array:
 	var rows=[]
 	if p=="voyages":
-		return [["crossings","River crossings","Walk the old supply routes. Listen for signals from the first Grid."],["districts","Town projects","Take local jobs to change the town and earn ranch upgrades."],["afterhours","Strange places","Seven optional stories heard on the Mover."],["pasture","Your ranch",lock("ranch",town) if lock("ranch",town) else "Wander the pasture. Press B to build or browse storage groups."],["outing","First Footprints",lock("prints",town) if lock("prints",town) else goal("prints")],["crossing","Lost Continent","Six chapters. Sail from Port Nautilus after the League. Later chapters open as you finish the previous one."],["court","Champion's desk","Complete Champion's terrace at Camp Cretacea to welcome challengers."],["invite","Travel with "+GameState.get_rival_name(),"Your rival joins you on local projects after the League."],["matches","Battle records","Review recent bouts and the sequence of attacks."]]
+		return [["postline","Three knocks",signal_hint()],["crossings","River crossings","Walk the old supply routes. Listen for signals from the first Grid."],["districts","Town projects","Take local jobs to change the town and earn ranch upgrades."],["afterhours","Strange places","Seven optional stories heard on the Mover."],["pasture","Your ranch",lock("ranch",town) if lock("ranch",town) else "Wander the pasture. Press B to build or browse storage groups."],["outing","First Footprints",lock("prints",town) if lock("prints",town) else goal("prints")],["crossing","Lost Continent","Six chapters. Sail from Port Nautilus after the League. Later chapters open as you finish the previous one."],["court","Champion's desk","Complete Champion's terrace at Camp Cretacea to welcome challengers."],["invite","Travel with "+GameState.get_rival_name(),"Your rival joins you on local projects after the League."],["matches","Battle records","Review recent bouts and the sequence of attacks."]]
 	if p=="court":
 		var guest=INVITES[int(value("wins"))%4]
 		var who=name(guest[0])
@@ -239,10 +267,11 @@ static func menu(p:String,town:String) -> Array:
 		if not rows:rows.append(["empty","No recordings","Finish a battle with a trainer to start a record."])
 		return rows
 	var group=Atlas.SPANS if p=="crossings" else Atlas.TOWNS if p=="districts" else (Atlas.ODD if p=="afterhours" else Atlas.MAINLAND)
+	if p=="postline":group=Atlas.SIGNAL
 	for id in group:
 		var condition=lock(id,town)
 		var label=("+ " if done(id) else ("> " if not condition else ""))+SITES[id][0]
 		var row=[id,label,Trails.town(SITES[id][1])+"\n"+(condition if condition else goal(id))]
-		if not condition and not done(id):rows.push_front(row)
+		if p!="postline" and not condition and not done(id):rows.push_front(row)
 		else:rows.append(row)
 	return rows

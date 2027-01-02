@@ -49,7 +49,7 @@ var layer: CanvasLayer
 
 
 const Shore = preload("res://scripts/expedition/journey.gd")
-const Book = ["voyages","crossings","districts","afterhours","court","crossing","matches"]
+const Book = ["voyages","crossings","districts","afterhours","court","crossing","matches","postline"]
 var book_cursor={}
 
 func _voyage(key:String):
@@ -304,7 +304,7 @@ func show_page(next: String, message := "") -> void:
 	match page:
 		"home":
 			rows = [["coach", "Jurassic Mover"], ["fly", "Fly"], ["dive", "Dive"], ["voyages","Island stories"], ["cup", "Mover Cup"], ["bike", "Paleo-Bike"], ["school", "Teach field moves"], ["trails", "Guardian trails"], ["journal", "Quest journal"], ["notes", "Field stories"], ["habitats", "Legendary habitats"], ["diary", "Travel diary"], ["expeditions", "Field surveys"]]
-		"voyages","crossings","districts","afterhours","court","crossing","matches":
+		"voyages","crossings","districts","afterhours","court","crossing","matches","postline":
 			rows=Shore.menu(page,origin)
 		"expeditions":
 			survey_groups = Surveys.catalog()
@@ -521,7 +521,7 @@ func details() -> String:
 			"coach": return _journey()
 			"fly": return "Travel from the field with a partner that knows Fly. First discover the landing on foot."
 			"dive": return "Dive at Port Nautilus with a Water partner. Look for the old ferry bell and return to the buoy."
-			"voyages": return "Town projects, strange places, the ranch, title defence and the Lost Continent. > marks a local trip."
+			"voyages": return "Three knocks starts in Basalt Haven. Browse local projects, the ranch and the Lost Continent. > marks a local trip."
 			"cup": return Cup.brief()
 			"bike": return "Help Master Cog at Wheelworks in Fernhollow. Ride outside and climb muddy ramps."
 			"school": return "Teach a partner Fly or Dive. Your four battle slots and field moves are shared."
@@ -940,7 +940,7 @@ func _draw() -> void:
 	if rows.is_empty():
 		_text(Vector2(27, 76), "See field notes" if page in ["cup", "pupils", "journal"] else "No departures", GOLD, 146)
 	draw_rect(Rect2(189, 54, 1, 142), Color("#375260"))
-	_text(Vector2(201, 66), ("NEXT STOP" if page == "home" else page.to_upper()) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>VISIBLE_ROWS else ""), MINT, 155)
+	_text(Vector2(201, 66), str({"home":"NEXT STOP","postline":"THREE KNOCKS","voyages":"ISLAND STORIES"}.get(page, page.to_upper())) + ("  %d/%d" % [index+1,rows.size()] if rows.size()>VISIBLE_ROWS else ""), MINT, 155)
 	draw_multiline_string(font, Vector2(201, 86), details(), HORIZONTAL_ALIGNMENT_LEFT, 154, 10, 8, PALE)
 	var action := "Walk" if page == "sightings" and trailhead == "nearby" else "Confirm"
 	if page == "diary":

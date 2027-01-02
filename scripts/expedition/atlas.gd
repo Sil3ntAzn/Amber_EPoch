@@ -3,7 +3,11 @@ extends RefCounted
 # A station names a person, object or encounter at one of the surveyed landings.
 # Link roads are explicit so the shoreline, traversal, markers and survey map agree.
 const SPANS = ["lock","swing","elder","archway"]
+const SIGNAL = ["rattle", "postbag", "hush"]
 const COURSES = {
+	"rattle":[[0,7],[-5,5],[-9,0],[-3,-6],[5,-3],[9,4],[0,7, 4,7, 9,4],[-5,5, -1,1, 5,-3]],
+	"postbag":[[-4,7],[-9,3],[-6,-5],[1,-7],[8,-4],[5,5],[-4,7, 0,4, 5,5],[1,-7, 2,-1, 0,4]],
+	"hush":[[0,7],[7,5],[9,-2],[2,-7],[-7,-5],[-6,3],[-6,3, 0,7],[2,-7, -1,-2, -6,3]],
 	"lock":[[0,7],[-1,6],[0,3.5],[0,0],[0,-4],[1,-7]],
 	"swing":[[-8,0],[-7,0],[-4,0],[0,0],[4,0],[7,0]],
 	"elder":[[0,3],[-1,2],[-2,-1.4],[0,0],[3,0],[7,0]],
@@ -23,6 +27,27 @@ const MAINLAND = ["strand","stampede","cistern","cradle","back","treaty"]
 const ODD = ["sunday","stock","orchard","complaint","hotel","knit","train"]
 const TOWNS = ["nursery","rail","garden","marsh","works","baths","reef","aurora","hall"]
 const SITES = {
+	"rattle":["The empty car","basalt_haven",0,"grove","rattle",[
+		["scout_b","Sky Courier Patty","At 5:17 the power cut out. My mail car came home empty. Then I found a tooth in the brake."],
+		["fossil","Milk tooth","Resin still clings to the root. Three dents in the brass beneath it. Deep, shallow, deep."],
+		["relay","Brake bell","Low, high, low. A little beak taps the same notes from the back of the car.","echo",[0,1,0]],
+		["~microrapt","Under the seat","A Microrapt pulled a sack of old letters out of the seat lining. One envelope reads ‘To whoever hears us, Saltwind.’"],
+		["professor","von Valencius","That call asks a parent to wait. Take the letter to Port Nautilus after five emblems. Try the night post."],
+	]],
+	"postbag":["The night post","tideglass_cove",5,"lagoon","postbag",[
+		["yara","Nell","You found the post! My dad wrote that letter. He was twelve. He turns sixty on Thursday."],
+		["crates","Returned mail","A tag on the sack says ‘Final run, 48 years ago.’ The children drew beaks where the stamps should go."],
+		["scout_b","Sky Courier Patty","We’ll miss the tide if you can’t clear the jetty in a storm. Show me how you handle a wet deck.","fight"],
+		["dial","Buoy transmitter","The old receiver spits out the rest of the letter. ‘We turned the lights off. Is it safe for the little ones now?’","dial",[0,2,3]],
+		["boat","The mail launch","An answer comes from beyond the reef. The nursery still calls for its keeper. Bring the second key from the Open Court."],
+	]],
+	"hush":["A quiet crossing","tideglass_cove",9,"marsh","hush",[
+		["scout_b","Pearl","Two keys, two keepers. I’ll hold the locks. Find out why they won’t cross."],
+		["relay","Nursery switch","The warning lamp goes out. Under the floor, small claws begin to move."],
+		["eggs","A clutch of shells","A beak taps the lid. You answer on the old brass bell. The last shell opens.","echo",[0,1,0]],
+		["rival","Rory","I stood watch all night. Tell the professor the alarm is fixed. Tell anybody I sang to them and you’re walking home."],
+		["yara","Nell","Dad took an hour to write his reply. Three words. ‘You’re safe now.’"],
+	]],
 	"lock":["The ammonite lock","fernhollow",0,"lagoon","lock",[
 		["professor","von Valencius","The first floodgate on the island. The shell cut into each post is a real tide record. The new gauges disagree."],
 		["trace","Bronze sill","The tallest wave is marked on the inside of the shell. The scanner has been reading its shadow."],

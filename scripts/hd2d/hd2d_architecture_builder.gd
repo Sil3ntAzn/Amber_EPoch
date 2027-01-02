@@ -2556,8 +2556,40 @@ static func update_animations(anim_registry: Dictionary, anim_t: float, delta: f
 
 
 ## Continue the side room out to the street. Keep the main door and its approach clear.
+static func _wind_wheel(root: Node3D, width: float) -> void:
+	var steel := _wood_mat(Color("315061"))
+	var copper := _wood_mat(Color("d48748"))
+	var sail := _mat(TEX_TIMBER_STUCCO,Color("f8e5bd"))
+	var lens := _emissive_mat(Color("89fbed"),1.18)
+	var hub := Vector3(-width*.205,4.61,.18)
+	_add_cyl(root,.128,.28,2.18,10,hub-Vector3.UP*1.08,steel)
+	for side in [-1,1]:
+		_add_box(root,Vector3(.095,1.75,.106),hub+Vector3(.31*side,-1.04,0),copper,true,Vector3(0,0,21*side))
+	for y in [.47,.68,1.24]:
+		_add_cyl(root,.221,.224,.085,10,hub-Vector3.UP*y,copper)
+	_add_cyl(root,.24,.24,.78,12,hub+Vector3(0,0,.22),steel,true,Vector3(90,0,0))
+	var wheel:=Node3D.new()
+	wheel.name="SaltwindTurbine"
+	wheel.position=hub+Vector3(0,0,.61)
+	root.add_child(wheel)
+	for i in 8:
+		var spoke:=Node3D.new()
+		wheel.add_child(spoke)
+		spoke.rotation.z=i*PI*.25
+		_add_box(spoke,Vector3(.08,1.17,.09),Vector3(0,.64,0),steel)
+		_add_box(spoke,Vector3(.34,.67,.065),Vector3(0,.86,.024),sail,true,Vector3(0,26,0))
+		_add_box(spoke,Vector3(.352,.108,.078),Vector3(0,1.103,.024),copper,true,Vector3(0,26,0))
+		_add_box(spoke,Vector3(.431,.044,.036),Vector3(.196,.47,0),copper,true,Vector3(0,0,-22.5))
+	_add_cyl(wheel,.26,.31,.234,16,Vector3(0,0,.054),copper,true,Vector3(90,0,0))
+	_add_cyl(wheel,.185,.211,.102,16,Vector3(0,0,.2),steel,true,Vector3(90,0,0))
+	_add_cyl(wheel,.096,.125,.066,12,Vector3(0,0,.264),lens,false,Vector3(90,0,0))
+	wheel.create_tween().set_loops().tween_property(wheel,"rotation:z",-TAU,8.8).as_relative()
+
+
 static func add_gallery_front(root: Node3D, b: OverworldBuilding, fw: float, fd: float) -> void:
 	const Gallery = preload("res://scripts/hd2d/window_gallery.gd")
+	if b.building_id=="sparkcrag_wind_wheel_generator":
+		_wind_wheel(root,fw)
 	if HALL_FRONTAGES.has(b.building_id):
 		_hall_front(root,b.building_id)
 		return
@@ -2652,8 +2684,21 @@ static func add_gallery_front(root: Node3D, b: OverworldBuilding, fw: float, fd:
 						_add_cyl(root,0.083,0.07,0.13,6,bloom+Vector3.UP*0.115,brass)
 			else:
 				_add_cyl(root,0.036,0.06,1.35,8,cap+Vector3.UP*0.68,trim)
-				for i in 5:
-					_add_box(root,Vector3(0.14,0.45-0.068*i,0.052),cap+Vector3(side*(0.08+0.13*i),1.08,0.07*sin(i)),roof if i!=1 else brass)
+				var cloth := PlaneMesh.new()
+				cloth.orientation=PlaneMesh.FACE_Z
+				cloth.size=Vector2(.77,.43)
+				cloth.center_offset=Vector3(.39,0,0)
+				cloth.subdivide_width=14
+				var flag := MeshInstance3D.new()
+				var fabric := ShaderMaterial.new()
+				fabric.shader=preload("res://shaders/saltwind_pennant.gdshader")
+				fabric.set_shader_parameter("dye",col)
+				fabric.set_shader_parameter("wind_phase",fmod(float(b.position.x+b.position.y)*.021,TAU))
+				flag.mesh=cloth
+				flag.material_override=fabric
+				flag.position=cap+Vector3.UP*1.08
+				flag.rotation.y=PI if side<0 else 0.
+				root.add_child(flag)
 
 
 const HALL_FRONTAGES = preload("res://scripts/hd2d/frontier_plan.gd").HALL_FRONTAGES

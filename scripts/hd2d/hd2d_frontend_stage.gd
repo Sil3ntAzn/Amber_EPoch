@@ -54,6 +54,7 @@ var _panorama_crater_glow: Sprite3D = null
 
 var _elapsed: float = 0.0
 var _cinematic_beat: int = 1
+var _cableway: Node3D
 var _menu_stage_active: bool = false
 var _menu_pan_weight: float = 0.0
 var _menu_pan_tween: Tween = null
@@ -79,6 +80,9 @@ func setup_stage(mode: String = "title") -> void:
 	else:
 		_build_cinematic_environment()
 		_build_volcanic_vista()
+		_cableway = preload("res://scripts/hd2d/saltwind_line.gd").new()
+		add_child(_cableway)
+		_cableway.visible = false
 		_build_monoliths_and_altar()
 		_build_legendary_centerpiece()
 		_build_gpu_embers()
@@ -103,6 +107,8 @@ func _exit_tree() -> void:
 
 func set_cinematic_beat(beat_idx: int) -> void:
 	_cinematic_beat = beat_idx
+	if _cableway:
+		_cableway.visible = beat_idx == 2
 	_cinematic_beat_elapsed = 0.0
 	_cinematic_override_progress = -1.0
 	if is_instance_valid(_starters_root):
@@ -1611,7 +1617,7 @@ func _process(delta: float) -> void:
 		return
 
 	var shake_vec := Vector3.ZERO
-	if _shake_amp > 0.01:
+	if _shake_amp > 0.01 and TrainerSettings.screen_shake_enabled:
 		_shake_amp = maxf(0.0, _shake_amp - delta * 0.72)
 		shake_vec = Vector3(randf_range(-_shake_amp, _shake_amp), randf_range(-_shake_amp, _shake_amp), 0.0)
 
@@ -1631,6 +1637,8 @@ func _apply_cinematic_camera(shake_vec: Vector3) -> void:
 		# Beat 2 (Kindle Isles · Worldhearth): Smooth elevated zero-blur parallax pan framing the jagged
 		# basalt cliff overlook, shimmering coastal inlet, twin waterfalls, pterosaurs & smoking Worldhearth caldera!
 		var raw_t2 := _cinematic_override_progress if _cinematic_override_progress >= 0.0 else clampf(_cinematic_beat_elapsed / 5.2, 0.0, 1.0)
+		if _cableway:
+			_cableway.pose(raw_t2)
 		var t2 := raw_t2 * raw_t2 * (3.0 - 2.0 * raw_t2)
 		camera.position = Vector3(lerpf(-1.35, 1.25, t2), lerpf(2.38, 2.16, t2), lerpf(9.25, 8.65, t2)) + shake_vec
 		camera.look_at(Vector3(lerpf(-0.55, 0.65, t2), lerpf(0.88, 0.72, t2), -8.5), Vector3.UP)

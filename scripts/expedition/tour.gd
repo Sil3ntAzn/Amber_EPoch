@@ -31,6 +31,9 @@ var closing=false
 var plans=[]
 var note=""
 var selected=0
+var echo_clock := 0.0
+var echo_played := 0
+var answer: Array[int] = []
 
 func visit(host:Node,id:String) -> Dictionary:
 	var layer=CanvasLayer.new()
@@ -75,6 +78,8 @@ func arrive(id:String):
 		land.focus=pos
 		land.following=pos+Vector2(-0.84,0)
 	var intro=Logbook.outing(id)
+	if id in Atlas.SIGNAL:
+		intro = Logbook.goal(id)+"   M opens the route map."
 	if id=="ranch":intro="E beside a partner to visit. B opens the building book. Change groups with A or D in the book."
 	if id in Atlas.MAINLAND and not destination:
 		intro="The wild partner near the landing can be challenged. Follow the gold arrow to continue the expedition."
@@ -109,9 +114,40 @@ func move(dt:float):
 			if land.can_walk(pos+axis):pos+=axis
 	return old!=pos
 
+func ring_bell(pitch: int) -> void:
+	var hit := AudioManager.play_sfx("sfx_hammer",0.,-7.)
+	if is_instance_valid(hit):
+		hit.pitch_scale = .76 if pitch==0 else 1.14
+
+
+func play_call() -> void:
+	answer.clear()
+	echo_played=0
+	echo_clock=0.
+	note="Listen and watch the brass keys."
+
+
+func answer_call(pitch: int) -> void:
+	if echo_clock < 1.65:return
+	ring_bell(pitch)
+	if pitch!=locks[answer.size()]:
+		play_call()
+		note="Listen again. Start with the low bell."
+		return
+	answer.append(pitch)
+	if answer.size()==locks.size():
+		complete()
+
+
 func _process(dt):
 	if not land or closing:return
 	elapsed+=dt
+	if mode=="echo":
+		echo_clock+=dt
+		if echo_played<locks.size() and echo_clock>=.32+echo_played*.42:
+			ring_bell(locks[echo_played])
+			echo_played+=1
+		if echo_clock>=1.65:note="Your turn. Repeat the three knocks."
 	warp=maxf(0,warp-dt)
 	var moving=mode=="walk" and move(dt)
 	var target=Logbook.step(chapter)+1 if chapter!="ranch" else 0
@@ -159,6 +195,9 @@ func _input(event):
 				Logbook.put("watch_"+chapter,int(Logbook.value("watch_"+chapter))+1)
 				var region=Logbook.AREAS[land.biome]
 				leave({"mode":"wild","source":"lost_continent","encounter":GameState.prepare_wild_encounter(s,lv),"enemy_species_id":s,"enemy_level":lv,"habitat_id":region,"arena_theme":region,"allow_catch":true})
+		"echo":
+			if confirm:play_call()
+			elif horizontal:answer_call(1 if horizontal>0 else 0)
 		"dial":
 			tooth=wrapi(tooth+horizontal,0,3)
 			puzzle=wrapi(puzzle-vertical,0,4)
@@ -275,7 +314,7 @@ func inspect():
 			if (chapter=="prints" and j==0) or (chapter=="treaty" and j==1):continue
 			if pos.distance_to(land.stops[j+1])<1.93:
 				var visit=Atlas.SITES[chapter][5][j]
-				say(visit[1],visit[2])
+				say(visit[1],Logbook.signal_note(chapter,j))
 				return
 		say("Field notes","Return to the last stop to cross over." if n>=0 and n<5 else Logbook.goal(chapter))
 		return
@@ -285,6 +324,10 @@ func inspect():
 	var row=Atlas.SITES[chapter][5][i]
 	var action=row[3] if row.size()>3 else ""
 	match action:
+		"echo":
+			locks=row[4].duplicate()
+			play_call()
+			mode="echo"
 		"dial":
 			locks=row[4].duplicate()
 			puzzle=0
@@ -309,6 +352,7 @@ func complete():
 	var i=Logbook.step(chapter)
 	var speaker=Atlas.SITES[chapter][5][i][1]
 	var words=Logbook.advance(chapter,i)
+	if chapter=="hush" and i==2:land.hatch()
 	if chapter=="prints" and i==2:remodel()
 	if land.crossing and i==2:land.crossing.power(true)
 	if i>=1:
@@ -333,13 +377,17 @@ func panel(r:Rect2):
 func draw_route():
 	panel(Rect2(69,22,246,196))
 	var center=Vector2(192,119)
+	var unit:=9.0
 	for link in land.segments:
-		draw_line(center+link[0]*9,center+link[1]*9,Color("495d71"),5,true)
+		for p in link:
+			unit=minf(unit,minf(68./maxf(absf(p.y),1.),106./maxf(absf(p.x),1.)))
+	for link in land.segments:
+		draw_line(center+link[0]*unit,center+link[1]*unit,Color("495d71"),5,true)
 	for i in 6:
-		var dot=center+land.stops[i]*9
+		var dot=center+land.stops[i]*unit
 		draw_circle(dot,6.4,GOLD if i==Logbook.step(chapter)+1 else Color("457279"))
 		label(dot+Vector2(-3,3),str(i),INK if i==Logbook.step(chapter)+1 else WHITE,8,9)
-	draw_circle(center+pos*9,3.6,MINT)
+	draw_circle(center+pos*unit,3.6,MINT)
 	label(Vector2(81,40),Atlas.SITES[chapter][0],GOLD,222,12)
 	label(Vector2(81,207),Logbook.goal(chapter),MINT,220)
 
@@ -399,6 +447,18 @@ func _draw():
 		elif chapter in Atlas.MAINLAND.slice(0,5) and not active:hint="E   Sail on at the last stop     M   Map     Esc   Home"
 		panel(Rect2(64,215,256,20))
 		label(Vector2(73,229),hint,WHITE,239)
+	elif mode=="echo":
+		panel(Rect2(51,81,282,124))
+		label(Vector2(66,101),note,GOLD,252,11)
+		for k in 3:
+			var x=131+k*61
+			var lit=k<echo_played
+			var ink=MINT if k<answer.size() else (GOLD if lit else Color("576782"))
+			var y=137 if not lit or locks[k]==0 else 122
+			draw_line(Vector2(x,150),Vector2(x,y),ink,2.)
+			draw_circle(Vector2(x,y),7.,ink)
+			if lit:label(Vector2(x-11,165),"LOW" if locks[k]==0 else "HIGH",ink,35)
+		label(Vector2(67,187),"A   Low       D   High       E   Replay       Esc   Back",WHITE,252,9)
 	elif mode=="dial":
 		panel(Rect2(49,55,286,128))
 		label(Vector2(62,73),note,GOLD,260,11)

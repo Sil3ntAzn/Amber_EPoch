@@ -87,11 +87,18 @@ func frontage(zone, house, bid, sc):
 			layers.append(layer)
 	var at = house.global_position / 16.0
 	var height = 4.8 if ("tower" in bid or "syndicate_hq" in bid or "arcade" in bid) else 2.1
+	if bid=="sparkcrag_wind_wheel_generator":height=2.88
 	var focus = Vector3(at.x,height,at.y-0.85)
 	cam.attributes = CameraAttributesPractical.new()
 	cam.global_position = focus + Vector3(2.45,6.1,10.1) * (1.57 if height>3 else 1.0)
 	cam.look_at(focus,Vector3.UP)
+	# Use the same sightline test as play, with the camera at this door.
+	var shown={}
+	if stage.has_method("update_street_cutaway"):
+		for building in stage._foreground_towers:shown[building]=building.visible
+		stage.update_street_cutaway(house.global_position,cam.global_position)
 	await take("Facades",bid,sc)
+	for building in shown:building.visible=shown[building]
 	for layer in layers:
 		if is_instance_valid(layer):layer.visible = true
 	cam.attributes = optics
@@ -156,6 +163,12 @@ func room(cat, id, sc, home = "", trial = ""):
 		return
 	await wait(28)
 	await take(cat, id, sc)
+	if args.has("galleries") and id in ["basalt_cottage_east","bellwick_loft","amberlink_med_bay","ashcradle_herb_apothecary"]:
+		TimeOfDayManager.set_world_time(22.5,true)
+		await wait(48)
+		await take("Night",id,sc)
+		TimeOfDayManager.set_world_time(11.5,true)
+		await wait(48)
 	if cat in ["Gyms","Homes","Shops","Sanctuaries","Chambers"]:
 		await overview(s, cat, id + "__plan", sc)
 	await dispose(s)
@@ -175,6 +188,16 @@ func capture():
 	TimeOfDayManager.is_paused = true
 	TimeOfDayManager.set_world_time(11.5, true)
 	WeatherManager.set_weather("clear", true)
+	if args.has("galleries"):
+		var fd=FileAccess.open("res://.godot/"+args[2].validate_filename()+"/doors.json",FileAccess.READ)
+		var doors=JSON.parse_string(fd.get_as_text())
+		for bid in preload("res://scripts/hd2d/window_gallery.gd").LOTS:
+			var row=doors.get(bid,["res://scenes/overworld/fernhollow.tscn","res://overworld/interiors/residence_workshop_interior.tscn"])
+			await room("Homes" if "residence_" in row[1] else "Shops",bid,row[1],row[0])
+		printout.close()
+		print("DONE GALLERIES ", visited.size())
+		get_tree().quit(1 if errors else 0)
+		return
 	if args.has("branches"):
 		for bid in ValenciusLabInterior.BRANCH_EXITS:
 			await room("Buildings", bid,"res://overworld/valencius_lab_interior.tscn",ValenciusLabInterior.BRANCH_EXITS[bid])
@@ -200,6 +223,8 @@ func capture():
 		return
 	for file in DirAccess.get_files_at("res://scenes/overworld"):
 		if not file.ends_with(".tscn") or file == "CanonLegendaryDomain.tscn":
+			continue
+		if args.has("sparkcrag") and file.get_basename()!="sparkcrag_city":
 			continue
 		if args.has("sample") and file.get_basename() not in SAMPLE:
 			continue

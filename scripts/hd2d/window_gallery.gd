@@ -96,7 +96,11 @@ var edge: PackedVector2Array
 var exhibit: Vector2
 var paint: Color
 
+var room_id: String
+var panes: Array[StandardMaterial3D] = []
+
 func _init(address: String, size: Vector2) -> void:
+	room_id = address
 	lot = LOTS[address]
 	side = signf(lot[0])
 	paint = Color(TINT[lot[3]])
@@ -169,11 +173,17 @@ func build_stage(stage: Node3D) -> void:
 	var brass := Env.make_interior_wood_mat(Color("#dfa961"))
 	var tech: bool = lot[3] == "relay"
 	var light := Color("#76ebfc") if tech else Color("#ffcf83")
-	var glow := Env.make_pixel_mat("res://assets/props/window_golden_pane.png", light.lightened(0.3),Vector3.ONE,0.6,false)
-	glow.emission_enabled = true
-	glow.emission_texture = glow.albedo_texture
-	glow.emission = light
-	glow.emission_energy_multiplier = 0.32
+	# The glazing wraps one panorama around the bay, even at splayed corners.
+	panes.clear()
+	if not TimeOfDayManager.phase_changed.is_connected(_tint_window):
+		TimeOfDayManager.phase_changed.connect(_tint_window)
+	var length:=0.
+	var cursor:=0.
+	for k in range(1,edge.size()):
+		var a:=edge[k-1]/32.
+		var b:=edge[k]/32.
+		if (b.x-a.x)*side>=0. and a.y<=0. and a.distance_to(b)>.74:
+			length+=a.distance_to(b)
 	var tex := "lab_center_stone_tile" if lot[3] in ["kiln","crown","relay"] else "house_soft_oak_floor"
 	var boards := Env.make_pixel_mat("res://assets/interiors/"+tex+".png",paint.lightened(0.69),Vector3.ONE,0.86,false)
 	boards.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -197,6 +207,8 @@ func build_stage(stage: Node3D) -> void:
 		panel.position = Vector3(mid.x,0,mid.y)
 		panel.rotation.y = -(b-a).angle()
 		root.add_child(panel)
+		Env.add_box(panel,Vector3(w+.035,.265,.20),Vector3(0,-.122,0),wood)
+		Env.add_box(panel,Vector3(w+.038,.046,.217),Vector3(0,-.196,0),trim)
 		var low := (b.x-a.x)*side < 0.0 or a.y > 0.0
 		var h := 0.42 if low else 3.16
 		Env.add_box(panel, Vector3(w+0.04,h,0.14),Vector3(0,h*0.5,0),wall)
@@ -208,9 +220,15 @@ func build_stage(stage: Node3D) -> void:
 		Env.add_box(panel,Vector3(0.13,h,0.21),Vector3(-w*0.5,h*0.5,0),wood)
 		if not low and w > 0.74:
 			var n := maxi(1,roundi(w/0.54))
-			for j in n:
-				var x := (j+0.5)*w/n-w*0.5
-				Env.add_box(panel,Vector3(w/n-0.065,1.46,0.04),Vector3(x,1.85,side*0.087),glow,false)
+			var start := cursor/length if side>0 else 1.-(cursor+w)/length
+			var view := _view_material(start,w/length)
+			cursor+=w
+			panes.append(view)
+			Env.add_quad_screen(panel,Vector2(w-.04,1.49),Vector3(0,1.85,side*.09),view,Vector3(0,180 if side<0 else 0,0))
+			for j in range(1,n):
+				Env.add_box(panel,Vector3(.041,1.54,.119),Vector3(w*j/n-w*.5,1.85,side*.103),wood)
+			Env.add_box(panel,Vector3(w+.025,.08,.32),Vector3(0,1.07,side*.115),wood)
+			Env.add_box(panel,Vector3(w,.018,.323),Vector3(0,1.08,side*.115),brass,false)
 			for y in [1.07,2.15,2.61]:
 				Env.add_box(panel,Vector3(w,0.067,0.11),Vector3(0,y,side*0.104),wood)
 			if lot[3] in ["garden","crown","beacon"]:
@@ -219,6 +237,74 @@ func build_stage(stage: Node3D) -> void:
 					stud.rotation.z = PI*0.25
 	var spot := Vector3(exhibit.x,0,exhibit.y)/32.0
 	Kit.make_hd2d_flat_rug(root,"rug_emerald_runner.png" if lot[3] in ["garden","sail","relay"] else "rug_tapestry_ornate.png",spot+Vector3(0,0.025,0.43),Vector2(1.30,1.82))
-	Kit.make_hd2d_prop_sprite(root,lot[4]+".png",spot,1.35,1.55,-10,false,Vector2(1.08,0.52))
+	match lot[4]:
+		"study_desk_oak": _trade_table(root,spot,wood,brass,trim)
+		"herb_wall_shelf": _herb_cabinet(root,spot,wood,brass,trim)
+		_: Kit.make_hd2d_prop_sprite(root,lot[4]+".png",spot,1.35,1.55,-10,false,Vector2(1.08,0.52))
 	Env.add_omni_glow(root,spot+Vector3(0,1.77,0),light,0.68,3.3)
 	Env.add_box(root,Vector3(0.1,0.025,(edge[-1].y-edge[0].y)/32.0),Vector3(side*seam,0.013,(edge[-1].y+edge[0].y)/64.0),brass,false)
+
+func _view_material(start:float,span:float) -> StandardMaterial3D:
+	var scene := "flower_paradise"
+	if lot[3]=="sail" or room_id.begins_with("tideglass"):scene="southern_island"
+	elif lot[3]=="relay":scene="ultra_megalopolis_poipole"
+	elif lot[3]=="garden":scene="forest_of_focus"
+	elif lot[3]=="kiln":scene="ultra_forest"
+	elif room_id.begins_with("frosthearth"):scene="wishmaker_hill"
+	var glass := StandardMaterial3D.new()
+	glass.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_texture=load("res://assets/tiles/legendary_domains/bg_"+scene+".png")
+	glass.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	glass.uv1_scale=Vector3(.81*span,.69,1)
+	glass.uv1_offset=Vector3((absi(room_id.hash())%17)*.01+start*.81,.061,0)
+	glass.albedo_color=_daylight(TimeOfDayManager.get_phase_for_hour(TimeOfDayManager.get_world_time_hours()))
+	return glass
+
+
+func _tint_window(phase:String) -> void:
+	for pane in panes:
+		pane.albedo_color=_daylight(phase)
+
+
+func _daylight(phase:String) -> Color:
+	return Color({"night":"5579b6","dusk":"fd9566","dawn":"f9b392"}.get(phase,"fff7ec"))
+
+
+func _trade_table(root:Node3D,p:Vector3,wood:Material,brass:Material,trim:Material) -> void:
+	Env.add_ground_shadow_decal(root,p,Vector2(1.54,.94))
+	for x in [-.54,.54]:
+		for z in [-.26,.26]:
+			Env.add_box(root,Vector3(.091,.71,.091),p+Vector3(x,.36,z),wood)
+			Env.add_box(root,Vector3(.11,.056,.11),p+Vector3(x,.09,z),brass)
+		Env.add_box(root,Vector3(.082,.075,.53),p+Vector3(x,.19,0),wood)
+	Env.add_box(root,Vector3(1.28,.14,.65),p+Vector3(0,.637,0),trim)
+	Env.add_box(root,Vector3(1.4,.08,.77),p+Vector3(0,.74,0),wood)
+	Env.add_box(root,Vector3(1.4,.014,.78),p+Vector3(0,.735,0),brass)
+	if room_id=="bellwick_loft":
+		# A partially mended net. Leave an opening along the bottom for the hatchlings.
+		for i in [-1,1]:
+			Env.add_box(root,Vector3(.07,.95,.07),p+Vector3(.58*i,1.22,-.16),wood)
+		for i in 9:
+			Env.add_box(root,Vector3(.019,.62,.015),p+Vector3((i-4)*.128,1.29,-.16),brass)
+		for i in 6:
+			Env.add_box(root,Vector3(1.18,.022,.022),p+Vector3(0,1.61-i*.106,-.149),brass if i<2 else trim)
+	else:
+		# Chart easel rests on the work surface, with a rolled survey alongside.
+		var chart := Env.make_pixel_mat("res://assets/interiors/house_2f/map_kindle_isles.png",Color.WHITE)
+		var board := Env.add_box(root,Vector3(1.15,.74,.057),p+Vector3(0,1.114,-.097),wood)
+		board.rotation_degrees.x=-26
+		Env.add_quad_screen(board,Vector2(1.08,.67),Vector3(0,0,.034),chart)
+		Env.add_box(root,Vector3(.64,.08,.095),p+Vector3(-.19,.82,.25),brass)
+		Env.add_box(root,Vector3(.061,.087,.103),p+Vector3(-.17,.82,.25),trim)
+
+
+func _herb_cabinet(root:Node3D,p:Vector3,wood:Material,brass:Material,trim:Material) -> void:
+	Env.add_ground_shadow_decal(root,p,Vector2(1.54,.88))
+	Env.add_box(root,Vector3(1.29,.58,.56),p+Vector3(0,.29,0),wood)
+	Env.add_box(root,Vector3(1.40,.079,.64),p+Vector3(0,.61,0),brass)
+	for side_x in [-1,1]:
+		Env.add_box(root,Vector3(.565,.44,.05),p+Vector3(side_x*.31,.30,.289),trim)
+		Env.add_box(root,Vector3(.07,.072,.085),p+Vector3(side_x*.14,.35,.34),brass)
+		Env.add_box(root,Vector3(.068,.99,.08),p+Vector3(side_x*.604,1.135,-.124),wood)
+	Env.add_box(root,Vector3(1.27,.96,.078),p+Vector3(0,1.119,-.165),trim)
+	Kit.make_hd2d_prop_sprite(root,"herb_wall_shelf.png",p+Vector3(0,.633,-.066),1.27,1.,0)

@@ -3,7 +3,7 @@ extends Node
 const Tour=preload("res://scripts/expedition/tour.gd")
 const Kit=preload("res://ui/field_kit.gd")
 const Stories=Tour.Logbook
-const DIR="res://.godot/shore_views"
+var DIR="res://.godot/shore_views"
 var issues=0
 var snaps=0
 
@@ -23,7 +23,52 @@ func snap(t,label):
 	test(error==OK,label)
 	snaps+=1
 
+func press(t,key):
+	var e=InputEventKey.new()
+	e.keycode=key
+	e.pressed=true
+	t._input(e)
+
+
+func exercise(t,id,k):
+	t.mode="walk"
+	press(t,KEY_E)
+	if k==3 and id in ["rattle","hush"]:
+		test(t.mode=="echo",id+" bell")
+		press(t,KEY_A)
+		test(t.answer.is_empty(),"wait through call")
+		for i in 103:await RenderingServer.frame_post_draw
+		press(t,KEY_D)
+		test(t.answer.is_empty() and t.echo_played==0,"wrong note restarts")
+		press(t,KEY_E)
+		for i in 103:await RenderingServer.frame_post_draw
+		press(t,KEY_A)
+		get_viewport().get_texture().get_image().save_png(DIR+"/"+id+"_answer.png")
+		press(t,KEY_D)
+		press(t,KEY_A)
+		if id=="hush":
+			test(t.land.hatchlings.size()==3,"hatched")
+			for i in 91:await RenderingServer.frame_post_draw
+			await snap(t,"hush_chicks")
+	elif k==3 and id=="postbag":
+		test(t.mode=="fight","courier challenge")
+		var duel=Stories.duel(id)
+		test(not duel.is_empty() and duel.trainer_id=="far_postbag2","correct trainer")
+		GameState.mark_trainer_defeated(duel.trainer_id,false)
+		Stories.win(duel)
+	elif k==4 and id=="postbag":
+		test(t.mode=="dial","receiver")
+		for n in [0,2,1]:
+			for i in n:press(t,KEY_W)
+			press(t,KEY_E)
+	test(Stories.step(id)==k,id+" step "+str(k))
+	t.mode="walk"
+
+
 func run():
+	var args=OS.get_cmdline_user_args()
+	if args.size():DIR="res://.godot/"+args[0].validate_filename()
+
 	GameState.reset_for_new_game(false)
 	GameState.select_starter("cycylo",false)
 	GameState.party=[GameState.create_creature("cycylo",72)]
@@ -32,6 +77,7 @@ func run():
 	for i in 6:Stories.put("build"+str(i),1)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	for id in Stories.SITES:
+		if args.has("signal") and id not in Stories.Atlas.SIGNAL:continue
 		print("CHECK ",id)
 		var t=Tour.new()
 		t.visit(self,id)
@@ -46,10 +92,11 @@ func run():
 			t.land.focus=t.pos
 			t.land.following=t.pos+Vector2(-0.86,0)
 			await snap(t,id+"_"+str(k))
+			if id in Stories.Atlas.SIGNAL:await exercise(t,id,k)
 			if k==3 and t.land.crossing:
 				for j in 30:await RenderingServer.frame_post_draw
 				await snap(t,id+"_flow")
-		if id in ["strand","ranch","works","aurora"]:
+		if id in ["strand","ranch","works","aurora","rattle","hush","postbag"]:
 			get_viewport().get_texture().get_image().save_png(DIR+"/"+id+"_hud.png")
 			t.mode="map"
 			for i in 3:await RenderingServer.frame_post_draw

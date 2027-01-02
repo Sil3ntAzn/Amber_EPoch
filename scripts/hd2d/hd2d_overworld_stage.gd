@@ -1276,6 +1276,51 @@ func _mount_survey_beacon(at: Vector3) -> void:
 	GameState.story_flag_changed.connect(signal_coil.on_survey.bind(affected))
 
 
+# Sample the threshold and all four corners. A house on a raised walk needs
+# a continuous sill, while waterfront pilings have to reach below the tide.
+func _foundation(b:OverworldBuilding, center:Vector3) -> float:
+	var size:=Vector2(clampf(b.footprint_size.x*PX_TO_M,4.,8.2),clampf(b.footprint_size.y*PX_TO_M,2.8,5.2))
+	if b.building_preset=="med_bay":size=Vector2(5.65,4.16)
+	var top:=_get_ground_surface_y(b.position)
+	var wet:=false
+	for sx in [-1.,0.,1.]:
+		for sz in [-1.,0.,1.]:
+			var v:=Vector2(center.x,center.z)+size*Vector2(sx,sz)*.48
+			top=maxf(top,_get_ground_surface_y(v/PX_TO_M))
+			if zone_ref.ground_layer and zone_ref.ground_layer.get_cell_atlas_coords(Vector2i(v.floor()))==OverworldZone2D.ATLAS_TILE_WATER:
+				wet=true
+	if not wet and top<.03:return 0.
+	var base:=Node3D.new()
+	base.name="Sill_"+b.building_id
+	base.position=center
+	add_child(base)
+	var wood:=HD2DEnvironment.make_interior_wood_mat(Color("64432e"),Vector3(2.,1.,1.))
+	var stone:=HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png",Color("998976"))
+	var deep:=.21 if wet else top+.07
+	HD2DEnvironment.add_box(base,Vector3(size.x+.04,deep,size.y+.04),Vector3.UP*(top-deep*.5),wood if wet else stone)
+	if wet:
+		for side in [-1.,1.]:
+			for post in [-1.,0.,1.]:
+				var at:=Vector3((size.x-.38)*post*.5,top,(size.y-.19)*side*.5)
+				HD2DEnvironment.add_box(base,Vector3(.24,1.52,.24),at-Vector3.UP*.78,wood)
+				HD2DEnvironment.add_box(base,Vector3(.29,.092,.29),at-Vector3.UP*.23,stone)
+	if top>.15:
+		HD2DEnvironment.add_box(base,Vector3(1.65,.16,.34),Vector3(0,top-.095,size.y*.5+.12),wood)
+	return top
+
+
+func update_street_cutaway(at:Vector2,eye:Vector3) -> void:
+	for tower in _foreground_towers:
+		var footprint:Rect2=_foreground_towers[tower]
+		var margin:=34. if tower.visible else 41.
+		var depth:=eye.z/PX_TO_M-at.y
+		var t:=clampf((footprint.get_center().y-at.y)/maxf(1.,depth),0.,1.)
+		var x:=lerpf(at.x,eye.x/PX_TO_M,t)
+		var behind:=at.y<footprint.position.y+6. and eye.z/PX_TO_M>footprint.position.y
+		var aligned:=absf(x-footprint.get_center().x)<footprint.size.x*.5+margin
+		tower.visible=not (behind and aligned)
+
+
 func _build_buildings_and_world_props() -> void:
 	medbay_exteriors.clear()
 	lab_exteriors.clear()
@@ -1291,6 +1336,7 @@ func _build_buildings_and_world_props() -> void:
 				_building_shelter_pts_2d.append(b.position + Vector2(0.0, 14.0))
 				# 1:1 Alignment: 3D building base centered directly on OverworldBuilding's solid 2D FootprintCollision!
 				var bpos := _map_2d(b.position + Vector2(0.0, -b.footprint_size.y * 0.5))
+				bpos.y = _foundation(b,bpos)
 				if b.building_id == "epoch_citadel_grand_hub":
 					var hall := preload("res://scripts/hd2d/citadel_art.gd").exterior(bpos)
 					add_child(hall)
@@ -5568,12 +5614,7 @@ func _sync_all_actors(delta: float) -> void:
 			camera.look_at(focus, Vector3.UP)
 			# A high-rise between the camera and the street can fill the
 			# entire view. Cut it away only when looking through its footprint.
-			for tower in _foreground_towers:
-				var footprint: Rect2 = _foreground_towers[tower]
-				var margin: float = 34.0 if tower.visible else 41.0
-				var behind := p.position.y < footprint.position.y + 6.0
-				var aligned := absf(p.position.x - footprint.get_center().x) < footprint.size.x * 0.5 + margin
-				tower.visible = not (behind and aligned)
+			update_street_cutaway(p.position,camera.global_position)
 
 	if is_instance_valid(zone_ref.follower) and is_instance_valid(follower_billboard):
 		_sync_follower_texture()
@@ -7411,6 +7452,10 @@ func _build_3d_town_notice_board(nb: TownNoticeBoard) -> Node3D:
 func _build_3d_animated_biome_prop(abp: AnimatedBiomeProp) -> Node3D:
 	## Mirrors AnimatedBiomeProp (wind-wheels, storm-glass glints, campfire embers, garden planters,
 	## fossil crates, Apricorn/ore barrels, market crates, swaying ferns & warm lantern halos) in 3D HD-2D!
+	# The generator's wheel is bolted to the roof in HD-2D. Its 2D marker
+	# would otherwise put a second rotor across the sign and front door.
+	if abp.name=="SparkcragWindWheelGen":
+		return null
 	var pos3 := _map_2d(abp.position)
 	pos3.y = _get_ground_surface_y(abp.position)
 	var root := Node3D.new()

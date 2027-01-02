@@ -58,7 +58,7 @@ static func clinic(id: String) -> Dictionary:
 	var span := float(row[8])
 	var bottom := float(row[3]) + 40.0
 	return {"shift":Vector2(row[0],row[1]), "tutor":Vector2(side*row[2],row[3]), "bench":Vector2(side*row[4],row[5]),"side":side,
-		"divider":Rect2(134-span if flip else -134,bottom,span,6), "display":Vector2(side*(span-119), bottom+1),
+		"divider":Rect2(134-span if flip else -134,bottom,span,6), "display":Vector2(side*(span-119), minf(bottom+11,69.0)),
 		"focus":str(row[6])+".png", "dye":Color(row[7])}
 
 

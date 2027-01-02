@@ -34,7 +34,16 @@ void fragment(){
 	float bank_mix=1.-smoothstep(-.5,-.1,height+.11*(breakup-.4));
 	float wear=dist+.25*(breakup-.44)+.08*sin(w.y*5.+w.x*3.);
 	float path=1.-smoothstep(.68,1.31,wear);
-	if(deck){path=1.-smoothstep(.79,.87,dist);}
+	if(deck){
+		// Worn bevel, a dark rim and broken grain along the boardwalk.
+		float rim=dist+.035*(breakup-.45);
+		float lip=smoothstep(.73,.76,rim)*(1.-smoothstep(.83,.85,rim));
+		path=1.-smoothstep(.88,.94,rim);
+		b*=.88+.21*mottled+.11*sin(p.x*12.+grain.r*12.+sin(p.y*.6));
+		b=mix(b,vec3(.50,.285,.104)*(.55+.66*breakup),lip*.65);
+		b*=1.-.37*smoothstep(.835,.88,rim);
+		a*=1.-.38*(1.-smoothstep(.87,1.07,rim));
+	}
 	if(flagstone){path=1.-smoothstep(.76,.94,dist);}
 	vec3 paint=mix(a,b,path);
 	vec3 wet=texture(bank,vec2(w.x+w.y,height*1.9)*.46).rgb;

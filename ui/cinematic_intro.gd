@@ -1,13 +1,8 @@
 class_name CinematicIntro
 extends Node2D
 
-## Skippable Pokémon Black 2 & White 2 HD-2D 3D Cold Open (14.0s timeline).
-## Beat 1 (0.0s–4.2s): The Ancient Spark — dark basalt (#0B0C10), drifting golden embers, pulsing Ammonite Fossil Seal.
-## Beat 2 (4.2s–9.4s): Kindle Isles Pan — live tilted HD-2D 3D sweep over Great Caldera, prehistoric canopy & Basalt Haven lanterns.
-## Beat 3 (9.4s–14.0s): Starters & Apex Anomaly Tease — rapid silhouette->sprite cuts (Kindlony, Finnyx, Cycylo)
-##                      followed by a towering Legendary silhouette with blazing amber eye-flare, camera shake,
-##                      and a white-amber flash slamming directly into TitleScreen.
-## Instant Skip: [E] / [Space] / [Enter] / click / joypad -> clean white-amber flash -> TitleScreen (zero stuck tweens / BGM overlap).
+## The blackout, the Saltwind crossing, and the answer under the caldera.
+## The timing is shared by playback and the preview captures.
 
 signal beat_started(beat_index: int)
 signal intro_skipped
@@ -237,7 +232,7 @@ func _ensure_scene_structure() -> void:
 		_vista_badge_label = Label.new()
 		_vista_badge_label.name = "VistaBadgeLabel"
 		_vista_badge.add_child(_vista_badge_label)
-	_vista_badge_label.text = "KINDLE ISLES · CALDERA"
+	_vista_badge_label.text = "KINDLE ISLES"
 	_vista_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_vista_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_vista_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -295,7 +290,7 @@ func _ensure_scene_structure() -> void:
 	_caption_label.position = Vector2(8.0, VIEW_H - 16.0)
 	_caption_label.size = Vector2(246.0, 14.0)
 	_caption_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_style_label(_caption_label, 6, COL_IVORY_TEXT, false)
+	_style_label(_caption_label, 9, COL_IVORY_TEXT, true)
 
 	# Crisp Skip Prompt reflecting [E] / [SPACE] / [ENTER]
 	_skip_hint = ui_root.get_node_or_null("SkipHintLabel") as Label
@@ -307,7 +302,7 @@ func _ensure_scene_structure() -> void:
 	_skip_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_skip_hint.position = Vector2(VIEW_W - 134.0, VIEW_H - 16.0)
 	_skip_hint.size = Vector2(126.0, 14.0)
-	_style_label(_skip_hint, 6, COL_AMBER_GOLD, true)
+	_style_label(_skip_hint, 8, COL_AMBER_GOLD, true)
 
 	# Fullscreen Fade / White-Amber Slam Flash Overlay
 	_flash_overlay = _ensure_color_rect(ui_root, "FlashOverlay", Color(COL_BASALT_DARK.r, COL_BASALT_DARK.g, COL_BASALT_DARK.b, 1.0))
@@ -422,6 +417,7 @@ func start_cinematic() -> void:
 	_ancient_spark_layer.visible = true
 	_ancient_spark_layer.modulate.a = 1.0
 	_ancient_spark_layer.seal_progress = 0.0
+	_ancient_spark_layer._t = 0.0
 	_vista_badge.visible = false
 	_vista_badge.modulate.a = 0.0
 	_diagonal_showcase.visible = false
@@ -429,7 +425,7 @@ func start_cinematic() -> void:
 	_apex_surge.surge_progress = 0.0
 	_set_apex_warning_visible(false)
 	_flash_overlay.color = Color(COL_BASALT_DARK.r, COL_BASALT_DARK.g, COL_BASALT_DARK.b, 1.0)
-	_caption_label.text = "BEFORE DAWN, THE GRID WENT DARK."
+	_caption_label.text = "At dawn, the Grid went quiet."
 
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.set_cinematic_beat(1)
@@ -446,12 +442,15 @@ func start_cinematic() -> void:
 	# === BEAT 2: Kindle Isles Pan (4.2s -> 9.4s) ===
 	_timeline_tween.tween_callback(_begin_beat_2)
 	_timeline_tween.tween_property(_vista_badge, "modulate:a", 1.0, 0.50).set_trans(Tween.TRANS_SINE)
-	_timeline_tween.tween_interval(2.35)
+	_timeline_tween.tween_interval(1.14)
+	for i in 3:
+		_timeline_tween.tween_callback(_knock.bind(i))
+		_timeline_tween.tween_interval(.42 if i<2 else .37)
 	_timeline_tween.tween_callback(func() -> void:
 		if is_instance_valid(_vista_badge_label):
-			_vista_badge_label.text = "BASALT HAVEN · HARBOR LIGHTS"
+			_vista_badge_label.text = "SALTWIND LINE"
 		if is_instance_valid(_caption_label):
-			_caption_label.text = "THREE KNOCKS CAME FROM INSIDE THE AMBER."
+			_caption_label.text = "The empty car lit up."
 	)
 	_timeline_tween.tween_interval(1.90)
 	_timeline_tween.tween_property(_vista_badge, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
@@ -471,7 +470,7 @@ func start_cinematic() -> void:
 	# Apex Anomaly Silhouette Reveal + Glowing Eye-Flare + Camera Shake (11.74s -> 13.52s)
 	_timeline_tween.tween_callback(_begin_beat_3_apex)
 	_timeline_tween.tween_property(_apex_surge, "surge_progress", 1.0, 1.78).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	_timeline_tween.parallel().tween_property(self, "_shake_trauma", 7.5, 1.78).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_timeline_tween.parallel().tween_property(self, "_shake_trauma", 2.5, 1.78).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 	# Climactic White-Amber Flash Slam directly into Title Screen (13.52s -> 14.00s)
 	_timeline_tween.tween_callback(func() -> void:
@@ -483,13 +482,19 @@ func start_cinematic() -> void:
 	_timeline_tween.tween_callback(_complete_to_title_screen)
 
 
+func _knock(i: int) -> void:
+	var hit := AudioManager.play_sfx("sfx_hammer", 0.0, -8.0)
+	if is_instance_valid(hit):
+		hit.pitch_scale = [.76, 1.14, .76][i]
+
+
 func _begin_beat_2() -> void:
 	_current_beat = 2
 	_ancient_spark_layer.visible = false
 	_vista_badge.visible = true
 	_vista_badge.modulate.a = 0.0
-	_vista_badge_label.text = "KINDLE ISLES · CALDERA"
-	_caption_label.text = "ACROSS THE ISLES, SOMEONE KNOCKED BACK."
+	_vista_badge_label.text = "KINDLE ISLES"
+	_caption_label.text = "Three knocks ran up the cable."
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.set_cinematic_beat(2)
 	beat_started.emit(2)
@@ -506,9 +511,9 @@ func _begin_beat_3_starters() -> void:
 
 
 const STARTER_FLAVOR_CAPTIONS: Dictionary = {
-	"kindlony": "ONE FROM THE ASH.",
-	"finnyx": "ONE FROM THE REEF.",
-	"cycylo": "ONE FROM THE FERNS.",
+	"kindlony": "Three partners stirred.",
+	"finnyx": "Three partners stirred.",
+	"cycylo": "Three partners stirred.",
 }
 
 
@@ -534,7 +539,7 @@ func _begin_beat_3_apex() -> void:
 	_apex_surge.surge_progress = 0.0
 	_apex_surge.set_apex_texture(_load_apex_legendary_tex())
 	_set_apex_warning_visible(true)
-	_caption_label.text = "THEN THE MOUNTAIN ANSWERED."
+	_caption_label.text = "Then the mountain answered."
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.trigger_legendary_roar(0.36)
 	if AudioManager != null:
@@ -559,11 +564,11 @@ func set_showcase_frame(beat_idx: int, sub_mode: String = "apex", progress: floa
 		_ancient_spark_layer.modulate.a = 1.0
 		_ancient_spark_layer.seal_progress = progress
 		_ancient_spark_layer.advance(0.65)
-		_caption_label.text = "BEFORE DAWN, THE GRID WENT DARK."
+		_caption_label.text = "At dawn, the Grid went quiet."
 	elif beat_idx == 2:
 		_vista_badge.modulate.a = 1.0
-		_vista_badge_label.text = "KINDLE ISLES · CALDERA"
-		_caption_label.text = "THREE KNOCKS CAME FROM INSIDE THE AMBER."
+		_vista_badge_label.text = "KINDLE ISLES"
+		_caption_label.text = "The empty car lit up."
 	else:
 		if is_starter_mode:
 			if sub_mode == "starter_finnyx":
@@ -577,7 +582,7 @@ func set_showcase_frame(beat_idx: int, sub_mode: String = "apex", progress: floa
 			_apex_surge.set_apex_texture(_load_apex_legendary_tex())
 			_apex_surge.surge_progress = progress
 			_apex_surge.advance(0.016)
-			_caption_label.text = "THEN THE MOUNTAIN ANSWERED."
+			_caption_label.text = "Then the mountain answered."
 
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.set_cinematic_showcase(beat_idx, progress)
@@ -814,14 +819,14 @@ class _AncientSparkLayer extends Control:
 		if _title_lbl == null:
 			_title_lbl = Label.new()
 			_title_lbl.name = "SparkCrestTitle"
-			_title_lbl.text = "THE ANCIENT SPARK"
+			_title_lbl.text = "BASALT HAVEN"
 			_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_title_lbl.position = Vector2(42.0, 169.0)
 			_title_lbl.size = Vector2(300.0, 16.0)
 			_title_lbl.z_index = 4
 			if bold_font != null:
 				_title_lbl.add_theme_font_override("font", bold_font)
-			_title_lbl.add_theme_font_size_override("font_size", 8)
+			_title_lbl.add_theme_font_size_override("font_size", 10)
 			_title_lbl.add_theme_color_override("font_color", COL_AMBER_BRIGHT)
 			_title_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.025, 0.05, 0.98))
 			_title_lbl.add_theme_constant_override("outline_size", 2)
@@ -833,14 +838,14 @@ class _AncientSparkLayer extends Control:
 		if _sub_lbl == null:
 			_sub_lbl = Label.new()
 			_sub_lbl.name = "SparkCrestSub"
-			_sub_lbl.text = "KINDLE ISLES · CHRONICLES OF AMBER"
+			_sub_lbl.text = "FOSSIL LAB    /    05:17"
 			_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_sub_lbl.position = Vector2(42.0, 183.0)
 			_sub_lbl.size = Vector2(300.0, 14.0)
 			_sub_lbl.z_index = 4
 			if body_font != null:
 				_sub_lbl.add_theme_font_override("font", body_font)
-			_sub_lbl.add_theme_font_size_override("font_size", 6)
+			_sub_lbl.add_theme_font_size_override("font_size", 8)
 			_sub_lbl.add_theme_color_override("font_color", Color("#D2C29E"))
 			_sub_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.96))
 			_sub_lbl.add_theme_constant_override("outline_size", 1)
@@ -887,6 +892,19 @@ class _AncientSparkLayer extends Control:
 		# 1. Deep Obsidian-Basalt Void (#090A0E)
 		draw_rect(Rect2(0.0, 0.0, VIEW_W, VIEW_H), Color("#090A0E"))
 
+		# Run a seismograph trace from the shell to both idle terminals.
+		for side in [-1, 1]:
+			var line := PackedVector2Array()
+			for i in 99:
+				var u := i - fposmod(_t*52.,145.) + 24.
+				var dy := sin(u*1.36)*exp(-absf(u)*.16)*13.
+				line.append(center+Vector2((80+i)*side,dy))
+			draw_polyline(line,Color("49cecf",.58*prog),1.)
+			for pin in 3:
+				var lamp := center + Vector2((148+pin*11)*side,20)
+				draw_circle(lamp,2.6,Color("423f41"))
+				if _t>1.23+pin*.42:
+					draw_circle(lamp,1.8,Color("ffcb63"))
 		# 2. Soft Feathered Volumetric Radial Golden Rays (zero hard polygon tips!)
 		var ray_count := 12
 		var vis_scale := clampf(prog * 1.6 + 0.2, 0.0, 1.0)
