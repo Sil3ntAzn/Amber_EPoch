@@ -37,7 +37,7 @@ const SITES = {
 	"postbag":["The night post","tideglass_cove",5,"lagoon","postbag",[
 		["yara","Nell","You found the post! My dad wrote that letter. He was twelve. He turns sixty on Thursday."],
 		["crates","Returned mail","A tag on the sack says ‘Final run, 48 years ago.’ The children drew beaks where the stamps should go."],
-		["scout_b","Sky Courier Patty","We’ll miss the tide if you can’t clear the jetty in a storm. Show me how you handle a wet deck.","fight"],
+		["scout_b","Sky Courier Patty","Pteravolt takes the first leg. When you see lightning, watch for the handoff. Think you can keep up in this rain?","fight"],
 		["dial","Buoy transmitter","The old receiver spits out the rest of the letter. ‘We turned the lights off. Is it safe for the little ones now?’","dial",[0,2,3]],
 		["boat","The mail launch","An answer comes from beyond the reef. The nursery still calls for its keeper. Bring the second key from the Open Court."],
 	]],

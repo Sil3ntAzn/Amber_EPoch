@@ -203,25 +203,29 @@ static func arena(root: Node3D, key: String) -> void:
 	var lamp := HD2DEnvironment.make_emissive_mat(col,0.85)
 	var apex := key == "champion"
 	_clock(root,key,Vector3(0,0.068,0),3.35 if apex else 2.64,true)
+	# The back edge is at -8.4 in singles, -10.2 in doubles. Keep solid
+	# silhouettes behind both. Only inlaid floor marks belong in the ring.
+	const BACK_RAIL := -10.85
 	for side: float in [-1.0,1.0]:
 		match key:
 			"kaelen":
-				root.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(side*3.9,0,-6.6),1.6,false))
+				root.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(side*3.9,0,BACK_RAIL),1.6,false))
 			"lyra":
 				for i in 4:
-					root.add_child(HD2DEnvironment.build_3d_fern_or_tree(Vector3(side*(2.0+1.4*i),0,-6.9+0.45*i),false,0.62+0.12*i))
+					root.add_child(HD2DEnvironment.build_3d_fern_or_tree(Vector3(side*(2.0+1.4*i),0,BACK_RAIL-0.45*i),false,0.62+0.12*i))
 			"vance":
 				for i in 5:
-					var post := Vector3(side*(2.52+0.64*i),0,-6.8+0.28*i)
-					HD2DEnvironment.add_box(root,Vector3(0.12,1.36+i*0.35,0.11),post+Vector3.UP*0.79,lamp,false)
+					var post := Vector3(side*(2.52+0.64*i),0,BACK_RAIL-0.28*i)
+					var height := 1.36+i*0.35
+					HD2DEnvironment.add_box(root,Vector3(0.12,height,0.11),post+Vector3.UP*(height*0.5),lamp,false)
 			"petra":
-				root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(side*3.92,0,-6.85),1.18,false))
+				root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(side*3.92,0,BACK_RAIL),1.18,false))
 			"champion":
-				root.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(side*6.45,0,-4.58),1.1,false))
+				root.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(side*7.1,0,BACK_RAIL),1.1,false))
 		for i in 4:
 			if not apex and i in [1,2]:
 				continue
-			var pos := Vector3(side*(2.44+i*1.44),0,-7.48+i*0.82)
+			var pos := Vector3(side*(2.44+i*1.06),0,BACK_RAIL-0.15*(3-i))
 			var h := 1.32 + 0.53*i if apex else 0.84 + 0.32*i
 			var gem := HD2DEnvironment.make_emissive_mat(League.SEATS[SEALS[i]].gem,0.68) if apex else lamp
 			_column(root,pos,h,0.32,stone,trim,gem)

@@ -463,7 +463,13 @@ func resolve_3stage_dialogue() -> Dictionary:
 	if GameState != null:
 		defeat_out = GameState.format_story_text(defeat_out)
 	var post_out: Array[String] = []
-	if use_custom_post:
+	const Cup = preload("res://scripts/quests/mover_cup.gd")
+	if trainer_id == "trainer_r1_kian" and Cup.stage() == Cup.STAGES.size():
+		post_out.append("I brought the last bit of Bea's trophy back to Route 1. Velorix buried it under the tree we practiced on.")
+		post_out.append("He checks for a bread tree every morning.")
+	elif trainer_id == "trainer_r1_kian" and Cup.stage() > 0:
+		post_out.append("Bea told me you made it past the mill. I've still got our first battle slip. See you at the end of the line!")
+	elif use_custom_post:
 		for l in defeated_lines:
 			post_out.append(GameState.format_story_text(str(l)) if GameState != null else str(l))
 	else:

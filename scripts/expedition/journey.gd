@@ -10,6 +10,13 @@ const WILD = {
 	"back":["cycadwing","nectaraptor","pteravolt"], "treaty":["archaoplume","cryodon","spinosurge"]
 }
 const PROJECTS = ["Lily pond","Fern garden","Den","Fossil lab","Trophy gallery","Guest cottage"]
+# A relay on the jetty. Let Volt Switch bring in the shell, without a healing
+# loop on the returning lead. The last flier can land through Stealth Rock.
+const NIGHT_POST_TEAM = {
+	"pteravolt": ["", ["thunder_shock", "aerial_ace", "air_slash", "volt_switch"]],
+	"nautilore": ["sitrus_berry", ["water_pulse", "rock_slide", "iron_defense", "power_gem"]],
+	"cycadwing": ["heavy_duty_boots", ["quick_attack", "air_slash", "bug_buzz", "tailwind"]],
+}
 const ROSTERS = {
 	"postbag2":[43,["pteravolt","nautilore","cycadwing"]],
 	"knit2":[52,["cryodon","sapshell","pteravolt","weavile"]],
@@ -180,6 +187,10 @@ static func trainer(key:String, who:String, roster:Array, lv:int, biome:String, 
 		var level = lv if key.begins_with("defence") else lv-mini(2,ace.size()-1-j)
 		var mon = GameState.create_creature(ace[j],level)
 		mon.held_item=held[j%held.size()]
+		if key == "postbag2":
+			var loadout: Array = NIGHT_POST_TEAM[ace[j]]
+			mon.held_item = loadout[0]
+			mon.moves.assign(loadout[1])
 		team.append(mon)
 	return {"mode":"trainer","trainer_id":"far_"+key,"trainer_name":who,"actor_name":actor_name,
 		"dialogue_encounter_id":("rival_open_court" if key=="treaty2" else "rival_title_defence") if actor_name=="Rory" else "","party_roster":team,

@@ -27,6 +27,7 @@ signal capture_impact_hit(strength: float)
 
 var _orb_id: String = "poke_ball"
 var _target_species_id: String = ""
+var _target_display_name: String = ""
 var _target_tex: Texture2D = null
 var _target_is_shiny: bool = false
 var _start_px: Vector2 = Vector2(72.0, 174.0)
@@ -88,10 +89,14 @@ func configure(
 	impact_pos: Vector2 = Vector2(262.0, 126.0),
 	is_shiny: bool = false,
 	p_fast_mode: bool = false,
-	is_critical_capture: bool = false
+	is_critical_capture: bool = false,
+	target_display_name: String = ""
 ) -> void:
 	_orb_id = PokeBallDatabase.normalize_ball_id(orb_id)
 	_target_species_id = species_id.strip_edges().to_lower()
+	_target_display_name = target_display_name.strip_edges()
+	if _target_display_name.is_empty():
+		_target_display_name = GameState.get_species_default_display_name({"species_id": _target_species_id})
 	_will_catch = will_catch
 	_is_critical_capture = is_critical_capture
 	_wobble_count = 1 if is_critical_capture else clampi(wobbles, 1, 3)
@@ -652,7 +657,7 @@ func _run_sequence() -> void:
 	if _showcase_frozen:
 		return
 	var ball_name := get_ball_display_name(_orb_id)
-	var sp_name := GameState.get_species_default_display_name({"species_id": _target_species_id})
+	var sp_name := _target_display_name
 	var trail_col: Color = _vfx_profile.get("trail", Color("#FF5648")) as Color
 	var rest_pos := Vector2(_impact_px.x, _impact_px.y + 18.0)
 	_shadow_ground_y = _start_px.y + 8.0

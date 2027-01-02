@@ -70,6 +70,7 @@ func _resolve_executive_spec() -> Dictionary:
 			"role": "director_kael",
 			"name": "CHIEF ENGINEER BRIGGS",
 			"trainer_id": "director_kael_climax",
+			"defeat": "There. You looked back for your partner. That's what I missed on the monitor.",
 			"intro": "I signed the order to keep the pumps running. You know what stopped me? A footprint on the monitor. A hatchling, walking back for its brother. I want to see what made you turn back.",
 			"post": "I sent the pump logs to the families in Kilnwick. All of them. Tomorrow I have to walk into that room and tell them what my signature meant.",
 		}
@@ -78,6 +79,7 @@ func _resolve_executive_spec() -> Dictionary:
 			"role": "director_kael",
 			"name": "CHIEF ENGINEER BRIGGS",
 			"trainer_id": "director_kael_climax",
+			"defeat": "My instruments picked up your partner turning before you called. How did it know?",
 			"intro": "You walked straight into Preservation Society Headquarters, challenger? Bold—as Regional Director of Galvona Spire under Dr. Florence March, I'll test your bond against my full Executive Command squad!",
 			"post": "The tower still hums with amber resonance... whether through March's Project K-Pg or your path, the Kindle Isles will endure.",
 		}
@@ -85,6 +87,7 @@ func _resolve_executive_spec() -> Dictionary:
 		return {
 			"role": "admin_voss",
 			"name": "ENGINEER WATTS",
+			"defeat": "The grid's still live. I owe the maintenance crew an apology.",
 			"trainer_id": "admin_voss_act2",
 			"intro": "Hmph. A trainer wandering onto our Executive Command Dais? Let my high-voltage Storm-Grid squad escort you back to the street!",
 			"post": "Tch... don't get cocky. Chief Engineer Briggs's operations across the caldera are already underway.",
@@ -92,6 +95,7 @@ func _resolve_executive_spec() -> Dictionary:
 	return {
 		"role": "admin_petra",
 		"name": "EXCAVATOR DOT",
+		"defeat": "You got past both guards and me. Hang on. I want to see the look on Watts's face.",
 		"trainer_id": "admin_petra_act1",
 		"intro": "Well, well—look who marched right through the front doors of Preservation Society HQ! Think you can take down my Excavation Division right here in Galvona Tower?",
 		"post": "Not bad for a rookie... remember this skyline. The Preservation Society isn't backing down.",
@@ -283,6 +287,9 @@ func build_hq_executive_battle_context() -> Dictionary:
 	# director keys events and unlocks off the trainer ID of each landmark.
 	bctx["trainer_id"] = "syndicate_hq_executive"
 	bctx["trainer_name"] = spec.name
+	bctx["trainer_intro_shown"] = true
+	bctx["in_battle_defeat_line"] = spec.defeat
+	bctx["post_battle_lines"] = [spec.post]
 	bctx["post_battle_awakening"] = []
 	bctx.erase("syndicate_step_from")
 	bctx.erase("syndicate_step_to")

@@ -15,6 +15,13 @@ func _ready() -> void:
 
 func _run() -> void:
 	GameState.reset_new_game()
+	var quick := func(ctx: Dictionary, first: bool) -> float:
+		return PokeBallDatabase.compute_ball_multiplier("quick_ball", "microrapt", 5, 0, ctx, first)
+	verify(quick.call({"battle_elapsed_sec": 15.0}, false) == 5.0, "Quick Ball lost the opening window")
+	verify(quick.call({"battle_elapsed_sec": 15.1}, true) == 1.0, "First throw extended the Quick Ball timer")
+	verify(quick.call({"battle_elapsed_sec": 40.0, "is_turn_based": true, "turn_based_turn": 1}, true) == 5.0, "Quick Ball timed out during turn selection")
+	verify(quick.call({"battle_elapsed_sec": 4.0, "is_turn_based": true, "turn_based_turn": 2}, true) == 1.0, "Quick Ball extended beyond turn one")
+	verify(quick.call({"battle_elapsed_sec": 40.0, "is_back_strike": true}, false) == 5.0, "Quick Ball lost the back strike bonus")
 	var descent := {"arena_theme": "volcanic_cavern", "zone_id": "worldhearth_descent", "trainer_id": "grunt_descent_perimeter"}
 	verify(FieldEffectManager.begin_battle_field(descent) == FieldEffectManager.FIELD_VOLCANIC, "Perimeter guard must not freeze the Caldera")
 	for legend in ["aetherwing", "rayquaza"]:
@@ -171,10 +178,35 @@ func _run() -> void:
 	GameState.party[0].status = "burn"
 	var briggs := await SyndicateStoryDirector.play_act3_caldera_phase1_kael(self, {"fast_mode": true, "line_hold_sec": 0.01})
 	verify(briggs.get("ok", false) and briggs.get("battle_context", {}).get("trainer_id") == "director_kael_climax", "Briggs handoff")
+	var core: Dictionary = briggs.get("battle_context", {})
+	verify(core.get("trainer_intro_shown", false) and not str(core.get("in_battle_defeat_line", "")).is_empty() and core.in_battle_defeat_line == core.defeat_quip, "Briggs summary lost his concession")
+	var guard_ctx := SyndicateStoryDirector.build_raid_grunt_battle_context("grunt_caldera_elite_b")
+	verify(guard_ctx.get("in_battle_defeat_line", "") == guard_ctx.defeat_quotes[0], "Core guard summary")
+	var pit := preload("res://scripts/world/pois/proving_pit_rental.gd").new()
+	var pool := pit.roll_draft_pool()
+	for i in pool.size():
+		var rental: Dictionary = pool[i]
+		verify(rental.moves == pit.RENTAL_CANDIDATE_POOL[i].moves, "Rental move order for " + rental.display_name)
+		for move in rental.moves:
+			verify(MoveDatabase.has_move(move) and GameState.move_training_level(move) <= rental.level, "Invalid rental move " + str(move))
+	pool[0].moves.clear()
+	verify(pit.roll_draft_pool()[0].moves.size() == 4, "Rental moves leaked into new draft")
+	pit.free()
 	verify(GameState.party[0].hp == GameState.party[0].max_hp and GameState.party[0].status == "", "Rory field kit failed")
 	verify(not SyndicateStoryDirector.is_playing(), "Caldera dialogue did not release controls")
 	lab.free()
 	route.free()
 	gate.free()
+	var ossuary := preload("res://scenes/pois/ObsidianOssuary.tscn").instantiate()
+	GameState.mark_species_caught("giratina")
+	verify(ossuary.trigger_static_phantom_encounter().get("reason") == "already_caught", "Censer restarted a captured encounter")
+	ossuary.free()
+	var observatory := preload("res://scenes/pois/WorldhearthObservatory.tscn").instantiate()
+	GameState.mark_species_caught("jirachi")
+	QuestManager.start_quest("side_worldhearth_observatory", false)
+	observatory.meteorite_shards_collected = 3
+	verify(observatory.trigger_cosmic_legendary_encounter(false, true).get("reason") == "already_caught", "Astrolabe restarted a captured encounter")
+	verify(QuestManager.is_quest_completed("side_worldhearth_observatory"), "Retained Jirachi blocked Starfall")
+	observatory.free()
 	print("Standard curve failures: ", failures)
 	get_tree().quit(int(failures > 0))

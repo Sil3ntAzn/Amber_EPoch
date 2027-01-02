@@ -125,6 +125,12 @@ func _run() -> void:
 		_check(room.find_child("WorkshopSpecialist",true,false).npc_id == profile.resident_id, "live host " + id)
 		await _photo("inside_" + id)
 		var resident := room.find_child("WorkshopSpecialist",true,false) as DynamicLoreNPC
+		if id == "archive":
+			room.player.position = Vector2(-24, -43)
+			room.player.set_facing(Vector2.LEFT)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			_check(room.player.get_detected_interactable() == resident, "Archive poster steals interaction with Joan")
 		var prior := int(QuestManager.get_quest_state(Train.JOB).stage)
 		var result := resident.interact(room.player)
 		_check(not result.is_empty() and int(QuestManager.get_quest_state(Train.JOB).stage) == prior + 1, "live talk " + id)

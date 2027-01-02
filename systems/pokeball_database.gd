@@ -463,7 +463,9 @@ static func compute_ball_multiplier(
 			if bool(battle_context.get("is_turn_based", false)):
 				var tb_turn := int(battle_context.get("turn_based_turn", 1))
 				return 5.0 if (tb_turn <= 1 or is_bs) else 1.0
-			return 5.0 if (is_first_throw or elapsed_sec <= 15.0 or is_bs) else 1.0
+			# Waiting to throw the first ball must not stop the arena clock.
+			var opening := elapsed_sec <= 15.0 if battle_context.has("battle_elapsed_sec") else is_first_throw
+			return 5.0 if (opening or is_bs) else 1.0
 		"dusk_ball":
 			var is_night: bool = (TimeOfDayManager != null and TimeOfDayManager.current_phase == "night") or bool(battle_context.get("is_night", false))
 			var zstr := (str(battle_context.get("habitat_id", "")) + " " + str(battle_context.get("zone_id", "")) + " " + str(GameState.current_zone_id if GameState != null else "")).to_lower()

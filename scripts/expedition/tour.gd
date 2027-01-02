@@ -199,12 +199,21 @@ func _input(event):
 			if confirm:play_call()
 			elif horizontal:answer_call(1 if horizontal>0 else 0)
 		"dial":
-			tooth=wrapi(tooth+horizontal,0,3)
+			if horizontal:
+				# A solved ring has no white pointer and cannot be turned.
+				for offset in range(1, locks.size()+1):
+					var candidate := wrapi(tooth + horizontal * offset, 0, locks.size())
+					if locks[candidate] >= 0:
+						tooth = candidate
+						break
+			if horizontal or vertical:
+				note="Match each ring to its arrow."
 			puzzle=wrapi(puzzle-vertical,0,4)
 			if confirm:
 				if puzzle!=locks[tooth]:
-					note="The light is red. Match the bright arrow."
+					note="Line the white tip up with the gold mark."
 				else:
+					note="Locked. Match the next ring."
 					locks[tooth]=-1
 					tooth=0
 					while tooth<3 and locks[tooth]<0:tooth+=1
@@ -474,7 +483,7 @@ func _draw():
 					var tip=center+Vector2.UP.rotated(puzzle*PI/2)*12
 					draw_line(center,tip,WHITE,2)
 					draw_circle(tip,2,WHITE)
-		label(Vector2(65,166),"W / S   Rotate white tip     E   Lock     Esc   Back",WHITE,255)
+		label(Vector2(61,166),"A/D   Ring     W/S   Turn     E   Lock     Esc   Back",WHITE,263,9)
 	elif mode=="choice":
 		panel(Rect2(28,120,328,105))
 		label(Vector2(43,141),"Who keeps the last sample?",GOLD,295,12)

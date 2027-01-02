@@ -753,7 +753,7 @@ func _apply_fog_state() -> void:
 		world_env.environment.fog_density = 0.008 if fog_cleared else 0.036
 		world_env.environment.ambient_light_energy = 0.96 if fog_cleared else 0.72
 	if is_instance_valid(_phantom_sprite):
-		_phantom_sprite.visible = fog_cleared
+		_phantom_sprite.visible = fog_cleared and not GameState.is_species_caught("giratina")
 	if is_instance_valid(_thief_sprite):
 		_thief_sprite.visible = not heirloom_found
 
@@ -786,6 +786,9 @@ func clear_ossuary_fog_and_unlock_phantom() -> Dictionary:
 
 
 func trigger_static_phantom_encounter(force_shiny: bool = false, do_scene_change: bool = false) -> Dictionary:
+	if GameState.is_species_caught("giratina"):
+		show_bronze_dialogue("OSSUARY CENSER", "[STILL WATER]", "The censer is cold. For the first time in years, the water reflects the right number of people.")
+		return { "ok": false, "reason": "already_caught" }
 	if not fog_cleared:
 		clear_ossuary_fog_and_unlock_phantom()
 	var mon := GameState.create_creature("giratina", 68)

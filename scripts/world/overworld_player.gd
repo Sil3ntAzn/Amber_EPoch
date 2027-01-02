@@ -1051,12 +1051,16 @@ func show_tether_beam(target_world_pos: Vector2, duration: float = 0.24) -> void
 func get_detected_interactable() -> Object:
 	if not is_inside_tree() or is_sitting or is_sleeping:
 		return null
+	var poster: Node2D = null
 	if is_instance_valid(_interact_ray):
 		_interact_ray.force_raycast_update()
 		if _interact_ray.is_colliding():
 			var hit := _interact_ray.get_collider()
 			if hit != null and is_instance_valid(hit) and hit.has_method("interact"):
-				return hit
+				if not hit.is_in_group("wall_posters"):
+					return hit
+				# A wide frame can catch the ray past a resident at the counter.
+				poster = hit as Node2D
 
 	# Proximity + facing-cone fallback across all registered interactables (Benches, Beds, Posters, Berry Trees, Props, NPCs)
 	if get_tree() == null:
@@ -1072,6 +1076,8 @@ func get_detected_interactable() -> Object:
 			continue
 		var to_obj := n2.global_position - global_position
 		var dist := to_obj.length()
+		if poster != null and (not n2 is DynamicLoreNPC or dist > 20.0 or dist >= global_position.distance_to(poster.global_position)):
+			continue
 		var is_follower := n2 is OverworldFollowerDinosaur
 		if is_follower:
 			var fol := n2 as OverworldFollowerDinosaur
@@ -1081,6 +1087,8 @@ func get_detected_interactable() -> Object:
 		if dist > max_r:
 			continue
 		var dot_val := to_obj.normalized().dot(fdir) if dist > 1.0 else 1.0
+		if poster != null and dot_val < 0.15:
+			continue
 		if is_follower:
 			# Require follower to be separated from player's tile and intentionally faced so spawn overlap never triggers a phantom [E] prompt!
 			if dist < 6.0 or dot_val < 0.55:
@@ -1095,7 +1103,7 @@ func get_detected_interactable() -> Object:
 		if score < best_score:
 			best_score = score
 			best_obj = n2
-	return best_obj
+	return best_obj if best_obj != null else poster
 
 
 func is_external_ui_blocking() -> bool:

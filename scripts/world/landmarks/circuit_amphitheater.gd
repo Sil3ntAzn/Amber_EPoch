@@ -189,7 +189,10 @@ func complete_champion_climax() -> Dictionary:
 		QuestManager.set_poi_flag("rimwatch_exhibition_recorded", true)
 		GameState.add_item("full_restore", 3)
 		if is_live_standalone_scene():
-			show_bronze_dialogue(GameState.get_rival_name().to_upper(), "[THREE FULL RESTORES]", "You heard them chant your name? I did. Save these for the Citadel. It’s north through Geyserwind Hall.")
+			var line := "You heard them chant your name? I did. Save these for the Citadel. It’s north through Geyserwind Hall."
+			if GameState.get_flag("champion_cleared", false):
+				line = "Kid in the red scarf gets a soda. You get three Full Restores. I get to hear about this all the way home, Champ."
+			show_bronze_dialogue(GameState.get_rival_name().to_upper(), "[THREE FULL RESTORES]", line)
 	var res := { "ok": true }
 	champion_crowned.emit(res)
 	_refresh_amphitheater_hint_bar()
@@ -211,7 +214,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		var live_sc := perform_scene_change or is_live_standalone_scene()
 		if QuestManager != null and bool(QuestManager.get_poi_flag("rimwatch_exhibition_recorded", false)):
-			show_bronze_dialogue("CIRCUIT AMPHITHEATER", "[EXHIBITION WINNER]", "Your name sits beside the first trainers who climbed the rim. The League challenge awaits in the Citadel, north of Geyserwind Hall.")
+			var inscription := "Your name sits beside the first trainers who climbed the rim."
+			if not GameState.get_flag("champion_cleared", false):
+				inscription += " The League challenge awaits in the Citadel, north of Geyserwind Hall."
+			show_bronze_dialogue("CIRCUIT AMPHITHEATER", "[EXHIBITION WINNER]", inscription)
 		elif cleared_councilors < COUNCIL_ROSTER.size():
 			start_council_bout(cleared_councilors, live_sc)
 		else:

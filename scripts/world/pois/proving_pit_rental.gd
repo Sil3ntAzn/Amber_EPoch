@@ -262,6 +262,9 @@ func roll_draft_pool(seed_offset: int = 0) -> Array[Dictionary]:
 		var mon := GameState.create_creature(sp_id, 50)
 		mon["display_name"] = str(tpl["display_name"])
 		mon["types"] = (tpl["types"] as Array).duplicate()
+		# Rentals are fixed builds. The base species' level-up moves can even
+		# omit the second type of a fusion, so keep the draft's slot order.
+		mon["moves"] = (tpl["moves"] as Array).duplicate()
 		mon["ability"] = str(tpl["ability"])
 		mon["held_item"] = str(tpl["held_item"])
 		mon["is_fused"] = bool(tpl.get("is_fused", false))
@@ -333,6 +336,9 @@ func confirm_draft_team(do_scene_change: bool = false) -> Dictionary:
 		"rental_streak": current_streak,
 		"trainer_id": "proving_pit_rental_r%d" % (current_streak + 1),
 		"trainer_name": "Rental Ace Renn",
+		"opening_line": "Three borrowed partners. Let's see how fast you learn their habits.",
+		"in_battle_defeat_line": "That last one kept looking at your bench. Want to offer it a spot?",
+		"post_battle_lines": ["You can take one of mine into the next round."],
 		"arena_theme": "triassic_stadium",
 		"battle_bgm": "battle_trainer",
 		"party_roster": last_opponent_team.duplicate(true),
@@ -474,9 +480,13 @@ func open_rental_draft_ui() -> CanvasLayer:
 		grid.add_child(card)
 		card_controls.append(card)
 
+		var details := VBoxContainer.new()
+		details.alignment = BoxContainer.ALIGNMENT_CENTER
+		details.add_theme_constant_override("separation", 2)
+		card.add_child(details)
 		var chb := HBoxContainer.new()
 		chb.add_theme_constant_override("separation", 4)
-		card.add_child(chb)
+		details.add_child(chb)
 
 		var bezel := PanelContainer.new()
 		bezel.custom_minimum_size = Vector2(30.0, 30.0)
@@ -545,6 +555,20 @@ func open_rental_draft_ui() -> CanvasLayer:
 		item_l.add_theme_constant_override("shadow_offset_x", 1)
 		item_l.add_theme_constant_override("shadow_offset_y", 1)
 		ivb.add_child(item_l)
+
+		var names := PackedStringArray()
+		for move_id in mon.get("moves", []):
+			var move := MoveDatabase.get_move(str(move_id))
+			names.append(move.display_name if move != null else str(move_id).capitalize())
+		for start in range(0, names.size(), 2):
+			var attacks := Label.new()
+			attacks.text = "  /  ".join(names.slice(start, start + 2))
+			attacks.clip_text = true
+			attacks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			attacks.add_theme_font_override("font", fnt)
+			attacks.add_theme_font_size_override("font_size", 5)
+			attacks.add_theme_color_override("font_color", Color("#F6F0E4"))
+			details.add_child(attacks)
 
 	# Bottom Action Bar: Post-Win Swap Info + Confirm Draft Button (zero overflow!)
 	var foot := HBoxContainer.new()

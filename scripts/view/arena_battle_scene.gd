@@ -398,6 +398,8 @@ var _terrain_glow_tween: Tween = null
 
 
 func _ready() -> void:
+	# The route alert belongs to an autoload and can outlive its map.
+	RoamingLegendaryManager.dismiss_overworld_cue()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	EpochMedalManager.dismiss_active_toast()
 	if HUDToastManager != null:
@@ -2489,7 +2491,12 @@ func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) 
 	if _can_stage_exchange():
 		_present_entry(pb_engine.get_targeted_enemy_fighter())
 	var tr_nm := str(_battle_context.get("trainer_name", "Trainer"))
-	_announce_switch("%s tactically withdrew & sent out %s!" % [tr_nm, enemy_battler.display_name])
+	if is_turn_based_mode():
+		_announce_switch("%s sent out %s!" % [tr_nm, enemy_battler.display_name])
+	else:
+		# The synchronised entry banner already names the incoming partner.
+		# Clear older callouts instead of adding a second, longer-lived name.
+		enqueue_battle_toast("")
 
 
 func _on_pb_sudden_death_started() -> void:
@@ -6860,11 +6867,13 @@ func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
 		var arch_hint := str(ctx.get("trainer_archetype", "")).strip_edges().to_lower()
 		var stage3 := DialogueDatabase.get_trainer_3stage_dialogue(tid, tname, arch_hint)
 		var defeat_ov := str(ctx.get("in_battle_defeat_line", "")).strip_edges()
+		# The landmark continues the Society story after the summary.
+		var story_return := bool(ctx.get("is_syndicate_grunt", false)) or bool(ctx.get("is_syndicate_boss", false))
 		var post_ov: Variant = ctx.get("post_battle_lines", [])
 		var post_arr: Array = []
 		if post_ov is Array and not (post_ov as Array).is_empty():
 			post_arr = (post_ov as Array).duplicate()
-		else:
+		elif not story_return:
 			for pl in (stage3.get("post_battle", PackedStringArray()) as PackedStringArray):
 				post_arr.append(str(pl))
 		var pre_arr_s3: Array = []
@@ -6880,7 +6889,7 @@ func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
 			"pre_battle": pre_arr_s3,
 			"in_battle_defeat": defeat_ov if not defeat_ov.is_empty() else str(stage3.get("in_battle_defeat", "")),
 			"post_battle_win": post_arr,
-			"post_battle_loss": ["Patch up at the Med-Bay and come back whenever you're ready for a rematch!"],
+			"post_battle_loss": [] if story_return else ["Patch up at the Med-Bay and come back whenever you're ready for a rematch!"],
 		}
 	if _battle_dialogue_entry.is_empty():
 		return
@@ -7621,7 +7630,8 @@ func _on_catch_orb_pressed() -> void:
 			impact_screen,
 			enemy_battler.is_shiny,
 			force_capture_sequence_ui and DisplayServer.get_name() == "headless",
-			is_crit_cap
+			is_crit_cap,
+			str(caught_mon.get("display_name", ""))
 		)
 		seq.creature_absorbed.connect(_set_wild_target_absorbed_hidden.bind(true))
 		seq.creature_escaped.connect(_set_wild_target_absorbed_hidden.bind(false))

@@ -85,7 +85,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Route 1 Disruption",
 		"category": "BOUNTY",
 		"description": "Catch or defeat a wild raptor on Route 1 (Cycad Trail).",
-		"hint": "HINT: A Microrapt has been guarding the berry trees. Search the tall grass on Route 1, east of Basalt Haven.",
+		"hint": "HINT: Leave Basalt Haven by the north gate. Look for Microrapt in the tall grass near the berry trees on Route 1.",
 		"progress_label": "Raptor Caught or Defeated",
 		"target": 1,
 		"reward_credits": 1400,

@@ -1060,6 +1060,12 @@ func collect_meteorite_shard(shard_idx: int) -> Dictionary:
 
 func trigger_cosmic_legendary_encounter(force_shiny: bool = false, instant_showcase: bool = false, do_scene_change: bool = false) -> Dictionary:
 	## Routes rooftop Cosmic Legendary reveal cleanly through LegendaryEncounterDirector!
+	if GameState.is_species_caught("jirachi"):
+		# A retained Dex can predate the shards on this journey.
+		if QuestManager != null and QuestManager.is_quest_active("side_worldhearth_observatory") and meteorite_shards_collected >= 3:
+			QuestManager.complete_quest("side_worldhearth_observatory", not instant_showcase)
+		show_bronze_dialogue("BRONZE ASTROLABE", "[A WISH KEPT]", "The three shards turn together. A tiny star follows your reflection across the brass.")
+		return { "ok": false, "reason": "already_caught" }
 	cosmic_unlocked = true
 	_refresh_shard_visuals()
 	var roll: Dictionary = cosmic_data.call("roll_encounter_shiny", null, force_shiny) as Dictionary

@@ -4252,6 +4252,7 @@ class _WallPosterFrame extends Area2D:
 			add_to_group("interactables")
 		if not poster_path.is_empty() and ResourceLoader.exists(poster_path):
 			_tex = ResourceLoader.load(poster_path) as Texture2D
+		add_to_group("wall_posters")
 		var col := CollisionShape2D.new()
 		var shape := RectangleShape2D.new()
 		shape.size = Vector2(36.0, 26.0)

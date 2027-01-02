@@ -126,6 +126,18 @@ func _on_party_changed() -> void:
 	_refresh_view()
 
 
+func _input(event: InputEvent) -> void:
+	# Handle arrows before Godot moves focus to another button in the panel.
+	if active_tab != 3 or not is_instance_valid(_move_pool_scroll) or not _move_pool_scroll.is_visible_in_tree():
+		return
+	if is_instance_valid(_active_gallery) or is_instance_valid(_relic_modal) or is_instance_valid(_rename_modal):
+		return
+	var direction := int(event.is_action_pressed("ui_down", true)) - int(event.is_action_pressed("ui_up", true))
+	if direction != 0:
+		get_viewport().set_input_as_handled()
+		_move_pool_scroll.scroll_vertical += direction * 16
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_active_gallery):
 		return
@@ -1949,7 +1961,7 @@ func _build_manage_moves_tab(mon: Dictionary) -> void:
 
 	_manage_feedback_lbl = Label.new()
 	_manage_feedback_lbl.name = "ManageMovesFeedbackLabel"
-	_manage_feedback_lbl.text = "Move swapping is locked during battle." if in_battle_locked else "Select an Active Slot (left), then EQUIP any Learned/TM move (right)."
+	_manage_feedback_lbl.text = "Move swapping is locked during battle." if in_battle_locked else "Select a slot, then EQUIP a move. Scroll with ↑/↓ or the wheel."
 	_style_label(_manage_feedback_lbl, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_BRIGHT if not in_battle_locked else Color("#E86A60"), false)
 	outer.add_child(_manage_feedback_lbl)
 
@@ -2067,6 +2079,11 @@ func _build_manage_moves_tab(mon: Dictionary) -> void:
 		eq_btn.disabled = in_battle_locked or is_eq
 		var cap_mid := p_mid
 		eq_btn.pressed.connect(func() -> void:
+			# A sliver of the next button may be visible at the viewport edge.
+			# Reveal the full move before accepting an equip action there.
+			if not scroll.get_global_rect().encloses(row_p.get_global_rect()):
+				scroll.ensure_control_visible(row_p)
+				return
 			swap_active_move(selected_manage_slot, cap_mid)
 		)
 		rh.add_child(eq_btn)

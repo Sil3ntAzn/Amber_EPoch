@@ -53,6 +53,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	dismiss_overworld_cue()
+
+
+func dismiss_overworld_cue() -> void:
 	if is_instance_valid(_cue_tween):
 		_cue_tween.kill()
 		_cue_tween = null
@@ -598,12 +602,7 @@ func trigger_overworld_cue(roamer_data: Dictionary, route_id: String, show_visua
 
 
 func _show_overworld_cue_overlay(cue_type: String, message: String, accent_col: Color) -> void:
-	if is_instance_valid(_cue_tween):
-		_cue_tween.kill()
-		_cue_tween = null
-	if is_instance_valid(_cue_layer):
-		_cue_layer.queue_free()
-		_cue_layer = null
+	dismiss_overworld_cue()
 
 	_cue_layer = CanvasLayer.new()
 	_cue_layer.name = "RoamerOverworldCueLayer"
