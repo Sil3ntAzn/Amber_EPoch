@@ -181,12 +181,17 @@ static func resolve_canonical_species_id(species_id: String) -> String:
 static func get_blueprint(species_id: String) -> Dictionary:
 	var all_bp := load_all_domain_blueprints()
 	var key := resolve_canonical_species_id(species_id)
-	if all_bp.has(key):
-		return (all_bp[key] as Dictionary).duplicate(true)
-	var raw := species_id.strip_edges().to_lower()
-	if all_bp.has(raw):
-		return (all_bp[raw] as Dictionary).duplicate(true)
-	return {}
+	if not all_bp.has(key):
+		key = species_id.strip_edges().to_lower()
+	if not all_bp.has(key):
+		return {}
+	var bp := (all_bp[key] as Dictionary).duplicate(true)
+	# Use the same name as the Field Kit and battle even for legacy fossil IDs.
+	if not bp.has("display_name") and GameState != null:
+		var label := str(GameState.get_species_data(key).get("display_name", ""))
+		if not label.is_empty():
+			bp.display_name = label
+	return bp
 
 
 func is_active_species_already_caught() -> bool:
@@ -256,7 +261,7 @@ func assemble_domain(species_id: String) -> Dictionary:
 		prop_kit.append(str(raw_p).strip_edges().to_lower())
 	palette = (active_blueprint.get("palette", {}) as Dictionary).duplicate(true)
 	entrance_vfx_id = str(active_blueprint.get("entrance_vfx", "void_swoop"))
-	cry_text = str(active_blueprint.get("cry_text", "%s roars across its ancient domain!" % active_species_id.capitalize()))
+	cry_text = str(active_blueprint.get("cry_text", "%s roars across its ancient domain!" % active_blueprint.get("display_name", active_species_id.capitalize())))
 	audio_config = (active_blueprint.get("audio", {}) as Dictionary).duplicate(true)
 	var pending_lvl := int(GameState.pending_legendary_level) if (GameState != null and "pending_legendary_level" in GameState and int(GameState.pending_legendary_level) > 0) else 75
 	boss_level = clampi(int(active_blueprint.get("boss_level", pending_lvl)), 50, 100)

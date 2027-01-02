@@ -75,7 +75,35 @@ func room(cat,id,sc,home="",trial=""):
  inspect(s,id)
  await dispose(s)
 
+func check_bellwick_portraits():
+ var strip=Image.create(288,96,false,Image.FORMAT_RGBA8)
+ var portraits=[]
+ for key in ["bellwick_archive","bellwick_shop","bellwick_loft"]:
+  var profile=BuildingInterior.RESIDENCE_PROFILES[key]
+  var npc=DynamicLoreNPC.new()
+  npc.npc_id=profile.resident_id
+  npc.npc_name=profile.resident_name
+  npc.character_role_hint=profile.character_role
+  npc.prop_style="npc"
+  var tex=npc._resolve_story_or_archetype_portrait(npc.npc_name)
+  npc.free()
+  if not tex:
+   issues+=1
+   print("FAIL no portrait for ",key)
+   continue
+  var frame=tex.get_image()
+  if frame.is_compressed():frame.decompress()
+  frame.convert(Image.FORMAT_RGBA8)
+  frame.resize(96,96,Image.INTERPOLATE_NEAREST)
+  if frame.get_data() in portraits:
+   issues+=1
+   print("FAIL shared portrait in Bellwick ",key)
+  strip.blit_rect(frame,Rect2i(0,0,96,96),Vector2i(portraits.size()*96,0))
+  portraits.append(frame.get_data())
+ strip.save_png("res://.godot/bellwick_portraits.png")
+
 func capture():
+ check_bellwick_portraits()
  board.fill(Color("928b7e"))
  GameState.reset_for_new_game(false)
  GameState.set_flag("starter_chosen",true,false)

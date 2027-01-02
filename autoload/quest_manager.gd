@@ -151,8 +151,8 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"summary": "Use the domed paleo-tech astrolabe to track an incoming meteoroid, collect 3 Meteorite Shards, and awaken the rooftop cosmic anomaly.",
 		"objectives": [
 			"Calibrate the Caldera Observatory Astrolabe to lock onto the meteoroid.",
-			"Use [A] at the astrolabe to collect the three falling shards.",
-			"Press [A] to align the three shards and call Jirachi.",
+			"Use [Q] at the astrolabe to collect the three falling shards.",
+			"Press [Q] to align the three shards and call Jirachi.",
 		],
 		"target_count": 3,
 		"reward_credits": 4500,

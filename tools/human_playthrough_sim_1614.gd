@@ -606,7 +606,7 @@ func _run_human_sim() -> void:
 	await _tick(4)
 	_dismiss_all_banners()
 
-	# Worldhearth Observatory: Real [A] Astrolabe -> 3 Shards -> Jirachi, [E] Pedestal -> [ESC] close, [R] Rift!
+	# Worldhearth Observatory: Real [Q] Astrolabe -> 3 Shards -> Jirachi, [E] Pedestal -> [ESC] close, [R] Rift!
 	var obs_ps := ResourceLoader.load("res://scenes/pois/WorldhearthObservatory.tscn") as PackedScene
 	var obs := obs_ps.instantiate() as WorldhearthObservatory
 	obs.perform_scene_change = false
@@ -614,18 +614,18 @@ func _run_human_sim() -> void:
 	obs.auto_trigger_fractured_sky = false
 	add_child(obs)
 	await _tick(6)
-	await _tap_key(KEY_A, 2, 5)
+	await _tap_key(KEY_Q, 2, 5)
 	if is_instance_valid(obs._dialogue_layer):
 		await _sleep_ms(160)
 		await _mouse_click_screen(Vector2(576.0, 620.0), MOUSE_BUTTON_LEFT)
 		await _tick(3)
 	for _s in range(3):
-		await _tap_key(KEY_A, 2, 4)
+		await _tap_key(KEY_Q, 2, 4)
 		if is_instance_valid(obs._dialogue_layer):
 			await _sleep_ms(160)
 			await _tap_key(KEY_SPACE, 2, 3)
 	_check(obs.meteoroid_locked and obs.meteorite_shards_collected >= 3 and obs.cosmic_unlocked,
-		"WorldhearthObservatory [A] drives Astrolabe -> 3 Shards -> Jirachi unlock live (shards=%d)" % obs.meteorite_shards_collected)
+		"WorldhearthObservatory [Q] drives Astrolabe -> 3 Shards -> Jirachi unlock live (shards=%d)" % obs.meteorite_shards_collected)
 	# Test [E] Meteorite Pedestal modal open & [ESC] close without exiting Observatory!
 	await _tap_key(KEY_E, 2, 5)
 	await _tap_key(KEY_ESCAPE, 2, 5)

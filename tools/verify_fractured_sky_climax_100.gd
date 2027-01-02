@@ -92,6 +92,14 @@ func _ready() -> void:
 		"Pre-climax ObservatorySkyRift active above WorldhearthObservatory"
 	)
 
+	obs.open_ultra_rift_picker()
+	_assert_ok(not is_instance_valid(obs._modal_layer), "Summit encounter cannot be bypassed")
+	# Return from the battle scene, where rewards have already been granted.
+	SideStoryManager.complete_guzzlord_summit_boss(false, false)
+	obs.refresh_fractured_sky_visuals()
+	await get_tree().process_frame
+	_assert_ok(obs.observatory_sky_rift.is_rift_active() and obs._skylight_rift_root.visible,
+		"Rift remains visible while the seal is pending")
 	# 4. Run full play_fractured_sky_climax_cutscene & capture peak sealing beam + clear-sky completion banner
 	var cap_state: Dictionary = { "beam": false }
 	var res := await obs.play_fractured_sky_climax_cutscene({
@@ -148,6 +156,28 @@ func _ready() -> void:
 	)
 
 	SideStoryManager.dismiss_side_story_banner()
+	obs.open_ultra_rift_picker()
+	await get_tree().process_frame
+	var choices := obs._modal_layer.find_child("Signals", true, false) if is_instance_valid(obs._modal_layer) else null
+	var available := ChronoRiftManager.get_all_ultra_beast_ids()
+	var all_present := is_instance_valid(choices) and choices.get_child_count() == available.size()+1
+	var venue := preload("res://scripts/hd2d/battle_venue.gd")
+	var art := preload("res://scripts/world/legendary_backdrops.gd")
+	var sites := {}
+	for id in available:
+		var battle := ChronoRiftManager.build_ultra_beast_battle_context(id, 70)
+		var site := venue.choose(battle, "geyserwind_hall")
+		var backdrop := str(art.for_species(id).get("file", ""))
+		if site[0] == "domain_" + id and not backdrop.is_empty() and ResourceLoader.exists(venue.Trail.ART + backdrop):
+			sites[backdrop] = true
+		all_present = all_present and choices.get_node_or_null(id) is Button
+	_assert_ok(sites.size() == 11, "All eleven targets have distinct, loadable battle backdrops")
+	_assert_ok(all_present and available.size() == 11, "All eleven post-story signals and Back are selectable")
+	if all_present:
+		(choices.get_node("kartana") as Button).pressed.emit()
+		_assert_ok(not is_instance_valid(obs._modal_layer) and obs._last_battle_context.get("enemy_species_id") == "kartana"
+			and obs._last_battle_context.get("field_effect_id") == FieldEffectManager.FIELD_GRASSY,
+			"Picker starts the requested encounter on the correct terrain")
 	obs.queue_free()
 	await get_tree().process_frame
 

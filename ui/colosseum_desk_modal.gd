@@ -16,6 +16,9 @@ var mode: String = "tower"
 var selected_format: String = "singles_1v1"
 var tower_manager: BattleTowerManager = null
 
+var _cup_paths: Label
+var _draft_btn: Button
+var _draft_index := 0
 var _lineup: Label
 var _status_lbl: Label = null
 var _fmt_btn: Button = null
@@ -96,7 +99,7 @@ func _build_ui() -> void:
 	hdr.add_child(hhb)
 
 	var title := Label.new()
-	title.text = "BATTLE TOWER · ENDLESS CHALLENGE" if mode == "tower" else "CATCH & EVOLVE TOURNAMENT DESK"
+	title.text = "BATTLE TOWER · ENDLESS CHALLENGE" if mode == "tower" else "COLOSSEUM TOURNAMENT DESK"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", tfnt)
 	title.add_theme_font_size_override("font_size", 7)
@@ -181,18 +184,27 @@ func _build_ui() -> void:
 
 		var desc := Label.new()
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.text = "CATCH & EVOLVE: Draft a Lv. 50 starter, claim one defeated rival's creature after each round, and trigger an instant evolution boost before the next bracket match!"
+		desc.text = "Return here after each win. Warden Cup uses your party at Lv. 50. Pick a starter for Catch & Evolve. It evolves after the first win. Each round adds a rival’s partner. Doubles open with a solo match."
 		desc.add_theme_font_override("font", fnt)
 		desc.add_theme_font_size_override("font_size", 5)
 		desc.add_theme_color_override("font_color", Color("#E6DCC2"))
 		_bracket_box.add_child(desc)
 
 		var seeds := Label.new()
-		seeds.text = "BRACKET SEEDS:  [YOU] vs Seed #2  |  Warden Monty vs Winnie  |  Briggs vs Agatha  |  Rory vs Ramona"
+		_cup_paths = seeds
 		seeds.add_theme_font_override("font", fnt)
 		seeds.add_theme_font_size_override("font_size", 5)
 		seeds.add_theme_color_override("font_color", Color("#63E2FF"))
 		_bracket_box.add_child(seeds)
+		_draft_index = maxi(0, BattleTowerManager.CUP_STARTERS.find(GameState.player_starter_id))
+		_draft_btn = Button.new()
+		MesozoicUIStyle.style_bronze_button(_draft_btn, fnt, 5, false)
+		_draft_btn.pressed.connect(func() -> void:
+			_draft_index = (_draft_index + 1) % BattleTowerManager.CUP_STARTERS.size()
+			_refresh_cups()
+		)
+		_bracket_box.add_child(_draft_btn)
+		_refresh_cups()
 
 	# Controls Row
 	var btn_row := HBoxContainer.new()
@@ -249,6 +261,10 @@ func _build_ui() -> void:
 		_close_btn.focus_neighbor_bottom = primary_btn.get_path()
 		for b in _action_btns:
 			b.focus_neighbor_top = _close_btn.get_path()
+		if is_instance_valid(_draft_btn):
+			_draft_btn.focus_neighbor_top = _close_btn.get_path()
+			_draft_btn.focus_neighbor_bottom = primary_btn.get_path()
+			primary_btn.focus_neighbor_top = _draft_btn.get_path()
 		primary_btn.call_deferred("grab_focus")
 	elif not _action_btns.is_empty():
 		_action_btns[0].call_deferred("grab_focus")
@@ -312,6 +328,17 @@ func _toggle_format() -> void:
 	if is_instance_valid(_fmt_btn):
 		_fmt_btn.text = "FORMAT: DOUBLES 2V2" if selected_format == "doubles_2v2" else "FORMAT: SINGLES 1V1"
 	_refresh_lineup()
+	_refresh_cups()
+
+
+func _refresh_cups() -> void:
+	if is_instance_valid(_cup_paths):
+		var state: Dictionary = GameState.cup_brackets.get(BattleTowerManager.cup_key(true, selected_format), {})
+		_draft_btn.visible = state.is_empty()
+		var species: String = BattleTowerManager.CUP_STARTERS[_draft_index]
+		_draft_btn.text = "CATCH & EVOLVE    /    %s    •    CHANGE STARTER  ▶" % species.to_upper()
+		_cup_paths.text = "Catch & Evolve    /    %s\nWarden Cup        /    %s" % [
+			BattleTowerManager.cup_status(true, selected_format), BattleTowerManager.cup_status(false, selected_format)]
 
 
 func _tower_indices() -> Array[int]:
@@ -354,21 +381,11 @@ func _on_start_tower() -> void:
 
 
 func _on_start_catch_and_evolve() -> void:
-	var res := tower_manager.start_catch_and_evolve_tournament(selected_format, false)
-	if not bool(res.get("ok", false)):
-		_set_status("Could not start Catch & Evolve Cup: %s" % str(res.get("reason", "unknown")))
-		return
-	var ctx := tower_manager.prepare_warden_tournament_round()
-	_dispatch_battle(ctx)
+	_dispatch_battle(tower_manager.enter_cup_round(true, selected_format, BattleTowerManager.CUP_STARTERS[_draft_index]))
 
 
 func _on_start_warden_cup() -> void:
-	var res := tower_manager.start_warden_tournament(false, selected_format, false)
-	if not bool(res.get("ok", false)):
-		_set_status("Could not start Warden Cup: %s" % str(res.get("reason", "unknown")))
-		return
-	var ctx := tower_manager.prepare_warden_tournament_round()
-	_dispatch_battle(ctx)
+	_dispatch_battle(tower_manager.enter_cup_round(false, selected_format))
 
 
 func _dispatch_battle(ctx: Dictionary) -> void:

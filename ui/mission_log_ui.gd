@@ -294,7 +294,7 @@ func _append_story_and_homage_chronicle_cards() -> void:
 		var fs_st := SideStoryManager.get_step("fractured_sky") if SideStoryManager != null else 0
 		var ea_st := SideStoryManager.get_step("echoes_of_the_accord") if SideStoryManager != null else 0
 		var ultra_ok := bool(GameState.get_flag("ultra_necrozma_defeated", false))
-		story_lines.append("• Fractured Sky (Observatory): %s   |   Accord & 154 Canon Domains (Ossuary): %s" % [
+		story_lines.append("• Fractured Sky (Observatory): %s   |   Accord (Bone Cathedral): %s" % [
 			"COMPLETE ✓" if fs_st >= 4 else "Stage %d/4" % fs_st,
 			"COMPLETE ✓" if ea_st >= 4 else "Stage %d/4" % ea_st,
 		])

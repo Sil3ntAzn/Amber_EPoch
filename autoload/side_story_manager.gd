@@ -579,8 +579,7 @@ func play_fractured_sky_climax(
 	var climax_pending := bool(GameState.side_story_meta.get("fractured_sky_climax_pending", false))
 	if int(GameState.side_story_progress.get(STORY_FRACTURED_SKY, 0)) >= 4 and not climax_pending and not bool(options.get("force", false)):
 		return { "ok": false, "reason": "already_completed", "step": 4 }
-	GameState.side_story_meta["fractured_sky_climax_pending"] = false
-
+	# Keep the skylight visible until the resonance beam reaches it.
 	var scene_host: Node = options.get("scene_node", null) as Node
 	if not is_instance_valid(scene_host) and is_instance_valid(player):
 		scene_host = player.get_parent()
@@ -665,6 +664,7 @@ func play_fractured_sky_climax(
 	if on_collapse_3d is Callable and (on_collapse_3d as Callable).is_valid():
 		(on_collapse_3d as Callable).call()
 
+	GameState.side_story_meta["fractured_sky_climax_pending"] = false
 	if is_instance_valid(sky_rift) and sky_rift.has_method("seal_sky_rift"):
 		await sky_rift.seal_sky_rift()
 
@@ -686,7 +686,8 @@ func play_fractured_sky_climax(
 
 	var beat3_lines: Array = [
 		{ "speaker": "RIVAL RORY", "text": "Huh. You can see the stars again. I forgot how many there were." },
-		{ "speaker": "PROF. VON VALENCIUS", "text": "The atmosphere is stable. Briggs's Grand Synchronizer damage is officially sealed—and your Ultra Beast data is priceless." },
+		{ "speaker": "PROF. VON VALENCIUS", "text": "The receiver held on to all eleven signals. Press [R] here to choose an Ultra Beast. The little crosses mark the ones you’ve caught." },
+		{ "speaker": "PROF. VON VALENCIUS", "text": "Wait. That gold streak isn’t a star. It ends at Megalo Tower. In Galvona, follow Necrozma under Legendary habitats in your Field Kit." },
 		{ "speaker": "RIVAL RORY", "text": "Basil saved you a spot in the Trophy Wing at Kindle Museum. Central Station, east tower. Try to look surprised." },
 	]
 	if SyndicateStoryDirector != null:
@@ -940,7 +941,7 @@ func play_echoes_of_the_accord_climax(
 	##          and pans back.
 	##   Beat 2 (Museum Plaque & Corrupted Rift Tease): Basil unveils the West Alcove Kindle
 	##          Museum plaque & reveals the newly exposed deeper Corrupted Rift tier!
-	##   Persistence: Sets echoes_of_the_accord = 4, awards +15 Relic Shards, unlocks Corrupted
+	##   Persistence: Sets echoes_of_the_accord = 4, awards the configured Relic Shards, unlocks Corrupted
 	##          Rift + Final Accord Lore Tablet, snapshots finishing party & completion playtime
 	##          into GameState.side_story_plaque_records["echoes_of_the_accord"], and displays
 	##          the carved-bronze "SIDE STORY COMPLETE — ECHOES OF THE ACCORD" banner!
@@ -1058,12 +1059,15 @@ func play_echoes_of_the_accord_climax(
 		await SyndicateStoryDirector._play_dialogue_lines(beat2_lines, hold, false, fast)
 
 	# --- PERSIST COMPLETION, TROPHY SNAPSHOT & CORRUPTED RIFT UNLOCK ---
+	var rewards: Dictionary = get_story_def(STORY_ECHOES_ACCORD).get("completion_rewards", {})
+	var shard_count := int(rewards.get("relic_shards", 20))
+	var subtitle := "+%d Relic Shards, Trophy Plaque & Corrupted Rift Unlocked" % shard_count
 	var old_step: int = get_step(STORY_ECHOES_ACCORD)
 	GameState.side_story_progress[STORY_ECHOES_ACCORD] = 4
 	GameState.side_story_meta["accord_lore_tablet_unlocked"] = true
 	GameState.side_story_meta["chrono_archway_stabilized"] = true
 	if not bool(GameState.side_story_meta.get("echoes_accord_rewards_granted", false)):
-		GameState.add_relic_shards(15, false)
+		GameState.add_relic_shards(shard_count, false)
 		GameState.side_story_meta["echoes_accord_rewards_granted"] = true
 
 	var plaque_rec := GameState.record_side_story_plaque(
@@ -1080,14 +1084,14 @@ func play_echoes_of_the_accord_climax(
 	show_side_story_banner(
 		STORY_ECHOES_ACCORD,
 		"ECHOES OF THE ACCORD — COMPLETE",
-		"+15 Relic Shards, Trophy Plaque & Corrupted Rift Unlocked",
+		subtitle,
 		"COMPLETE",
 		true,
 		0.0 if bool(options.get("pin_banner", false)) else 3.8
 	)
 
 	var out_rewards := {
-		"relic_shards": 15,
+		"relic_shards": shard_count,
 		"trophy_plaque_id": "plaque_side_echoes_of_the_accord",
 		"plaque_record": plaque_rec,
 		"corrupted_rift_unlocked": true,
@@ -1105,12 +1109,12 @@ func play_echoes_of_the_accord_climax(
 	return {
 		"ok": true,
 		"step": 4,
-		"relic_shards_awarded": 15,
+		"relic_shards_awarded": shard_count,
 		"plaque_record": plaque_rec,
 		"archway_stabilized": archway_stabilized,
 		"corrupted_rift_unlocked": is_rift_tier_unlocked("corrupted_rift"),
 		"banner_title": "ECHOES OF THE ACCORD — COMPLETE",
-		"banner_subtitle": "+15 Relic Shards, Trophy Plaque & Corrupted Rift Unlocked",
+		"banner_subtitle": subtitle,
 	}
 
 

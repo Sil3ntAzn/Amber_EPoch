@@ -979,7 +979,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		pressed = true
 	if pressed:
 		get_viewport().set_input_as_handled()
-		if GameState != null and GameState.spiritomb_cairn_resolved and is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible:
-			open_chrono_rift_portal()
-		else:
-			interact_hallowed_cairn("", perform_scene_change or DisplayServer.get_name() != "headless")
+		# E stays bound to the cairn after resolution. R opens the archway.
+		interact_hallowed_cairn("", perform_scene_change or DisplayServer.get_name() != "headless")

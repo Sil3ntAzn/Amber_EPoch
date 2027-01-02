@@ -62,6 +62,10 @@ func _run_all() -> void:
 			orig_ok = false
 	_check(orig_ok, "All 16 Amber Epoch Original & Fossil Legendaries have canon domain blueprints")
 
+	for fossil in [["ignition_fossil", "Ignisaur Prime"], ["conduit_fossil", "Voltrax Prime"], ["extinction_fossil", "K-Pg Apex"]]:
+		var site := CanonDomainAssemblerScript.get_blueprint(fossil[0])
+		_check(site.get("display_name") == fossil[1], "Domain identifies " + fossil[1])
+
 	# 2. Boot & test Giratina, Rayquaza, Arceus, and Mewtwo in CanonLegendaryDomain.tscn!
 	var domain_ps := load(DOMAIN_SCENE_PATH) as PackedScene
 	_check(domain_ps != null, "CanonLegendaryDomain.tscn loads cleanly")

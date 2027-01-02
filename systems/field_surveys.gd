@@ -101,6 +101,10 @@ static func battle(info: Dictionary) -> Dictionary:
 		"habitat_id":info.habitat, "arena_theme":info.habitat, "domain_trail":info.trail,
 		"allow_catch":true, "enter_canon_domain":info.fixed,
 	}
+	# The lookout can be in a different biome from the departure town.
+	ctx.field_effect_id = preload("res://scripts/hd2d/battle_venue.gd").domain_field(info.trail)
 	if MissionManager.WEATHER_EXCLUSIVES.has(info.species):
+		# A separate habitat roll would hide the required storm on the HUD.
+		ctx.weather = GameState.Weather.NONE
 		ctx.overworld_weather = MissionManager.WEATHER_EXCLUSIVES[info.species]
 	return ctx

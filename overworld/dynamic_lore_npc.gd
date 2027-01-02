@@ -483,7 +483,7 @@ func _resolve_phase4_badge_and_quest_dialogue(eff_id: String) -> Dictionary:
 			}
 		if badges >= 4:
 			var bonus_lines := PackedStringArray([
-				"[mood=surprised]Whoa—%d Apex Emblems already?! Back when March and Prof. Valencius surveyed this quarry together, nobody dreamed a rookie would climb this fast." % badges,
+				"[mood=surprised]Whoa—%d Apex Emblems already?! Back when March and Prof. von Valencius surveyed this quarry together, nobody dreamed a rookie would climb this fast." % badges,
 			])
 			if logs_found:
 				bonus_lines.append("[mood=angry]If March's really forcing a Tri-Core Splice from those old stasis logs, she's forgotten why the Accord was forged in the first place.")
@@ -530,7 +530,7 @@ static func record_tablet_scan(tid: String) -> PackedStringArray:
 	var found := _count_discovered_lore_tablets()
 	if found == TABLET_TRACES.size():
 		pages.append("Your Gear lines up the six rubbings. The Grid counted one animal with a limp. The fossil shows a parent teaching its young to cross.")
-		pages.append("Buckland sent a field kit! Two DNA Splicers, a DNA Reverser and ₽3,500. His note reads, ‘Keep both sets of tracks.’")
+		pages.append("Curator Buckland sent a field kit from Kindle Museum! Two DNA Splicers, a DNA Reverser and ₽3,500. His note reads, ‘Keep both sets of tracks.’")
 		QuestManager.complete_quest(TRACK_QUEST, false)
 		AudioManager.play_jingle("item_get")
 	else:

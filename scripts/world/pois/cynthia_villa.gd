@@ -187,6 +187,10 @@ func _build_landmark_geometry() -> void:
 	cynthia_npc.sprite_pixel_size = 0.028
 	cynthia_npc.challenge_accepted.connect(func(ctx: Dictionary) -> void:
 		_last_battle_context = ctx.duplicate(true)
+		# SuperbossNPC performs the deferred scene change itself. As with
+		# launch_landmark_battle, save the room before the arena takes over.
+		if cynthia_npc.perform_scene_change:
+			GameState.snapshot_overworld_return_state(cynthia_npc.return_scene_path, Vector2.ZERO, Vector2.DOWN)
 		landmark_battle_requested.emit(ctx)
 	)
 	stage_root.add_child(cynthia_npc)
@@ -211,6 +215,13 @@ func get_exit_destination() -> Dictionary:
 		"spawn_id": "TideglassCoveSpawn",
 		"label": "Port Nautilus",
 	}
+
+
+# The diorama is displayed in a TextureRect. Its SubViewport receives no
+# window input, but the full-resolution dialogue and choice buttons do.
+func _input(event: InputEvent) -> void:
+	if is_instance_valid(cynthia_npc) and cynthia_npc.get_viewport() != get_viewport():
+		cynthia_npc.handle_dialogue_input(event, get_viewport())
 
 
 func _unhandled_input(event: InputEvent) -> void:

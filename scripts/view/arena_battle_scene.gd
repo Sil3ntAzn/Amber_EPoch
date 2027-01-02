@@ -4155,6 +4155,12 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		var floor_num := int(_battle_context.tower_round)
 		v_header = "★ FLOOR %d CLEARED ★" % floor_num
 		msg_parts[0] = "Streak %d   •   Next stop, floor %d" % [floor_num, floor_num + 1]
+	elif _battle_context.has("cup_seeds"):
+		var cup_label := "Catch & Evolve" if _battle_context.is_catch_evolve else "Warden Cup"
+		var stage := int(_battle_context.tournament_round)
+		v_header = "★ %s  •  %s ★" % [cup_label.to_upper(), ["", "QUARTERFINAL WON", "SEMIFINAL WON", "CHAMPION"][stage]]
+		var next := "Trophy earned!" if stage == 3 else "Return to the desk for the %s." % ("semifinal" if stage == 1 else "final")
+		msg_parts[0] = "+%d BP    %s" % [_battle_context.bp_reward, next]
 	var msg := "  ".join(msg_parts)
 	_set_log(msg)
 	_trigger_post_battle_dialogue(true)

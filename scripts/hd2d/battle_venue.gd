@@ -28,6 +28,18 @@ static func domain_field(trail: String) -> String:
 	return FieldEffectManager.FIELD_AMBER_CAVERN
 
 
+static func observatory_trail(species: String, fallback := "vault") -> String:
+	# The dome's receiver can reach Ultra Space without a walking trail.
+	match species:
+		"nihilego": return "lagoon"
+		"buzzwole", "kartana", "jirachi": return "grove"
+		"xurkitree": return "turbine"
+		"pheromosa", "celesteela", "blacephalon": return "crater"
+		"guzzlord", "stakataka": return "ruins"
+		"poipole", "naganadel": return "tower"
+	return fallback
+
+
 static func choose(ctx: Dictionary, zone: String) -> Array:
 	if ctx.get("is_battle_tower", false) and ctx.get("tower_venue") is Array and ctx.tower_venue.size() == 3:
 		return ctx.tower_venue
@@ -50,6 +62,12 @@ static func choose(ctx: Dictionary, zone: String) -> Array:
 		return ["league_" + key, seat.theme, seat.light]
 	if zone == "obsidian_syndicate_hq" or str(ctx.get("return_scene_path", "")).ends_with("/ObsidianSyndicateHQ.tscn"):
 		return ["society_hq", "storm_glass_deck", "NIGHT_CITADEL"]
+	if ctx.get("rift_source") == "ultra_rift" or ctx.get("landmark_id") == "worldhearth_observatory":
+		var visitor := str(ctx.get("enemy_species_id", ctx.get("legendary_species_id", "")))
+		if visitor.is_empty() and ctx.get("enemy_creature") is Dictionary:
+			visitor = str(ctx.enemy_creature.get("species_id", ""))
+		if visitor == "jirachi" or ChronoRiftManager.is_ultra_beast(visitor):
+			return ["domain_" + visitor, "epoch_observatory", "NIGHT_ECLIPSE"]
 	var trail := str(ctx.get("domain_trail", ""))
 	if Trail.PATHS.has(trail):
 		var site := "domain_" + str(ctx.get("canon_domain_species", ""))
@@ -219,6 +237,7 @@ static func _dress_domain(root: Node3D, venue: String) -> void:
 	var ultra := venue == "ultra_megalo"
 	var species := "necrozma" if ultra else venue.trim_prefix("domain_")
 	var kind := "lab" if hq else str(Trail.blueprint(species).get("trail", "vault"))
+	kind = observatory_trail(species, kind)
 	var colors: Array = Trail.PATHS[kind]
 	var props: Array = Trail.SCENERY[kind]
 	var image := preload("res://scripts/world/legendary_backdrops.gd").for_species(species, ultra)

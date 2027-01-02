@@ -135,14 +135,22 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-static func partner_for(move_id: String) -> int:
+static func partner_for(move_id: String, include_fainted := false) -> int:
 	for i in GameState.party.size():
 		var member: Dictionary = GameState.party[i]
-		if member.get("is_egg", false) or int(member.get("hp", 0)) <= 0:
+		if member.get("is_egg", false) or (not include_fainted and int(member.get("hp", 0)) <= 0):
 			continue
 		if member.get("moves", []).has(move_id) and int(member.level) >= GameState.move_training_level(move_id):
 			return i
 	return -1
+
+
+static func partner_hint(move_id: String) -> String:
+	var slot := partner_for(move_id, true)
+	var move := move_id.capitalize()
+	if slot >= 0:
+		return "%s knows %s but has fainted. Use a Revive or visit a Med-Bay." % [GameState.party[slot].display_name, move]
+	return "Teach %s to a compatible Lv.%d or higher partner. Keep it in the active four moves." % [move, GameState.move_training_level(move_id)]
 
 
 static func candidates(town: String, flying: bool) -> Array:
@@ -423,7 +431,7 @@ func show_page(next: String, message := "") -> void:
 			elif not GameState.is_trial_cleared("trial_03_garrick"):
 				note = "Earn Hector's emblem in Kilnwick to take flight."
 			elif partner_for("fly") < 0:
-				note = "Teach Fly to a compatible Lv.25 partner. Keep it in the active four moves and heal your partner."
+				note = partner_hint("fly")
 			else:
 				note = "Fly with %s to a discovered landing." % GameState.party[partner_for("fly")].display_name
 		"school":
@@ -637,8 +645,10 @@ func choose() -> void:
 			elif key == "dive":
 				if origin != "tideglass_cove":
 					show_page("home", "Dive from Port Nautilus. Pip at the Bogstilt stop knows what lies beneath the pier.")
-				elif not GameState.is_trial_cleared("trial_04_soren") or partner_for("dive") < 0:
-					show_page("home", "Beat Agatha in Bogstilt, then teach Dive to a healthy Water partner at Lv.17 or higher.")
+				elif not GameState.is_trial_cleared("trial_04_soren"):
+					show_page("home", "Earn Agatha’s emblem in Bogstilt to unlock Dive.")
+				elif partner_for("dive") < 0:
+					show_page("home", partner_hint("dive"))
 				else:
 					QuestManager.start_quest(BELL, false)
 					show_page("reef")

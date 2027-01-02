@@ -2731,6 +2731,22 @@ static func build_3d_building(
 	building_ref: OverworldBuilding = null,
 	anim_registry: Dictionary = {}
 ) -> Node3D:
+	# A detached fallback root and its dusk controller have no owner to free
+	# them when a landmark scene is available. Resolve it before allocating.
+	var landmark := ""
+	match preset:
+		"paleo_lab": landmark = "res://scenes/buildings/ValenciusLabExterior.tscn"
+		"med_bay": landmark = "res://scenes/buildings/AmberCoreMedBayExterior.tscn"
+	if not landmark.is_empty() and ResourceLoader.exists(landmark):
+		var packed := ResourceLoader.load(landmark) as PackedScene
+		if packed != null:
+			var exterior := packed.instantiate()
+			if exterior is Node3D:
+				exterior.position = world_pos
+				return exterior
+			if exterior != null:
+				exterior.free()
+
 	var root := Node3D.new()
 	root.name = "HD2DBuilding_" + preset
 	root.position = world_pos
@@ -2767,16 +2783,6 @@ static func build_3d_building(
 
 	match preset:
 		"paleo_lab":
-			# Reusable Landmark HD-2D Professor Von Valencius's Paleo-Research Lab Exterior
-			# (2-story sandstone/basalt & bronze architecture, rooftop solar arrays, glowing amber conduits,
-			# grounded Relay Box, attached Mesozoic Greenhouse Wing & responsive LabDoor sliding glass doors!)
-			if ResourceLoader.exists("res://scenes/buildings/ValenciusLabExterior.tscn"):
-				var lab_ps := ResourceLoader.load("res://scenes/buildings/ValenciusLabExterior.tscn") as PackedScene
-				if lab_ps != null:
-					var lab_inst := lab_ps.instantiate() as Node3D
-					lab_inst.position = world_pos
-					return lab_inst
-			# Fallback inline if scene unavailable
 			var roof_slate := make_pixel_mat("res://assets/tiles/bw2/terracotta_roof_hd2d.png", Color(0.74, 0.58, 0.48), Vector3(2.6, 1.8, 1.0), 0.84, true)
 			# Mossy carved stone foundation plinth + front stone steps
 			add_box(root, Vector3(5.8, 0.32, 4.15), Vector3(0.0, 0.16, 0.0), base_stone)
@@ -2875,15 +2881,6 @@ static func build_3d_building(
 			add_omni_glow(root, Vector3(0.0, 1.45, 2.55), Color(1.0, 0.80, 0.44), 0.65, 4.4)
 			title = "" # Already rendered cleanly on the carved wooden Lab plaque!
 		"med_bay":
-			# Reusable Iconic HD-2D Amber-Core Med-Bay Exterior (domed terracotta roof, glowing amber skylight,
-			# prominent glowing Amber-Crest Sign, animated sliding glass doors, lanterns, planters & bench!)
-			if ResourceLoader.exists("res://scenes/buildings/AmberCoreMedBayExterior.tscn"):
-				var med_ps := ResourceLoader.load("res://scenes/buildings/AmberCoreMedBayExterior.tscn") as PackedScene
-				if med_ps != null:
-					var med_inst := med_ps.instantiate() as Node3D
-					med_inst.position = world_pos
-					return med_inst
-			# Fallback inline if scene unavailable
 			var red_roof := make_pixel_mat("res://assets/tiles/bw2/terracotta_roof_hd2d.png", Color(0.92, 0.76, 0.72), Vector3(2.2, 1.6, 1.0), 0.84, true)
 			add_box(root, Vector3(5.05, 0.28, 3.85), Vector3(0.0, 0.14, 0.0), base_stone)
 			add_box(root, Vector3(4.64, 1.12, 3.36), Vector3(0.0, 0.84, 0.0), sandstone_mat)

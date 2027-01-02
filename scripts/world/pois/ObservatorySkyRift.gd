@@ -53,11 +53,11 @@ func is_rift_active() -> bool:
 func refresh_rift_state() -> void:
 	var shattered: bool = (GameState != null and GameState.rift_capacitor_shattered)
 	var fractured_step: int = int(GameState.side_story_progress.get("fractured_sky", 0)) if GameState != null else 0
-	_is_active = shattered and fractured_step < 4
+	_is_active = shattered and (fractured_step < 4 or SideStoryManager.has_pending_fractured_sky_climax())
 
 	visible = _is_active
 	if _is_active:
-		scale = Vector2.ONE
+		scale = Vector2(0.82, 0.66)
 	set_process(_is_active)
 	if is_instance_valid(_motes):
 		_motes.emitting = _is_active
@@ -67,7 +67,7 @@ func refresh_rift_state() -> void:
 func _process(delta: float) -> void:
 	# Auto-seal if Step 4 completes while the player is in the Observatory
 	var fractured_step: int = int(GameState.side_story_progress.get("fractured_sky", 0)) if GameState != null else 0
-	if fractured_step >= 4:
+	if fractured_step >= 4 and not SideStoryManager.has_pending_fractured_sky_climax():
 		seal_sky_rift()
 		return
 
@@ -75,7 +75,7 @@ func _process(delta: float) -> void:
 	# Stepped 6-FPS pulse so it reads as authentic pixel art
 	var stepped_t := floorf(_pulse_time * 6.0) / 6.0
 	var s := 1.0 + sin(stepped_t * 3.5) * 0.06
-	scale = Vector2(s, s)
+	scale = Vector2(0.82, 0.66) * s
 	queue_redraw()
 
 

@@ -43,6 +43,11 @@ func _run() -> void:
 	add_child(z)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	var surveys := preload("res://systems/field_surveys.gd")
+	for pair in [["fulgurops", FieldEffectManager.FIELD_GLITCH_LAB], ["monsoodon", FieldEffectManager.FIELD_WATER_SURFACE], ["ashenmaw", FieldEffectManager.FIELD_VOLCANIC]]:
+		var ctx := surveys.battle(surveys.route(pair[0]))
+		check(ctx.field_effect_id == pair[1] and ctx.get("weather", -1) == GameState.Weather.NONE
+			and ctx.overworld_weather == MissionManager.WEATHER_EXCLUSIVES[pair[0]], "Survey field and weather for " + pair[0])
 	var kit := Kit.new()
 	kit.open(z)
 	kit.show_page("habitats")
@@ -136,6 +141,13 @@ func _run() -> void:
 	await kit.choose()
 	check(GameState.tracked_field_objective().get("zone_id", "") == "tideglass_cove", "Pin targets the dive")
 	kit.origin = "tideglass_cove"
+	var water_hp: int = GameState.party[0].hp
+	GameState.party[0].hp = 0
+	kit.show_page("home")
+	kit.index = 2
+	await kit.choose()
+	check(kit.page == "home" and kit.note.contains("Revive") and kit.note.contains(GameState.party[0].display_name), "Name the fainted diver and keep the reef locked")
+	GameState.party[0].hp = water_hp
 	kit.show_page("home")
 	kit.index = 2
 	await kit.choose()

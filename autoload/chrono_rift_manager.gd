@@ -376,6 +376,8 @@ func build_ultra_beast_battle_context(species_id: String = "", level_override: i
 		"battle_bgm": "bgm_battle_legendary_psychic",
 		"no_intro": true,
 	}
+	var venue := preload("res://scripts/hd2d/battle_venue.gd")
+	ctx.field_effect_id = venue.domain_field(venue.observatory_trail(sp))
 	ultra_beast_encounter_prepared.emit(sp, ctx.duplicate(true))
 	return ctx
 

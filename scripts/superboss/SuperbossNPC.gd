@@ -830,9 +830,12 @@ func choose_decline() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	handle_dialogue_input(event, get_viewport())
+
+
+func handle_dialogue_input(event: InputEvent, vp: Viewport) -> void:
 	if not _is_dialogue_open:
 		return
-	var vp := get_viewport()
 	if _choice_visible:
 		if event.is_action_pressed("ui_up") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_W):
 			if vp != null:

@@ -41,6 +41,14 @@ func _wait_frames(n: int = 6) -> void:
 		await get_tree().process_frame
 
 
+func _tap(code: Key) -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.pressed = down
+		get_viewport().push_input(key, true)
+
+
 func _capture(filename: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
@@ -76,13 +84,18 @@ func _run_all() -> void:
 	_chk("Cynthia ambush on enter + choice labels", cyn_d != null and cyn_d.is_ambush_on_enter and cyn_d.choice_accept_label == "Accept Challenge" and cyn_d.choice_decline_label == "Back away slowly...")
 	for key in SuperbossTrainerData.CANONICAL_TRAINER_KEYS:
 		var td: SuperbossTrainerData = all_sb.get(key) as SuperbossTrainerData
+		if td != null:
+			var ctx := td.build_battle_context()
+			_chk("Recognized habitat for " + key, GameState.HABITAT_ENCOUNTERS.has(ctx.habitat_id)
+				and SuperbossTrainerData.COURT_HABITATS.has(td.arena_environment_id))
 		var ok_row := (
 			td != null
 			and not td.dialogue_encounter.is_empty()
 			and not td.dialogue_ace_toast.is_empty()
 			and not td.dialogue_defeat.is_empty()
 			and not td.dialogue_rematch.is_empty()
-			and td.battle_bgm_path.begins_with("res://assets/audio/superboss/bgm/")
+			and ResourceLoader.exists(td.battle_bgm_path, "AudioStream")
+			and ResourceLoader.load(td.battle_bgm_path) is AudioStream
 			and td.get_portrait_texture() != null
 		)
 		_chk("Trainer '%s' dialogues, portrait & BGM path valid" % key, ok_row)
@@ -101,7 +114,7 @@ func _run_all() -> void:
 	_chk("Red typewriter emitted pitched dialogue bleeps", red_npc.get_bleeps_emitted() > 0, "bleeps=%d" % red_npc.get_bleeps_emitted())
 	var red_ctx := red_npc.choose_accept()
 	await _wait_frames(3)
-	_chk("Red confirm stops wind ambience & snaps to red_battle.ogg", AudioManager.current_ambient_id == "" and AudioManager.last_requested_bgm_path == "res://assets/audio/superboss/bgm/red_battle.ogg", "path=%s amb=%s" % [AudioManager.last_requested_bgm_path, AudioManager.current_ambient_id])
+	_chk("Red confirm stops wind ambience & requests his battle theme", AudioManager.current_ambient_id == "" and AudioManager.last_requested_bgm_path == red_d.battle_bgm_path, "path=%s amb=%s" % [AudioManager.last_requested_bgm_path, AudioManager.current_ambient_id])
 	_chk("Red battle context carries is_superboss & ace toast", bool(red_ctx.get("is_superboss", false)) and str(red_ctx.get("dialogue_ace_toast", "")) == "...!")
 	red_npc.queue_free()
 	await _wait_frames(2)
@@ -119,7 +132,7 @@ func _run_all() -> void:
 	var ambush_ok := villa.trigger_villa_entry_ambush(true)
 	await _wait_frames(8)
 	_chk("Cynthia villa entry ambush fired immediately", ambush_ok)
-	_chk("Cynthia piano encounter theme requested on entry", AudioManager.last_requested_bgm_path == "res://assets/audio/superboss/bgm/cynthia_encounter.ogg", "got=%s" % AudioManager.last_requested_bgm_path)
+	_chk("Cynthia encounter theme requested on entry", AudioManager.last_requested_bgm_path == cyn_d.encounter_bgm_path, "got=%s" % AudioManager.last_requested_bgm_path)
 	_chk("Cynthia carved-bronze choice box visible", villa.cynthia_npc.is_choice_box_visible())
 	var flat_cnt_villa := _count_stylebox_flat(villa.cynthia_npc.get_dialogue_ui_layer())
 	_chk("Cynthia dialogue & choice box have ZERO StyleBoxFlat", flat_cnt_villa == 0, "flat=%d" % flat_cnt_villa)
@@ -134,15 +147,33 @@ func _run_all() -> void:
 	# Verify decline ("Back away slowly...") and accept ("Accept Challenge") transitions
 	var declined_flag := [false]
 	villa.cynthia_npc.challenge_declined.connect(func(_d: SuperbossTrainerData) -> void: declined_flag[0] = true)
-	villa.cynthia_npc.choose_decline()
+	_tap(KEY_S)
+	_tap(KEY_E)
 	await _wait_frames(3)
 	_chk("Cynthia 'Back away slowly...' emits decline cleanly", declined_flag[0])
 
-	villa.cynthia_npc.on_villa_entered(true)
+	villa.cynthia_npc.on_villa_entered(false)
+	for i in range(12):
+		await _wait_frames(12)
+		if villa.cynthia_npc.is_choice_box_visible():
+			break
+		_tap(KEY_E)
+	_chk("Villa window input advances to challenge", villa.cynthia_npc.is_choice_box_visible())
+	await _wait_frames(12)
+	# Keep the villa's live return bookkeeping. Intercept the transition only
+	# after the villa receives the challenge so this fixture stays in the tree.
+	villa.cynthia_npc.perform_scene_change = true
+	villa.cynthia_npc.challenge_accepted.connect(func(_ctx: Dictionary) -> void:
+		villa.cynthia_npc.perform_scene_change = false
+	)
+	# An underlevelled party defaults to Back away. Choose Accept explicitly.
+	_tap(KEY_W)
+	_tap(KEY_E)
+	var cyn_ctx := villa.get_last_battle_context()
+	_chk("Villa window input starts Cynthia battle", str(cyn_ctx.get("trainer_id", "")) == "superboss_cynthia")
 	await _wait_frames(3)
-	var cyn_ctx := villa.cynthia_npc.choose_accept()
-	await _wait_frames(3)
-	_chk("Cynthia 'Accept Challenge' requests cynthia_battle.ogg", AudioManager.last_requested_bgm_path == "res://assets/audio/superboss/bgm/cynthia_battle.ogg", "got=%s" % AudioManager.last_requested_bgm_path)
+	_chk("Cynthia victory returns to the villa", not GameState.consume_overworld_return_state(villa.scene_file_path).is_empty())
+	_chk("Cynthia 'Accept Challenge' requests her battle theme", AudioManager.last_requested_bgm_path == cyn_d.battle_bgm_path, "got=%s" % AudioManager.last_requested_bgm_path)
 	villa.queue_free()
 	await _wait_frames(4)
 
@@ -178,7 +209,7 @@ func _run_all() -> void:
 	if is_instance_valid(arena.battle_tutorial_controller):
 		arena.battle_tutorial_controller.queue_free()
 
-	_chk("BattleArena entered Cynthia's battle_bgm_path", AudioManager.last_requested_bgm_path == "res://assets/audio/superboss/bgm/cynthia_battle.ogg", "got=%s" % AudioManager.last_requested_bgm_path)
+	_chk("BattleArena entered Cynthia's battle_bgm_path", AudioManager.last_requested_bgm_path == cyn_d.battle_bgm_path, "got=%s" % AudioManager.last_requested_bgm_path)
 
 	# Trigger Ace Toast organically via <35% HP on Cynthia's final ace (Garchomp)!
 	var target_hp := maxi(1, int(floor(float(arena.enemy_battler.max_hp) * 0.28)))

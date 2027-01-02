@@ -1681,6 +1681,14 @@ static func ai_spacing_speed(speed: float, manual_opponent: bool, approaching: b
 	return minf(speed, 2.8 if recovering else 4.75)
 
 
+# Head casts are scheduled independently of the proxy battler's four moves.
+# Keep the body in mid range, with an opening for short attacks in Overdrive.
+static func guardian_spacing(controller: TripleFusionBossController, manual: bool) -> float:
+	if not manual or not is_instance_valid(controller) or not controller.is_active():
+		return 0.0
+	return 3.0 if controller.is_apex_overdrive else 4.6
+
+
 func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bool, allow_auto_guard: bool) -> void:
 	var actor := f.battler
 	var tgt := _get_primary_target_for(f)
@@ -1741,7 +1749,14 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 	# 2. Pick preferred engagement range based on queued move or best ready move (spacious 2.25x stadium arena)
 	var desired_range: float = 5.20
 	var desired_move: MoveVFXData = f.queued_move
-	if desired_move == null:
+	var head_range := guardian_spacing(triple_boss_controller, not f.is_player() and control_mode == ControlMode.MANUAL)
+	if head_range > 0.0:
+		if triple_boss_controller.is_tri_broken:
+			f.arena_vel_xz = f.arena_vel_xz.move_toward(Vector2.ZERO, 16.0 * delta)
+			return
+		desired_range = head_range
+		desired_move = null
+	elif desired_move == null:
 		desired_move = _pick_best_ai_move(f, tgt)
 	if desired_move != null:
 		if ArenaBattler.is_spread_move(desired_move):
@@ -1784,7 +1799,7 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 		steer=steer.limit_length()
 		var base_speed := actor.get_pb_ranked_move_speed_mps()
 		var spd_mps := base_speed * (0.25 if f.guard_timer > 0.0 else (0.45 if f.is_in_attack_phase() else 0.88))
-		if base_speed > 5.40:
+		if base_speed > 5.40 or head_range > 0.0:
 			spd_mps = ai_spacing_speed(spd_mps, not f.is_player() and control_mode == ControlMode.MANUAL,
 					dist > desired_range + 0.35, desired_move == null or f.is_in_attack_phase())
 		f.arena_vel_xz = f.arena_vel_xz.move_toward(steer * spd_mps, 14.0 * delta)

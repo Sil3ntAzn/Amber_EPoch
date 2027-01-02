@@ -125,13 +125,13 @@ func _ready() -> void:
 	_assert_ok(
 		bool(res.get("ok", false))
 		and int(GameState.side_story_progress.get("echoes_of_the_accord", 0)) == 4
-		and GameState.relic_shards == 35
+		and GameState.relic_shards == 40
 		and oss.is_chrono_archway_stabilized()
 		and SideStoryManager.is_rift_tier_unlocked("corrupted_rift")
 		and SideStoryManager.is_accord_lore_tablet_unlocked()
 		and is_instance_valid(oss._accord_tablet_prop) and oss._accord_tablet_prop.visible
 		and bool(cap_state["beam"]) and done_cap_ok,
-		"Climax stabilized Chrono-Rift Archway, unlocked Corrupted Rift + Lore Tablet, awarded +15 Shards (20->35), & captured 101a/101b",
+		"Climax stabilized Chrono-Rift Archway, unlocked Corrupted Rift + Lore Tablet, awarded +20 Shards (20->40), & captured 101a/101b",
 		"res=%s shards=%d stab=%s corrupt=%s" % [
 			str(res), GameState.relic_shards, str(oss.is_chrono_archway_stabilized()),
 			str(SideStoryManager.is_rift_tier_unlocked("corrupted_rift"))
@@ -152,7 +152,7 @@ func _ready() -> void:
 	_assert_ok(
 		(not bool(guard_res.get("ok", true)))
 		and str(guard_res.get("reason", "")) == "already_completed"
-		and GameState.relic_shards == 35
+		and GameState.relic_shards == 40
 		and (not oss.is_input_locked()),
 		"Step 4 re-entry guard prevented double-run/double-payout & player input unlocked cleanly",
 		"guard=%s shards=%d locked=%s" % [str(guard_res), GameState.relic_shards, str(oss.is_input_locked())]
@@ -174,7 +174,7 @@ func _ready() -> void:
 		and bool(rec_reloaded.get("cleared", false))
 		and float(rec_reloaded.get("completion_timestamp_playtime_sec", 0.0)) >= 5842.0
 		and (rec_reloaded.get("finishing_party_species", []) as Array).size() == 6
-		and GameState.relic_shards == 35,
+		and GameState.relic_shards == 40,
 		"Save/Load preserved echoes_of_the_accord=4, Corrupted Rift unlock, and West Alcove plaque snapshot",
 		"reloaded=%s rec=%s" % [str(reloaded), str(rec_reloaded)]
 	)

@@ -917,7 +917,7 @@
     },
     {
       "id": "obsidian_ossuary",
-      "name": "Bone Cathedral & 154 Canon Domains",
+      "name": "Bone Cathedral & Chrono-Rifts",
       "kind": "postgame_rift_hub",
       "era": "Post-Game",
       "location_id": "geyserwind_hall",
@@ -1175,7 +1175,7 @@
       "flag": "ultra_necrozma_defeated",
       "location_id": "geyserwind_hall",
       "title": "The Blinding Spire — Ultra Necrozma (Megalo Tower Summit)",
-      "summary": "Through Bone Cathedral's 154 Canon Domains, defeat Lv. 85 Ultra Necrozma atop Megalo Tower Summit to claim the N-Solarizer, N-Lunarizer, and Ultranecrozium Z and unlock catchable base Necrozma.",
+      "summary": "Follow Necrozma’s trail from Galvona and defeat Lv. 85 Ultra Necrozma atop Megalo Tower Summit to claim the N-Solarizer, N-Lunarizer, and Ultranecrozium Z and unlock catchable base Necrozma.",
       "battle_format": "SINGLES_1V1"
     },
     {

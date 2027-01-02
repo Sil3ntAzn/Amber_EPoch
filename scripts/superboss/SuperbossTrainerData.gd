@@ -229,6 +229,18 @@ static func _load_pixel_tex(res_path: String) -> Texture2D:
 	return null
 
 
+# Arena art IDs and habitat IDs use different dictionaries. Use a real
+# habitat for the encounter and keep the trainer's own court for the field.
+const COURT_HABITATS := {
+	"volcanic_caldera": "basalt_caldera",
+	"coastal_villa_court": "tidepool_coast",
+	"basalt_stadium": "basalt_caldera",
+	"obsidian_cavern": "storm_caverns",
+	"ancient_ruin": "sunlit_canopy",
+	"sky_pillar_summit": "drakeperch_spire",
+}
+
+
 func build_battle_context(return_scene_path: String = "res://scenes/overworld.tscn") -> Dictionary:
 	var roster: Array[Dictionary] = []
 	for entry in team:
@@ -256,7 +268,8 @@ func build_battle_context(return_scene_path: String = "res://scenes/overworld.ts
 		"battle_bgm_path": battle_bgm_path,
 		"battle_bgm": fallback_battle_bgm if not fallback_battle_bgm.is_empty() else "battle_champion",
 		"arena_environment_id": arena_environment_id,
-		"habitat_id": "obsidian_crater" if arena_environment_id.contains("volcanic") else "basalt_stadium",
+		"habitat_id": COURT_HABITATS.get(arena_environment_id, "obsidian_peak"),
+		"field_effect_id": FieldEffectManager.resolve_field_for_habitat(arena_environment_id),
 		"party_roster": roster,
 		"trainer_roster": roster,
 		"return_scene_path": return_scene_path,

@@ -927,7 +927,10 @@ const CATCH_EVOLVE_STARTER_POOL: Array[Dictionary] = [
 ]
 
 
-func start_catch_and_evolve_tournament(battle_format: String = "singles_1v1", auto_save: bool = false) -> Dictionary:
+const CUP_STARTERS := ["kindlony", "finnyx", "cycylo"]
+
+
+func start_catch_and_evolve_tournament(battle_format: String = "singles_1v1", auto_save: bool = false, starter: String = "") -> Dictionary:
 	## 8-Trainer Single-Elimination Catch & Evolve Knockout Bracket:
 	## Each entrant starts with a Lv.50 base Mesozoic starter; each round victory lets
 	## the player draft 1 defeated opponent species and evolve 1 team member!
@@ -941,7 +944,9 @@ func start_catch_and_evolve_tournament(battle_format: String = "singles_1v1", au
 	is_catch_evolve_mode = true
 	catch_evolve_roster_log.clear()
 	tournament_entrants.clear()
-	var p_starter: String = GameState.player_starter_id if not GameState.player_starter_id.is_empty() else "kindlony"
+	var p_starter := starter if starter in CUP_STARTERS else GameState.player_starter_id
+	if not p_starter in CUP_STARTERS:
+		p_starter = "kindlony"
 	var p_mon := GameState.create_creature(p_starter, TOWER_LEVEL)
 	p_mon["moves"] = GameState.get_default_moves_for_level(p_starter, TOWER_LEVEL)
 	p_mon["held_item"] = "eviolite"
@@ -1044,6 +1049,84 @@ func start_warden_tournament(include_postgame_guests: bool = false, battle_forma
 	}
 
 
+# The desk and its manager leave the scene before the bout. Keep the bracket
+# in the save slot between rounds, separate from the player's travelling party.
+static func cup_key(catch_evolve: bool, format_id: String) -> String:
+	return ("catch_" if catch_evolve else "warden_") + format_id
+
+
+static func cup_status(catch_evolve: bool, format_id: String) -> String:
+	var bracket: Dictionary = GameState.cup_brackets.get(cup_key(catch_evolve, format_id), {})
+	var entrants: Array = bracket.get("seeds", [])
+	var pool := CATCH_EVOLVE_STARTER_POOL if catch_evolve else WARDEN_TOURNAMENT_ROSTER
+	if entrants.size() < 2:
+		return "Quarterfinal vs " + str(pool[0].name)
+	return ("Final vs " if entrants.size() == 2 else "Semifinal vs ") + str(entrants[1].name)
+
+
+func enter_cup_round(catch_evolve: bool, format_id: String, starter: String = "") -> Dictionary:
+	var state: Dictionary = GameState.cup_brackets.get(cup_key(catch_evolve, format_id), {})
+	var reg := start_catch_and_evolve_tournament(format_id, false, starter) if catch_evolve else start_warden_tournament(false, format_id)
+	if not reg.get("ok", false):
+		return {}
+	if not state.is_empty():
+		tournament_entrants.assign(state.seeds.duplicate(true))
+		tournament_round = 3 if tournament_entrants.size() == 2 else 2
+		if catch_evolve:
+			GameState.party.clear()
+			for member: Dictionary in state.rentals:
+				GameState.party.append(GameState._normalize_creature_dict(member.duplicate(true)))
+			GameState.party_changed.emit()
+	var ctx := prepare_warden_tournament_round()
+	if ctx.is_empty() or GameState.party.is_empty():
+		abort_warden_tournament()
+		return {}
+	# An indoor cup should never inherit the weather outside the Colosseum.
+	var courts := {
+		"warden_taro": "trial_01_taro", "ce_taro": "trial_01_taro",
+		"warden_mirei": "trial_02_mirei", "ce_mirei": "trial_02_mirei",
+		"warden_soren": "trial_04_soren", "ce_vex": "trial_08_draka",
+	}
+	FieldEffectManager.configure_gym(ctx, courts.get(ctx.trainer_id, "trial_01_taro"))
+	var greetings := {
+		"ce_taro": "Trilobug fell asleep in my lunch tin. I brought the tin.",
+		"ce_mirei": "Trilobug knows my whistle. Let’s see if it listens to you instead.",
+		"ce_vex": "We each started with one. Show me what you taught the other two.",
+	}
+	if greetings.has(ctx.trainer_id):
+		ctx.opening_line = greetings[ctx.trainer_id]
+	var concessions := {
+		"ce_taro": "Keep an eye on your lunch. Trilobug’s coming with you.",
+		"ce_mirei": "It heard you over my whistle. Take Pteravolt to the final.",
+		"ce_vex": "You beat me with a team you met today. Tomorrow, we swap starters.",
+	}
+	if concessions.has(ctx.trainer_id):
+		ctx.in_battle_defeat_line = concessions[ctx.trainer_id]
+	ctx.cup_seeds = tournament_entrants.duplicate(true)
+	ctx.cup_format = tournament_format
+	return ctx
+
+
+func settle_cup_round(ctx: Dictionary, won: bool) -> void:
+	if GameState.tower_party_backup.is_empty():
+		return
+	tournament_format = str(ctx.cup_format)
+	is_catch_evolve_mode = bool(ctx.is_catch_evolve)
+	var key := cup_key(is_catch_evolve_mode, tournament_format)
+	tournament_entrants.assign(ctx.cup_seeds.duplicate(true))
+	tournament_round = int(ctx.tournament_round)
+	tournament_active = true
+	var result := advance_warden_tournament_round(won, false, false)
+	if not won or result.get("champion", false):
+		GameState.cup_brackets.erase(key)
+		return
+	var next := {"seeds": tournament_entrants.duplicate(true)}
+	if is_catch_evolve_mode:
+		next.rentals = GameState._serialize_creature_array(GameState.party)
+	GameState.cup_brackets[key] = next
+	# resolve_battle_exit restores the field party before the autosave.
+
+
 func prepare_warden_tournament_round() -> Dictionary:
 	if not tournament_active or tournament_entrants.size() < 2:
 		return {}
@@ -1052,13 +1135,19 @@ func prepare_warden_tournament_round() -> Dictionary:
 	var round_label: String = round_names[clampi(tournament_round, 1, 3)]
 	var team_ids: Array = opp.get("team", ["ashenmaw", "monsoodon", "fulgurops"]) as Array
 	var team_sz: int = 4 if tournament_format == "doubles_2v2" else 3
+	if is_catch_evolve_mode:
+		# The draft begins with one partner. Match the opponent's numbers.
+		team_sz = tournament_round
+		team_ids = [opp.starter, opp.evolved, CATCH_EVOLVE_STARTER_POOL[4].starter]
 	var roster: Array[Dictionary] = []
 	for slot in range(team_sz):
 		var sp_id: String = str(team_ids[slot % team_ids.size()])
 		var mon: Dictionary = GameState.create_creature(sp_id, TOWER_LEVEL)
 		mon["moves"] = GameState.get_default_moves_for_level(sp_id, TOWER_LEVEL)
 		mon["held_item"] = TOWER_ITEMS_TIER_2[(tournament_round + slot) % TOWER_ITEMS_TIER_2.size()]
-		mon["evs"] = { "hp": 84, "atk": 168, "def": 0, "sp_atk": 168, "sp_def": 0, "spd": 90 }
+		# Rentals use the same untrained stats as the player's draft.
+		if not is_catch_evolve_mode:
+			mon["evs"] = { "hp": 84, "atk": 168, "def": 0, "sp_atk": 168, "sp_def": 0, "spd": 90 }
 		GameState._recalculate_member_stats(mon)
 		mon["hp"] = int(mon.get("max_hp", 145))
 		roster.append(mon)
@@ -1070,8 +1159,8 @@ func prepare_warden_tournament_round() -> Dictionary:
 		"is_battle_tower": true,
 		"is_warden_tournament": true,
 		"is_catch_evolve": is_catch_evolve_mode,
-		"is_doubles": tournament_format == "doubles_2v2",
-		"battle_format": tournament_format,
+		"is_doubles": team_sz > 1 and tournament_format == "doubles_2v2",
+		"battle_format": tournament_format if team_sz > 1 else "singles_1v1",
 		"no_story_side_effects": true,
 		"tournament_round": tournament_round,
 		"tournament_round_name": round_label,
@@ -1086,7 +1175,7 @@ func prepare_warden_tournament_round() -> Dictionary:
 	}
 
 
-func advance_warden_tournament_round(player_won: bool = true, auto_save: bool = false) -> Dictionary:
+func advance_warden_tournament_round(player_won: bool = true, auto_save: bool = false, reinstall_team: bool = true) -> Dictionary:
 	if not tournament_active:
 		return { "ok": false, "reason": "no_active_tournament" }
 
@@ -1176,7 +1265,7 @@ func advance_warden_tournament_round(player_won: bool = true, auto_save: bool = 
 				GameState.party[0] = ev_mon
 				catch_evolve_roster_log.append("Evolved -> %s + Caught %s" % [ev_sp.capitalize(), caught_sp.capitalize()])
 		GameState.party_changed.emit()
-	else:
+	elif reinstall_team:
 		_install_normalized_tower_party()
 	warden_tournament_updated.emit(tournament_round, tournament_entrants)
 	if auto_save:

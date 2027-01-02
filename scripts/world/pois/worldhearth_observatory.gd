@@ -16,7 +16,10 @@ signal fractured_sky_opening_triggered(result: Dictionary)
 signal fractured_sky_summit_triggered(result: Dictionary)
 signal fractured_sky_climax_completed(result: Dictionary)
 
-const BG_OBSERVATORY_PATH: String = "res://assets/tiles/legendary_domains/bg_worldhearth_observatory.png"
+const Gallery = preload("res://scripts/world/pois/observatory_gallery.gd")
+const CAMERA_HOME := Vector3(0, 7.65, 15.1)
+var _gallery := Gallery.new()
+var _nearby := ""
 const ALTAR_OBSERVATORY_PATH: String = "res://assets/tiles/legendary_domains/altar_worldhearth_observatory.png"
 const ASTROLABE_PROP_PATH: String = "res://assets/tiles/legendary_domains/prop_observatory_astrolabe.png"
 const SHARD_PEDESTAL_PATH: String = "res://assets/tiles/legendary_domains/prop_shard_pedestal.png"
@@ -83,8 +86,13 @@ func _ready() -> void:
 func _refresh_observatory_hint_bar() -> void:
 	var fs_step := SideStoryManager.get_step(SideStoryManager.STORY_FRACTURED_SKY) if SideStoryManager != null else 0
 	var rift_txt := "[R] SUMMIT GUZZLORD" if (fs_step == 2 or fs_step == 3) else "[R] ULTRA RIFT"
-	var astro_txt := "[A] JIRACHI ALTAR" if cosmic_unlocked else ("[A] SHARD (%d/3)" % meteorite_shards_collected if meteoroid_locked else "[A] ASTROLABE")
-	add_action_hint_bar("[E] METEORITE PEDESTAL  ·  %s  ·  %s  ·  [ESC] EXIT" % [astro_txt, rift_txt])
+	if fs_step >= 4:
+		rift_txt = "[R] CHOOSE ULTRA BEAST"
+	elif fs_step == 1:
+		rift_txt += " %d/3" % SideStoryManager.get_ultra_breaches_sealed()
+	var astro_txt := "[Q] JIRACHI ALTAR" if cosmic_unlocked else ("[Q] SHARD (%d/3)" % meteorite_shards_collected if meteoroid_locked else "[Q] ASTROLABE")
+	var focus := _nearby.to_upper() if not _nearby.is_empty() else "METEORITE"
+	add_action_hint_bar("WASD   [E] %s   %s   %s   [ESC] EXIT" % [focus, astro_txt, rift_txt])
 
 
 func _play_arrival_scenes() -> void:
@@ -145,7 +153,7 @@ func _use_pixel_3d_outline() -> bool:
 
 
 func _get_default_camera_pose() -> Dictionary:
-	return { "pos": Vector3(0.0, 5.1, 10.8), "rot": Vector3(-19.5, 0.0, 0.0), "fov": 32.0 }
+	return { "pos": CAMERA_HOME, "rot": Vector3(-22.0, 0.0, 0.0), "fov": 34.5 }
 
 
 func _get_default_env_colors() -> Dictionary:
@@ -258,27 +266,7 @@ func _get_rift_vortex_tex() -> ImageTexture:
 
 
 func _build_landmark_geometry() -> void:
-	# 1. Full-Bleed Handcrafted 16-bit HD-2D Panoramic Observatory Dome & Telescope Backdrop
-	var bg_tex := _load_obs_tex(BG_OBSERVATORY_PATH)
-	if bg_tex != null:
-		var bg_quad := MeshInstance3D.new()
-		bg_quad.name = "ObservatoryHD2DBackdrop"
-		var qm := QuadMesh.new()
-		qm.size = Vector2(27.2, 15.3)
-		bg_quad.mesh = qm
-		# Positioned cleanly along the camera's forward axis (-19.5 deg pitch) so dome arches,
-		# aurora sky, brass telescope, and gallery floor align 1:1 edge-to-edge with zero seams!
-		bg_quad.position = Vector3(0.0, -3.58, -13.71)
-		bg_quad.rotation_degrees = Vector3(-19.5, 0.0, 0.0)
-		var bmat := StandardMaterial3D.new()
-		bmat.albedo_texture = bg_tex
-		bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		bmat.disable_fog = true
-		bg_quad.material_override = bmat
-		bg_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		stage_root.add_child(bg_quad)
-
+	_gallery.build(self)
 	# 2. Handcrafted 256x256 Circular Engraved Zodiac & Constellation Observatory Floor Dais
 	var dais_center := Vector3(0.0, 0.02, -0.55)
 	stage_root.add_child(_make_obs_shadow(4.55, 4.55, dais_center + Vector3(0.0, -0.015, 0.0)))
@@ -324,7 +312,7 @@ func _build_landmark_geometry() -> void:
 		stage_root.add_child(_astro_beam_sprite)
 
 	# 4. Handcrafted Antique Engraved Bronze Filigree Astrolabe Centerpiece (open hollow center!)
-	var astro_base := Vector3(0.0, 0.02, -1.55)
+	var astro_base := Vector3(0.0, 0.02, -2.35)
 	stage_root.add_child(_make_obs_shadow(1.32, 0.72, astro_base + Vector3(0.0, 0.01, 0.0)))
 	var astro_tex := _load_obs_tex(ASTROLABE_PROP_PATH)
 	if astro_tex != null:
@@ -343,7 +331,7 @@ func _build_landmark_geometry() -> void:
 		stage_root.add_child(_astrolabe_sprite)
 
 	# Lightweight animation anchor nodes (preserve public/internal references safely)
-	var astro_c := Vector3(0.0, 1.98, -1.42)
+	var astro_c := Vector3(0.0, 1.98, -2.22)
 	_astrolabe_outer = Node3D.new()
 	_astrolabe_outer.name = "AstrolabeOuterAnchor"
 	_astrolabe_outer.position = astro_c
@@ -382,11 +370,12 @@ func _build_landmark_geometry() -> void:
 	var shard_ped_tex := _load_obs_tex(SHARD_PEDESTAL_PATH)
 	var shard_positions: Array[Vector3] = [
 		Vector3(-2.55, 0.02, -0.35),
-		Vector3(0.0, 0.02, 0.35),
+		Vector3(0.0, 0.02, -3.25),
 		Vector3(2.55, 0.02, -0.35),
 	]
 	for si in range(shard_positions.size()):
 		var sp := shard_positions[si]
+		_gallery._block(Vector2(sp.x, sp.z), 0.48, 0.42)
 		stage_root.add_child(_make_obs_shadow(0.56, 0.38, sp + Vector3(0.0, 0.01, 0.0)))
 		if shard_ped_tex != null:
 			var ped_sp := Sprite3D.new()
@@ -431,7 +420,7 @@ func _build_landmark_geometry() -> void:
 		meteorite_pedestal = MeteoritePedestal.new()
 		meteorite_pedestal.name = "MeteoritePedestal"
 		stage_root.add_child(meteorite_pedestal)
-	meteorite_pedestal.position = Vector3(-3.75, 0.02, 0.35)
+	meteorite_pedestal.position = Vector3(Gallery.WEST.x, 0.02, Gallery.WEST.y)
 
 	# 6b. Post-Game Pulsing Violet-Gold Ultra Rift Breach Portal (cycles uncaught Ultra Beasts!)
 	_build_ultra_rift_portal(null, null)
@@ -447,16 +436,16 @@ func _build_landmark_geometry() -> void:
 	observatory_sky_rift.position = Vector2(192.0, 32.0)
 	_sky_rift_layer.add_child(observatory_sky_rift)
 
-	# 7. Actors: Player, Astronomer Salma, Prof. Buckland, Rival Rory, Nihilego, Guzzlord & Rooftop Jirachi!
-	spawn_player_at(Vector3(-1.35, 0.02, 0.55), 3)
-	_astronomer_sprite = spawn_character_3d("trial_guide", Vector3(1.50, 0.02, 0.55), 3, 1.38)
-	_ginkgo_sprite = spawn_character_3d("prof_ginkgo", Vector3(-1.75, 0.02, 0.85), 3, 1.44)
+	# 7. Actors: Player, Astronomer Salma, Prof. von Valencius, Rival Rory, Nihilego, Guzzlord & Rooftop Jirachi!
+	spawn_player_at(Vector3(0.0, 0.02, 1.55), 3)
+	_astronomer_sprite = spawn_character_3d("trial_guide", Vector3(-4.35, 0.02, -2.12), 2, 1.38)
+	_ginkgo_sprite = spawn_character_3d("valencius", Vector3(-1.88, 0.02, 1.04), 2, 1.44)
 	_ginkgo_sprite.visible = false
-	_vex_sprite = spawn_character_3d("rival_vex", Vector3(1.75, 0.02, 0.85), 0, 1.42)
+	_vex_sprite = spawn_character_3d("rival_vex", Vector3(1.88, 0.02, 1.04), 1, 1.42)
 	_vex_sprite.visible = false
 	_nihilego_cutscene_sprite = spawn_creature_3d("nihilego", Vector3(0.0, 2.05, -0.55), 1.85, false, false, 0.08)
 	_nihilego_cutscene_sprite.visible = false
-	_guzzlord_summit_sprite = spawn_creature_3d("guzzlord", Vector3(0.0, 0.45, -0.75), 2.55, false, false, 0.05)
+	_guzzlord_summit_sprite = spawn_creature_3d("guzzlord", Vector3(0.0, 0.1, -0.78), 2.95, false, false, 0.05)
 	_guzzlord_summit_sprite.visible = false
 	_cosmic_sprite = spawn_creature_3d("jirachi", Vector3(0.0, 1.98, -1.40), 1.56, false, false, 0.09)
 	_cosmic_sprite.visible = false
@@ -496,7 +485,7 @@ func _build_landmark_geometry() -> void:
 func _build_ultra_rift_portal(_stone_mat: Material, _bronze_mat: Material) -> void:
 	ultra_rift_portal = Node3D.new()
 	ultra_rift_portal.name = "UltraRiftBreachPortal"
-	ultra_rift_portal.position = Vector3(3.65, 0.02, 0.25)
+	ultra_rift_portal.position = Vector3(Gallery.EAST.x, 0.02, Gallery.EAST.y)
 	stage_root.add_child(ultra_rift_portal)
 
 	ultra_rift_portal.add_child(_make_obs_shadow(0.68, 0.44, Vector3(0.0, 0.01, 0.0)))
@@ -588,7 +577,7 @@ func _build_skylight_rift() -> void:
 	## Overhead violet-gold skylight fracture for Side Story 1: THE FRACTURED SKY!
 	_skylight_rift_root = Node3D.new()
 	_skylight_rift_root.name = "FracturedSkySkylightRift"
-	_skylight_rift_root.position = Vector3(0.0, 4.65, -0.55)
+	_skylight_rift_root.position = Vector3(0.0, 4.33, -2.18)
 	_skylight_rift_root.visible = false
 	stage_root.add_child(_skylight_rift_root)
 
@@ -597,10 +586,10 @@ func _build_skylight_rift() -> void:
 	var sky_gold := make_px_mat("", Color("#FFE87C"), Vector3.ONE, 0.18, Color("#F4A236"), 2.4)
 	sky_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var beam_mat := StandardMaterial3D.new()
-	beam_mat.albedo_color = Color(0.76, 0.44, 1.0, 0.30)
+	beam_mat.albedo_color = Color(0.76, 0.44, 1.0, 0.09)
 	beam_mat.emission_enabled = true
 	beam_mat.emission = Color("#C268FF")
-	beam_mat.emission_energy_multiplier = 1.65
+	beam_mat.emission_energy_multiplier = 0.7
 	beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -643,14 +632,14 @@ func refresh_fractured_sky_visuals() -> void:
 	if is_instance_valid(_guzzlord_summit_sprite):
 		_guzzlord_summit_sprite.visible = (step == 2 or step == 3)
 	if is_instance_valid(_skylight_rift_root):
-		if step >= 4:
+		if step >= 4 and not SideStoryManager.has_pending_fractured_sky_climax():
 			_skylight_rift_root.visible = false
 		elif step >= 2:
 			_skylight_rift_root.visible = true
 
 
 func play_fractured_sky_opening_cutscene(instant_showcase: bool = false, do_scene_change: bool = false) -> Dictionary:
-	## Step 0 -> 1 opening cutscene: Prof. Buckland + violet-gold skylight rift + descending Nihilego
+	## Step 0 -> 1 opening cutscene: Prof. von Valencius + violet-gold skylight rift + descending Nihilego
 	## + 5x Beast Orb grant + carved-bronze Side Story Updated banner + Nihilego battle context!
 	if SideStoryManager == null:
 		return { "ok": false, "reason": "no_side_story_manager" }
@@ -734,7 +723,7 @@ func trigger_guzzlord_summit_encounter(do_scene_change: bool = false, pin_banner
 
 func play_fractured_sky_climax_cutscene(options: Dictionary = {}) -> Dictionary:
 	## Runs the full post-Guzzlord Observatory Climax cutscene via SideStoryManager:
-	## reveals Prof. Buckland & Rival Rory, hides Guzzlord, fires the amber-dish resonance pillar,
+	## reveals Prof. von Valencius & Rival Rory, hides Guzzlord, fires the amber-dish resonance pillar,
 	## collapses both the 3D skylight rings and the persistent ObservatorySkyRift, awards +15
 	## Relic Shards + Trophy Room plaque record, and displays the carved-bronze completion banner!
 	if SideStoryManager == null:
@@ -769,7 +758,7 @@ func play_fractured_sky_climax_cutscene(options: Dictionary = {}) -> Dictionary:
 	)
 	refresh_fractured_sky_visuals()
 	if bool(res.get("ok", false)):
-		# Keep Prof. Buckland & Rival Rory visible in the Observatory right after sealing the sky tear
+		# Keep Prof. von Valencius & Rival Rory visible in the Observatory right after sealing the sky tear
 		if is_instance_valid(_ginkgo_sprite):
 			_ginkgo_sprite.visible = true
 		if is_instance_valid(_vex_sprite):
@@ -832,6 +821,88 @@ func _play_cosmic_rift_flash(instant_mode: bool = false) -> void:
 		)
 
 
+func open_ultra_rift_picker() -> void:
+	if not SideStoryManager.is_free_select_ultra_rift_unlocked() or is_instance_valid(_modal_layer):
+		return
+	_modal_layer = CanvasLayer.new()
+	_modal_layer.name = "UltraRiftPicker"
+	_modal_layer.layer = 82
+	add_child(_modal_layer)
+	var shade := ColorRect.new()
+	shade.color = Color("#090518be")
+	_modal_layer.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 12, 10, 12, 10))
+	shade.add_child(card)
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 5)
+	card.add_child(rows)
+	var title := Label.new()
+	title.text = "ULTRA RIFT    /    CALDERA OBSERVATORY"
+	title.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	title.add_theme_font_size_override("font_size", 8)
+	title.add_theme_color_override("font_color", Color("#ffda8d"))
+	rows.add_child(title)
+	var grid := GridContainer.new()
+	grid.name = "Signals"
+	grid.columns = 2
+	grid.add_theme_constant_override("v_separation", 3)
+	rows.add_child(grid)
+	for species_id in SideStoryManager.get_available_ultra_rift_pool():
+		var entry := ChronoRiftManager.get_ultra_beast_def(species_id)
+		var caption := str(entry.get("display_name", species_id.capitalize()))
+		if ChronoRiftManager.is_ultra_beast_caught(species_id):
+			caption += "   +"
+		var option := build_bronze_button(caption, false, Vector2(144, 20))
+		option.name = species_id
+		option.tooltip_text = "%s    /    %s" % [entry.get("codename", ""), " · ".join(entry.get("types", []))]
+		option.pressed.connect(_select_ultra_rift.bind(species_id))
+		grid.add_child(option)
+	var back := build_bronze_button("BACK   [ESC]", true, Vector2(144, 20))
+	back.pressed.connect(close_modal)
+	grid.add_child(back)
+	var guide := Label.new()
+	guide.text = "WASD   Move       E   Battle Lv.70       +   Caught"
+	guide.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	guide.add_theme_font_size_override("font_size", 6)
+	guide.add_theme_color_override("font_color", Color("#b9f4ee"))
+	rows.add_child(guide)
+	(grid.get_child(0) as Button).grab_focus()
+
+
+func _select_ultra_rift(species_id: String) -> void:
+	if not is_instance_valid(_modal_layer) or not SideStoryManager.is_free_select_ultra_rift_unlocked():
+		return
+	if not ChronoRiftManager.is_ultra_beast(species_id):
+		return
+	close_modal()
+	enter_ultra_rift_breach(species_id, perform_scene_change or is_live_standalone_scene())
+
+
+func _handle_rift_picker_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	get_viewport().set_input_as_handled()
+	if event.keycode == KEY_ESCAPE:
+		close_modal()
+		return
+	var button := get_viewport().gui_get_focus_owner() as Button
+	if not is_instance_valid(button) or not _modal_layer.is_ancestor_of(button):
+		return
+	if event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER]:
+		button.pressed.emit()
+		return
+	var grid := button.get_parent()
+	var offset := int({KEY_W: -2, KEY_S: 2, KEY_A: -1, KEY_D: 1}.get(event.keycode, 0))
+	if offset:
+		var next := posmod(button.get_index() + offset, grid.get_child_count())
+		(grid.get_child(next) as Button).grab_focus()
+
+
 func enter_ultra_rift_breach(species_override: String = "", do_scene_change: bool = false, instant_flash: bool = false) -> Dictionary:
 	## Steps into the Post-Game Caldera Observatory Ultra Rift breach, cycling uncaught Ultra Beasts
 	## with a distorted violet-gold cosmic intro flash before transitioning to BattleArena!
@@ -840,7 +911,14 @@ func enter_ultra_rift_breach(species_override: String = "", do_scene_change: boo
 	refresh_ultra_rift_visibility()
 	var sp := species_override.strip_edges().to_lower()
 	if sp.is_empty():
-		sp = ChronoRiftManager.get_next_uncaught_ultra_beast(true)
+		if SideStoryManager.get_step(SideStoryManager.STORY_FRACTURED_SKY) == 1:
+			# Anchor the three story battles to saved progress, even after a reload.
+			# The old transient cursor could skip a visitor on capture or repeat it after a KO.
+			var pool := SideStoryManager.get_available_ultra_rift_pool()
+			var sealed := SideStoryManager.get_ultra_breaches_sealed()
+			sp = pool[posmod(sealed, pool.size())] if not pool.is_empty() else "nihilego"
+		else:
+			sp = ChronoRiftManager.get_next_uncaught_ultra_beast(true)
 	_play_cosmic_rift_flash(instant_flash)
 	var bctx: Dictionary = ChronoRiftManager.build_ultra_beast_battle_context(sp, 70)
 	bctx["landmark_id"] = landmark_id
@@ -848,7 +926,72 @@ func enter_ultra_rift_breach(species_override: String = "", do_scene_change: boo
 	return launch_landmark_battle(bctx, do_scene_change)
 
 
+func _station_at_player() -> String:
+	var nearest := ""
+	var limit := 2.1
+	var point := Vector2(player_sprite.position.x, player_sprite.position.z)
+	for key: String in Gallery.STATIONS:
+		if key == "breach" and not ultra_rift_portal.visible:
+			continue
+		var dist := point.distance_to(Gallery.STATIONS[key])
+		if dist < limit:
+			limit = dist
+			nearest = key
+	return nearest
+
+
+func _walkable(point: Vector2) -> bool:
+	if point.y < -4.95 or point.y > 3.85 or Vector2(point.x, point.y*1.82).length() > 10.48:
+		return false
+	for box in _gallery.obstacles:
+		if box.has_point(point):
+			return false
+	for actor in [_astronomer_sprite, _vex_sprite, _ginkgo_sprite, _guzzlord_summit_sprite]:
+		if is_instance_valid(actor) and actor.visible:
+			var radius := 1.36 if actor == _guzzlord_summit_sprite else 0.76
+			if point.distance_to(Vector2(actor.position.x, actor.position.z)) < radius:
+				return false
+	return true
+
+
+func _walk_gallery(delta: float) -> void:
+	_gallery.place_sky()
+	if observatory_sky_rift.visible:
+		var projected := camera.unproject_position(_skylight_rift_root.global_position)
+		observatory_sky_rift.position = (projected * get_viewport().get_visible_rect().size / Vector2(world_subviewport.size)).round()
+	if input_locked or is_instance_valid(_modal_layer) or is_instance_valid(_dialogue_layer):
+		return
+	if is_instance_valid(meteorite_pedestal._active_modal) or SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open():
+		return
+	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var current := player_sprite.position
+	if direction.is_zero_approx():
+		player_sprite.frame_coords = Vector2i(0, player_sprite.frame_coords.y)
+	else:
+		var running := Input.is_key_pressed(KEY_SHIFT)
+		var stride := direction * (5.8 if running else 3.85) * minf(delta, 0.05)
+		if _walkable(Vector2(current.x + stride.x, current.z)):
+			current.x += stride.x
+		if _walkable(Vector2(current.x, current.z + stride.y)):
+			current.z += stride.y
+		var row := 2 if direction.x > 0 else 1
+		if absf(direction.y) > absf(direction.x):
+			row = 0 if direction.y > 0 else 3
+		player_sprite.frame_coords = Vector2i(int(_anim_t*(10 if running else 7))%4, row)
+		player_sprite.position = current
+		var shadow := player_sprite.get_meta("contact_shadow_node") as MeshInstance3D
+		if is_instance_valid(shadow):
+			shadow.position = current + Vector3.UP * 0.02
+	var target := CAMERA_HOME + Vector3(current.x * 0.67, 0, (current.z-1.55)*0.56)
+	camera.position = camera.position.lerp(target, 1.0 - exp(-6.0*delta))
+	var nearby := _station_at_player()
+	if nearby != _nearby:
+		_nearby = nearby
+		_refresh_observatory_hint_bar()
+
+
 func _on_landmark_process(delta: float) -> void:
+	_walk_gallery(delta)
 	if is_instance_valid(_astro_beam_sprite):
 		var bm := _astro_beam_sprite.material_override as StandardMaterial3D
 		if bm != null:
@@ -925,6 +1068,9 @@ func trigger_cosmic_legendary_encounter(force_shiny: bool = false, instant_showc
 		ShinyVisuals.apply_to_sprite_3d(_cosmic_sprite, "jirachi", true, false)
 	spawn_shiny_starburst_at(Vector3(0.0, 2.02, -1.35), 0.72, instant_showcase)
 	var bctx: Dictionary = cosmic_data.call("build_battle_context", roll) as Dictionary
+	bctx.landmark_id = landmark_id
+	bctx.enemy_species_id = "jirachi"
+	bctx.field_effect_id = FieldEffectManager.FIELD_GRASSY
 	if is_instance_valid(director):
 		director._show_carved_bronze_dialogue(
 			"Jirachi",
@@ -953,6 +1099,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_dialogue_layer):
 		super._unhandled_input(event)
 		return
+	if is_instance_valid(_modal_layer) and _modal_layer.name == "UltraRiftPicker":
+		_handle_rift_picker_input(event)
+		return
 	if input_locked or is_instance_valid(_modal_layer):
 		return
 	if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
@@ -967,16 +1116,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		var kc := (event as InputEventKey).keycode
 		var live_sc := perform_scene_change or is_live_standalone_scene()
 		if kc == KEY_E:
+			if Gallery.NOTES.has(_nearby):
+				get_viewport().set_input_as_handled()
+				var note: Array = Gallery.NOTES[_nearby]
+				show_bronze_dialogue(note[0], note[1], note[2])
+				return
+			if _nearby == "astrolabe":
+				kc = KEY_Q
+			elif _nearby == "breach":
+				kc = KEY_R
+		if kc == KEY_E:
 			if is_instance_valid(meteorite_pedestal) and not is_instance_valid(meteorite_pedestal._active_modal):
 				var res := interact_meteorite_pedestal(true)
 				if bool(res.get("opened_modal", false)):
 					get_viewport().set_input_as_handled()
 					return
-		elif kc == KEY_A:
+		elif kc == KEY_Q:
 			get_viewport().set_input_as_handled()
 			if not meteoroid_locked:
 				track_incoming_meteoroid()
-				show_bronze_dialogue("BRONZE ASTROLABE", "[STARFALL OVER CALDERA]", "Trajectory locked! Three resonant Meteorite Shards are descending onto the Observatory terrace—press [A] to gather them!")
+				show_bronze_dialogue("BRONZE ASTROLABE", "[STARFALL OVER CALDERA]", "Trajectory locked! Three resonant Meteorite Shards are descending onto the Observatory terrace—press [Q] to gather them!")
 			elif meteorite_shards_collected < 3:
 				collect_meteorite_shard(meteorite_shards_collected)
 				show_bronze_dialogue("METEORITE SHARD", "[SHARDS %d/3]" % meteorite_shards_collected, "Recovered a glowing starfall shard! (%d/3 slotted into the Astrolabe)" % meteorite_shards_collected)
@@ -989,6 +1148,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var fs_step := SideStoryManager.get_step(SideStoryManager.STORY_FRACTURED_SKY) if SideStoryManager != null else 0
 			if fs_step == 2 or fs_step == 3:
 				trigger_guzzlord_summit_encounter(live_sc, false)
+			elif fs_step >= 4:
+				open_ultra_rift_picker()
 			elif is_instance_valid(ultra_rift_portal) and ultra_rift_portal.visible:
 				enter_ultra_rift_breach("", live_sc, false)
 			else:

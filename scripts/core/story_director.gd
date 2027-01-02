@@ -292,11 +292,11 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> int:
 		{
 			1: [
 				"Welcome home, Epoch Champion! The entire village watched your Hall of Epochs triumph over Rival Rory!",
-				"Step inside my Lab immediately—our amber seismographs just spiked with strange purple synaptic tremors from Basalt Chasm, while the Fusion Archipelago ferry and 154 Canon Domains also await!",
+				"Step inside my Lab immediately—our amber seismographs just spiked with strange purple synaptic tremors from Basalt Chasm, while the ferry crew is preparing the next crossing to the Fusion Archipelago.",
 			],
 			3: [
 				"Welcome home, Epoch Champion! The entire village watched your Hall of Epochs triumph over Rival Rory!",
-				"Step inside my Lab for an urgent Operation Synapse briefing—and check your World Map [M] for the Fusion Archipelago, Caldera Observatory's sky breaches, and all 154 Canon Domains!",
+				"Step inside my Lab for an urgent Operation Synapse briefing—and check your World Map [M] for the Fusion Archipelago, Caldera Observatory's sky breaches, and the Bone Cathedral in Caldera Flats.",
 			],
 			4: [
 				"Welcome home, Epoch Champion! Step inside my Lab anytime for Operation Synapse briefings or Rift Biomass evolution stone synthesis—and explore the Fusion Archipelago, Caldera Observatory, and Canon Domains!",
@@ -698,7 +698,7 @@ static func _populate_epoch_citadel_approach(zone: OverworldZone2D) -> int:
 				"Rory went through those doors twenty minutes ago. They looked calmer than I've ever seen them.",
 			],
 			4: [
-				"Epoch Champion! Check your World Map [M]—the Fusion Archipelago, Caldera Observatory's sky breaches, and all 154 Canon Domains at the Bone Cathedral (including Megalo Tower's blinding prism signal!) now answer your call.",
+				"Rory’s watching the sky above Steamworks. Meet us at Caldera Observatory, east of the summit plaza. If you see that flash over Galvona, follow Necrozma in the Field Kit’s Legendary habitats.",
 				"Oh—and return to my Basalt Haven Lab soon! My amber seismographs just logged an alien telepathic tremor beneath Basalt Chasm... and rumor says legends like Alder, Cynthia, and a scholar named Volo have arrived across the Isles!",
 			],
 		}
@@ -1177,7 +1177,7 @@ static func _populate_geyserwind_hall_live(zone: OverworldZone2D) -> int:
 		},
 		{
 			"is_prime_sovereign": [
-				"Epoch Champion! Check your World Map [M]—the Fusion Archipelago, Caldera Observatory's sky breaches, and all 154 Canon Domains at the Bone Cathedral (including Megalo Tower!) now answer your call!",
+				"Rory’s watching the sky above Steamworks. Meet us at Caldera Observatory, east of the summit plaza. If you see that flash over Galvona, follow Necrozma in the Field Kit’s Legendary habitats.",
 				"Return to Basalt Haven soon—Mom and the whole village are waiting to celebrate, and legends like Cynthia, Red, Blue, Steven, Alder, and Volo now roam the Isles!",
 			],
 		}

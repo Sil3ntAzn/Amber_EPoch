@@ -4281,6 +4281,7 @@ var factory_best_streak: int = 0
 # Only the immediate battle return can offer a rental exchange.
 var pending_rental_exchange: Dictionary = {}
 var warden_cups_won: int = 0
+var cup_brackets: Dictionary = {}
 var resin_trees_harvested_day: Dictionary = {}
 var safari_preserve_state: Dictionary = {
 	"active": false,
@@ -5151,6 +5152,7 @@ func to_save_dict() -> Dictionary:
 		"tower_total_wins": tower_total_wins,
 		"factory_best_streak": maxi(0, factory_best_streak),
 		"warden_cups_won": maxi(0, warden_cups_won),
+		"cup_brackets": cup_brackets.duplicate(true),
 		"resin_trees_harvested_day": resin_trees_harvested_day.duplicate(true),
 		"safari_preserve_state": safari_preserve_state.duplicate(true),
 		"secret_base_data": secret_base_data.duplicate(true),
@@ -5869,6 +5871,7 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	pending_rental_exchange.clear()
 	factory_best_streak = maxi(0, int(data.get("factory_best_streak", 0)))
 	warden_cups_won = maxi(0, int(data.get("warden_cups_won", 0)))
+	cup_brackets = data.cup_brackets.duplicate(true) if data.get("cup_brackets") is Dictionary else {}
 	resin_trees_harvested_day = (data.get("resin_trees_harvested_day", {}) as Dictionary).duplicate(true) if data.get("resin_trees_harvested_day") is Dictionary else {}
 	if data.get("safari_preserve_state") is Dictionary and not (data["safari_preserve_state"] as Dictionary).is_empty():
 		safari_preserve_state = (data["safari_preserve_state"] as Dictionary).duplicate(true)
@@ -7139,6 +7142,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 	pending_rental_exchange.clear()
 	factory_best_streak = 0
 	warden_cups_won = 0
+	cup_brackets.clear()
 	resin_trees_harvested_day.clear()
 	safari_preserve_state = { "active": false, "orbs_left": 0, "steps_left": 0, "biome_id": "triassic_fernlands", "caught_species": [], "encounters_seen": 0 }
 	secret_base_data.clear()
@@ -17242,7 +17246,12 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 				mark_dojo_opponent_defeated(opp_id, false)
 		var sim_bp := int(battle_context.get("bp_reward", 0))
 		var desk_round: bool = bool(battle_context.get("is_battle_tower", false)) and battle_context.has("tower_round") and battle_context.get("tower_mode", "") == "standard"
-		if desk_round:
+		var cup_round := battle_context.has("cup_seeds") and bool(battle_context.get("is_warden_tournament", false))
+		if cup_round:
+			var cup := BattleTowerManager.new()
+			cup.settle_cup_round(battle_context, did_win)
+			cup.free()
+		elif desk_round:
 			var tower := BattleTowerManager.new()
 			tower.settle_desk_round(battle_context, did_win)
 			tower.free()
@@ -17267,7 +17276,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		process_post_battle_pokerus()
 		_extinction_pending_fallen.clear()
 		battle_completed_detail.emit(clean_outcome, battle_context)
-		if auto_save and (did_win or desk_round) and TrainerSettings.auto_save_enabled:
+		if auto_save and (did_win or desk_round or cup_round) and TrainerSettings.auto_save_enabled:
 			save_game()
 		return
 
