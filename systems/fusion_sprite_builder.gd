@@ -1,6 +1,7 @@
 class_name FusionSpriteBuilder
 extends RefCounted
 
+const MythArt := preload("res://systems/myth_sprite_art.gd")
 const FossilArt := preload("res://systems/jurassic_fusion_art.gd")
 
 static func is_jurassic_pair(head: Variant, body: Variant) -> bool:
@@ -328,7 +329,9 @@ static func get_reference_theme_info(head_ref: Variant, body_ref: Variant) -> Di
 	var h_slug := _normalize_species_slug(head_ref)
 	var b_slug := _normalize_species_slug(body_ref)
 	if FossilArt.supports(h_slug, b_slug):
-		return FossilArt.theme(h_slug, b_slug)
+		var myth := MythArt.theme(h_slug, h_slug + "." + b_slug)
+		var palette: Array = MythArt.THEMES[myth]
+		return {"theme_key":myth.to_lower(), "label":myth.to_upper(), "tag":myth.to_upper(), "ramp":palette.slice(0,4), "glow":palette[4]}
 	var pair_key := "%s_%s" % [h_slug, b_slug]
 	var archetypes: Dictionary = _cached_themes_data.get("reference_archetypes", {}) as Dictionary
 	var overrides: Dictionary = _cached_themes_data.get("pair_overrides", {}) as Dictionary
@@ -433,6 +436,17 @@ static func get_available_variants(head_ref: Variant, body_ref: Variant) -> Arra
 	return slots
 
 
+static func key_for_variant(head: String, body: String, variant: String, index: int) -> String:
+	if is_jurassic_pair(head, body):
+		return "procedural_" + variant
+	if variant == VARIANT_BADASS and SpriteRegistry.has_manifest_entry(head + "." + body):
+		return "if_alt:%d" % index
+	for slot in get_available_variants(head, body):
+		if slot.variant == variant and slot.index == index and slot.is_custom:
+			return "%s:%d" % [variant, index]
+	return "procedural_" + variant
+
+
 static func cycle_fusion_variant(mon: Dictionary) -> Dictionary:
 	var h_id := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
 	var b_id := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
@@ -502,32 +516,6 @@ static func build_fusion_visual(
 		custom_path = PortedDexLoader.resolve_fusion_sprite_path(
 			head_ref, body_ref, alt_suffix, clean_var, clean_idx
 		)
-	# If CLASSIC/REFERENCE variant has no dedicated _ref.png, showcase community Alt #2 when available
-	# (from embedded SpriteRegistry alts or 242k sidecar PortedDexLoader alts) before procedural fallback!
-	if custom_path.is_empty() and clean_var == VARIANT_REFERENCE:
-		if SpriteRegistry.has_manifest_entry(pair_key) and SpriteRegistry.get_alt_count(pair_key) > 1:
-			var alt2_idx := posmod(clean_idx + 1, SpriteRegistry.get_alt_count(pair_key))
-			var alt2_tex := SpriteRegistry.get_battle_sprite(pair_key, alt2_idx, is_shiny)
-			if alt2_tex != null:
-				var ded_sh2 := is_shiny and SpriteRegistry.has_dedicated_shiny_sprite(pair_key, alt2_idx)
-				var sh_mat2: ShaderMaterial = ShinyVisuals.make_shiny_material_2d(pair_key) if (is_shiny and not ded_sh2) else null
-				return {
-					"texture": alt2_tex,
-					"material": sh_mat2,
-					"is_custom_sprite": true,
-					"uses_dedicated_shiny": ded_sh2,
-					"from_if_manifest": true,
-					"is_procedural_composite": false,
-					"source_path": SpriteRegistry.get_battle_sprite_path(pair_key, alt2_idx, is_shiny),
-					"variant": clean_var,
-					"variant_index": alt2_idx,
-					"head_color": head_col,
-					"body_color": body_col,
-					"available_count": SpriteRegistry.get_alt_count(pair_key),
-				}
-		var b_alts := PortedDexLoader.resolve_fusion_variant_paths(head_ref, body_ref, VARIANT_BADASS)
-		if b_alts.size() > 1:
-			custom_path = b_alts[posmod(clean_idx + 1, b_alts.size())]
 	if not custom_path.is_empty():
 		var custom_tex: Texture2D = PortedDexLoader.get_texture_cached(custom_path)
 		if custom_tex == null and ResourceLoader.exists(custom_path):
@@ -679,31 +667,41 @@ static func build_triple_fusion_visual(
 				"available_count": custom_paths.size() + 1,
 			}
 
-	# 2. Procedural Tri-Core Composite with pulsing Gold-and-Cyan triple-ring aura shader
+	# For recipes without imported art, keep the fossil sovereign's authored
+	# silhouette, or combine a body, another parent's palette and a third crest.
 	var base_tex: Texture2D = null
-	for ref in species_refs:
-		base_tex = _resolve_base_texture(ref)
-		if base_tex != null:
-			break
+	if canon_tri == "fossil_tricore_sovereign":
+		base_tex = BW2SpriteAtlas.load_tex("res://assets/sprites/fossil_tricore_sovereign.png")
+	if base_tex == null and species_refs.size() == 3:
+		var identity := ".".join(species_refs)
+		var recipes := {"kindlony":"Lotus", "pyrodon":"Leviathan", "dragonite":"Excalibur", "lugia":"Phoenix"}
+		var crest := str(recipes.get(species_refs[0], "Kirin"))
+		base_tex = MythArt.draw(_resolve_base_texture(species_refs[0]), "core/" + identity, crest, [col_b, col_a, col_c])
+	if base_tex == null and not species_refs.is_empty():
+		base_tex = _resolve_base_texture(species_refs[0])
 
-	var mat := ShaderMaterial.new()
-	mat.shader = _get_tricore_shader()
-	mat.set_shader_parameter("core_color_a", col_a)
-	mat.set_shader_parameter("core_color_b", col_b)
-	mat.set_shader_parameter("core_color_c", col_c)
-	mat.set_shader_parameter("unstable_mode", 1.0 if unstable else 0.0)
-	mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
+	var mat: ShaderMaterial = null
+	if unstable:
+		mat = ShaderMaterial.new()
+		mat.shader = _get_tricore_shader()
+		mat.set_shader_parameter("core_color_a", col_a)
+		mat.set_shader_parameter("core_color_b", col_b)
+		mat.set_shader_parameter("core_color_c", col_c)
+		mat.set_shader_parameter("unstable_mode", 1.0)
+		mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
+	elif is_shiny and not species_refs.is_empty():
+		mat = ShinyVisuals.make_shiny_material_2d(str(species_refs[0]))
 
 	return {
 		"texture": base_tex,
 		"material": mat,
 		"is_custom_sprite": false,
 		"is_triple": true,
-		"source_path": "procedural_tricore_shader",
+		"source_path": "procedural_tricore_shader" if unstable else "tricore_apex",
 		"variant": VARIANT_BADASS,
 		"variant_index": 0,
-		"sprite_key": "procedural_tricore",
-		"available_count": custom_paths.size() + 1,
+		"sprite_key": "triple:0",
+		"available_count": maxi(2, custom_paths.size() + 1),
 	}
 
 
@@ -719,7 +717,7 @@ static func apply_triple_fusion_visual(
 	return vis
 
 
-static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
+static func get_available_sprites(creature: Dictionary, include_aliases: bool = false) -> Array[Dictionary]:
 	PortedDexLoader.ensure_loaded()
 	PortedDexLoader.ensure_manifest_loaded()
 	var options: Array[Dictionary] = []
@@ -766,14 +764,12 @@ static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 					"artist": PortedDexLoader.get_manifest_sprite_artist(ap),
 				})
 				alt_idx += 1
-		options.append({
-			"key": "procedural_tricore",
-			"label": "TRI-CORE AURA SHADER",
-			"category": "PROCEDURAL",
-			"texture_path": "",
-			"artist": "Procedural Tri-Core",
-		})
-		return options
+		if options.is_empty():
+			options.append({"key":"triple:0", "label":"TRI-CORE", "category":"BADASS", "texture_path":"", "artist":"Amber Epoch"})
+		if triple_ids.size() == 3:
+			var myth := MythArt.theme(str(triple_ids[2]), ".".join(triple_ids))
+			options.append({"key":"procedural_tricore", "label":myth, "category":"REFERENCE", "texture_path":"", "artist":"Amber Epoch"})
+		return options if include_aliases else _unique_paths(options)
 
 	if bool(creature.get("is_fused", false)):
 		var h_id := str(creature.get("head_species_id", creature.get("head_id", ""))).strip_edges().to_lower()
@@ -845,26 +841,28 @@ static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 			})
 			alt_idx += 1
 
-		# 4. Always include procedural Apex & Cyber shader options
+		# Keep all imported choices and supply the two local treatments.
 		options.append({
 			"key": "procedural_badass",
-			"label": "APEX SHADER",
+			"label": "APEX",
 			"category": "PROCEDURAL",
 			"texture_path": "",
 			"artist": "Procedural Apex",
 		})
 		options.append({
 			"key": "procedural_reference",
-			"label": "CYBER SHADER",
-			"category": "PROCEDURAL",
+			"label": str(get_reference_theme_info(h_id, b_id).get("label", "Tribute")),
+			"category": "REFERENCE",
 			"texture_path": "",
-			"artist": "Procedural Cyber",
+			"artist": "Amber Epoch",
 		})
-		return options
+		return options if include_aliases else _unique_paths(options)
 
 	# Unfused creature: default base sprite + any extra <species_id>_*.png alt skins
 	var sp_id := str(creature.get("species_id", "kindlony")).strip_edges().to_lower()
-	var base_path := PortedDexLoader.resolve_base_sprite_path(sp_id)
+	var base_path := BW2SpriteAtlas.resolve_standalone_species_path(sp_id)
+	if base_path.is_empty():
+		base_path = PortedDexLoader.resolve_base_sprite_path(sp_id)
 	options.append({
 		"key": "base:default",
 		"label": "DEFAULT",
@@ -872,9 +870,57 @@ static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 		"texture_path": base_path,
 		"artist": PortedDexLoader.get_manifest_sprite_artist(base_path) if not base_path.is_empty() else "",
 	})
-	for alt_opt in PortedDexLoader.resolve_unfused_alt_sprites(sp_id):
-		options.append(alt_opt)
+	var alts := PortedDexLoader.resolve_unfused_alt_sprites(sp_id)
+	var seen := {}
+	if not alts.is_empty():
+		var main := _resolve_base_texture(sp_id)
+		if main:
+			seen[hash(main.get_image().get_data())] = true
+	for alt_opt in alts:
+		var suffix := str(alt_opt.key).trim_prefix("alt:")
+		if not ("back" in suffix or "shiny" in suffix or "icon" in suffix):
+			var alt := PortedDexLoader.get_texture_cached(alt_opt.texture_path)
+			if alt == null:
+				continue
+			var digest := hash(alt.get_image().get_data())
+			if not seen.has(digest):
+				seen[digest] = true
+				options.append(alt_opt)
+	options = _unique_paths(options)
+	if options.size() < 3:
+		options.append({"key":"base:myth", "label":MythArt.theme(sp_id, sp_id), "category":"REFERENCE", "texture_path":"", "artist":"Amber Epoch"})
 	return options
+
+
+# Manifest aliases share paths. Keep the first credit and do not renumber saved keys.
+static func _unique_paths(options: Array[Dictionary]) -> Array[Dictionary]:
+	var paths := {}
+	var unique: Array[Dictionary] = []
+	for opt in options:
+		var path := str(opt.get("texture_path", "")).to_lower()
+		if not path.is_empty():
+			if paths.has(path):
+				continue
+			paths[path] = true
+		unique.append(opt)
+	return unique
+
+
+static func option_index(mon: Dictionary, options: Array[Dictionary]) -> int:
+	var key := resolve_effective_sprite_key(mon)
+	if key.is_empty():
+		return clampi(SpriteRegistry.get_creature_alt_index(mon), 0, maxi(0, options.size() - 1))
+	for i in options.size():
+		if options[i].key == key:
+			return i
+	# Legacy selections may refer to a different manifest key for the same file.
+	for alias in get_available_sprites(mon, true):
+		if alias.key != key or str(alias.texture_path).is_empty():
+			continue
+		for i in options.size():
+			if options[i].texture_path == alias.texture_path:
+				return i
+	return 0
 
 
 static func resolve_effective_sprite_key(mon: Dictionary) -> String:
@@ -924,6 +970,10 @@ static func apply_sprite_option(
 	if opt_key.begins_with("if_alt:"):
 		var ai_str := opt_key.get_slice(":", 1)
 		var ai := maxi(0, int(ai_str)) if ai_str.is_valid_int() else 0
+		if target_node == null:
+			var registered := SpriteRegistry.get_battle_sprite(SpriteRegistry.resolve_creature_key(creature), ai, is_shiny)
+			if registered != null:
+				return {"texture":registered, "sprite_key":opt_key}
 		var sr_res := SpriteRegistry.apply_battle_sprite(target_node, creature, ai, is_shiny)
 		if bool(sr_res.get("ok", false)):
 			return {
@@ -940,25 +990,19 @@ static func apply_sprite_option(
 	if bool(creature.get("is_triple_fused", false)):
 		var t_ids: Array = creature.get("triple_species_ids", []) as Array
 		var unstable: bool = bool(creature.get("is_unstable_chimera", false))
-		if opt_key == "procedural_tricore":
-			var p_vis := build_triple_fusion_visual(t_ids, is_shiny, 0, unstable)
-			var base_tex: Texture2D = null
-			for ref in t_ids:
-				base_tex = _resolve_base_texture(ref)
-				if base_tex != null:
-					break
-			var mat := ShaderMaterial.new()
-			mat.shader = _get_tricore_shader()
-			mat.set_shader_parameter("core_color_a", _resolve_species_primary_color(t_ids[0]) if t_ids.size() > 0 else Color(1.0, 0.50, 0.18))
-			mat.set_shader_parameter("core_color_b", _resolve_species_primary_color(t_ids[1]) if t_ids.size() > 1 else Color(0.18, 0.92, 1.0))
-			mat.set_shader_parameter("core_color_c", _resolve_species_primary_color(t_ids[2]) if t_ids.size() > 2 else Color(0.32, 0.96, 0.50))
-			mat.set_shader_parameter("unstable_mode", 1.0 if unstable else 0.0)
-			mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
-			p_vis["texture"] = base_tex
-			p_vis["material"] = mat
-			p_vis["is_custom_sprite"] = false
-			p_vis["source_path"] = "procedural_tricore_shader"
-			p_vis["sprite_key"] = "procedural_tricore"
+		if opt_key == "procedural_tricore" and t_ids.size() == 3:
+			var p_vis := build_triple_fusion_visual(t_ids, false, 0, unstable)
+			var identity := ".".join(t_ids)
+			var myth := MythArt.theme(str(t_ids[2]), identity)
+			var donor: Texture2D = p_vis.texture
+			if p_vis.source_path in ["procedural_tricore_shader", "tricore_apex"] and TriCoreRegistry.resolve_triple_fusion_id(t_ids) != "fossil_tricore_sovereign":
+				# Do not stack a second set of crests on the local apex artwork.
+				donor = _resolve_base_texture(t_ids[0])
+			p_vis.texture = MythArt.draw(donor, identity, myth)
+			p_vis.material = ShinyVisuals.make_shiny_material_2d(str(t_ids[0])) if is_shiny else null
+			p_vis.source_path = "myth/" + myth
+			p_vis.variant = VARIANT_REFERENCE
+			p_vis.sprite_key = opt_key
 			_apply_visual_dict(target_node, p_vis, is_shiny)
 			return p_vis
 		if not tex_path.is_empty():
@@ -967,7 +1011,7 @@ static func apply_sprite_option(
 				var if_ent_o := TriCoreRegistry.find_if_triple_entry_for_parents(t_ids)
 				var sp_key_o := str(if_ent_o.get("species_id", str(t_ids[0]) if not t_ids.is_empty() else "triple"))
 				var ded_sh_o := false
-				if is_shiny and not if_ent_o.is_empty():
+				if is_shiny and not if_ent_o.is_empty() and opt_key.begins_with("if_triple:"):
 					var sh_p_o := str(if_ent_o.get("shiny_sprite_path", "")).strip_edges()
 					if not sh_p_o.is_empty() and (ResourceLoader.exists(sh_p_o) or FileAccess.file_exists(sh_p_o)):
 						custom_tex = ResourceLoader.load(sh_p_o) as Texture2D if ResourceLoader.exists(sh_p_o) else PortedDexLoader.get_texture_cached(sh_p_o)
@@ -1017,13 +1061,24 @@ static func apply_sprite_option(
 
 	# Unfused sprite option
 	var sp_id := str(creature.get("species_id", "kindlony")).strip_edges().to_lower()
-	var tex: Texture2D = ShinyVisuals.load_dedicated_shiny_texture(sp_id) if is_shiny else null
+	var effective_id := LegendaryFormManager.resolve_effective_visual_species_id(creature)
+	if effective_id.is_empty():
+		effective_id = sp_id
+	var tex: Texture2D = ShinyVisuals.load_dedicated_shiny_texture(effective_id) if is_shiny and opt_key == "base:default" else null
 	var used_dedicated_shiny := (tex != null)
-	if tex == null and not tex_path.is_empty():
+	if opt_key == "base:myth":
+		tex = MythArt.draw(_resolve_base_texture(effective_id), effective_id, MythArt.theme(sp_id, sp_id))
+	elif opt_key == "base:default" and tex == null:
+		tex = _resolve_base_texture(effective_id)
+	elif tex == null and not tex_path.is_empty():
 		tex = PortedDexLoader.get_texture_cached(tex_path)
 	if tex == null:
 		tex = _resolve_base_texture(sp_id)
 	var u_sh_mat: ShaderMaterial = ShinyVisuals.make_shiny_material_2d(sp_id) if (is_shiny and not used_dedicated_shiny) else null
+	if opt_key == "base:default":
+		var plate := LegendaryFormManager.make_arceus_plate_material_2d(creature)
+		if plate:
+			u_sh_mat = plate
 	var u_vis := {
 		"texture": tex,
 		"material": u_sh_mat,
@@ -2506,6 +2561,12 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 		return _composite_lru[cache_key] as ImageTexture
 
 	var body_tex := _resolve_base_texture(b_id)
+	if body_tex and norm_var == VARIANT_REFERENCE and FossilArt.supports(h_id, b_id):
+		var identity := h_id + "." + b_id
+		var myth := MythArt.theme(h_id, identity)
+		var palette: Array = _resolve_species_color_ramp(h_id)
+		var accent: Color = palette[3] if is_shiny else palette[2]
+		return MythArt.draw(body_tex, cache_key, myth, [palette[1], palette[2], accent]) as ImageTexture
 	var head_tex := _resolve_base_texture(h_id)
 	if body_tex == null:
 		return null
@@ -2578,7 +2639,7 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 				continue
 			out_img.set_pixel(x, y, _remap_body_pixel_v4(px, skin_stops, head_acc_col, body_cdf_stats, is_shiny))
 
-	if FossilArt.supports(h_id, b_id):
+	if use_ref_theme or FossilArt.supports(h_id, b_id):
 		out_img = FossilArt.render(out_img, b_bb, h_id, b_id, use_ref_theme, skin_stops, head_acc_col)
 		bw = out_img.get_width()
 		bh = out_img.get_height()
@@ -2617,6 +2678,7 @@ static func build_procedural_composite_texture(head_slug: String, body_slug: Str
 static func clear_composite_cache() -> void:
 	_composite_lru.clear()
 	_composite_lru_order.clear()
+	MythArt._cache.clear()
 
 
 static func _apply_visual_dict(target_node: CanvasItem, vis: Dictionary, is_shiny: bool) -> void:
@@ -2788,6 +2850,8 @@ static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dic
 	target_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if bool(mon.get("is_egg", false)):
 		return _apply_fossil_egg_visual(target_node, mon)
+	if not resolve_effective_sprite_key(mon).is_empty():
+		return _apply_normalized_fallback_icon(target_node, mon)
 	var is_single := (not bool(mon.get("is_fused", false))) and (not bool(mon.get("is_triple_fused", false)))
 	var base_sp := str(mon.get("species_id", "")).strip_edges().to_lower()
 	var eff_vis_id := LegendaryFormManager.resolve_effective_visual_species_id(mon) if is_single else base_sp
@@ -2890,16 +2954,18 @@ static func apply_creature_visual(target_node: CanvasItem, mon: Dictionary) -> D
 		return _apply_fossil_egg_visual(target_node, mon)
 	var form_id_cur := str(mon.get("current_form_id", "")).strip_edges().to_lower()
 	var is_reg_leg_form := not form_id_cur.is_empty() and LegendaryFormManager.has_form(form_id_cur)
-	var has_leg_form := DeoxysFormDB.is_deoxys_member(mon) or is_reg_leg_form
-	var effective_key := "" if has_leg_form else resolve_effective_sprite_key(mon)
+	var effective_key := resolve_effective_sprite_key(mon)
+	if effective_key in ["base:myth", "base:default", "procedural_reference", "procedural_badass", "procedural_tricore"]:
+		return apply_sprite_option(target_node, mon, {"key":effective_key})
+	if effective_key.begins_with("if_alt:") and SpriteRegistry.has_manifest_entry(SpriteRegistry.resolve_creature_key(mon)):
+		return apply_sprite_option(target_node, mon, {"key":effective_key})
 	if not effective_key.is_empty():
-		var options := get_available_sprites(mon)
+		# Resolve a legacy alias even if a deduplicated gallery only lists
+		# its canonical key now.
+		var options := get_available_sprites(mon, true)
 		for opt in options:
 			if str(opt.get("key", "")) == effective_key:
 				return apply_sprite_option(target_node, mon, opt)
-		# Handle explicit procedural keys even if somehow absent
-		if effective_key == "procedural_badass" or effective_key == "procedural_reference" or effective_key == "procedural_tricore":
-			return apply_sprite_option(target_node, mon, { "key": effective_key, "texture_path": "" })
 
 	var is_shiny: bool = bool(mon.get("is_shiny", mon.get("shiny", false)))
 	var mon_alt_idx := SpriteRegistry.get_creature_alt_index(mon)
@@ -2963,7 +3029,7 @@ static func _resolve_base_texture(species_ref: Variant) -> Texture2D:
 	if not standalone.is_empty():
 		var stex := BW2SpriteAtlas.load_tex(standalone)
 		if stex != null:
-			return stex
+			return MythArt.finish_local(stex, slug)
 	# Universal Infinite Fusion Sprite Manifest via SpriteRegistry
 	if SpriteRegistry.has_manifest_entry(slug):
 		var sr_tex := SpriteRegistry.get_battle_sprite(slug, 0, false)

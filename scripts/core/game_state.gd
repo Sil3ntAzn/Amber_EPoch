@@ -10978,7 +10978,9 @@ func fuse_party_members(
 	body_party_index: int,
 	variant: String = FusionSpriteBuilder.VARIANT_BADASS,
 	variant_index: int = 0,
-	auto_save: bool = true
+	auto_save: bool = true,
+	inherit_body_ability: bool = false,
+	chosen_sprite: String = ""
 ) -> Dictionary:
 	if head_party_index == body_party_index:
 		return { "ok": false, "reason": "same_member" }
@@ -11004,6 +11006,13 @@ func fuse_party_members(
 	body_mon["held_item"] = ""
 
 	var fused := assemble_fusion(head_mon, body_mon, fused_held, variant, variant_index)
+	# The caller chooses a parent, never an arbitrary ability ID.
+	if inherit_body_ability and str(fused.get("anomaly_variant", "")).is_empty():
+		var inherited := str(body_mon.get("ability", "")).strip_edges().to_lower()
+		if not inherited.is_empty():
+			fused["ability"] = inherited
+	if not chosen_sprite.is_empty():
+		_apply_sprite_key_to_member(fused, chosen_sprite)
 	var h_key := str(fused.head_species_id)
 	var b_key := str(fused.body_species_id)
 	var is_shiny := bool(fused.is_shiny)
@@ -11046,11 +11055,8 @@ func assemble_fusion(head_mon: Dictionary, body_mon: Dictionary, fused_held: Str
 	var pair_key := "%s.%s" % [h_key, b_key]
 	var pref_key := get_preferred_species_sprite(pair_key)
 	var init_sprite_key := pref_key
-	if init_sprite_key.is_empty():
-		if SpriteRegistry.has_manifest_entry(pair_key):
-			init_sprite_key = "if_alt:%d" % clean_vidx
-		else:
-			init_sprite_key = "%s:%d" % [norm_var, clean_vidx]
+	if init_sprite_key.is_empty() or norm_var == FusionSpriteBuilder.VARIANT_REFERENCE or clean_vidx > 0:
+		init_sprite_key = FusionSpriteBuilder.key_for_variant(h_key, b_key, norm_var, clean_vidx)
 
 	var fused_ivs: Dictionary = {}
 	var h_ivs_v: Variant = head_mon.get("ivs", null)
@@ -11163,7 +11169,7 @@ func set_party_fusion_variant(
 	member["fusion_sprite_variant"] = nv
 	member["fusion_sprite_index"] = ni
 	member["sprite_alt_index"] = ni
-	member["selected_sprite_key"] = "%s:%d" % [nv, ni]
+	member["selected_sprite_key"] = FusionSpriteBuilder.key_for_variant(member.head_species_id, member.body_species_id, nv, ni)
 	party_changed.emit()
 	if auto_save:
 		save_game()
@@ -11202,7 +11208,7 @@ func cycle_party_fusion_variant(party_index: int, auto_save: bool = false) -> Di
 	if not next_slot.is_empty():
 		var nv := str(next_slot.get("variant", FusionSpriteBuilder.VARIANT_BADASS))
 		var ni := int(next_slot.get("index", 0))
-		member["selected_sprite_key"] = ("%s:%d" % [nv, ni]) if bool(next_slot.get("is_custom", false)) else ("procedural_%s" % nv)
+		member["selected_sprite_key"] = FusionSpriteBuilder.key_for_variant(member.head_species_id, member.body_species_id, nv, ni)
 	party_changed.emit()
 	if auto_save:
 		save_game()
@@ -11231,11 +11237,15 @@ func set_preferred_species_sprite(species_or_pair_key: String, sprite_key: Strin
 func _apply_sprite_key_to_member(member: Dictionary, sprite_key: String) -> void:
 	var sk := sprite_key.strip_edges().to_lower()
 	member["selected_sprite_key"] = sk
+	member["sprite_alt_index"] = maxi(0, int(sk.get_slice(":", 1))) if sk.begins_with("if_alt:") else 0
 	if bool(member.get("is_triple_fused", false)):
 		if sk == "procedural_tricore":
 			member["fusion_sprite_index"] = 0
 		elif sk.contains(":"):
 			member["fusion_sprite_index"] = maxi(0, int(sk.get_slice(":", 1)))
+	elif sk.begins_with("if_alt:"):
+		member["fusion_sprite_variant"] = FusionSpriteBuilder.VARIANT_BADASS
+		member["fusion_sprite_index"] = member["sprite_alt_index"]
 	elif bool(member.get("is_fused", false)):
 		if sk == "procedural_badass":
 			member["fusion_sprite_variant"] = FusionSpriteBuilder.VARIANT_BADASS

@@ -22,7 +22,7 @@ const CATEGORY_COLORS: Dictionary = {
 
 const CATEGORY_DISPLAY_NAMES: Dictionary = {
 	"BADASS":     "APEX",
-	"REFERENCE":  "CLASSIC",
+	"REFERENCE":  "TRIBUTE",
 }
 
 @export var pixel_font: Font
@@ -60,16 +60,12 @@ func setup(
 		pixel_font = p_font
 
 	_options = FusionSpriteBuilder.get_available_sprites(_creature)
-	var current_key := FusionSpriteBuilder.resolve_effective_sprite_key(_creature)
-	_selected_idx = 0
-	for i in range(_options.size()):
-		if str(_options[i].get("key", "")) == current_key:
-			_selected_idx = i
-			break
+	_selected_idx = FusionSpriteBuilder.option_index(_creature, _options)
 
 
 func _ready() -> void:
 	layer = 94
+	EpochMedalManager.dismiss_active_toast()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
@@ -80,7 +76,9 @@ func _ready() -> void:
 	_refresh_strip()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	if not visible or is_queued_for_deletion():
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_strip()
@@ -152,8 +150,10 @@ func confirm_selection(set_as_default: bool = false) -> Dictionary:
 
 
 func close_strip() -> void:
-	closed.emit()
+	if is_queued_for_deletion():
+		return
 	queue_free()
+	closed.emit()
 
 
 func _build_ui() -> void:
@@ -188,6 +188,7 @@ func _build_ui() -> void:
 
 	_title_lbl = Label.new()
 	_title_lbl.text = _title_text
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_label(_title_lbl, 8, Color("#F4A236"))
 	hdr.add_child(_title_lbl)
@@ -211,6 +212,10 @@ func _build_ui() -> void:
 	_curr_sprite = _make_preview_slot(strip, Vector2(66.0, 66.0), Color("#F4A236"), 2, 1.0)
 	_next_sprite = _make_preview_slot(strip, Vector2(44.0, 44.0), Color("#6E5030"), 1, 0.55)
 
+	for slot: TextureRect in [_prev_sprite, _next_sprite]:
+		slot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		slot.mouse_filter = Control.MOUSE_FILTER_STOP
+		slot.gui_input.connect(_thumbnail_input.bind(slot))
 	var right_btn := _make_btn(">", Color("#1D1E24"), Color("#8C6239"))
 	right_btn.custom_minimum_size = Vector2(22.0, 56.0)
 	right_btn.pressed.connect(func() -> void: step_selection(1))
@@ -229,10 +234,13 @@ func _build_ui() -> void:
 	meta_row.add_child(_tag_pill)
 
 	_label_lbl = Label.new()
+	_label_lbl.custom_minimum_size.x = 126
+	_label_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(_label_lbl, 7, Color("#F5EFE6"))
 	meta_row.add_child(_label_lbl)
 
 	_artist_lbl = Label.new()
+	_artist_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_artist_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(_artist_lbl, 6, Color("#C4B295"))
 	vbox.add_child(_artist_lbl)
@@ -242,13 +250,13 @@ func _build_ui() -> void:
 	act_row.add_theme_constant_override("separation", 5)
 	vbox.add_child(act_row)
 
-	_select_btn = _make_btn("SET DEFAULT SPRITE" if _default_mode else "SELECT SPRITE [ENTER]", Color("#2E2314"), Color("#F4A236"))
+	_select_btn = _make_btn("SET DEFAULT SPRITE" if _default_mode else "USE SPRITE [ENTER]", Color("#2E2314"), Color("#F4A236"))
 	_select_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_select_btn.pressed.connect(func() -> void: confirm_selection(_default_mode))
 	act_row.add_child(_select_btn)
 
 	if not _default_mode:
-		_default_btn = _make_btn("[D] SET SPECIES DEFAULT", Color("#221E1A"), Color("#8C6239"))
+		_default_btn = _make_btn("SET DEFAULT [D]", Color("#221E1A"), Color("#8C6239"))
 		_default_btn.pressed.connect(func() -> void: confirm_selection(true))
 		act_row.add_child(_default_btn)
 
@@ -272,6 +280,12 @@ func _make_preview_slot(parent: Control, min_sz: Vector2, border: Color, _bw: in
 	return tr
 
 
+func _thumbnail_input(event: InputEvent, slot: TextureRect) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		slot.accept_event()
+		step_selection(-1 if slot == _prev_sprite else 1)
+
+
 func _refresh_strip() -> void:
 	if _options.is_empty() or _curr_sprite == null:
 		return
@@ -286,9 +300,15 @@ func _refresh_strip() -> void:
 	if count > 1:
 		var prev_opt: Dictionary = _options[posmod(_selected_idx - 1, count)]
 		var next_opt: Dictionary = _options[posmod(_selected_idx + 1, count)]
-		_prev_sprite.get_parent().visible = true
+		# With two options, show each once and keep the selected one in gold.
+		_prev_sprite.get_parent().visible = count > 2
+		if count == 2:
+			_next_sprite.get_parent().custom_minimum_size = Vector2(70, 70)
+			_curr_sprite.get_parent().custom_minimum_size = Vector2(80, 80)
+			_next_sprite.get_parent().modulate.a = 0.76
 		_next_sprite.get_parent().visible = true
-		FusionSpriteBuilder.apply_sprite_option(_prev_sprite, _creature, prev_opt)
+		if count > 2:
+			FusionSpriteBuilder.apply_sprite_option(_prev_sprite, _creature, prev_opt)
 		FusionSpriteBuilder.apply_sprite_option(_next_sprite, _creature, next_opt)
 	else:
 		_prev_sprite.get_parent().visible = false
@@ -303,7 +323,7 @@ func _refresh_strip() -> void:
 	_label_lbl.text = str(opt.get("label", opt.get("key", ""))).to_upper()
 
 	var artist := str(opt.get("artist", "")).strip_edges()
-	_artist_lbl.text = "ARTIST CREDIT: %s" % artist if not artist.is_empty() else "[LEFT / RIGHT] Browse Sprites   |   [ENTER] Confirm"
+	_artist_lbl.text = "Design by %s" % artist if not artist.is_empty() else "Left / Right to browse     Enter to select"
 
 
 func _make_btn(text: String, bg: Color, border: Color) -> Button:

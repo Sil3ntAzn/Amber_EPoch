@@ -1,0 +1,144 @@
+[BOOT VALIDATOR] PASSED (0 errors, 55028 checks)
+PASS Paleodex sprite picker
+PASS clickable control
+PASS thumbnail selects tribute
+PASS Paleodex preview
+PASS new member inherits Dex choice
+PASS dual picker kindlony.finnyx
+PASS selected second ability kindlony.finnyx
+PASS Crucible fits viewport
+PASS correct preview kindlony.finnyx
+PASS confirm kindlony.finnyx
+PASS inherit torrent
+PASS explicit selection overrides favorite procedural_reference
+PASS fusion matches picker kindlony.finnyx
+PASS clickable control
+PASS dual picker finnyx.kindlony
+PASS clickable control
+PASS selected second ability finnyx.kindlony
+PASS Crucible fits viewport
+PASS correct preview finnyx.kindlony
+PASS confirm finnyx.kindlony
+PASS inherit blaze
+PASS explicit selection overrides favorite procedural_reference
+PASS fusion matches picker finnyx.kindlony
+PASS clickable control
+PASS dual picker pikachu.eevee
+PASS clickable control
+PASS selected second ability pikachu.eevee
+PASS Crucible fits viewport
+PASS correct preview pikachu.eevee
+PASS confirm pikachu.eevee
+PASS inherit adaptability
+PASS explicit selection overrides favorite procedural_reference
+PASS fusion matches picker pikachu.eevee
+PASS triple picker
+PASS triple preview matches picker
+PASS three parents fused into one party slot
+PASS clickable control
+PASS open gallery, box=true
+PASS keyboard next
+PASS cancel leaves creature unchanged
+PASS reopen
+PASS clickable control
+PASS wrap or click
+PASS clickable control
+PASS set species default
+PASS choice applied to correct slot base:myth
+PASS summary uses selected texture
+PASS reopen selected option
+PASS cursor pinned
+PASS box choice kept party intact
+PASS open gallery, box=false
+PASS keyboard next
+PASS cancel leaves creature unchanged
+PASS reopen
+PASS wrap or click
+PASS choice applied to correct slot procedural_tricore
+PASS summary uses selected texture
+PASS reopen selected option
+PASS cursor pinned
+PASS save
+PASS reload
+PASS party choice persisted
+PASS storage choice persisted
+PASS realtime deployed lead
+PASS realtime single HP bar even after boss metadata
+PASS realtime field fighter
+PASS realtime 3D artwork
+PASS realtime faces opponent
+PASS realtime single damage pool
+PASS realtime battle resolver
+PASS realtime on-screen texture
+PASS manual controls
+PASS realtime player attack 105 -> 0
+PASS turn_based deployed lead
+PASS turn_based single HP bar even after boss metadata
+PASS turn_based field fighter
+PASS turn_based 3D artwork
+PASS turn_based faces opponent
+PASS turn_based single damage pool
+PASS turn_based battle resolver
+PASS turn_based on-screen texture
+PASS turn_based player attack 105 -> 0
+PASS single icon base:myth
+PASS turn_based deployed lead
+PASS turn_based single HP bar even after boss metadata
+PASS turn_based field fighter
+PASS turn_based 3D artwork
+PASS turn_based faces opponent
+PASS turn_based single damage pool
+PASS turn_based battle resolver
+PASS turn_based on-screen texture
+PASS turn_based player attack 105 -> 67
+PASS realtime deployed lead
+PASS realtime single HP bar even after boss metadata
+PASS realtime field fighter
+PASS realtime 3D artwork
+PASS realtime faces opponent
+PASS realtime single damage pool
+PASS realtime battle resolver
+PASS realtime on-screen texture
+PASS manual controls
+PASS realtime player attack 105 -> 102
+PASS dual icon procedural_reference
+PASS turn_based deployed lead
+PASS turn_based single HP bar even after boss metadata
+PASS turn_based field fighter
+PASS turn_based 3D artwork
+PASS turn_based faces opponent
+PASS turn_based single damage pool
+PASS turn_based battle resolver
+PASS turn_based on-screen texture
+PASS turn_based player attack 105 -> 48
+PASS realtime deployed lead
+PASS realtime single HP bar even after boss metadata
+PASS realtime field fighter
+PASS realtime 3D artwork
+PASS realtime faces opponent
+PASS realtime single damage pool
+PASS realtime battle resolver
+PASS realtime on-screen texture
+PASS manual controls
+PASS realtime player attack 105 -> 49
+PASS import icon if_alt:1
+PASS turn_based deployed lead
+PASS turn_based single HP bar even after boss metadata
+PASS turn_based field fighter
+PASS turn_based 3D artwork
+PASS turn_based faces opponent
+PASS turn_based single damage pool
+PASS turn_based battle resolver
+PASS turn_based on-screen texture
+PASS turn_based player attack 105 -> 23
+PASS realtime deployed lead
+PASS realtime single HP bar even after boss metadata
+PASS realtime field fighter
+PASS realtime 3D artwork
+PASS realtime faces opponent
+PASS realtime single damage pool
+PASS realtime battle resolver
+PASS realtime on-screen texture
+PASS manual controls
+PASS realtime player attack 105 -> 9
+PICKER COMPLETE failures=0

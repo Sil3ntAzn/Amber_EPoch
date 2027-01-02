@@ -118,7 +118,7 @@ var is_mirror_match_enemy: bool = false
 var is_using_back_sprite: bool = false
 var is_dedicated_shiny_back: bool = false
 var classic_turn_mode: bool = false
-var _classic_front_left := false
+var _front_faces_left := false
 
 # Original cutouts were drawn from both sides. Back artwork already looks
 # up the field. Only mirror a front fallback if the supplied art needs it.
@@ -137,8 +137,27 @@ func _face_left(want_left: bool) -> bool:
 	if is_using_back_sprite:
 		return false
 	if classic_turn_mode:
-		return _classic_front_left != (not is_player())
-	return want_left
+		return _front_faces_left != (not is_player())
+	return _front_faces_left != want_left
+
+
+# Local composites keep their donor's orientation. Imported front sprites
+# generally look left. Use the active recipe, not the synthetic fusion ID.
+func _art_faces_left(hint: String, member: Dictionary) -> bool:
+	if not is_instance_valid(battler):
+		return hint in LEFT_FRONT_ART
+	var donor := hint
+	if battler.is_triple_fused:
+		var parents: Array = member.get("triple_species_ids", [])
+		donor = str(parents[0]) if parents.size() == 3 else battler.head_species_id
+	elif battler.is_fused:
+		var key := FusionSpriteBuilder.resolve_effective_sprite_key(member)
+		if not key.begins_with("procedural_") and not FusionSpriteBuilder.is_jurassic_pair(battler.head_species_id, battler.body_species_id):
+			return true
+		donor = battler.body_species_id
+	return donor in LEFT_FRONT_ART or (GameState.ported_species_db.has(donor) and not GameState.SPECIES_BASE_DATA.has(donor))
+
+
 var absorbed_into_ball: bool = false
 var vfx_vanished: bool = false
 var windup_light: OmniLight3D = null
@@ -1048,7 +1067,10 @@ func configure_doubles_hp_anchor(is_doubles: bool, below_ring: bool) -> void:
 
 func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 	var sp_hint: String = ""
+	var member: Dictionary = {}
 	if is_instance_valid(battler):
+		if battler.is_player and battler.party_index >= 0 and battler.party_index < GameState.party.size():
+			member = GameState.party[battler.party_index]
 		var fid_h := battler.current_form_id.strip_edges().to_lower()
 		if not fid_h.is_empty() and (LegendaryFormManager.has_form(fid_h) or DeoxysFormDB.FORM_ORDER.has(fid_h)):
 			sp_hint = fid_h
@@ -1064,7 +1086,9 @@ func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 			sp_hint = battler.species_id
 	var is_sh: bool = battler.is_shiny if is_instance_valid(battler) else false
 	var anom_var: String = AnomalyVariantDB.sanitize_variant(battler.anomaly_variant) if is_instance_valid(battler) else ""
-	if is_sh and anom_var.is_empty() and not is_using_back_sprite:
+	var skin := FusionSpriteBuilder.resolve_effective_sprite_key(member)
+	var custom_skin := skin not in ["", "base:default", "if_alt:0"]
+	if is_sh and not custom_skin and anom_var.is_empty() and not is_using_back_sprite:
 		var ded_sh := ShinyVisuals.load_dedicated_shiny_texture(sp_hint)
 		if ded_sh != null:
 			tex = ded_sh
@@ -1074,7 +1098,7 @@ func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 	_sprite_height_m = maxf(1.2, eff_h)
 	_compute_visual_bounds_from_texture(tex, _sprite_height_m)
 	if is_instance_valid(billboard) and tex != null:
-		_classic_front_left = sp_hint in LEFT_FRONT_ART
+		_front_faces_left = _art_faces_left(sp_hint, member)
 		var init_flip := _face_left(not is_player())
 		billboard.set_creature_texture(tex, eff_h, init_flip, true, sp_hint)
 		if billboard.sprite != null:
@@ -1086,7 +1110,10 @@ func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 			elif not anom_var.is_empty():
 				AnomalyVariantDB.apply_to_sprite_3d(billboard.sprite, anom_var, is_sh, init_flip)
 			elif is_sh and not is_dedicated_shiny_back:
-				ShinyVisuals.apply_to_sprite_3d(billboard.sprite, sp_hint, is_sh, init_flip)
+				if custom_skin:
+					billboard.sprite.material_override = ShinyVisuals.make_shiny_material_3d(sp_hint, tex, init_flip)
+				else:
+					ShinyVisuals.apply_to_sprite_3d(billboard.sprite, sp_hint, is_sh, init_flip)
 			else:
 				var init_rage := 0.85 if (is_instance_valid(battler) and (battler.is_pure_primal_awakened() or battler.is_alpha)) else 0.0
 				CombatJuice.apply_3d_combat_shader(billboard.sprite, tex, init_flip, init_rage, true)

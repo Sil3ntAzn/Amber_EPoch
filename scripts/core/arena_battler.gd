@@ -122,7 +122,12 @@ var head_species_id: String = ""
 var body_species_id: String = ""
 var is_triple_fused: bool = false
 var is_unstable_chimera: bool = false
-var boss_hp_segments: int = 1
+var boss_hp_segments: int = 1:
+	get:
+		# A captured guardian has one HP pool, even in a legacy boss snapshot.
+		return 1 if is_player else boss_hp_segments
+	set(value):
+		boss_hp_segments = maxi(1, value)
 @export var ability: String = ""
 @export var held_item: String = ""
 @export var status: int = StatusCondition.NONE

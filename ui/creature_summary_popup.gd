@@ -156,6 +156,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_popup()
 		return
 	var src_list := _get_source_list()
+	# Handle the advertised shortcut before directional bindings such as WASD.
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_S:
+		get_viewport().set_input_as_handled()
+		open_sprite_gallery()
+		return
 	# [←/→] (and [↑/↓] fallback) cycle party/box creatures
 	if event.is_action_pressed("ui_left") and src_list.size() > 1:
 		get_viewport().set_input_as_handled()
@@ -198,10 +203,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not from_box and party_index >= 0 and party_index < GameState.party.size() and not bool(GameState.party[party_index].get("is_egg", false)) and bool(GameState.party[party_index].get("is_fused", false)):
 					get_viewport().set_input_as_handled()
 					cycle_active_fusion_variant()
-			elif k.keycode == KEY_S:
-				if not from_box and party_index >= 0 and party_index < GameState.party.size() and not bool(GameState.party[party_index].get("is_egg", false)):
-					get_viewport().set_input_as_handled()
-					open_sprite_gallery()
 			elif k.keycode == KEY_BRACKETLEFT:
 				if cycle_sprite_alt(-1) >= 0:
 					get_viewport().set_input_as_handled()
@@ -222,7 +223,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					play_active_cry()
 				JOY_BUTTON_X:
-					if not from_box and party_index >= 0 and party_index < GameState.party.size() and not bool(GameState.party[party_index].get("is_egg", false)):
+					if party_index >= 0 and party_index < src_list.size() and not bool(src_list[party_index].get("is_egg", false)):
 						get_viewport().set_input_as_handled()
 						open_sprite_gallery()
 				JOY_BUTTON_START:
@@ -540,6 +541,9 @@ func close_popup() -> void:
 func cycle_active_fusion_variant() -> Dictionary:
 	if party_index < 0 or party_index >= GameState.party.size():
 		return {}
+	if bool(GameState.party[party_index].get("is_triple_fused", false)):
+		var next := cycle_sprite_alt(1)
+		return {"index":next, "variant":"triple"} if next >= 0 else {}
 	var next_slot := GameState.cycle_party_fusion_variant(party_index, false)
 	if next_slot.is_empty():
 		return {}
@@ -557,25 +561,28 @@ func cycle_sprite_alt(delta: int) -> int:
 	var mon: Dictionary = src_list[party_index]
 	if bool(mon.get("is_egg", false)):
 		return -1
-	var sr_key := SpriteRegistry.resolve_creature_key(mon)
-	var alt_cnt := SpriteRegistry.get_alt_count(sr_key)
-	if alt_cnt <= 1:
+	var choices := FusionSpriteBuilder.get_available_sprites(mon)
+	if choices.size() < 2:
 		return -1
-	var cur_alt := SpriteRegistry.get_creature_alt_index(mon)
-	var next_alt := GameState.set_creature_sprite_alt_index(party_index, cur_alt + delta, from_box, false)
-	if next_alt < 0:
-		return -1
+	var next_alt := posmod(FusionSpriteBuilder.option_index(mon, choices) + delta, choices.size())
+	var option := choices[next_alt]
+	if from_box:
+		GameState.set_box_member_sprite(party_index, option.key)
+	else:
+		GameState.set_party_member_sprite(party_index, option.key)
+	sprite_changed.emit(party_index, option.key)
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.03, -2.0)
 	_refresh_view()
-	fusion_variant_changed.emit(party_index, FusionSpriteBuilder.VARIANT_BADASS, next_alt)
+	fusion_variant_changed.emit(party_index, str(option.category).to_lower(), next_alt)
 	return next_alt
 
 
 func open_sprite_gallery() -> SpriteGalleryStrip:
-	if is_instance_valid(_active_gallery) or party_index < 0 or party_index >= GameState.party.size():
+	var pool := _get_source_list()
+	if is_instance_valid(_active_gallery) or party_index < 0 or party_index >= pool.size():
 		return _active_gallery
-	var mon: Dictionary = GameState.party[party_index]
+	var mon: Dictionary = pool[party_index]
 	if bool(mon.get("is_egg", false)):
 		return null
 	var disp := str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize())).to_upper()
@@ -583,9 +590,14 @@ func open_sprite_gallery() -> SpriteGalleryStrip:
 	strip.setup(mon, false, "CHOOSE SPRITE — %s" % disp, _font)
 	var target_idx := party_index
 	strip.sprite_selected.connect(func(sprite_key: String, _opt: Dictionary, set_as_default: bool) -> void:
-		GameState.set_party_member_sprite(target_idx, sprite_key, false)
-		if set_as_default and target_idx >= 0 and target_idx < GameState.party.size():
-			var m := GameState.party[target_idx]
+		if target_idx >= pool.size() or not is_same(mon, pool[target_idx]):
+			return
+		if from_box:
+			GameState.set_box_member_sprite(target_idx, sprite_key)
+		else:
+			GameState.set_party_member_sprite(target_idx, sprite_key)
+		if set_as_default:
+			var m := mon
 			var pref_target := ""
 			if bool(m.get("is_triple_fused", false)):
 				var tids: Array = m.get("triple_species_ids", []) as Array
@@ -1199,7 +1211,6 @@ func _build_overview_tab(mon: Dictionary) -> void:
 	change_spr_btn.add_theme_constant_override("h_separation", 2)
 	change_spr_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	change_spr_btn.size_flags_stretch_ratio = 1.10
-	change_spr_btn.disabled = from_box
 	change_spr_btn.pressed.connect(func() -> void: open_sprite_gallery())
 	act_row.add_child(change_spr_btn)
 

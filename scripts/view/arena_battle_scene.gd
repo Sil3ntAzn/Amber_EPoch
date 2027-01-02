@@ -5285,6 +5285,14 @@ func _resolve_battler_texture(b: ArenaBattler, custom_dict: Dictionary = {}) -> 
 	if d.is_empty() and b.is_player and b.party_index >= 0 and b.party_index < GameState.party.size():
 		d = GameState.party[b.party_index]
 	if not d.is_empty():
+		if not FusionSpriteBuilder.resolve_effective_sprite_key(d).is_empty():
+			var selected := d.duplicate(false)
+			if not b.current_form_id.is_empty():
+				selected["current_form_id"] = b.current_form_id
+			selected["is_shiny"] = b.is_shiny or bool(d.get("is_shiny", false))
+			var visual := FusionSpriteBuilder.apply_creature_visual(null, selected)
+			if visual.get("texture") != null:
+				return visual.texture
 		var d_form_id := b.current_form_id if not b.current_form_id.is_empty() else str(d.get("current_form_id", ""))
 		var has_dedicated_leg_form := not d_form_id.is_empty() and LegendaryFormManager.has_form(d_form_id)
 		var want_shiny_d := b.is_shiny or bool(d.get("is_shiny", false))
@@ -5350,6 +5358,9 @@ func _resolve_battler_back_info(b: ArenaBattler, custom_dict: Dictionary = {}) -
 	if d.is_empty() and b.is_player and b.party_index >= 0 and b.party_index < GameState.party.size():
 		d = GameState.party[b.party_index]
 	if bool(d.get("is_fused", false)) or bool(d.get("is_triple_fused", false)) or b.is_triple_fused:
+		return {}
+	# A custom front has no matching back. Use the mirrored front like fusions.
+	if not FusionSpriteBuilder.resolve_effective_sprite_key(d) in ["", "base:default", "if_alt:0"]:
 		return {}
 	var form_id := b.current_form_id if not b.current_form_id.is_empty() else str(d.get("current_form_id", ""))
 	var want_shiny := b.is_shiny or bool(d.get("is_shiny", false))
@@ -10366,7 +10377,7 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 
 	# Row 1: Shadowed Name + Crisp ALPHA Badge + Shiny Star + FULL-NAME Type Pills + Status Pill + Lv.X
 	var clean_name := format_hud_battler_name(b.display_name)
-	var title := clean_name.left(18).to_upper()
+	var title := clean_name.to_upper()
 	var title_col := ShinyVisuals.SHINY_GOLD_COLOR if b.is_shiny else (ShinyVisuals.ALPHA_AMBER_COLOR if b.is_alpha else Color(0.98, 0.97, 0.93))
 	var lv_txt := "Lv.%d" % b.level
 	var lv_w := clampf(font.get_string_size(lv_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x + 2.5, 18.0, 26.0)

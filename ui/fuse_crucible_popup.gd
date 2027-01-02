@@ -39,6 +39,9 @@ var _tri_selected_moves: Array[String] = []
 var _tri_ability_pool: Array[String] = []
 var _tri_ability_idx: int = 0
 var _tri_sprite_key: String = ""
+var _pair_signature := ""
+var _art_choices := ["", ""]
+var _inherit_body := [false, false]
 var _tri_last_trio_key: String = ""
 var _active_gallery: SpriteGalleryStrip = null
 
@@ -135,7 +138,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				set_mode("tricore")
 			elif _mode == "dual":
-				if k.keycode == KEY_V:
+				if k.keycode == KEY_S:
+					get_viewport().set_input_as_handled()
+					open_dual_sprite_gallery(_focused_orientation == "reversed")
+				elif k.keycode == KEY_B:
+					get_viewport().set_input_as_handled()
+					_toggle_ability(_focused_orientation == "reversed")
+				elif k.keycode == KEY_V:
 					get_viewport().set_input_as_handled()
 					if _focused_orientation == "reversed":
 						cycle_reversed_variant()
@@ -378,6 +387,7 @@ func cycle_forward_variant() -> Dictionary:
 	var next_slot := FusionSpriteBuilder.cycle_fusion_variant(probe)
 	_forward_variant = str(next_slot.get("variant", FusionSpriteBuilder.VARIANT_BADASS))
 	_forward_variant_idx = int(next_slot.get("index", 0))
+	_art_choices[0] = FusionSpriteBuilder.key_for_variant(h_id, b_id, _forward_variant, _forward_variant_idx)
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.03, -2.0)
 	_refresh_previews()
@@ -401,6 +411,7 @@ func cycle_reversed_variant() -> Dictionary:
 	var next_slot := FusionSpriteBuilder.cycle_fusion_variant(probe)
 	_reversed_variant = str(next_slot.get("variant", FusionSpriteBuilder.VARIANT_BADASS))
 	_reversed_variant_idx = int(next_slot.get("index", 0))
+	_art_choices[1] = FusionSpriteBuilder.key_for_variant(h_id, b_id, _reversed_variant, _reversed_variant_idx)
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.03, -2.0)
 	_refresh_previews()
@@ -421,6 +432,7 @@ func cycle_forward_alt(delta: int) -> int:
 		return 0
 	_forward_variant = FusionSpriteBuilder.VARIANT_BADASS
 	_forward_variant_idx = posmod(_forward_variant_idx + delta, total)
+	_art_choices[0] = "if_alt:%d" % _forward_variant_idx
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.03, -2.0)
 	_refresh_previews()
@@ -441,6 +453,7 @@ func cycle_reversed_alt(delta: int) -> int:
 		return 0
 	_reversed_variant = FusionSpriteBuilder.VARIANT_BADASS
 	_reversed_variant_idx = posmod(_reversed_variant_idx + delta, total)
+	_art_choices[1] = "if_alt:%d" % _reversed_variant_idx
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.03, -2.0)
 	_refresh_previews()
@@ -449,6 +462,59 @@ func cycle_reversed_alt(delta: int) -> int:
 
 
 var preserve_higher_level: bool = false
+
+
+func _toggle_ability(reverse: bool) -> void:
+	_focused_orientation = "reversed" if reverse else "forward"
+	_inherit_body[int(reverse)] = not _inherit_body[int(reverse)]
+	_refresh_previews()
+
+
+func _show_ability(label: Label, head: Dictionary, body: Dictionary, reverse: bool) -> void:
+	var source := body if _inherit_body[int(reverse)] else head
+	var ability := str(source.get("ability", ""))
+	if ability.is_empty():
+		ability = str(head.get("ability", ""))
+	label.text = "[B] " + ability.replace("_", " ").to_upper()
+	label.tooltip_text = "Click to inherit the other parent's ability"
+
+
+func _dual_preview(head: String, body: String, shiny: bool, reverse: bool) -> Dictionary:
+	return {"is_fused":true, "head_species_id":head, "body_species_id":body,
+		"is_shiny":shiny, "selected_sprite_key":_art_choices[int(reverse)]}
+
+
+func open_dual_sprite_gallery(reverse: bool) -> SpriteGalleryStrip:
+	if is_instance_valid(_active_gallery):
+		return _active_gallery
+	var pair := get_selected_party_pair()
+	if pair.x < 0 or pair.y < 0:
+		return null
+	_focused_orientation = "reversed" if reverse else "forward"
+	var head: Dictionary = GameState.party[pair.y if reverse else pair.x]
+	var body: Dictionary = GameState.party[pair.x if reverse else pair.y]
+	var key := "%s.%s" % [head.species_id, body.species_id]
+	var preview := _dual_preview(head.species_id, body.species_id, bool(head.get("is_shiny", false)) or bool(body.get("is_shiny", false)), reverse)
+	var strip := SpriteGalleryStrip.new()
+	strip.setup(preview, false, "CHOOSE SPRITE  /  " + _focused_orientation.to_upper(), pixel_font)
+	strip.sprite_selected.connect(func(sk: String, opt: Dictionary, set_default: bool) -> void:
+		_art_choices[int(reverse)] = sk
+		var variant := FusionSpriteBuilder.VARIANT_REFERENCE if opt.category == "REFERENCE" else FusionSpriteBuilder.VARIANT_BADASS
+		var idx := int(sk.get_slice(":", 1)) if sk.contains(":") else 0
+		if reverse:
+			_reversed_variant = variant
+			_reversed_variant_idx = idx
+		else:
+			_forward_variant = variant
+			_forward_variant_idx = idx
+		if set_default:
+			GameState.set_preferred_species_sprite(key, sk)
+		_refresh_previews()
+	)
+	strip.closed.connect(func() -> void: _active_gallery = null)
+	_active_gallery = strip
+	add_child(strip)
+	return strip
 
 
 func confirm_fusion(use_reversed: bool = false, auto_save: bool = false) -> Dictionary:
@@ -462,7 +528,7 @@ func confirm_fusion(use_reversed: bool = false, auto_save: bool = false) -> Dict
 	var chosen_var: String = _reversed_variant if use_reversed else _forward_variant
 	var chosen_idx: int = _reversed_variant_idx if use_reversed else _forward_variant_idx
 
-	var res := GameState.fuse_party_members(head_idx, body_idx, chosen_var, chosen_idx, auto_save)
+	var res := GameState.fuse_party_members(head_idx, body_idx, chosen_var, chosen_idx, false, _inherit_body[int(use_reversed)], _art_choices[int(use_reversed)])
 	if not bool(res.get("ok", false)):
 		return res
 
@@ -476,6 +542,8 @@ func confirm_fusion(use_reversed: bool = false, auto_save: bool = false) -> Dict
 			GameState.party_changed.emit()
 
 	var fused_mon: Dictionary = res["creature"] as Dictionary
+	if auto_save:
+		GameState.save_game()
 	if AudioManager != null:
 		AudioManager.play_jingle("evolution_complete")
 		AudioManager.play_cry(fused_mon, 1.0)
@@ -633,6 +701,7 @@ func open_tricore_sprite_gallery() -> SpriteGalleryStrip:
 		"is_triple_fused": true,
 		"triple_species_ids": calc["triple_species_ids"],
 		"display_name": calc["display_name"],
+		"is_shiny": idxs.any(func(i: int) -> bool: return bool(GameState.party[i].get("is_shiny", false))),
 		"selected_sprite_key": _tri_sprite_key,
 	}
 	var strip := SpriteGalleryStrip.new()
@@ -774,7 +843,7 @@ func _build_ui() -> void:
 	# === DUAL MODE CONTAINER ===
 	_dual_container = VBoxContainer.new()
 	_dual_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_dual_container.add_theme_constant_override("separation", 4)
+	_dual_container.add_theme_constant_override("separation", 2)
 	vbox.add_child(_dual_container)
 
 	var sel_row := HBoxContainer.new()
@@ -1113,7 +1182,7 @@ func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> D
 	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 5, accent))
 
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
+	v.add_theme_constant_override("separation", 2)
 	panel.add_child(v)
 
 	var h := Label.new()
@@ -1123,11 +1192,19 @@ func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> D
 	v.add_child(h)
 
 	var spr := TextureRect.new()
-	spr.custom_minimum_size = Vector2(56.0, 56.0)
+	spr.custom_minimum_size = Vector2(52.0, 45.0)
 	spr.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.mouse_filter = Control.MOUSE_FILTER_STOP
+	spr.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	spr.tooltip_text = "Choose sprite [S]"
+	spr.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			spr.accept_event()
+			open_dual_sprite_gallery(is_reversed)
+	)
 	v.add_child(spr)
 
 	var sh_vfx := ShinySparkleVFX.new()
@@ -1152,7 +1229,14 @@ func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> D
 	var art_badge_l := Label.new()
 	art_badge_l.name = "RevArtBadgeLabel" if is_reversed else "FwdArtBadgeLabel"
 	art_badge_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(art_badge_l, 5, Color("#FFE48A"))
+	_style_label(art_badge_l, 6, Color("#FFE48A"))
+	art_badge_l.mouse_filter = Control.MOUSE_FILTER_STOP
+	art_badge_l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	art_badge_l.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			art_badge_l.accept_event()
+			_toggle_ability(is_reversed)
+	)
 	v.add_child(art_badge_l)
 
 	var info_l := Label.new()
@@ -1278,9 +1362,18 @@ func _refresh_previews() -> void:
 
 	# Forward Preview (Head A + Body B)
 	var fwd_pair_k := "%s.%s" % [sp_a, sp_b]
+	var signature := "%d/%d/%s" % [pair.x, pair.y, fwd_pair_k]
+	if _pair_signature != signature:
+		_pair_signature = signature
+		_art_choices = [GameState.get_preferred_species_sprite(fwd_pair_k), GameState.get_preferred_species_sprite(sp_b + "." + sp_a)]
+		_inherit_body = [false, false]
+		_forward_variant = FusionSpriteBuilder.VARIANT_BADASS
+		_reversed_variant = FusionSpriteBuilder.VARIANT_BADASS
+		_forward_variant_idx = 0
+		_reversed_variant_idx = 0
 	var fwd_alt_cnt := SpriteRegistry.get_alt_count(fwd_pair_k)
 	var fwd_calc := GameState.compute_fusion_stats(sp_a, sp_b, lv, mon_a, mon_b)
-	var fwd_vis := FusionSpriteBuilder.apply_fusion_visual(_fwd_sprite, sp_a, sp_b, shiny, "", _forward_variant, _forward_variant_idx)
+	var fwd_vis := FusionSpriteBuilder.apply_creature_visual(_fwd_sprite, _dual_preview(sp_a, sp_b, shiny, false))
 	SpriteIdleAnimator.apply_to_canvas_item(_fwd_sprite, fwd_pair_k, 0.0)
 	if is_instance_valid(_fwd_shiny_vfx):
 		_fwd_shiny_vfx.set_ambient_active(shiny)
@@ -1298,21 +1391,16 @@ func _refresh_previews() -> void:
 			_fwd_alt_lbl.text = SpriteRegistry.get_alt_label(fwd_pair_k, _forward_variant_idx)
 	var is_self_pair: bool = (sp_a == sp_b)
 	var fwd_is_custom := bool(fwd_vis.get("is_custom_sprite", false))
-	if is_instance_valid(_fwd_art_badge_lbl):
-		if is_self_pair:
-			_fwd_art_badge_lbl.text = "★ APEX SELF-FUSION (+25% XP)" if fwd_is_custom else "◈ APEX SELF-FORM (+25% XP)"
-		else:
-			_fwd_art_badge_lbl.text = "★ CUSTOM FUSION ART" if fwd_is_custom else "◈ DUAL-RESONANCE FORM"
-		_fwd_art_badge_lbl.add_theme_color_override("font_color", Color("#FFE48A") if fwd_is_custom else Color("#9AC4DE"))
-	var fwd_src := "★ CUSTOM" if fwd_is_custom else "◈ RESONANCE"
-	var fwd_v_lbl := "CLASSIC" if FusionSpriteBuilder.normalize_variant(_forward_variant) == FusionSpriteBuilder.VARIANT_REFERENCE else "APEX"
+	_show_ability(_fwd_art_badge_lbl, mon_a, mon_b, false)
+	var fwd_src := "+25% XP" if is_self_pair else ("CUSTOM" if fwd_is_custom else "LOCAL")
+	var fwd_v_lbl := "TRIBUTE" if "reference" in str(_art_choices[0]) else "APEX"
 	_fwd_var_btn.text = "[V] %s (%s)" % [fwd_v_lbl, fwd_src]
 
 	# Reversed Preview (Head B + Body A)
 	var rev_pair_k := "%s.%s" % [sp_b, sp_a]
 	var rev_alt_cnt := SpriteRegistry.get_alt_count(rev_pair_k)
 	var rev_calc := GameState.compute_fusion_stats(sp_b, sp_a, lv, mon_b, mon_a)
-	var rev_vis := FusionSpriteBuilder.apply_fusion_visual(_rev_sprite, sp_b, sp_a, shiny, "", _reversed_variant, _reversed_variant_idx)
+	var rev_vis := FusionSpriteBuilder.apply_creature_visual(_rev_sprite, _dual_preview(sp_b, sp_a, shiny, true))
 	SpriteIdleAnimator.apply_to_canvas_item(_rev_sprite, rev_pair_k, 1.6)
 	if is_instance_valid(_rev_shiny_vfx):
 		_rev_shiny_vfx.set_ambient_active(shiny)
@@ -1329,14 +1417,9 @@ func _refresh_previews() -> void:
 		if rev_alt_cnt > 1 and is_instance_valid(_rev_alt_lbl):
 			_rev_alt_lbl.text = SpriteRegistry.get_alt_label(rev_pair_k, _reversed_variant_idx)
 	var rev_is_custom := bool(rev_vis.get("is_custom_sprite", false))
-	if is_instance_valid(_rev_art_badge_lbl):
-		if is_self_pair:
-			_rev_art_badge_lbl.text = "★ APEX SELF-FUSION (+25% XP)" if rev_is_custom else "◈ APEX SELF-FORM (+25% XP)"
-		else:
-			_rev_art_badge_lbl.text = "★ CUSTOM FUSION ART" if rev_is_custom else "◈ DUAL-RESONANCE FORM"
-		_rev_art_badge_lbl.add_theme_color_override("font_color", Color("#FFE48A") if rev_is_custom else Color("#9AC4DE"))
-	var rev_src := "★ CUSTOM" if rev_is_custom else "◈ RESONANCE"
-	var rev_v_lbl := "CLASSIC" if FusionSpriteBuilder.normalize_variant(_reversed_variant) == FusionSpriteBuilder.VARIANT_REFERENCE else "APEX"
+	_show_ability(_rev_art_badge_lbl, mon_b, mon_a, true)
+	var rev_src := "+25% XP" if is_self_pair else ("CUSTOM" if rev_is_custom else "LOCAL")
+	var rev_v_lbl := "TRIBUTE" if "reference" in str(_art_choices[1]) else "APEX"
 	_rev_var_btn.text = "[V] %s (%s)" % [rev_v_lbl, rev_src]
 
 	_refresh_partner_custom_strip(pair.x)
@@ -1381,7 +1464,7 @@ func _refresh_partner_custom_strip(party_idx_a: int) -> void:
 		b.pressed.connect(func() -> void: select_partner_b_pos(cap_pos))
 		_partner_strip_row.add_child(b)
 	if is_instance_valid(_status_lbl):
-		_status_lbl.text = "[V] Variant  |  [C] ★ Custom Filter (%d custom pair%s in party)  |  [Q/E] Dual/Tri-Core" % [
+		_status_lbl.text = "[S] Sprites   [B] Ability   [C] Filter (%d pair%s)   [Q/E] Mode" % [
 			total_custom, "" if total_custom == 1 else "s"
 		]
 
@@ -1475,7 +1558,7 @@ func _refresh_tricore_preview() -> void:
 		pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		pill.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_card_9slice(t_col.darkened(0.64), t_col, 3, 1, 1, false))
 		var tl := Label.new()
-		tl.text = str(BattleHUD.COMPACT_TYPE_TAGS.get(t_str.to_lower(), t_str.left(3).to_upper()))
+		tl.text = t_str.to_upper()
 		_style_label(tl, 5, t_col.lightened(0.26))
 		pill.add_child(tl)
 		_tri_types_row.add_child(pill)
@@ -1547,7 +1630,10 @@ func _refresh_tricore_move_buttons() -> void:
 		var mv := MoveDatabase.get_move(mv_id)
 		var disp := mv.display_name.to_upper() if mv != null else mv_id.replace("_", " ").to_upper()
 		var btn := Button.new()
-		btn.text = ("✓ " if picked else "") + disp.left(11)
+		btn.text = ("✓ " if picked else "") + disp
+		btn.tooltip_text = disp
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, picked, false)
 		btn.disabled = _tri_current_locked
