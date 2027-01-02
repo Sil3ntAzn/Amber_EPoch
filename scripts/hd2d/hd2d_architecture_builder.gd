@@ -2587,6 +2587,12 @@ static func _wind_wheel(root: Node3D, width: float) -> void:
 
 
 static func add_gallery_front(root: Node3D, b: OverworldBuilding, fw: float, fd: float) -> void:
+	const Trade = preload("res://scripts/hd2d/town_craft.gd")
+	if Trade.PLACES.has(b.building_id) and not root.has_meta("district_front"):
+		var porch := Trade.new()
+		root.add_child(porch)
+		porch.frontage(b.building_id, fw, fd, b.building_preset == "med_bay")
+		root.set_meta("district_front", true)
 	const Gallery = preload("res://scripts/hd2d/window_gallery.gd")
 	if b.building_id=="sparkcrag_wind_wheel_generator":
 		_wind_wheel(root,fw)

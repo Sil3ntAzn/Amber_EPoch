@@ -348,7 +348,12 @@ func _shape_approach() -> void:
 	ledges.collision_layer = 2
 	ledges.collision_mask = 0
 	entities_layer.add_child(ledges)
-	var rows: Array[Vector3] = form.road.duplicate()
+	var rows: Array[Vector3] = [form.road[0]]
+	for i in range(1,form.road.size()):
+		for sample in range(1,6):
+			var z := lerpf(form.road[i-1].z,form.road[i].z,sample*.2)
+			var edge := form.banks(z)
+			rows.append(Vector3(edge.x,edge.y,z))
 	rows.push_front(Vector3(-2,2,8))
 	rows.append(Vector3(-2.6,2.6,-0.3))
 	rows.append(Vector3(-2.6,2.6,-1.3))

@@ -246,14 +246,15 @@ func build_exterior() -> void:
 		HD2DEnvironment.add_box(self, Vector3(0.14, 0.28, 2.66), Vector3(gx, 3.90, -1.08), bronze_mat, true, Vector3(-31.0, 0.0, 0.0))
 
 	# Paleo-Tech Solar Panel Arrays (mounted proudly along the south-facing roof pitch, roughness = 0.35!)
-	_build_solar_panel_arrays(bronze_mat)
-
-	# Rooftop Atmospheric Sensor Mast & Rotating Weather Vane (west roof ridge)
-	_build_rooftop_weather_vane(bronze_mat)
-	# Iconic Pokémon Research Lab Glass-and-Bronze Observatory Cupola Dome crowning the central ridge!
-	_build_observatory_cupola(bronze_mat, slate_trim_mat)
-	# East Rooftop Amber-Grid Telemetry Satellite Dish (unmistakable scientific research lab silhouette!)
-	_build_rooftop_telemetry_dish(bronze_mat, dark_timber)
+	if building_id != "fernhollow_ginkgo_lab":
+		_build_solar_panel_arrays(bronze_mat)
+	if building_id != "fusion_splice_lab":
+		_build_rooftop_weather_vane(bronze_mat)
+	if building_id not in ["cycad_fuse_crucible_lab","fusion_splice_lab"]:
+		_build_observatory_cupola(bronze_mat, slate_trim_mat)
+	if building_id != "fernhollow_ginkgo_lab":
+		_build_rooftop_telemetry_dish(bronze_mat, dark_timber)
+	_build_branch_crest()
 
 	# ==========================================================================
 	# 3. Glowing Amber Conduits & Grounded Amber-Core Relay Box
@@ -307,6 +308,44 @@ func _add_recessed_window(
 	HD2DEnvironment.add_box(self, Vector3(sz.x + 0.24, 0.08, 0.18), pos + Vector3(0.0, sz.y * 0.5 + 0.10, 0.02), bronze_mat, true)
 	HD2DEnvironment.add_box(self, Vector3(sz.x + 0.26, 0.10, 0.24), pos + Vector3(0.0, -sz.y * 0.5 - 0.10, 0.05), sill_mat, true)
 	HD2DEnvironment.add_quad_screen(self, sz, pos + Vector3(0.0, 0.0, 0.078), glass_mat)
+
+
+func _build_branch_crest() -> void:
+	const Craft = preload("res://scripts/hd2d/town_craft.gd")
+	if not Craft.PLACES.has(building_id):
+		return
+	var trim := Craft.new()
+	add_child(trim)
+	trim.prepare(building_id)
+	var plaque := Label3D.new()
+	plaque.text = {
+		"bone":"VON VALENCIUS", "helix":"CRUCIBLE",
+		"fern":"GINKGO", "relay":"SPLICE"
+	}.get(trim.theme, "LAB")
+	plaque.font_size = 52
+	plaque.outline_size = 4
+	plaque.pixel_size = .0038
+	plaque.position = Vector3(0,2.34,2.56)
+	plaque.modulate = Color("ffe3a3")
+	trim.add_child(plaque)
+	match trim.theme:
+		"bone":
+			trim.mark(Vector3(0,4.64,1.07),1.02)
+			trim.bar(Vector3(0,4.66,0),Vector3(0,4.66,1.06),.081,trim.brass)
+		"fern":
+			for d in [-1,1]:
+				for j in 4:
+					var base := Vector3(d*(.61+.54*j),3.36,2.16)
+					trim.bar(base,base+Vector3(0,1.34,-2.15),.056,trim.brass)
+					trim.mark(base+Vector3.UP*.19,.68+.16*(j%2))
+			trim.mark(Vector3(2.26,5.13,0),1.13)
+		"helix","relay":
+			for i in ([-1,0,1] if trim.theme == "relay" else [0]):
+				var point := Vector3(i*1.09,4.72,0)
+				var h := 1.73 if i == 0 else .91
+				trim.bar(point-Vector3.UP*.08,point+Vector3.UP*.11,.43,trim.dark)
+				trim.mark(point+Vector3.UP*h*.58,h)
+				trim.arc(point+Vector3.UP*h*.58,h*.54,h*.57,.028,trim.gleam,true)
 
 
 func _build_solar_panel_arrays(bronze_mat: StandardMaterial3D) -> void:

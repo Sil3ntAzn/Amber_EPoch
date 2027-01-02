@@ -157,7 +157,8 @@ func _populate_preset_contents() -> void:
 
 	# 3b. 2 Rotating Daily Challengers (1 Doubles 2v2 + 1 Singles 1v1, refreshing every 5 battles or sleeping in bed!)
 	var active_challengers := ensure_daily_challengers(false)
-	var table_positions: Array[Vector2] = [Vector2(-14.0, 26.0), Vector2(56.0, 24.0)]
+	var booths := ServicePlan.tables(_resolve_active_building_id())
+	var table_positions := [booths[0]+Vector2(19,-21),booths[1]+Vector2(-20,-21)]
 	for i in range(mini(2, active_challengers.size())):
 		var ch_cfg: Dictionary = active_challengers[i]
 		var ch_npc := _DailyChallengerNPC.new()
@@ -222,8 +223,8 @@ func _populate_preset_contents() -> void:
 	furn_body.collision_mask = 0
 	props_root.add_child(furn_body)
 	for frect in [
-		Rect2(-44.0, 36.0, 22.0, 22.0),   # West Challenger side table ((-1.02, 1.48))
-		Rect2(65.0, 34.0, 22.0, 22.0),    # East Challenger side table ((2.38, 1.42))
+		Rect2(booths[0]-Vector2(11,11),Vector2(22,22)),
+		Rect2(booths[1]-Vector2(11,11),Vector2(22,22)),
 		Rect2(-33.0, -66.0, 8.0, 8.0),    # Sparring Ring NW pylon
 		Rect2(47.0, -66.0, 8.0, 8.0),     # Sparring Ring NE pylon
 		Rect2(-33.0, 14.0, 8.0, 8.0),     # Sparring Ring SW pylon
@@ -253,6 +254,7 @@ func _setup_hd2d_interior_diorama(_room_kind: String = "med_bay_2f") -> void:
 	_trial_hd2d_stage.setup_room("med_bay_2f", player, null, {
 		"follower": follower,
 		"assistants": lounge_npc_refs,
+		"residence_id": _resolve_active_building_id(),
 	})
 
 

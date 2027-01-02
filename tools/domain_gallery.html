@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amber Epoch • Routes and rooms</title>
+<style>
+*{box-sizing:border-box}body{background:#0e1b1e;color:#f5f1df;font:15px/1.5 system-ui;margin:auto;max-width:1750px;padding:3.3vw}
+header{border-left:4px solid #f6bc66;padding-left:1.5rem}small{color:#9ed8c9;letter-spacing:.14em;font-size:.76rem;text-transform:uppercase}h1,h2{font-family:Georgia,serif;font-weight:normal;margin:0}h1{font-size:clamp(32px,4.1vw,70px);line-height:1.25}p{margin:.45rem 0;color:#b1c5c4}
+nav,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:1.25rem 0}
+button,input,a{background:#182a2e;color:#f4edd9;border:1px solid #365057;border-radius:6px;padding:.55rem .82rem;font:inherit;cursor:pointer;text-decoration:none}button:hover,a:hover{border-color:#c69658}button[aria-pressed=true]{background:#fac879;color:#172226}input{cursor:text;min-width:5em;flex:1;max-width:500px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(342px,100%),1fr));gap:1.45rem 1rem}
+article{display:grid;grid-template-columns:1fr 26%;background:#152629;border-radius:7px;overflow:hidden;border:1px solid #294244;align-items:center}
+article button{background:none;border:0;padding:0;text-align:left;cursor:zoom-in}article button:hover{filter:brightness(1.15)}
+img{display:block;width:100%;aspect-ratio:1.6;object-fit:contain}svg{display:block;width:100%;max-height:174px}article footer{grid-column:1/-1;padding:.65rem .95rem;background:#1c3337}strong{color:#ffda8e;font-weight:550}article footer span{color:#b8c8c5;font-size:13px;display:block}
+dialog{max-width:min(95vw,1500px);max-height:96vh;background:#132327;color:inherit;border:1px solid #48625f;border-radius:10px;padding:1.2em}dialog::backdrop{background:#000c}
+dialog figure{display:flex;margin:0;align-items:center;justify-content:center}figure img{width:min(72vw,110vh,1152px);max-height:70vh}figure svg{width:17vw;max-height:60vh}dialog .tools{margin:.75rem 0}#share{margin-left:auto}label{color:#a4c5bb}#count{margin-left:auto}
+@media(max-width:710px){dialog figure{flex-direction:column}figure img{width:87vw}figure svg{width:auto;height:21vh}dialog button,dialog a{font-size:13px}}
+</style>
+<header><small>Amber Epoch   /   Field atlas   •   1.10.8</small>
+<h1>Routes and rooms</h1><p>Follow the gold landing up to the turquoise summit. Small diamonds mark local landmarks.</p></header>
+<nav id="tabs" aria-label="Collection"></nav>
+<div class="tools"><input id="find" type="search" placeholder="Search by species, landmark or building" aria-label="Search"><label><input type="checkbox" id="fork"> Forked routes</label><span id="count" aria-live="polite"></span></div>
+<main id="grid"></main>
+<dialog id="zoom"><h2 id="name"></h2><p id="detail"></p><figure id="view"></figure>
+<div class="tools"><button id="prev">← Prev</button><button id="next">Next →</button><button id="prior"></button><a id="share" target="_blank" rel="noopener">Full size ↗</a><button id="close">Close</button></div></dialog>
+<script>
+const data=/*ENTRIES*/, charts=/*SURVEY*/;
+const get=id=>document.getElementById(id);
+const title=s=>s.replaceAll('_',' ').replace(/\b\w/g,a=>a.toUpperCase()).replace('Ho Oh','Ho-Oh');
+const rows=data.map(([key,group,prior])=>{
+ const form=charts[key.replace('Approach__','Domain__')];
+ const label=title(key.split('__')[1]);
+ const caption=form?title(form[4])+' · '+title(form[2]):group;
+ return {key,group,prior,form,label,caption,query:[label,caption,form?title(form[6]):'',group].join(' ').toLowerCase().replace(/[- ]/g,'')};
+});
+let category='Domains', list=[], index=0, before=false;
+function map(form){
+ if(!form)return '';
+ const [road,summit,land,crest,mark,markers]=form;
+ const pt=(x,z)=>[+x.toFixed(3),+z.toFixed(3)].join(',');
+ function path(points,fill){return '<polygon points="'+points.join(' ')+'" fill="'+fill+'"/>'}
+ function outline(row){return row.map(p=>pt(p[0],p[2])).concat([...row].reverse().map(p=>pt(p[1],p[2])))}
+ const ratio=road[0][2]-summit[0][2]+1.5;
+ const extent=Math.max(6,...[...road,...summit].map(p=>Math.max(-p[0],p[1])))+1.3;
+ let svg='<svg role="img" aria-label="Survey of '+title(form[6])+'" viewBox="'+[-extent,summit[0][2]-.75,extent*2,ratio].join(' ')+'">';
+ const left=road.map(([x,y,z,g])=>[x,(x+y)/2-g,z]);
+ const right=road.map(([x,y,z,g])=>[(x+y)/2+g,y,z]);
+ svg+=path(outline(left),'#deb062')+path(outline(right),'#deb062')+path(outline(summit),'#78c7bc');
+ for(let i=0;i<markers.length;i+=2){
+  const p=road[Number(markers[i+1])+1],x=markers[i]==='W'?p[0]-.72:p[1]+.72;
+  svg+='<rect width=".67" height=".67" fill="#ffe9be" transform="translate('+pt(x,p[2])+') rotate(45) translate(-.335,-.335)"/>';
+ }
+ return svg+'<circle cx="0" cy="'+summit[4][2]+'" r=".46" fill="#153d43"/></svg>';
+}
+function render(){
+ const query=get('find').value.toLowerCase().replace(/[- _]/g,'');
+ list=rows.filter(r=>(category==='All'||r.group===category)&&r.query.includes(query)&&(!get('fork').checked||r.form?.[0].some(p=>p[3]>0)));
+ get('count').textContent=list.length+' / '+rows.length+' captures';
+ get('grid').innerHTML=list.map((r,i)=>'<article><button style="grid-column:'+(r.form?'1':'1/-1')+'" data-index="'+i+'"><img loading="lazy" alt="Open '+r.label+'" src="small/'+r.key+'.png"></button>'+map(r.form)+'<footer><strong>'+r.label+'</strong><span>'+r.caption+'</span></footer></article>').join('')||'<p>No matches in this collection. Try All or clear a filter.</p>';
+ for(const b of get('tabs').children)b.setAttribute('aria-pressed',String(category===b.textContent));
+}
+function openFrame(i,previous=false){
+ index=(i+list.length)%list.length;
+ const r=list[index];
+ before=r.prior&&previous;
+ const url=(before?'prior/':'screens/')+r.key+'.png';
+ get('name').textContent=r.label+' · '+(before?'1.10.7':'1.10.8');
+ get('detail').textContent=r.caption+' · '+(index+1)+' of '+list.length;
+ get('view').innerHTML='<img alt="'+r.label+'" src="'+url+'">'+(before?'':map(r.form));
+ get('share').href=url;
+ get('prior').hidden=!r.prior;
+ get('prior').textContent=before?'View current':'Compare 1.10.7';
+ if(!get('zoom').open)get('zoom').showModal();
+}
+for(const group of new Set(['All',...data.map(item=>item[1])])){
+ const button=document.createElement('button');button.textContent=group;
+ button.onclick=()=>{category=group;if(!['All','Domains','Summits'].includes(group))get('fork').checked=false;render()};
+ get('tabs').append(button);
+}
+get('find').oninput=render;
+get('fork').onchange=()=>{if(get('fork').checked)category='Domains';render()};
+get('grid').onclick=e=>{const button=e.target.closest('button');if(button)openFrame(+button.dataset.index)};
+get('prev').onclick=()=>openFrame(index-1);
+get('next').onclick=()=>openFrame(index+1);
+get('prior').onclick=()=>openFrame(index,!before);
+get('close').onclick=()=>get('zoom').close();
+get('zoom').onkeydown=e=>{if(e.key==='ArrowLeft')openFrame(index-1);if(e.key==='ArrowRight')openFrame(index+1)};
+render();
+</script>
+</html>

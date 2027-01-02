@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Land cover, crest, then four surveyed centre lines and four half-widths
-# from the south landing to the guardian. The last field is a local landmark.
+# Surface, summit profile, legacy crest parameters and local landmark.
+# The approach and exhibit locations are in domain_atlas.gd.
 const MAPS := {
 	"articuno": "ice wing 2576 2532 glacial_iceberg",
 	"zapdos": "grid bolt 7325 2242 power_generator",
@@ -285,18 +285,99 @@ func _init(id: String, accent: Color, sanctuary := false, stairs := false) -> vo
 			left = minf(left,-1.72)
 			right = maxf(right,1.72)
 		summit.append(Vector3(left,right,center_z + (i-4)*0.98))
-	road.append(Vector3(-2.25,2.25,9.6))
-	road.append(Vector3(-2.32,2.32,6.8))
-	for i in 4:
-		var x := (float(fields[2][i])-5.0)*(-0.39 if compact else 0.54)
-		var w := (0.85 if compact else 0.42) + float(fields[3][i])*0.38
-		road.append(Vector3(x-w,x+w,5.24-i*1.58))
+	_survey()
+
+
+var channels: Array[float] = []
+var markers := ""
+var start_z := 6.8
+
+func _survey() -> void:
+	var layout: Array = preload("res://scripts/world/domain_atlas.gd").PLANS.get(species, ["E3D4F3E2","W2"])
+	var route: String = layout[0]
+	markers = layout[1]
+	var count := route.length() >> 1
+	start_z = 6.8 if compact else 6.8 + maxf(0., count-4)*1.17
+	road.append(Vector3(-2.25,2.25,start_z+2.8))
+	road.append(Vector3(-2.32,2.32,start_z))
+	channels.assign([0.,0.])
+	for j in count:
+		var letter := route[j*2]
+		var cx := float(letter.to_upper().unicode_at(0)-69) * (.58 if compact else .86)
+		var w := .64+float(route[j*2+1])*.34
+		var z := lerpf(start_z,-1.28,(j+1.)/(count+1.))
+		var split := letter!=letter.to_upper() and not compact
+		if compact:
+			# Allow the player's collision disc to round alternating tight turns in
+			# the shorter, free-walking sanctuaries.
+			w=clampf(w,1.58,2.61)
+			var last: Vector3=road.back()
+			var previous_center := (last.x+last.y)*.5
+			cx=clampf(cx,previous_center-.97,previous_center+.97)
+			if j==count-1:cx=clampf(cx,-.87,.87)
+		road.append(Vector3(cx-w,cx+w,z))
+		channels.append(w-1.84 if split else 0.)
 	road.append(Vector3(-1.62,1.62,-1.28))
+	channels.append(0.)
 	if compact:
 		for i in road.size():
-			road[i].z = 0.86 + (road[i].z+1.28)*0.54
-			road[i].x *= 0.86
-			road[i].y *= 0.86
+			road[i].z = .86+(road[i].z+1.28)*.54
+			road[i].x *= .86
+			road[i].y *= .86
+
+
+func opening(z: float) -> float:
+	for i in range(1,road.size()):
+		if z >= road[i].z:
+			var u := inverse_lerp(road[i-1].z,road[i].z,z)
+			return lerpf(channels[i-1],channels[i],_bend(clampf(u,0.,1.)))
+	return 0.
+
+
+# Maintain lateral input while following the bend. At a fork, choose the
+# approached side until the lanes join again, even when the player turns back.
+func follow(from: Vector3, z: float, strafe: float) -> Vector3:
+	var previous := banks(from.z)
+	var edges := banks(z)
+	var center := (edges.x+edges.y)*.5
+	var offset := from.x-(previous.x+previous.y)*.5
+	var target := offset+strafe
+	var gap := opening(z)
+	if gap>.001:
+		var lane := signf(offset) if opening(from.z)>.001 else signf(target)
+		if is_zero_approx(lane):lane = -1.
+		target = lane * maxf(target*lane, gap+minf(.31,gap*1.2))
+	return Vector3(clampf(center+target,edges.x+.31,edges.y-.31),elevation(z),z)
+
+
+# A turn can cross several lateral units in one unit of forward travel.
+# Limit the actual stride on the deck so sharper curves do not launch the player.
+func stride(from: Vector3, z: float, strafe: float, speed: float) -> Vector3:
+	var next := follow(from,z,strafe)
+	var length := next.distance_to(from)
+	if length <= speed * 1.05:
+		return next
+	var ratio := speed / length
+	return follow(from,lerpf(from.z,z,ratio),strafe*ratio)
+
+
+func _road_section(parent:Node3D,i:int,mats:Array) -> void:
+	var a := road[i-1]
+	var b := road[i]
+	if channels[i-1]+channels[i] == 0.:
+		_span(parent,[a,b],true,mats)
+		return
+	var ca := (a.x+a.y)*.5
+	var cb := (b.x+b.y)*.5
+	var left: Array[Vector3] = [Vector3(a.x,ca-channels[i-1],a.z),Vector3(b.x,cb-channels[i],b.z)]
+	var right: Array[Vector3] = [Vector3(ca+channels[i-1],a.y,a.z),Vector3(cb+channels[i],b.y,b.z)]
+	_span(parent,left,true,mats)
+	_span(parent,right,true,mats)
+
+
+# Sample the identical eased curve in collision and in the rendered path.
+func _bend(t: float) -> float:
+	return t if land in ["grid","void","sky","marble"] else lerpf(t,smoothstep(0.,1.,t),.87)
 
 
 func banks(z: float) -> Vector2:
@@ -305,12 +386,13 @@ func banks(z: float) -> Vector2:
 		var b := road[i]
 		if z >= b.z:
 			var u := clampf((a.z-z)/(a.z-b.z),0,1)
+			u = _bend(u)
 			return Vector2(lerpf(a.x,b.x,u),lerpf(a.y,b.y,u))
 	return Vector2(-1.62,1.62)
 
 
 func elevation(z: float) -> float:
-	var t := clampf(inverse_lerp(5.2 if compact else 6.8,1.36 if compact else -1.28,z),0,1)
+	var t := clampf(inverse_lerp(5.2 if compact else start_z,1.36 if compact else -1.28,z),0,1)
 	return rise*t
 
 
@@ -343,7 +425,7 @@ func _span(parent: Node3D, rows: Array[Vector3], path: bool, mats: Array, battle
 	piece.name = "Causeway" if path else "Crest_" + crest
 	var mesh := ArrayMesh.new()
 	var bevel := 0.18 if path else 0.26
-	var depth := 0.68 if path else 1.42
+	var depth := 1.16 if path else 1.42
 	# Preserve the original centres, heights and contact points of the moving
 	# platforms. The outer lip widens slightly between survey points.
 	var ledges: Array[Vector3] = [rows[0]]
@@ -353,8 +435,10 @@ func _span(parent: Node3D, rows: Array[Vector3], path: bool, mats: Array, battle
 		if not battle and land not in ["grid", "void", "sky", "marble"]:
 			for j in range(1, 5):
 				var t := j * 0.2
-				var v := a.lerp(b, t)
+				var v := a.lerp(b, _bend(t))
+				v.z = lerpf(a.z,b.z,t)
 				var rim := (0.13 + 0.063 * cos(3.7 * v.z)) * sin(PI * t)
+				if path and opening(v.z)>0.:rim=0.
 				ledges.append(v + Vector3(-rim, rim * 0.85, 0))
 		ledges.append(b)
 	# Road samples run towards the summit, while the crest runs towards the camera.
@@ -407,91 +491,59 @@ const HORIZON := {
 }
 
 
-func dress_banks(parent: Node3D) -> void:
-	var kit: Array = HORIZON[land]
-	var garden := land in ["grass","grove","shore"]
-	var suspended := land in ["star","sky","marble","void"]
-	var cap_tint := Color(SURFACES[land][2])
-	var stone := _rock(cap_tint.darkened(0.37), true, true)
-	var rim := _rock(cap_tint.darkened(0.18), true, true)
-	var cap := _rock(Color("#75a464") if garden else cap_tint, false, true)
-	for side: int in [-1,1]:
-		for i in 6:
-			var section := road[1+i%5]
-			var offset := (section.x+section.y)*0.5
-			var radius := 1.55 + (section.y-section.x-2.3)*0.59 + 0.26*sin(i*3.6+side)
-			var z := 6.4 - i*3.52 + side*offset*0.72
-			var x := side*(5.40+radius) + offset*0.42
-			var y := 0.06 + i*0.20 + side*offset*0.23
-			if suspended:
-				x *= 1.27
-				y -= 1.86
-			var at := Vector3(x,y,z)
-			for tier in 3:
-				var shelf := MeshInstance3D.new()
-				var mesh := CylinderMesh.new()
-				mesh.radial_segments = (8 if suspended else 19) + i%3
-				mesh.top_radius = radius + [0.56,0.25,0.10][tier]
-				mesh.bottom_radius = mesh.top_radius + (0.16 if tier!=0 or not suspended else -1.12)
-				mesh.height = [2.6,0.34,0.19][tier]
-				shelf.mesh = mesh
-				shelf.material_override = [stone,rim,cap][tier]
-				shelf.position = at - Vector3.UP*[1.82,0.35,0.095][tier]
-				shelf.rotation.y = offset
-				shelf.scale.z = (0.58 if suspended else 1.06) + absf(offset)*0.36
-				parent.add_child(shelf)
-			var size := 0.72 + radius*0.24
-			# Small rubble and plants break up the ledges without hiding the banks.
-			if garden:
-				parent.add_child(HD2DEnvironment.build_3d_fern_or_tree(at+Vector3(-side*0.94,0,0.25),false,0.88))
-			elif land in ["pool","deep","ice","sand","ash","lava"]:
-				parent.add_child(HD2DEnvironment.build_pixel_rock_debris(at+Vector3(-side*0.74,0,0.48),side+i,1.65, dye))
-			if garden and i%2==0:
-				parent.add_child(HD2DEnvironment.build_hd2d_tree("cycad",at,size*0.92,i+side+2))
-			else:
-				var flora := Sprite3D.new()
-				flora.texture = load(ART+"prop_"+str(kit[1+(i+int(side>0))%2])+".png")
-				flora.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-				flora.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-				flora.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-				var h := (2.84 if i>=2 else 1.64)*size
-				flora.pixel_size = h/float(flora.texture.get_height())
-				flora.position = at+Vector3.UP*h*0.49
-				flora.flip_h = side<0
-				flora.modulate = Color.WHITE.lerp(Color(SURFACES[land][2]),0.24)
-				parent.add_child(flora)
-			if not suspended:
-				var foot := at + Vector3(-side*(radius+0.73), -y-0.38, 0.28)
-				if land in ["grove","grass"]:
-					foot.y = -0.18
-					parent.add_child(HD2DEnvironment.build_3d_fern_or_tree(foot,false,1.25))
-				else:
-					parent.add_child(HD2DEnvironment.build_pixel_rock_debris(foot, i+side, 1.78, dye))
-
-
 func _landmark(parent: Node3D, side: float, z: float, height: float, mats: Array) -> void:
 	var edges := banks(z)
 	var reach := absf(edges.x if side < 0 else edges.y)
-	var x := side * maxf(2.75 if compact else 3.27,reach + 1.12)
+	# Keep the full footprint off the inside of the next bend.
+	for dz in [-.61,.61]:
+		var nearby := banks(z+dz)
+		reach=maxf(reach,absf(nearby.x if side<0 else nearby.y))
+	var x := side * maxf(2.75 if compact else 3.40,reach + 1.04)
 	var at := Vector3(x, elevation(z)-0.15, z)
-	for level in 3:
-		var plinth := MeshInstance3D.new()
-		var rock := CylinderMesh.new()
-		rock.radial_segments = 6 if land in ["ice","grid","star","void"] else 9
-		rock.top_radius = 1.07 - level*0.12
-		rock.bottom_radius = rock.top_radius + 0.09
-		rock.height = [1.55,0.09,0.16][level]
-		plinth.mesh = rock
-		plinth.material_override = mats[2-level]
-		plinth.position = at + Vector3.UP * [-0.775,0.045,0.17][level]
-		parent.add_child(plinth)
+	var geology := land in ["grass","grove","shore","deep","pool","ice","lava","sand","ash"]
+	if geology:
+		var shelf = parent.get_node("Habitat")
+		var stone = shelf.rock(at-Vector3.UP*.73,Vector3(.91,1.07,.91),shelf.stone_code)
+		stone.rotation.y = side*.86
+		shelf.rock(at+Vector3(side*.46,-.56,.51),Vector3(.38,.62,.54),shelf.stone_code)
+	elif land in ["wood","roof"]:
+		var structure=parent.get_node("Habitat")
+		for offset in [-.54,.54]:
+			for depth in [-.54,.54]:
+				var foot := at+Vector3(offset,0,depth)
+				structure.bar(foot-Vector3.UP*1.36,foot+Vector3.UP*.2,.112,structure.weathered)
+				structure.bar(foot,foot+Vector3.UP*.09,.132,structure.bronze)
+		var cap := MeshInstance3D.new()
+		var slab := BoxMesh.new()
+		slab.size=Vector3(1.54,.2,1.54)
+		cap.mesh=slab
+		cap.position=at+Vector3.UP*.15
+		cap.material_override=mats[0]
+		parent.add_child(cap)
+	else:
+		for level in 3:
+			var plinth := MeshInstance3D.new()
+			var rock := CylinderMesh.new()
+			rock.radial_segments = 6 if land in ["ice","grid","star","void"] else 9
+			rock.top_radius = .96 - level*.09
+			rock.bottom_radius = rock.top_radius + .09 if level>0 else .48
+			rock.height = [1.55,0.09,0.16][level]
+			plinth.mesh = rock
+			plinth.material_override = mats[2-level]
+			plinth.position = at + Vector3.UP * [-0.775,0.045,0.17][level]
+			parent.add_child(plinth)
+	if landmark in ["waterfall_spray","organic_cloud","steam_geyser_plume","pagoda_eave"]:
+		var lantern=parent.get_node("Habitat")
+		lantern._mast(at+Vector3.UP*.25,height*.54,side)
+		return
 	if land in ["grass","grove","shore"]:
 		parent.add_child(HD2DEnvironment.build_3d_fern_or_tree(at+Vector3(0,0.24,0.12),false,0.64))
 	var sprite := Sprite3D.new()
 	sprite.name = landmark
 	sprite.texture = load(ART+"prop_"+landmark+".png")
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sprite.pixel_size = minf(height / sprite.texture.get_height(),2.06 / sprite.texture.get_width())
+	sprite.pixel_size = minf(height * .74 / sprite.texture.get_height(),1.62 / sprite.texture.get_width())
+	sprite.shaded = true
 	sprite.position = at + Vector3.UP*(0.23+sprite.pixel_size*sprite.texture.get_height()*0.5)
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -521,28 +573,6 @@ func _rock(tint: Color, side: bool = false, shelf: bool = false) -> ShaderMateri
 	return mat
 
 
-# Keep obstacles away from the moving steps and from the central approach.
-# Use a local seed so a visit cannot change encounter or loot rolls.
-func _understory(parent: Node3D) -> void:
-	var growth = preload("res://scripts/expedition/river_gardens.gd").new()
-	growth.rng.seed = species.hash()
-	growth.name = "FossilGrove"
-	parent.add_child(growth)
-	growth.begin()
-	var shade := Color("749444").lerp(Color("207d51"),growth.rng.randf())
-	for i in 375:
-		var z: float = growth.rng.randf_range(-2.6,8.)
-		var edge := banks(z)
-		var side := 1. if i%2 else -1.
-		var x: float = (edge.y if side>0. else edge.x)+side*growth.rng.randf_range(.19,3.5)
-		var at := Vector3(x,-.19,z)
-		var height := .18+.14*(1.+sin(2.*x+z*.86))
-		growth.tuft(at,22,shade,.35,height)
-		if i%7==0:growth.bloom(at,height+.064,i)
-		if i%19==0:growth.crown(at,Vector3(.67,.62,.57),shade,160)
-	growth.flush()
-
-
 func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 	var palette: Array = SURFACES[land]
 	var tint := Color(palette[2])
@@ -553,7 +583,7 @@ func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 		wood.shader = preload("res://shaders/epoch_boardwalk.gdshader")
 		wood.set_shader_parameter("timber", tint)
 		deck_mat = wood
-	var mats := [deck_mat, _mat("stone_ruin_bw2", dye, 0.19), _rock(tint.darkened(0.29), true)]
+	var mats := [deck_mat, _mat("stone_ruin_bw2", dye.lerp(Color("b59d79"),.49), 0.10), _rock(tint.darkened(0.29), true)]
 	if not compact and palette[1] != "":
 		var floor_plane := PlaneMesh.new()
 		floor_plane.size = Vector2(54,54)
@@ -575,25 +605,27 @@ func build(parent: Node3D, stepping: Array, materialize := false) -> void:
 			bed.set_shader_parameter("kind",beds.get(land, 2))
 			bed.set_shader_parameter("phase",float(species.hash()%193)*.08)
 			floor_node.material_override=bed
-			if land in ["grass","grove"]:_understory(parent)
 		parent.add_child(floor_node)
-	if not compact:
-		dress_banks(parent)
+	var scene := preload("res://scripts/world/domain_scenery.gd").new()
+	scene.name = "Habitat"
+	parent.add_child(scene)
+	scene.install(self,compact,materialize)
 	_span(parent,summit,false,mats)
-	if compact or not materialize:
-		_span(parent,road,true,mats)
+	if not materialize:
+		for i in range(1,road.size()):
+			_road_section(parent,i,mats)
 	else:
 		for i in range(1,road.size()):
 			var deck := Node3D.new()
-			var pair: Array[Vector3] = [road[i-1],road[i]]
 			parent.add_child(deck)
-			_span(deck,pair,true,mats)
-			deck.visible = i<=3
+			_road_section(deck,i,mats)
+			deck.visible = road[i-1].z >= start_z-4.6
 			deck.position.y = 0.0 if deck.visible else -1.45
 			stepping.append({"node":deck, "z":road[i-1].z, "target_y":0.0, "materialized":deck.visible})
-	var sign_x := -1.0 if road[2].x+road[2].y > 0 else 1.0
-	_landmark(parent,sign_x,road[2].z,1.20 if compact else 1.64,mats)
-	_landmark(parent,-sign_x,road[4].z,1.54 if compact else 2.08,mats)
+	for i in range(0,markers.length(),2):
+		var index := int(markers[i+1])+1
+		var side := -1. if markers[i]=="W" else 1.
+		_landmark(parent,side,road[index].z,1.15 if compact else 1.4+index*.097,mats)
 
 
 func battle_floor(parent: Node3D) -> void:

@@ -392,20 +392,28 @@ func _setup_environment_and_camera() -> void:
 		env.ambient_light_color = sky_bot.lerp(Color.WHITE, 0.25)
 		env.ambient_light_energy = 0.92
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.00 if active_species_id == "arceus" else 1.04
+	env.tonemap_exposure = .9 if active_species_id == "arceus" else .93
+	env.ssao_enabled = true
+	env.ssao_radius = .76
+	env.ssao_intensity = 1.38
 	env.glow_enabled = true
 	env.glow_intensity = 0.28 if active_species_id == "arceus" else 0.36
 	env.glow_hdr_threshold = 1.08
 	env.glow_bloom = 0.05
 	env.fog_enabled = true
-	env.fog_light_color = sky_bot.lerp(accent, 0.12)
-	env.fog_density = 0.008 if active_species_id == "arceus" else 0.013
+	env.fog_light_color = sky_bot.lerp(Color("657584"), .52)
+	env.fog_density = .009 if active_species_id == "arceus" else .015
+	env.fog_sky_affect = .6
 	world_env.environment = env
 
 	var cap := CameraAttributesPractical.new()
-	cap.dof_blur_far_enabled = false
-	cap.dof_blur_near_enabled = false
-	cap.dof_blur_amount = 0.0
+	cap.dof_blur_far_enabled = true
+	cap.dof_blur_far_distance = 19.2
+	cap.dof_blur_far_transition = 9.
+	cap.dof_blur_near_enabled = true
+	cap.dof_blur_near_distance = 6.2
+	cap.dof_blur_near_transition = 3.8
+	cap.dof_blur_amount = .098
 	world_env.camera_attributes = cap
 
 	sun_light = DirectionalLight3D.new()
@@ -417,11 +425,11 @@ func _setup_environment_and_camera() -> void:
 		sun_light.light_color = Color("#FFF4D8")
 		sun_light.light_energy = 1.42
 	else:
-		sun_light.light_color = accent.lerp(Color("#FFF2D8"), 0.70)
+		sun_light.light_color = accent.lerp(Color("#FFF2D8"), 0.84)
 		sun_light.light_energy = 1.38
 	sun_light.rotation_degrees = Vector3(-42.0, -24.0, 0.0)
 	sun_light.shadow_enabled = true
-	sun_light.shadow_blur = 0.0
+	sun_light.shadow_blur = 1.48
 	add_child(sun_light)
 
 	boss_accent_light = OmniLight3D.new()
@@ -594,6 +602,17 @@ func _add_hd2d_prop_sprite(
 	var tex := _load_domain_tex(tex_name)
 	if tex == null:
 		return null
+	if tex_name in ["prop_organic_cloud.png", "prop_waterfall_spray.png", "prop_steam_geyser_plume.png"]:
+		var mist := GradientTexture2D.new()
+		mist.width = 160
+		mist.height = 80
+		mist.fill = GradientTexture2D.FILL_RADIAL
+		mist.fill_from = Vector2(.5,.5)
+		mist.fill_to = Vector2(1.,.5)
+		mist.gradient = Gradient.new()
+		mist.gradient.colors = PackedColorArray([Color(1.,1.,1.,.53), Color(1.,1.,1.,0.)])
+		tex = mist
+		additive = true
 	var sp := Sprite3D.new()
 	sp.name = "HD2DProp_" + tex_name.get_basename()
 	sp.set_meta("no_contact_shadow", true)
@@ -2907,7 +2926,7 @@ func _spawn_prop_pair(prop_id: String, left_p: Vector3, right_p: Vector3, accent
 func _build_return_portal() -> void:
 	return_portal_node = Node3D.new()
 	return_portal_node.name = "CanonReturnPortal"
-	return_portal_node.position = Vector3(0.0, 0.0, RETURN_PORTAL_Z)
+	return_portal_node.position = Vector3(0.0, 0.0, terrain.start_z + RETURN_PORTAL_Z - PLAYER_START_Z)
 	add_child(return_portal_node)
 	var accent := _pal_color("accent_glow", Color("#63E2FF"))
 	var ring := _add_glow_ring(return_portal_node, 0.78, 0.92, Vector3(0.0, 0.06, 0.0), accent)
@@ -2915,7 +2934,7 @@ func _build_return_portal() -> void:
 
 
 func _spawn_player_actor() -> void:
-	_player_pos = Vector3(0.0, 0.0, PLAYER_START_Z)
+	_player_pos = Vector3(0.0, 0.0, terrain.start_z)
 	player_actor = HD2DSpriteBillboard.new()
 	player_actor.name = "DomainPlayerActor"
 	var role_id := OverworldPlayer.resolve_active_player_role(false) if OverworldPlayer != null else "player_male"
@@ -3370,13 +3389,9 @@ func _process(delta: float) -> void:
 	if is_moving:
 		move_2d = move_2d.normalized()
 		var previous := _player_pos
-		var z := clampf(previous.z + move_2d.y * PLAYER_WALK_SPEED * delta, TRIGGER_FINAL_TILE_Z - 0.1, RETURN_PORTAL_Z + 0.2)
-		var span := terrain.banks(z)
-		# Follow the bends with forward input. Strafe freely between the two edges.
-		var before := terrain.banks(previous.z)
-		var x := previous.x + move_2d.x * PLAYER_WALK_SPEED * delta + (span.x+span.y-before.x-before.y)*0.5
-		_player_pos = Vector3(clampf(x,span.x+0.3,span.y-0.3), _compute_walkway_y(z), z)
-		move_2d = Vector2(_player_pos.x-previous.x, z-previous.z).normalized()
+		var z := clampf(previous.z + move_2d.y * PLAYER_WALK_SPEED * delta, TRIGGER_FINAL_TILE_Z - 0.1, return_portal_node.position.z + 0.2)
+		_player_pos = terrain.stride(previous,z,move_2d.x * PLAYER_WALK_SPEED * delta,PLAYER_WALK_SPEED * delta)
+		move_2d = Vector2(_player_pos.x-previous.x, _player_pos.z-previous.z).normalized()
 		if is_instance_valid(player_actor):
 			player_actor.position = _player_pos
 			player_actor.update_walk(move_2d, true, false, delta)
@@ -3384,7 +3399,7 @@ func _process(delta: float) -> void:
 		_update_camera_follow(delta * 6.0)
 		if _player_pos.z <= TRIGGER_FINAL_TILE_Z:
 			trigger_canon_grand_entrance()
-		elif _player_pos.z >= RETURN_PORTAL_Z:
+		elif _player_pos.z >= return_portal_node.position.z:
 			_trigger_return_portal()
 	elif is_instance_valid(player_actor):
 		player_actor.update_walk(Vector2.ZERO, false, false, delta)

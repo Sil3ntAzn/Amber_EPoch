@@ -77,6 +77,7 @@ func check():
 		await visit(id, "res://overworld/interiors/residence_workshop_interior.tscn")
 	for id in Services.CLINICS:
 		await visit(id, "res://overworld/interiors/med_bay_interior.tscn")
+		await visit(id, "res://overworld/interiors/medbay_2f.tscn", true, false)
 	for id in Services.MARKETS:
 		await visit(id, "res://overworld/interiors/tech_mart_interior.tscn")
 	for id in Services.DOJOS:
@@ -123,6 +124,8 @@ func visit(id, sc, has_door = true, needs_gallery = true):
 				fail(id+" invalid or duplicate window title "+title)
 			exhibit_titles[title] = id
 			if not ResourceLoader.exists("res://assets/sprites/furniture_hd2d/"+s.gallery.lot[4]+".png"):fail(id+" missing exhibit art")
+	if Services.CLINICS.has(id) or Services.DOJOS.has(id) or Services.MARKETS.has(id):
+		if not s.find_child("Trade_"+id,true,false):fail(id+" absent workshop in "+sc)
 	if not needs_gallery:
 		var expected = preload("res://scripts/hd2d/branch_exhibits.gd").CASES.get(id,[]).size()
 		if s.find_children("BranchExhibit*", "Node2D", true, false).size() != expected:

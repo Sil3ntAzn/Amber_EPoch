@@ -10,6 +10,7 @@ extends Node3D
 
 const PX_TO_M: float = 1.0 / 32.0
 const ORIGIN_2D: Vector2 = Vector2(192.0, 144.0)
+const TownCraft = preload("res://scripts/hd2d/town_craft.gd")
 const ServicePlan = preload("res://scripts/hd2d/service_plan.gd")
 const ResidencePlan = preload("res://scripts/hd2d/residence_plan.gd")
 const ExtendedRooms = preload("res://scripts/hd2d/hd2d_extended_rooms.gd")
@@ -264,6 +265,10 @@ func setup_room(
 			gallery.build_stage(self)
 			_gallery_bias = float(gallery.lot[0])/64.0
 			camera.fov += absf(_gallery_bias)*5.6
+	if TownCraft.PLACES.has(_residence_id) and kind in ["med_bay", "med_bay_2f", "tech_mart", "battle_dojo", "valencius_lab"]:
+		var decor := TownCraft.new()
+		add_child(decor)
+		decor.inside(_residence_id, kind)
 	# Crisp shaded Sprite3D Player synced 1:1 with active GameState / TrainerSettings avatar!
 	player_billboard = HD2DSpriteBillboard.new()
 	player_billboard.name = "HD2DPlayer"
@@ -1328,6 +1333,16 @@ func _build_valencius_lab_diorama() -> void:
 
 	# Crisp pixel-art daylight sky-blue laboratory skylight windows (zero blown-out white rectangles!)
 	var lab_day_win := _make_lab_sky_window_mat()
+	if TownCraft.PLACES.has(_residence_id):
+		var hue := Color(TownCraft.PLACES[_residence_id][2])
+		var botanical := _residence_id == "fernhollow_ginkgo_lab"
+		if botanical:
+			floor_lab_tile = HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", Color("c4965f"),Vector3(8.,6.,1.),.84,true)
+			steel_dark = HD2DEnvironment.make_interior_wood_mat(Color("613921"),Vector3(3.,2.,1.))
+		elif _residence_id != "basalt_valencius_lab":
+			floor_lab_tile.albedo_color = hue.lightened(.27)
+		wall_lab_white = HD2DEnvironment.make_interior_plaster_mat(hue.lightened(.44))
+		wall_dado_slate.albedo_color = hue.lightened(.23)
 
 	# --------------------------------------------------------------------------
 	# 1. GRAND 1F LABORATORY FLOOR (16.5m x 11.5m), RESEARCH WINGS & FLOOR CONDUITS
@@ -1439,7 +1454,8 @@ func _build_valencius_lab_diorama() -> void:
 
 		# TWIN TALL HD-2D GLOWING AMBER-DNA & CYAN CRYO-CONTAINMENT SPECIMEN CYLINDERS flanking the Bio-Tank!
 		var cryo_pos := Vector3(side_s * 3.25, 0.0, -2.625)
-		HD2DFurnitureKit.build_lab_cryo_cylinder(self, cryo_pos, side_s > 0.0, 2.34)
+		if _residence_id != "fernhollow_ginkgo_lab":
+			HD2DFurnitureKit.build_lab_cryo_cylinder(self, cryo_pos, side_s > 0.0, 2.34)
 
 	# Recessed 6.0m Wide Prehistoric Marine Bio-Tank Basin & Brushed-Steel Bulkhead Frame (x: -2.96..+2.96, z: -3.14..-4.45)
 	HD2DEnvironment.add_box(self, Vector3(6.10, 0.38, 1.46), Vector3(0.0, 0.19, -3.76), steel_dark)
@@ -2972,6 +2988,7 @@ func _build_med_bay_diorama() -> void:
 	var wainscot_oak := HD2DEnvironment.make_interior_wood_mat(Color(0.50, 0.33, 0.19), Vector3(4.2, 1.2, 1.0))
 	var cedar_dark := HD2DEnvironment.make_walnut_cabinet_mat(Color(0.76, 0.68, 0.60), Vector3(1.8, 1.4, 1.0))
 	var coral_red := HD2DEnvironment.make_velvet_mat(false, Vector3(2.0, 1.0, 1.0))
+	coral_red.albedo_color = plan.dye
 	var cushion_red := HD2DEnvironment.make_velvet_mat(false, Vector3(2.0, 2.0, 1.0))
 	var mart_blue := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#25629E"), Vector3(2.0, 1.0, 1.0), 0.80, false)
 	var amber_trim := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#DFA236"), Vector3(2.0, 1.0, 1.0), 0.65, false)
@@ -3000,7 +3017,8 @@ func _build_med_bay_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(9.5, 0.04, 0.22), Vector3(0.0, 0.02, -3.15), floor_trim, false)
 
 	# Crisp Woven Pokéball Medallion Floor Rug right in center of Med-Bay!
-	HD2DFurnitureKit.make_hd2d_flat_rug(self, "rug_pokeball_woven.png", Vector3(0.0, 0.022, 0.86), Vector2(2.03, 2.03), "MedBayCenterPokeballRug")
+	if not TownCraft.PLACES.has(_residence_id):
+		HD2DFurnitureKit.make_hd2d_flat_rug(self, "rug_pokeball_woven.png", Vector3(0.0, 0.022, 0.86), Vector2(2.03, 2.03), "MedBayCenterPokeballRug")
 
 	var mat_mi := MeshInstance3D.new()
 	var mat_qm := QuadMesh.new()
@@ -3082,38 +3100,40 @@ func _build_med_bay_diorama() -> void:
 	HD2DEnvironment.add_omni_glow(self, Vector3(3.40, 1.98, -2.42), Color("#FFBE68"), 0.46, 3.8)
 	add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(3.02, 1.82, -1.96), 1.18, 3.45, Vector3(26.0, -20.0, 22.0), Color("#FFD27A"), 0.16))
 
-	# Framed Med-Bay Care Poster (left-center north wall) + Framed Kindle Isles Map Poster (right-center north wall)
-	var poster_p := "res://assets/interiors/posters/poster_medbay_care.png"
-	if not _poster_path_override.is_empty():
-		poster_p = _poster_path_override
-	HD2DEnvironment.add_box(self, Vector3(1.14, 0.86, 0.08), Vector3(-2.12, 1.94, -3.08), cedar_dark)
-	HD2DEnvironment.add_quad_screen(self, Vector2(0.98, 0.72), Vector3(-2.12, 1.94, -3.03), HD2DEnvironment.make_framed_poster_mat(poster_p))
+	if not TownCraft.PLACES.has(_residence_id):
+		# Framed Med-Bay Care Poster (left-center north wall) + Framed Kindle Isles Map Poster (right-center north wall)
+		var poster_p := "res://assets/interiors/posters/poster_medbay_care.png"
+		if not _poster_path_override.is_empty():
+			poster_p = _poster_path_override
+		HD2DEnvironment.add_box(self, Vector3(1.14, 0.86, 0.08), Vector3(-2.12, 1.94, -3.08), cedar_dark)
+		HD2DEnvironment.add_quad_screen(self, Vector2(0.98, 0.72), Vector3(-2.12, 1.94, -3.03), HD2DEnvironment.make_framed_poster_mat(poster_p))
 
-	HD2DEnvironment.add_box(self, Vector3(1.18, 0.86, 0.08), Vector3(2.12, 1.94, -3.08), cedar_dark)
-	HD2DEnvironment.add_quad_screen(self, Vector2(1.02, 0.72), Vector3(2.12, 1.94, -3.03), _make_kindle_isles_map_poster_mat())
+		HD2DEnvironment.add_box(self, Vector3(1.18, 0.86, 0.08), Vector3(2.12, 1.94, -3.08), cedar_dark)
+		HD2DEnvironment.add_quad_screen(self, Vector2(1.02, 0.72), Vector3(2.12, 1.94, -3.03), _make_kindle_isles_map_poster_mat())
 
-	# Center North Wall Baked Pixel-Art Healing Crest / Capture-Orb Cross Emblem Plaque (ZERO floating Label3D, ZERO seam!)
-	HD2DEnvironment.add_box(self, Vector3(2.40, 0.82, 0.10), Vector3(0.0, 2.04, -3.08), cedar_dark)
-	var wall_crest_mat := StandardMaterial3D.new()
-	var wall_crest_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/medbay_wall_crest_plaque.png")
-	if wall_crest_tex != null:
-		wall_crest_mat.albedo_texture = wall_crest_tex
-	else:
-		wall_crest_mat.albedo_color = Color("#A8342C")
-	wall_crest_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	wall_crest_mat.roughness = 0.72
-	HD2DEnvironment.add_quad_screen(self, Vector2(2.28, 0.76), Vector3(0.0, 2.04, -3.02), wall_crest_mat)
+		# Center North Wall Baked Pixel-Art Healing Crest / Capture-Orb Cross Emblem Plaque (ZERO floating Label3D, ZERO seam!)
+		HD2DEnvironment.add_box(self, Vector3(2.40, 0.82, 0.10), Vector3(0.0, 2.04, -3.08), cedar_dark)
+		var wall_crest_mat := StandardMaterial3D.new()
+		var wall_crest_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/medbay_wall_crest_plaque.png")
+		if wall_crest_tex != null:
+			wall_crest_mat.albedo_texture = wall_crest_tex
+		else:
+			wall_crest_mat.albedo_color = Color("#A8342C")
+		wall_crest_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		wall_crest_mat.roughness = 0.72
+		HD2DEnvironment.add_quad_screen(self, Vector2(2.28, 0.76), Vector3(0.0, 2.04, -3.02), wall_crest_mat)
 
 	# 3. NORTH-CENTER CURVED BEVELED RECEPTION COUNTER + RECESSED GLOWING AMBER-CORAL CROSS
 	# Built as a smooth curved 5-segment horseshoe arc with rounded cylinder drums & beveled cedar lip (zero blocky intersecting slabs!)
 	var arc_center := Vector3(0.0, 0.0, -2.02)
 	var arc_radius: float = 1.24
+	var curve: float = plan.curve
 	var seg_angles: Array[float] = [-64.0, -32.0, 0.0, 32.0, 64.0]
 	for ang_deg in seg_angles:
 		var rad := deg_to_rad(ang_deg)
 		var seg_root := Node3D.new()
-		seg_root.position = Vector3(arc_center.x + sin(rad) * arc_radius, 0.0, arc_center.z + cos(rad) * arc_radius)
-		seg_root.rotation_degrees.y = ang_deg
+		seg_root.position = Vector3(arc_center.x + sin(rad) * arc_radius, 0.0, arc_center.z + arc_radius*(1.-curve+curve*cos(rad)))
+		seg_root.rotation.y = atan2(sin(rad)*curve,cos(rad))
 		reception.add_child(seg_root)
 		# Dark cedar recessed toe-kick
 		HD2DEnvironment.add_box(seg_root, Vector3(0.76, 0.14, 0.42), Vector3(0.0, 0.07, -0.02), cedar_dark)
@@ -3128,7 +3148,7 @@ func _build_med_bay_diorama() -> void:
 	for seam_deg in [-79.0, -48.0, -16.0, 16.0, 48.0, 79.0]:
 		var srad := deg_to_rad(seam_deg)
 		var sx := arc_center.x + sin(srad) * arc_radius
-		var sz := arc_center.z + cos(srad) * arc_radius
+		var sz := arc_center.z + arc_radius*(1.-curve+curve*cos(srad))
 		var drum := MeshInstance3D.new()
 		var dcyl := CylinderMesh.new()
 		dcyl.top_radius = 0.25
@@ -4009,6 +4029,13 @@ func _build_med_bay_2f_diorama() -> void:
 	amber_glass.emission_energy_multiplier = 1.15
 	amber_glass.roughness = 0.24
 
+	if TownCraft.PLACES.has(_residence_id):
+		var paint := Color(TownCraft.PLACES[_residence_id][2])
+		floor_wood.albedo_color = paint.lightened(.38)
+		floor_stone.albedo_color = paint.lightened(.18)
+		wall_sandstone = HD2DEnvironment.make_interior_plaster_mat(paint.lightened(.56))
+		wainscot_oak = HD2DEnvironment.make_interior_wood_mat(paint.darkened(.22),Vector3(5.,1.2,1.))
+
 	# 1. Warm Honey-Oak Floor, Sandstone Ring Apron & Cutaway Sandstone/Timber Walls
 	HD2DEnvironment.add_box(self, Vector3(11.4, 0.24, 7.6), Vector3(0.0, -0.12, 0.0), floor_wood)
 	HD2DEnvironment.add_box(self, Vector3(4.5, 0.025, 4.1), Vector3(0.35, 0.012, -0.62), floor_stone, false)
@@ -4025,11 +4052,12 @@ func _build_med_bay_2f_diorama() -> void:
 	for px in [-5.35, -3.20, 0.35, 3.00, 5.35]:
 		HD2DEnvironment.add_box(self, Vector3(0.20, 3.65, 0.22), Vector3(px, 1.82, -3.42), walnut)
 
-	# Tall Sunlit Golden-Hour Sunset Windows (never flat white!) + Soft Volumetric Sunlight Shafts
-	for wx in [-2.65, 0.35, 2.45]:
-		HD2DEnvironment.add_box(self, Vector3(1.18, 1.12, 0.12), Vector3(wx, 2.38, -3.38), walnut)
-		HD2DEnvironment.add_quad_screen(self, Vector2(1.06, 0.98), Vector3(wx, 2.38, -3.31), window_sun)
-		add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.10, -2.15), 1.15, 3.6, Vector3(24.0, -18.0, 20.0), Color("#FFE2A4"), 0.13))
+	if not TownCraft.PLACES.has(_residence_id):
+		# Tall Sunlit Golden-Hour Sunset Windows (never flat white!) + Soft Volumetric Sunlight Shafts
+		for wx in [-2.65, 0.35, 2.45]:
+			HD2DEnvironment.add_box(self, Vector3(1.18, 1.12, 0.12), Vector3(wx, 2.38, -3.38), walnut)
+			HD2DEnvironment.add_quad_screen(self, Vector2(1.06, 0.98), Vector3(wx, 2.38, -3.31), window_sun)
+			add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.10, -2.15), 1.15, 3.6, Vector3(24.0, -18.0, 20.0), Color("#FFE2A4"), 0.13))
 
 	# 2. BACK-LEFT GLOWING AMBER-GLASS LIFT DOWN TO 1F MED-BAY ((-132,-72) -> (-4.125, -2.25))
 	var lp := Vector3(-4.18, 0.0, -2.72)
@@ -4103,7 +4131,7 @@ func _build_med_bay_2f_diorama() -> void:
 	holo_mat.albedo_color = Color(1.0, 0.74, 0.24, 0.42)
 	holo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	holo_mat.emission_enabled = true
-	holo_mat.emission = Color("#FFB020")
+	holo_mat.emission = ServicePlan.clinic(_residence_id).dye
 	holo_mat.emission_energy_multiplier = 1.15
 	holo_mat.roughness = 0.22
 	holo_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -4147,7 +4175,8 @@ func _build_med_bay_2f_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.92, 0.06, 0.40), Vector3(0.31, 0.61, -1.96), gold_trim)
 
 	# 2 Sculpted Round Challenger Cafe Tables + Plush Crimson Lounge Booth Benches!
-	for ct_p in [Vector3(-1.02, 0.0, 1.48), Vector3(2.38, 0.0, 1.42)]:
+	for center in ServicePlan.tables(_residence_id):
+		var ct_p := _map_2d_to_3d(center)
 		HD2DFurnitureKit.build_pedestal_cafe_table(self, ct_p, 0.36, 0.56, walnut, wainscot_oak)
 		HD2DFurnitureKit.build_lounge_bench(self, Vector3(ct_p.x, 0.0, ct_p.z + 0.64), 0.98, 0.44, 180.0, walnut, crimson_rug)
 
@@ -4263,13 +4292,14 @@ func _build_battle_dojo_diorama() -> void:
 	for px in [-5.35, -2.55, 2.55, 5.35]:
 		HD2DEnvironment.add_box(self, Vector3(0.20, 3.65, 0.22), Vector3(px, 1.82, -3.42), walnut)
 
-	# Golden-Hour Sunset Windows flanking the Honor Wall + Volumetric Shafts!
-	for wx in [-3.85, 3.85]:
-		HD2DEnvironment.add_box(self, Vector3(1.36, 1.18, 0.12), Vector3(wx, 2.48, -3.38), walnut)
-		HD2DEnvironment.add_quad_screen(self, Vector2(1.22, 1.04), Vector3(wx, 2.48, -3.31), sunset_win)
-		add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.15, -2.10), 1.32, 3.8, Vector3(24.0, -18.0, 20.0), Color("#FFE2A4"), 0.14))
+	if not TownCraft.PLACES.has(_residence_id):
+		# Golden-Hour Sunset Windows flanking the Honor Wall + Volumetric Shafts!
+		for wx in [-3.85, 3.85]:
+			HD2DEnvironment.add_box(self, Vector3(1.36, 1.18, 0.12), Vector3(wx, 2.48, -3.38), walnut)
+			HD2DEnvironment.add_quad_screen(self, Vector2(1.22, 1.04), Vector3(wx, 2.48, -3.31), sunset_win)
+			add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.15, -2.10), 1.32, 3.8, Vector3(24.0, -18.0, 20.0), Color("#FFE2A4"), 0.14))
 
-	# Woven South Welcome Mat
+		# Woven South Welcome Mat
 	var mat_mi := MeshInstance3D.new()
 	var mat_qm := QuadMesh.new()
 	mat_qm.size = Vector2(1.56, 0.84)
@@ -4424,7 +4454,7 @@ func _build_tech_mart_diorama() -> void:
 	var brass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.84, 0.66, 0.30), Vector3.ONE, 0.42, true)
 	brass.metallic = 0.36
 	var teal_trim := StandardMaterial3D.new()
-	teal_trim.albedo_color = Color("#2468A4")
+	teal_trim.albedo_color = plan.dye.darkened(.16)
 	teal_trim.roughness = 0.88
 	var cream_awning := HD2DEnvironment.make_interior_plaster_mat(Color(0.90, 0.85, 0.74))
 	var slate_board := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color("#1C242C"), Vector3.ONE, 0.86, false)
@@ -4447,10 +4477,11 @@ func _build_tech_mart_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.36, 0.06, 6.12), Vector3(-4.06, 0.91, 0.0), walnut)
 	HD2DEnvironment.add_box(self, Vector3(0.36, 0.06, 6.12), Vector3(4.06, 0.91, 0.0), walnut)
 
-	# Golden-Hour Curtained Windows + Sunlight Shafts + Baked Trading Post Emblem Plaque (ZERO Label3Ds!)
-	for wx in [-2.35, 2.35]:
-		HD2DEnvironment.add_quad_screen(self, Vector2(1.36, 1.02), Vector3(wx, 1.98, -2.78), curt_win)
-		add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 1.95, -1.75), 1.24, 3.3, Vector3(24.0, -18.0, 20.0), Color("#FFE2A4"), 0.13))
+	if not TownCraft.PLACES.has(_residence_id):
+		# Golden-Hour Curtained Windows + Sunlight Shafts + Baked Trading Post Emblem Plaque (ZERO Label3Ds!)
+		for wx in [-2.35, 2.35]:
+			HD2DEnvironment.add_quad_screen(self, Vector2(1.36, 1.02), Vector3(wx, 1.98, -2.78), curt_win)
+			add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 1.95, -1.75), 1.24, 3.3, Vector3(24.0, -18.0, 20.0), Color("#FFE2A4"), 0.13))
 	HD2DEnvironment.add_quad_screen(self, Vector2(1.28, 0.82), Vector3(0.0, 2.02, -2.78), _make_plaque_emblem_mat("res://assets/interiors/mart_crest_plaque.png"))
 
 	var mat_mi := MeshInstance3D.new()

@@ -85,17 +85,20 @@ func build_exterior() -> void:
 	)
 	bronze_mat.metallic = 0.38
 
+	var trade: Array = preload("res://scripts/hd2d/town_craft.gd").PLACES.get(building_id, [])
+	var enamel := Color(trade[2]) if trade else Color("eb5342")
+	var skin := "res://assets/tiles/bw2/carved_masonry_hd2d.png" if trade else "res://assets/tiles/bw2/terracotta_roof_hd2d.png"
 	# Warm Terracotta Roof (rich iconic Pokémon Center crimson-terracotta fused with weathered Meso clay!)
 	var terracotta_roof := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/terracotta_roof_hd2d.png",
-		Color(0.98, 0.34, 0.25),
+		skin,
+		enamel.lightened(.19),
 		Vector3(3.0, 1.8, 1.0),
 		0.80,
 		true
 	)
 	var terracotta_trim := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/terracotta_roof_hd2d.png",
-		Color(0.82, 0.26, 0.20),
+		skin,
+		enamel,
 		Vector3(2.4, 1.0, 1.0),
 		0.84,
 		true
@@ -194,7 +197,7 @@ func build_exterior() -> void:
 		cyl.top_radius = float(dt[0])
 		cyl.bottom_radius = float(dt[1])
 		cyl.height = float(dt[2])
-		cyl.radial_segments = 16
+		cyl.radial_segments = (8 if trade[1] in ["relay","lens","helix","kiln"] else (6 if trade[1] in ["lodge","camp","bone"] else 18)) if trade else 16
 		mi.mesh = cyl
 		mi.scale = Vector3(1.06, 1.0, 0.78) # Gentle oval dome matching the rectangular hall!
 		mi.position = Vector3(0.0, float(dt[3]), -0.04)

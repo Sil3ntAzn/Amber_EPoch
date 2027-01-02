@@ -310,14 +310,21 @@ func _setup_environment_and_camera() -> void:
 	env.ambient_light_color = amb_col
 	env.ambient_light_energy = 0.78
 	env.fog_light_color = bg_col.lightened(0.20)
-	env.fog_density = 0.18 if biome_layout == "permafrost_chasm" else 0.48
+	env.fog_density = .027
+	env.ssao_enabled = true
+	env.ssao_radius = .68
+	env.ssao_intensity = 1.23
+	env.tonemap_exposure = .90
 	if biome_layout == "permafrost_chasm":
 		env.fog_depth_begin = 22.0
 		env.fog_depth_end = 58.0
 	world_env.environment = env
 
 	var attrs := CameraAttributesPractical.new()
-	attrs.dof_blur_far_enabled = false # Preserve razor-sharp TEXTURE_FILTER_NEAREST HD-2D crispness
+	attrs.dof_blur_far_enabled = true
+	attrs.dof_blur_far_distance = 15.8
+	attrs.dof_blur_far_transition = 9.
+	attrs.dof_blur_amount = .093
 	world_env.camera_attributes = attrs
 	add_child(world_env)
 
@@ -413,6 +420,16 @@ func _build_base_sanctuary_dais() -> void:
 		add_child(spiral)
 
 
+func _coastal_current(frozen := false) -> ShaderMaterial:
+	var water := ShaderMaterial.new()
+	water.shader = preload("res://shaders/hd2d_water.gdshader")
+	var tint := accent_color.lerp(Color("217e97"),.72)
+	water.set_shader_parameter("deep_color",tint.darkened(.58))
+	water.set_shader_parameter("shallow_color",Color("aadcf1") if frozen else tint.lightened(.23))
+	water.set_shader_parameter("flow",Vector2(.044,.083) if frozen else Vector2(.38,-.33))
+	return water
+
+
 func _build_biome_architecture() -> void:
 	var pillar_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color.WHITE, Vector3(1.5, 2.0, 1.0), 0.86)
 	var bronze_mat := _load_pixel_mat("", Color("#8C6239"), Vector3.ONE, 0.48)
@@ -472,8 +489,8 @@ func _build_biome_architecture() -> void:
 			add_child(_pillar_vfx)
 
 			var altar_c := Vector3(0.0, 0.0, -2.55)
-			# 6 Smooth Volumetric Cascading Lava Overflows aligned 1:1 with the 6 carved radial spillways!
-			for sp_i in range(6):
+			var spills := {"tyranitar":[1,2], "chicxulux":[0,2,4],"kretaclaw":[0,5],"pyrotitan":[2,3,4]}
+			for sp_i in spills.get(species_id,range(6)):
 				var sp_ang := deg_to_rad(30.0 + float(sp_i) * 60.0)
 				_pillar_vfx.spawn_curved_lava_cascade(
 					altar_c,
@@ -486,8 +503,7 @@ func _build_biome_architecture() -> void:
 					sp_i
 				)
 
-			# 6 Smooth 36-Segment Fluted Basalt Columns crowned with Ornate Bronze Braziers & 3D Particle Fires!
-			# Framed in a grand symmetrical crescent so all 6 roaring braziers sit completely inside the cinematic frame!
+			# Leave a distinct open bank at each vent.
 			var col_specs: Array[Array] = [
 				[Vector3(-4.45, 0.0, 0.25), 1.55],
 				[Vector3(4.45, 0.0, 0.25), 1.55],
@@ -496,7 +512,8 @@ func _build_biome_architecture() -> void:
 				[Vector3(-4.25, 0.0, -5.25), 2.35],
 				[Vector3(4.25, 0.0, -5.25), 2.35],
 			]
-			for idx_c in range(col_specs.size()):
+			var hearths := {"tyranitar":[1,3,5],"chicxulux":[4,5],"kretaclaw":[0,2,4],"pyrotitan":[1,4]}
+			for idx_c in hearths.get(species_id,range(col_specs.size())):
 				var cpos: Vector3 = col_specs[idx_c][0] as Vector3
 				var ch_col: float = float(col_specs[idx_c][1])
 				_pillar_vfx.spawn_fluted_brazier_column(cpos, ch_col, idx_c)
@@ -547,6 +564,8 @@ func _build_biome_architecture() -> void:
 				["res://assets/tiles/legendary_domains/prop_sky_floating_crag.png", Vector3(-4.8, 2.65, -4.4), 2.1, false],
 				["res://assets/tiles/legendary_domains/prop_sky_floating_crag.png", Vector3(4.8, 2.95, -4.8), 2.2, true],
 			]:
+				if species_id != "rayquaza" and not str(prop_spec[0]).contains("floating_crag"):
+					continue
 				var pp := str(prop_spec[0])
 				if ResourceLoader.exists(pp):
 					var ptex := ResourceLoader.load(pp) as Texture2D
@@ -708,7 +727,7 @@ func _build_biome_architecture() -> void:
 				add_child(sky_cyl)
 
 			# 2. Frozen Crystalline Glacial Chasm Floor with subtle aurora ice reflection
-			var ice_floor := _load_pixel_mat("res://assets/tiles/legendary_shrines/floor_permafrost_chasm.png", Color("#64A8D4"), Vector3(12.0, 12.0, 1.0), 0.30, Color("#1C6CA4"), 0.62)
+			var ice_floor := _coastal_current(true)
 			var chasm := MeshInstance3D.new()
 			chasm.name = "GlacialChasmFloor"
 			var cpm := PlaneMesh.new()
@@ -750,7 +769,8 @@ func _build_biome_architecture() -> void:
 				[Vector3(-4.25, 0.0, -5.25), 2.30],
 				[Vector3(4.25, 0.0, -5.25), 2.30],
 			]
-			for fbi in range(frost_brazier_specs.size()):
+			var ice_lamps := {"jirachi":[4,5],"glaciopleur":[1,3]}
+			for fbi in ice_lamps.get(species_id,range(frost_brazier_specs.size())):
 				var fb_pos: Vector3 = frost_brazier_specs[fbi][0] as Vector3
 				var fb_h: float = float(frost_brazier_specs[fbi][1])
 				_pillar_vfx.spawn_frosted_brazier_column(fb_pos, fb_h, fbi)
@@ -774,7 +794,7 @@ func _build_biome_architecture() -> void:
 				sbg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(sbg)
 
-			var water_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/floor_abyssal_cave.png", Color("#1C72B8"), Vector3(10.0, 10.0, 1.0), 0.22, Color("#1488C8"), 1.15)
+			var water_mat := _coastal_current()
 			var sea := MeshInstance3D.new()
 			var spm := PlaneMesh.new()
 			spm.size = Vector2(44.0, 44.0)
@@ -833,7 +853,7 @@ func _build_biome_architecture() -> void:
 						add_child(wsp)
 
 			var coral_p := "res://assets/tiles/legendary_domains/prop_amethyst_cluster.png"
-			if ResourceLoader.exists(coral_p):
+			if species_id == "kyogre" and ResourceLoader.exists(coral_p):
 				var ctex := ResourceLoader.load(coral_p) as Texture2D
 				if ctex != null:
 					for side: float in [-1.0, 1.0]:
@@ -1101,7 +1121,7 @@ func _build_biome_architecture() -> void:
 				add_child(rdisc)
 
 			var col_asset := "res://assets/tiles/legendary_domains/" + str(ruin_col_map.get(species_id, "prop_"+str(Landform.HORIZON[terrain.land][1])+".png"))
-			if ResourceLoader.exists(col_asset):
+			if species_id not in ["sylvasaur","bronzolith","accordia","ochregeist"] and ResourceLoader.exists(col_asset):
 				var ctex := ResourceLoader.load(col_asset) as Texture2D
 				if ctex != null:
 					for side: float in [-1.0, 1.0]:

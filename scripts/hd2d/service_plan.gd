@@ -49,6 +49,36 @@ const DOJOS := {
 }
 
 
+# Desk offset, desk curve, and the two challenger booths upstairs.
+# Each booth centre drives the seats, the table and the trainer together.
+const WARDS := {
+	"amberlink_med_bay":[8,12,.58,-39,53,86,36],
+	"ashcradle_med_bay":[12,4,.92,-34,38,79,68],
+	"bogstilt_med_bay":[-14,7,.46,-47,68,74,42],
+	"drakeperch_med_bay":[11,25,.84,-33,59,83,62],
+	"drakeperch_summit_med_bay":[-8,1,.44,-42,40,77,47],
+	"citadel_approach_med_bay":[0,24,1.,-45,56,67,56],
+	"fernhollow_med_bay":[16,12,.71,-33,75,76,38],
+	"frosthearth_med_bay":[-14,21,.95,-51,52,74,70],
+	"fusion_abyssal_med_bay":[-12,3,.67,-37,70,87,50],
+	"fusion_apex_med_bay":[0,-4,.46,-31,49,74,73],
+	"fusion_splice_med_bay":[13,23,.59,-41,46,89,57],
+	"fusion_verdant_med_bay":[-3,6,.89,-42,61,72,34],
+	"worldhearth_healing_shrine":[0,18,.42,-46,45,75,58],
+	"ochrebasin_med_bay":[6,6,.82,-32,52,80,73],
+	"rimwatch_med_bay":[14,3,.57,-47,71,65,66],
+	"rh_canopy_tent":[9,15,.76,-34,51,92,40],
+	"rh_mirewatch_cabin":[-4,4,.92,-45,63,84,69],
+	"sparkcrag_med_bay":[13,5,.38,-33,65,76,45],
+	"stormcrest_med_bay":[-14,23,.55,-37,58,88,68],
+	"tideglass_med_bay":[-10,15,.74,-46,38,82,44]
+}
+
+static func tables(id: String) -> Array[Vector2]:
+	var row: Array = WARDS.get(id,[0,0,1,-33,47,76,45])
+	return [Vector2(row[3],row[4]),Vector2(row[5],row[6])]
+
+
 static func clinic(id: String) -> Dictionary:
 	var row: Array = CLINICS.get(id, [0,0,-88,12,76,22,"potted_cycad_fern","c78146",58])
 	var flip := id in ["bogstilt_med_bay","fusion_abyssal_med_bay","fusion_apex_med_bay",
@@ -57,7 +87,8 @@ static func clinic(id: String) -> Dictionary:
 	var side := -1 if flip else 1
 	var span := float(row[8])
 	var bottom := float(row[3]) + 40.0
-	return {"shift":Vector2(row[0],row[1]), "tutor":Vector2(side*row[2],row[3]), "bench":Vector2(side*row[4],row[5]),"side":side,
+	var ward: Array = WARDS.get(id,[row[0],row[1],1.])
+	return {"shift":Vector2(ward[0],ward[1]), "curve":float(ward[2]), "tutor":Vector2(side*row[2],row[3]), "bench":Vector2(side*row[4],row[5]),"side":side,
 		"divider":Rect2(134-span if flip else -134,bottom,span,6), "display":Vector2(side*(span-119), minf(bottom+11,69.0)),
 		"focus":str(row[6])+".png", "dye":Color(row[7])}
 
